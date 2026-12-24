@@ -1,6 +1,13 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { recall, remember } from "./settings";
 import "./tip.css";
 
@@ -18,6 +25,18 @@ export type TipState = "hidden" | "shown" | "leaving";
  */
 const dismissed = new Set<string>();
 const learned = (key: string) => dismissed.has(key) || Boolean(recall(key));
+const watchers = new Set<() => void>();
+function watch(change: () => void) {
+  watchers.add(change);
+  return () => watchers.delete(change);
+}
+/** Whether the tip remembered as [key] is over with, for a tip that waits for it to go first. */
+export const useLearned = (key: string) =>
+  useSyncExternalStore(
+    watch,
+    () => learned(key),
+    () => false,
+  );
 
 /**
  * The state of the tip remembered as [key]: shown a moment after [enabled] turns true, as long as it was never
@@ -47,6 +66,7 @@ export function useTip(key: string, enabled: boolean) {
   const dismiss = useCallback(() => {
     dismissed.add(key);
     remember(key, "1");
+    for (const change of watchers) change();
     setState((now) => (now === "shown" ? "leaving" : now));
   }, [key]);
   return { state, dismiss };

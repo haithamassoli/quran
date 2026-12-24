@@ -47,6 +47,8 @@ internal class SqliteStudyRepository(
         ayahs: IntRange,
     ): List<AyahTexts> = if (ayahs.isEmpty()) emptyList() else core.read { it.loadAyahTexts(surah, ayahs) }
 
+    override suspend fun quranText(): List<PrintedAyah> = core.read { it.loadQuranText() }
+
     override suspend fun tafsirBooks(): List<TafsirBook> = study.read { it.cachedBooks() }
 
     override suspend fun tafsirs(key: AyahKey): List<TafsirEntry> =

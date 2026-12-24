@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.study.PrintedAyah
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyChunk
@@ -290,4 +291,18 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
             tafsirRows(page, emptyList(), quranTextOnly = true),
         )
     }
+
+    @Test
+    fun theWholeTextIsReadOnceAndAFailureIsTriedAgain() =
+        runTest {
+            val viewModel = viewModel()
+            study.failure = IllegalStateException("broken pack")
+            assertNull(viewModel.loadColumn())
+            study.failure = null
+            study.printed = listOf(PrintedAyah(ayah, 10, "إِنَّ ٱلَّذِينَ"))
+            val rows = assertNotNull(viewModel.loadColumn())
+            assertEquals(rows, viewModel.loadColumn())
+            assertEquals(rows, viewModel.columnRows)
+            assertEquals(1, study.quranTextReads)
+        }
 }

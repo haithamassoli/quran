@@ -101,9 +101,8 @@ private fun Reader(
     val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
     val practicing = panels.practicing
     val mode = ReaderMode.current(pageMode, practicing)
-    // The tafsir mode and the text mushaf keep the bars: their pages scroll, and a tap on them does not hide the bars.
     val textPages = mode.textPages
-    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || textPages
+    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || mode.keepsBars
     ReaderAwake(viewModel.keepAwake)
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
@@ -113,10 +112,10 @@ private fun Reader(
     val position =
         rememberReaderPosition(
             startPage,
-            vertical || scroll.active,
-            textPages,
+            verticalScroll = vertical,
+            scrolling = scroll.active,
             compactSpread,
-            practicing,
+            mode,
             viewModel::onPageSettled,
         )
     scroll.StartEffect(position.autoScroll)
@@ -147,7 +146,9 @@ private fun Reader(
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
         viewModel.onJump(page)
-        scope.launch { position.jump(page - 1) }
+        // A search result is pointed out before the jump to its page.
+        val found = viewModel.foundAyah.value?.takeIf { it.page == page }
+        scope.launch { position.jump(page - 1, found?.hit?.ayah) }
     }
 
     // From the mode menu of the top bar, and from «القراءة والعرض» in the side rails.
@@ -210,7 +211,7 @@ private fun Reader(
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
                 val room = pagePadding(practice, textPages, docked = practicing || sessions.docked)
-                val onTap = pageTap(viewModel, textPages, practice)
+                val onTap = pageTap(viewModel, mode, practice)
                 val page = pageUnderSearch.inRoom(room, onTap.takeIf { practicing })
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
@@ -223,6 +224,7 @@ private fun Reader(
                         recited = sessions.recited,
                         followed = voice.word,
                         moving = sessions.moving,
+                        barsVisible = barsVisible,
                         onTap = onTap,
                         onOpenTafsirPicker = onOpenTafsirPicker,
                     )
@@ -267,7 +269,7 @@ private fun Reader(
                         studyTipShown(
                             studyTip,
                             mode,
-                            overlays.obscured || popups.any,
+                            overlays.obscured || popups.any || pinchTipPending(mode),
                             scrolling = sessions.moving,
                         ),
                     barsVisible = barsVisible,
@@ -297,17 +299,17 @@ private fun Reader(
 }
 
 /**
- * What a tap on the page that is not for a word or a number does. The tafsir mode and the text mushaf keep their bars:
- * it has nothing to show or hide. Nor has it in the memorization where the controls stand beside the page, or while a
+ * What a tap on the page that is not for a word or a number does. The tafsir mode keeps its bars: it has nothing to show
+ * or hide. Nor has it in the memorization where the controls stand beside the page, or while a
  * take listens ([hidesControls]).
  */
 @Composable
 private fun pageTap(
     viewModel: ReaderViewModel,
-    textPages: Boolean,
+    mode: ReaderMode,
     practice: Memorization?,
 ): () -> Unit {
-    val toggles = !textPages && practice?.hidesControls(LocalWindowShape.current) != false
+    val toggles = !mode.keepsBars && practice?.hidesControls(LocalWindowShape.current) != false
     return { if (toggles) viewModel.toggleBars() }
 }
 

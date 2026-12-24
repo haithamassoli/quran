@@ -28,9 +28,35 @@ internal fun printedWordRange(
     return if (joined >= range.first) joined + 1..range.last else range
 }
 
+/**
+ * The word of the printed page under character [offset] of the Uthmani [text] of ayah [key], the inverse of
+ * [printedWordRange]: the word a press on the text studies. The space after a word counts as the word, and the «۞»
+ * joined to it too. Past the last word it is the last one.
+ */
+internal fun printedWordAt(
+    key: AyahKey,
+    text: String,
+    offset: Int,
+): Int {
+    val token =
+        WORD
+            .findAll(text)
+            .takeWhile { it.range.first <= offset }
+            .count()
+            .coerceAtLeast(1)
+    return when (key) {
+        BAQARAH_OPENING -> token + BASMALA_WORDS
+        YASIN_SPLIT -> if (token == 1 && offset < text.indexOf(YASIN_SECOND)) 1 else token + 1
+        else -> token
+    }
+}
+
 private val BAQARAH_OPENING = AyahKey(2, 1)
 private val YASIN_SPLIT = AyahKey(36, 22)
 private const val BASMALA_WORDS = 4
+
+/** Where the page cuts «وَمَالِيَ»: «وَمَا» is its first word, «لِيَ» its second. */
+private const val YASIN_SECOND = 'ل'
 private const val NO_BREAK_SPACE = '\u00A0'
 
 // A word runs between plain spaces; the no-break space that joins «۞» to its word is inside it.

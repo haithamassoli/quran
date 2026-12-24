@@ -13,7 +13,7 @@ import androidx.compose.runtime.setValue
  * pager lays out beside it. [pager] is the one that holds the lists, which on two panes is not the mushaf's.
  */
 @Stable
-class CurrentTextPage {
+internal class CurrentTextPage {
     var list by mutableStateOf<LazyListState?>(null)
         internal set
     var pager by mutableStateOf<PagerState?>(null)

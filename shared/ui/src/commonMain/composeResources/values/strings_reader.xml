@@ -32,6 +32,8 @@
     <!-- Screen reader actions of an ayah number on the drawn mushaf page. -->
     <string name="reader_ayah_actions">خيارات الآية</string>
     <string name="reader_study_words">دراسة الكلمات</string>
+    <!-- What a tap on the text of the text mushaf does, for screen readers. -->
+    <string name="reader_toggle_bars">إظهار الأدوات أو إخفاؤها</string>
     <!-- The tip that teaches the gestures of the mushaf page once; its title and close button are the text tip's. -->
     <string name="reader_study_tip">اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.</string>
 

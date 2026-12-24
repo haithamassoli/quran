@@ -4,13 +4,11 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.SurahStatistics
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.study.wordAudioUrl
-import com.haithamassoli.aywabayan.data.sqlite.ayahKeys
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
 import com.haithamassoli.aywabayan.data.sqlite.getIntOrNull
 import com.haithamassoli.aywabayan.data.sqlite.getTextOrNull
@@ -160,28 +158,4 @@ internal fun SQLiteConnection.loadTafsirTexts(
             ids.forEachIndexed { index, id -> bindInt(index + 2, id) }
         },
     ) { getInt(0) to getText(1) }
-}
-
-/** The uthmani text of [key] from quran-core.db, which is where the ayah texts live. */
-internal fun SQLiteConnection.loadAyahText(key: AyahKey): String? =
-    queryFirst("SELECT text_uthmani FROM ayah WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) { getText(0) }
-
-/**
- * The uthmani and imla'i texts of the ayahs [ayahs] of [surah] from quran-core.db, in order. Read as a range of
- * the primary key ([ayahKeys]): about 0.04 ms a call on a phone, where filtering on the unindexed `surah` and
- * `ayah` columns took 1.1 ms.
- */
-internal fun SQLiteConnection.loadAyahTexts(
-    surah: Int,
-    ayahs: IntRange,
-): List<AyahTexts> {
-    val keys = ayahKeys(surah, ayahs)
-    if (keys.isEmpty()) return emptyList()
-    return query(
-        "SELECT ayah, text_uthmani, text_imlaei FROM ayah WHERE ayah_key BETWEEN ? AND ? ORDER BY ayah_key",
-        {
-            bindInt(1, keys.first)
-            bindInt(2, keys.last)
-        },
-    ) { AyahTexts(AyahKey(surah, getInt(0)), uthmani = getText(1), imlaei = getText(2)) }
 }

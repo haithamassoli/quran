@@ -244,6 +244,18 @@ class RealPackTest {
             }
         }
 
+    /** The vertical text mushaf puts each ayah under one page, and its reading position names that page. */
+    @Test
+    fun theWholeTextHasEveryAyahOnThePageOfItsNumber() =
+        runBlocking<Unit> {
+            val text = study.quranText()
+            assertEquals(6_236, text.size)
+            assertEquals(text.map { it.key }.sorted(), text.map { it.key })
+            assertTrue(text.all { it.text.isNotBlank() })
+            val numbers = (1..Mushaf.PAGE_COUNT).flatMap { page -> mushaf.page(page).markers.map { it.ayah to page } }
+            assertEquals(numbers.toMap(), text.associate { it.key to it.page })
+        }
+
     private suspend fun quarterOf(ayah: AyahKey): Int? =
         databases.core.read { connection ->
             connection.queryFirst("SELECT quarter FROM ayah WHERE ayah_key = ?", { bindInt(1, ayah.dbKey) }) {

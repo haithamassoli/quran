@@ -1,0 +1,41 @@
+import { readData } from "../data";
+import { loadedPage } from "../pages";
+import type { ReaderPage } from "../types";
+
+/**
+ * The pages of the text column (text-column.tsx) as text: a page's data without the font or the line images that draw
+ * the page itself, so that the pages around the one being read cost a few kilobytes each. More are kept than the
+ * column shows, for a reader who goes back and forth.
+ */
+const kept = new Map<number, ReaderPage>();
+const pending = new Map<number, Promise<ReaderPage>>();
+const KEPT = 24;
+
+/** The text of page [number] if it is here already. */
+export function pageText(number: number) {
+  const page = kept.get(number);
+  if (!page) return loadedPage(number);
+  // Asked for again, it is the last to go: the page being read may be the one that came first.
+  kept.delete(number);
+  kept.set(number, page);
+  return page;
+}
+
+/** Reads the text of page [number], once for everyone who asks while it is on its way. */
+export function loadText(number: number) {
+  const known = pageText(number);
+  if (known) return Promise.resolve(known);
+  let request = pending.get(number);
+  if (!request) {
+    request = readData<ReaderPage>(`page/${number}`)
+      .then((page) => {
+        kept.set(number, page);
+        const oldest = kept.keys().next().value;
+        if (kept.size > KEPT && oldest !== undefined) kept.delete(oldest);
+        return page;
+      })
+      .finally(() => pending.delete(number));
+    pending.set(number, request);
+  }
+  return request;
+}

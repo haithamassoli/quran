@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
@@ -31,7 +32,7 @@ import org.koin.core.module.dsl.viewModel
  * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
- * @param onTap a tap on the mushaf page that is not for a word or a number: it shows or hides the bars.
+ * @param onTap a tap on the mushaf page or the text mushaf that is not for a number: it shows or hides the bars.
  */
 @Composable
 internal fun PagesInMode(
@@ -42,6 +43,7 @@ internal fun PagesInMode(
     recited: PageSelection?,
     followed: WordRef?,
     moving: Boolean,
+    barsVisible: Boolean,
     onTap: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
     // The reader's own: both are kept by the screen's entry.
@@ -65,11 +67,13 @@ internal fun PagesInMode(
     // Only the mushaf page draws these: the tafsir alone would decode about 7 MB of ornaments for nothing.
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.ornamentTheme, enabled = pageShown, logger)
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
-    val longPress = viewModel.selectWithBuzz(haptics, fromPage = false)
+    // The text mushaf answers to the same presses as the page: used there, they need no tip any more.
+    val inText = mode == ReaderMode.TEXT
     val pageLongPress = viewModel.selectWithBuzz(haptics, fromPage = true)
     // A tap on an ayah number opens the same actions as a long press on it, without the long press's buzz: a tap
     // gives none anywhere else in the reader.
     val tapMarker: (PageSelection) -> Unit = { viewModel.select(it, fromPage = true) }
+    val presses = viewModel.ayahPresses(haptics, inText, onTap)
     val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
@@ -99,20 +103,39 @@ internal fun PagesInMode(
     if (textPages) {
         TafsirMode(
             position = position,
-            quranText = mode == ReaderMode.TEXT,
+            quranText = inText,
             beside = besidePage,
             selectedAyah = selection?.hit?.ayah,
             foundAyah = foundAyah?.hit?.ayah,
-            onLongPressAyah = { page, ayah -> longPress(PageSelection(page, PageHit.Ayah(ayah))) },
+            presses = presses,
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
-            followed = followed.takeIf { mode == ReaderMode.TEXT },
+            followed = followed.takeIf { inText },
             tipWaits = moving,
+            barsVisible = barsVisible,
             page = mushaf,
         )
     } else {
         mushaf(Modifier, pageLongPress)
     }
+}
+
+/** What a press on an ayah's text does ([AyahPresses]): in the tafsir mode, its actions on a long press alone. */
+private fun ReaderViewModel.ayahPresses(
+    haptics: HapticFeedback,
+    inText: Boolean,
+    onTap: () -> Unit,
+): AyahPresses {
+    val longPress = selectWithBuzz(haptics, fromPage = inText)
+    val study = { page: Int, word: WordRef -> longPress(PageSelection(page, PageHit.Word(word))) }
+    return AyahPresses(
+        actions = { page, ayah, byTap ->
+            val target = PageSelection(page, PageHit.Ayah(ayah))
+            if (byTap) select(target, fromPage = true) else longPress(target)
+        },
+        study = study.takeIf { inText },
+        tap = onTap.takeIf { inText },
+    )
 }
 
 /** A long press: it buzzes, then selects its target ([ReaderViewModel.select]). */

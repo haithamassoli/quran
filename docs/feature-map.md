@@ -77,10 +77,10 @@ progress ring and Arabic percentage show determinate progress.
   Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
-- **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
+- **Study tip (Android and iOS).** Once, over the page of the reading, tajweed or text mushaf mode, a card «تلميح» with a
   still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
   لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet, the
-  auto-scroll or «تتبّع التلاوة» is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
+  auto-scroll or «تتبّع التلاوة» is over the page, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
@@ -105,15 +105,15 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
   bars, except on an ayah number, which opens the ayah sheet. On Android and iOS a screen reader finds each ayah
   number of the page, in the order of the Quran, named «البقرة: ٦٢», whose action «خيارات الآية» opens the ayah
-  sheet and whose action «دراسة الكلمات» the word study on its first word (not while memorizing, beside the tafsir
-  or in the text mushaf). Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  sheet and whose action «دراسة الكلمات» the word study on its first word (not while memorizing or beside the
+  tafsir or the text). Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
   A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
   wins over both, and a note over a star. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.
   Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
-  resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
-  tafsir and memorization gestures unchanged.
+  resume horizontal turns on that page. The preference survives relaunch and applies to reading, tajweed and the
+  text mushaf, leaving tafsir and memorization gestures unchanged.
 - **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, or on an open folding phone
   whose halves each hold a page at least 300 dp wide (iPhone Duo open, flat or half-open like a book; Pixel Fold
   open), reading and tajweed show two pages that meet at the spine, the odd page on the right. On a folding phone
@@ -171,8 +171,8 @@ progress ring and Arabic percentage show determinate progress.
   horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
   reaching the bottom of page 604. It never starts or resumes on its own. In the text mushaf the text of the page
   scrolls, one page's text a minute at ١× whatever its size, and once its last lines had their time the next page
-  opens at its top and goes on; a drag on the text or a swipe to another page pauses it. The tafsir mode does not
-  offer it.
+  opens at its top and goes on; a drag on the text or a swipe to another page pauses it. In «عمودية» the text goes on
+  through the pages without a stop. The tafsir mode does not offer it.
 - **Following the voice (Android and iOS).** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي» in the bottom
   bar and the left rail) in reading, tajweed and the text mushaf. The first time, a dialog «تتبّع التلاوة» explains it
   with «بدء التتبّع» and «إلغاء» (the same note as memorization's: the voice stays on the device), then the system
@@ -181,9 +181,9 @@ progress ring and Arabic percentage show determinate progress.
   and the microphone. Read aloud from anywhere: the memorization's model finds the place in the whole Quran, the
   ayah is highlighted as a recited ayah, its current word is tinted darker, and the page turns (or, two pages away
   or more, jumps) to follow the reader; in the text mushaf the word is tinted in the ayah's text and its line is
-  scrolled into view. The last word of a page opens the next one, so the reader sees how it begins before reading
-  on: of two facing pages, the last word of the left page turns the pair; in «عمودية» the next page scrolls to the
-  top unless it is already the page in the middle; page 604 stays. Check: finishing 78:30, the last ayah of
+  scrolled into view (in «عمودية», kept in the upper half of the screen). The last word of a page opens the next one, so the reader sees how it begins before reading
+  on: of two facing pages, the last word of the left page turns the pair; in «عمودية» of the drawn pages the next
+  page scrolls to the top unless it is already the page in the middle, and the text mushaf scrolls on by itself; page 604 stays. Check: finishing 78:30, the last ayah of
   page 582, opens page 583 before 78:31 is read. While similar passages are told apart the last word stays and the page waits. A finger on the
   page is never fought: the next word turns again. ✕, Back, another session (listening, automatic scroll), the tafsir
   mode, memorization or leaving the app ends it. Nothing is recorded or kept. On an emulator the voice reaches the
@@ -513,8 +513,8 @@ progress ring and Arabic percentage show determinate progress.
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the white and the black background, «التفصيل الموضوعي», «إبقاء الشاشة مضاءة» and «السمة», applied
-  at once and shared with the settings. The tafsir mode and the text mushaf omit the direction, the two pages and the
-  topic sections, which do not reach their lists, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
+  at once and shared with the settings. The tafsir mode and the text mushaf omit the two pages and the topic sections, which do
+  not reach their lists, the tafsir mode the direction too, and both start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim, takes taps and scrolls as soon as it stands, and closes once a row is chosen.
@@ -555,8 +555,8 @@ progress ring and Arabic percentage show determinate progress.
   tablet or a phone on its side) the search fills the right half only; the page stays in sight on the left under a
   light scrim, and a tap there closes the search.
 - **Ayah sheet.** Tap or long-press an ayah's number medallion, or long-press a part of the ayah outside a word.
-  The tap works in the reading and tajweed modes (not beside the tafsir, in the text mushaf or while memorizing)
-  and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
+  The tap works in the reading, tajweed and text mushaf modes (not on the page beside the text or the tafsir, or while
+  memorizing) and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
   still takes its own tap. The title
   («البقرة: ٦٧») with «نسخ الآية» (the ayah in ﴿﴾ and its reference; «نُسخت الآية» below Android 13, where the
   system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «تفسير الآية» with the first lines of المختصر. The star and note actions save independently, with one editable note per ayah; the star is outlined
@@ -589,8 +589,12 @@ progress ring and Arabic percentage show determinate progress.
   الجهاز.» with «تحميل».
 - **Text mushaf (Android and iOS).** Choose «المصحف النصي» in the mode menu. The tafsir mode's pager with the ayahs
   alone in the Hafs font, larger, each ending in its medallion, under «سورة …» and the basmala where a surah starts
-  (al-Fatihah and at-Tawbah have the name alone). The bars stay;
-  automatic scroll and «تتبّع التلاوة» work here as in reading (see above), and a recitation from «استماع» highlights
+  (al-Fatihah and at-Tawbah have the name alone). It answers to the presses of the mushaf page: a long press on a word
+  opens its study, a tap on the ayah's number its sheet (a long press outside the words too), and a tap anywhere else
+  hides or shows the bars. «حركة الصفحات» in «العرض» works here: «أفقية» turns a page of text at a time, «عمودية» is one
+  column of the whole Quran, each page under a thin line with its number («الصفحة ٥١»); the page in the middle is the
+  one in the toolbar, and coming back from a screen like the settings finds the same line. Automatic scroll and
+  «تتبّع التلاوة» work here as in reading (see above), and a recitation from «استماع» highlights
   its ayah without turning pages, as in tafsir mode.
   Spread two fingers to make the text larger, pinch them to make it smaller: the text is drawn larger or smaller at
   once and wraps again at each step (a light tick on Android), the line under the fingers stays there, and the size
@@ -895,13 +899,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   star. In reading and tajweed an ayah number answers a click, a tap or a long press in the free space beside it too
   (about 48 px on a phone), up to the nearest word on each side and halfway to the next number; the words keep their
   own taps. A card «تلميح» with a hand teaches it once: «اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.»
-  (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page with
-  nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
+  (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page and in
+  the text mushaf (after the tip about its text's size), with nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
   brown, blue, blue with gold, purple, pink and red; the last five colour the whole site), «خلفية كريمية» while light in one of those
   five but the blue with gold, which is cream already, «خلفية بيضاء» while light, «خلفية سوداء» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
-  with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
+  with the settings. The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
   single choices of the reader (the index tabs, «سرعة التلاوة», the search filters, the bookmark colours, the tafsir
@@ -912,8 +916,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   التلقائي». The wheel, a drag, the scrollbar, a scrolling key, another tab, any sheet and the foot of page 604 pause
   it; it never starts or resumes by itself. ✕ or Escape ends it on the page reached, in the reader's own direction.
   Starting it pauses a recitation, and starting a recitation ends it. The text mushaf offers it too: its text scrolls
-  one page's text a minute at ١×, whatever its size, and continues at the top of the next page; the final page stops
-  at its end.
+  one page's text a minute at ١×, whatever its size, and continues at the top of the next page, or without a stop in
+  «عمودية»; the final page stops at its end.
 - **Following the voice.** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي») in reading, tajweed and the text
   mushaf. The first time a sheet «تتبّع التلاوة» explains it with «بدء التتبّع» and «إلغاء»; the browser asks for the
   microphone only on start. One row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the microphone's level and the state
@@ -930,10 +934,15 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   ألوان التجويد» with «إعادة المحاولة» and «إغلاق». A browser without COLRv1 fonts shows the plain page and says
   once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the eight
   native swatches in the current theme's colours (light takes the light ones, dark and black the dark ones).
-- **Text mushaf.** «المصحف النصي» shows the page's ayahs alone in the Hafs font, each ending in its medallion,
+- **Text mushaf.** «المصحف النصي» shows the ayahs alone in the Hafs font, each ending in its medallion,
   under «سورة …» and the basmala where a surah starts (al-Fatihah and at-Tawbah have the name alone; the tafsir mode
-  shows the basmala too), in a column of at most 46rem. A click opens the ayah sheet; the selected and the
-  recited ayah are highlighted. Resize with two fingers, Ctrl (⌘) and the wheel, a trackpad pinch, + and − while the
+  shows the basmala too), in a column of at most 46rem. «عمودية» («حركة الصفحات», the default) goes on
+  from page to page as one text, each page under a thin line with its number; the wheel, a finger, PageDown, Space and
+  the arrows up and down scroll it, and the left arrow goes to the top of the next page. A page that cannot be loaded
+  offers «إعادة المحاولة» in its place. «أفقية» shows a page at a time, turned by a swipe or the arrows. The presses are
+  those of the mushaf page: a click or a long press on a word opens its study, a click or a tap on the ayah's number
+  its sheet, and a tap elsewhere hides or shows the bars, which leave by themselves on a touch screen. The selected
+  and the recited ayah are highlighted. Resize with two fingers, Ctrl (⌘) and the wheel, a trackpad pinch, + and − while the
   text has the focus, or «العرض»: ٨٠٪ to ٢٥٠٪, the line under the fingers or the cursor stays in place, and the size is
   kept. Two fingers never turn or scroll the page. A card «تلميح» explains it once (with the mouse wording on a
   device without touch) and leaves when closed with ✕ «إغلاق التلميح» or after the first resize. In landscape at

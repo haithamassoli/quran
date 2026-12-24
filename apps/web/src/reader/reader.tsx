@@ -62,7 +62,7 @@ import { recall, remember, usePreferences } from "./settings";
 import { split, useSplit } from "./split";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
-import { TipCard, useCoarsePointer, useTip } from "./tip";
+import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
 import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
@@ -313,6 +313,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const vertical = prefs.vertical || auto !== null;
   const zoomable = shape.rails && paged && !vertical;
   const isZoomed = zoomed && zoomable;
+  // The text mushaf keeps the direction chosen while it scrolls by itself: it goes on from page to page in both.
+  const column = mode === "text" && prefs.vertical;
+  // The modes whose bars leave the page to the reader; the tafsir keeps them.
+  const hides = paged || mode === "text";
   const turns = paged && !vertical && !isZoomed;
   const Pager = useSplit(pager, turns);
   // One page on the stage by itself: enlarged, or until the turning pages have come. The reader turns it then.
@@ -345,12 +349,12 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // The word panel's tabs outlive the panel: the next one opens on the tabs chosen in this one (study/tabs.ts).
   const [studyChoices, setStudyChoices] = useState<StudyChoices>({ tabs: {} });
   const pending = useRef<Parameters<GoTo>>([page.page]);
-  // The latest request is a page asked for elsewhere than the continuous view's scroll, still loading.
-  const jumping = useRef(false);
+  // What the latest request came from, while its page is loading (openPage).
+  const coming = useRef<"jump" | "follow" | "scroll">(undefined);
   // The jumps that arrived, which the continuous view follows even to the page the reader already has.
   const [jumps, setJumps] = useState(0);
   const touch = useRef({ x: 0, y: 0 });
-  const visible = !paged || bars;
+  const visible = !hides || bars;
   const voice = useVoiceFollow({
     catalog,
     page,
@@ -543,7 +547,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       },
       { once: true },
     );
-    jumping.current = how === "jump";
+    coming.current = how;
     if (how !== "follow") setError(undefined);
     // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
     if (how === "jump") close();
@@ -551,14 +555,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       (next) => {
         loading = false;
         if (signal?.aborted || pending.current !== target) return true;
-        jumping.current = false;
+        coming.current = undefined;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
         if (location.hash !== hash) window.history.replaceState(ownAddress(), "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
+        // The text column stays where it is while the voice goes on in it (it keeps the recited line in view itself),
+        // and starts again at a page it does not hold, or that the recitation's dock led back to.
+        const held = voice.bar && document.querySelector(`.text-column [data-page="${n}"]`);
+        if (how === "jump" || (how === "follow" && column && !held)) setJumps((value) => value + 1);
         if (how === "follow") return true;
-        if (how === "jump") setJumps((value) => value + 1);
         select(key);
         if (key) show(false);
         return true;
@@ -567,7 +574,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         loading = false;
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
-        jumping.current = false;
+        coming.current = undefined;
         if (how === "jump") setError(target);
         return false;
       },
@@ -589,7 +596,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
   // on: the scroller goes to that page once it arrives.
   const scrolledTo = (n: number) => {
-    if (!jumping.current) void openPage(n, undefined, "scroll");
+    // Back on the page the reader has, only a page scrolled to before and still on its way is to be called off.
+    if (coming.current === "jump" || (n === page.page && coming.current !== "scroll")) return;
+    void openPage(n, undefined, "scroll");
   };
   useEffect(() => {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
@@ -607,7 +616,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       !Controls ||
       overlay ||
       closedSheet ||
-      !paged ||
+      !hides ||
       practicing ||
       auto ||
       !matchMedia("(pointer:coarse)").matches
@@ -615,7 +624,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [Controls, overlay, paged, practicing, auto]);
+  }, [Controls, overlay, hides, practicing, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
@@ -646,13 +655,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       if (e.key === " " && focus?.closest("button,a,summary,[role=button]")) return;
       if (turn === "next" || turn === "previous") {
         const forward = turn === "next";
-        if (paged && vertical && e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
+        if (((paged && vertical) || column) && e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
           // The vertical pages scroll a window at a time, smoothly, as the browser does in its own scroller; with
           // the focus in it the browser does it already.
-          const scroller = document.querySelector<HTMLElement>("[data-continuous]");
+          const scroller =
+            document.querySelector<HTMLElement>(".text-pane") ??
+            document.querySelector<HTMLElement>("[data-continuous],.reader-text");
           if (!scroller || (focus && scroller.contains(focus))) return;
           e.preventDefault();
           const by = e.key.startsWith("Arrow") ? 0.1 : 1;
+          // The text column puts no page in above the text on its way (study/text-column.tsx).
+          scroller.dispatchEvent(new Event("glide"));
           scroller.scrollBy({
             top: (forward ? by : -by) * scroller.clientHeight,
             behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
@@ -682,11 +695,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     open({ type: "study", ayah, word, source });
   /**
    * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
-   * with nothing over it, the menu of the modes included. Closing it, or doing what it says, sends it away for good.
+   * with nothing over it, the menu of the modes included. The text mushaf has the same gestures, and its own tip about
+   * the size of the text first. Closing it, or doing what it says, sends it away for good.
    */
+  const sizeLearned = useLearned("reader-tip-text");
   const studyTip = useTip(
     "reader-tip-study",
-    (mode === "reading" || mode === "tajweed") &&
+    (paged || (mode === "text" && sizeLearned)) &&
       !overlay &&
       !modeMenu &&
       !error &&
@@ -704,15 +719,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         : overlay.type === "share"
           ? overlay.over
           : undefined;
-  const mushaf = {
-    catalog,
-    page,
-    topics: prefs.topics,
-    selected,
-    playing,
-    voice: voice.mark,
-    tajweed: mode === "tajweed",
-    highlight: library.highlight,
+  // The presses of the drawn page and of the text mushaf alike.
+  const presses = {
     onAyah: (ayah: Ayah, source: ReaderPage) => {
       studyTip.dismiss();
       onAyah(ayah, source);
@@ -722,6 +730,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onWord(word, ayah, source);
     },
     onToggle: toggle,
+  };
+  const mushaf = {
+    catalog,
+    page,
+    topics: prefs.topics,
+    selected,
+    playing,
+    voice: voice.mark,
+    tajweed: mode === "tajweed",
+    highlight: library.highlight,
+    ...presses,
     reach: true,
   };
   if (reopening) {
@@ -763,7 +782,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         paused: auto.paused,
         pause: () => setAuto((current) => current && { paused: true }),
         next:
-          mode === "text" && page.page < 604
+          mode === "text" && !column && page.page < 604
             ? (signal: AbortSignal) => {
                 void openPage(page.page + 1, undefined, "follow", signal).then((loaded) => {
                   if (!loaded && !signal.aborted) setAuto({ paused: true });
@@ -884,7 +903,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           className={
             showsText(mode) ? "reader-text" : isZoomed ? "reader-stage zoomed" : "reader-stage"
           }
-          key={!paged || isZoomed ? page.page : "read"}
+          // The text column holds many pages, and starts again at each page asked for elsewhere.
+          key={column ? `column-${jumps}` : !paged || isZoomed ? page.page : "read"}
           // React hands this stage the touches of the sheets its tafsir cards open too, through their portals: a
           // swipe in a note being written must not turn the page and take the note's card, and its draft, away.
           onTouchStart={(e) => {
@@ -900,7 +920,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
             // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
-            else if (!paged || alone) goTo(first + (dx > 0 ? step : -step));
+            else if ((!paged && !column) || alone) goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
@@ -928,7 +948,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               scale={prefs.textScale}
               onScale={(next) => setValue("textScale", next)}
               highlight={library.highlight}
-              onAyah={onAyah}
+              column={column}
+              onScrollTo={scrolledTo}
+              {...presses}
             />
           ) : (
             <>

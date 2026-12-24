@@ -1,8 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The text mushaf and the tafsir mode's text size, on synthetic pages: CI has no data pack.
+// The text mushaf a page at a time and the tafsir mode's text size, on synthetic pages: CI has no data pack. The
+// column of all the pages, the default direction, has its own file (text-column.spec.ts).
 async function reader(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("reader-vertical", "0");
+  });
   await page.route("**/api/mushaf/**", async (route) => {
     const url = new URL(route.request().url());
     const [, , , name, id] = url.pathname.split("/");
@@ -105,11 +109,11 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   await expect(page.getByText("تلميح", { exact: true })).toHaveCount(0);
   expect(await stored(page, "reader-tip-text")).toBe("1");
   // + and − step it while the text has the focus.
-  await ayah.focus();
+  await ayah.getByRole("button").first().focus();
   await page.keyboard.press("-");
   await expect.poll(() => stored(page, "reader-textScale")).toBe("1");
-  // A click opens the ayah's sheet.
-  await ayah.click();
+  // A click on the ayah's number opens its sheet.
+  await button(page, "خيارات الآية ١ من سورة نموذج").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();

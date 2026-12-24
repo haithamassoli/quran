@@ -1,6 +1,6 @@
 import type { PositionCandidate } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
-import { markedText, pageAfter, voiceMark, wordPage } from "./voice-position";
+import { pageAfter, printedWords, textWord, voiceMark, wordPage } from "./voice-position";
 
 const candidate = (ayah: number, n: number): PositionCandidate => {
   const word = { surah: 2, ayah, word: n };
@@ -43,24 +43,16 @@ describe("following the voice", () => {
 });
 
 describe("printed boxes in reflowable text", () => {
-  it("keeps the quarter mark with its word and preserves the surrounding spaces", () => {
-    const text = "۞\u00a0أول ثان ثالث";
-    expect(markedText(text, 1001001)?.heard).toBe("۞\u00a0أول");
-    expect(markedText(text, 1001002)).toEqual({
-      before: "۞\u00a0أول ",
-      heard: "ثان",
-      after: " ثالث",
-    });
-  });
-  it("omits the four opening boxes at 2:1 and joins the first two at 36:22", () => {
-    for (let n = 1; n <= 4; n++) expect(markedText("الم", 2001000 + n)).toBeUndefined();
-    expect(markedText("الم", 2001005)?.heard).toBe("الم");
-    const text = "وَمَالِيَ لَا أَعْبُدُ";
-    expect([1, 2, 3, 4].map((n) => markedText(text, 36022000 + n)?.heard)).toEqual([
-      "وَمَالِيَ",
-      "وَمَالِيَ",
-      "لَا",
-      "أَعْبُدُ",
+  it("keeps the quarter mark with its word", () => {
+    expect(printedWords(1001, "۞\u00a0أول ثان")).toEqual([
+      { key: 1001001, text: "۞\u00a0أول" },
+      { key: 1001002, text: "ثان" },
     ]);
+  });
+  it("counts the four opening boxes at 2:1 and the two of the first word at 36:22", () => {
+    expect(printedWords(2001, "الم").map((word) => word.key)).toEqual([2001005]);
+    const words = printedWords(36022, "وَمَالِيَ لَا أَعْبُدُ").map((word) => word.key);
+    expect(words).toEqual([36022001, 36022003, 36022004]);
+    expect([1, 2, 3, 4].map((n) => words.indexOf(textWord(36022000 + n)))).toEqual([0, 0, 1, 2]);
   });
 });

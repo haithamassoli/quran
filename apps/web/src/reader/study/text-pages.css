@@ -39,10 +39,47 @@
   color: var(--foreground);
   transition: background-color 0.3s;
 }
+/* A tap in the empty room beside and below the text hides or shows the bars as well. A long press is the page's: no
+ * selection, no menu of the browser. */
+.text-presses {
+  min-height: calc(100dvh - var(--reader-top) - var(--reader-foot));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.text-panes .text-presses {
+  min-height: 100%;
+}
+/* The automatic scroll adds its own room under the page (below). */
+.text-presses:has(.text-mushaf[data-advance]) {
+  min-height: 0;
+}
+.text-word,
+.text-ayah .ayah-end {
+  border-radius: 0.4rem;
+  font: inherit;
+  line-height: inherit;
+}
+.text-word {
+  color: inherit;
+}
+/* The ayah's number, which the Hafs font draws as the mushaf's medallion. */
+.text-ayah .ayah-end {
+  color: var(--quran-tint);
+  white-space: nowrap;
+}
 @media (hover: hover) and (pointer: fine) {
-  .text-ayah:hover {
-    background: color-mix(in srgb, var(--muted) 70%, transparent);
+  .text-word:hover,
+  .text-ayah .ayah-end:hover {
+    background-color: color-mix(in srgb, var(--primary) 12%, transparent);
   }
+}
+/* Where an ayah that is scrolled to begins: under the top bar. */
+.text-ayah {
+  scroll-margin-block-start: calc(var(--reader-top) + 0.5rem);
+}
+.text-panes .text-ayah {
+  scroll-margin-block-start: 0.5rem;
 }
 .text-ayah[data-playing] {
   background: var(--playing);
@@ -50,14 +87,46 @@
 .text-ayah[aria-current] {
   background: var(--selection);
 }
-.text-ayah:focus-visible {
+.text-word:focus-visible,
+.text-ayah .ayah-end:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
-/* The ayah's number, which the Hafs font draws as the mushaf's medallion. */
-.text-ayah .ayah-end {
-  color: var(--quran-tint);
-  white-space: nowrap;
+/* The column of all the pages (text-column.tsx): it keeps the line being read in place itself. */
+.reader-text:has(.text-column),
+.text-pane:has(.text-column) {
+  overflow-anchor: none;
+}
+.text-column .text-mushaf {
+  padding-block: 0;
+}
+.text-column::after {
+  content: "";
+  display: block;
+  height: 2rem;
+}
+/* The recited line stays in the upper half, so that the page in the middle is the one being recited. */
+.reader[data-voice] .text-column [data-heard] {
+  scroll-margin-block-end: 45dvh;
+}
+/* «الصفحة …» where a page starts, between two thin lines. */
+.page-start {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  padding-inline: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: calc(0.875rem * var(--text-scale));
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+.page-start::before,
+.page-start::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 /* «سورة …» where a surah starts, between two short rules, in the mushaf's header colour. */
 .surah-title {

@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.study.wordAudioUrl
+import com.haithamassoli.aywabayan.data.study.PrintedAyah
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import kotlinx.coroutines.CompletableDeferred
 
@@ -56,6 +57,13 @@ internal class FakeStudyRepository(
                 }
             }
         }
+
+    /** The whole text as [quranText] returns it; the reads are counted. */
+    var printed: List<PrintedAyah> = emptyList()
+    var quranTextReads = 0
+        private set
+
+    override suspend fun quranText(): List<PrintedAyah> = checked { printed }.also { quranTextReads++ }
 
     override suspend fun tafsirBooks(): List<TafsirBook> = checked { books }
 

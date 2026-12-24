@@ -149,12 +149,14 @@ function DisplayRows({
             <Minus />
           </button>
         </Row>
-      ) : (
+      ) : null}
+      {/* The tafsir mode has one direction: its pages turn. */}
+      {scale !== "tafsirScale" && (
         <Row column>
           <Legend>{t("direction")}</Legend>
           <Segmented
             label={t("direction")}
-            value={prefs.vertical || scrolling ? "vertical" : "horizontal"}
+            value={prefs.vertical || (scrolling && !scale) ? "vertical" : "horizontal"}
             choices={[
               { value: "horizontal", label: t("horizontal") },
               { value: "vertical", label: t("verticalChoice") },

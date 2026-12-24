@@ -14,9 +14,12 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.study.tafsir.ColumnPlace
 import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
+import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumn
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
 
@@ -26,7 +29,8 @@ import kotlin.math.abs
  * @param spread the pager turns pairs of facing pages, an odd page with the even page on its left, as in print.
  *   [currentPage] stays one exact page, so the slider, the history and the last page mean the same in every layout.
  * @param textPages the pages are lists of text (the text mushaf, the tafsir mode): the automatic scroll moves the
- *   list of the page on screen ([textPage]) and turns to the next page at its end.
+ *   list of the page on screen ([textPage]) and turns to the next page at its end. With [vertical] they are one list,
+ *   the text mushaf's [column], and the pager holds the mushaf page beside it on a wide window.
  */
 internal class ReaderPosition(
     initial: ReadingAnchor,
@@ -40,18 +44,37 @@ internal class ReaderPosition(
 
     /** The page last asked for, while its pair is open. After a turn it is the first page of the new pair. */
     private var exact by mutableIntStateOf(initial.page)
-    val list = if (vertical) LazyListState(initial.first, initial.offset) else null
+
+    /** The vertical mushaf: an item is a page. */
+    val list =
+        if (vertical && !textPages) {
+            initial.takeUnless { it.inText }.let { LazyListState(it?.first ?: initial.page, it?.offset ?: 0) }
+        } else {
+            null
+        }
+
+    /** The vertical text mushaf, in printed page numbers. */
+    val column =
+        if (vertical && textPages) {
+            val exactly = initial.takeIf { it.inText }
+            TextColumn(ColumnPlace(initial.page + 1, exactly?.first, exactly?.offset ?: 0))
+        } else {
+            null
+        }
     val textPage = CurrentTextPage()
     val autoScroll =
         when {
             list != null -> AutoScroll(list, pace)
+            column != null -> AutoScroll(TextColumnScroll(column), pace)
             textPages -> AutoScroll(TextPagesScroll(textPage), pace)
             else -> null
         }
     var settledPage by mutableIntStateOf(initial.page)
 
     val currentPage by derivedStateOf {
-        if (list == null) {
+        if (column != null) {
+            column.currentPage - 1
+        } else if (list == null) {
             if (exact / step == pager.currentPage) exact else pager.currentPage * step
         } else {
             val layout = list.layoutInfo
@@ -61,10 +84,10 @@ internal class ReaderPosition(
         }
     }
 
-    val moving get() = list?.isScrollInProgress ?: pager.isScrollInProgress
+    val moving get() = column?.moving ?: list?.isScrollInProgress ?: pager.isScrollInProgress
 
-    /** Whether page [index] is the current one, or one of the current pair. */
-    fun shows(index: Int) = index / step == currentPage / step
+    /** Whether page [index] is the current one, one of the current pair, or on screen in the text [column]. */
+    fun shows(index: Int) = column?.shows(index + 1) ?: (index / step == currentPage / step)
 
     suspend fun turn(forward: Boolean) {
         val target = (currentPage / step + if (forward) 1 else -1) * step
@@ -87,6 +110,10 @@ internal class ReaderPosition(
                 jump(index)
             }
 
+            // The column scrolls on to the recited word by itself (rememberFollowedInColumn): the next page comes up
+            // from below as its text is reached.
+            column != null -> {}
+
             list != null -> {
                 list.animateScrollToItem(index)
             }
@@ -97,37 +124,82 @@ internal class ReaderPosition(
         }
     }
 
-    suspend fun jump(index: Int) {
+    /** @param ayah one on the page that the reader looks for: the text [column] opens at it. */
+    suspend fun jump(
+        index: Int,
+        ayah: AyahKey? = null,
+    ) {
         autoScroll?.stop()
         exact = index
-        if (list != null) list.scrollToItem(index) else pager.scrollToPage(index / step)
+        when {
+            column != null -> column.jump(index + 1, ayah)
+            list != null -> list.scrollToItem(index)
+            else -> pager.scrollToPage(index / step)
+        }
+    }
+
+    /** Where the reader is, to open again; `null` while nothing is laid out to tell it. */
+    fun anchor(): ReadingAnchor? {
+        val scrolled = if (column != null) column.list else list
+        return when {
+            scrolled == null -> {
+                ReadingAnchor(currentPage).takeIf { column == null }
+            }
+
+            scrolled.layoutInfo.visibleItemsInfo.isEmpty() -> {
+                null
+            }
+
+            else -> {
+                ReadingAnchor(
+                    currentPage,
+                    scrolled.firstVisibleItemIndex,
+                    scrolled.firstVisibleItemScrollOffset,
+                    inText = column != null,
+                )
+            }
+        }
     }
 }
 
 // A single saved position prevents navigation from restoring a stale horizontal page after a round trip
 // through Settings. Preserve the partially visible first page too when returning to the same vertical list.
+// The items of the vertical mushaf are its pages, those of the text mushaf its ayahs (inText): one means nothing to
+// the other, which opens at the page.
 internal data class ReadingAnchor(
     val page: Int,
     val first: Int = page,
     val offset: Int = 0,
+    val inText: Boolean = false,
 )
 
 private val anchorSaver =
     listSaver<ReadingAnchor, Int>(
-        save = { listOf(it.page, it.first, it.offset) },
-        restore = { ReadingAnchor(it[0], it[1], it[2]) },
+        save = { listOf(it.page, it.first, it.offset, if (it.inText) 1 else 0) },
+        restore = { ReadingAnchor(it[0], it[1], it[2], inText = it[3] == 1) },
     )
 
+/**
+ * @param verticalScroll the reader's preference. The tafsir mode and the memorization turn pages whatever it says.
+ * @param scrolling the page scrolls by itself, which the mushaf does vertically; the text mushaf keeps its direction.
+ */
 @Composable
 internal fun rememberReaderPosition(
     startPage: Int,
     verticalScroll: Boolean,
-    textPages: Boolean,
+    scrolling: Boolean,
     compactSpread: Boolean,
-    practicing: Boolean,
+    mode: ReaderMode,
     onSettle: (Int) -> Unit,
 ): ReaderPosition {
-    val vertical = verticalScroll && !textPages && !practicing
+    val textPages = mode.textPages
+    val practicing = mode == ReaderMode.PRACTICE
+    val vertical =
+        when (mode) {
+            ReaderMode.TEXT -> verticalScroll
+            ReaderMode.TAFSIR, ReaderMode.PRACTICE -> false
+            else -> verticalScroll || scrolling
+        }
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
     val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
     // Read from the window's shape, so folding, unfolding or turning the device opens the same exact page in the new
@@ -139,16 +211,7 @@ internal fun rememberReaderPosition(
     val position = remember(vertical, spread, textPages) { ReaderPosition(anchor, vertical, pace, spread, textPages) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
-            if (position.moving) return@snapshotFlow null
-            val page = position.currentPage
-            val list = position.list
-            if (list == null) {
-                ReadingAnchor(page)
-            } else if (list.layoutInfo.visibleItemsInfo.isNotEmpty()) {
-                ReadingAnchor(page, list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-            } else {
-                null
-            }
+            if (position.moving) null else position.anchor()
         }.filterNotNull().collect { stopped ->
             anchor = stopped
             position.settledPage = stopped.page
