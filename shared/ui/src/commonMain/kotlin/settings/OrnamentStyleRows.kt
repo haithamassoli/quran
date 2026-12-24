@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ornaments_blue
 import com.haithamassoli.aywabayan.ui.resources.ornaments_classic
 import com.haithamassoli.aywabayan.ui.resources.ornaments_green
+import com.haithamassoli.aywabayan.ui.resources.ornaments_lapis
 import com.haithamassoli.aywabayan.ui.resources.ornaments_pink
 import com.haithamassoli.aywabayan.ui.resources.ornaments_purple
 import com.haithamassoli.aywabayan.ui.resources.ornaments_red
@@ -38,12 +39,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * «السمة»: the colours of the mushaf's frames, and of the whole app in the blue, purple, pink and red ones. Each choice
+ * «السمة»: the colours of the mushaf's frames, and of the whole app in all but the green and the brown one. Each choice
  * is shown by the frame itself as the page draws it in the light or dark theme in use; the app around the rows shows
  * the rest as soon as it is chosen. Settings and the «العرض» sheet show the same rows.
  *
- * Under a style that colours the app comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its accent on the cream
- * page, menus and settings of the other two. It stands below the styles, not with the white page, so that no style moves away from the
+ * Under a style that colours the page comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its accent on the cream
+ * page, menus and settings of the others. It stands below the styles, not with the white page, so that no style moves away from the
  * finger that tries them one after another.
  */
 @Composable
@@ -52,7 +53,7 @@ internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {
     val cream by viewModel.creamBackground.collectAsStateWithLifecycle()
     val previews = rememberFramePreviews(AyWaBayanThemeTokens.colors.isDark)
     val styles = OrnamentStyle.entries
-    val count = if (selected.coloursApp) styles.size + 1 else styles.size
+    val count = if (selected.coloursPage) styles.size + 1 else styles.size
     SettingsCategory(stringResource(Res.string.settings_ornaments))
     styles.forEachIndexed { index, style ->
         SegmentedListItem(
@@ -66,7 +67,7 @@ internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {
             FramePreview(style, previews[style])
         }
     }
-    Unfolding(selected.coloursApp) {
+    Unfolding(selected.coloursPage) {
         Setting(SettingId.CREAM_BACKGROUND) {
             SettingsSwitchRow(
                 title = stringResource(Res.string.settings_cream_background),
@@ -103,6 +104,7 @@ internal val OrnamentStyle.title: StringResource
             OrnamentStyle.GREEN -> Res.string.ornaments_green
             OrnamentStyle.CLASSIC -> Res.string.ornaments_classic
             OrnamentStyle.BLUE -> Res.string.ornaments_blue
+            OrnamentStyle.LAPIS -> Res.string.ornaments_lapis
             OrnamentStyle.PURPLE -> Res.string.ornaments_purple
             OrnamentStyle.PINK -> Res.string.ornaments_pink
             OrnamentStyle.RED -> Res.string.ornaments_red

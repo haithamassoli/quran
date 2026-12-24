@@ -76,6 +76,37 @@ private val BlueNight =
         badgeField = 0x8018242B,
     )
 
+// Lapis with gold on ivory, as the illuminated headings of old mushafs have it.
+private val LapisDay =
+    FrameShades(
+        outline = 0xFF14213F,
+        vine = 0xFFFFFCF5,
+        petal = 0xFFF1E4C6,
+        crown = 0xFFE2C27F,
+        bud = 0xFFCFA450,
+        heart = 0xFFB07E1E,
+        ground = 0xFF2B5297,
+        deepGround = 0xFF1D3F7C,
+        border = 0xFFEBDAB6,
+        field = 0xFFF8EDD8,
+        badgeField = 0x80FFFCF5,
+    )
+
+private val LapisNight =
+    FrameShades(
+        outline = 0xFF0A0F1C,
+        vine = 0xFFC2B79F,
+        petal = 0xFFA39270,
+        crown = 0xFF9A8050,
+        bud = 0xFFA58445,
+        heart = 0xFFA07A34,
+        ground = 0xFF23427C,
+        deepGround = 0xFF172F5C,
+        border = 0xFF3A3F50,
+        field = 0xFF1A2135,
+        badgeField = 0x801A2135,
+    )
+
 private val PurpleDay =
     FrameShades(
         outline = 0xFF312441,
@@ -176,6 +207,7 @@ internal fun shadesOf(
     when (paint) {
         FramePaint.GREEN -> if (night) GreenNight else GreenDay
         FramePaint.BLUE -> if (night) BlueNight else BlueDay
+        FramePaint.LAPIS -> if (night) LapisNight else LapisDay
         FramePaint.PURPLE -> if (night) PurpleNight else PurpleDay
         FramePaint.PINK -> if (night) PinkNight else PinkDay
         FramePaint.RED -> if (night) RedNight else RedDay

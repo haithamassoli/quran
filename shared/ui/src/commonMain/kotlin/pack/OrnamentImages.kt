@@ -58,7 +58,7 @@ internal fun remakeOrnament(
  * title's field opens, a third of the frame at half its size. [onImage] gets each as soon as it is painted.
  *
  * They come one after another, all from one decode of the day frame but the pack's own frame by night, which has a
- * drawing of its own. The whole frame for each of the six took 30 MB for as long as the choices were on screen, and
+ * drawing of its own. The whole frame for each of six took 30 MB for as long as the choices were on screen, and
  * every core while they came on it.
  */
 internal suspend fun DataPackFiles.framePreviews(
@@ -136,6 +136,7 @@ private val OrnamentStyle.paint: FramePaint?
             OrnamentStyle.CLASSIC -> null
             OrnamentStyle.GREEN -> FramePaint.GREEN
             OrnamentStyle.BLUE -> FramePaint.BLUE
+            OrnamentStyle.LAPIS -> FramePaint.LAPIS
             OrnamentStyle.PURPLE -> FramePaint.PURPLE
             OrnamentStyle.PINK -> FramePaint.PINK
             OrnamentStyle.RED -> FramePaint.RED

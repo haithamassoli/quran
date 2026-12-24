@@ -45,34 +45,37 @@ const frameInks = {
 };
 
 // The palettes are written twice, and the native test alone holds them to their contrast (ThemeModeColorsTest).
-it.each(["blue", "purple", "pink", "red"] as const)("wears the native colours in %s", (style) => {
-  for (const mode of ["light", "dark"] as const) {
-    const night = mode === "dark" ? '[data-theme="dark"]' : "";
-    const block = css.split(`:root${night}[data-ornaments="${style}"] {`)[1]?.split("}")[0];
-    const name = `${style[0]?.toUpperCase()}${style.slice(1)}${night ? "Night" : "Day"}`;
-    const shadesOf = kotlin.split(`private val ${name} =`)[1]?.split("\n    )")[0];
-    const wanted = {
-      ...shades,
-      [night ? "bars" : "grouped"]: night ? ["bars", "muted"] : ["muted"],
-    };
-    for (const [shade, variables] of Object.entries(wanted)) {
-      const colour = shadesOf?.match(new RegExp(`\\b${shade} = Color\\(0xFF(\\w{6})\\)`))?.[1];
-      for (const variable of variables)
-        expect(block, `${name}.${shade}`).toContain(` --${variable}: #${colour?.toLowerCase()};`);
+it.each(["blue", "lapis", "purple", "pink", "red"] as const)(
+  "wears the native colours in %s",
+  (style) => {
+    for (const mode of ["light", "dark"] as const) {
+      const night = mode === "dark" ? '[data-theme="dark"]' : "";
+      const block = css.split(`:root${night}[data-ornaments="${style}"] {`)[1]?.split("}")[0];
+      const name = `${style[0]?.toUpperCase()}${style.slice(1)}${night ? "Night" : "Day"}`;
+      const shadesOf = kotlin.split(`private val ${name} =`)[1]?.split("\n    )")[0];
+      const wanted = {
+        ...shades,
+        [night ? "bars" : "grouped"]: night ? ["bars", "muted"] : ["muted"],
+      };
+      for (const [shade, variables] of Object.entries(wanted)) {
+        const colour = shadesOf?.match(new RegExp(`\\b${shade} = Color\\(0xFF(\\w{6})\\)`))?.[1];
+        for (const variable of variables)
+          expect(block, `${name}.${shade}`).toContain(` --${variable}: #${colour?.toLowerCase()};`);
+      }
+      expect(block).toContain(` --background: ${papers[style][mode]};`);
+      const inks = kotlin
+        .split(`OrnamentStyle.${style.toUpperCase()},`)[1]
+        ?.split(`${mode === "dark" ? "night" : "day"} =`)[1];
+      for (const [ink, variables] of Object.entries(frameInks)) {
+        const colour = inks?.match(new RegExp(`\\b${ink} = Color\\(0xFF(\\w{6})\\)`))?.[1];
+        // By night the number of an ayah is written in the page's own ink.
+        const value = night && ink === "marker" ? "var(--foreground)" : `#${colour?.toLowerCase()}`;
+        for (const variable of variables)
+          expect(block, `${name} ${ink}`).toContain(` --${variable}: ${value};`);
+      }
     }
-    expect(block).toContain(` --background: ${papers[style][mode]};`);
-    const inks = kotlin
-      .split(`OrnamentStyle.${style.toUpperCase()},`)[1]
-      ?.split(`${mode === "dark" ? "night" : "day"} =`)[1];
-    for (const [ink, variables] of Object.entries(frameInks)) {
-      const colour = inks?.match(new RegExp(`\\b${ink} = Color\\(0xFF(\\w{6})\\)`))?.[1];
-      // By night the number of an ayah is written in the page's own ink.
-      const value = night && ink === "marker" ? "var(--foreground)" : `#${colour?.toLowerCase()}`;
-      for (const variable of variables)
-        expect(block, `${name} ${ink}`).toContain(` --${variable}: ${value};`);
-    }
-  }
-});
+  },
+);
 
 /** The variables of papers.css, by the native surface each must equal. */
 const chosen = {
@@ -91,7 +94,7 @@ const chosen = {
   },
 };
 
-it.each(["neutral", "blue", "purple", "pink", "red"] as const)(
+it.each(["neutral", "blue", "lapis", "purple", "pink", "red"] as const)(
   "wears the native white and black in %s",
   (style) => {
     for (const background of ["white", "black"] as const) {

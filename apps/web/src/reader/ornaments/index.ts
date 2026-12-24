@@ -4,25 +4,35 @@
  * (papers.css). Both choices are named on <html> ([wearTheme]), where the stylesheets find them; reader.css draws the frames from three custom properties.
  * The server reads this file too (paint.ts), so no hook belongs here.
  */
-export const ornamentStyles = ["green", "classic", "blue", "purple", "pink", "red"] as const;
+export const ornamentStyles = [
+  "green",
+  "classic",
+  "blue",
+  "lapis",
+  "purple",
+  "pink",
+  "red",
+] as const;
 export type Ornaments = (typeof ornamentStyles)[number];
 export type PaintedOrnaments = Exclude<Ornaments, "classic">;
 export const paintedStyles: readonly PaintedOrnaments[] = [
   "green",
   "blue",
+  "lapis",
   "purple",
   "pink",
   "red",
 ];
 
-/** Whether [style] colours the whole site, the mushaf's page included; the others keep the cream one. */
-export const coloursSite = (style: Ornaments) => style !== "green" && style !== "classic";
+/** Whether [style] gives the light page a colour of its own, which the cream background can replace; others are cream. */
+export const coloursPage = (style: Ornaments) => papers[style].light !== papers.green.light;
 
 /** The messages (`Reader`) that name them, for screen readers and for the search of the settings. */
 export const ornamentNames = {
   green: "ornamentsGreen",
   classic: "ornamentsClassic",
   blue: "ornamentsBlue",
+  lapis: "ornamentsLapis",
   purple: "ornamentsPurple",
   pink: "ornamentsPink",
   red: "ornamentsRed",
@@ -40,6 +50,7 @@ export const papers = {
   green: { light: "#fff9f2", dark: "#19191b" },
   classic: { light: "#fff9f2", dark: "#19191b" },
   blue: { light: "#f6fafe", dark: "#16191d" },
+  lapis: { light: "#fff9f2", dark: "#141826" },
   purple: { light: "#fbf9ff", dark: "#1a191d" },
   pink: { light: "#fff8fa", dark: "#1d1819" },
   red: { light: "#fff9f6", dark: "#1d1816" },

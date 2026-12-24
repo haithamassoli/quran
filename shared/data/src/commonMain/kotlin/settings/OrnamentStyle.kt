@@ -17,6 +17,9 @@ enum class OrnamentStyle(
     /** Blue with pale blue flowers, painted as the green ones are. */
     BLUE("blue"),
 
+    /** Lapis blue with gold flowers; the accent of the app is lapis by day and gold by night. */
+    LAPIS("lapis"),
+
     /** Purple with pale purple flowers. */
     PURPLE("purple"),
 
@@ -27,8 +30,8 @@ enum class OrnamentStyle(
     RED("red"),
     ;
 
-    /** Whether it colours the whole app, rather than the frames alone. */
-    val coloursApp: Boolean get() = this != GREEN && this != CLASSIC
+    /** Whether it gives the light page a colour of its own, which the cream background can replace: these are cream. */
+    val coloursPage: Boolean get() = this != GREEN && this != CLASSIC && this != LAPIS
 
     companion object {
         val Default: OrnamentStyle = GREEN

@@ -6,14 +6,14 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 
 /*
  * «السمة». The brown and the green one leave the app its own colours (Colors.kt) and change only the frames of the page
- * and what is written beside them. The blue, purple, pink and red ones colour the whole app: the Material scheme, which
- * every Material 3 Expressive component reads its colours from, and the app's own tokens together.
+ * and what is written beside them. The others colour the whole app: the Material scheme, which every Material 3
+ * Expressive component reads its colours from, and the app's own tokens together.
  *
  * Each colour of theirs keeps the tone (CIE L*, as in Material's tonal palettes) of the cream and the charcoal theme in
  * the same role, and only its hue and chroma change. Contrast follows from tone, so the text, the surfaces and the
  * controls stand apart as they do there, and a page is as calm to read. The exceptions: accents by night are at
  * Material's tone for dark schemes, lighter than the teal, as these hues look dull at its tone, and the secondary ones
- * with them; by day the red accent, the tertiary ones and what is written on an accent's container are darker, to be
+ * with them; by day the red and the lapis accent, the tertiary ones and what is written on an accent's container are darker, to be
  * told from the error, from the accent and from the container. ThemeModeColorsTest holds the pairs the app draws to
  * WCAG's ratios.
  *
@@ -33,7 +33,7 @@ internal class AppColors(
 
 private fun AppColors.on(surfaces: Surfaces) = AppColors(tokens.on(surfaces), scheme.on(surfaces))
 
-/** What one «السمة» colours the app with, on each background (Surfaces.kt); [cream] is [light] where that is cream. */
+/** What one «السمة» colours the app with, on each background (Surfaces.kt); [cream] is [light] in green and brown. */
 internal class OrnamentColors(
     val light: AppColors,
     val white: AppColors,
@@ -95,6 +95,7 @@ internal fun ornamentColors(style: OrnamentStyle): OrnamentColors =
         OrnamentStyle.CLASSIC -> ClassicOrnamentColors
         OrnamentStyle.GREEN -> GreenOrnamentColors
         OrnamentStyle.BLUE -> BlueOrnamentColors
+        OrnamentStyle.LAPIS -> LapisOrnamentColors
         OrnamentStyle.PURPLE -> PurpleOrnamentColors
         OrnamentStyle.PINK -> PinkOrnamentColors
         OrnamentStyle.RED -> RedOrnamentColors
@@ -155,6 +156,68 @@ private val BlueNight =
         track = Color(0xFF343B41),
         fill = Color(0xFF343A41),
         section = Color(0xFF252B30),
+        error = Color(0xFFFF7376),
+    )
+
+// The lapis and gold of illuminated mushafs, which trade places: by day gold is too pale to read on a page, so lapis is
+// the accent and gold stays in the frames and the headers; by night gold is the accent, on navy. The page by day is the
+// app's own cream. What marks an ayah is lapis at both times: in gold it would read as a favorite or as the ayah of a
+// yellow bookmark.
+private val LapisDay =
+    ThemeShades(
+        accent = Color(0xFF204E96),
+        onAccent = Color(0xFFFFFCF7),
+        accentContainer = Color(0xFFDCE1FC),
+        onAccentContainer = Color(0xFF0A3F7F),
+        secondary = Color(0xFF7E5D28),
+        selection = Color(0xFFCAD4F4),
+        onSelection = Color(0xFF202B48),
+        tertiary = Color(0xFF8E621B),
+        tertiaryContainer = Color(0xFFF9DFB5),
+        onTertiaryContainer = Color(0xFF5F3E0A),
+        text = Color(0xFF232B44),
+        secondaryText = Color(0xFF545B75),
+        tertiaryText = Color(0xFFA2A5B7),
+        accessory = Color(0xFFBAA48A),
+        separator = Color(0xFFD1C0AC),
+        paper = Color(0xFFFFF9F2),
+        card = Color(0xFFFFFBF7),
+        low = Color(0xFFF7F0E6),
+        grouped = Color(0xFFF5EFE9),
+        high = Color(0xFFF5EDE4),
+        bars = Color(0xFFF2E9DD),
+        track = Color(0xFFE4D8CA),
+        fill = Color(0xFFE0D5C8),
+        section = Color(0xFFF0E4D6),
+        error = Color(0xFFB02125),
+    )
+
+private val LapisNight =
+    ThemeShades(
+        accent = Color(0xFFE2C289),
+        onAccent = Color(0xFF1D2336),
+        accentContainer = Color(0xFF273B62),
+        onAccentContainer = Color(0xFFF1DAAF),
+        secondary = Color(0xFFB19B77),
+        selection = Color(0xFF1E3C69),
+        onSelection = Color(0xFFE1E2EA),
+        tertiary = Color(0xFFAFC1ED),
+        tertiaryContainer = Color(0xFF353D56),
+        onTertiaryContainer = Color(0xFFCDD7F1),
+        text = Color(0xFFDADBE3),
+        secondaryText = Color(0xFFA6A9B8),
+        tertiaryText = Color(0xFF606370),
+        accessory = Color(0xFF606370),
+        separator = Color(0xFF434656),
+        paper = Color(0xFF141826),
+        card = Color(0xFF202536),
+        low = Color(0xFF1F2334),
+        grouped = Color(0xFF141826),
+        high = Color(0xFF202536),
+        bars = Color(0xFF222739),
+        track = Color(0xFF353A4C),
+        fill = Color(0xFF34384A),
+        section = Color(0xFF252A3C),
         error = Color(0xFFFF7376),
     )
 
@@ -367,6 +430,23 @@ private val BlueOrnamentColors =
         nightShades = BlueNight,
         white = BlueWhite,
         black = BlueBlack,
+    )
+
+/** «السمة الزرقاء الذهبية» */
+private val LapisOrnamentColors =
+    coloured(
+        OrnamentStyle.LAPIS,
+        day = FrameInks(header = Color(0xFF835F26), marker = Color(0xFF14213F), footer = Color(0xFF374C7F)),
+        night =
+            FrameInks(
+                header = Color(0xFFAB926C),
+                marker = DarkAyahColors.quranMarkerText,
+                footer = Color(0xFFCDB283),
+            ),
+        dayShades = LapisDay,
+        nightShades = LapisNight,
+        white = LapisWhite,
+        black = LapisBlack,
     )
 
 /** «السمة البنفسجية» */

@@ -234,7 +234,7 @@ private fun rememberSettingsSupport(
         compactSpread = offersCompactSpread(LocalWindowShape.current),
         playerWidgets = HomeWidget.LISTENING_COVER.offered,
         liveActivities = activities != ActivityAccess.UNSUPPORTED,
-        colouredPage = ornaments.coloursApp,
+        colouredPage = ornaments.coloursPage,
         undo = undo,
     )
 }

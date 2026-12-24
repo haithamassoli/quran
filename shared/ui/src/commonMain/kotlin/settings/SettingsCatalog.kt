@@ -166,7 +166,7 @@ internal data class SettingsSupport(
     val compactSpread: Boolean,
     val playerWidgets: Boolean,
     val liveActivities: Boolean,
-    /** «السمة» colours the app, so its page can be cream instead. */
+    /** «السمة» gives the light page a colour of its own, so it can be cream instead. */
     val colouredPage: Boolean,
     val undo: Boolean,
 )
