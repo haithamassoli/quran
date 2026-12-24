@@ -40,6 +40,8 @@ data class AyahColors(
     val groupedBackground: Color,
     /** Cards placed on [groupedBackground]. */
     val secondaryGroupedBackground: Color,
+    /** Dialogs: as [groupedBackground], but lighter than it on the black background, where neither would have an edge. */
+    val dialogBackground: Color,
     val groupedAccessory: Color,
     val tertiaryBackground: Color,
     val selection: Color,
@@ -48,7 +50,7 @@ data class AyahColors(
     val controlFill: Color,
     val pillBorder: Color,
     val dialogScrim: Color,
-    /** Page background, already resolved for the black-background option. */
+    /** Page background, already resolved for the background the reader chose (Surfaces.kt). */
     val quranBackground: Color,
     /** Top bar. */
     val quranBars: Color,
@@ -92,6 +94,8 @@ data class AyahColors(
     val highlightReview: BookmarkSwatch,
     /** Whether these are the dark-theme colours (pick `*_night` ornaments). */
     val isDark: Boolean,
+    /** Around what floats over the page in the page's own colour, on the white and the black background. */
+    val edge: Color = Color.Transparent,
     /** Whose frames the page draws; its header and its numbers above go with them. */
     val ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 )
@@ -115,6 +119,7 @@ internal val LightAyahColors =
         redText = Color(0xFFB02125),
         groupedBackground = Color(0xFFF5EFE9),
         secondaryGroupedBackground = Color(0xFFFFFBF7),
+        dialogBackground = Color(0xFFF5EFE9),
         groupedAccessory = Color(0xFFBAA48A),
         tertiaryBackground = Color(0xFFE0D5C8),
         selection = Color(0xFFEDE1D3),
@@ -161,6 +166,7 @@ internal val DarkAyahColors =
         redText = Color(0xFFFF7376),
         groupedBackground = Color(0xFF19191B),
         secondaryGroupedBackground = Color(0xFF252527),
+        dialogBackground = Color(0xFF19191B),
         groupedAccessory = Color(0xFF606162),
         tertiaryBackground = Color(0xFF39393C),
         selection = Color(0xFF39393C),
@@ -188,19 +194,12 @@ internal val DarkAyahColors =
         bookmarkPurple = BookmarkSwatch(Color(0xFFA550A6), Color(0xFF422E3E)),
         favorite = BookmarkSwatch(Color(0xFFFFB547), Color(0xFF3F3522)),
         note = BookmarkSwatch(Color(0xFF4FC3D1), Color(0xFF1F3A3E)),
-        // The tafsir cards stay #252527 with the black page too, so the black theme takes these as they are.
         highlightBenefit = BookmarkSwatch(Color(0xFFFFC93D), Color(0xFF423719)),
         highlightReflection = BookmarkSwatch(Color(0xFF6CC04F), Color(0xFF233F27)),
         highlightQuestion = BookmarkSwatch(Color(0xFF5CB8FF), Color(0xFF1E3A50)),
         highlightReview = BookmarkSwatch(Color(0xFFFF86AA), Color(0xFF4C2534)),
         isDark = true,
     )
-
-/** [DarkAyahColors] with the pure-black page background option. Only the page changes; chrome stays grey. */
-internal val BlackAyahColors = DarkAyahColors.copy(quranBackground = Color(0xFF010101))
-
-/** [LightAyahColors] with the white page background option. Only the page changes; chrome stays cream. */
-internal val WhiteAyahColors = LightAyahColors.copy(quranBackground = Color.White)
 
 internal val LightColors: ColorScheme =
     lightColorScheme(

@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.appleMajorVersion
@@ -164,7 +165,8 @@ private fun WidgetSteps(
         } else {
             stringResource(Res.string.widgets_how_android, name)
         }
-    AlertDialog(
+    val colors = AyWaBayanThemeTokens.colors
+    AppDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onDismiss) { Text(stringResource(Res.string.reminders_done)) } },
         title = {
@@ -174,7 +176,9 @@ private fun WidgetSteps(
             )
         },
         text = { Text(steps.displayDigits(), style = MaterialTheme.typography.bodyLarge) },
-        containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        // On black the cards are darker than a dialog.
+        containerColor =
+            if (colors.edgeStroke == null) colors.secondaryGroupedBackground else colors.dialogBackground,
     )
 }
 

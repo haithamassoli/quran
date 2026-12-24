@@ -184,7 +184,7 @@ private fun HelpRows(onOpenTour: () -> Unit) {
 }
 
 /**
- * The page of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». Settings and the «العرض» sheet
+ * The background of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». Settings and the «العرض» sheet
  * show the same two rows, whichever theme is on.
  */
 @Composable

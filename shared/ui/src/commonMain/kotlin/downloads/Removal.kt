@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.downloads
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_all_detail
@@ -79,9 +79,9 @@ internal fun RemovalDialog(
     val onDismiss by rememberUpdatedState(dismiss)
     LaunchedEffect(pending) { if (!pending) onDismiss() }
     val colors = AyWaBayanThemeTokens.colors
-    AlertDialog(
+    AppDialog(
         onDismissRequest = dismiss,
-        containerColor = colors.groupedBackground,
+        containerColor = colors.dialogBackground,
         title = { Text(removal.title()) },
         text = { Text(removal.detail(usage)) },
         confirmButton = {

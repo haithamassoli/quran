@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -88,6 +89,7 @@ internal fun SurahCard(
                 .fillMaxWidth()
                 .shadow(ToolbarElevation, MaterialTheme.shapes.extraLarge)
                 .background(AyWaBayanThemeTokens.colors.quranBars, MaterialTheme.shapes.extraLarge)
+                .edged(MaterialTheme.shapes.extraLarge)
                 .consumeTaps()
                 .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

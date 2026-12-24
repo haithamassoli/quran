@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
@@ -88,6 +89,7 @@ internal fun RecitationCard(state: Recitation) {
         shape = RoundedCornerShape(32.dp),
         color = AyWaBayanThemeTokens.colors.quranBars,
         shadowElevation = 6.dp,
+        border = AyWaBayanThemeTokens.colors.edgeStroke,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(CardGap)) {

@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -8,6 +7,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.UpdatePromptRecord
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.update_available_text
@@ -67,7 +67,7 @@ internal fun UpdateDialog(
     onUpdate: () -> Unit,
     onLater: () -> Unit,
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onLater,
         confirmButton = {
             TextButton(
@@ -94,7 +94,7 @@ internal fun UpdateDialog(
             )
         },
         text = { Text(stringResource(Res.string.update_available_text, version)) },
-        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
+        containerColor = AyWaBayanThemeTokens.colors.dialogBackground,
         textContentColor = MaterialTheme.colorScheme.onSurface,
     )
 }

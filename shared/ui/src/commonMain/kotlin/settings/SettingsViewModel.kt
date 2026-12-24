@@ -27,13 +27,13 @@ class SettingsViewModel(
 
     val themeMode: StateFlow<ThemeMode> = settingsRepository.themeMode.asState(ThemeMode.Default)
 
-    /** «خلفية سوداء للمظهر الداكن»: a pure black page while the dark theme is on. */
+    /** «خلفية سوداء للمظهر الداكن»: the whole app on pure black while the dark theme is on. */
     val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
 
-    /** «خلفية بيضاء للمظهر الفاتح»: a white page instead of the theme's own while the light theme is on. */
+    /** «خلفية بيضاء للمظهر الفاتح»: the whole app on white instead of the theme's own colour while the light theme is on. */
     val whiteBackground: StateFlow<Boolean> = settingsRepository.whiteBackground.asState(false)
 
-    /** «خلفية كريمية للمظهر الفاتح»: a cream page instead of the colour «السمة» gives it. */
+    /** «خلفية كريمية للمظهر الفاتح»: the whole app on cream instead of the colour «السمة» gives it. */
     val creamBackground: StateFlow<Boolean> = settingsRepository.creamBackground.asState(false)
 
     /** «السمة»: the colours of the page's frames, or of the whole app. */

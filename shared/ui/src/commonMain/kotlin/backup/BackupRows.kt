@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -24,6 +23,7 @@ import com.haithamassoli.aywabayan.core.backup.BackupPlatform
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.backup_busy
@@ -224,7 +224,7 @@ private fun Confirm(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
@@ -245,7 +245,7 @@ private fun Notice(
     text: String,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
         confirmButton = {
@@ -266,7 +266,7 @@ private fun Imported(
     onDone: (AfterRestore) -> Unit,
 ) {
     val missing = imported.tafsirs + imported.reciters
-    AlertDialog(
+    AppDialog(
         onDismissRequest = { onDone(AfterRestore.READER) },
         text = {
             Column(
@@ -306,7 +306,7 @@ private fun Imported(
 @Composable
 private fun Busy() {
     val label = stringResource(Res.string.backup_busy)
-    AlertDialog(
+    AppDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         confirmButton = {},

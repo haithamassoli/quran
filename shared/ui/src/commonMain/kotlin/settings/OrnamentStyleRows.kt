@@ -42,8 +42,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * is shown by the frame itself as the page draws it in the light or dark theme in use; the app around the rows shows
  * the rest as soon as it is chosen. Settings and the «العرض» sheet show the same rows.
  *
- * Under a style that colours the app comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its colour everywhere
- * but behind the ayahs. It stands below the styles, not with the white page, so that no style moves away from the
+ * Under a style that colours the app comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its accent on the cream
+ * page, menus and settings of the other two. It stands below the styles, not with the white page, so that no style moves away from the
  * finger that tries them one after another.
  */
 @Composable

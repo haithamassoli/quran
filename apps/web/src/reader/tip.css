@@ -18,6 +18,7 @@
   background: var(--bars);
   color: var(--foreground);
   box-shadow:
+    0 0 0 1px var(--edge),
     0 4px 18px #00000024,
     0 1px 4px #00000014;
   animation: tip-in 0.45s var(--spatial) both;

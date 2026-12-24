@@ -66,8 +66,8 @@ progress ring and Arabic percentage show determinate progress.
   4. «احفظ بإخفاء الكلمات»: hidden words with one peeked and one marked, and «أظهر الآية التالية».
   5. «استمع، ثم سمّع من حفظك»: three reciter chips over a still wavy line (flat under reduced motion), and the
      recitation check with a skipped word over a dashed red line.
-  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية بيضاء للصفحة»
-     while light or «خلفية سوداء للصفحة» while dark, page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
+  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية بيضاء»
+     while light or «خلفية سوداء» while dark, page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
      sheet.
 
   «تخطَّ» (top left, pages 1 to 5) jumps to the setup page; the first launch ends only with «افتح المصحف» on it.
@@ -789,8 +789,11 @@ progress ring and Arabic percentage show determinate progress.
 ### Themes
 
 Four backgrounds: **light** (cream, or a hint of the colour of «السمة», which «خلفية كريمية للمظهر الفاتح» makes cream too), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
-(dark with «خلفية سوداء للمظهر الداكن» on). White, cream and black change the page, and «مفتاح ألوان التجويد», which shows its
-colours on the page's own background; not the bars, the sheets or the picture of a shared ayah. With «حسب
+(dark with «خلفية سوداء للمظهر الداكن» on). White, cream and black colour the whole app: the page, the bars, the index, the
+settings, the sheets, the menus and the dialogs; not the picture of a shared ayah, nor listening mode. Not everything
+turns white or black, or nothing would have an edge. On white the settings and the sheets are a light grey under white
+cards; on black they are black, with cards, menus and dialogs a step lighter each. A bar in the page's own
+colour, a menu and a dialog have a thin line around them. Check that every card, menu and dialog can be told from what is behind it. With «حسب
 النظام» the app follows the system (`adb shell cmd uimode night yes`, `xcrun simctl ui <UDID> appearance dark`);
 «فاتح» and «داكن» ignore it. They can only be set in the app. The theme is stored with the app's data, so write
 down the settings you found and set them back when you are done.
@@ -882,7 +885,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (six frames, green at first,
-  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية كريمية للصفحة» while light in one of those four, «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية كريمية» while light in one of those four, «خلفية بيضاء» while light, «خلفية سوداء» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.morphingShapes
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -366,6 +367,7 @@ private fun MenuItem(
             .shadow(ToolbarElevation, CircleShape)
             .clip(CircleShape)
             .background(colors.quranBars)
+            .edged(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 16.dp, end = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),

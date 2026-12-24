@@ -5,6 +5,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
 /**
@@ -69,7 +71,7 @@ internal fun IndexDrawerHost(
                     drawerContent = {
                         ModalDrawerSheet(
                             drawerState = drawerState,
-                            modifier = Modifier.width(drawerWidth),
+                            modifier = Modifier.width(drawerWidth).edged(DrawerDefaults.shape),
                             drawerContainerColor = colors.groupedBackground,
                             drawerTonalElevation = 0.dp,
                             // The index content pads itself so that its top band and bottom bar run behind the bars.

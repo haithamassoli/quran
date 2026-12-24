@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.search.ComparedWord
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -143,7 +143,7 @@ private fun ComparisonEditor(
     val draft = rememberTextFieldState(note.orEmpty())
     var deleting by remember { mutableStateOf(false) }
     val cancel = { if (deleting) deleting = false else close() }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = cancel,
         title = { Text(if (deleting) stringResource(Res.string.similar_confirm) else pair.label()) },
         text = {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,6 +44,7 @@ import com.haithamassoli.aywabayan.core.study.TafsirCategory
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.downloads.bookSize
@@ -181,9 +181,9 @@ private fun DeleteDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        containerColor = colors.groupedBackground,
+        containerColor = colors.dialogBackground,
         title = {
             Text(stringResource(Res.string.study_tafsir_manager_delete_title, tafsir.nameArabic), color = colors.text)
         },

@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
@@ -68,9 +68,9 @@ internal fun BookmarkDialog(
     val preview by animateColorAsState(colors.bookmark(color).icon, MaterialTheme.motionScheme.fastEffectsSpec())
     val save = { onSave(name.text.toString(), color) }
     val title = if (slot == null) Res.string.bookmark_dialog_new else Res.string.bookmark_dialog_edit
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
-        containerColor = colors.groupedBackground,
+        containerColor = colors.dialogBackground,
         title = { Text(text = stringResource(title), color = colors.text) },
         text = {
             Column(

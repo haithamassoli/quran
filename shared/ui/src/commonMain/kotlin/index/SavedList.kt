@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,8 +35,10 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -194,12 +196,19 @@ private fun SavedFilterDialog(
     onDismiss: () -> Unit,
     onSelect: (Int?) -> Unit,
 ) {
-    AlertDialog(
+    val colors = AyWaBayanThemeTokens.colors
+    // A row has the page's colour, which on the white and the black background is not the dialog's.
+    val row = if (colors.edgeStroke == null) Color.Unspecified else Color.Transparent
+    AppDialog(
         onDismissRequest = onDismiss,
         text = {
             LazyColumn(Modifier.selectableGroup()) {
                 items(values) { value ->
-                    ListItem(selected = value == active, onClick = { onSelect(value) }) {
+                    ListItem(
+                        selected = value == active,
+                        onClick = { onSelect(value) },
+                        colors = ListItemDefaults.colors(containerColor = row),
+                    ) {
                         Text(groupLabel(value, pages))
                     }
                 }

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
@@ -57,7 +58,7 @@ internal fun <T> Choice(
         ) {
             val options = values.toList()
             val itemColors = selectedMenuItemColors()
-            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = AyWaBayanThemeTokens.colors.edgeStroke) {
                 options.forEachIndexed { index, value ->
                     val chosen = selected == value
                     SelectableDropdownMenuItem(

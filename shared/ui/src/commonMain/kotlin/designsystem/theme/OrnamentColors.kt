@@ -20,18 +20,26 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
  * What carries a meaning stays the same in every theme: the bookmarks, the favorites and notes, the highlights of the
  * tafsir and the tajweed rules. The listening screen wears the colours of its surah (ListeningSheetTheme.kt).
  *
+ * These are the light and the dark background; the white, the cream and the black one are in Surfaces.kt.
+ *
  * The web has the same values in apps/web/src/reader/ornaments/themes.css.
  */
 
-/** What one «السمة» colours the app with, on each background of the page; [cream] is [light] where that is cream. */
+/** The app's own [tokens] and the Material [scheme] that goes with them. */
+internal class AppColors(
+    val tokens: AyahColors,
+    val scheme: ColorScheme,
+)
+
+private fun AppColors.on(surfaces: Surfaces) = AppColors(tokens.on(surfaces), scheme.on(surfaces))
+
+/** What one «السمة» colours the app with, on each background (Surfaces.kt); [cream] is [light] where that is cream. */
 internal class OrnamentColors(
-    val light: AyahColors,
-    val white: AyahColors,
-    val cream: AyahColors,
-    val dark: AyahColors,
-    val black: AyahColors,
-    val lightScheme: ColorScheme = LightColors,
-    val darkScheme: ColorScheme = DarkColors,
+    val light: AppColors,
+    val white: AppColors,
+    val cream: AppColors,
+    val dark: AppColors,
+    val black: AppColors,
 )
 
 /** What is written beside and in the frames of the page: its [header], the ayah's number ([marker]) and the page's. */
@@ -329,13 +337,7 @@ private val RedNight =
 
 /** «السمة الأصلية» */
 private val ClassicOrnamentColors =
-    OrnamentColors(
-        light = LightAyahColors,
-        white = WhiteAyahColors,
-        cream = LightAyahColors,
-        dark = DarkAyahColors,
-        black = BlackAyahColors,
-    )
+    onEachBackground(AppColors(LightAyahColors, LightColors), AppColors(DarkAyahColors, DarkColors))
 
 /** «السمة الخضراء» */
 private val GreenOrnamentColors =
@@ -363,6 +365,8 @@ private val BlueOrnamentColors =
             ),
         dayShades = BlueDay,
         nightShades = BlueNight,
+        white = BlueWhite,
+        black = BlueBlack,
     )
 
 /** «السمة البنفسجية» */
@@ -378,6 +382,8 @@ private val PurpleOrnamentColors =
             ),
         dayShades = PurpleDay,
         nightShades = PurpleNight,
+        white = PurpleWhite,
+        black = PurpleBlack,
     )
 
 /** «السمة الزهرية» */
@@ -393,6 +399,8 @@ private val PinkOrnamentColors =
             ),
         dayShades = PinkDay,
         nightShades = PinkNight,
+        white = PinkWhite,
+        black = PinkBlack,
     )
 
 /** «السمة الحمراء» */
@@ -408,30 +416,20 @@ private val RedOrnamentColors =
             ),
         dayShades = RedDay,
         nightShades = RedNight,
+        white = RedWhite,
+        black = RedBlack,
     )
 
-/** The app in [light] and [dark] colours, with the frames of [style] and their inks on the page. */
+/** The app in its own cream and charcoal, with the frames of [style] and their inks on the page. */
 private fun framed(
     style: OrnamentStyle,
     day: FrameInks,
     night: FrameInks,
-    light: AyahColors = LightAyahColors,
-    dark: AyahColors = DarkAyahColors,
-    lightScheme: ColorScheme = LightColors,
-    darkScheme: ColorScheme = DarkColors,
-): OrnamentColors {
-    val lightPage = light.beside(style, day)
-    val darkPage = dark.beside(style, night)
-    return OrnamentColors(
-        light = lightPage,
-        white = lightPage.copy(quranBackground = WhiteAyahColors.quranBackground),
-        cream = lightPage.copy(quranBackground = LightAyahColors.quranBackground),
-        dark = darkPage,
-        black = darkPage.copy(quranBackground = BlackAyahColors.quranBackground),
-        lightScheme = lightScheme,
-        darkScheme = darkScheme,
+): OrnamentColors =
+    onEachBackground(
+        AppColors(LightAyahColors.beside(style, day), LightColors),
+        AppColors(DarkAyahColors.beside(style, night), DarkColors),
     )
-}
 
 /** The whole app in the colours of [style]. */
 private fun coloured(
@@ -440,16 +438,35 @@ private fun coloured(
     night: FrameInks,
     dayShades: ThemeShades,
     nightShades: ThemeShades,
-): OrnamentColors =
-    framed(
-        style,
-        day,
-        night,
-        light = LightAyahColors.wearing(dayShades),
-        dark = DarkAyahColors.wearing(nightShades),
-        lightScheme = LightColors.wearing(dayShades, inverse = nightShades).withFixed(dayShades, nightShades),
-        darkScheme = DarkColors.wearing(nightShades, inverse = dayShades).withFixed(dayShades, nightShades),
-    )
+    white: Surfaces,
+    black: BlackShades,
+): OrnamentColors {
+    val light =
+        AppColors(
+            LightAyahColors.wearing(dayShades).beside(style, day),
+            LightColors.wearing(dayShades, inverse = nightShades).withFixed(dayShades, nightShades),
+        )
+    val dark =
+        AppColors(
+            DarkAyahColors.wearing(nightShades).beside(style, night),
+            DarkColors.wearing(nightShades, inverse = dayShades).withFixed(dayShades, nightShades),
+        )
+    return onEachBackground(light, dark, cream = light.on(CreamSurfaces), white, black)
+}
+
+private fun onEachBackground(
+    light: AppColors,
+    dark: AppColors,
+    cream: AppColors = light,
+    white: Surfaces = NeutralWhite,
+    black: BlackShades = NeutralBlack,
+) = OrnamentColors(
+    light = light,
+    white = light.on(white),
+    cream = cream,
+    dark = dark,
+    black = dark.on(black.over(dark.tokens)),
+)
 
 private fun AyahColors.beside(
     style: OrnamentStyle,
@@ -473,6 +490,7 @@ private fun AyahColors.wearing(shades: ThemeShades): AyahColors =
         redText = shades.error,
         groupedBackground = shades.grouped,
         secondaryGroupedBackground = shades.card,
+        dialogBackground = shades.grouped,
         groupedAccessory = shades.accessory,
         tertiaryBackground = shades.fill,
         selection = shades.fill,
