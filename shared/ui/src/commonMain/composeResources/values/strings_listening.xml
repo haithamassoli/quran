@@ -73,6 +73,8 @@
     <string name="listening_now">تُتلى الآن · الآية %1$s</string>
     <string name="listening_stopped_at">توقّفت عند الآية %1$s</string>
     <string name="listening_ayah">الآية %1$s</string>
+    <!-- The surah and the ayah, under the ayah while the controls are hidden. -->
+    <string name="listening_at_rest">%1$s · الآية %2$s</string>
     <string name="listening_of">من %1$s</string>
     <string name="listening_reciter">القارئ</string>
     <string name="listening_reciter_search">ابحث عن قارئ</string>

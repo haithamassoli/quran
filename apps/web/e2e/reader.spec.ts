@@ -736,7 +736,7 @@ test("listening follows the selected reciter and resumes each station at its own
   await enterListening(page);
   const slider = page.getByRole("slider", { name: "انتقل إلى آية" });
   await slider.press("End");
-  await expect(page.getByText("الأخيرة")).toBeVisible();
+  await expect(page.locator(".listen-stage").getByText("الأخيرة")).toBeVisible();
   await button(page, "مؤقّت النوم").click();
   await button(page, "نهاية السورة").click();
   await button(page, "تشغيل التلاوة").click();
@@ -748,7 +748,7 @@ test("listening follows the selected reciter and resumes each station at its own
     .getByText("الثانية")
     .click();
   await button(page, "الآية التالية").click();
-  await expect(page.getByText("محفوظة")).toBeVisible();
+  await expect(page.locator(".listen-stage").getByText("محفوظة")).toBeVisible();
   await page.getByRole("button", { name: /^القارئ / }).click();
   // His California recording shows the same name, with a tag after it.
   const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
@@ -845,7 +845,7 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
   await expect(playing).toBeVisible();
   await page.clock.setFixedTime(new Date(start.getTime() + 16 * 60000));
   await expect(playing).toBeVisible();
-  await expect(page.getByText("الثانية")).toBeVisible();
+  await expect(page.locator(".listen-stage .listen-verse")).toContainText("الثانية");
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
   await button(page, "الآية السابقة").click();
   await page.unroute("https://everyayah.com/**");

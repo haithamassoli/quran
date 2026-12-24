@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // The listening screen over a synthetic catalog and silent clips: no data pack and no network.
 const catalog = {
@@ -186,7 +186,7 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
 test.describe("a screen nobody touches", () => {
   test.use({ hasTouch: true });
 
-  test("loses its controls and centres the ayah while the voice is heard, and the press that brings them back does nothing else", async ({
+  test("loses its controls and fills with the ayah while the voice is heard, and the press that brings them back does nothing else", async ({
     page,
   }) => {
     await stub(page);
@@ -199,17 +199,20 @@ test.describe("a screen nobody touches", () => {
     await page.clock.fastForward(60_000);
     await expect(controls).toHaveCSS("opacity", "1");
     await expect(light).toHaveCSS("animation-play-state", /paused/);
-    // How far the ayah's middle is from the screen's, across and down.
     const stage = page.locator(".listen-stage");
+    const alone = page.locator(".listen-rest");
+    await expect(alone).toHaveCSS("opacity", "0");
+    // How far the ayah's middle is from the screen's, across and down, and its text size.
+    const verse = alone.locator(".listen-verse");
+    const size = (text: Locator) =>
+      text.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
     const offMiddle = () =>
-      stage.evaluate((node) => {
+      verse.evaluate((node) => {
         const { x, y, width, height } = node.getBoundingClientRect();
         return Math.round(
           Math.hypot(x + width / 2 - innerWidth / 2, y + height / 2 - innerHeight / 2),
         );
       });
-    const place = await offMiddle();
-    expect(place).toBeGreaterThan(20);
     const play = await button(page, "تشغيل التلاوة").boundingBox();
     if (!play) throw new Error("The play button has no box");
     const [x, y] = [play.x + play.width / 2, play.y + play.height / 2];
@@ -226,24 +229,31 @@ test.describe("a screen nobody touches", () => {
       await expect(light).toHaveCSS("animation-play-state", /running/);
       await page.clock.fastForward(10_000);
       await expect(controls).toHaveCSS("opacity", "0");
+      await expect(stage).toHaveCSS("opacity", "0");
+      await expect(alone).toHaveCSS("opacity", "1");
+      await expect(alone.getByText("الأولى · الآية ١")).toBeVisible();
       await expect.poll(offMiddle).toBeLessThanOrEqual(1);
+      expect(await size(verse)).toBeGreaterThan(await size(stage.locator(".listen-verse")));
       await press();
       await expect(controls).toHaveCSS("opacity", "1");
-      await expect.poll(offMiddle).toBe(place);
+      await expect(stage).toHaveCSS("opacity", "1");
+      await expect(alone).toHaveCSS("opacity", "0");
       await expect(screen).toHaveAttribute("data-playing", "true");
       await press();
       await expect(screen).toHaveAttribute("data-playing", "false");
       await expect(light).toHaveCSS("animation-play-state", /paused/);
     }
-    // Turned while it rests, the window has the ayah in its new middle at once, not on its way there.
+    // A window made larger while it rests has a larger ayah in its new middle.
     await click();
     await expect(screen).toHaveAttribute("data-playing", "true");
     await page.clock.fastForward(10_000);
     await expect.poll(offMiddle).toBeLessThanOrEqual(1);
-    const way = (await stage.getAttribute("style")) ?? "";
-    await page.setViewportSize({ width: 844, height: 390 });
-    await expect(stage).not.toHaveAttribute("style", way);
-    expect(await offMiddle()).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 700, height: 600 });
+    await expect.poll(offMiddle).toBeLessThanOrEqual(1);
+    const before = await size(verse);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => size(verse)).toBeGreaterThan(before);
+    await expect.poll(offMiddle).toBeLessThanOrEqual(1);
   });
 });
 

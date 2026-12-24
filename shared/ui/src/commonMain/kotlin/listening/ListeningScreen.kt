@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -56,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
@@ -87,8 +89,8 @@ import kotlin.time.Duration.Companion.minutes
  * the window only moves the pieces: the recitation lives in the controller, and the open sheet is saved with the
  * screen, so it opens again in its new place.
  *
- * Left alone while the voice is heard, the header and the controls fade away and the ayah moves to the middle of the
- * screen, alone with the scene ([SceneRest]). Any touch brings them all back to their places.
+ * Left alone while the voice is heard, the header and the controls fade away and the ayah fills the screen, alone with
+ * the scene ([SceneRest], [RestingAyah]). Any touch brings them all back to their places.
  */
 @Composable
 internal fun ListeningScreen(
@@ -103,6 +105,8 @@ internal fun ListeningScreen(
     if (resumed) InSight(controller)
     val rest = rememberSceneRest(state, alone = resumed && sheet == null)
     val veil = rememberVeil(rest)
+    val verses = rememberVerses(state.key)
+    val place = remember { AyahPlace() }
     val shape = LocalWindowShape.current
     val origin = contentOrigin()
     Box(Modifier.fillMaxSize().wakes(rest)) {
@@ -127,7 +131,8 @@ internal fun ListeningScreen(
                     close = { sheet = null },
                     onOpenDownloads,
                     veil,
-                    Modifier.restsInMiddle(rest, folded = arrangement.splitByFold(shape)),
+                    verses,
+                    place,
                 )
             val inPane = sheet.takeIf { state.ready && arrangement is ListeningArrangement.Panes }
             when {
@@ -136,6 +141,10 @@ internal fun ListeningScreen(
                 arrangement is ListeningArrangement.Stacked -> AboveAndBelowFold(scene, arrangement, maxHeight)
                 arrangement is ListeningArrangement.Sideways -> SidewaysRow(scene)
                 arrangement is ListeningArrangement.Single -> SingleColumn(scene, arrangement)
+            }
+            if (state.ready) {
+                val room = Modifier.restingRoom(this, arrangement, arrangement.splitByFold(shape))
+                RestingAyah(state, verses, place, rest, room)
             }
             if (inPane == null) {
                 sheet?.let {
@@ -182,10 +191,10 @@ private class ListeningScene(
     val close: () -> Unit,
     /** «التلاوات المحفوظة» leads to «إدارة التنزيلات», and back to the sheet it was opened from. */
     val openDownloads: () -> Unit,
-    /** Over the header and the controls, which fade away while the scene rests. */
+    /** Over the header, the ayah's stage and the controls, which fade away while the scene rests. */
     val veil: Veil,
-    /** On the ayah's stage, which moves to the middle of the screen while the scene rests. */
-    val centring: Modifier,
+    val verses: Map<AyahKey, String?>,
+    val place: AyahPlace,
 )
 
 /** Half of a split screen keeps the height for the ayah: the dial gives way, the surah list stays. */
@@ -199,7 +208,7 @@ private fun SingleColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, Modifier.weight(1f).then(centring))
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
         ListeningControls(state, controller, open, veil.modifier, dial = arrangement.dial, seen = veil.seen)
     }
 }
@@ -211,7 +220,7 @@ private fun SidewaysRow(scene: ListeningScene) =
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 ListeningHeader(state, back, open, veil.modifier)
-                ListeningAyahs(state, Modifier.weight(1f).then(centring))
+                ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
             }
             ListeningControls(
                 state,
@@ -238,11 +247,12 @@ private fun BoxScope.TwoPanes(
 ) = with(scene) {
     ListeningAyahs(
         state,
-        Modifier
+        verses,
+        place,
+        veil.modifier
             .align(AbsoluteAlignment.CenterLeft)
             .width(arrangement.stageEnd)
-            .fillMaxHeight()
-            .then(centring),
+            .fillMaxHeight(),
         sides = true,
     )
     val pane = Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight()
@@ -282,7 +292,7 @@ private fun BoxScope.AboveAndBelowFold(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, Modifier.weight(1f).then(centring))
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
     }
     Box(
         Modifier

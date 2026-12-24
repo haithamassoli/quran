@@ -317,18 +317,19 @@
 }
 
 /*
- * At rest (rest.ts) only the ayah and its scene are left. The controls go slowly and come back at once; hidden, they
- * hear no press and nothing in them moves. The ayah sets off for the middle of the screen once they have begun to
- * fade, and sets off back before they return (.listen-stage).
+ * At rest (rest.ts) only the ayah and its scene are left. The controls and the stage go slowly and come back at once;
+ * hidden, they hear no press and nothing in them moves. The ayah appears over the whole screen once they have mostly
+ * gone (.listen-rest), so that two sizes of one text are never seen together.
  */
 .listen-header,
+.listen-stage,
 .listen-controls {
   transition: opacity 0.26s 0.1s;
 }
 .listening[data-resting] {
   cursor: none;
 }
-.listening[data-resting] > :is(.listen-header, .listen-controls) {
+.listening[data-resting] > :is(.listen-header, .listen-stage, .listen-controls) {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.9s;
@@ -392,19 +393,47 @@
   min-height: 0;
   overflow: hidden;
   isolation: isolate;
-  container-type: size;
+  padding-inline: 1.375rem;
   mask-image: linear-gradient(
     transparent,
     black min(0.75rem, 25%),
     black max(calc(100% - 0.75rem), 75%),
     transparent
   );
-  transition: translate 0.48s var(--gentle);
 }
-/* To the middle of the screen (rest.ts `useWayToMiddle`) and, by the rule above, back. */
-.listening[data-resting] > .listen-stage {
-  translate: var(--to-middle);
-  transition: translate 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
+/*
+ * The ayah at rest: alone in the middle of the window, over a faint line with its surah and number. The insets are
+ * evened out, so that the middle of what they leave is the middle of the window.
+ */
+.listen-rest {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding-block: calc(max(env(safe-area-inset-top), env(safe-area-inset-bottom)) + 0.5rem);
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    scale 0.18s;
+}
+.listening[data-resting] > .listen-rest {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.9s 0.7s,
+    scale 0.9s 0.7s var(--gentle);
+}
+.listen-caption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(max(env(safe-area-inset-top), env(safe-area-inset-bottom)) + 0.5rem);
+  font-size: var(--caption-size);
+  line-height: 2;
+  text-align: center;
+  /* Faint beside the ayah, and still above 4.5:1 on the lower part of every scene. */
+  color: rgb(255 247 222 / 0.72);
 }
 .listen-ayah {
   position: relative;
@@ -413,13 +442,22 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  padding-inline: 1.375rem;
   animation: listen-arrive 0.52s var(--gentle);
 }
 @keyframes listen-arrive {
   from {
     opacity: 0;
     translate: 0 calc(var(--from, 1) * 20%);
+  }
+}
+/* A shorter way than on the stage, which is a fraction of this height. */
+.listen-rest .listen-ayah {
+  animation-name: listen-arrive-at-rest;
+}
+@keyframes listen-arrive-at-rest {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--from, 1) * 8%);
   }
 }
 /* The halo of the ayah being heard, fainter behind a long one. */
@@ -432,7 +470,7 @@
   opacity: 0;
   transition: opacity 0.52s;
 }
-.listen-stage:is([data-length="medium"], [data-length="long"]) .listen-ayah::before {
+[data-long] > .listen-ayah::before {
   background: radial-gradient(closest-side, rgb(255 218 147 / 0.08), transparent);
 }
 .listen-ayah[data-lit="true"]::before {
@@ -441,14 +479,15 @@
 .listen-verse {
   flex: 0 1 auto;
   min-height: 0;
-  max-width: 52rem;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-block: 0.875rem;
-  font-size: clamp(1.9rem, 1.2rem + 2.2vmin, 2.9rem);
+  /* At the sides, the room its glow needs: what scrolls is cut off at its edges. */
+  padding: 0.875rem var(--glow-room);
+  /* Both by ayah.tsx: the largest size there is room for, and lines of an even length. */
+  width: calc(var(--ayah-width) + 2 * var(--glow-room));
+  font-size: var(--ayah-size, 1.9rem);
   line-height: 1.9;
   text-align: center;
-  text-wrap: balance;
   color: var(--pearl);
   /* A quiet mark in the margin shows that more of this ayah is below the fold. */
   scrollbar-width: thin;
@@ -457,26 +496,30 @@
     color 0.52s,
     text-shadow 0.52s;
 }
-.listen-stage[data-length="medium"] .listen-verse {
-  font-size: clamp(1.6rem, 1rem + 1.8vmin, 2.3rem);
+.listen-stage {
+  --glow-room: 1.375rem;
 }
-.listen-stage[data-length="long"] .listen-verse {
-  font-size: clamp(1.4rem, 0.95rem + 1.3vmin, 1.85rem);
+.listen-rest .listen-verse {
+  --glow-room: 0.5em;
+  /* Clear of the caption (2.6 times its size, as `captionRoom` of shared/core), also when the ayah scrolls. */
+  max-height: calc(100% - 5.2 * var(--caption-size) + 1.75rem);
 }
 .listen-ayah[data-lit="true"] .listen-verse {
   color: white;
-  text-shadow: 0 0 0.56rem rgb(255 218 147 / 0.8);
+  text-shadow: 0 0 0.26em rgb(255 218 147 / 0.8);
 }
 /* The neighbours reserve their room even at the ends of a surah, so the first and last ayahs stay centred. */
 .listen-neighbour {
   flex: none;
+  display: none;
   width: 100%;
   max-width: 52rem;
-  height: 3.5rem;
+  /* Not in rem: the room `NEIGHBOUR_HEIGHT` of shared/core leaves it, whatever the browser's text size. */
+  height: 56px;
   overflow: hidden;
   white-space: nowrap;
   font-size: 1.25rem;
-  line-height: 3.5rem;
+  line-height: 56px;
   text-align: center;
   color: rgb(255 247 222 / 0.76);
   text-shadow: 0 0 3px var(--deep-ink);
@@ -488,13 +531,8 @@
     transparent
   );
 }
-.listen-stage[data-length="long"] .listen-neighbour {
-  display: none;
-}
-@container (height < 320px) {
-  .listen-neighbour {
-    display: none;
-  }
+.listen-stage[data-neighbours] .listen-neighbour {
+  display: block;
 }
 .listen-retry {
   margin: auto;
@@ -506,7 +544,6 @@
 /* From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. */
 .listen-controls {
   grid-area: controls;
-  /* Over the ayah on its way back from the middle: a press meant for a button must not land on it. */
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -1155,16 +1192,6 @@
       );
     mask-composite: intersect;
   }
-  /* The ayah has half a wide window to itself: it reads from across the room, as on a tablet held sideways. */
-  .listen-verse {
-    font-size: clamp(2.2rem, 0.9rem + 2.3vw, 3.6rem);
-  }
-  .listen-stage[data-length="medium"] .listen-verse {
-    font-size: clamp(1.9rem, 0.8rem + 1.9vw, 2.9rem);
-  }
-  .listen-stage[data-length="long"] .listen-verse {
-    font-size: clamp(1.6rem, 0.8rem + 1.3vw, 2.2rem);
-  }
   .listen-controls {
     margin-inline-end: 1rem;
     overflow-y: auto;
@@ -1190,6 +1217,10 @@
   .listen-artwork,
   .listen-screen-backdrop :is(.listen-light, .listen-cloud, .listen-constellation) {
     animation: none;
+  }
+  /* The ayah at rest only fades. */
+  .listen-rest {
+    scale: 1;
   }
   /* The heard part lies flat, as while paused. */
   .listen-track[data-waving] .listen-heard::before {

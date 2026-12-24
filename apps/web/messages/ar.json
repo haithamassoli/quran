@@ -993,6 +993,7 @@
     "reciterCard": "القارئ {name}، السرعة {speed}",
     "speed": "{value}×",
     "ayah": "الآية {ayah}",
+    "atRest": "{surah} · الآية {ayah}",
     "of": "من {count}",
     "retry": "إعادة المحاولة",
     "audioFailed": "تعذّر تشغيل التلاوة. اضغط للمحاولة مجددًا.",

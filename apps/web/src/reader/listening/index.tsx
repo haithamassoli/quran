@@ -11,8 +11,8 @@
  * The surah's palette (palettes.ts) colours the artwork, the play button, the part of the slider already heard and
  * the «ألوان السورة» background, and moves into the next surah's colours with the recitation.
  *
- * Left alone while the voice is heard, the header and the controls fade away and the ayah moves to the middle of
- * the screen over the scene, which moves slowly behind it (rest.ts, sky.tsx).
+ * Left alone while the voice is heard, the header and the controls fade away and the ayah fills the screen over the
+ * scene, which moves slowly behind it (rest.ts, ayah.tsx, sky.tsx).
  *
  * Its [player] belongs to the reader, so the recitation goes on when this screen closes and the reader shows it in
  * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
@@ -24,7 +24,6 @@ import {
   AudioLines,
   ChevronDown,
   Download,
-  LoaderCircle,
   MoonStar,
   Palette,
   Pause,
@@ -34,14 +33,14 @@ import {
   SkipForward,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useRef, useState, useSyncExternalStore } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
-import { readData } from "../data";
 import { afterRelease, primaryPress } from "../pointers";
 import { Sheet, SheetLook } from "../sheet";
-import type { Ayah, Catalog, ReaderPage } from "../types";
+import type { Catalog, ReaderPage } from "../types";
 import { SurahArtwork } from "./artwork";
+import { AyahStages } from "./ayah";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
 import { juzOf } from "./labels";
@@ -49,7 +48,7 @@ import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { findReciter } from "./reciters";
-import { useRest, useWayToMiddle } from "./rest";
+import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
 import { SurahList } from "./surah-list";
@@ -58,92 +57,6 @@ import "./listening.css";
 
 type Panel = "surahs" | "reciter" | "shuffle" | "timer" | "downloads" | "background";
 type State = ReturnType<Player["snapshot"]>;
-
-/** Ayahs this long or longer take the medium and the small size, and drop the neighbours around them. */
-const mediumAyah = 80;
-const longAyah = 160;
-
-/** The text of every ayah, keyed `surah * 1000 + ayah`, from the reader's lookup (cached for offline use). */
-function useVerses(page: ReaderPage) {
-  const [index, set] = useState<Map<number, string>>();
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    if (failed || index) return;
-    const controller = new AbortController();
-    readData<Ayah[]>("lookup", controller.signal).then(
-      (rows) => {
-        if (!controller.signal.aborted) set(new Map(rows.map((row) => [row.key, row.text])));
-      },
-      () => {
-        if (!controller.signal.aborted) fail(true);
-      },
-    );
-    return () => controller.abort();
-  }, [failed, index]);
-  return {
-    text: (key: number) => index?.get(key) ?? page.ayahs.find((row) => row.key === key)?.text,
-    settled: failed || index !== undefined,
-    retry: () => {
-      fail(false);
-      set(undefined);
-    },
-  };
-}
-
-/**
- * The ayah on its stage, with the ones before and after it faint around it when there is room. A new ayah arrives
- * from the side the recitation moves to. The stage ends where the header and the controls begin: the ayah scrolls
- * inside it and fades at its edges instead of drawing over them.
- */
-function Stage({ page, state }: { page: ReaderPage; state: State }) {
-  const t = useTranslations("ListeningUi");
-  const r = useTranslations("Reader");
-  const verses = useVerses(page);
-  const key = state.surah * 1000 + state.ayah;
-  const [seen, setSeen] = useState({ key, direction: 1 });
-  if (seen.key !== key) setSeen({ key, direction: key > seen.key ? 1 : -1 });
-  const text = verses.text(key);
-  const length = text
-    ? text.length >= longAyah
-      ? "long"
-      : text.length >= mediumAyah
-        ? "medium"
-        : "short"
-    : undefined;
-  const lit = state.phase === "playing";
-  const stage = useRef<HTMLDivElement>(null);
-  useWayToMiddle(stage);
-  return (
-    <div ref={stage} className="listen-stage" data-length={length}>
-      <div
-        className="listen-ayah"
-        key={key}
-        data-lit={lit}
-        style={{ "--from": seen.direction } as CSSProperties}
-      >
-        <p className="listen-neighbour quran-font" aria-hidden="true">
-          {verses.text(key - 1)}
-        </p>
-        {text ? (
-          <p className="listen-verse quran-font" aria-live="polite">
-            {text}
-            {"\u00a0"}
-            {formatNumber(state.ayah)}
-          </p>
-        ) : verses.settled ? (
-          <button type="button" className="listen-retry" onClick={verses.retry}>
-            {t("unavailable")} · {r("retry")}
-          </button>
-        ) : (
-          <LoaderCircle className="m-auto animate-spin" aria-label={r("loading")} />
-        )}
-        <p className="listen-neighbour quran-font" aria-hidden="true">
-          {verses.text(key + 1)}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 /** Who recites and how fast, as one button: both choices are in the sheet it opens. */
 function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
@@ -433,7 +346,7 @@ export function Listening({
           <IndexIcon />
         </button>
       </header>
-      <Stage page={page} state={state} />
+      <AyahStages page={page} state={state} name={info?.name ?? ""} resting={resting} />
       <div className="listen-controls">
         {state.phase === "error" && (
           <div className="listen-error" role="alert">

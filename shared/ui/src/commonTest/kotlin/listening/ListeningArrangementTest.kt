@@ -110,6 +110,15 @@ class ListeningArrangementTest {
         assertEquals(ListeningArrangement.Panes(stageEnd = 574.dp, controlsStart = 606.dp, dial = true), tablet)
     }
 
+    /** iOS tells of the turned window before the content is laid out in it. */
+    @Test
+    fun aPhoneBeingTurnedNeverLeavesTheControlsASliver() {
+        val turned = WindowShape(DpSize(874.dp, 402.dp))
+        val upright = DpRect(0.dp, 70.dp, 402.dp, 832.dp)
+        assertIs<ListeningArrangement.Single>(listeningArrangement(turned, upright))
+        assertIs<ListeningArrangement.Single>(listeningArrangement(turned, DpRect(0.dp, 70.dp, 460.dp, 832.dp)))
+    }
+
     @Test
     fun aTabletHeldUprightIsOneColumn() {
         assertEquals(ListeningArrangement.Single(dial = true), arrange(820, 1180))
@@ -141,9 +150,9 @@ class ListeningArrangementTest {
         assertEquals(ListeningArrangement.Single(dial = true), arrange(669, 951, horizontalFold(900, 669)))
     }
 
-    /** At rest the ayah goes to the middle of the screen, except where that would put it across a fold. */
+    /** At rest the ayah takes the whole screen, except where that would put it across a fold. */
     @Test
-    fun onlyAFoldKeepsTheAyahFromTheMiddle() {
+    fun onlyAFoldKeepsTheAyahToItsSide() {
         fun split(
             width: Int,
             height: Int,
