@@ -97,6 +97,7 @@ async function readEntries(entries: EntryRef[]) {
 }
 
 const building = new Map<number, Promise<void>>();
+const ENTRIES_AT_ONCE = 10;
 
 async function build(book: number) {
   const installed = await installedBooks();
@@ -112,11 +113,15 @@ async function build(book: number) {
 async function buildOne(book: number) {
   if (await savedIndex(book)) return;
   const writer = new TafsirIndexWriter();
+  let entries = 0;
   for (let surah = 1; surah <= surahCount; surah++) {
     const { passages, verses } = await readChapter(book, surah);
     // In the order of the ayahs: an object lists its number keys in ascending order.
-    for (const [ayah, passage] of Object.entries(verses))
+    for (const [ayah, passage] of Object.entries(verses)) {
       writer.add(surah, Number(ayah), passages[passage] ?? "");
+      // Lets a search that came meanwhile be answered: البقرة of a large book takes many seconds on a phone.
+      if (++entries % ENTRIES_AT_ONCE === 0) await new Promise((resolve) => setTimeout(resolve));
+    }
   }
   const bytes = writer.build();
   // The book may have been deleted meanwhile; while its lock is held, it cannot be.

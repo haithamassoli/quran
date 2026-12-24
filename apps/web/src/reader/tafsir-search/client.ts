@@ -12,10 +12,11 @@ export type Reply = { id: number; value: unknown } | { id: number; error: string
 // The worker holds the Kotlin core and the indexes it searched: it goes after a minute without a question.
 const IDLE_MS = 60_000;
 
-// How long an answer may take: a moment for a search, a minute or two on a slow phone for the index of a large tafsir.
+// How long an answer may take: a moment for a search, and for an index several times the 51 seconds the largest tafsir
+// (160 MB) took on a desktop computer, for the slowest phones.
 // A browser short of memory can end a worker without a word, and nothing would ever come.
 const SEARCH_MS = 20_000;
-const PREPARE_MS = 300_000;
+const PREPARE_MS = 600_000;
 
 let worker: Worker | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
