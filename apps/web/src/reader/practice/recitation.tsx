@@ -537,7 +537,7 @@ export function Recitation({
             {t("takePrivacy")}{" "}
             <a
               className="underline"
-              href="https://github.com/yazinsai/tilawa/blob/v2.5.1/NOTICE.md"
+              href="https://github.com/yazinsai/tilawa/blob/v3.0.0/NOTICE.md"
               target="_blank"
               rel="noreferrer"
             >

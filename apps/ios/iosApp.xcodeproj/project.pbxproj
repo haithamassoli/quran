@@ -711,7 +711,7 @@
 			repositoryURL = "https://github.com/yazinsai/tilawa";
 			requirement = {
 				kind = exactVersion;
-				version = 2.5.1;
+				version = 3.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

@@ -180,7 +180,10 @@ internal fun RecitationLocation.decision(
     )
 }
 
-/** The native SDKs do not have a madd's length in their own types yet, only in the event's JSON. */
+/**
+ * The length of a madd, which the native SDKs have only in the event's JSON. The field is optional, and Tilawa 3 leaves
+ * it out: its notes on a madd stand without counts.
+ */
 private fun maddOf(
     json: String,
     ayah: AyahKey?,

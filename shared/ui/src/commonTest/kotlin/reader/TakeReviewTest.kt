@@ -271,6 +271,7 @@ class TakeReviewTest {
         val event = checkNotNull(note("""{"type":"checker","madd":$length}"""))
         assertEquals(Madd(MaddRule.MUTTASIL, 3), event.madd)
         assertNull(note("""{"madd":{"held":"long"}}""")?.madd, "another shape in a later engine")
+        assertNull(checkNotNull(note("""{"type":"checker"}""")).madd, "Tilawa 3 notes a madd without counts")
 
         listen()
         engine.emit(Heard(2, 19, 20, startWord = 1))

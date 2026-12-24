@@ -5,7 +5,7 @@ packages:
 
 # One version per dependency for the whole workspace. Reference with "catalog:".
 catalog:
-  "@tilawa/core": 2.5.1
+  "@tilawa/core": 3.0.0
   onnxruntime-web: 1.30.0
   "@base-ui/react": ^1.9.0
   "@biomejs/biome": ^2.6.10
@@ -39,6 +39,10 @@ catalog:
 
 # Supply-chain guard: only install versions that have been public for 48 hours.
 minimumReleaseAge: 2880
+# One version, not the package: the files 2.5.1 downloads left tilawa.dev the day 3.0.0 came out, so nobody new could
+# recite. It has no dependencies or install scripts, and npm has its provenance. Drop this with the next bump.
+minimumReleaseAgeExclude:
+  - "@tilawa/core@3.0.0"
 
 # Turbopack does not resolve files outside the repository root, so keep
 # node_modules/.pnpm inside the repo.

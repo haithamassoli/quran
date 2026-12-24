@@ -40,8 +40,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
-import kotlin.math.roundToInt
 import dev.tilawa.Passage as TilawaPassage
 
 @Composable
@@ -214,6 +214,8 @@ private class AndroidReciter(
                     )
                 cacheLock.withLock {
                     withContext(NonCancellable + Dispatchers.IO) {
+                        // First, so that a phone with little space left has room for the new ones.
+                        context.deleteOldModels()
                         Tilawa.create(context, options).also { engine = it }
                     }
                 }
@@ -227,32 +229,44 @@ private class AndroidReciter(
 private val cacheLock = Mutex()
 
 /**
- * Tilawa fetches the lite model (~25 MB), its v5 word verifier (~2 MB) and the reference (~8.5 MB), reporting each
- * file by its cache key. Weigh each by its size, so the bar never runs back when the next file starts, and a reader
- * who already has the model sees only the small verifier download. Called on the SDK's download thread.
+ * Deletes what Tilawa 2 downloaded, about 36 MB that nothing reads any more. The SDK keeps its files where the system
+ * never clears them, and itself removes only other versions of the same model. Best effort: a file that stays does no
+ * harm, and the next load tries again.
+ */
+private fun Context.deleteOldModels() {
+    val models = File(noBackupFilesDir, "tilawa")
+    OLD_MODELS.forEach { File(models, it).deleteRecursively() }
+}
+
+private val OLD_MODELS =
+    listOf(
+        "tilawa-v3-lite-c16-l256-int8@1",
+        "tilawa-v5-word-microscope-int8@1",
+        "reference/ref-v3.json",
+        // Left by a download that broke off.
+        "reference/ref-v3.json.part",
+    )
+
+/**
+ * Tilawa fetches the v6 lite model (25.7 MB), its verifier (13.7 MB) and the reference (2.3 MB), and reports each file
+ * by its cache key. Count the bytes of all three together, so the bar never runs back when the next file starts. A file
+ * the reader already has is not reported, and the bar then ends before its end. Called on the SDK's download thread.
  */
 private class Downloads {
-    private val files = mutableMapOf<String, Double>()
+    private val files = mutableMapOf<String, Long>()
 
     @Synchronized
     fun fraction(progress: DownloadProgress): Float {
-        files[progress.key] = progress.loaded.toDouble() / progress.total
-        val done = files.entries.sumOf { (key, fraction) -> fraction * share(key) }
-        // Rounded to a whole percent: the shares add up to 1 only approximately in floating point.
-        return (done * PERCENT).roundToInt().coerceAtMost(PERCENT) / PERCENT.toFloat()
+        files[progress.key] = progress.loaded
+        // A whole percent: finer steps would only redraw the bar.
+        val percent = files.values.sum() * PERCENT / DOWNLOAD_BYTES
+        return percent.coerceAtMost(PERCENT) / PERCENT.toFloat()
     }
-
-    private fun share(key: String) =
-        when {
-            key.startsWith("reference/") -> REFERENCE_SHARE
-            key.startsWith("tilawa-v5-") -> VERIFIER_SHARE
-            else -> 1 - REFERENCE_SHARE - VERIFIER_SHARE
-        }
 }
 
-private const val REFERENCE_SHARE = 0.24
-private const val VERIFIER_SHARE = 0.06
-private const val PERCENT = 100
+/** The three files of Tilawa 3.0.0 (`models-v6.json` and `defaults.ts` of its core): a new version may change it. */
+private const val DOWNLOAD_BYTES = 25_730_001L + 13_692_713L + 2_274_422L
+private const val PERCENT = 100L
 
 // The constant of the same name in the SDK came with Android 13, the first to ask for it.
 private const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"

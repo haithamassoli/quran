@@ -35,7 +35,7 @@ export function passages(words: Word[]) {
   return result;
 }
 
-// Tilawa ref-v3 excludes the four opening words at 2:1 and splits the first box at 15:7.
+// Tilawa's reference excludes the four opening words at 2:1 and splits the first box at 15:7.
 export function printedKey({ surah, ayah, word }: WordRef) {
   const key = surah * 1000 + ayah;
   const number = key === 2001 ? word + 4 : key === 15007 ? Math.max(1, word - 1) : word;

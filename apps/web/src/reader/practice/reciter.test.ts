@@ -56,6 +56,16 @@ describe("recitation lifecycle", () => {
     expect(sdk.createTilawa).not.toHaveBeenCalled();
     expect(callbacks.listening).not.toHaveBeenCalled();
   });
+  it("makes room for the models before it loads them, and loads them all the same when it cannot", async () => {
+    const remove = vi.fn(() => Promise.reject(new DOMException("Blocked", "SecurityError")));
+    vi.stubGlobal("caches", { delete: remove });
+    const { start, callbacks, sdk } = fakeSdk();
+    start();
+    await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
+    expect(remove).toHaveBeenCalledWith("tilawa-models");
+    expect(remove).toHaveBeenCalledBefore(sdk.createTilawa);
+    vi.unstubAllGlobals();
+  });
   it("releases a microphone acquired during cancellation", async () => {
     const { start, callbacks, prepared, sdk } = fakeSdk();
     const take = start();

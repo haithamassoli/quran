@@ -462,7 +462,7 @@ private fun List<RecitationLocation>.onlyWordIn(page: List<WordRef>): WordRef? =
         .singleOrNull()
 
 /**
- * Two differences between Tilawa ref-v3 and the printed word boxes: the latter count four introductory
+ * Two differences between Tilawa's reference and the printed word boxes: the latter count four introductory
  * basmala words at 2:1, and combine the first two words of 15:7 into a single box. The memorization and the
  * reader's [VoiceFollow] both map Tilawa's words through it.
  */
