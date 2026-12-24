@@ -76,7 +76,10 @@ internal class QueryReader(
         // A word no book has, by its own letters: what shares its stem is another word («بيرة» and «البئر»).
         val own = concepts[at].first()
         if (count == 1 && indexes.none { it.find(EXACT + words[at].base) != null }) concepts[at] -= own
-        expansions += QueryExpansion(text.substring(words[at].start, words[at + count - 1].end), entry.said)
+        val asked = text.substring(words[at].start, words[at + count - 1].end)
+        // «بر الوالدين» is among what the books say for it too, and the reader knows they searched that.
+        val also = entry.said.filter { ArabicNormalizer.normalize(it) != ArabicNormalizer.normalize(asked) }
+        if (also.isNotEmpty()) expansions += QueryExpansion(asked, also)
     }
 
     /** Searches the stems one slip away from word [at] too, when hardly a passage has it. */

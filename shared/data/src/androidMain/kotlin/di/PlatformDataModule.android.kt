@@ -60,6 +60,10 @@ internal actual fun platformDataModule(): Module =
             val path = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY).absolutePath
             suspend { path }
         }
+        single<suspend () -> String>(named(TAFSIR_INDEX_DIR)) {
+            val path = get<Context>().noBackupFilesDir.resolve("tafsir-indexes").absolutePath
+            suspend { path }
+        }
         single<TafsirSource> {
             val bundled = AssetTafsirSource(get<Context>().assets)
             QuranpediaTafsirSource(bundled, WahyTafsirSource(bundled), get<PackDatabases>().core)

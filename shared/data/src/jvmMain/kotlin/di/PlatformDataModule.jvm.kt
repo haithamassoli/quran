@@ -37,6 +37,10 @@ internal actual fun platformDataModule(): Module =
             val path = File(appDataDirectory(), "downloaded-tafsirs").absolutePath
             suspend { path }
         }
+        single<suspend () -> String>(named(TAFSIR_INDEX_DIR)) {
+            val path = File(appDataDirectory(), "tafsir-indexes").absolutePath
+            suspend { path }
+        }
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
             val path = File(appDataDirectory(), "backup").absolutePath
             suspend { path }
