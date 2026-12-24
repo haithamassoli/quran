@@ -236,11 +236,18 @@ private fun String.asTyped(): String =
 
 /**
  * [this] word of [query] as if its «ال» were «أل» or «إل»: «الياس» is the despair and the prophet, and most readers type no
- * hamza. `null` for a word without an article, or typed as one that has none.
+ * hamza. `null` for a word without an article, or typed as one that has none, and for «الله», which nobody means
+ * otherwise: the few passages on «آلله أذن لكم» would come before all that was asked.
  */
 internal fun SearchWord.withoutAnArticle(query: String): SearchWord? {
     val typed = query.substring(start, end)
-    return if (typed.startsWith("ال")) searchWords(typed.replaceFirst('ا', HAMZA_ALEF)).single() else null
+    return if (typed.startsWith("ال") &&
+        base != "${KEPT_ARTICLE}له"
+    ) {
+        searchWords(typed.replaceFirst('ا', HAMZA_ALEF)).single()
+    } else {
+        null
+    }
 }
 
 /** The words of [query] that say what is looked for; all of them when it has nothing but [STOP_WORDS]. */

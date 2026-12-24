@@ -151,6 +151,8 @@ class TafsirTextSearchTest {
         val book = book("prophets", "37:123" to "إلياس من المرسلين.", "12:87" to "اليأس من روح الله.")
         assertEquals(listOf("37:123"), found("إلياس", listOf(book)).ayahs())
         assertEquals(listOf("12:87", "37:123"), found("الياس", listOf(book)).ayahs())
+        val asking = book("asking", "10:59" to "قل آلله أذن لكم.", "13:28" to "بذكر الله تطمئن القلوب.")
+        assertEquals("13:28", found("ذكر الله", listOf(asking)).ayahs().first())
     }
 
     @Test
