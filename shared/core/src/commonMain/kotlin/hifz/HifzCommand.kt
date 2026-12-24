@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 /** Every change to a [HifzRecord]. The web app sends them as JSON, so a rule is written once. */
 @Serializable
 sealed interface HifzCommand {
-    /** The reader's answers when they set the record up, or set it up again: what they recited before stays. */
+    /** The reader's answers when they set the record up, or again: what it had stays, unless [Forget] took it away. */
     @Serializable
     @SerialName("begin")
     data class Begin(
@@ -15,7 +15,7 @@ sealed interface HifzCommand {
         val known: List<HifzKnown>,
     ) : HifzCommand
 
-    /** Adds to what is memorized, or says again how firmly. */
+    /** Adds to what is memorized, or says again how firmly; of what was recited that corrects the last recitation. */
     @Serializable
     @SerialName("know")
     data class Know(
@@ -94,8 +94,7 @@ fun HifzRecord.after(
 ): HifzRecord =
     when (command) {
         is HifzCommand.Begin -> {
-            val kept = units.filter { it.results.isNotEmpty() }
-            val begun = HifzRecord(plan = command.plan, units = kept, active = active, tests = tests, started = true)
+            val begun = HifzRecord(plan = command.plan, units = units, active = active, tests = tests, started = true)
             begun.knowing(command.known).planned(today)
         }
 
@@ -132,10 +131,7 @@ fun HifzRecord.after(
         }
 
         is HifzCommand.Place -> {
-            val placed = command.units.toSet()
-            val state = claimed(command.grade).copy(strength = command.grade, last = today)
-            copy(units = units.map { if (it.id in placed) it.copy(base = state, results = emptyList()) else it })
-                .planned(today)
+            placed(command, today).planned(today)
         }
     }
 
@@ -156,52 +152,16 @@ private fun HifzRecord.planned(
     val usual = if (weekday in plan.weekdays) HifzDayMode.NORMAL else HifzDayMode.REST
     // A day the calendar chose follows a change of the weekdays; one the reader chose stays.
     val chosen =
-        mode ?: before?.mode?.takeIf { it == HifzDayMode.LIGHT || (it == HifzDayMode.NORMAL && kept.isNotEmpty()) }
-    return copy(day = portion(today, chosen ?: usual, kept))
-}
-
-private fun claimed(strength: HifzStrength) =
-    HifzState(
-        weak =
-            when (strength) {
-                HifzStrength.LOST -> 1
-                HifzStrength.WEAK -> CLAIMED_WEAK_GAP
-                else -> 0
-            },
-        claim = strength.takeIf { it != HifzStrength.UNTESTED },
-    )
-
-private fun HifzRecord.knowing(known: List<HifzKnown>): HifzRecord {
-    val next = units.associateByTo(mutableMapOf()) { it.id }
-    for (part in known) {
-        val unit = MushafUnits.of(part.unit) ?: continue
-        val from = (part.from ?: unit.firstAyah).coerceIn(unit.ayahs)
-        val to = (part.to ?: unit.lastAyah).coerceIn(from, unit.lastAyah)
-        val before = next[unit.id]
-        next[unit.id] =
-            when {
-                before == null -> {
-                    HifzUnit(unit.id, from, to, claimed(part.strength))
-                }
-
-                // What the app heard counts for more than what is said of it afterwards.
-                before.results.isNotEmpty() -> {
-                    before.copy(from = minOf(before.from, from), to = maxOf(before.to, to))
-                }
-
-                else -> {
-                    HifzUnit(unit.id, minOf(before.from, from), maxOf(before.to, to), claimed(part.strength))
-                }
-            }
-    }
-    return copy(units = next.values.sortedBy { it.id })
+        mode ?: before?.run { this.mode.takeIf { chosen || (it == HifzDayMode.NORMAL && kept.isNotEmpty()) } }
+    val byReader = mode != null || before?.chosen == true
+    return copy(day = portion(today, chosen ?: usual, kept).copy(chosen = byReader))
 }
 
 private fun HifzRecord.recited(
     recitation: HifzRecitation,
     today: Int,
 ): HifzRecord {
-    val unit = MushafUnits.of(recitation.unit) ?: return this
+    val unit = MushafUnits.of(recitation.unit)?.takeUnless { folded(recitation) } ?: return this
     val from = (recitation.from ?: unit.firstAyah).coerceIn(unit.ayahs)
     val to = (recitation.to ?: unit.lastAyah).coerceIn(from, unit.lastAyah)
     val result = HifzResult(recitation.at, today, recitation.grade, recitation.faults, recitation.ayahs)
@@ -210,11 +170,13 @@ private fun HifzRecord.recited(
     val first = before?.results?.find { it.at == recitation.at }
     val dated = if (first == null) result else result.copy(day = first.day)
     val after = before.learning(unit, from..to, dated)
+    // A lesson that did not hold is not done, also when it was to add to a unit already begun.
+    val held = after != null && from >= after.from && to <= after.to
     val items =
         day?.items.orEmpty().map {
             // Nor must correcting an earlier one tick off what is to be recited today.
             val recited = dated.day == today && it.unit == unit.id && it.from >= from && it.to <= to
-            if (recited) it.copy(done = after != null) else it
+            if (recited) it.copy(done = held) else it
         }
     return copy(
         units = (units.filter { it.id != unit.id } + listOfNotNull(after)).sortedBy { it.id },
@@ -222,6 +184,12 @@ private fun HifzRecord.recited(
         sweep = nextSweep(items),
         active = (active + dated.day).distinct().sorted().takeLast(KEPT_DAYS),
     )
+}
+
+/** Older than every result still kept, it is one of those the base holds already: it cannot be corrected any more. */
+private fun HifzRecord.folded(recitation: HifzRecitation): Boolean {
+    val kept = units.find { it.id == recitation.unit }?.results.orEmpty()
+    return kept.size >= KEPT_RESULTS && recitation.at < kept.first().at
 }
 
 /** The unit after a recitation of [ayahs]; `null` while it is not memorized. */
@@ -232,7 +200,13 @@ private fun HifzUnit?.learning(
 ): HifzUnit? {
     // Learning it is no review of it: the first one is tomorrow.
     val new = HifzState(step = 0, last = result.day, since = result.day)
+    // The latest lesson corrected: judged again from what the unit was before it.
+    val undone = this?.before?.takeIf { results.singleOrNull()?.at == result.at }
     return when {
+        undone != null -> {
+            undone.learning(unit, ayahs, result)
+        }
+
         this == null -> {
             // A lesson that did not hold stays a lesson.
             if (result.grade <=
@@ -256,10 +230,8 @@ private fun HifzUnit?.learning(
         }
 
         else -> {
-            HifzUnit(id, minOf(from, ayahs.first), maxOf(to, ayahs.last), new, results).with(result).let {
-                // The results before it are about less of the unit; they are part of its past, not of its new start.
-                it.copy(results = it.results.filter { old -> old.at == result.at })
-            }
+            // Its results so far are about less of it: they are part of its past, not of its new start.
+            HifzUnit(id, minOf(from, ayahs.first), maxOf(to, ayahs.last), new, listOf(result), copy(before = null))
         }
     }
 }
@@ -305,7 +277,6 @@ private fun HifzRecord.tested(test: HifzTest): HifzRecord {
 }
 
 private const val THURSDAY = 4
-private const val CLAIMED_WEAK_GAP = 3
 private const val KEPT_DAYS = 400
 private const val KEPT_TESTS = 100
 private const val FAIR_SAMPLE = 8

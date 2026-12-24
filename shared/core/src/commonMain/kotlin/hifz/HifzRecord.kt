@@ -56,6 +56,8 @@ data class HifzUnit(
     /** The state before [results], which are applied to it in order: a result the reader corrects is worked out again. */
     val base: HifzState = HifzState(),
     val results: List<HifzResult> = emptyList(),
+    /** What it was before its latest lesson added ayahs to it, while that lesson can still be corrected to «not learned». */
+    val before: HifzUnit? = null,
 )
 
 @Serializable
@@ -179,6 +181,8 @@ enum class HifzDayMode {
 data class HifzDay(
     val day: Int,
     val mode: HifzDayMode = HifzDayMode.NORMAL,
+    /** The reader chose [mode], so a change of the plan does not take it back. */
+    val chosen: Boolean = false,
     val items: List<HifzItem> = emptyList(),
 )
 

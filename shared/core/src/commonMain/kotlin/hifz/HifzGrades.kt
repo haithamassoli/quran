@@ -72,7 +72,9 @@ private fun HifzState.widened(grade: HifzStrength): Int {
 internal fun HifzUnit.with(result: HifzResult): HifzUnit {
     val all = (results.filter { it.at != result.at } + result).sortedBy { it.at }
     val old = all.dropLast(KEPT_RESULTS)
-    return copy(base = old.fold(base, HifzState::after), results = all.takeLast(KEPT_RESULTS))
+    // Recited again, the lesson before is settled.
+    val open = before.takeIf { all.size == 1 }
+    return copy(base = old.fold(base, HifzState::after), results = all.takeLast(KEPT_RESULTS), before = open)
 }
 
 private const val SHORTEST = 5
@@ -82,4 +84,4 @@ private const val WEAK_GAP = 3
 private const val REPAIRED = 14
 private const val STRONG_GROWTH = 2.5
 private const val FAIR_GROWTH = 1.5
-private const val KEPT_RESULTS = 8
+internal const val KEPT_RESULTS = 8

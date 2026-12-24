@@ -314,4 +314,128 @@ class HifzScheduleTest {
         assertEquals(listOf(0), read.units.map { it.id })
         assertEquals(0, read.sweep)
     }
+
+    @Test
+    fun correctingALessonGivesBackWhatTheUnitWasBeforeIt() {
+        val begun = begun(HifzPlan(newLines = 7, start = 3)).reciteAll(SUNDAY)
+        val first = begun.units.single()
+        val monday = begun.on(SUNDAY + 1)
+        val lesson = monday.items().single { it.part == HifzPart.NEW }
+        val longer = monday.recite(lesson, SUNDAY + 1, at = 9_999_999_999)
+        assertEquals(lesson.to, longer.units.single().to)
+        val again = decodeHifz(encodeHifz(longer))!!.recite(lesson, SUNDAY + 1, HifzStrength.LOST, at = 9_999_999_999)
+        assertEquals(first, again.units.single())
+        assertEquals(false, again.items().single { it.part == HifzPart.NEW }.done)
+        // The same when it did not hold the first time.
+        val lost = monday.recite(lesson, SUNDAY + 1, HifzStrength.LOST)
+        assertEquals(first, lost.units.single())
+        assertEquals(false, lost.items().single { it.part == HifzPart.NEW }.done)
+    }
+
+    @Test
+    fun aFixedRoundTakesTheDaysItWasGiven() {
+        fun days(
+            cycle: Int,
+            pages: Int,
+            weekdays: Set<Int> = (0..6).toSet(),
+        ): Int {
+            val known = (1..pages).flatMap(MushafUnits::ofPage).map { HifzKnown(it.id, HifzStrength.STRONG) }
+            var record = begun(HifzPlan(HifzPath.MAINTAIN, cycle = cycle, weekdays = weekdays), known)
+            val left = known.mapTo(mutableSetOf()) { it.unit }
+            for (day in SUNDAY until SUNDAY + 100) {
+                record = record.on(day)
+                left -= record.items().map { it.unit }.toSet()
+                record = record.reciteAll(day)
+                if (left.isEmpty()) return day - SUNDAY + 1
+            }
+            return Int.MAX_VALUE
+        }
+        assertEquals(30, days(30, 604))
+        assertEquals(30, days(30, 40))
+        assertEquals(15, days(15, 20))
+        assertTrue(days(7, 604, setOf(0, 1, 2)) <= 7)
+        assertTrue(days(10, 604, setOf(0, 2, 4)) <= 10)
+    }
+
+    @Test
+    fun aFixedRoundWorkedOutAgainAsksForNothingMore() {
+        val record = begun(HifzPlan(HifzPath.MAINTAIN, cycle = 30), juzs(1..30))
+        val first = record.recite(record.items()[1], SUNDAY)
+        for (begun in listOf(first, record.reciteAll(SUNDAY))) {
+            val again = begun.after(HifzCommand.Plan(begun.plan.copy(minutes = 21)), SUNDAY)
+            assertEquals(record.items().map { it.unit }.toSet(), again.items().map { it.unit }.toSet())
+        }
+    }
+
+    @Test
+    fun aSlowReaderStillGoesOverTheOldPages() {
+        val plan = HifzPlan(HifzPath.CONTINUE, minutes = 10, newLines = 15, start = 101, secondsPerPage = 300)
+        val known = (1..100).flatMap(MushafUnits::ofPage).map { HifzKnown(it.id, HifzStrength.STRONG) }
+        var record = begun(plan, known)
+        val seen = mutableSetOf<Int>()
+        for (day in SUNDAY until SUNDAY + 120) {
+            record = record.on(day)
+            seen += record.items().filter { it.part == HifzPart.ROUND }.map { it.unit }
+            record = record.reciteAll(day)
+        }
+        assertTrue(known.all { it.unit in seen }, "${known.count { it.unit !in seen }} never came")
+    }
+
+    @Test
+    fun theRestOfALessonAndTheNightsSurviveAChangeOfTheDay() {
+        val plan = HifzPlan(newLines = 15, order = HifzOrder.BACKWARD)
+        val begun = begun(plan)
+        val one = begun.recite(begun.items().first(), SUNDAY)
+        val light = one.after(HifzCommand.Day(HifzDayMode.LIGHT), SUNDAY)
+        val back = light.after(HifzCommand.Day(HifzDayMode.NORMAL), SUNDAY)
+        assertEquals(one.items().toSet(), back.items().toSet())
+
+        val goal = HifzGoal(HifzGoalKind.TARAWEEH, SUNDAY, nights = 29)
+        val nights = begun(HifzPlan(HifzPath.CONTINUE, minutes = 20, goal = goal), juzs(1..30))
+        val some =
+            nights.items().filter { it.part == HifzPart.NIGHT }.fold(
+                nights,
+            ) { r, item -> r.recite(item, SUNDAY) }
+        val planned = some.after(HifzCommand.Plan(some.plan.copy(newFrom = SUNDAY)), SUNDAY)
+        assertEquals(some.items().map { it.unit }.toSet(), planned.items().map { it.unit }.toSet())
+    }
+
+    @Test
+    fun whatTheReaderSaysCorrectsTheLastRecitationAndKeepsTheRest() {
+        val record = begun(HifzPlan(HifzPath.MAINTAIN), juzs(1..1)).reciteAll(SUNDAY)
+        val tomorrow = record.on(SUNDAY + 1).reciteAll(SUNDAY + 1)
+        val unit = record.items().first().unit
+        val said = tomorrow.after(HifzCommand.Know(listOf(HifzKnown(unit, HifzStrength.WEAK))), SUNDAY + 1)
+        val after = said.units.single { it.id == unit }
+        assertEquals(HifzStrength.WEAK, after.state.strength)
+        assertEquals(
+            tomorrow.units
+                .single { it.id == unit }
+                .results.size,
+            after.results.size,
+        )
+        val unsure = said.after(HifzCommand.Know(listOf(HifzKnown(unit))), SUNDAY + 1)
+        assertEquals(after, unsure.units.single { it.id == unit })
+    }
+
+    @Test
+    fun aPlacementLeavesWhatWasHeardAndSurvivesANewStart() {
+        val record = begun(HifzPlan(HifzPath.MAINTAIN), juzs(1..1, HifzStrength.UNTESTED))
+        val heard = record.recite(record.items().first(), SUNDAY, HifzStrength.WEAK)
+        val placed = heard.after(HifzCommand.Place(heard.units.map { it.id }, HifzStrength.STRONG), SUNDAY)
+        val unit = record.items().first().unit
+        assertEquals(heard.units.single { it.id == unit }, placed.units.single { it.id == unit })
+        assertTrue(placed.units.all { it.id == unit || it.state.strength == HifzStrength.STRONG })
+        val again = placed.after(HifzCommand.Begin(HifzPlan(), emptyList()), SUNDAY)
+        assertEquals(placed.units, again.units)
+    }
+
+    @Test
+    fun aDayTheReaderAskedForStays() {
+        val rest = begun(HifzPlan(HifzPath.CONTINUE, weekdays = setOf(1)), juzs(1..2))
+        val asked = rest.after(HifzCommand.Day(HifzDayMode.NORMAL), SUNDAY)
+        val changed = asked.after(HifzCommand.Plan(asked.plan.copy(minutes = 30)), SUNDAY)
+        assertEquals(HifzDayMode.NORMAL, changed.day?.mode)
+        assertTrue(changed.items().isNotEmpty())
+    }
 }

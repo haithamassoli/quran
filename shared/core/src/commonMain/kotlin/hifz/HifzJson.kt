@@ -5,7 +5,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** Fields a later version adds are ignored and names it adds fall back, so an older app can still read the record. */
+/**
+ * Fields a later version adds are ignored, so an older app can still read the record. A new name falls back only in a
+ * field with a default: a new grade, part or kind of test makes the record unreadable to an older app, which sets it
+ * aside.
+ */
 internal val hifzJson =
     Json {
         ignoreUnknownKeys = true
@@ -39,7 +43,14 @@ fun HifzRecord.repaired(): HifzRecord {
         to: Int,
     ) = MushafUnits.of(id)?.let { from in it.ayahs && to in from..it.lastAyah } == true
     return copy(
-        units = units.filter { valid(it.id, it.from, it.to) }.distinctBy { it.id }.sortedBy { it.id },
+        units =
+            units
+                .filter { valid(it.id, it.from, it.to) }
+                .distinctBy { it.id }
+                .sortedBy { it.id }
+                .map { unit ->
+                    unit.copy(before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) })
+                },
         sweep = sweep.coerceIn(MushafUnits.all.indices),
         day = day?.run { copy(items = items.filter { valid(it.unit, it.from, it.to) }) },
         plan =

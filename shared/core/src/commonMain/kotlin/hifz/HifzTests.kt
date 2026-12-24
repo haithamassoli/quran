@@ -198,7 +198,8 @@ private class Asker(
             }
 
             HifzQuestionKind.SIMILAR -> {
-                partners.of(ayah).takeIf { it >= 0 }?.let { HifzQuestion(kind, ayah, it, it) }
+                // The other one is shown and this one asked for, so that a miss is kept where it is memorized.
+                partners.of(ayah).takeIf { it >= 0 }?.let { HifzQuestion(kind, it, ayah, ayah) }
             }
         }
     }
@@ -350,8 +351,13 @@ fun placement(
         right <= 2 -> if (right == 0) HifzStrength.LOST else HifzStrength.WEAK
         asked < 2 * PLACEMENT_ROUND -> null
         right >= PLACEMENT_PASS -> HifzStrength.STRONG
-        else -> HifzStrength.FAIR
+        right * 2 >= asked -> HifzStrength.FAIR
+        else -> HifzStrength.WEAK
     }
+
+/** [deck] as two rounds, each spread over the whole of it: a placement may end after the first. */
+fun placementRounds(deck: List<HifzQuestion>): List<HifzQuestion> =
+    deck.filterIndexed { at, _ -> at % 2 == 0 } + deck.filterIndexed { at, _ -> at % 2 == 1 }
 
 const val PLACEMENT_ROUND = 5
 private const val PLACEMENT_PASS = 8
