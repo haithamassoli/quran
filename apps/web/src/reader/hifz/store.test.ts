@@ -112,7 +112,7 @@ it("leaves a unit alone when what is known is saved with nothing changed about i
   const { hifzRecord, sendHifz } = await tab();
   const { changes, draftOf } = await import("./known");
   sendHifz(know(1, 2), { type: "place", units: [1], grade: "strong" });
-  const draft = () => draftOf(hifzRecord(), { pages: [] });
+  const draft = () => draftOf(hifzRecord());
   expect(changes(draft(), draft())).toEqual({ gone: [], known: [] });
   const fair = { unit: 2, strength: "fair" as const };
   expect(changes(draft(), new Map([...draft(), [2, fair]]))).toEqual({ gone: [], known: [fair] });

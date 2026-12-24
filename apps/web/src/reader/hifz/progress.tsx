@@ -2,7 +2,7 @@ import { BookOpen, Mic, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Catalog, GoTo } from "../types";
-import { type Command, type Grade, grades, pageLook, type Strength } from "./model";
+import { grades, pageLook, type Strength } from "./model";
 import { Choices, Rows, Section, StrengthIcon } from "./parts";
 import { juzs, pagesOfJuz, unitOfAyah, unitsOfPages, type useHifz } from "./store";
 import { useWords, type Words } from "./words";
@@ -218,37 +218,17 @@ export function JuzPages({
   const heard = own.some(({ results }) => results.some((result) => !result.probe));
   const surahs = [...new Set(units.map(({ surah }) => words.surah(surah)))].join("، ");
 
-  /** What was heard is corrected where it was recorded; the rest is only what the reader says of it. */
-  function set(grade: Strength) {
-    const commands: Command[] = [];
-    for (const unit of units) {
-      const mine = own.find(({ id }) => id === unit.id);
-      const result = mine?.results.findLast(({ probe }) => !probe);
-      if (mine && result && grade !== "untested") {
-        const right = grade === "strong";
-        commands.push({
-          type: "recite",
-          recitations: [
-            {
-              unit: unit.id,
-              from: mine.from,
-              to: mine.to,
-              at: result.at,
-              grade,
-              faults: right ? 0 : result.faults,
-              ayahs: right ? [] : result.ayahs,
-            },
-          ],
-        });
-      } else {
-        if (mine?.results.length) commands.push({ type: "forget", units: [unit.id] });
-        commands.push({
-          type: "know",
-          known: [{ unit: unit.id, strength: grade, from: mine?.from, to: mine?.to }],
-        });
-      }
-    }
-    send(...commands);
+  /** Of a page known in part only that part is said again: the other surahs of it are still to be memorized. */
+  function set(strength: Strength) {
+    const said = own.length ? own.map(({ id, from, to }) => ({ id, from, to })) : units;
+    send({
+      type: "know",
+      known: said.map(({ id, ...unit }) => ({
+        unit: id,
+        strength,
+        ...("from" in unit && { from: unit.from, to: unit.to }),
+      })),
+    });
   }
   const choices: Strength[] = heard ? [...grades] : [...grades, "untested"];
   return (
@@ -300,7 +280,7 @@ export function JuzPages({
           label={t("setStrength")}
           choices={choices.map((value) => ({ value, label: t(`say.${value}`) }))}
           value={claim ?? strength}
-          onChange={(value) => set(value as Grade | "untested")}
+          onChange={set}
         />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="primary-btn" onClick={() => recite(page)}>

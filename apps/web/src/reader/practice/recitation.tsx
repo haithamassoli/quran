@@ -346,24 +346,23 @@ export function Recitation({
         const covered = log.covered(pages, all);
         // Before the pages are settled: the first record is made of them, and would know this one already.
         const known = hifzRecord();
-        const graded: Graded | undefined = known.started
-          ? {
-              taken: takenUnits(
-                pages.flatMap((page) => page.words),
-                pages.flatMap(({ page }) => unitsOfPages(page)),
-                log.reached(all),
-                known,
-              ),
-              at: result.date,
-              chose: {},
-              added: false,
-            }
-          : undefined;
+        // Also before there is a plan: what is recited until then is what one starts from.
+        const graded: Graded = {
+          taken: takenUnits(
+            pages.flatMap((page) => page.words),
+            pages.flatMap(({ page }) => unitsOfPages(page)),
+            log.reached(all),
+            known,
+          ),
+          at: result.date,
+          chose: {},
+          added: false,
+        };
         const hints = new Set(log.hints);
         settle(result, pageResults(covered, all, result.date));
         setStopped(undefined);
         setEnded({ result, notes: found, covered, recording, graded, hints });
-        if (graded) keep(graded, all, hints, result.seconds);
+        keep(graded, all, hints, result.seconds);
         setPhase("review");
       },
     });

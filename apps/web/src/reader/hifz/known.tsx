@@ -2,8 +2,7 @@ import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
-import type { HifzRecord, Known, Strength, View } from "./model";
-import { pageLook } from "./model";
+import type { HifzRecord, Known, Strength } from "./model";
 import { Choices, StrengthIcon } from "./parts";
 import { allUnits, juzs, pagesOfJuz, type UnitInfo, unitsOfPages } from "./store";
 import { useWords } from "./words";
@@ -12,14 +11,11 @@ import { useWords } from "./words";
 export type Draft = ReadonlyMap<number, Known>;
 
 /** What the record has already, as the reader finds it here. */
-export function draftOf(record: HifzRecord, view: Pick<View, "pages">): Draft {
-  const units = allUnits();
+export function draftOf(record: HifzRecord): Draft {
   return new Map(
     record.units.map(({ id, from, to, base, results }) => {
-      const strength = results.length
-        ? (pageLook(view.pages[(units[id]?.page ?? 1) - 1] ?? 0)?.strength ?? "untested")
-        : (base.claim ?? base.strength);
-      return [id, { unit: id, strength, from, to }];
+      const heard = results.findLast(({ probe }) => !probe)?.grade;
+      return [id, { unit: id, strength: heard ?? base.claim ?? base.strength, from, to }];
     }),
   );
 }
@@ -29,7 +25,7 @@ export const everything = (): Draft =>
 
 /**
  * What to tell the record so that it holds [draft] in place of [before]. Only what differs: a unit said again is taken
- * at the reader's word, and loses what a placement test found of it.
+ * at the reader's word.
  */
 export function changes(before: Draft, draft: Draft) {
   const same = (known: Known) => {

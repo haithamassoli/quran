@@ -60,24 +60,21 @@ export function WithAyahs({ children }: { children: (rows: Ayah[]) => ReactNode 
 
 function deckOf({ book }: Hifz, request: Request, rows: Ayah[]): Question[] {
   if (rows.length !== AYAHS) return [];
-  const deck: Question[] = JSON.parse(
+  return JSON.parse(
     book.deck(
       JSON.stringify(request),
       rows.map((row) => row.text),
     ),
   );
-  // Of two that are alike the one memorized is asked about, so that a miss is kept where it belongs.
-  return deck.map((question) =>
-    question.kind === "similar"
-      ? { ...question, ayah: question.first, first: question.ayah, last: question.ayah }
-      : question,
-  );
 }
 
-/** The words an ayah is begun with: enough to know it by, and never all of them. */
+/**
+ * The words an ayah is begun with: enough to know it by, and never all of them. «فَإِذَا» alone begins too many to be
+ * a question.
+ */
 function opening(text: string, kind: Question["kind"]) {
   const words = text.trim().split(" ");
-  const shown = kind === "complete" ? 1 : Math.min(4, Math.ceil(words.length / 2));
+  const shown = Math.min(kind === "complete" ? 3 : 5, Math.floor((words.length + 1) / 2));
   return `${words.slice(0, shown).join(" ")} …`;
 }
 

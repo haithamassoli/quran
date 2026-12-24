@@ -17,7 +17,7 @@ import { formatNumber } from "@/lib/format";
 import type { Grade, Recitation as Recorded } from "../hifz/model";
 import { advanced, type Portion } from "../hifz/portion";
 import { answerTo, PortionBar, PortionDone, PortionPanel } from "../hifz/session";
-import { useHifz } from "../hifz/store";
+import { useQuiet, useSendHifz } from "../hifz/store";
 import { faultsIn } from "../hifz/take";
 import { Mushaf } from "../mushaf";
 import { loadPage, Retry, useLineImages } from "../pages";
@@ -207,7 +207,8 @@ function Page({
     hideNumbers,
   } = usePracticeSettings();
   const words = page.words;
-  const { send, record } = useHifz();
+  const send = useSendHifz();
+  const quiet = useQuiet();
   const item = portion?.steps[portion.index];
   const own = wordsOf(portion, page);
   // Not graded yet, a lesson is read first.
@@ -372,12 +373,7 @@ function Page({
   return (
     <div className={portion ? "hifz-session" : "contents"}>
       {portion && (
-        <PortionBar
-          catalog={catalog}
-          portion={portion}
-          quiet={record.plan.quiet}
-          onExit={onPortionEnd}
-        />
+        <PortionBar catalog={catalog} portion={portion} quiet={quiet} onExit={onPortionEnd} />
       )}
       {/* The mode's only top bar: the reader hides its own in practice (reader.tsx), and its heading stays for
           screen readers alone. The page prints its surah and its number itself. */}

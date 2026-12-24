@@ -1,5 +1,6 @@
 import { backupFileName, backupSourceOfBook } from "@/lib/quran";
 import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
+import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
 import { listReciters } from "../listening/reciters";
 import { localDay, saveFile } from "../save-file";
@@ -119,6 +120,7 @@ export async function applyBackup(catalog: Catalog, file?: string) {
     let replaced = false;
     try {
       sessionStorage.setItem(receiptKey, JSON.stringify(receipt));
+      keepUnreadable();
       write(local);
       await replaceAnnotations(annotations);
       replaced = true;

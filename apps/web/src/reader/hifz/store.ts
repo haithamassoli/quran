@@ -62,7 +62,7 @@ function latest(): HifzBook {
 }
 
 /** Never over a text no version could read: a later one may. */
-function keepUnreadable() {
+export function keepUnreadable() {
   const text = localStorage.getItem(hifzKey);
   if (text === null || readHifz(text)) return;
   const taken = localStorage.getItem(unreadableKey);
@@ -118,8 +118,26 @@ export function hifzRecord(today = dayNumber()): HifzRecord {
   return JSON.parse(latest().on(today).record());
 }
 
-export function useHifz() {
+/** {@link sendHifz}, telling the reader when it could not be kept. */
+export function useSendHifz() {
   const t = useTranslations("Navigation");
+  return (...commands: Command[]) => {
+    const saved = sendHifz(...commands);
+    if (!saved) notify(t("storageError"));
+    return saved;
+  };
+}
+
+/** Whether the counts are hidden: all a page of the mushaf asks of the record, which it must not work out each turn. */
+export const useQuiet = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => latest().quiet,
+    () => false,
+  );
+
+export function useHifz() {
+  const send = useSendHifz();
   const today = useToday();
   const stored = useSyncExternalStore(subscribe, latest, emptyHifz);
   const { book, record, view } = useMemo(() => {
@@ -130,11 +148,6 @@ export function useHifz() {
       view: JSON.parse(book.view(today)) as View,
     };
   }, [stored, today]);
-  function send(...commands: Command[]) {
-    const saved = sendHifz(...commands);
-    if (!saved) notify(t("storageError"));
-    return saved;
-  }
   return { book, record, view, today, send };
 }
 

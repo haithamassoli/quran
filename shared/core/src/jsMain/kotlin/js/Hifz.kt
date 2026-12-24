@@ -5,6 +5,8 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzMarking
+import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzRequest
@@ -16,8 +18,10 @@ import com.haithamassoli.aywabayan.core.hifz.SeedPage
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.decodeHifz
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
+import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
+import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -43,6 +47,8 @@ private val json =
 class HifzBook internal constructor(
     private val record: HifzRecord,
 ) {
+    val quiet: Boolean get() = record.plan.quiet
+
     /** The text to store. */
     fun stored(): String = encodeHifz(record)
 
@@ -60,6 +66,15 @@ class HifzBook internal constructor(
 
     /** The `HifzRecord` with every field. */
     fun record(): String = json.encodeToString(HifzRecord.serializer(), record)
+
+    /** The `HifzPlan` a reader on a `HifzPath` starts from. */
+    fun startingPlan(path: String): String {
+        val on = HifzPath.valueOf(path.uppercase())
+        return json.encodeToString(HifzPlan.serializer(), record.plan.startingOn(on))
+    }
+
+    /** The `HifzPlan` with half as much to memorize, or `null` when that would be no lesson. */
+    fun halvedPlan(): String? = record.plan.halved?.let { json.encodeToString(HifzPlan.serializer(), it) }
 
     /** `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs. */
     fun deck(

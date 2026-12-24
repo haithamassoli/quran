@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/format";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
-import type { Goal, Path, Plan } from "./model";
+import type { Goal, Plan } from "./model";
 import { useWords } from "./words";
 
 const minutes = [10, 20, 40];
@@ -11,18 +11,6 @@ const cycles = [7, 10, 15, 30];
 /** A line is a line of the mushaf, and a page has fifteen. */
 const amounts = { none: 0, lines: 3, half: 8, page: 15 } as const;
 type Amount = keyof typeof amounts;
-
-/** Where a reader on [path] starts from. Everything in it can be changed on the same screen. */
-export const planFor = (path: Path, plan: Plan): Plan => ({
-  ...plan,
-  path,
-  minutes: path === "begin" ? 10 : 20,
-  newLines: path === "begin" ? amounts.lines : path === "continue" ? amounts.half : 0,
-  cycle: path === "maintain" ? 30 : null,
-  paused: false,
-  newFrom: null,
-  adviceFrom: null,
-});
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (

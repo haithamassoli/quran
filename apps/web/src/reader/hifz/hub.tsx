@@ -16,7 +16,7 @@ import type { Catalog, GoTo, ReaderPage } from "../types";
 import { changes, type Draft, draftOf, everything, KnownPicker, pagesIn } from "./known";
 import type { Goal, Path, Plan, Run, Test } from "./model";
 import { Lead, Row, Rows } from "./parts";
-import { GoalForm, PlanFields, planFor } from "./plan";
+import { GoalForm, PlanFields } from "./plan";
 import { type Step, stepsOf } from "./portion";
 import { JuzPages, Progress } from "./progress";
 import { Placement, Result, TestRun, WithAyahs } from "./question";
@@ -120,21 +120,18 @@ export function Hifz({
   const pages = pagesIn(draft);
 
   function choose(path: Path) {
-    setPlan(planFor(path, record.plan));
+    setPlan(JSON.parse(hifz.book.startingPlan(path)));
     // What was recited before there was a record is known already; a hafiz knows the rest too.
-    const had = draftOf(record, view);
+    const had = draftOf(record);
     setDraft(path === "maintain" ? new Map([...everything(), ...had]) : had);
     go(path === "begin" ? { at: "time", path } : { at: "known", path });
   }
   function begin(path: Path) {
     // A beginner said nothing of what they know, so nothing of it is taken away.
-    const chosen = path === "begin" ? draftOf(record, view) : draft;
-    const gone = record.units.filter(({ id }) => !chosen.has(id)).map(({ id }) => id);
-    send(...(gone.length ? [{ type: "forget" as const, units: gone }] : []), {
-      type: "begin",
-      plan,
-      known: [...chosen.values()],
-    });
+    const had = draftOf(record);
+    const chosen = path === "begin" ? had : draft;
+    const { gone, known } = changes(had, chosen);
+    send({ type: "forget", units: gone }, { type: "begin", plan, known });
     const unsure = [...chosen.values()].some(({ strength }) => strength === "untested");
     if ((path === "continue" || path === "restore") && unsure) offerPlacement();
     setTab("today");
@@ -202,7 +199,7 @@ export function Hifz({
                   hifz={hifz}
                   begin={recite}
                   add={() => {
-                    setDraft(draftOf(record, view));
+                    setDraft(draftOf(record));
                     go({ at: "known" });
                   }}
                   place={() => go({ at: "place" })}
@@ -256,7 +253,7 @@ export function Hifz({
                   disabled={!!screen.path && !draft.size}
                   onClick={() => {
                     if (screen.path) return go({ at: "time", path: screen.path });
-                    const { gone, known } = changes(draftOf(record, view), draft);
+                    const { gone, known } = changes(draftOf(record), draft);
                     send({ type: "forget", units: gone }, { type: "know", known });
                     home();
                   }}
@@ -298,7 +295,7 @@ export function Hifz({
                   }
                   end={<Lead />}
                   onClick={() => {
-                    setDraft(draftOf(record, view));
+                    setDraft(draftOf(record));
                     go({ at: "known" });
                   }}
                 />

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
-import type { Part, Run } from "./model";
+import type { Part, Plan, Run } from "./model";
 import { Lead, Ring, Row, Rows, Section } from "./parts";
 import type { useHifz } from "./store";
 import { useWords } from "./words";
@@ -49,7 +49,7 @@ function Card({
 
 export function Today({
   catalog,
-  hifz: { view, record, today, send },
+  hifz: { book, view, record, today, send },
   begin,
   add,
   place,
@@ -68,6 +68,7 @@ export function Today({
   const words = useWords(catalog);
   const { t, n } = words;
   const { plan } = record;
+  const halved = book.halvedPlan();
   const { mode, paused, done, total, minutes, runs } = view.today;
   const [placing, setPlacing] = useState(() => recall(placementKey) === "1");
   const left = runs.filter((run) => !run.done);
@@ -111,13 +112,8 @@ export function Today({
               send({ type: "plan", plan: { ...plan, newFrom: today + 7 } }),
             )}
             {/* Half of three lines is no lesson: then stopping it is the lighter choice. */}
-            {plan.newLines > 3 &&
-              pill(t("halveNew"), () =>
-                send({
-                  type: "plan",
-                  plan: { ...plan, newLines: Math.max(3, Math.floor(plan.newLines / 2)) },
-                }),
-              )}
+            {halved &&
+              pill(t("halveNew"), () => send({ type: "plan", plan: JSON.parse(halved) as Plan }))}
             {pill(t("goOn"), () =>
               send({ type: "plan", plan: { ...plan, adviceFrom: today + 14 } }),
             )}
@@ -304,6 +300,11 @@ export function Today({
             onClick={() => send({ type: "day", mode: "normal" })}
           >
             {t("reciteAnyway")}
+          </button>
+        ) : finished && mode === "light" ? (
+          // Five minutes are done, and there may be time for the rest after all.
+          <button type="button" className="pill tonal hifz-main flex-1" onClick={light}>
+            {t("restOfPortion")}
           </button>
         ) : null}
       </div>
