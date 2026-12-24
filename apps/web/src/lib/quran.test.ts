@@ -126,6 +126,12 @@ describe("reciterCatalog", () => {
       ["shuraym", "سعود الشريم"],
     ]);
     expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(11);
+    expect(all[0]?.recording).toBeUndefined();
+    expect(all.find(({ id }) => id === "husary-mujawwad")).toMatchObject({
+      name: "محمود خليل الحصري (مجوّد)",
+      person: "محمود خليل الحصري",
+      recording: "مجوّد",
+    });
   });
 
   it("gives a surah file and its timings only to surah-file reciters", () => {

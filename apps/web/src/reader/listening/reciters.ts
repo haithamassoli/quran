@@ -8,9 +8,14 @@ export function listReciters(): CatalogReciter[] {
   return [...reciterCatalog()];
 }
 
+/** The voice of an id, or nothing for one that is not in the catalog. */
+export function findReciter(id: string) {
+  return reciterCatalog().find((reciter) => reciter.id === id);
+}
+
 /** The name of a voice, or an empty string for an id that is not in the catalog. */
 export function reciterName(id: string) {
-  return reciterCatalog().find((reciter) => reciter.id === id)?.name ?? "";
+  return findReciter(id)?.name ?? "";
 }
 
 /**

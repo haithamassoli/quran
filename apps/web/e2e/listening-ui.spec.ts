@@ -131,7 +131,9 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await expect(button(page, "عشوائي")).toBeVisible();
   await page.getByRole("button", { name: /^القارئ / }).click();
   const voices = page.getByRole("dialog", { name: "القارئ والسرعة" });
-  await voices.getByText("محمود خليل الحصري", { exact: true }).click();
+  // His other recordings show the same name, with a tag after it.
+  const husary = page.getByRole("radio", { name: /^محمود خليل الحصري تُبثّ/ });
+  await voices.locator("label").filter({ has: husary }).click();
   await voices.getByRole("button", { name: "تم" }).click();
   await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
 

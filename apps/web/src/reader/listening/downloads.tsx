@@ -6,7 +6,7 @@ import type { CatalogReciter } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { totalAyahs } from "./audio";
-import { ReciterSearch } from "./reciter-sheet";
+import { ReciterSearch, ReciterTitle } from "./reciter-sheet";
 import { recitationSize, searchReciters } from "./reciters";
 import { cancel, remove, save, type Transfer, useTransfers } from "./saved";
 import "./reciter-sheet.css";
@@ -99,7 +99,7 @@ function DownloadRow({
   const percent = Math.floor((count * 100) / total);
   return (
     <li className="download-row display-row">
-      <span className="font-medium">{reciter.name}</span>
+      <ReciterTitle reciter={reciter} />
       {job?.stage === "failed" && (
         <p role="alert" className="text-sm text-destructive">
           {t("failed")}

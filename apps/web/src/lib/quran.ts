@@ -164,12 +164,16 @@ export function tafsirSearch(books: { book: number; name: string; author?: strin
 /**
  * One voice of the shared catalog (shared/core practice/Reciters.kt).
  *
+ * @property name `person` and `recording` in one line, for a place without a layout.
+ * @property recording what sets it apart from the plain recording of the same person, such as «مجوّد».
  * @property kind `ayah`: one file per ayah; `surah`: one file per surah, cut at each ayah by its timings.
  * @property bytes the approximate size of the whole recitation.
  */
 export interface CatalogReciter {
   id: string;
   name: string;
+  person: string;
+  recording: string | undefined;
   kind: "ayah" | "surah";
   bytes: number;
 }
@@ -181,6 +185,8 @@ export function reciterCatalog(): readonly CatalogReciter[] {
   catalogReciters ??= recitations().map((info) => ({
     id: info.id,
     name: info.name,
+    person: info.person,
+    recording: info.recording ?? undefined,
     kind: info.kind === "surah" ? "surah" : "ayah",
     bytes: info.bytes,
   }));

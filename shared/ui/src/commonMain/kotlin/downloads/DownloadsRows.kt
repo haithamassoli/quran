@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LeadingTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.listening.ReciterTitle
 import com.haithamassoli.aywabayan.ui.listening.error
 import com.haithamassoli.aywabayan.ui.listening.recitationSizeLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -113,12 +114,7 @@ internal fun ReciterRow(
             }
         },
     ) {
-        Text(
-            name,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ReciterTitle(item.reciter)
     }
 }
 

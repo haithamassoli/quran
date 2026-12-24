@@ -6,14 +6,21 @@ import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 /**
  * A voice the reader can listen to. The catalog is [Reciters]; [id] is what preferences and download folders keep,
  * so it never changes once released.
+ *
+ * @property person whose voice it is. Several recordings can be of the same person.
+ * @property recording what sets a recording apart from the plain one of the same person, such as «مجوّد».
  */
 data class Reciter(
     val id: String,
-    val name: String,
+    val person: String,
     val audio: RecitationAudio,
     /** Approximate size of the whole recitation, measured when the entry was added. The source may re-encode. */
     val downloadBytes: Long,
-)
+    val recording: String? = null,
+) {
+    /** Both in one line, «محمود خليل الحصري (مجوّد)», for a place without a layout: a widget, the car, a spoken label. */
+    val name: String get() = if (recording == null) person else "$person ($recording)"
+}
 
 /** Where a reciter's voice comes from, and how the app finds one ayah in it. */
 sealed interface RecitationAudio {

@@ -199,8 +199,9 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect(sheet.getByText("لا يوجد قارئ بهذا الاسم.")).toBeVisible();
   await sheet.getByRole("button", { name: "مسح البحث" }).click();
   // The radio is drawn by its row, which is what a pointer clicks.
-  await sheet.getByText("مشاري راشد العفاسي", { exact: true }).click();
-  await expect(sheet.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ })).toBeChecked();
+  const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
+  await sheet.locator("label").filter({ has: alafasy }).click();
+  await expect(alafasy).toBeChecked();
   await sheet.getByRole("button", { name: "تم" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(button(page, "القارئ والسرعة، ١٫٣٥×")).toBeVisible();

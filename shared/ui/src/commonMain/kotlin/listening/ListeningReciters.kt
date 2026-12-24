@@ -63,7 +63,6 @@ internal fun Reciters(
         ) {
             reciters.forEachIndexed { index, reciter ->
                 val selected = reciter == state.reciter
-                val name = reciter.name
                 val source = (state.downloads[reciter] ?: DownloadState()).source()
                 SegmentedListItem(
                     selected = selected,
@@ -73,7 +72,7 @@ internal fun Reciters(
                     supportingContent = { SourceNote(source, selected) },
                     colors = optionColors(),
                 ) {
-                    Text(name, style = MaterialTheme.typography.titleMediumEmphasized)
+                    ReciterTitle(reciter)
                 }
             }
         }

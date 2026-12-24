@@ -48,7 +48,7 @@ import { juzOf } from "./labels";
 import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
-import { reciterName } from "./reciters";
+import { findReciter } from "./reciters";
 import { useRest, useWayToMiddle } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
@@ -148,7 +148,8 @@ function Stage({ page, state }: { page: ReaderPage; state: State }) {
 /** Who recites and how fast, as one button: both choices are in the sheet it opens. */
 function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
   const t = useTranslations("ListeningUi");
-  const name = reciterName(state.reader);
+  const reciter = findReciter(state.reader);
+  const name = reciter?.name ?? "";
   const speed = t("speed", { value: formatNumber(state.speed) });
   return (
     <button
@@ -161,8 +162,12 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
         <AudioLines />
       </span>
       <span className="min-w-0 flex-1 text-start" aria-hidden="true">
-        <span className="block text-xs opacity-90">{t("reciter")}</span>
-        <span className="block truncate font-semibold text-base">{name}</span>
+        {/* The tag shares the line of the label: beside the name it would cut a long one short. */}
+        <span className="flex items-center gap-2 text-xs">
+          <span className="opacity-90">{t("reciter")}</span>
+          {reciter?.recording && <span className="recording-tag">{reciter.recording}</span>}
+        </span>
+        <span className="block truncate font-semibold text-base">{reciter?.person}</span>
       </span>
       <span
         className="listen-speed"

@@ -165,13 +165,20 @@ private fun ReciterCard(
                 Icon(painterResource(Res.drawable.ic_voice), null, Modifier.size(24.dp), tint = DeepInk)
             }
             Column(Modifier.weight(1f)) {
+                // The tag shares the line of the label: beside the name it would cut a long one short.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(Res.string.listening_reciter),
+                        color = Pearl.copy(alpha = SECONDARY),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    state.reciter.recording?.let { RecordingTag(it) }
+                }
                 Text(
-                    stringResource(Res.string.listening_reciter),
-                    color = Pearl.copy(alpha = SECONDARY),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                Text(
-                    name,
+                    state.reciter.person,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
