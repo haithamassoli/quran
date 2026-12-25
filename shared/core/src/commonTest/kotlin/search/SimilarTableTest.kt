@@ -27,7 +27,7 @@ class SimilarTableTest {
         assertEquals(listOf("ضابط الأمر", "ضابط الأكل"), pair.notes.map { it.rule })
         assertEquals(SimilarPlace(baqarah, 1..10, setOf(2, 3, 6, 10)), pair.placeOf(baqarah))
         assertEquals(5, phrase.places.size)
-        assertEquals(pair, table.between(araf, baqarah))
+        assertEquals(pair.pair(araf, baqarah), table.pair(araf, baqarah) { null })
     }
 
     @Test

@@ -93,11 +93,18 @@ class SimilarTable(
      */
     fun marks(ayah: AyahKey): Set<Int> = marked[ayah].orEmpty()
 
-    /** The smallest card with both ayahs. */
-    fun between(
+    /**
+     * The two ayahs alone, [first] first, from the smallest card that tells them apart in the script of [text], or from
+     * the smallest with both.
+     */
+    fun pair(
         first: AyahKey,
         second: AyahKey,
-    ): SimilarCard? = of(first).firstOrNull { it.placeOf(second) != null }
+        text: (AyahKey) -> String?,
+    ): SimilarCard? {
+        val pairs = of(first).filter { it.placeOf(second) != null }.map { it.pair(first, second) }
+        return pairs.firstOrNull { it.tellsApart(first, text) } ?: pairs.firstOrNull()
+    }
 
     /** The card in which [word] tells its ayah apart from a few others: a reader who missed it may have mixed them. */
     fun confused(word: WordRef): SimilarCard? =
@@ -189,6 +196,17 @@ fun SimilarCard.excerpts(
         }
     return listOf(first.excerpt(differs)) + others
 }
+
+/** Whether some word sets [here] apart from the other places: what a question on them hides. */
+fun SimilarCard.tellsApart(
+    here: AyahKey,
+    text: (AyahKey) -> String?,
+): Boolean =
+    excerpts(here, text)
+        .firstOrNull()
+        ?.words
+        .orEmpty()
+        .any { it.different }
 
 private class Passage(
     val place: SimilarPlace,

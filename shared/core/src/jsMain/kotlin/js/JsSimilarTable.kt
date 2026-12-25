@@ -87,14 +87,14 @@ class SimilarBook(
         return cards.map { it.info(key, text) }.toTypedArray()
     }
 
-    /** The two ayahs alone, [first] first, from the closest card that has both, or `null`. */
+    /** The two ayahs alone, [first] first, from the closest card that tells them apart, or `null` without one of both. */
     fun pair(
         first: Int,
         second: Int,
         text: (Int) -> String?,
     ): SimilarCardInfo? {
         val (here, other) = ayahAt(first) to ayahAt(second)
-        return table.between(here, other)?.pair(here, other)?.info(here, text)
+        return table.pair(here, other) { text(it.index) }?.info(here, text)
     }
 
     /** `similarSlips`: [heard] has the first and last word of each stretch, one after the other. */

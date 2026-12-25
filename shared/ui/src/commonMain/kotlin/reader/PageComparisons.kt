@@ -87,7 +87,8 @@ internal class PageComparisons(
     }
 
     /** What the scholars say of the two, where a card has both. */
-    fun notes(pair: VersePair): List<SimilarNote> = table?.between(pair.first.key, pair.second.key)?.notes.orEmpty()
+    fun notes(pair: VersePair): List<SimilarNote> =
+        table?.pair(pair.first.key, pair.second.key) { byKey[it]?.text }?.notes.orEmpty()
 
     fun saved(ids: Set<String>) =
         ids.mapNotNull { id ->

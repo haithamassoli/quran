@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
@@ -223,8 +224,9 @@ private fun SimilarTable.placesOf(
     first: SearchableAyah,
     second: SearchableAyah,
 ): ExcerptedCard? {
-    val card = between(first.key, second.key)?.pair(first.key, second.key) ?: return null
-    val excerpts = card.excerpts(first.key) { key -> listOf(first, second).first { it.key == key }.text }
+    val text = { key: AyahKey -> listOf(first, second).first { it.key == key }.text }
+    val card = pair(first.key, second.key, text) ?: return null
+    val excerpts = card.excerpts(first.key, text)
     return ExcerptedCard(card, excerpts).takeIf { excerpts.map { it.plain() }.distinct().size == 2 }
 }
 

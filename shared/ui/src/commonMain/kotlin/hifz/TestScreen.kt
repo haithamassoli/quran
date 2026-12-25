@@ -23,6 +23,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
+import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
@@ -154,8 +155,8 @@ private fun rememberTestProgress(
     val saved = rememberSaveable { mutableStateOf<String?>(null) }
     val progress = remember { TestProgress(saved) }
     LaunchedEffect(progress) {
-        // Before the ayahs, which begin the test.
-        progress.similar = tables.load()
+        // Before the ayahs, which begin the test. No other question needs it, and it is long.
+        if (HifzQuestionKind.SIMILAR in spec.request.kinds) progress.similar = tables.load()
         progress.rows = logger.loadOrNull("the ayahs to ask about") { search.searchableAyahs() }
         progress.failed = progress.rows == null
     }

@@ -4,7 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.QuizPartners
 import com.haithamassoli.aywabayan.core.search.SimilarTable
-import com.haithamassoli.aywabayan.core.search.excerpts
+import com.haithamassoli.aywabayan.core.search.tellsApart
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -276,13 +276,8 @@ private class Twins(
             .orEmpty()
             .filter { it.places.size <= CHOICES }
             .flatMap { card -> card.places.filter { it.ayah != ayah }.map { card.pair(ayah, it.ayah) } }
-            .firstOrNull { pair ->
-                pair
-                    .excerpts(ayah) { texts[it.index] }
-                    .first()
-                    .words
-                    .any { it.different }
-            }?.let {
+            .firstOrNull { pair -> pair.tellsApart(ayah) { texts[it.index] } }
+            ?.let {
                 it.places
                     .last()
                     .ayah.index
