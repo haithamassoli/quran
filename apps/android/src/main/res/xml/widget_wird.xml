@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="180dp"
     android:minHeight="110dp"
+    android:minResizeWidth="110dp"
     android:initialLayout="@layout/widget_wird"
     android:description="@string/widget_wird_description"
     android:resizeMode="horizontal|vertical"

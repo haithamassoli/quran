@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The five prayers side by side, from the right. The app puts the prayers of the day in their place. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prayer_times"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_marginTop="@dimen/widget_gap"
+    android:layout_weight="1"
+    android:baselineAligned="false"
+    android:divider="@drawable/widget_gap"
+    android:orientation="horizontal"
+    android:showDividers="middle">
+    <LinearLayout
+        style="@style/WidgetPrayerCell"
+        android:background="@drawable/widget_tile_right">
+        <TextView
+            style="@style/WidgetPrayerCellName"
+            android:text="@string/widget_fajr" />
+        <TextView
+            style="@style/WidgetPrayerCellTime" />
+    </LinearLayout>
+    <LinearLayout
+        style="@style/WidgetPrayerCell"
+        android:background="@drawable/widget_tile_middle">
+        <TextView
+            style="@style/WidgetPrayerCellName"
+            android:text="@string/widget_dhuhr" />
+        <TextView
+            style="@style/WidgetPrayerCellTime" />
+    </LinearLayout>
+    <LinearLayout
+        style="@style/WidgetPrayerCell"
+        android:background="@drawable/widget_tile_middle">
+        <TextView
+            style="@style/WidgetPrayerCellName"
+            android:text="@string/widget_asr" />
+        <TextView
+            style="@style/WidgetPrayerCellTime" />
+    </LinearLayout>
+    <LinearLayout
+        style="@style/WidgetPrayerCell"
+        android:background="@drawable/widget_tile_middle">
+        <TextView
+            style="@style/WidgetPrayerCellName"
+            android:text="@string/widget_maghrib" />
+        <TextView
+            style="@style/WidgetPrayerCellTime" />
+    </LinearLayout>
+    <LinearLayout
+        style="@style/WidgetPrayerCell"
+        android:background="@drawable/widget_tile_left">
+        <TextView
+            style="@style/WidgetPrayerCellName"
+            android:text="@string/widget_isha" />
+        <TextView
+            style="@style/WidgetPrayerCellTime" />
+    </LinearLayout>
+</LinearLayout>

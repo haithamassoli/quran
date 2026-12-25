@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The next prayer, large, over the timetable of «مواقيت الصلاة». -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prayer_hero"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:background="@drawable/widget_tile_primary"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="4dp">
+    <ImageView
+        android:id="@+id/prayer_icon"
+        style="@style/WidgetBadge"
+        android:importantForAccessibility="no"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:padding="12dp"
+        android:src="@drawable/widget_sun_noon" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/prayer_place"
+            style="@style/WidgetText.Label"
+            android:text="@string/widget_countdown"
+            android:textColor="@color/widget_on_primary_container" />
+        <TextView
+            android:id="@+id/prayer_name"
+            style="@style/WidgetText.Title"
+            android:text="@string/widget_prayer"
+            android:textColor="@color/widget_on_primary_container"
+            android:textSize="24sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:orientation="vertical">
+        <TextClock
+            android:id="@+id/city_clock"
+            style="@style/WidgetText.Label"
+            android:layout_width="wrap_content"
+            android:format12Hour="h:mm:ss a"
+            android:format24Hour="h:mm:ss a"
+            android:textColor="@color/widget_on_primary_container"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/prayer_time"
+            style="@style/WidgetText.Title"
+            android:layout_width="wrap_content"
+            android:textColor="@color/widget_on_primary_container"
+            android:textSize="24sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,140 +1,253 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The ground of every widget. Its id is always @android:id/background: from Android 12 the launcher rounds that view
+         and grows it into the app when it is tapped. -->
     <style name="WidgetPanel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/widget_background</item>
         <item name="android:layoutDirection">rtl</item>
-        <item name="android:gravity">center</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:padding">10dp</item>
+        <item name="android:padding">@dimen/widget_padding</item>
     </style>
+    <style name="WidgetPanel.Primary">
+        <item name="android:backgroundTint">@color/widget_primary_container</item>
+    </style>
+    <style name="WidgetPanel.Secondary">
+        <item name="android:backgroundTint">@color/widget_secondary_container</item>
+    </style>
+    <style name="WidgetPanel.Tertiary">
+        <item name="android:backgroundTint">@color/widget_tertiary_container</item>
+    </style>
+    <!-- Aligned to the start of the view, the right, and not of the paragraph: a bookmark named in English stays there too. -->
     <style name="WidgetText">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">viewStart</item>
         <item name="android:textColor">@color/widget_foreground</item>
         <item name="android:textSize">17sp</item>
         <item name="android:textDirection">firstStrongRtl</item>
     </style>
+    <style name="WidgetText.Title">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <style name="WidgetText.Label">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/widget_secondary</item>
         <item name="android:textSize">13sp</item>
     </style>
-    <style name="WidgetText.Prayer">
-        <item name="android:layout_width">0dp</item>
+    <!-- Fills the room it is given, up to the size each layout sets. -->
+    <style name="WidgetText.Fitted">
+        <item name="android:layout_height">0dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:lineSpacingExtra">4dp</item>
-        <item name="android:paddingVertical">4dp</item>
-    </style>
-    <style name="WidgetMotif">
-        <item name="android:layout_width">80dp</item>
-        <item name="android:layout_height">80dp</item>
-        <item name="android:layout_gravity">start|center_vertical</item>
-        <item name="android:src">@drawable/widget_rosette</item>
-    </style>
-    <style name="WidgetText.Quote">
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:autoSizeMaxTextSize">22sp</item>
-        <item name="android:autoSizeMinTextSize">12sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
         <item name="android:autoSizeStepGranularity">1sp</item>
         <item name="android:autoSizeTextType">uniform</item>
-        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:gravity">center_vertical</item>
     </style>
-    <!-- A line of the reading widgets, small enough for two rows of two lines in the least 4×2 (110dp). -->
-    <style name="WidgetText.CellTitle">
-        <item name="android:ellipsize">end</item>
-        <item name="android:gravity">start</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:textSize">14sp</item>
+    <style name="WidgetText.Fitted.Quote">
+        <item name="android:autoSizeMaxTextSize">32sp</item>
+        <item name="android:lineSpacingMultiplier">1.1</item>
+        <item name="android:paddingHorizontal">4dp</item>
         <item name="android:textStyle">bold</item>
     </style>
-    <style name="WidgetText.Label.CellReference">
-        <item name="android:ellipsize">end</item>
-        <item name="android:gravity">start</item>
+    <style name="WidgetText.OnAccent">
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_on_accent</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
-    <style name="WidgetRow">
+    <!-- An icon on a cookie, in the colours of the panel it stands on. -->
+    <style name="WidgetBadge">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:background">@drawable/widget_cookie</item>
+        <item name="android:backgroundTint">@color/widget_accent</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/widget_on_accent</item>
+    </style>
+    <style name="WidgetBadge.Secondary">
+        <item name="android:backgroundTint">@color/widget_on_secondary_container</item>
+        <item name="android:tint">@color/widget_secondary_container</item>
+    </style>
+    <style name="WidgetBadge.Tertiary">
+        <item name="android:backgroundTint">@color/widget_on_tertiary_container</item>
+        <item name="android:tint">@color/widget_tertiary_container</item>
+    </style>
+    <!-- The large cookie cut by the corner of a panel, faint enough for the text over it. -->
+    <style name="WidgetDecor">
+        <item name="android:layout_width">150dp</item>
+        <item name="android:layout_height">150dp</item>
+        <item name="android:layout_gravity">end|bottom</item>
+        <item name="android:layout_marginBottom">-54dp</item>
+        <item name="android:layout_marginEnd">-46dp</item>
+        <item name="android:alpha">@dimen/widget_decor_alpha</item>
+        <item name="android:src">@drawable/widget_cookie</item>
+        <item name="android:tint">@color/widget_foreground</item>
+    </style>
+    <!-- One prayer: a cell of the row, or a row of the list. -->
+    <style name="WidgetPrayerCell">
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">2dp</item>
+    </style>
+    <style name="WidgetPrayerRow">
+        <item name="android:orientation">horizontal</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">0dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:baselineAligned">false</item>
-        <item name="android:orientation">horizontal</item>
-    </style>
-    <style name="WidgetCell">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:layout_weight">1</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="android:orientation">horizontal</item>
-        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:paddingHorizontal">16dp</item>
     </style>
-    <style name="WidgetCellText">
+    <style name="WidgetPrayerCellName" parent="WidgetText">
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:layout_height">20sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="WidgetPrayerCellTime" parent="WidgetText">
+        <item name="android:layout_height">22sp</item>
+        <item name="android:autoSizeMaxTextSize">15sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:text">@string/widget_no_time</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetPrayerRowName" parent="WidgetText.Title">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginStart">8dp</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:orientation">vertical</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">normal</item>
     </style>
-    <style name="WidgetBookmarkIcon">
-        <item name="android:layout_width">24dp</item>
-        <item name="android:layout_height">24dp</item>
+    <style name="WidgetPrayerRowTime" parent="WidgetText.Title">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:text">@string/widget_no_time</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <!-- The ring is square and as high as its frame, which takes its width from it. -->
+    <style name="WidgetRingFrame">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetRing">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:adjustViewBounds">true</item>
+        <item name="android:maxWidth">140dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+    <style name="WidgetRingNumber" parent="WidgetText">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:importantForAccessibility">yes</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- The + of «وردي», never under a 48dp target. -->
+    <style name="WidgetWirdAdd">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_button</item>
+        <item name="android:padding">18dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:src">@drawable/widget_add</item>
+        <item name="android:tint">@color/widget_on_accent</item>
     </style>
     <!-- Left to right, or a parent style that mirrors a progress bar would run the ring backwards. -->
-    <style name="WidgetRing" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
+    <style name="WidgetDayRing" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:importantForAccessibility">no</item>
         <item name="android:layoutDirection">ltr</item>
         <item name="android:max">5</item>
-        <item name="android:progressDrawable">@drawable/widget_ring</item>
-    </style>
-    <!-- «وردي»: its ring, sized by the frame around it (widget_wird_ring), and the + with a 48dp target at least. -->
-    <style name="WidgetWirdRing" parent="WidgetRing">
         <item name="android:progressDrawable">@drawable/widget_wird_ring</item>
     </style>
-    <style name="WidgetWirdRingFrame">
-        <item name="android:layout_width">60dp</item>
-        <item name="android:layout_height">60dp</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-    <style name="WidgetWirdNumber" parent="WidgetText">
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:importantForAccessibility">yes</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:textSize">20sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-    <style name="WidgetWirdTitle" parent="WidgetText">
-        <item name="android:gravity">start</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:text">@string/widget_daily_wird</item>
-        <item name="android:textColor">@color/widget_accent</item>
-        <item name="android:textSize">17sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-    <style name="WidgetWirdDetail" parent="WidgetText.Label">
-        <item name="android:ellipsize">end</item>
-        <item name="android:gravity">start</item>
-        <item name="android:maxLines">2</item>
-        <item name="android:textSize">14sp</item>
-    </style>
-    <style name="WidgetWirdAdd" parent="WidgetText">
-        <item name="android:layout_width">48dp</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:background">@drawable/widget_add_soft</item>
-        <item name="android:contentDescription">@string/widget_daily_wird_add_page</item>
-        <item name="android:gravity">center</item>
-        <item name="android:text">@string/widget_plus</item>
-        <item name="android:textColor">@color/widget_accent</item>
-        <item name="android:textSize">26sp</item>
-    </style>
-    <style name="WidgetWirdDayLabel" parent="WidgetText.Label">
+    <style name="WidgetDayLetter" parent="WidgetText">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAlignment">center</item>
         <item name="android:maxLines">1</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/widget_secondary</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <!-- The beads done, drawn by the app over widget_beads (WidgetDrawing). -->
+    <style name="WidgetBeads">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/widget_accent</item>
+    </style>
+    <!-- Half a gap around each: the padding of widget_bookmarks has the other half. -->
+    <style name="WidgetBookmarkTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_margin">2dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/widget_tile</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">10dp</item>
+    </style>
+    <style name="WidgetBookmarkText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="WidgetNextTile" parent="WidgetText.Title">
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/widget_tile_primary</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:textColor">@color/widget_on_primary_container</item>
+        <item name="android:autoSizeMaxTextSize">15sp</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+    </style>
+    <style name="WidgetChip" parent="WidgetText.Label">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:background">@drawable/widget_pill</item>
+        <item name="android:backgroundTint">@color/widget_secondary_container</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">4dp</item>
+        <item name="android:textColor">@color/widget_on_secondary_container</item>
+    </style>
+    <style name="WidgetAddIcon">
+        <item name="android:src">@drawable/widget_add</item>
+        <item name="android:tint">@color/widget_on_accent</item>
+    </style>
+    <!-- Shrinks before it wraps: with large text a second line would hide all of the time but «بعد». -->
+    <style name="WidgetCountdown" parent="WidgetText.OnAccent">
+        <item name="android:layout_height">44dp</item>
+        <item name="android:autoSizeMaxTextSize">16sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeStepGranularity">0.5sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:background">@drawable/widget_pill</item>
+        <item name="android:backgroundTint">@color/widget_accent</item>
+        <item name="android:format">@string/widget_countdown_left</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:visibility">gone</item>
     </style>
 </resources>

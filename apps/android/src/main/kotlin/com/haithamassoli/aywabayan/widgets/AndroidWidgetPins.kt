@@ -36,7 +36,7 @@ import kotlinx.coroutines.runBlocking
 
 private const val EXTRA_WIDGET = "com.haithamassoli.aywabayan.PINNED_WIDGET"
 
-/** What each generated picker preview shows, by [HomeWidget] name (see [pickerPreviewKey]). */
+/** What each generated picker preview shows, by [HomeWidget] name: the install that drew it and [pickerPreviewKey]. */
 private const val PREVIEWS = "widget_previews"
 
 /** The reminder widgets, whose previews [pickerPreview] draws. */
@@ -84,12 +84,15 @@ internal class AndroidWidgetPins(
     /**
      * Android 15 and later draw the widget picker from a generated preview when the app published one. The reminder
      * widgets get today's city, times and quotes there instead of the layout's placeholders, renewed at the first
-     * start of each day or after the reader changed them. The system allows about two publications an hour and keeps
-     * them across updates: a refused one is tried again at the next start.
+     * start of each day or after the reader changed them. The system allows about two publications an hour for each
+     * widget: a refused one is tried again at the next start.
      *
-     * «آية اليوم» gets one drawn ayah, once per edition, as its layout has none to show. The bookmarks and the plan
-     * keep their layouts' samples, and so does «وردي»: a preview that is kept for good should not hold what the
-     * reader marked or read.
+     * The system can keep a preview across an update of the app, whose resources may have other ids by then. One of an
+     * earlier install is removed, which costs no publication, and the picker has the layout's until its turn comes.
+     *
+     * «آية اليوم» gets one drawn ayah, once per edition and install, as its layout has none to show. The bookmarks and
+     * the plan keep their layouts' samples, and so does «وردي»: a preview that is kept for good should not hold what
+     * the reader marked or read.
      */
     suspend fun publishPreviews() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) publishGeneratedPreviews()
@@ -104,28 +107,33 @@ internal class AndroidWidgetPins(
                 .map { it.provider }
                 .toSet()
         val shown = context.getSharedPreferences(PREVIEWS, Context.MODE_PRIVATE)
+        val install = "${context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime} "
+        for (widget in DAILY_PREVIEWS + HomeWidget.AYAH) {
+            val provider = context.provider(widget)
+            if (provider in published && shown.getString(widget.name, null)?.startsWith(install) != true) {
+                manager.removeWidgetPreview(provider, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+            }
+        }
 
         suspend fun publish(
             widget: HomeWidget,
             key: String,
             draw: suspend () -> RemoteViews?,
-        ): Boolean {
+        ) {
             val provider = context.provider(widget)
-            val current = provider in published && shown.getString(widget.name, null) == key
-            val views = (if (current) null else draw()) ?: return true
-            return manager
+            val current = provider in published && shown.getString(widget.name, null) == install + key
+            val views = (if (current) null else draw()) ?: return
+            manager
                 .setWidgetPreview(provider, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views)
-                .also { if (it) shown.edit { putString(widget.name, key) } }
+                .also { if (it) shown.edit { putString(widget.name, install + key) } }
         }
 
-        // A refused publication means the hour's allowance is spent: stop there instead of asking for each widget.
-        // The ayah comes first: published once, it never takes the turn of those renewed every day.
         val edition = reading.ayahEdition
-        if (edition != null && !publish(HomeWidget.AYAH, "ayah $edition") { reading.pickerAyah() }) return
+        if (edition != null) publish(HomeWidget.AYAH, "ayah $edition") { reading.pickerAyah() }
         // Planned once for all of them, and drawn only when out of date: this runs at every start of the process.
         val moment = WidgetMoment()
         for (widget in DAILY_PREVIEWS) {
-            if (!publish(widget, pickerPreviewKey(widget, moment)) { context.pickerPreview(widget, moment) }) return
+            publish(widget, pickerPreviewKey(widget, moment)) { context.pickerPreview(widget, moment) }
         }
     }
 }

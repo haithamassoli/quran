@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player without a cover: its placeholder's own colour, so that the cookie stands on the card itself. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="@dimen/widget_radius" />
+    <solid android:color="@color/widget_player" />
+</shape>

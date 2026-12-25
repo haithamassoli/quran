@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <dimen name="widget_listening_radius">24dp</dimen>
     <dimen name="widget_listening_artwork_radius">16dp</dimen>
 
     <style name="ListeningPanel">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_listening_card</item>
+        <item name="android:background">@drawable/widget_listening_idle</item>
         <item name="android:layoutDirection">rtl</item>
         <!-- Android 12 and later clip the cover and the glass to the card's corners. Before, the launcher ignores
              it and the bar and stage show no cover behind the card (ListeningWidgetViews). -->
@@ -21,7 +20,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:gravity">start</item>
+        <item name="android:textAlignment">viewStart</item>
         <item name="android:maxLines">1</item>
         <item name="android:text">@string/widget_listening_idle</item>
         <item name="android:textColor">#FFFFFFFF</item>
@@ -31,22 +30,19 @@
     </style>
     <style name="ListeningSubtitle" parent="ListeningTitle">
         <item name="android:text">@string/app_name</item>
-        <item name="android:textColor">#B3FFFFFF</item>
+        <item name="android:textColor">#CCFFFFFF</item>
         <item name="android:textSize">13sp</item>
         <item name="android:textStyle">normal</item>
     </style>
+    <!-- Each takes its share of the row, and its height. -->
     <style name="ListeningButton">
-        <item name="android:layout_width">44dp</item>
-        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
         <item name="android:background">@drawable/widget_listening_button</item>
-        <item name="android:padding">11dp</item>
         <item name="android:scaleType">fitCenter</item>
     </style>
     <style name="ListeningButton.Toggle">
-        <item name="android:layout_width">52dp</item>
-        <item name="android:layout_height">52dp</item>
-        <item name="android:layout_marginHorizontal">12dp</item>
-        <item name="android:padding">13dp</item>
+        <item name="android:background">@drawable/widget_listening_toggle_play</item>
         <item name="android:src">@drawable/widget_listening_play</item>
     </style>
     <style name="ListeningButton.Previous">
@@ -55,17 +51,11 @@
     <style name="ListeningButton.Next">
         <item name="android:src">@drawable/widget_listening_next</item>
     </style>
-    <style name="ListeningProgress" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
+    <!-- Drawn by the app for the width of the widget (WidgetDrawing.line). -->
+    <style name="ListeningProgress">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">4dp</item>
-        <item name="android:max">1000</item>
-        <item name="android:mirrorForRtl">true</item>
-        <item name="android:progressDrawable">@drawable/widget_listening_progress</item>
-        <item name="android:importantForAccessibility">no</item>
-    </style>
-    <style name="ListeningNumber" parent="ListeningSubtitle">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:text">@null</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:layout_height">14dp</item>
+        <item name="android:scaleType">fitXY</item>
+        <item name="android:tint">#FFFFFFFF</item>
     </style>
 </resources>

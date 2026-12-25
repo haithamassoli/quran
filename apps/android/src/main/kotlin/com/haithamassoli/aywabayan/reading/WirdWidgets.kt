@@ -14,6 +14,8 @@ import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
 import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import com.haithamassoli.aywabayan.ui.wird.WirdTapped
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
+import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
+import com.haithamassoli.aywabayan.widgets.update
 import kotlinx.coroutines.Job
 import org.koin.core.context.GlobalContext
 
@@ -78,13 +80,11 @@ internal class AndroidWirdWidgets(
         context.followMidnight()
         val days = store.days
         val today = today()
-        for ((size, ids) in context.widgetIds<DailyWirdWidget>().groupBy(manager::sizeOf)) {
-            manager.updateAppWidget(ids.toIntArray(), views.wird(days, today, size))
-        }
+        manager.update(context.widgetIds<DailyWirdWidget>(), FOUR_CELLS) { views.wird(days, today, it) }
     }
 
     /** What it would show if placed now, for the launcher's dialog. */
-    fun pinPreview(): RemoteViews = views.wird(store.days, today(), DEFAULT_SIZE)
+    fun pinPreview(): RemoteViews = views.wird(store.days, today(), FOUR_CELLS)
 }
 
 /** Today's day of the wird, and the seven of its week from Saturday: `null` for one the app did not deliver. */

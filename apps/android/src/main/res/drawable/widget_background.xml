@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Every panel. The tonal ones tint it (WidgetPanel.Primary and the others). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="24dp" />
+    <corners android:radius="@dimen/widget_radius" />
     <solid android:color="@color/widget_background" />
-    <stroke android:width="1dp" android:color="@color/widget_button" />
 </shape>

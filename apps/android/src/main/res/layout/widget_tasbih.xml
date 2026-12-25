@@ -1,27 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- «المسبحة»: the round as its 33 beads, the taps so far in it, and the button that adds one. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_panel"
-    style="@style/WidgetPanel">
-    <TextView
-        style="@style/WidgetText.Label"
-        android:text="@string/widget_subhan" />
-    <TextView
-        android:id="@+id/tasbih_count"
-        style="@style/WidgetText"
-        android:text="@string/widget_tasbih"
-        android:textColor="@color/widget_accent"
-        android:textStyle="bold" />
-    <TextView
-        android:id="@+id/tasbih_round"
-        style="@style/WidgetText.Label" />
-    <TextView
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:orientation="vertical">
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginBottom="8dp"
+        android:layout_weight="1">
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_beads" />
+        <ImageView
+            android:id="@+id/tasbih_beads"
+            style="@style/WidgetBeads"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tasbih_count"
+                style="@style/WidgetText.Title"
+                android:textAlignment="center"
+                android:includeFontPadding="false"
+                android:text="@string/widget_tasbih_sample_count"
+                android:textSize="36sp" />
+            <TextView
+                android:id="@+id/tasbih_round"
+                style="@style/WidgetText.Label"
+                android:text="@string/widget_tasbih_sample_round"
+                android:textAlignment="center"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+    <LinearLayout
         android:id="@+id/tasbih_add"
-        style="@style/WidgetText"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
         android:background="@drawable/widget_button"
         android:contentDescription="@string/widget_increment"
-        android:text="@string/widget_plus"
-        android:textColor="@color/widget_accent"
-        android:textSize="24sp" />
+        android:gravity="center"
+        android:orientation="horizontal">
+        <ImageView
+            style="@style/WidgetAddIcon"
+            android:importantForAccessibility="no"
+            android:layout_width="24dp"
+            android:layout_height="24dp" />
+        <TextView
+            android:id="@+id/tasbih_label"
+            style="@style/WidgetText.OnAccent"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="6dp"
+            android:importantForAccessibility="no"
+            android:text="@string/widget_subhan" />
+    </LinearLayout>
 </LinearLayout>

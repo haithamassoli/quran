@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One bookmark of widget_bookmarks. The whole cell is the button, so it fills its share of the row. -->
+<!-- One bookmark of widget_bookmarks, in a low row. The whole tile is the button. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/bookmark_cell"
-    style="@style/WidgetCell">
+    style="@style/WidgetBookmarkTile"
+    android:orientation="horizontal">
     <ImageView
         android:id="@+id/bookmark_icon"
-        style="@style/WidgetBookmarkIcon"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
         android:importantForAccessibility="no"
         android:src="@drawable/widget_bookmark_red" />
-    <LinearLayout style="@style/WidgetCellText">
+    <LinearLayout
+        style="@style/WidgetBookmarkText"
+        android:orientation="vertical">
         <TextView
             android:id="@+id/bookmark_title"
-            style="@style/WidgetText.CellTitle" />
+            style="@style/WidgetText.Title"
+            android:textSize="14sp" />
         <TextView
             android:id="@+id/bookmark_reference"
-            style="@style/WidgetText.Label.CellReference" />
+            style="@style/WidgetText.Label"
+            android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

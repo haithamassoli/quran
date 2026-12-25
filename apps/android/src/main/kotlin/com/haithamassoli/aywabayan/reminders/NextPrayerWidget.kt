@@ -2,28 +2,20 @@ package com.haithamassoli.aywabayan.reminders
 
 import android.app.AlarmManager
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.os.Bundle
 import android.os.SystemClock
-import android.view.View
+import android.util.Size
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
+import com.haithamassoli.aywabayan.widgets.NARROW
+import com.haithamassoli.aywabayan.widgets.fontScale
+import com.haithamassoli.aywabayan.widgets.pad
+import com.haithamassoli.aywabayan.widgets.show
 
 /** «الصلاة القادمة»: one prayer and the time left to it, for the home screen and the lock screens that take widgets. */
-internal class NextPrayerWidget : DailyWidget() {
-    /** One cell high, it has no room for its label. */
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        receive { context.refreshWidgets() }
-    }
-}
+internal class NextPrayerWidget : DailyWidget()
 
 /**
  * [exact] for the countdown, which runs on past the prayer, below zero, until the next one is drawn. It never wakes
@@ -54,25 +46,38 @@ internal inline fun nextPrayer(
     tomorrow: () -> ReminderDay,
 ): PrayerTime = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow().prayers.first()
 
-/** In dp: below it, the label, the prayer over its time and the countdown do not fit under each other. */
-private const val LOW = 100
-
-internal fun AppWidgetManager.isLow(id: Int): Boolean =
-    getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, LOW) in 1 until LOW
-
-/** [low] drops the label and puts the time beside the prayer. [running] is false where nothing would move it on. */
+/**
+ * [size] is in dp. One cell high, the time stands beside the prayer and the place is dropped. [running] is false where
+ * nothing would move the countdown on.
+ */
 internal fun Context.countdown(
     today: ReminderDay,
     next: PrayerTime,
-    low: Boolean = false,
+    size: Size,
     running: Boolean = true,
-): RemoteViews =
-    widget(R.layout.widget_countdown).apply {
-        setViewVisibility(R.id.countdown_place, if (low) View.GONE else View.VISIBLE)
-        setTextViewText(R.id.countdown_place, getString(R.string.widget_countdown_place, today.city))
-        val prayer = if (low) R.string.widget_countdown_short else R.string.widget_entry
-        setTextViewText(R.id.countdown_prayer, getString(prayer, next.name, next.time))
-        setViewVisibility(R.id.countdown_timer, if (running) View.VISIBLE else View.GONE)
+): RemoteViews {
+    val low = size.height < COUNTDOWN_LOW
+    return widget(if (low) R.layout.widget_countdown_low else R.layout.widget_countdown).apply {
+        if (low) pad(this@countdown, size)
+        setImageViewResource(R.id.countdown_icon, today.icon(next))
+        if (low) {
+            setTextViewText(R.id.countdown_prayer, getString(R.string.widget_countdown_short, next.name, next.time))
+        } else {
+            setTextViewText(
+                R.id.countdown_place,
+                when {
+                    size.width >= NARROW -> getString(R.string.widget_countdown_place, today.city)
+
+                    // Two lines of large text would leave the prayer itself none.
+                    fontScale >= LARGE_TEXT -> today.city
+
+                    else -> getString(R.string.widget_countdown_place_lines, today.city)
+                },
+            )
+            setTextViewText(R.id.countdown_prayer, next.name)
+            setTextViewText(R.id.countdown_time, next.time)
+        }
+        show(R.id.countdown_timer, running)
         if (running) {
             // The launcher counts, in its own language's digits: a Chronometer takes no others.
             setChronometerCountDown(R.id.countdown_timer, true)
@@ -80,3 +85,8 @@ internal fun Context.countdown(
             setChronometer(R.id.countdown_timer, base, getString(R.string.widget_countdown_left), true)
         }
     }
+}
+
+/** In dp: below it, the prayer, its time and the countdown do not fit under each other. */
+private const val COUNTDOWN_LOW = 175
+private const val LARGE_TEXT = 1.3f

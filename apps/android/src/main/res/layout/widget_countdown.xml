@@ -1,41 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «الصلاة القادمة»: the texts size themselves to a widget from two cells by one up. The Chronometer runs in the
-     launcher, and shows only once the app has set it. -->
+<!-- «الصلاة القادمة»: the prayer, its time and how long is left to it. The Chronometer runs in the launcher, and shows
+     only once the app has set it. Until then, and in the widget picker, a prayer without a time. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_panel"
-    style="@style/WidgetPanel"
-    android:orientation="vertical">
-    <TextView
-        android:id="@+id/countdown_place"
-        style="@style/WidgetText.Label"
-        android:layout_height="22dp"
-        android:autoSizeMaxTextSize="13sp"
-        android:autoSizeMinTextSize="9sp"
-        android:autoSizeStepGranularity="0.5sp"
-        android:autoSizeTextType="uniform"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:visibility="gone" />
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel.Primary"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <!-- Not a drawable of the text: the icon stands on a ground of its own. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        tools:ignore="UseCompoundDrawables">
+        <ImageView
+            android:id="@+id/countdown_icon"
+            style="@style/WidgetBadge"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_sun_noon" />
+        <TextView
+            android:id="@+id/countdown_place"
+            style="@style/WidgetText.Label"
+            android:layout_marginStart="10dp"
+            android:maxLines="2"
+            android:text="@string/widget_countdown"
+            android:textColor="@color/widget_on_primary_container" />
+    </LinearLayout>
     <TextView
         android:id="@+id/countdown_prayer"
-        style="@style/WidgetText"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:autoSizeMaxTextSize="34sp"
-        android:autoSizeMinTextSize="12sp"
-        android:autoSizeStepGranularity="1sp"
-        android:autoSizeTextType="uniform"
-        android:includeFontPadding="false"
-        android:maxLines="2"
-        android:text="@string/widget_countdown"
-        android:textColor="@color/widget_accent"
-        android:textStyle="bold" />
-    <Chronometer
-        android:id="@+id/countdown_timer"
-        style="@style/WidgetText"
-        android:format="@string/widget_countdown_left"
+        style="@style/WidgetText.Fitted"
+        android:autoSizeMaxTextSize="52sp"
         android:includeFontPadding="false"
         android:maxLines="1"
-        android:textSize="16sp"
-        android:visibility="gone" />
+        android:text="@string/widget_dhuhr"
+        android:textColor="@color/widget_on_primary_container"
+        android:textStyle="bold" />
+    <TextView
+        android:id="@+id/countdown_time"
+        style="@style/WidgetText.Title"
+        android:layout_marginBottom="8dp"
+        android:includeFontPadding="false"
+        android:text="@string/widget_no_time"
+        android:textColor="@color/widget_on_primary_container"
+        android:textSize="22sp" />
+    <Chronometer
+        android:id="@+id/countdown_timer"
+        style="@style/WidgetCountdown" />
 </LinearLayout>

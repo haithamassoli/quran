@@ -351,22 +351,30 @@ progress ring and Arabic percentage show determinate progress.
   iOS large: the cover large, the surah's name, the reciter, the progress with «الآية ٤» and «من ٥» under it, and
   the three buttons). On iOS they are the three sizes of «مشغّل التلاوة». Behind the bar and the stage the cover
   is blurred into a glass of its colours (Android 12 and later; a plain card before). Before any recitation they
-  read «استمع إلى القرآن الكريم» over the app icon's green. The buttons work with the app closed: play starts the
+  read «استمع إلى القرآن الكريم» over the app icon's green (on Android from 12, over the wallpaper's colour). On Android
+  the progress is a wave that lies flat while paused, play is round and pause square, and a low bar keeps everything
+  beside the cover. The buttons work with the app closed: play starts the
   voice in the background where the reader left off, previous and next skip whole surahs (dimmed and inert at
   «الفاتحة» and «الناس», unless the listening is shuffled), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
   close the app from the recent apps and press play; end the app while it plays (the widget may still show
   pause) and press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط
   للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
+- **Android widgets, all but the players.** They take the colours of the wallpaper from Android 12 (the app's green
+  before) and lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
+  phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
+  and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
+  «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
 - **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. They keep Arabic-Indic digits.
-  - «الفواصل»: the bookmark placed last (iOS small, a narrow one on Android), or up to four, the newest first: one or
-    two with a row each, three or four in two columns read from the right. Each opens its own bookmark, on its ayah or
+  - «الفواصل»: the bookmark placed last (iOS small), or up to four, the newest first: one or two with a row each, three
+    or four in two columns read from the right. On Android up to six, as many as the size holds: a row each while they
+    fit, then two in a row. Each opens its own bookmark, on its ayah or
     on the tafsir it marks, wherever it is by then. Place, move, rename and remove one: the widget follows. None
     placed: «ضع فاصلًا على آية لتعود إليها من هنا».
   - «وردي»: a ring with what is read today, what is asked («من ١٥ دقيقة», «أتممت وردك») and a +; when it is wide, the days
     of the week from Saturday (a check when done, a ring as far as it went, a dash on a day of rest or pause). The + adds
     a page or five minutes with the app closed and stays after the wird is done; a tap elsewhere opens «وردي». Without
-    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Android: 4×2 by default, 2×2 at
+    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Android: 4×2 by default, 2×2 (the ring and the + alone when it is low) at
     the least; kill the app and press +; switch night mode and look that the partial rings of the week stay. iOS
     (`DailyWirdWidget.swift`, iOS 17): small and medium, and on the Lock Screen a gauge, a line with a bar and a line of
     text. Its + counts in the App Group, and the app takes the count in the next time it runs.
@@ -938,7 +946,8 @@ progress ring and Arabic percentage show determinate progress.
   - «الصلاة القادمة» is the next prayer alone, with its time. On the iOS Lock Screen: a circle whose ring fills until
     the prayer, a rectangle with a countdown, and the line over the clock with neither; «تفعيل التحديث المباشر» off
     takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
-    screen of phones that take widgets there.
+    screen of phones that take widgets there. «مواقيت الصلاة» on Android shows the next prayer over the five of the day,
+    the five alone when it is one cell high, and a list of them when it is two wide or three high.
   - «الأدوات» also holds «أدوات القراءة»: samples of the three reading widgets with the reader's own bookmarks, plan and
     the ayah of the day.
   - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»

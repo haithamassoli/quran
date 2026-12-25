@@ -10,7 +10,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
-import android.view.View
+import android.util.Size
 import android.widget.RemoteViews
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
@@ -20,20 +20,49 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationSnapshot
 import com.haithamassoli.aywabayan.ui.listening.recitationCommandIntent
+import com.haithamassoli.aywabayan.widgets.LOW
+import com.haithamassoli.aywabayan.widgets.WidgetDrawing
+import com.haithamassoli.aywabayan.widgets.show
+import kotlin.math.min
 
 /**
  * The RemoteViews of the three player widgets. Before any recitation ([RecitationSnapshot] null) they invite the
- * reader to listen, over the app icon's green.
+ * reader to listen, over the colours of the wallpaper.
  */
 internal class ListeningWidgetViews(
     private val context: Context,
 ) {
+    /** [size] is in dp. «شريط» one cell high has a layout of its own, and «مسرح» too low for its cover is a «شريط». */
     fun of(
+        widget: Int,
+        size: Size,
+        snapshot: RecitationSnapshot?,
+        cover: WidgetCover?,
+    ): RemoteViews {
+        val short = widget == R.layout.widget_listening_stage && size.height < STAGE_LOW
+        val layout = if (short) R.layout.widget_listening_bar else widget
+        val low = layout == R.layout.widget_listening_bar && size.height < BAR_LOW
+        return RemoteViews(context.packageName, if (low) R.layout.widget_listening_bar_low else layout).apply {
+            fill(layout, snapshot, cover)
+            // The title of a low «غلاف» stands over the calligraphy.
+            val covered = layout == R.layout.widget_listening_cover && size.height < LOW
+            setInt(R.id.listening_artwork, "setImageAlpha", if (covered) COVERED_ALPHA else OPAQUE)
+            val beside =
+                when {
+                    low -> LOW_PANEL + min(size.height - LOW_PADDING, LOW_COVER)
+                    layout == R.layout.widget_listening_bar -> BAR_PANEL
+                    else -> STAGE_PANEL
+                }
+            if (layout != R.layout.widget_listening_cover) progress(snapshot, size.width - beside)
+        }
+    }
+
+    private fun RemoteViews.fill(
         layout: Int,
         snapshot: RecitationSnapshot?,
         cover: WidgetCover?,
-    ) = RemoteViews(context.packageName, layout).apply {
-        setOnClickPendingIntent(R.id.listening_panel, openLink())
+    ) {
+        setOnClickPendingIntent(android.R.id.background, openLink())
         if (cover != null) {
             setImageViewBitmap(
                 R.id.listening_artwork,
@@ -45,8 +74,11 @@ internal class ListeningWidgetViews(
         if (layout != R.layout.widget_listening_cover) {
             // Before Android 12 the launcher does not clip a widget to its corners, and the backdrop would show square.
             val glass = cover != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            setViewVisibility(R.id.listening_backdrop, if (glass) View.VISIBLE else View.GONE)
+            show(R.id.listening_backdrop, glass)
             if (glass) setImageViewBitmap(R.id.listening_backdrop, cover.blurred)
+            show(R.id.listening_glass, cover != null)
+            val ground = if (cover != null) R.drawable.widget_listening_card else R.drawable.widget_listening_idle
+            setInt(android.R.id.background, "setBackgroundResource", ground)
         }
         texts(layout, snapshot)
         buttons(layout, snapshot)
@@ -65,13 +97,6 @@ internal class ListeningWidgetViews(
                 else -> snapshot.reciter
             },
         )
-        if (layout == R.layout.widget_listening_cover) return
-        setProgressBar(
-            R.id.listening_progress,
-            PROGRESS_STEPS,
-            ((snapshot?.progress ?: 0f) * PROGRESS_STEPS).toInt(),
-            false,
-        )
         if (layout == R.layout.widget_listening_stage) {
             setTextViewText(
                 R.id.listening_ayah,
@@ -87,6 +112,17 @@ internal class ListeningWidgetViews(
                 },
             )
         }
+    }
+
+    /** Drawn as wide as the view that shows it, which would press the waves together otherwise. */
+    private fun RemoteViews.progress(
+        snapshot: RecitationSnapshot?,
+        width: Int,
+    ) {
+        val density = context.resources.displayMetrics.density
+        val pixels = Size((width * density).toInt().coerceIn(1, MAX_LINE), (LINE_HEIGHT * density).toInt())
+        val line = WidgetDrawing.line(snapshot?.progress ?: 0f, moving = snapshot?.playing == true, pixels)
+        setImageViewBitmap(R.id.listening_progress, line)
     }
 
     /**
@@ -114,6 +150,15 @@ internal class ListeningWidgetViews(
         setImageViewResource(
             R.id.listening_toggle,
             if (playing) R.drawable.widget_listening_pause else R.drawable.widget_listening_play,
+        )
+        setInt(
+            R.id.listening_toggle,
+            "setBackgroundResource",
+            when {
+                playing -> R.drawable.widget_listening_toggle_pause
+                layout == R.layout.widget_listening_cover -> R.drawable.widget_cookie
+                else -> R.drawable.widget_listening_toggle_play
+            },
         )
         setContentDescription(
             R.id.listening_toggle,
@@ -154,9 +199,26 @@ internal class ListeningWidgetViews(
         )
 
     private companion object {
-        const val PROGRESS_STEPS = 1000
+        /** In dp: below it, the cover and the buttons of «شريط» do not fit under each other. */
+        const val BAR_LOW = 170
+
+        /** In dp: below it, the cover of «مسرح» would be smaller than the one of «شريط». */
+        const val STAGE_LOW = 280
+
+        /** In dp, what the layouts keep beside the progress: the paddings, and in the low bar the gap and the cover. */
+        const val BAR_PANEL = 24
+        const val STAGE_PANEL = 32
+        const val LOW_PANEL = 26
+        const val LOW_PADDING = 16
+        const val LOW_COVER = 140
+
+        /** The height of `ListeningProgress`, in dp, and the most pixels its picture is wide. */
+        const val LINE_HEIGHT = 14
+        const val MAX_LINE = 1600
+
         const val OPAQUE = 255
         const val DISABLED_ALPHA = 89
+        const val COVERED_ALPHA = 90
     }
 }
 

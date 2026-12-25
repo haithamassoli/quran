@@ -3,13 +3,35 @@
     <!-- quranBackground of the light theme in shared/ui, so the first frame matches the mushaf page. -->
     <color name="window_background">#FFF9F2</color>
     <color name="ic_launcher_background">#1B6B4F</color>
-    <color name="widget_background">#F8FFF9</color>
+    <!-- The icons of the app's shortcuts. -->
+    <color name="shortcut_ground">#DCEEE3</color>
+    <color name="shortcut_icon">#115E47</color>
+    <!-- The widgets before Android 12, in the app's own green. From Android 12 they take the colours of the wallpaper:
+         values-v31 and values-v34, each with its night twin. A name keeps its role in all six files, and one
+         that a file lacks comes from the file before it. -->
+    <!-- The panel, and the tiles on it. -->
+    <color name="widget_background">#ECF4EE</color>
+    <color name="widget_tile">#FBFFFC</color>
     <color name="widget_foreground">#142D25</color>
     <color name="widget_secondary">#466458</color>
+    <!-- Rings, filled buttons and the prayer that is next. -->
     <color name="widget_accent">#115E47</color>
-    <!-- On widget_accent: the + of «وردي» and the check of a day done. -->
     <color name="widget_on_accent">#FFFFFF</color>
-    <color name="widget_button">#DCEEE3</color>
+    <!-- The part of a ring or a round still to do. -->
+    <color name="widget_track">#CFE3D7</color>
+    <!-- The three tonal panels: the prayer and the player, the dhikr, the dua. -->
+    <color name="widget_primary_container">#BFE8D2</color>
+    <color name="widget_on_primary_container">#00211A</color>
+    <color name="widget_secondary_container">#D8EADF</color>
+    <color name="widget_on_secondary_container">#142D25</color>
+    <color name="widget_tertiary_container">#FBE7BE</color>
+    <color name="widget_on_tertiary_container">#3A2B00</color>
+    <!-- What a tap shows, on a tile and on an accented button. -->
+    <color name="widget_ripple">#1F115E47</color>
+    <color name="widget_ripple_on_accent">#33FFFFFF</color>
+    <!-- The player before the first recitation, under white text by day and by night. -->
+    <color name="widget_player">#0E3B2C</color>
+    <color name="widget_player_soft">#2E8B67</color>
     <!-- The icons of BookmarkSwatch in shared/ui (Colors.kt). -->
     <color name="widget_bookmark_red">#C5262A</color>
     <color name="widget_bookmark_yellow">#D6A219</color>
@@ -17,4 +39,11 @@
     <color name="widget_bookmark_blue">#0085CC</color>
     <color name="widget_bookmark_orange">#DB6913</color>
     <color name="widget_bookmark_purple">#942297</color>
+    <!-- The `selection` of the same swatches: the cookie behind each icon. -->
+    <color name="widget_bookmark_red_soft">#FEDFD8</color>
+    <color name="widget_bookmark_yellow_soft">#FFF1B8</color>
+    <color name="widget_bookmark_green_soft">#DBEBD3</color>
+    <color name="widget_bookmark_blue_soft">#D5EAF5</color>
+    <color name="widget_bookmark_orange_soft">#FFE1BF</color>
+    <color name="widget_bookmark_purple_soft">#F7DFEE</color>
 </resources>

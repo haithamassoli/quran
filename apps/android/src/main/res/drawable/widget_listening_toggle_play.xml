@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play: round while the voice is off. Pause is square (widget_listening_toggle_pause): the shape says it too. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="200">
+    <item android:state_pressed="true">
+        <ripple android:color="#22000000">
+            <item>
+                <shape>
+                    <corners android:radius="18dp" />
+                    <solid android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item>
+        <ripple android:color="#22000000">
+            <item>
+                <shape>
+                    <corners android:radius="32dp" />
+                    <solid android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>

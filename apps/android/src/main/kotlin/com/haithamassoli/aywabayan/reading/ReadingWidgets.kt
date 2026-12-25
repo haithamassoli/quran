@@ -17,13 +17,16 @@ import com.haithamassoli.aywabayan.ui.widgets.BookmarkCard
 import com.haithamassoli.aywabayan.ui.widgets.DailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.ui.widgets.WirdDay
+import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
+import com.haithamassoli.aywabayan.widgets.THREE_CELLS
+import com.haithamassoli.aywabayan.widgets.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.core.context.GlobalContext
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** «الفواصل»: up to four placed bookmarks, 4×2; the last one alone when it is narrow. */
+/** «الفواصل»: the bookmarks placed last, as many as its size holds, 4×2. */
 internal class BookmarksWidget : ReadingWidget({ drawBookmarks() })
 
 /** «ورد الحفظ»: how much of today's portion is done and what is next, 3×2. */
@@ -102,25 +105,25 @@ internal class AndroidReadingWidgets(
         drawAyah()
     }
 
-    fun drawBookmarks() = draw<BookmarksWidget> { views.bookmarks(store.bookmarks, it) }
+    fun drawBookmarks() = draw<BookmarksWidget>(FOUR_CELLS) { views.bookmarks(store.bookmarks, it) }
 
     fun drawWird() {
         context.followMidnight()
-        draw<WirdWidget> { views.wird(store.wird, today(), it) }
+        draw<WirdWidget>(THREE_CELLS) { views.wird(store.wird, today(), it) }
     }
 
     suspend fun drawAyah() =
         drawing.withLock {
             context.followMidnight()
-            draw<AyahWidget> { views.ayah(store.ayahs?.of(today()), it) }
+            draw<AyahWidget>(FOUR_CELLS) { views.ayah(store.ayahs?.of(today()), it) }
         }
 
     /** What a reading widget would show if placed now, for the launcher's dialog; `null` for the other widgets. */
     suspend fun pinPreview(widget: HomeWidget): RemoteViews? =
         when (widget) {
-            HomeWidget.BOOKMARKS -> views.bookmarks(store.bookmarks, DEFAULT_SIZE)
-            HomeWidget.WIRD -> views.wird(store.wird, today(), DEFAULT_SIZE)
-            HomeWidget.AYAH -> views.ayah(store.ayahs?.of(today()), PREVIEW_SIZE)
+            HomeWidget.BOOKMARKS -> views.bookmarks(store.bookmarks, FOUR_CELLS)
+            HomeWidget.WIRD -> views.wird(store.wird, today(), THREE_CELLS)
+            HomeWidget.AYAH -> views.ayah(store.ayahs?.of(today()), FOUR_CELLS)
             HomeWidget.DAILY_WIRD -> wird.pinPreview()
             else -> null
         }
@@ -129,35 +132,17 @@ internal class AndroidReadingWidgets(
     val ayahEdition: Int? get() = store.edition
 
     /** Always the same ayah: the picker keeps a preview for good, and one drawn a day would be spent on nobody. */
-    suspend fun pickerAyah(): RemoteViews? = store.ayahs?.firstOrNull()?.let { views.picture(it, PREVIEW_SIZE) }
+    suspend fun pickerAyah(): RemoteViews? = store.ayahs?.firstOrNull()?.let { views.picture(it, FOUR_CELLS) }
 
     /** Draws once for all the placed widgets of one size, and nothing when none is placed. */
-    private inline fun <reified T : ReadingWidget> draw(views: (Size) -> RemoteViews) {
-        for ((size, ids) in context.widgetIds<T>().groupBy(
-            manager::sizeOf,
-        )) {
-            manager.updateAppWidget(ids.toIntArray(), views(size))
-        }
-    }
+    private inline fun <reified T : ReadingWidget> draw(
+        usual: Size,
+        views: (Size) -> RemoteViews,
+    ) = manager.update(context.widgetIds<T>(), usual, views)
 }
-
-/** The least a launcher gives four cells by two, in dp. */
-internal val DEFAULT_SIZE = Size(250, 110)
-
-/** Four cells by two on a common phone, in dp. The launcher scales it to its dialog. */
-private val PREVIEW_SIZE = Size(300, 150)
 
 /** The shortest window Android accepts, 10 minutes. */
 private const val MIDNIGHT_WINDOW = 600_000L
-
-/** In dp, as the widget stands in portrait: its narrowest width and its greatest height. */
-internal fun AppWidgetManager.sizeOf(id: Int): Size {
-    val options = getAppWidgetOptions(id)
-    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
-    // Some launchers report a size only after the first update.
-    return if (width > 0 && height > 0) Size(width, height) else DEFAULT_SIZE
-}
 
 /**
  * One alarm for the next midnight of the phone, which is not the prayer city's, and only while a widget waits for

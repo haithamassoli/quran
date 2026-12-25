@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 14 and later name the roles themselves, which also follow the contrast the reader chose in the system. -->
+    <color name="widget_background">@android:color/system_surface_container_light</color>
+    <color name="widget_tile">@android:color/system_surface_bright_light</color>
+    <color name="widget_foreground">@android:color/system_on_surface_light</color>
+    <color name="widget_secondary">@android:color/system_on_surface_variant_light</color>
+    <color name="widget_accent">@android:color/system_primary_light</color>
+    <color name="widget_on_accent">@android:color/system_on_primary_light</color>
+    <color name="widget_track">@android:color/system_secondary_container_light</color>
+    <color name="widget_primary_container">@android:color/system_primary_container_light</color>
+    <color name="widget_on_primary_container">@android:color/system_on_primary_container_light</color>
+    <color name="widget_secondary_container">@android:color/system_secondary_container_light</color>
+    <color name="widget_on_secondary_container">@android:color/system_on_secondary_container_light</color>
+    <color name="widget_tertiary_container">@android:color/system_tertiary_container_light</color>
+    <color name="widget_on_tertiary_container">@android:color/system_on_tertiary_container_light</color>
+</resources>

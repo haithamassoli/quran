@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Before the first recitation: the launcher icon's green, as a cover with no surah yet. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Square, as a cover is: the card sizes the cover's box from its height. -->
-    <size android:width="120dp" android:height="120dp" />
-    <corners android:radius="@dimen/widget_listening_artwork_radius" />
-    <gradient
-        android:angle="315"
-        android:endColor="#FF0E3B2C"
-        android:startColor="#FF2E8B67" />
-</shape>
+<!-- Before the first recitation: a cover with no surah yet, its cookie and headphones in the widgets' own colour. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <!-- Square, as a cover is: the card sizes the cover's box from its height. -->
+            <size android:width="120dp" android:height="120dp" />
+            <corners android:radius="@dimen/widget_listening_artwork_radius" />
+            <solid android:color="@color/widget_player" />
+        </shape>
+    </item>
+    <item
+        android:bottom="30dp"
+        android:drawable="@drawable/widget_listening_cookie"
+        android:left="22dp"
+        android:right="22dp"
+        android:top="14dp" />
+    <item
+        android:bottom="50dp"
+        android:drawable="@drawable/widget_headphones"
+        android:left="42dp"
+        android:right="42dp"
+        android:top="34dp" />
+</layer-list>

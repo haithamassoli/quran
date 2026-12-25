@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="250dp"
     android:minHeight="110dp"
+    android:minResizeHeight="56dp"
     android:minResizeWidth="110dp"
     android:initialLayout="@layout/widget_bookmarks"
     android:description="@string/widget_bookmarks_description"

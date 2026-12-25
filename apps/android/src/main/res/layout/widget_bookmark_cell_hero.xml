@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One bookmark of widget_bookmarks, one or two of which have the widget. The same ids as widget_bookmark_cell. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bookmark_cell"
+    style="@style/WidgetBookmarkTile"
+    android:orientation="horizontal">
+    <ImageView
+        android:id="@+id/bookmark_icon"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_bookmark_red" />
+    <LinearLayout
+        style="@style/WidgetBookmarkText"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/bookmark_title"
+            style="@style/WidgetText.Title"
+            android:textSize="22sp" />
+        <TextView
+            android:id="@+id/bookmark_reference"
+            style="@style/WidgetText.Label"
+            android:textSize="16sp" />
+    </LinearLayout>
+</LinearLayout>

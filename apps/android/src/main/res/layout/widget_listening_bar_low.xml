@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «شريط» in a low cell: the cover at the start, and all the rest beside it. Sized to fit the smallest 4×2 a launcher
+     gives, 250×110dp. The same ids as widget_listening_bar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/ListeningPanel">
+    <ImageView
+        android:id="@+id/listening_backdrop"
+        style="@style/ListeningFill"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+    <ImageView
+        android:id="@+id/listening_glass"
+        style="@style/ListeningFill"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_listening_glass"
+        android:visibility="gone" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp">
+        <ImageView
+            android:id="@+id/listening_artwork"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:maxWidth="140dp"
+            android:adjustViewBounds="true"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_listening_placeholder" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/listening_title"
+                style="@style/ListeningTitle"
+                android:includeFontPadding="false"
+                android:textSize="14sp" />
+            <TextView
+                android:id="@+id/listening_reciter"
+                style="@style/ListeningSubtitle"
+                android:includeFontPadding="false"
+                android:textSize="11sp" />
+            <ImageView
+                android:id="@+id/listening_progress"
+                style="@style/ListeningProgress"
+                android:importantForAccessibility="no"
+                android:layout_marginTop="0dp" />
+            <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="2dp"
+                android:layout_weight="1"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                tools:ignore="NestedWeights">
+                <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
+                <ImageView
+                    android:id="@+id/listening_previous"
+                    style="@style/ListeningButton.Previous"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/widget_listening_previous"
+                    android:padding="8dp"
+                    tools:ignore="NestedWeights" />
+                <ImageView
+                    android:id="@+id/listening_toggle"
+                    style="@style/ListeningButton.Toggle"
+                    android:layout_marginHorizontal="6dp"
+                    android:layout_weight="1.5"
+                    android:contentDescription="@string/widget_listening_play"
+                    android:padding="8dp" />
+                <ImageView
+                    android:id="@+id/listening_next"
+                    style="@style/ListeningButton.Next"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/widget_listening_next"
+                    android:padding="8dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

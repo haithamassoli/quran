@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» two cells wide and one high: the ring and the +, which are all it has room for. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1">
+        <ImageView
+            android:id="@+id/wird_track"
+            style="@style/WidgetRing"
+            android:importantForAccessibility="no"
+            android:layout_width="match_parent"
+            android:tint="@color/widget_track"
+            tools:ignore="UseAppTint" />
+        <ImageView
+            android:id="@+id/wird_ring"
+            style="@style/WidgetRing"
+            android:importantForAccessibility="no"
+            android:layout_width="match_parent"
+            android:tint="@color/widget_accent"
+            tools:ignore="UseAppTint" />
+        <TextView
+            android:id="@+id/wird_number"
+            style="@style/WidgetRingNumber" />
+    </FrameLayout>
+    <ImageView
+        android:id="@+id/wird_add"
+        style="@style/WidgetWirdAdd"
+        android:contentDescription="@string/widget_daily_wird_add_page"
+        android:layout_width="56dp"
+        android:padding="14dp" />
+</LinearLayout>

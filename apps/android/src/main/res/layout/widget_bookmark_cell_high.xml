@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One bookmark of widget_bookmarks, in a high row too narrow for the icon beside a large text: it stands over it. The
+     same ids as widget_bookmark_cell. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bookmark_cell"
+    style="@style/WidgetBookmarkTile"
+    android:gravity="center_vertical|start"
+    android:orientation="vertical">
+    <ImageView
+        android:id="@+id/bookmark_icon"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_bookmark_red" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/bookmark_title"
+            style="@style/WidgetText.Title"
+            android:textSize="16sp" />
+        <TextView
+            android:id="@+id/bookmark_reference"
+            style="@style/WidgetText.Label"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

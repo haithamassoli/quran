@@ -7,15 +7,19 @@
     <string name="widget_dhikr_description">ذكر يتجدّد كل يوم</string>
     <string name="widget_dua">الأدعية</string>
     <string name="widget_dua_description">دعاء يتجدّد كل يوم</string>
+    <string name="widget_dhikr_today">ذكر اليوم</string>
+    <string name="widget_dua_today">دعاء اليوم</string>
     <string name="widget_tasbih">المسبحة</string>
     <string name="widget_tasbih_description">سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة</string>
     <string name="widget_increment">إضافة تسبيحة</string>
-    <string name="widget_plus">+</string>
     <string name="widget_round">الجولة %1$s</string>
     <string name="widget_count">%1$s من ٣٣</string>
+    <!-- The tasbih before the first tap, in the widget picker. -->
+    <string name="widget_tasbih_sample_count">٠</string>
+    <string name="widget_tasbih_sample_round">الجولة ١</string>
     <string name="widget_subhan">سبحان الله</string>
-    <string name="widget_next_prayer">%1$s · %2$s %3$s</string>
-    <string name="widget_entry">%1$s\n%2$s</string>
+    <!-- In place of a time until the app has set it. -->
+    <string name="widget_no_time">–:––</string>
     <string name="widget_fajr">الفجر</string>
     <string name="widget_dhuhr">الظهر</string>
     <string name="widget_asr">العصر</string>
@@ -41,6 +45,10 @@
     <string name="widget_countdown">الصلاة القادمة</string>
     <string name="widget_countdown_description">اسم الصلاة القادمة ووقتها وما بقي عليها</string>
     <string name="widget_countdown_place">%1$s · الصلاة القادمة</string>
+    <!-- The same where it is narrow, on two lines. -->
+    <string name="widget_countdown_place_lines">الصلاة القادمة\n%1$s</string>
+    <!-- For a screen reader, in place of the colour of the next prayer. -->
+    <string name="widget_next_prayer_spoken">الصلاة القادمة: %1$s</string>
     <string name="widget_countdown_short">%1$s %2$s</string>
     <!-- The launcher puts the running time in place of %s. -->
     <string name="widget_countdown_left">بعد %s</string>
@@ -58,6 +66,7 @@
     <string name="widget_wird_count">%1$s/%2$s</string>
     <string name="widget_wird_count_spoken">%1$s من %2$s</string>
     <string name="widget_wird_sample_count">٢/٥</string>
+    <string name="widget_wird_sample_spoken">٢ من ٥</string>
     <string name="widget_wird_sample">التالي: الكهف، ص ٢٩٨</string>
     <string name="widget_daily_wird">وردي</string>
     <string name="widget_daily_wird_description">ما قرأته من وردك اليوم وأيام أسبوعك، وزر يضيف إليه</string>
