@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { hasAccount } from "@/account/present";
+import { subscribeAccount } from "@/account/session";
 import { formatNumber } from "@/lib/format";
 import { LinkRow } from "../link-row";
 import { notify } from "../notice";
@@ -46,6 +48,7 @@ export function BackupRows({ catalog, undo }: { catalog: Catalog; undo: boolean 
   const t = useTranslations("Backup");
   const cancel = useTranslations("Navigation")("cancel");
   const input = useRef<HTMLInputElement>(null);
+  const signedIn = useSyncExternalStore(subscribeAccount, hasAccount, () => false);
   const [dialog, show] = useState<Confirmation>();
   const [busy, setBusy] = useState(false);
 
@@ -139,6 +142,8 @@ export function BackupRows({ catalog, undo }: { catalog: Catalog; undo: boolean 
             ) : (
               <p>{t(dialog.action === "export" ? "exportBody" : "undoBody")}</p>
             )}
+            {/* The sync takes both for changes the reader made here. */}
+            {signedIn && dialog.action !== "export" && <p>{t("everywhere")}</p>}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"

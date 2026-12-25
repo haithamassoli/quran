@@ -7,9 +7,10 @@ import { ornamentNames, ornamentStyles } from "./ornaments";
  * query finds the same thing here and on the phones. A row carries its name in `data-setting`, where a result leads.
  *
  * The web has no prayer times and no list of downloads: the offline copy of the mushaf is about reading, and is
- * there.
+ * there. The section of the account is shown where the build names a server for it (src/account/present.ts).
  */
 export const sections = {
+  ACCOUNT: { title: "Account.title", summary: "Account.summary" },
   APPEARANCE: { title: "Settings.appearance", summary: "Settings.appearanceSummary" },
   READING: { title: "Settings.reading", summary: "Settings.readingSummary" },
   MEMORIZATION: { title: "Settings.memorization", summary: "Settings.memorizationSummary" },
@@ -17,8 +18,9 @@ export const sections = {
   HELP: { title: "Settings.help", summary: "Settings.helpSummary" },
 } as const;
 
-/** The directory's groups, parted by a gap: how the app looks and works, the reader's data, help. */
+/** The directory's groups, parted by a gap: the account, how the app looks and works, the reader's data, help. */
 export const sectionGroups = [
+  ["ACCOUNT"],
   ["APPEARANCE", "READING", "MEMORIZATION"],
   ["BACKUP"],
   ["HELP"],
@@ -26,6 +28,9 @@ export const sectionGroups = [
 
 /** Every setting by its section, in the order of the rows; [options] are the names of the choices a row offers. */
 export const settings = {
+  SYNC_NOW: { section: "ACCOUNT", title: "Account.syncNow" },
+  SIGN_OUT: { section: "ACCOUNT", title: "Account.signOut" },
+  DELETE_ACCOUNT: { section: "ACCOUNT", title: "Account.delete", summary: "Account.deleteSummary" },
   THEME: {
     section: "APPEARANCE",
     title: "Header.theme",
@@ -143,7 +148,8 @@ export const isSection = (id: SectionId | SettingId): id is SectionId => id in s
 
 /**
  * What the search looks through: each section, then its settings. [offline] and [undo] say whether this browser keeps
- * the mushaf and whether there is an import to undo, [coloured] whether the «السمة» gives the page a colour and
+ * the mushaf and whether there is an import to undo, [accounts] whether this site has accounts and [signedIn] whether
+ * the reader has one here, [coloured] whether the «السمة» gives the page a colour and
  * [vibrates] whether the device can vibrate, so that no result leads to a row that is not there.
  */
 export function settingsEntries(
@@ -153,16 +159,27 @@ export function settingsEntries(
     undo,
     coloured,
     vibrates,
-  }: { offline: boolean; undo: boolean; coloured: boolean; vibrates: boolean },
+    accounts,
+    signedIn,
+  }: {
+    offline: boolean;
+    undo: boolean;
+    coloured: boolean;
+    vibrates: boolean;
+    accounts: boolean;
+    signedIn: boolean;
+  },
 ): SettingsEntry<SectionId | SettingId>[] {
   const rows = (Object.keys(settings) as SettingId[]).filter(
     (id) =>
       (id !== "OFFLINE" || offline) &&
       (id !== "BACKUP_UNDO" || undo) &&
       (id !== "CREAM_BACKGROUND" || coloured) &&
-      (id !== "VIBRATION" || vibrates),
+      (id !== "VIBRATION" || vibrates) &&
+      (settings[id].section !== "ACCOUNT" || (accounts && signedIn)),
   );
-  return (Object.keys(sections) as SectionId[]).flatMap((section) => {
+  const shown = (Object.keys(sections) as SectionId[]).filter((id) => id !== "ACCOUNT" || accounts);
+  return shown.flatMap((section) => {
     const { title, summary } = sections[section];
     const whole = { id: section, title: text(title), section: "", summary: text(summary) };
     const own = rows

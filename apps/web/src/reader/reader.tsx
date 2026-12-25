@@ -11,12 +11,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { forgetReturn, hasAccount, type Return, takeReturn } from "@/account/present";
 import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "@/lib/address";
 import { formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import type { ReaderActions } from "./chrome";
 import { readData } from "./data";
 import {
+  loadAccount,
   loadAutoScrollBar,
   loadAyahSheet,
   loadBookOfSlug,
@@ -183,8 +185,12 @@ interface Start {
   linked: boolean;
   /** The web's number of the tafsir a link names. */
   book?: number;
+  /** The page opens on the section of the account: a sign-in came back, or a link leads there. */
+  back?: Return;
 }
 async function start(surah?: number): Promise<Start | null> {
+  // First, and before anything is waited for: a token leaves the address at once.
+  const back = takeReturn();
   const turning = turnsPages() ? pager.ask() : undefined;
   turning?.catch(() => {});
   const catalog = await readData<Catalog | null>("catalog");
@@ -227,6 +233,7 @@ async function start(surah?: number): Promise<Start | null> {
     address,
     linked,
     book,
+    back,
   };
 }
 
@@ -273,7 +280,7 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   return (
     <Session
       initial={initial}
-      tour={location.pathname === "/" && !location.hash && !recall("reader-tour")}
+      tour={location.pathname === "/" && !location.hash && !initial.back && !recall("reader-tour")}
     />
   );
 }
@@ -298,6 +305,7 @@ type Overlay =
   | "index"
   | "search"
   | "settings"
+  | "account"
   | "picker"
   | "voice"
   | "tour"
@@ -369,7 +377,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     }
     return savedMode(stored);
   });
-  const [overlay, setOverlay] = useState<Overlay | undefined>(tour ? "tour" : undefined);
+  const [overlay, setOverlay] = useState<Overlay | undefined>(
+    initial.back ? "account" : tour ? "tour" : undefined,
+  );
   const [auto, setAuto] = useState<Auto>(null);
   const [modeMenu, setModeMenu] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
@@ -431,6 +441,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const keepsWird = useSyncExternalStore(subscribeWird, hasWird, () => false);
   const Wird = useSplit(wirdPart, keepsWird);
   const tafsir = useTafsir(catalog, mode === "tafsir" ? initial.book : undefined);
+  // Only a reader with an account pays for the sync, once the page is there. Without its code it waits for the next visit.
+  const { back } = initial;
+  useEffect(() => {
+    forgetReturn();
+    if (back || hasAccount())
+      loadAccount().then(
+        ({ startAccount }) => startAccount(back),
+        () => {},
+      );
+  }, [back]);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
   const backup = useTranslations("Backup");
   useEffect(() => {
@@ -1255,12 +1275,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           }}
         />
       )}
-      {overlay === "settings" && (
+      {(overlay === "settings" || overlay === "account") && (
         <SettingsSheet
           catalog={catalog}
           preferences={preferences}
           onClose={close}
-          practiceOnly={mode === "practice"}
+          practiceOnly={mode === "practice" && overlay === "settings"}
+          section={overlay === "account" ? "ACCOUNT" : undefined}
         />
       )}
       {overlay === "display" && (
