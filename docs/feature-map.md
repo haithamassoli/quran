@@ -25,6 +25,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways, and the tajweed colour key, which has the row of the tajweed mushaf |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
+| `shared/ui/.../account`, `shared/data/.../account`, `shared/core/.../sync`, `packages/backend` | «الحساب والمزامنة» on the phones and the web, and one change carried between two devices both ways, a deletion too |
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
@@ -832,8 +833,9 @@ progress ring and Arabic percentage show determinate progress.
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
   «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
   take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
-- **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then seven sections as large rows
-  with an icon and a line on what each holds, in three groups. A section opens as a page of its own; Back returns to
+- **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then eight sections as large rows
+  with an icon and a line on what each holds, in groups, the account first (a build that names no server for accounts
+  has seven and no trace of it). A section opens as a page of its own; Back returns to
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
   switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven rows that each show the end of a
   surah frame, green (at first), brown, blue, blue with gold, purple, pink or red, the chosen one ticked (screen readers
@@ -859,6 +861,17 @@ progress ring and Arabic percentage show determinate progress.
   simulator) a dialog «تعذّر فتح البريد» shows the address, selectable, with «نسخ العنوان» and «إغلاق». A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
   same way: the accent's light container and a check.
+- **«الحساب والمزامنة» (Android and iOS).** The first section of «الإعدادات», where the build names a server ([sync.md](sync.md)):
+  debug builds do, a release does not yet. Signed out: a card with the two buttons (Google first on Android, Apple first on iOS), «الحساب
+  اختياري، والتطبيق يعمل كاملًا من دونه.», what is synced, and «سياسة الخصوصية». Google on Android and Apple on iOS ask in
+  the system's own sheet; the other two, and a device without the sheet's account, in a browser tab that returns to the app. Then
+  «نجمع بياناتك» with a wavy bar, «اكتملت المزامنة الأولى» with «العودة إلى المصحف», and from then on «بياناتك متزامنة» with
+  the time and «المزامنة الآن». A bookmark, star, note or highlight reaches the account seconds after it is made; what is
+  read and memorized when the reader leaves the app, or within ten minutes. The app asks for news when it opens. Relaunch it: the
+  reader is still signed in. In flight mode everything works and the card says «لا اتصال بالإنترنت»; what was written goes within
+  a minute of the connection coming back. «طرق الدخول» links the second provider with «ربط». «تسجيل الخروج» asks whether
+  the data stays on the device; it is erased only once all of it is in the account. «حذف الحساب» deletes the account and
+  its data on the server and leaves the device's. Signing in where another account's data is asks what to do first.
 - **«النسخ الاحتياطي والنقل» (Android and iOS).** A section of «الإعدادات», with the devices icon. «تصدير بياناتي» warns that the file holds the reader's notes, then opens the share sheet
   (a popover in the middle of an iPad) with `aywabayan-backup-YYYY-MM-DD.json`. «استيراد نسخة احتياطية» opens the
   system's file picker; a file from Android, iOS or the web shows «من أندرويد، …» or the like, the day it was
@@ -1364,6 +1377,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   may not be in the account yet; «حذف الحساب» deletes the account and its data on the server, and leaves the data here.
   Signing in where the data of another account is asks first («هنا بيانات من حساب آخر»). «استيراد نسخة احتياطية» says it reaches every
   device while signed in.
+- **`/privacy`.** The privacy policy, made of [privacy.md](privacy.md) at the build. The apps, the stores and Google's sign-in
+  screen link to it.
 - **`/account/delete`.** How to delete an account, for the stores and for a reader without the app; its button opens the
   section above (`/?account=open`). It answers 404 in a build without accounts.
 - **«النسخ الاحتياطي والنقل».** A section of «الإعدادات»: «تصدير بياناتي» saves a JSON file after a privacy

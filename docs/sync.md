@@ -57,6 +57,12 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - A record this version cannot read is set aside, and the `SyncState` of its space is forgotten with it. The device then
   meets the account as a new one does. Keeping the state would delete the record from the account.
 
+## When a phone syncs
+
+Seconds after a change to `library` or `passages`, minutes after one to `record`, which changes with every page and half
+minute; when the app opens, if the last sync is over a minute old; when it goes to the back with something still to send;
+and at «المزامنة الآن». One that failed is tried again every minute while the app is in front.
+
 ## What differs on the web
 
 - `localStorage` has no transaction. A step of `library` or `record` is one synchronous block, which nothing else in the
@@ -112,4 +118,8 @@ updated), `full` or `too-large`.
 Apple's secrets last six months at most: `scripts/apple-client-secret.mjs` makes the next ones.
 
 To try the sync without a Google or Apple account, make a session for an invented reader:
-`npx convex run testing:session '{"name":"someone"}'`.
+`npx convex run testing:session '{"name":"someone"}'`. `testing:oneTimeToken` turns it into the token a provider's page would
+return with (`?ott=`), for the way back into an app.
+
+On an iOS simulator the Keychain needs a signed app: a build with `CODE_SIGNING_ALLOWED=NO` cannot keep a session, and every
+sign-in ends in an error. Build with `CODE_SIGN_IDENTITY=-` instead.

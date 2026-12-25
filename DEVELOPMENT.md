@@ -59,6 +59,7 @@ apps/benchmark/                         Android Macrobenchmarks of the app (Grad
 apps/ios/                               iosApp.xcodeproj, scheme iosApp; Swift unit tests in iosAppTests/
 apps/web/                               Next.js web app
 packages/ui/                            React components (shadcn) for the web app
+packages/backend/                       the server of the accounts and the sync, on Convex (docs/sync.md)
 packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
