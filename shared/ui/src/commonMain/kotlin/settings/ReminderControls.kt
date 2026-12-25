@@ -96,9 +96,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The alerts come first, right under the next prayer: they are what the reader comes here for, again and again. Where
- * and how the times are calculated is settled once, below them; the card above has a button for the city, and «العرض»
- * is last. Keep timing preferences when all prayers are off, so opting back in restores the reader's choices.
+ * The alerts come first: they are what the reader comes here for, again and again. Where and how the times are
+ * calculated is settled once, below them, and «العرض» is last. The times themselves are on the widgets. Keep timing
+ * preferences when all prayers are off, so opting back in restores the reader's choices.
  */
 @Composable
 internal fun PrayerSettings(
@@ -136,8 +136,7 @@ internal fun PrayerSettings(
     }
     ScheduledAheadNote(settings)
     CalculationSettings(settings, prayers, open)
-    IqamaSettings(settings, open)
-    DisplaySettings(settings)
+    NamingSettings(settings)
 }
 
 @Composable

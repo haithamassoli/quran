@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,10 +10,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,10 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onVisibilityChanged
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -42,43 +34,26 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
-import com.haithamassoli.aywabayan.ui.reminders.MomentKind
-import com.haithamassoli.aywabayan.ui.reminders.PrayerMoment
 import com.haithamassoli.aywabayan.ui.reminders.PrayerPlanner
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
-import com.haithamassoli.aywabayan.ui.reminders.SECOND_MILLIS
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.place
-import com.haithamassoli.aywabayan.ui.reminders.prayerMoment
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.digits_indic
 import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.ic_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
 import com.haithamassoli.aywabayan.ui.resources.reminders_digits
-import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_label
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_hours
-import com.haithamassoli.aywabayan.ui.resources.reminders_in
 import com.haithamassoli.aywabayan.ui.resources.reminders_ios_refresh
-import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_label
-import com.haithamassoli.aywabayan.ui.resources.reminders_minutes
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
-import com.haithamassoli.aywabayan.ui.resources.reminders_next
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_prayer
-import com.haithamassoli.aywabayan.ui.resources.reminders_seconds_short
-import com.haithamassoli.aywabayan.ui.resources.reminders_since
 import com.haithamassoli.aywabayan.ui.resources.reminders_title
-import com.haithamassoli.aywabayan.ui.resources.reminders_today
-import com.haithamassoli.aywabayan.ui.resources.reminders_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.reminders_widgets
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
@@ -114,12 +89,11 @@ internal fun RemindersScreen(
     LaunchedEffect(Unit) { pointed = true }
     var sheet by rememberSaveable { mutableStateOf<PrayerSheet?>(null) }
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
-    // Yesterday too: just after midnight its Isha may still wait for its iqama.
-    val days = remember(now, settings, ReminderDigits.western) { PrayerPlanner(settings).days(now, 3, first = -1) }
-    val (yesterday, today, tomorrow) = days
+    val days = remember(now, settings, ReminderDigits.western) { PrayerPlanner(settings).days(now, 2) }
+    val (today, tomorrow) = days
     val next = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow.prayers.first()
 
-    // Wake only on the next prayer or midnight. Resuming after either boundary must also refresh the card.
+    // Wake only on the next prayer or midnight. Resuming after either boundary must also refresh the widgets shown.
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val boundary = minOf(next.atMillis, tomorrow.startMillis)
     LaunchedEffect(lifecycle, boundary) {
@@ -140,10 +114,7 @@ internal fun RemindersScreen(
                 modifier = Modifier.padding(bottom = 10.dp),
             )
             val section = RemindersTab.entries[selected]
-            if (section != RemindersTab.WIDGETS) {
-                PrayerCard(settings, yesterday, today, tomorrow) { open(PrayerSheet.LOCATION) }
-                if (settings.enabled) PermissionStatus()
-            }
+            if (section != RemindersTab.WIDGETS && settings.enabled) PermissionStatus()
             when (section) {
                 RemindersTab.PRAYER -> {
                     PrayerSettings(settings, today.prayers, open)
@@ -154,14 +125,14 @@ internal fun RemindersScreen(
                 }
 
                 RemindersTab.WIDGETS -> {
+                    // Chosen for the widgets, whose pictures below follow it at once.
+                    Setting(SettingId.DIGITS) { ReminderDigitSelector() }
                     WidgetGallery(settings, today, next) { open(PrayerSheet.LOCATION) }
                     Setting(SettingId.LIVE_ACTIVITIES) { LiveActivitySettings(settings) }
                     WidgetGuide()
                     Setting(SettingId.PERMISSIONS) { WidgetPermissions(settings) }
                 }
             }
-            // Chosen once and for every tab, so it waits below what each tab is opened for.
-            Setting(SettingId.DIGITS) { ReminderDigitSelector() }
         }
     }
 }
@@ -184,7 +155,7 @@ internal fun SettingId.shownWith(settings: ReminderSettings): SettingId =
 @Composable
 private fun ReminderDigitSelector() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 20.dp, end = 12.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -196,114 +167,6 @@ private fun ReminderDigitSelector() {
             modifier = Modifier.weight(DIGIT_CHOICES_WEIGHT),
         )
     }
-}
-
-/**
- * The next adhan and the time left, or, while the reader asked for it, the iqama still to come or the time since the
- * adhan. Ticks each minute, or each second with «الثواني», only while the card is on a screen in front.
- */
-@Composable
-private fun PrayerCard(
-    settings: ReminderSettings,
-    yesterday: ReminderDay,
-    today: ReminderDay,
-    tomorrow: ReminderDay,
-    openLocation: () -> Unit,
-) {
-    var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    var visible by remember { mutableStateOf(true) }
-    LaunchedEffect(lifecycle, settings.seconds, visible) {
-        if (lifecycle != Lifecycle.State.RESUMED || !visible) return@LaunchedEffect
-        val step = if (settings.seconds) SECOND_MILLIS else MINUTE_MILLIS
-        while (true) {
-            now = Clock.System.now().toEpochMilliseconds()
-            delay(step - now % step)
-        }
-    }
-    val moment = prayerMoment(now, yesterday, today, tomorrow, settings)
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        modifier = Modifier.onVisibilityChanged { visible = it },
-    ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MomentText(moment, settings.seconds, Modifier.weight(1f))
-                LocationButton(settings, openLocation)
-            }
-            PrayerTimes(today, moment.prayer, showIqama = settings.showIqama)
-        }
-    }
-}
-
-/** What the card leads with: the kind of moment, the prayer and its time, and the time left or passed. */
-@Composable
-private fun MomentText(
-    moment: PrayerMoment,
-    seconds: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val type = MaterialTheme.typography
-    Column(modifier.padding(start = 4.dp).semantics(mergeDescendants = true) {}) {
-        val label =
-            when (moment.kind) {
-                MomentKind.NEXT -> Res.string.reminders_next
-                MomentKind.IQAMA -> Res.string.reminders_iqama_label
-                MomentKind.ELAPSED -> Res.string.reminders_elapsed_label
-            }
-        Text(stringResource(label), style = type.labelLarge, color = MaterialTheme.colorScheme.primary)
-        val prayer = moment.prayer
-        val name = if (moment.tomorrow) stringResource(Res.string.reminders_tomorrow, prayer.name) else prayer.name
-        val time = if (moment.kind == MomentKind.IQAMA) prayer.iqamaTime else prayer.time
-        Text("$name  $time", style = type.titleLargeEmphasized.asPlain())
-        val elapsed = moment.kind == MomentKind.ELAPSED
-        val duration = durationLabel(moment.millis, seconds, roundUp = !elapsed)
-        Text(
-            stringResource(if (elapsed) Res.string.reminders_since else Res.string.reminders_in, duration),
-            style = type.titleSmallEmphasized,
-            color = AyWaBayanThemeTokens.colors.tint,
-        )
-    }
-}
-
-private const val MINUTE_MILLIS = 60_000L
-private const val SECONDS_PER_MINUTE = 60L
-private const val MINUTES_PER_HOUR = 60L
-
-/** «١ س ٢٣ د»: minutes rounded up for a countdown, so «بعد ٠ د» never shows before the time has come. */
-@Composable
-private fun durationLabel(
-    millis: Long,
-    seconds: Boolean,
-    roundUp: Boolean,
-): String {
-    val total =
-        if (seconds ||
-            !roundUp
-        ) {
-            millis / SECOND_MILLIS
-        } else {
-            (millis + MINUTE_MILLIS - 1) / MINUTE_MILLIS * SECONDS_PER_MINUTE
-        }
-    val hours = total / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR)
-    val minutes = total / SECONDS_PER_MINUTE % MINUTES_PER_HOUR
-    val parts =
-        buildList {
-            if (hours > 0) add(stringResource(Res.string.reminders_hours, hours.toString().displayDigits()))
-            if (hours > 0 || minutes > 0 || !seconds) {
-                add(stringResource(Res.string.reminders_minutes, minutes.toString().displayDigits()))
-            }
-            if (seconds) {
-                add(
-                    stringResource(
-                        Res.string.reminders_seconds_short,
-                        (total % SECONDS_PER_MINUTE).toString().displayDigits(),
-                    ),
-                )
-            }
-        }
-    return parts.joinToString(" ")
 }
 
 /** The place the times are for; it opens the location sheet. */
@@ -324,50 +187,7 @@ internal fun LocationButton(
     }
 }
 
-@Composable
-internal fun PrayerTimes(
-    today: ReminderDay,
-    highlighted: PrayerTime,
-    showIqama: Boolean = false,
-) {
-    val type = MaterialTheme.typography
-    val scheme = MaterialTheme.colorScheme
-    val title = stringResource(Res.string.reminders_today, today.city)
-    FlowRow(
-        Modifier.fillMaxWidth().semantics { contentDescription = title },
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        for (prayer in today.prayers) {
-            val upcoming = prayer == highlighted
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = if (upcoming) scheme.primaryContainer else Color.Transparent,
-                contentColor = if (upcoming) scheme.onPrimaryContainer else scheme.onSurface,
-            ) {
-                Column(
-                    Modifier.padding(6.dp).semantics(mergeDescendants = true) {},
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(prayer.name, style = type.labelLarge)
-                    Text(prayer.time, style = type.titleSmallEmphasized)
-                    if (showIqama) {
-                        val iqama = stringResource(Res.string.reminders_iqama_label) + " " + prayer.iqamaTime
-                        Text(
-                            prayer.iqamaTime,
-                            Modifier.semantics { contentDescription = iqama },
-                            style = type.labelMedium,
-                            color = LocalContentColor.current.copy(alpha = IQAMA_ALPHA),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private const val IQAMA_ALPHA = 0.72f
-
-/** What keeps the alerts from sounding, right under the card: nothing below works until the reader has seen to it. */
+/** What keeps the alerts from sounding, above them all: nothing below works until the reader has seen to it. */
 @Composable
 private fun PermissionStatus() {
     val allowed by Reminders.allowed.collectAsStateWithLifecycle()

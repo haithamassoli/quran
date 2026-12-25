@@ -894,14 +894,11 @@ progress ring and Arabic percentage show determinate progress.
   their screens. Neither pane crosses the fold, and the chosen section and the query survive rotating, folding and
   unfolding. Without a spine (a phone held upright, the cover screen, a tablet held upright) the directory and the
   sections are pages, at most 640 dp wide and centred.
-- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes
-  next and the five times on a 12-hour clock with ص and م for the chosen place: «الصلاة القادمة» with «بعد …»
-  (tomorrow’s Fajr after Isha), «الإقامة» between the adhan and the iqama when «العدّ التنازلي للإقامة» is on, and
-  «دخل الوقت» with «مضى …» for «مدة العرض» after a prayer when «إظهار الوقت المنقضي» is on (the default, 30 minutes).
-  The card goes by time across midnight: at 00:05 it still counts down to the iqama of an Isha at 23:55.
-  The place button on the card opens the location sheet. The default is Amman. Times are estimates in the
-  place’s time zone; compare them with local timetables. Every setting below survives relaunch.
-  - The alerts come first, right under the card: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
+- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The tabs «الصلاة»
+  and «الأذكار» hold settings alone: the times of the day are on the widgets, whose pictures are under «الأدوات».
+  The default place is Amman. Times are estimates in the place’s time zone; compare them with local timetables. Every
+  setting below survives relaunch.
+  - The alerts come first: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
     «تذكير بالإقامة» alerts at each prayer’s own iqama time.
   - «الموقع والحساب»:
     - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
@@ -921,14 +918,9 @@ progress ring and Arabic percentage show determinate progress.
     - «العصر حسب المذهب الحنفي» switches the Asr rule.
     - «ضبط المواقيت» opens a sheet with − and ＋ for each prayer (±30 minutes), the adjusted time under each name
       and «إعادة تعيين». The row then lists the changes, «الفجر +٣، المغرب −١».
-  - «أوقات الإقامة»: «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by
-    default 20, 15, 15, 5, 15). «إظهار وقت الإقامة» adds it in small type under each time of the card;
-    «العدّ التنازلي للإقامة» is described above.
-  - «العرض»: «إظهار الوقت المنقضي» with «مدة العرض» (10–60 minutes), «صلاة الجمعة» (on by default: Dhuhr is
-    named «الجمعة» on Fridays, in the card and in alerts) and «الثواني في العدّ التنازلي» (off by default: the
-    card counts every second instead of every minute).
-  - «شكل الأرقام», last on each of the three tabs, selects ١٢٣ (default) or 123 for this section and its widgets only.
-    Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
+    - «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by default 20, 15, 15,
+      5, 15), which «تذكير بالإقامة» goes by.
+  - «العرض»: «صلاة الجمعة» (on by default: Dhuhr is named «الجمعة» on Fridays, in the widgets and in alerts).
   - «الأذكار» independently enables morning, evening, after all five prayers, bedtime, Friday
     and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,

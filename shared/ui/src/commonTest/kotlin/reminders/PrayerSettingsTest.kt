@@ -7,7 +7,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** The place, method, adjustments and iqama a reader sets, and what the prayer card shows from them. */
+/** The place, method, adjustments and iqama a reader sets, and the times that follow from them. */
 class PrayerSettingsTest {
     private val labels =
         ReminderText(
@@ -105,7 +105,6 @@ class PrayerSettingsTest {
             """{"method":"unknown"}""",
             """{"method":"custom","customFajr":25.0}""",
             """{"city":"device"}""",
-            """{"elapsedMinutes":7}""",
         )) {
             assertEquals(ReminderSettings(), readSettings(json), json)
         }
@@ -182,58 +181,6 @@ class PrayerSettingsTest {
         assertEquals("label", today(ReminderSettings(), friday).prayers[1].name)
         assertEquals("Dhuhr", today(ReminderSettings(jumuah = false), friday).prayers[1].name)
         assertEquals("Dhuhr", today(ReminderSettings()).prayers[1].name)
-    }
-
-    @Test
-    fun theCardCountsToTheIqamaThenShowsTheTimeSinceTheAdhan() {
-        val settings = ReminderSettings(iqamaCountdown = true, elapsedMinutes = 10)
-        val planner = PrayerPlanner(settings, labels)
-        val (yesterday, day, tomorrow) = planner.days(monday, 3, first = -1)
-        val dhuhr = day.prayers[1]
-
-        fun moment(
-            at: Long,
-            with: ReminderSettings = settings,
-        ) = prayerMoment(at, yesterday, day, tomorrow, with)
-        val iqama = moment(dhuhr.atMillis + 5 * minute)
-        assertEquals(MomentKind.IQAMA to 10 * minute, iqama.kind to iqama.millis)
-        val since = moment(dhuhr.iqamaAtMillis + 5 * minute)
-        assertEquals(MomentKind.ELAPSED to 20 * minute, since.kind to since.millis)
-        val next = moment(dhuhr.iqamaAtMillis + 11 * minute)
-        assertEquals(MomentKind.NEXT to "Asr", next.kind to next.prayer.name)
-        val plain = ReminderSettings(showElapsed = false)
-        assertEquals(MomentKind.NEXT, moment(dhuhr.atMillis + minute, plain).kind)
-        val night = moment(day.prayers[4].atMillis + 2 * 60 * minute, plain)
-        assertTrue(night.tomorrow && night.prayer == tomorrow.prayers[0])
-    }
-
-    @Test
-    fun anIqamaPastMidnightIsStillCountedDown() {
-        // Isha at 23:55 with its iqama twenty minutes later: at 00:05 the card still waits for that iqama.
-        val isha = monday - 5 * minute
-
-        fun day(
-            start: Long,
-            ishaAt: Long,
-        ) = ReminderDay(
-            start,
-            "city",
-            List(5) { i ->
-                val at = if (i == 4) ishaAt else start + (i + 5) * 60 * minute
-                PrayerTime(at, "p$i", "", at + 20 * minute, "")
-            },
-            "",
-            "",
-            false,
-            "Asia/Amman",
-        )
-        val yesterday = day(monday - 24 * 60 * minute, isha)
-        val today = day(monday, monday + 19 * 60 * minute)
-        val tomorrow = day(monday + 24 * 60 * minute, monday + 43 * 60 * minute)
-        val settings = ReminderSettings(iqamaCountdown = true)
-        val moment = prayerMoment(monday + 5 * minute, yesterday, today, tomorrow, settings)
-        assertEquals(MomentKind.IQAMA to "p4", moment.kind to moment.prayer.name)
-        assertEquals(10 * minute, moment.millis)
     }
 
     @Test

@@ -25,12 +25,7 @@ data class ReminderSettings(
     val hanafi: Boolean = false,
     val adjustments: List<Int> = NO_ADJUSTMENTS,
     val iqama: List<Int> = DEFAULT_IQAMA,
-    val showIqama: Boolean = false,
-    val iqamaCountdown: Boolean = false,
-    val showElapsed: Boolean = true,
-    val elapsedMinutes: Int = DEFAULT_ELAPSED,
     val jumuah: Boolean = true,
-    val seconds: Boolean = false,
     val liveWidget: Boolean = isAppleHost,
     val prayers: Set<Int> = emptySet(),
     val beforeMinutes: Int = 0,
@@ -267,7 +262,6 @@ private const val ISHA_INDEX = 4
 private const val PRAYER_COUNT = 5
 private const val DEFAULT_FAJR_ANGLE = 18.0
 private const val DEFAULT_ISHA_ANGLE = 17.0
-private const val DEFAULT_ELAPSED = 30
 private const val DEFAULT_PORTION = 20 * 60
 private const val DEFAULT_WIRD = 21 * 60
 private const val MINUTES_PER_DAY = 24 * 60
@@ -284,7 +278,6 @@ internal val NO_ADJUSTMENTS = List(PRAYER_COUNT) { 0 }
 
 // Common mosque practice: a longer wait at Fajr, a short one at Maghrib.
 internal val DEFAULT_IQAMA = listOf(20, 15, 15, 5, 15)
-internal val elapsedChoices = listOf(10, 15, 20, 30, 45, 60)
 private val format = Json { ignoreUnknownKeys = true }
 
 internal fun readSettings(json: String): ReminderSettings =
@@ -297,7 +290,7 @@ internal fun readSettings(json: String): ReminderSettings =
         )
         require(saved.prayers.all { it in 0..ISHA_INDEX } && saved.dailyCount in 0..MAX_COUNT)
         require(saved.dailyKinds.isNotEmpty() && dailyClips.containsAll(saved.dailyKinds))
-        require(saved.beforeMinutes in 0..MAX_OFFSET && saved.elapsedMinutes in elapsedChoices)
+        require(saved.beforeMinutes in 0..MAX_OFFSET)
         require(
             saved.adjustments.size == PRAYER_COUNT && saved.adjustments.all { it in -MAX_ADJUSTMENT..MAX_ADJUSTMENT },
         )
