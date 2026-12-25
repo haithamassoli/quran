@@ -20,6 +20,8 @@ struct SavedWirdDay: Codable, Equatable, Sendable {
     let step: Int
     /// The taps of this day, in units of `tap`, that `value` already includes.
     let tapped: Int
+    /// Nothing but this wird is still to be read that day.
+    let alone: Bool
 
     /// The day with `counted` units of `tap` the widget counted on it, those the record has and those it has not.
     func shown(counted: Int) -> WirdShown {

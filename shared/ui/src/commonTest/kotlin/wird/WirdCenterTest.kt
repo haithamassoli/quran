@@ -106,6 +106,22 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(4 to 4, host.today().run { value to tapped })
         }
 
+    // The widget of iOS counts apart: «قرأت من مصحفي» means what is left after its taps.
+    @Test
+    fun anAnswerCountsWhatTheWidgetHasNotTold() =
+        runTest {
+            host.taps = listOf(WirdTapped(TODAY, pages = 3, minutes = 0, tafsir = 0))
+            center.answer("wird.read", TODAY, null)
+            assertEquals(
+                4,
+                wird.record.value.days
+                    .single()
+                    .handPages,
+            )
+            // The reading was asked for as well as the khatma.
+            assertEquals(false, host.days.first { it.day == TODAY + 1 }.alone)
+        }
+
     private class TestHost : WirdWidgetHost {
         var days = emptyList<WirdCardDay>()
         var taps = emptyList<WirdTapped>()

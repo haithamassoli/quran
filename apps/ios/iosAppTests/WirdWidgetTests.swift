@@ -11,7 +11,7 @@ struct WirdWidgetTests {
     private static func day(value: Int, tapped: Int, state: String = "part") -> SavedWirdDay {
         SavedWirdDay(
             day: sunday, state: state, value: value, target: 15, detail: "من ١٥ دقيقة", done: "أتممت وردك",
-            tap: "minutes", step: 5, tapped: tapped
+            tap: "minutes", step: 5, tapped: tapped, alone: true
         )
     }
 
@@ -46,7 +46,7 @@ struct WirdWidgetTests {
         let first = Self.sunday
         let days = (first...first + 3).map {
             SavedWirdDay(day: $0, state: "due", value: 0, target: 15, detail: "", done: "", tap: "minutes", step: 5,
-                         tapped: 0)
+                         tapped: 0, alone: true)
         }
         let (today, week) = try #require(WirdStore.week(of: first + 2, in: days))
         #expect(today.day == first + 2)

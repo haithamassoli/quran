@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.undone
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.hifz.localDay
+import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
@@ -27,10 +28,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatform
 import kotlin.time.Duration.Companion.seconds
@@ -51,23 +53,24 @@ class WirdCenter internal constructor(
     private val today: () -> Int = ::localDay,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
 ) {
-    private val day = MutableStateFlow<Int?>(null)
+    private val opened = MutableStateFlow(0)
+    private val publishing = Mutex()
 
     /** The app came to the front: from now on every change of the record is passed on. */
     @OptIn(FlowPreview::class)
     internal fun refresh() {
-        val started = day.value != null
-        day.value = today()
+        opened.value++
         scope.launch { settle() }
-        if (started) return
+        if (opened.value > 1) return
         scope.launch {
             // The reminder keeps what the coming days ask for only while it is on.
             val reminds = Reminders.settings.map { it.wird }.distinctUntilChanged()
-            combine(wird.record, day.filterNotNull(), reminds) { record, day, _ -> record to day }
+            // A day that turns while the app is open is told too, or the widget would show the new one the old reading.
+            combine(wird.record, localDays(), opened, reminds) { _, _, _, _ -> }
                 // A reading is written down every half a minute, and the widget need not redraw for each.
                 .debounce(SETTLING)
                 .catch { e -> logger.w(e) { "Could not read the wird for its widget and its reminder" } }
-                .collect { (record, day) -> publish(record, day) }
+                .collect { publish() }
         }
     }
 
@@ -83,7 +86,7 @@ class WirdCenter internal constructor(
                     all.after(WirdCommand.Widget(tap.day, WirdTaps(tap.pages, tap.minutes, tap.tafsir)), day)
                 }
             }
-        if (after != before) publish(after, day)
+        if (after != before) publish()
     }
 
     /** One tap on the + of a widget that can reach the record: [step] more of [tap] ([WirdCardDay]). */
@@ -91,6 +94,7 @@ class WirdCenter internal constructor(
         tap: String,
         step: Int,
     ) {
+        settle()
         val day = today()
         send(
             when (tap) {
@@ -109,8 +113,10 @@ class WirdCenter internal constructor(
         id: String,
         day: Int,
         undo: String?,
-    ): WirdReply? =
-        when (WirdAnswer.of(id)) {
+    ): WirdReply? {
+        // The widget may have read some of it already.
+        settle()
+        return when (WirdAnswer.of(id)) {
             WirdAnswer.READ -> {
                 val rest = wird.record.first().toComplete(day)
                 rest?.let { send(it) }
@@ -134,6 +140,7 @@ class WirdCenter internal constructor(
                 null
             }
         }
+    }
 
     /** The label of an answer's button. */
     suspend fun label(answer: WirdAnswer): String = words.label(answer)
@@ -148,10 +155,18 @@ class WirdCenter internal constructor(
 
     private suspend fun send(command: WirdCommand) {
         val day = today()
-        publish(wird.update { it.after(command, day) }, day)
+        wird.update { it.after(command, day) }
+        publish()
     }
 
-    private suspend fun publish(
+    /** One at a time, each with the record as it is by then: two quick taps would else end on what the first left. */
+    private suspend fun publish() =
+        publishing.withLock {
+            val record = wird.record.first()
+            tell(record, today())
+        }
+
+    private suspend fun tell(
         record: WirdRecord,
         day: Int,
     ) {

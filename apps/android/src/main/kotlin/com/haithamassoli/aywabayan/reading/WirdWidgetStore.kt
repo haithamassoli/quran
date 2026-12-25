@@ -42,6 +42,7 @@ internal class WirdWidgetStore(
             tap = getString(TAP),
             step = getInt(STEP),
             tapped = getInt(TAPPED),
+            alone = getBoolean(ALONE),
         )
 
     private fun WirdCardDay.json() =
@@ -55,6 +56,7 @@ internal class WirdWidgetStore(
             .put(TAP, tap)
             .put(STEP, step)
             .put(TAPPED, tapped)
+            .put(ALONE, alone)
 
     private companion object {
         const val DAYS = "days"
@@ -67,5 +69,6 @@ internal class WirdWidgetStore(
         const val TAP = "tap"
         const val STEP = "step"
         const val TAPPED = "tapped"
+        const val ALONE = "alone"
     }
 }

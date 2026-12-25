@@ -78,6 +78,7 @@ internal class WirdWords(
                 tap = tap,
                 step = step,
                 tapped = tapped,
+                alone = on.stands.none { it.pending && it.kind != shown },
             )
         }
     }

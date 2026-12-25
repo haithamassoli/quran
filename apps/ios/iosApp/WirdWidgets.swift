@@ -13,7 +13,7 @@ final class WirdWidgets: @preconcurrency WirdWidgetHost {
         let saved = days.map {
             SavedWirdDay(
                 day: Int($0.day), state: $0.state, value: Int($0.value), target: Int($0.target), detail: $0.detail,
-                done: $0.done, tap: $0.tap, step: Int($0.step), tapped: Int($0.tapped)
+                done: $0.done, tap: $0.tap, step: Int($0.step), tapped: Int($0.tapped), alone: $0.alone
             )
         }
         guard WirdStore.load() != saved else { return }

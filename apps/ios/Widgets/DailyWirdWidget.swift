@@ -34,7 +34,8 @@ struct AddWird: AppIntent {
         let after = day.shown(counted: WirdTaps.count(day: today, tap: day.tap))
         WidgetCenter.shared.reloadTimelines(ofKind: WirdStore.kind)
         // The app would drop the reminder only when it next plans them: a wird done here must not ring tonight.
-        if after.finished, !before.finished {
+        // The reminder of a day with another wird to read stays.
+        if after.finished, !before.finished, day.alone {
             let center = UNUserNotificationCenter.current()
             let pending = WirdActions.pending(on: today, among: await center.pendingNotificationRequests())
             center.removePendingNotificationRequests(withIdentifiers: pending)
@@ -63,7 +64,7 @@ private struct DailyWirdProvider: TimelineProvider {
     func placeholder(in context: Context) -> Entry {
         let sample = SavedWirdDay(
             day: 0, state: "due", value: 10, target: 15, detail: "من ١٥ دقيقة", done: "", tap: "minutes", step: 5,
-            tapped: 0
+            tapped: 0, alone: true
         )
         return Entry(date: .now, plan: .day(sample.shown(counted: 0), week: Array(repeating: .due, count: 7)))
     }
