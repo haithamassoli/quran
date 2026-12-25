@@ -34,7 +34,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
-import com.haithamassoli.aywabayan.ui.hifz.MinuteFormsAfter
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
 import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
@@ -236,8 +235,10 @@ private fun rememberAdded(send: (WirdCommand) -> Unit): (WirdCommand.Add) -> Uni
         send(command)
         notices?.scope?.launch {
             val parts =
-                listOf(command.pages to PageForms, command.minutes + command.tafsir to MinuteFormsAfter)
-                    .filter { it.first > 0 }
+                listOf(
+                    command.pages to formsAfter(pages = true),
+                    command.minutes + command.tafsir to formsAfter(pages = false),
+                ).filter { it.first > 0 }
                     .map { (n, forms) -> getString(forms.of(n), n.toArabicIndicDigits()) }
             val said = parts.reduce { all, next -> getString(Res.string.wird_alert_and, all, next) }
             notices.say(getString(Res.string.wird_added, said), getString(Res.string.wird_answer_undo)) {
