@@ -183,6 +183,18 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aForgottenUndoLeavesNothingOfTheReplacedData() =
+        runTest {
+            phone.fill()
+            tablet.backup.restore(phone.exported())
+            tablet.backup.forgetUndo()
+            assertFalse(tablet.backup.canUndo.first())
+            val now = tablet.exported()
+            tablet.backup.undo()
+            assertEquals(now.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+        }
+
+    @Test
     fun aFailedImportChangesNothing() =
         runTest {
             phone.fill()

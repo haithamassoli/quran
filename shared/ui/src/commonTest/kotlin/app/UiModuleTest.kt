@@ -88,6 +88,8 @@ internal class UiModuleTest : MainDispatcherTest() {
 private object NoBackup : UserDataBackup {
     override val canUndo = flowOf(false)
 
+    override suspend fun forgetUndo() = Unit
+
     override suspend fun export() = error("Not exported in this test")
 
     override suspend fun restore(backup: Backup) = Unit
