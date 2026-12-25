@@ -1,26 +1,23 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,57 +32,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.haithamassoli.aywabayan.core.settings.SettingId
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
-import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.SECOND_MILLIS
-import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.widgetClock
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_dua
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
 import com.haithamassoli.aywabayan.ui.resources.ic_star
-import com.haithamassoli.aywabayan.ui.resources.ic_widget_rosette
+import com.haithamassoli.aywabayan.ui.resources.ic_sun_afternoon
+import com.haithamassoli.aywabayan.ui.resources.ic_sun_dawn
+import com.haithamassoli.aywabayan.ui.resources.ic_sun_noon
+import com.haithamassoli.aywabayan.ui.resources.ic_sun_set
 import com.haithamassoli.aywabayan.ui.resources.reminders_counter
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
-import com.haithamassoli.aywabayan.ui.resources.reminders_tomorrow
-import com.haithamassoli.aywabayan.ui.resources.widgets_clock
 import com.haithamassoli.aywabayan.ui.resources.widgets_countdown
 import com.haithamassoli.aywabayan.ui.resources.widgets_gallery
-import com.haithamassoli.aywabayan.ui.resources.widgets_how
-import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
+import com.haithamassoli.aywabayan.ui.resources.widgets_gallery_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
-import com.haithamassoli.aywabayan.ui.resources.widgets_next
+import com.haithamassoli.aywabayan.ui.resources.widgets_lock_screen
 import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
-import com.haithamassoli.aywabayan.ui.resources.widgets_pin
-import com.haithamassoli.aywabayan.ui.resources.widgets_pin_named
-import com.haithamassoli.aywabayan.ui.resources.widgets_player
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar_hint
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover_hint
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
-import com.haithamassoli.aywabayan.ui.resources.widgets_progress
 import com.haithamassoli.aywabayan.ui.resources.widgets_round
 import com.haithamassoli.aywabayan.ui.resources.widgets_subhan
 import kotlinx.coroutines.delay
@@ -96,7 +81,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
-/** A live sample of each widget, also usable without adding anything to the home screen. */
+/**
+ * Every widget as it looks on the home screen, with the reader's own times, bookmarks and wird where there are some.
+ * The pictures live here only, so the reader knows what a widget is before placing it.
+ */
 @Composable
 internal fun WidgetGallery(
     settings: ReminderSettings,
@@ -105,259 +93,344 @@ internal fun WidgetGallery(
     openLocation: () -> Unit,
 ) {
     val adder = rememberWidgetAdder()
-    Setting(SettingId.WIDGETS) { WidgetSamples(settings, today, next, adder, openLocation) }
-    Setting(SettingId.READING_WIDGETS) { ReadingWidgets(adder) }
+    val palette = rememberWidgetPalette()
+    Setting(SettingId.WIDGETS) { PrayerWidgets(settings, today, next, adder, palette, openLocation) }
+    Setting(SettingId.READING_WIDGETS) { ReadingWidgets(adder, palette) }
     Setting(SettingId.PLAYER_WIDGETS) { PlayerWidgets(adder) }
 }
 
+/** Two widgets beside each other where the page is wide enough, as on a tablet. */
 @Composable
-private fun WidgetSamples(
+internal fun Samples(content: @Composable () -> Unit) {
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) { content() }
+}
+
+@Composable
+private fun PrayerWidgets(
     settings: ReminderSettings,
     today: ReminderDay,
     next: PrayerTime,
     adder: WidgetAdder,
+    palette: WidgetPalette,
     openLocation: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(Res.string.widgets_gallery),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
-            )
-            LocationButton(settings, openLocation)
-        }
-        WidgetFrame(Res.string.widgets_prayer, HomeWidget.PRAYER, adder) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val prayer =
-                    if (next in today.prayers) {
-                        next.name
-                    } else {
-                        stringResource(Res.string.reminders_tomorrow, next.name)
-                    }
-                Text(
-                    stringResource(Res.string.widgets_next, today.city, prayer, next.time),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        GalleryHeader(settings, openLocation)
+        // The next prayer is one of today's, or tomorrow's Fajr in the place of today's.
+        val index = today.prayers.indexOf(next).coerceAtLeast(0)
+        Samples {
+            WideSample(HomeWidget.PRAYER, Res.string.widgets_prayer, adder, 176.dp, palette.panel) {
+                PrayerPicture(settings, today, next, index, palette)
+            }
+            SmallWidgets(settings, today, next, index, adder, palette)
+            WideSample(HomeWidget.DHIKR, Res.string.reminders_dhikr_widget, adder, QuoteHeight, palette.secondary) {
+                QuotePicture(
+                    Res.string.reminders_dhikr_widget,
+                    Res.drawable.ic_star,
+                    today.dhikr,
+                    palette.secondary,
+                    palette.onSecondary,
+                    palette.decorAlpha,
                 )
-                if (settings.liveWidget) LiveClock(today.zone, next.atMillis)
-                PrayerTimes(today, next)
+            }
+            WideSample(HomeWidget.DUA, Res.string.reminders_dua, adder, QuoteHeight, palette.tertiary) {
+                QuotePicture(
+                    Res.string.reminders_dua,
+                    Res.drawable.ic_dua,
+                    today.dua,
+                    palette.tertiary,
+                    palette.onTertiary,
+                    palette.decorAlpha,
+                )
             }
         }
-        NextPrayerPreview(today, next, adder)
-        TasbihPreview(adder)
-        QuotePreview(Res.string.reminders_dhikr_widget, Res.drawable.ic_star, today.dhikr, HomeWidget.DHIKR, adder)
-        QuotePreview(Res.string.reminders_dua, Res.drawable.ic_moon, today.dua, HomeWidget.DUA, adder)
     }
 }
 
-/** The Lock Screen's widget on iOS, which counts down to the prayer on both platforms. */
+/** What the pictures below are, and the place their times are for. */
 @Composable
-private fun NextPrayerPreview(
+private fun GalleryHeader(
+    settings: ReminderSettings,
+    openLocation: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.widgets_gallery),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
+            )
+            Text(
+                stringResource(Res.string.widgets_gallery_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LocationButton(settings, openLocation)
+    }
+}
+
+@Composable
+private fun SmallWidgets(
+    settings: ReminderSettings,
     today: ReminderDay,
     next: PrayerTime,
+    index: Int,
     adder: WidgetAdder,
+    palette: WidgetPalette,
 ) {
-    WidgetFrame(Res.string.widgets_next_prayer, HomeWidget.NEXT_PRAYER, adder) {
-        Column(
-            Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    Row(
+        Modifier.widthIn(max = WideWidth).fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SmallSample(
+            HomeWidget.NEXT_PRAYER,
+            Res.string.widgets_next_prayer,
+            adder,
+            if (Reminders.isIos) LockScreen else palette.primary,
+            Modifier.weight(1f),
+            if (Reminders.isIos) Res.string.widgets_lock_screen else null,
         ) {
-            WidgetLabel(Res.string.widgets_next_prayer, Res.drawable.ic_moon)
-            Text("${next.name} ${next.time}", style = MaterialTheme.typography.titleLargeEmphasized.asPlain())
-            LiveClock(today.zone, next.atMillis, countdown = true)
+            if (Reminders.isIos) {
+                LockScreenPicture(settings, today, next)
+            } else {
+                NextPrayerPicture(today, next, index, palette)
+            }
+        }
+        SmallSample(
+            HomeWidget.TASBIH,
+            Res.string.reminders_counter,
+            adder,
+            palette.panel,
+            Modifier.weight(1f),
+        ) { TasbihPicture(palette) }
+        // Without the tasbih the other one keeps its half of the row.
+        if (!HomeWidget.TASBIH.offered) Spacer(Modifier.weight(1f))
+    }
+}
+
+/** The sun or the moon as it stands at each prayer. */
+private val PrayerIcons =
+    listOf(
+        Res.drawable.ic_sun_dawn,
+        Res.drawable.ic_sun_noon,
+        Res.drawable.ic_sun_afternoon,
+        Res.drawable.ic_sun_set,
+        Res.drawable.ic_moon,
+    )
+
+/** The next prayer over the five of the day, where it has a pill of its own. */
+@Composable
+private fun PrayerPicture(
+    settings: ReminderSettings,
+    today: ReminderDay,
+    next: PrayerTime,
+    index: Int,
+    palette: WidgetPalette,
+) {
+    Column(Modifier.fillMaxSize().padding(WidgetPadding), verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+        Row(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(palette.primary, WidgetTile)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            WidgetBadge(PrayerIcons[index], palette.accent, palette.onAccent, 50.dp)
+            Column(Modifier.weight(1f)) {
+                val place = "${today.city} · ${stringResource(Res.string.widgets_next_prayer)}"
+                WidgetText(place, palette.onPrimary, 12.sp, bold = false)
+                WidgetText(next.name, palette.onPrimary, 22.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                val clock = @Composable { LiveClock(today.zone, next.atMillis, palette.onPrimary, 12.sp) }
+                // iOS writes what is left under the time, Android the hour of the place over it.
+                if (settings.liveWidget && !Reminders.isIos) clock()
+                WidgetText(next.time, palette.onPrimary, 22.sp)
+                if (settings.liveWidget && Reminders.isIos) clock()
+            }
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(WidgetGap)) {
+            today.prayers.forEachIndexed { cell, prayer ->
+                val upcoming = cell == index
+                val color = if (upcoming) palette.onAccent else palette.text
+                val shape =
+                    if (upcoming) CircleShape else connectedTile(cell == 0, cell == today.prayers.lastIndex)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(if (upcoming) palette.accent else palette.tile, shape)
+                        .padding(horizontal = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    WidgetText(prayer.name, color, 13.sp, bold = false, centered = true)
+                    WidgetText((if (upcoming) next else prayer).time, color, 13.sp, centered = true)
+                }
+            }
         }
     }
 }
 
-/** The widget's own name over its sample, with its symbol. */
+/** On Android's home screen, always with its countdown. */
 @Composable
-internal fun WidgetLabel(
-    title: StringResource,
-    icon: DrawableResource,
+private fun NextPrayerPicture(
+    today: ReminderDay,
+    next: PrayerTime,
+    index: Int,
+    palette: WidgetPalette,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        val accent = MaterialTheme.colorScheme.primary
-        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = accent)
-        Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = accent)
+    Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WidgetBadge(PrayerIcons[index], palette.accent, palette.onAccent)
+            val place = "${stringResource(Res.string.widgets_next_prayer)}\n${today.city}"
+            WidgetText(place, palette.onPrimary, 12.sp, bold = false, lines = 2)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+            FittedText(next.name, palette.onPrimary, 34.sp, lines = 1)
+        }
+        WidgetText(next.time, palette.onPrimary, 18.sp, Modifier.padding(bottom = 6.dp))
+        Box(
+            Modifier.fillMaxWidth().height(34.dp).background(palette.accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { LiveClock(today.zone, next.atMillis, palette.onAccent, 14.sp, left = true) }
     }
 }
 
-/** A sample in the widget's frame, and the button that adds that [widget] to the home screen. */
+/** A night sky, for the wallpaper that iOS draws its Lock Screen widgets on, in white. */
+private val LockScreen = Color(0xFF26324A)
+private val LockScreenShade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))
+
+/**
+ * The rectangle and the circle of the Lock Screen, where iOS has «الصلاة القادمة». The ring fills from the prayer before
+ * to this one.
+ */
 @Composable
-internal fun WidgetFrame(
-    name: StringResource,
-    widget: HomeWidget,
-    adder: WidgetAdder,
-    content: @Composable () -> Unit,
+private fun LockScreenPicture(
+    settings: ReminderSettings,
+    today: ReminderDay,
+    next: PrayerTime,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.14f)),
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(LockScreenShade)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        Column {
+            WidgetText(
+                stringResource(Res.string.widgets_next_prayer) + " · " + today.city,
+                Color.White,
+                11.sp,
+                bold = false,
+            )
+            WidgetText("${next.name} ${next.time}", Color.White, 16.sp)
+            if (settings.liveWidget) LiveClock(today.zone, next.atMillis, Color.White, 13.sp)
+        }
         Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 104.dp)
-                .background(Brush.linearGradient(listOf(Color.Transparent, accent.copy(alpha = 0.07f)))),
+            Modifier.size(64.dp).background(Color.White.copy(alpha = 0.18f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                painterResource(Res.drawable.ic_widget_rosette),
-                null,
-                Modifier.align(Alignment.TopStart).offset(x = (-26).dp, y = (-32).dp).size(108.dp),
-                tint = accent.copy(alpha = 0.09f),
-            )
-            Column(
-                Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            if (settings.liveWidget) {
+                val before = today.prayers.lastOrNull { it.atMillis < next.atMillis }?.atMillis ?: today.startMillis
+                val gone = remember(next) { Clock.System.now().toEpochMilliseconds() - before }
+                CircularProgressIndicator(
+                    progress = { gone.toFloat() / (next.atMillis - before) },
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.3f),
+                    strokeWidth = 5.dp,
+                    gapSize = 0.dp,
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                WidgetText(next.name, Color.White, 11.sp, centered = true)
+                WidgetText(next.time, Color.White, 10.sp, bold = false, centered = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuotePicture(
+    title: StringResource,
+    icon: DrawableResource,
+    quote: String,
+    color: Color,
+    onColor: Color,
+    decorAlpha: Float,
+) {
+    Box(Modifier.fillMaxSize()) {
+        WidgetDecor(onColor, decorAlpha)
+        Column(Modifier.fillMaxSize().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                WidgetBadge(icon, onColor, color, 36.dp)
+                WidgetText(stringResource(title), onColor, 14.sp)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                FittedText(quote, onColor, 26.sp, Modifier.padding(horizontal = 4.dp))
+            }
+        }
+    }
+}
+
+/** It counts here as it does on the home screen: both share one count. */
+@Composable
+private fun TasbihPicture(palette: WidgetPalette) {
+    val progress by Reminders.tasbih.state.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize().padding(WidgetPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            WidgetBeads(progress.count, palette, Modifier.fillMaxSize())
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                WidgetText(progress.count.displayNumber(), palette.text, 28.sp, centered = true)
+                val round = stringResource(Res.string.widgets_round, progress.round.displayNumber())
+                WidgetText(round, palette.secondaryText, 11.sp, bold = false, centered = true)
+            }
+        }
+        val increment = stringResource(Res.string.widgets_increment)
+        Surface(
+            onClick = Reminders.tasbih.increment,
+            modifier = Modifier.fillMaxWidth().height(48.dp).semantics { contentDescription = increment },
+            shape = WidgetTile,
+            color = palette.accent,
+            contentColor = palette.onAccent,
+        ) {
+            Row(
+                // The button is named by what it does.
+                Modifier.clearAndSetSemantics {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
-                content()
-                if (widget.offered) AddButton(name, widget, adder)
+                Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(22.dp))
+                WidgetText(stringResource(Res.string.widgets_subhan), palette.onAccent, 15.sp, centered = true)
             }
         }
     }
 }
 
 /**
- * «إضافة إلى الشاشة الرئيسية» where the launcher places it, «طريقة الإضافة» where only the reader can (iOS, some
- * launchers). Four of these sit on one screen, so each names its widget for a screen reader: on the label, which the
- * button reads out in place of the visible text, as both Android and iOS would otherwise read the two together.
+ * The time in the place, or on iOS what is left until [next]; with [left] it is «بعد …» on both. The ticking state stays inside this label:
+ * scrolling it out of view or leaving the app cancels the timer.
  */
-@Composable
-private fun AddButton(
-    name: StringResource,
-    widget: HomeWidget,
-    adder: WidgetAdder,
-) {
-    val title = stringResource(name)
-    val label =
-        stringResource(if (adder.direct) Res.string.widgets_pin_named else Res.string.widgets_how_title, title)
-    FilledTonalButton({ adder.add(widget) }) {
-        if (adder.direct) {
-            Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(ButtonDefaults.IconSize))
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        }
-        Text(
-            stringResource(if (adder.direct) Res.string.widgets_pin else Res.string.widgets_how),
-            Modifier.semantics { contentDescription = label },
-        )
-    }
-}
-
-/** The player widgets have no sample here: they show the recitation, which this page does not play. */
-@Composable
-private fun PlayerWidgets(adder: WidgetAdder) {
-    val widgets =
-        listOf(
-            Triple(HomeWidget.LISTENING_COVER, Res.string.widgets_player_cover, Res.string.widgets_player_cover_hint),
-            Triple(HomeWidget.LISTENING_BAR, Res.string.widgets_player_bar, Res.string.widgets_player_bar_hint),
-            Triple(HomeWidget.LISTENING_STAGE, Res.string.widgets_player_stage, Res.string.widgets_player_stage_hint),
-        ).filter { it.first.offered }
-    if (widgets.isEmpty()) return
-    SettingsCategory(stringResource(Res.string.widgets_player))
-    widgets.forEachIndexed { index, (widget, title, hint) ->
-        val name = stringResource(title)
-        val label =
-            stringResource(if (adder.direct) Res.string.widgets_pin_named else Res.string.widgets_how_title, name)
-        SegmentedListItem(
-            onClick = { adder.add(widget) },
-            // TalkBack reads «اضغط مرتين لإضافة…» instead of a bare «اضغط مرتين للتفعيل».
-            modifier =
-                Modifier.semantics {
-                    onClick(label) {
-                        adder.add(widget)
-                        true
-                    }
-                },
-            shapes = ListItemDefaults.segmentedShapes(index = index, count = widgets.size),
-            colors = settingsItemColors(),
-            supportingContent = { Text(stringResource(hint)) },
-            // The plus promises a widget placed from here; where the row only explains the steps, it has none.
-            trailingContent =
-                if (adder.direct) {
-                    { Icon(painterResource(Res.drawable.ic_add), null, tint = MaterialTheme.colorScheme.primary) }
-                } else {
-                    null
-                },
-            content = { Text(name) },
-        )
-    }
-}
-
-@Composable
-private fun QuotePreview(
-    title: StringResource,
-    icon: DrawableResource,
-    quote: String,
-    widget: HomeWidget,
-    adder: WidgetAdder,
-) {
-    WidgetFrame(title, widget, adder) {
-        Column(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            WidgetLabel(title, icon)
-            Text(quote, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun TasbihPreview(adder: WidgetAdder) {
-    val progress by Reminders.tasbih.state.collectAsStateWithLifecycle()
-    val type = MaterialTheme.typography
-    val accent = MaterialTheme.colorScheme.primary
-    WidgetFrame(Res.string.reminders_counter, HomeWidget.TASBIH, adder) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(
-                Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(stringResource(Res.string.reminders_counter), style = type.labelLarge, color = accent)
-                Text(stringResource(Res.string.widgets_subhan), style = type.titleMediumEmphasized)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        stringResource(Res.string.widgets_round, progress.round.displayNumber()),
-                        style = type.bodyMedium,
-                    )
-                    Text(
-                        stringResource(Res.string.widgets_progress, progress.count.displayNumber()).displayDigits(),
-                        style = type.titleSmallEmphasized,
-                    )
-                }
-                LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
-            }
-            FilledTonalIconButton(
-                onClick = Reminders.tasbih.increment,
-                modifier = Modifier.size(64.dp),
-            ) {
-                Icon(
-                    painterResource(Res.drawable.ic_add),
-                    stringResource(Res.string.widgets_increment),
-                    Modifier.size(32.dp),
-                )
-            }
-        }
-    }
-}
-
-/** Keep the ticking state inside this label. Scrolling it out of view or leaving the app cancels the timer. */
 @Composable
 private fun LiveClock(
     zoneId: String,
     next: Long,
-    countdown: Boolean = Reminders.isIos,
+    color: Color,
+    size: TextUnit,
+    left: Boolean = false,
 ) {
     val zone = remember(zoneId) { TimeZone.of(zoneId) }
     val owner = LocalLifecycleOwner.current
@@ -373,10 +446,14 @@ private fun LiveClock(
             }
         }
     }
-    val label = if (countdown) Res.string.widgets_countdown else Res.string.widgets_clock
-    Text(
-        stringResource(label, widgetClock(now, next, zone, countdown)),
+    val time = widgetClock(now, next, zone, countdown = left || Reminders.isIos)
+    WidgetText(
+        if (left) stringResource(Res.string.widgets_countdown, time) else time,
+        color,
+        size,
         Modifier.onVisibilityChanged { visible = it },
-        style = MaterialTheme.typography.labelLarge,
+        bold = left,
     )
 }
+
+private val QuoteHeight = 140.dp

@@ -113,13 +113,19 @@ internal class WidgetAdder(
     val add: (HomeWidget) -> Unit,
 )
 
-/** iOS 16 has only the widgets without buttons: the tasbih and the player need iOS 17 (ReminderWidgets.swift). */
+/** iOS 16 has only the widgets without buttons: the tasbih, «وردي» and the player need iOS 17 (ReminderWidgets.swift). */
 internal val HomeWidget.offered: Boolean
     get() = !Reminders.isIos || appleMajorVersion >= IOS_INTERACTIVE_WIDGETS || this !in INTERACTIVE
 
 private const val IOS_INTERACTIVE_WIDGETS = 17
 private val INTERACTIVE =
-    setOf(HomeWidget.TASBIH, HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE)
+    setOf(
+        HomeWidget.TASBIH,
+        HomeWidget.DAILY_WIRD,
+        HomeWidget.LISTENING_COVER,
+        HomeWidget.LISTENING_BAR,
+        HomeWidget.LISTENING_STAGE,
+    )
 
 /** iOS 18 put «إضافة أداة» under «تعديل»; before, a ＋ at the top of the Home Screen opened the gallery. */
 private const val IOS_EDIT_MENU = 18

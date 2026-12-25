@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
@@ -26,3 +27,6 @@ internal actual fun SystemAppearanceEffect(
         activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }
+
+@Composable
+internal actual fun isPhoneDark(): Boolean = isSystemInDarkTheme()

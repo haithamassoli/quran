@@ -952,10 +952,15 @@ progress ring and Arabic percentage show determinate progress.
       stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
       Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
     - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
-  - «الأدوات» › «معاينة الأدوات» displays the chosen place's timetable, a working tasbih, today's dhikr
-    and today's dua without requiring notification access or a home-screen installation. Change the place and
-    toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
-    Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
+  - «الأدوات» opens with «شكل الأرقام», which selects ١٢٣ (default) or 123 for this section and its widgets only: the
+    pictures below follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
+    keep Arabic-Indic digits.
+  - «الأدوات» › «معاينة الأدوات» shows a picture of every widget as it looks on the home screen, light or dark as
+    the phone is, whatever the theme of the app, and, from Android 12 on, in the wallpaper's colours as the widgets themselves: the chosen place's
+    timetable, the next prayer (on iOS its Lock Screen shapes), a working tasbih, today's dhikr and today's dua, without
+    requiring notification access or a home-screen installation. The button beside the title opens the location sheet.
+    Change the place and toggle live updates to check the Android clock or iOS countdown. The clocks stop ticking out of
+    view. Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
     the tap after 33. On iOS, return to the app to see taps made in the widget.
   - **iOS, Lock Screen and Dynamic Island:** «الأدوات» › «شاشة القفل والجزيرة التفاعلية» starts Live Activities.
     «العدّ التنازلي للصلاة القادمة» (off by default, iOS 26) schedules a card with an alert half an hour before each
@@ -976,11 +981,12 @@ progress ring and Arabic percentage show determinate progress.
     takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
     screen of phones that take widgets there. «مواقيت الصلاة» on Android shows the next prayer over the five of the day,
     the five alone when it is one cell high, and a list of them when it is two wide or three high.
-  - «الأدوات» also holds «أدوات القراءة»: samples of the three reading widgets with the reader's own bookmarks, plan and
-    the ayah of the day.
-  - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»
-    («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة»): on Android with a launcher that pins widgets, «إضافة إلى
-    الشاشة الرئيسية» opens the launcher's own dialog, which shows the widget with today's times, quotes and count
+  - «الأدوات» also holds «أدوات القراءة»: pictures of the four reading widgets with the reader's own bookmarks, wird, plan
+    and the ayah of the day, or an example of what the reader has not begun, and «أدوات الاستماع»: the three players in
+    the middle of an example (Al-Kahf), which plays nothing.
+  - «الأدوات» adds the home-screen widgets from the app. With each picture, those of «أدوات الاستماع»
+    («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة») too: on Android with a launcher that pins widgets, «إضافة»
+    (spoken «إضافة «…» إلى الشاشة الرئيسية») opens the launcher's own dialog, which shows the widget with today's times, quotes and count
     (the player widgets show their layout); once it is placed, «أُضيفت الأداة إلى الشاشة الرئيسية». Cancelling says
     nothing. Android 15 and later also show today's reminder widgets in the launcher's widget picker, renewed at the
     app's first start of a day or after a change of city or digits (the system allows about two an hour, so some wait
