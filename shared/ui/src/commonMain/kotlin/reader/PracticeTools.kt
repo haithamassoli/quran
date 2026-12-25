@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.asPaddingValues
@@ -14,28 +13,20 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Keep the practice controls uncluttered and the exit visible even when the sheet scrolls.
+ * Keep the practice controls uncluttered and their title visible even when the sheet scrolls.
  *
  * @param toBottomEdge the content scrolls down to the window's edge and ends with [practiceSheetFoot] inside its
  *   scroll, instead of the sheet keeping that room below it ([ModalSheet]).
@@ -55,27 +46,17 @@ internal fun PracticeSheet(
         onDismiss = close,
         modifier = place.modifier,
         maxWidth = place.maxWidth,
-        dragHandle = sheetDragHandle,
         toBottomEdge = toBottomEdge,
         containerColor = ground,
     ) {
-        // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
-        val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(top = top, bottom = if (toBottomEdge) 0.dp else FootRoom),
+                .padding(bottom = if (toBottomEdge) 0.dp else FootRoom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(title),
-                    Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-                TextButton(onClick = close) { Text(stringResource(Res.string.study_close)) }
-            }
+            SheetTitle(stringResource(title))
             content()
         }
     }

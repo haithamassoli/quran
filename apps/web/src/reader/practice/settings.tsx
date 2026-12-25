@@ -112,23 +112,29 @@ function subscribe(notify: () => void) {
   };
 }
 
+function update(changes: Partial<Preferences>) {
+  const next = { ...snapshot(), ...changes };
+  let saved = true;
+  try {
+    if (!currentTab()) return false;
+    localStorage.setItem(storageKey, JSON.stringify(next));
+  } catch {
+    // Report history drives the Save button. Keep a failed save retryable while other settings work in memory.
+    if (changes.reports) return false;
+    saved = false;
+  }
+  preferences = next;
+  window.dispatchEvent(new Event(storageKey));
+  return saved;
+}
+
+/** Records [action] on [keys], printed words or, with word zero, whole ayahs; false when it could not be kept. */
+export function track(action: Action, ...keys: number[]) {
+  return update({ items: record(snapshot().items, action, keys) });
+}
+
 export function usePracticeSettings() {
   const options = useSyncExternalStore(subscribe, snapshot, () => defaults);
-  function update(changes: Partial<Preferences>) {
-    const next = { ...snapshot(), ...changes };
-    let saved = true;
-    try {
-      if (!currentTab()) return false;
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Report history drives the Save button. Keep a failed save retryable while other settings work in memory.
-      if (changes.reports) return false;
-      saved = false;
-    }
-    preferences = next;
-    window.dispatchEvent(new Event(storageKey));
-    return saved;
-  }
   function mark(key: number, page: number, color?: Color) {
     const marks = { ...snapshot().marks };
     if (color) marks[key] = { page, color };
@@ -137,9 +143,6 @@ export function usePracticeSettings() {
     const id = Math.floor(key / 1000);
     if (color && items[id]?.mastered) items[id] = { ...items[id], mastered: false };
     update({ marks, items });
-  }
-  function track(action: Action, ...keys: number[]) {
-    return update({ items: record(snapshot().items, action, keys) });
   }
   /**
    * What a take leaves by itself: how its [pages] went, and [result] in the place of its saved copy when there is

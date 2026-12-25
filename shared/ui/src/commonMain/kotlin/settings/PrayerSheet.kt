@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -20,12 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -33,7 +30,6 @@ import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
-import com.haithamassoli.aywabayan.ui.resources.reminders_done
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -61,12 +57,12 @@ internal fun PrayerSheetHost(
     }
 }
 
-/** Title and an optional action on one line, the content below, and nothing half-open: every sheet is a full task. */
+/** Title and an optional action on one line, the content below, and nothing half-open: each sheet is a full task. */
 @Composable
 internal fun SettingsSheet(
     title: StringResource,
     close: () -> Unit,
-    action: (@Composable () -> Unit)? = null,
+    action: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalSheet(
@@ -77,27 +73,13 @@ internal fun SettingsSheet(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            Row(Modifier.padding(start = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(title),
-                    Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-                action?.invoke()
-            }
+            SheetTitle(
+                stringResource(title),
+                Modifier.padding(start = 4.dp, bottom = 8.dp),
+                action = action,
+            )
             content()
         }
-    }
-}
-
-@Composable
-internal fun DoneButton(onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
-    ) {
-        Text(stringResource(Res.string.reminders_done), style = MaterialTheme.typography.titleMedium)
     }
 }
 

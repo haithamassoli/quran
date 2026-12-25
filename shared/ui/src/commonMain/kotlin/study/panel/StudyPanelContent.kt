@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -38,9 +36,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.study_back
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import com.haithamassoli.aywabayan.ui.resources.study_forward
 import com.haithamassoli.aywabayan.ui.resources.study_page_caption
 import com.haithamassoli.aywabayan.ui.resources.study_segment_ayah
@@ -49,6 +45,8 @@ import com.haithamassoli.aywabayan.ui.resources.study_segment_surah
 import com.haithamassoli.aywabayan.ui.resources.study_segment_word
 import com.haithamassoli.aywabayan.ui.resources.study_surah_caption
 import com.haithamassoli.aywabayan.ui.resources.study_unavailable
+import com.haithamassoli.aywabayan.ui.study.SheetHeader
+import com.haithamassoli.aywabayan.ui.study.SheetHeaderTitle
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
@@ -80,11 +78,11 @@ internal interface StudyPanelActions {
 }
 
 /**
- * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: a segmented control
- * (الكلمة، الآية، الصفحة، علوم السورة), a caption naming what is studied, the segment's tabs, the scrolling text of
- * the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah. In الكلمة and الآية
- * the caption is the ayah's bar ([PanelAyahBar]) when [ayahActions] are given; the page and the surah have no single
- * ayah to act on, so they keep the plain caption.
+ * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: the header of every study
+ * sheet, naming what is studied, a segmented control (الكلمة، الآية، الصفحة، علوم السورة), the segment's tabs, the
+ * scrolling text of the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah. In
+ * الكلمة and الآية the header has the ayah's buttons ([PanelAyahButtons]) when [ayahActions] are given; the page and
+ * the surah have no single ayah to act on.
  *
  * The panel keeps a fixed height, so switching tabs does not resize the sheet.
  */
@@ -93,29 +91,20 @@ internal fun ColumnScope.StudyPanelContent(
     state: StudyPanelUiState,
     playback: PlaybackState,
     actions: StudyPanelActions,
-    onClose: () -> Unit,
     ayahActions: PanelAyahActions? = null,
 ) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
-        Spacer(Modifier.height(16.dp))
+        val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
+        SheetHeader(
+            title = { SheetHeaderTitle(caption(state), 20.sp) },
+            actions = { if (aboutTheAyah && ayahActions != null) PanelAyahButtons(ayahActions) },
+        )
         ConnectedChoices(
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
             labels = StudySegment.entries.map { stringResource(it.title) },
             selectedIndex = state.segment.ordinal,
             onSelect = { actions.selectSegment(StudySegment.entries[it]) },
         )
-        val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
-        if (aboutTheAyah && ayahActions != null) {
-            PanelAyahBar(state.focus.ayah, ayahActions, Modifier.padding(top = 8.dp))
-        } else {
-            Text(
-                text = caption(state),
-                fontSize = 14.sp,
-                color = AyWaBayanThemeTokens.colors.tint,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
-            )
-        }
         Box(Modifier.weight(1f).fillMaxWidth().fadesInOn(state.segment)) {
             when (state.segment) {
                 StudySegment.WORD -> WordSegment(state.word, playback, actions)
@@ -124,7 +113,7 @@ internal fun ColumnScope.StudyPanelContent(
                 StudySegment.SURAH -> SurahSegment(state.surah, actions)
             }
         }
-        PanelToolbar(state, actions, onClose)
+        PanelToolbar(state, actions)
     }
 }
 
@@ -227,14 +216,13 @@ internal fun TextCard(text: String?) {
 }
 
 /**
- * Previous and next for the open segment (the chevrons follow the reading direction, so "next" points left in
- * Arabic) and close at the other end.
+ * Previous and next for the open segment: the chevrons follow the reading direction, so "next" points left in
+ * Arabic.
  */
 @Composable
 private fun PanelToolbar(
     state: StudyPanelUiState,
     actions: StudyPanelActions,
-    onClose: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     CardDivider()
@@ -265,13 +253,6 @@ private fun PanelToolbar(
                 contentDescription = stringResource(Res.string.study_forward),
                 tint = if (state.canGoForward) colors.tint else colors.tertiaryText,
                 modifier = Modifier.mirroredInRtl(),
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_study_close),
-                contentDescription = stringResource(Res.string.study_close),
             )
         }
     }

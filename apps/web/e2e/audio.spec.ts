@@ -202,7 +202,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
   await sheet.locator("label").filter({ has: alafasy }).click();
   await expect(alafasy).toBeChecked();
-  await sheet.getByRole("button", { name: "تم" }).click();
+  await sheet.getByRole("button", { name: "إغلاق" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(button(page, "القارئ والسرعة، ١٫٣٥×")).toBeVisible();
   await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();
@@ -300,7 +300,7 @@ test("a recitation asked for just before the memorization never starts behind it
     await route.continue();
   });
   await button(page, "استماع").click();
-  await button(page, "وضع القراءة").click();
+  await button(page, "المصحف").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
   await expect(button(page, "أدوات الحفظ")).toBeVisible({ timeout: 15_000 });
   // The player arrived, and the «استماع» that waited for it has been dropped.
@@ -327,7 +327,7 @@ test("the text mushaf stays on its page while the voice goes on, and the dock of
   await surahFile(page, [0, 800, 1600]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
-  await button(page, "وضع القراءة").click();
+  await button(page, "المصحف").click();
   await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
   await button(page, "استماع").click();
   await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible({ timeout: 10_000 });

@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -61,6 +60,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
@@ -236,23 +236,21 @@ internal fun PageSheet(
     val ids = MushafUnits.ofPage(page).map { it.id }
     val units = now.record.units.filter { it.id in ids }
     ModalSheet(onDismiss = close, containerColor = AyWaBayanThemeTokens.colors.groupedBackground) {
+        SheetTitle(
+            stringResource(
+                Res.string.hifz_place,
+                surahName(MushafUnits.ofPage(page).first().surah),
+                page.toArabicIndicDigits(),
+            ),
+            Modifier.padding(horizontal = 20.dp),
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(
-                    rememberScrollState(),
-                ).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                stringResource(
-                    Res.string.hifz_place,
-                    surahName(MushafUnits.ofPage(page).first().surah),
-                    page.toArabicIndicDigits(),
-                ),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
             for (unit in units) UnitLine(unit, now.today, named = units.size > 1)
             Text(
                 stringResource(if (units.isEmpty()) Res.string.hifz_page_set_new else Res.string.hifz_page_set),

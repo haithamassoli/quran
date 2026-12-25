@@ -1,14 +1,17 @@
 package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -22,11 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
@@ -38,13 +44,17 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
 /**
- * A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background, without a drag handle.
+ * A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background. Its [SheetHeader] draws the handle, on
+ * whichever of its pages the reader is.
  *
  * @param onBack the page before, while the sheet shows one of its inner pages (the share page, the actions opened
  *   from the word study panel): the system back then goes there instead of closing the sheet, as the arrow does.
@@ -72,21 +82,24 @@ internal fun StudySheet(
 }
 
 /**
- * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] at the end, as in
- * the Ayah app's long-press sheet. 52 dp on a phone on its side, where the sheet's body has a third of the height
- * it has upright; its buttons keep their 48 dp.
+ * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] at the end, under
+ * the handle. 52 dp on a phone on its side, where the sheet's body has a third of the height
+ * it has upright; its buttons keep their 48 dp. Higher only for a title on two lines ([SheetHeaderTitle]).
  */
 @Composable
 internal fun SheetHeader(
     title: @Composable RowScope.() -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val sideways = LocalWindowShape.current.sideways
     Surface(color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground) {
+        // Over the title's line, in the room above it: a handle of its own height would push every sheet down.
+        Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { SheetHandle(Modifier.padding(top = 6.dp)) }
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(if (LocalWindowShape.current.sideways) 52.dp else 64.dp)
+                    .heightIn(min = if (sideways) 52.dp else 64.dp)
                     .padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -97,6 +110,28 @@ internal fun SheetHeader(
             actions()
         }
     }
+}
+
+/**
+ * The title of a [SheetHeader], at most [size]: smaller where the buttons leave it too little room, and on two lines
+ * with large text. It ends with the ayah's number, which an ellipsis would take first.
+ */
+@Composable
+internal fun SheetHeaderTitle(
+    text: String,
+    size: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = size),
+        style = LocalTextStyle.current.asHeading(),
+        fontWeight = FontWeight.SemiBold,
+        color = AyWaBayanThemeTokens.colors.text,
+        maxLines = if (largeText) 2 else 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.semantics { heading() },
+    )
 }
 
 /**

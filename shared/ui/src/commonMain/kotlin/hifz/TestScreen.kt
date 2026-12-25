@@ -165,7 +165,10 @@ private fun rememberTestProgress(
     return progress
 }
 
-/** Records a finished test when its last answer is in: turning the phone on the result must not count it twice. */
+/**
+ * Records a finished test, and the ayahs missed in it as weak spots, when its last answer is in: turning the phone on
+ * the result must not count it twice.
+ */
 @Composable
 private fun SaveOnce(
     spec: HifzTestSpec,
@@ -177,7 +180,7 @@ private fun SaveOnce(
     LaunchedEffect(finished == null, now == null) {
         if (finished == null || now == null || kept) return@LaunchedEffect
         kept = true
-        changes.send(*finished.commands(spec, now.record, changes.now(), now.today).toTypedArray())
+        changes.finish(finished.commands(spec, now.record, changes.now(), now.today))
     }
 }
 

@@ -14,7 +14,7 @@ import {
 import { currentTab } from "../backup/tabs";
 import { notify } from "../notice";
 import type { PageResult } from "../practice/progress";
-import { practicePreferences } from "../practice/settings";
+import { practicePreferences, track } from "../practice/settings";
 import type { Answer, Command, HifzRecord, Request, Test, TestKind, View } from "./model";
 
 /**
@@ -91,6 +91,20 @@ export function sendHifz(...commands: Command[]) {
   return saved;
 }
 
+/**
+ * Keeps a finished [test], after the commands [before] it, and puts every ayah missed in it in the weak spots, as if
+ * the reader had confirmed it: «راجع مواضع ضعفي» asks for it again, even one marked «أتقنته» earlier. The record alone
+ * counts the miss against the page. Kept twice, neither changes. False when one of them could not be kept.
+ */
+export function keepTest(test: Test, ...before: Command[]) {
+  const saved = sendHifz(...before, { type: "test", test });
+  const missed = test.missed.map((id) => {
+    const [surah = 0, ayah = 0] = id.split(":").map(Number);
+    return (surah * 1000 + ayah) * 1000;
+  });
+  return (!missed.length || track("confirm", ...missed)) && saved;
+}
+
 function subscribe(notify: () => void) {
   function sync(event: StorageEvent) {
     if (event.key === null || event.key === hifzKey) notify();
@@ -118,15 +132,17 @@ export function hifzRecord(today = dayNumber()): HifzRecord {
   return JSON.parse(latest().on(today).record());
 }
 
-/** {@link sendHifz}, telling the reader when it could not be kept. */
-export function useSendHifz() {
+/** [keep], telling the reader when it could not be kept. */
+function useKept<T extends unknown[]>(keep: (...what: T) => boolean) {
   const t = useTranslations("Navigation");
-  return (...commands: Command[]) => {
-    const saved = sendHifz(...commands);
+  return (...what: T) => {
+    const saved = keep(...what);
     if (!saved) notify(t("storageError"));
     return saved;
   };
 }
+export const useSendHifz = () => useKept(sendHifz);
+export const useKeepTest = () => useKept(keepTest);
 
 /** Whether the counts are hidden: all a page of the mushaf asks of the record, which it must not work out each turn. */
 export const useQuiet = () =>

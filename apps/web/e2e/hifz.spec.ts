@@ -88,3 +88,31 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
   await press(page, /فحص دقيقتين.*٣ أسئلة/);
   await expect(hub(page).getByText("ما فاتك")).toBeVisible();
 });
+
+test("an ayah missed in a test waits in the drill of the weak spots until it is mastered", async ({
+  page,
+}) => {
+  await begin(page);
+  await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, /فحص دقيقتين/);
+  for (const answer of ["بلا خطأ", "لم أستحضره", "بلا خطأ"]) {
+    await press(page, "أظهر الجواب");
+    await press(page, answer);
+  }
+  // «ما فاتك» names the ayah and its page: «الفاتحة ٣ الصفحة ١».
+  const missed = await hub(page).locator(".hifz-row .font-medium").textContent();
+  await press(page, "تم");
+  await press(page, /^مواضع ضعفي.*آية واحدة/);
+  await expect(
+    hub(page).getByText((missed ?? "").replace(" ", ": "), { exact: true }),
+  ).toBeVisible();
+
+  // The drill settles the ayah alone: the strength of its page in the record is what the test left.
+  const record = () => page.evaluate(() => localStorage.getItem("aywabayan.hifz"));
+  const before = await record();
+  await press(page, "أظهر الإجابة");
+  await press(page, "أتقنته");
+  await press(page, "تم");
+  await expect(hub(page).getByRole("button", { name: /^مواضع ضعفي/ })).not.toContainText("آية");
+  expect(await record()).toBe(before);
+});

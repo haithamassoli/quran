@@ -11,7 +11,15 @@ import type { Ayah, Catalog, GoTo } from "../types";
 import type { Answer, Grade, Question, Request, Test } from "./model";
 import { grades } from "./model";
 import { GradeChoice, Row, Rows, Section } from "./parts";
-import { juzs, pagesOfJuz, scoreTest, unitOfAyah, unitsOfPages, type useHifz } from "./store";
+import {
+  juzs,
+  pagesOfJuz,
+  scoreTest,
+  unitOfAyah,
+  unitsOfPages,
+  type useHifz,
+  useKeepTest,
+} from "./store";
 import type { Setup } from "./tests";
 import { useWords } from "./words";
 
@@ -475,6 +483,7 @@ export function TestRun({
   close: () => void;
 }) {
   const { t } = useWords(catalog);
+  const keepTest = useKeepTest();
   const [deck] = useState(() => deckOf(hifz, request, rows));
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [test, setTest] = useState<Test>();
@@ -512,7 +521,7 @@ export function TestRun({
           setAnswers(next);
           if (next.length < deck.length) return;
           const test = scoreTest(kind, request, next, marking);
-          hifz.send({ type: "test", test });
+          keepTest(test);
           setTest(test);
         }}
       />
@@ -534,6 +543,7 @@ export function Placement({
 }) {
   const words = useWords(catalog);
   const { t } = words;
+  const keepTest = useKeepTest();
   const untested = (juz: number) => {
     const pages = unitsOfPages(...pagesOfJuz(juz));
     return hifz.record.units
@@ -627,9 +637,8 @@ export function Placement({
           if (!grade && next.length < deck.length) return;
           const test = scoreTest("placement", request(juz), next);
           // The juz first, then what was missed in it: placing it says nothing of a single ayah.
-          if (grade)
-            hifz.send({ type: "place", units: untested(juz), grade }, { type: "test", test });
-          else hifz.send({ type: "test", test });
+          if (grade) keepTest(test, { type: "place", units: untested(juz), grade });
+          else keepTest(test);
           setFound(grade ?? "unsure");
         }}
       />

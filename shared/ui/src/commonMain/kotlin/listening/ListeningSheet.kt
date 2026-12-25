@@ -19,13 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,12 +32,11 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_background
 import com.haithamassoli.aywabayan.ui.resources.listening_background_detail
-import com.haithamassoli.aywabayan.ui.resources.listening_done
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
 import com.haithamassoli.aywabayan.ui.resources.listening_pattern
@@ -70,7 +67,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_minutes_short
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_off
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_remaining
 import com.haithamassoli.aywabayan.ui.resources.listening_voice
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -143,15 +139,23 @@ internal fun ListeningOptions(
         // system bars' icons are made light or dark from it.
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
-        dragHandle = sheetDragHandle,
     ) {
-        // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
-        val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
-        OptionsContent(sheet, state, controller, dismiss, openDownloads, Modifier.padding(top = top, bottom = 16.dp))
+        OptionsContent(
+            sheet,
+            state,
+            controller,
+            dismiss,
+            openDownloads,
+            Modifier.padding(bottom = 16.dp),
+        )
     }
 }
 
-/** The title, the button that closes, and the choices: in a sheet or in a pane of its own. */
+/**
+ * The title and the choices: in a sheet or in a pane of its own.
+ *
+ * @param close what ends the title: the ✕ of a pane, which cannot be pulled down as a sheet is.
+ */
 @Composable
 internal fun OptionsContent(
     sheet: ListeningSheet,
@@ -160,18 +164,10 @@ internal fun OptionsContent(
     dismiss: () -> Unit,
     openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    close: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(sheet.title),
-                Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
-            // A list is closed without a choice; settings are done, kept as they are.
-            val close = if (sheet == ListeningSheet.SURAHS) Res.string.study_close else Res.string.listening_done
-            TextButton(onClick = dismiss) { Text(stringResource(close)) }
-        }
+        SheetTitle(stringResource(sheet.title), action = close)
         if (sheet == ListeningSheet.SURAHS) {
             // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
             SurahList(state, controller) {

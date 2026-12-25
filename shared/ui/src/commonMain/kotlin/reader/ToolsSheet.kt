@@ -17,7 +17,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.countString
@@ -196,7 +196,7 @@ private fun TeacherSection(practice: Memorization) {
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Switch(checked = options.teacher, onCheckedChange = null)
+            AppSwitch(options.teacher)
         }
     }
 }

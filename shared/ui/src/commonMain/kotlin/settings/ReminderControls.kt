@@ -100,8 +100,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Where and how the times are calculated come first, since every other row follows them. Keep timing preferences
- * when all prayers are off, so opting back in restores the reader's choices.
+ * The alerts come first, right under the next prayer: they are what the reader comes here for, again and again. Where
+ * and how the times are calculated is settled once, below them; the card above has a button for the city, and «العرض»
+ * is last. Keep timing preferences when all prayers are off, so opting back in restores the reader's choices.
  */
 @Composable
 internal fun PrayerSettings(
@@ -109,8 +110,6 @@ internal fun PrayerSettings(
     prayers: List<PrayerTime>,
     open: (PrayerSheet) -> Unit,
 ) {
-    CalculationSettings(settings, prayers, open)
-    IqamaSettings(settings, open)
     SettingsCategory(stringResource(Res.string.reminders_at_prayer))
     Setting(SettingId.PRAYER_ALERTS) {
         SettingsSwitchRow(
@@ -139,6 +138,9 @@ internal fun PrayerSettings(
     Setting(SettingId.ADHAN_OVER_SILENT) {
         PrayerOverSilent(settings)
     }
+    ScheduledAheadNote(settings)
+    CalculationSettings(settings, prayers, open)
+    IqamaSettings(settings, open)
     DisplaySettings(settings)
 }
 
@@ -212,6 +214,7 @@ internal fun DhikrSettings(settings: ReminderSettings) {
         DhikrOverSilent(settings)
     }
     Unfolding(settings.reminderSound == "spoken") { SettingsNote(Res.string.reminders_spoken_hint) }
+    ScheduledAheadNote(settings)
 }
 
 @Composable

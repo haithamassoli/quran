@@ -45,7 +45,8 @@ internal fun SurahTitle(
         style = LocalTextStyle.current.asHeading(),
         lineHeight = scaledLineHeight(scale),
         fontWeight = FontWeight.SemiBold,
-        color = AyWaBayanThemeTokens.colors.quranHeaderText,
+        // Not the mushaf's own header ink: on the page that is a small ornament's, here it is a title to read.
+        color = AyWaBayanThemeTokens.colors.secondaryText,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 4.dp),
     )

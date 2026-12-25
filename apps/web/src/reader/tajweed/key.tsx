@@ -60,7 +60,7 @@ export function TajweedKey({ pages, onClose }: { pages: number[]; onClose: () =>
     />
   );
   return (
-    <Sheet title={t("key")} onClose={onClose}>
+    <Sheet title={t("key")} beside="left" onClose={onClose}>
       <div ref={choices} className="display-columns p-4">
         <div className="grid content-start gap-3">
           {rows(["all"])}

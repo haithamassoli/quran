@@ -101,7 +101,6 @@ internal fun MethodSheet(
                 }
             }
         }
-        DoneButton(finish)
     }
 }
 

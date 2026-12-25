@@ -30,7 +30,7 @@ import "./reciter-sheet.css";
 /**
  * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed ([SpeedPicker]), then the 57
  * reciters with a search. Neither choice closes the sheet: the voice answers at once and the reader goes on until it
- * sounds right; «تم» closes it.
+ * sounds right.
  */
 export function ReciterSheet({ player, onClose }: { player: Player; onClose(): void }) {
   const t = useTranslations("Audio");
@@ -46,15 +46,7 @@ export function ReciterSheet({ player, onClose }: { player: Player; onClose(): v
   );
   const transfers = useTransfers(player.catalog);
   return (
-    <Sheet
-      title={t("voice")}
-      onClose={onClose}
-      actions={
-        <button type="button" className="pill" onClick={onClose}>
-          {t("done")}
-        </button>
-      }
-    >
+    <Sheet title={t("voice")} onClose={onClose}>
       {/* On a phone on its side the speed and the reciters are side by side, each scrolling (reader.css). */}
       <div className="sheet-split gap-6 p-4">
         <div className="sheet-pane">

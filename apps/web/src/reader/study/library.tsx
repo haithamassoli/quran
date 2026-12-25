@@ -256,6 +256,7 @@ export function TafsirPage({
   onAyah,
   onPick,
   selected,
+  studied,
   playing,
   scale,
   onScale,
@@ -264,6 +265,8 @@ export function TafsirPage({
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
   library: ReturnType<typeof useLibrary>;
   selected?: number;
+  /** The ayah whose sheet is open. */
+  studied?: number;
   /** The ayah being recited (`surah * 1000 + ayah`). */
   playing?: number;
   /** The text size, a factor of the default (the `tafsirScale` preference). */
@@ -283,6 +286,7 @@ export function TafsirPage({
     page,
     catalog,
     selected,
+    studied,
     playing,
     scale,
     onScale,

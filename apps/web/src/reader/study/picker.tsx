@@ -106,7 +106,7 @@ export function TafsirPicker({
   const others = groupShelved(available.filter(({ book }) => !ids.includes(book)));
   return (
     <>
-      <Sheet title={t("picker")} onClose={onClose}>
+      <Sheet title={t("picker")} beside="left" onClose={onClose}>
         {available.length > SEARCH_ABOVE && (
           <SearchField
             label={t("searchBooks")}

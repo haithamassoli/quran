@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +30,10 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.similar_count
@@ -46,7 +45,6 @@ import com.haithamassoli.aywabayan.ui.resources.similar_pair
 import com.haithamassoli.aywabayan.ui.resources.similar_saved
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.study_back
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import com.haithamassoli.aywabayan.ui.resources.study_forward
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import kotlinx.coroutines.Dispatchers
@@ -125,6 +123,7 @@ internal fun SimilarSheet(practice: Memorization) {
         contentColor = AyWaBayanThemeTokens.colors.text,
     ) {
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (data == null) SimilarTitle(back = null)
             when {
                 failed -> TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.pack_retry)) }
                 data == null -> CircularProgressIndicator()
@@ -132,6 +131,16 @@ internal fun SimilarSheet(practice: Memorization) {
             }
         }
     }
+}
+
+/** The sheet's title, over the list, one comparison ([back] leaves it) and the wait for them alike. */
+@Composable
+private fun SimilarTitle(back: (() -> Unit)?) {
+    SheetTitle(
+        stringResource(Res.string.similar_title),
+        modifier = Modifier.padding(start = if (back == null) 20.dp else 8.dp, end = 20.dp),
+        start = { if (back != null) BackButton(back) },
+    )
 }
 
 @Composable
@@ -146,15 +155,7 @@ private fun ComparisonBrowser(
     val items = if (saved) savedPairs else data.groups[source].orEmpty()
     val current = position
     Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (current != null) BackButton({ position = null })
-            Text(
-                stringResource(Res.string.similar_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.asHeading(),
-            )
-            TextButton(onClick = { practice.comparison = null }) { Text(stringResource(Res.string.study_close)) }
-        }
+        SimilarTitle(back = if (current == null) null else ({ position = null }))
         val arriving = Modifier.fadesInOn(listOf(source, position, saved))
         if (current == null) {
             StudyTabRow(

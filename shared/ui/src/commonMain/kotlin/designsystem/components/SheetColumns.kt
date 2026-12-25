@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentWithReceiverOf
@@ -98,10 +97,3 @@ internal fun sheetBodyPadding(): PaddingValues {
         bottom = 16.dp + bars.calculateBottomPadding(),
     )
 }
-
-/**
- * A sheet's drag handle: Material's, or none on a phone on its side, where its 48 dp are a seventh of the height
- * and every such sheet has a button that closes it in its header. The sheet still follows a swipe down.
- */
-internal val sheetDragHandle: (@Composable () -> Unit)?
-    @Composable get() = if (LocalWindowShape.current.sideways) null else ({ BottomSheetDefaults.DragHandle() })

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Annotation } from "../annotations/store";
 import { currentTab } from "../backup/tabs";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage } from "../types";
 import "./bookmarks.css";
@@ -146,6 +147,23 @@ export function marksOf(saved: Saved[], key: number, book?: number) {
     favorite: own.find((row) => row.note === undefined),
     note: own.find((row) => row.note !== undefined),
   };
+}
+
+/** A note of «الملاحظات»: on an ayah, on one of its tafsirs ([Saved.book]), or on a [passage] of a tafsir. */
+export type Note = Saved & { passage?: Annotation };
+
+/**
+ * Every note of the reader, newest first: those kept here and those written on a passage of a tafsir, which are kept
+ * with its highlight (annotations/store.ts) and stay in «التظليلات» too.
+ */
+export function allNotes(saved: Saved[], annotations: readonly Annotation[]): Note[] {
+  const passages = annotations.flatMap((passage) => {
+    const { page, key, book, note, updatedAt } = passage;
+    return note ? [{ page, key, book, note, at: updatedAt, passage }] : [];
+  });
+  return [...saved.filter((row) => row.note !== undefined), ...passages].toSorted(
+    (a, b) => b.at - a.at,
+  );
 }
 
 /** The bookmark placed last on exactly this place: the ayah [key] itself, or its tafsir [book]. */

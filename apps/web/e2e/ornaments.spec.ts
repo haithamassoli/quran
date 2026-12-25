@@ -67,9 +67,13 @@ test("a colour theme reaches the whole site, before the first paint and in every
     "#f6fafe",
   );
   // The text mushaf has no frames, but wears the colours: its display sheet offers them too.
-  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: المصحف", exact: true }).click();
   await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
   await page.getByRole("button", { name: "القراءة والعرض: المصحف النصي", exact: true }).click();
+  // Forced past the frame that covers it, the press does not wait for the sheet to slide in from the edge either.
+  await page
+    .getByRole("dialog")
+    .evaluate((sheet) => Promise.all(sheet.getAnimations().map((slide) => slide.finished)));
   await page.getByRole("radio", { name: "السمة الحمراء" }).check({ force: true });
   await expect.poll(paper).toBe("rgb(255, 249, 246)");
   await page.goto("/a-page-that-does-not-exist");

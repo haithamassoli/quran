@@ -60,7 +60,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Why a take or «تتبّع التلاوة» stopped, and another attempt. */
+/** Why a take or «تتبّع قراءتي» stopped, and another attempt. */
 @Composable
 internal fun FailureDialog(
     title: StringResource,

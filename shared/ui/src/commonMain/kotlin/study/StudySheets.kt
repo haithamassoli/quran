@@ -206,7 +206,7 @@ internal fun TafsirActionsSheet(
  * Modal bottom sheet shown on long-press of a word: the study panel (الكلمة، الآية، الصفحة، علوم السورة) opened
  * on [word], which lies on [page]. The word's audio stops when the sheet closes.
  *
- * The panel reaches the ayah it shows without leaving the sheet: its bar places the bookmark used last in one tap,
+ * The panel reaches the ayah it shows without leaving the sheet: its header places the bookmark used last in one tap,
  * and «خيارات الآية» turns the sheet into the actions a long press on the ayah's number opens ([AyahActionsContent]),
  * then the share page, each with a back arrow (and the system back) to the page before. The panel keeps its
  * segment, tab and scroll position meanwhile. The actions follow the ayah the panel shows, which the arrows move:
@@ -262,7 +262,6 @@ internal fun StudyPanelSheet(
                         state = state,
                         playback = playback,
                         actions = viewModel,
-                        onClose = onDismiss,
                         ayahActions =
                             rememberPanelAyahActions(ayah, actionsState, ayahActions) {
                                 viewModel.leavePanel()
@@ -289,7 +288,7 @@ internal fun StudyPanelSheet(
 
 /**
  * The actions of the panel's [ayah] in its place, or that ayah's share page ([sharing]), as tall as the panel. Their
- * view model is the one the panel's bar uses, kept by [owner].
+ * view model is the one the panel's header uses, kept by [owner].
  */
 @Composable
 private fun PanelAyahPages(
@@ -331,9 +330,9 @@ private fun PanelAyahPages(
 private enum class PanelPage { STUDY, ACTIONS, SHARE }
 
 /**
- * The panel bar's bookmark and way into the actions of [ayah].
+ * The bookmark in the panel's header and way into the actions of [ayah].
  *
- * The bar offers one bookmark for the whole panel: the one used last when it opened. Asking again after each tap
+ * The header offers one bookmark for the whole panel: the one used last when it opened. Asking again after each tap
  * would swap it: taking the yellow bookmark off this ayah makes another one the last placed, and a second tap would
  * move that one here instead of putting the yellow one back. While the next ayah's bookmarks load, the last list
  * known shows (the bookmarks do not depend on the ayah) but the button waits, as it could not tell on from off.

@@ -8,7 +8,7 @@ import { readData } from "../data";
 import { AyahActions, AyahHeaderActions } from "../navigation/actions";
 import { reference, StorageError } from "../navigation/common";
 import { isOnAyah, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
-import { Sheet } from "../sheet";
+import { type Beside, Sheet } from "../sheet";
 import type { Ayah, Catalog, Passage, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Library } from "./library";
@@ -81,6 +81,8 @@ interface Bridge {
   onStudy: (ayah: Ayah, source: ReaderPage) => void;
   /** «استمع من هنا». */
   onListen?: (ayah: Ayah) => void;
+  /** The panel went to another word: the page tints the ayah it shows. */
+  onMove: (word: Word, ayah: Ayah, source: ReaderPage) => void;
 }
 
 interface Props {
@@ -103,6 +105,7 @@ interface Props {
   onChoices: (choices: StudyChoices) => void;
   /** The word panel's way to the ayah actions. */
   bridge: Bridge;
+  beside: Beside;
 }
 
 export function StudySheet({
@@ -119,6 +122,7 @@ export function StudySheet({
   choices,
   onChoices,
   bridge,
+  beside,
 }: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
@@ -137,9 +141,14 @@ export function StudySheet({
           choices={choices}
           onChoices={onChoices}
           bridge={bridge}
+          beside={beside}
         />
       ) : (
-        <Sheet title={t("title", { reference: reference(catalog, ayah.key) })} onClose={onClose}>
+        <Sheet
+          title={t("title", { reference: reference(catalog, ayah.key) })}
+          beside={beside}
+          onClose={onClose}
+        >
           <div className="p-4">
             <p className="quran-font mb-4 rounded-2xl bg-card p-4 text-2xl leading-[2]">
               {ayah.text}
@@ -233,6 +242,7 @@ function StudyPanel({
   choices,
   onChoices,
   bridge,
+  beside,
 }: {
   catalog: Catalog;
   initial: Focus;
@@ -244,6 +254,7 @@ function StudyPanel({
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
   bridge: Bridge;
+  beside: Beside;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
@@ -318,8 +329,10 @@ function StudyPanel({
       }
       const key = nextWord && Math.floor(nextWord.key / 1000);
       const nextAyah = next.ayahs.find((a) => a.key === key);
-      if (nextWord && nextAyah) setFocus({ page: next, word: nextWord, ayah: nextAyah });
-      else setFailed(true);
+      if (nextWord && nextAyah) {
+        setFocus({ page: next, word: nextWord, ayah: nextAyah });
+        bridge.onMove(nextWord, nextAyah, next);
+      } else setFailed(true);
     } catch {
       setFailed(true);
     } finally {
@@ -340,6 +353,7 @@ function StudyPanel({
       title={actions ? reference(catalog, actions.ayah.key) : title}
       // The bar under the segments shows the reference: the header would say it a second time.
       hideTitle={!actions && bridged}
+      beside={beside}
       onClose={onClose}
       bodyRef={body}
       back={

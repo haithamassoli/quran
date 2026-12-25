@@ -11,6 +11,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -50,8 +51,6 @@ import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_mode
 import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
-import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
-import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.text_size
@@ -59,8 +58,8 @@ import com.haithamassoli.aywabayan.ui.resources.text_size_value
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
-import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleRows
-import com.haithamassoli.aywabayan.ui.settings.PageBackgroundRows
+import com.haithamassoli.aywabayan.ui.settings.CurrentBackgroundRow
+import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleStrip
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
@@ -74,8 +73,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
 
 /**
- * How the page looks and moves, one tap from the page instead of three. The settings screen keeps the same choices;
- * both write the same preferences.
+ * How the page looks and moves, one tap from the page instead of three. The settings screen has the same choices, with
+ * the others that are set once and left («إبقاء الشاشة مضاءة»); both write the same preferences.
  *
  * In the side rails one button stands for the mode and the display ([ModeRailButton]), and the sheet then lists the
  * [modes] too: «القراءة والعرض», the modes on the right and the display on the left on a phone on its side, one above
@@ -193,17 +192,24 @@ private fun ModeRows(
     }
 }
 
-private fun displayRowCount(
+/** The rows of one group, in their order; which of them show depends on the page and on the window. */
+private enum class DisplayRow { SIZE, DIRECTION, SPREAD, THEME, BACKGROUND, TOPICS }
+
+private fun displayRows(
     textPages: ReaderMode?,
     compactSpread: Boolean,
-): Int =
-    when {
-        textPages == ReaderMode.TEXT -> TEXT_ROWS
-        textPages != null -> TAFSIR_ROWS
-        compactSpread -> ROWS + 1
-        else -> ROWS
+): List<DisplayRow> =
+    DisplayRow.entries.filter {
+        when (it) {
+            DisplayRow.SIZE -> textPages != null
+            DisplayRow.DIRECTION -> textPages != ReaderMode.TAFSIR
+            DisplayRow.SPREAD -> compactSpread
+            DisplayRow.THEME, DisplayRow.BACKGROUND -> true
+            DisplayRow.TOPICS -> textPages == null
+        }
     }
 
+/** What stands behind the sheet shows what most of these do, so only the row it does not explain has a summary. */
 @Composable
 private fun DisplayRows(
     scrolling: Boolean,
@@ -215,49 +221,49 @@ private fun DisplayRows(
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
-    val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
+    val spread by viewModel.compactSpread.collectAsStateWithLifecycle()
     // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
-    val compactSpread = !onText && offersCompactSpread(LocalWindowShape.current)
-    val count = displayRowCount(textPages, compactSpread)
-    if (textPages != null) TextSizeRow(quranText = textPages == ReaderMode.TEXT, count)
-    if (textPages != ReaderMode.TAFSIR) {
-        // The text mushaf scrolls by itself in either direction; the mushaf only vertically.
-        DirectionRow(vertical || (scrolling && !onText), index = if (onText) 1 else 0, count) { choice ->
-            endScroll()
-            viewModel.setVerticalScroll(choice)
+    val rows = displayRows(textPages, compactSpread = !onText && offersCompactSpread(LocalWindowShape.current))
+    rows.forEachIndexed { index, row ->
+        val shapes = ListItemDefaults.segmentedShapes(index, rows.size)
+        when (row) {
+            DisplayRow.SIZE -> {
+                TextSizeRow(quranText = textPages == ReaderMode.TEXT, shapes)
+            }
+
+            // The text mushaf scrolls by itself in either direction; the mushaf only vertically.
+            DisplayRow.DIRECTION -> {
+                DirectionRow(vertical || (scrolling && !onText), shapes) { choice ->
+                    endScroll()
+                    viewModel.setVerticalScroll(choice)
+                }
+            }
+
+            // Kept apart from the direction: two pages wait while the pages scroll, and come back with the turns.
+            DisplayRow.SPREAD -> {
+                CompactSpreadRow(spread, viewModel::setCompactSpread, shapes, explained = false)
+            }
+
+            DisplayRow.THEME -> {
+                ThemeSelector(themeMode, viewModel::setThemeMode, shapes)
+            }
+
+            DisplayRow.BACKGROUND -> {
+                CurrentBackgroundRow(shapes)
+            }
+
+            DisplayRow.TOPICS -> {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_topic_sections),
+                    summary = stringResource(Res.string.settings_topic_sections_summary),
+                    checked = topicSections,
+                    onCheckedChange = viewModel::setTopicSections,
+                    shapes = shapes,
+                )
+            }
         }
     }
-    // Kept apart from the direction: two pages wait while the pages scroll, and come back with the turns.
-    if (compactSpread) {
-        val checked by viewModel.compactSpread.collectAsStateWithLifecycle()
-        CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.shapes())
-    }
-    ThemeSelector(
-        selected = themeMode,
-        onSelect = viewModel::setThemeMode,
-        shapes =
-            ListItemDefaults.segmentedShapes(
-                index = if (compactSpread || textPages == ReaderMode.TEXT) 2 else 1,
-                count = count,
-            ),
-    )
-    PageBackgroundRows()
-    if (!onText) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_topic_sections),
-            summary = stringResource(Res.string.settings_topic_sections_summary),
-            checked = topicSections,
-            onCheckedChange = viewModel::setTopicSections,
-        )
-    }
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_keep_awake),
-        summary = stringResource(Res.string.settings_keep_awake_summary),
-        checked = keepAwake,
-        onCheckedChange = viewModel::setKeepAwake,
-        shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
-    )
-    OrnamentStyleRows()
+    OrnamentStyleStrip()
 }
 
 /**
@@ -267,7 +273,7 @@ private fun DisplayRows(
 @Composable
 private fun TextSizeRow(
     quranText: Boolean,
-    count: Int,
+    shapes: ListItemShapes,
     viewModel: TafsirReadingViewModel = koinViewModel(),
 ) {
     val stored by viewModel.textScale(quranText).collectAsStateWithLifecycle()
@@ -284,7 +290,7 @@ private fun TextSizeRow(
     }
     val percent = (scale * 100).roundToInt().toArabicIndicDigits()
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+        shapes = shapes,
         colors = settingsItemColors(),
         supportingContent = { Text(stringResource(Res.string.text_size_value, percent)) },
         trailingContent = {
@@ -315,8 +321,7 @@ private fun TextSizeStep(
 @Composable
 private fun DirectionRow(
     vertical: Boolean,
-    index: Int,
-    count: Int,
+    shapes: ListItemShapes,
     onChange: (Boolean) -> Unit,
 ) {
     SettingsChoicesRow(
@@ -328,17 +333,9 @@ private fun DirectionRow(
             ),
         selectedIndex = if (vertical) 1 else 0,
         onSelect = { onChange(it == 1) },
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shapes = shapes,
     )
 }
 
-private const val ROWS = 6
-
 /** Between the modes and the display when one stands above the other. */
 private val SectionGap = 20.dp
-
-// The text size, the theme, its white and black backgrounds and keeping the screen on.
-private const val TAFSIR_ROWS = 5
-
-// The same and the direction.
-private const val TEXT_ROWS = 6

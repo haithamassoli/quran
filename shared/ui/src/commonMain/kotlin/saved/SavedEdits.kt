@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.saved
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ButtonDefaults
@@ -15,16 +16,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.components.ActionTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.ActionTiles
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
-import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_note
@@ -36,13 +38,14 @@ import com.haithamassoli.aywabayan.ui.resources.saved_confirm_delete
 import com.haithamassoli.aywabayan.ui.resources.saved_delete_note
 import com.haithamassoli.aywabayan.ui.resources.saved_edit_note
 import com.haithamassoli.aywabayan.ui.resources.saved_error
+import com.haithamassoli.aywabayan.ui.resources.saved_favorites
+import com.haithamassoli.aywabayan.ui.resources.saved_note
 import com.haithamassoli.aywabayan.ui.resources.saved_save
 import com.haithamassoli.aywabayan.ui.resources.saved_star
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -103,30 +106,46 @@ internal fun rememberSavedEdits(repository: SavedAyahRepository): SavedEdits {
 
 /**
  * The favorite and the note of the ayah [key], or of its tafsir [source] (named [sourceTitle] in the note's dialog),
- * as the rows of a card: the star and «إضافة ملاحظة» / «تعديل الملاحظة».
+ * as tiles in one row, between what the sheet offers [before] and [after] them.
  */
 @Composable
 internal fun SavedActions(
     key: AyahKey,
     source: String? = null,
     sourceTitle: String? = null,
+    before: ActionTile? = null,
+    after: ActionTile? = null,
 ) {
-    val marks = rememberSavedMarks(key, source) ?: return
+    // Drawn while they are still being read: the sheet would otherwise open without the row and then grow.
+    val marks = rememberSavedMarks(key, source)
+    val star = marks?.star
+    val note = marks?.note
     var editing by rememberSaveable(key, source) { mutableStateOf(false) }
-    GroupedCard {
-        CardRow(
-            // Filled while the ayah is a favorite, like its marker on the page; outlined while the row would add it.
-            icon = painterResource(if (marks.star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star),
-            title = stringResource(if (marks.star == null) Res.string.saved_star else Res.string.saved_unstar),
-            onClick = { marks.toggleStar() },
-        )
-        CardDivider()
-        CardRow(
-            icon = painterResource(Res.drawable.ic_note),
-            title = stringResource(if (marks.note == null) Res.string.saved_add_note else Res.string.saved_edit_note),
-            onClick = { editing = true },
-        )
-        if (marks.edits.failed && !editing) Text(stringResource(Res.string.saved_error))
+    ActionTiles(
+        listOfNotNull(
+            before,
+            ActionTile(
+                // Filled while the ayah is a favorite, like its marker on the page; outlined while a tap would add it.
+                icon = if (star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star,
+                label = stringResource(Res.string.saved_favorites),
+                description = stringResource(if (star == null) Res.string.saved_star else Res.string.saved_unstar),
+                on = star != null,
+                onClick = { marks?.toggleStar() },
+            ),
+            ActionTile(
+                icon = Res.drawable.ic_note,
+                label = stringResource(Res.string.saved_note),
+                description =
+                    stringResource(if (note == null) Res.string.saved_add_note else Res.string.saved_edit_note),
+                on = note != null,
+                onClick = { editing = marks != null },
+            ),
+            after,
+        ),
+    )
+    if (marks == null) return
+    if (marks.edits.failed && !editing) {
+        Text(stringResource(Res.string.saved_error), Modifier.padding(horizontal = 20.dp))
     }
     if (editing) NoteDialog(marks, sourceTitle) { editing = false }
 }

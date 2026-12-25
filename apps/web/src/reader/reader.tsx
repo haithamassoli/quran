@@ -61,6 +61,7 @@ import "./pointers";
 import { Continuous, loadPage, Retry } from "./pages";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
+import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
@@ -729,6 +730,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       !voice.bar,
   );
   const coarse = useCoarsePointer();
+  // The ayah whose sheet is open keeps the tint of a selected one on the page beside it.
+  const studied = typeof overlay === "object" ? overlay.ayah.key : undefined;
+  // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
+  // at the left, and the sheet of an ayah on it goes to the right.
+  const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study =
@@ -755,7 +761,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     catalog,
     page,
     topics: prefs.topics,
-    selected,
+    selected: studied ?? selected,
     playing,
     voice: voice.mark,
     tajweed: mode === "tajweed",
@@ -951,6 +957,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           {mode === "tafsir" ? (
             <TafsirPage
               selected={selected}
+              studied={studied}
               playing={playing}
               scale={prefs.tafsirScale}
               onScale={(next) => setValue("tafsirScale", next)}
@@ -966,6 +973,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               page={page}
               catalog={catalog}
               selected={selected}
+              studied={studied}
               playing={playing}
               auto={scrolling}
               voice={voice.mark}
@@ -1070,57 +1078,65 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {overlay === "tajweed-key" && (
         <TajweedKey pages={spread ? [first, first + 1] : [page.page]} onClose={close} />
       )}
-      {overlay === "index" && <IndexDrawer {...nav} />}
-      {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
-      {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
-      {study && (
-        <StudySheet
-          page={study.source}
-          catalog={catalog}
-          ayah={study.ayah}
-          word={study.word}
-          book={study.book}
-          passage={study.passage}
-          library={library}
-          tafsir={tafsir}
-          choices={studyChoices}
-          onChoices={setStudyChoices}
-          onClose={close}
-          onWordAudio={() => {
-            // The word is heard alone: a recitation still waiting for its player never starts over it.
-            request.current++;
-            player?.pause();
-          }}
-          bridge={{
-            onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
-            onStudy: (ayah, source) => open({ type: "study", ayah, source }),
-            onListen: mode === "practice" ? undefined : listen,
-          }}
-        />
-      )}
-      {typeof overlay === "object" && overlay.type === "ayah" && (
-        <AyahSheet
-          catalog={catalog}
-          library={library}
-          onClose={close}
-          ayah={overlay.ayah}
-          onStudy={() => open({ ...overlay, type: "study" })}
-          onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
-          onListen={mode === "practice" ? undefined : listen}
-        />
-      )}
-      {typeof overlay === "object" && overlay.type === "share" && (
-        <SharePage
-          catalog={catalog}
-          ayah={overlay.ayah}
-          tafsir={tafsir}
-          ornaments={preferences.ornaments}
-          onClose={close}
-          onBack={() =>
-            open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
-          }
-        />
-      )}
+      <TwoPages value={spread}>
+        {overlay === "index" && <IndexDrawer {...nav} />}
+        {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
+        {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
+        {study && (
+          <StudySheet
+            page={study.source}
+            catalog={catalog}
+            ayah={study.ayah}
+            word={study.word}
+            book={study.book}
+            passage={study.passage}
+            library={library}
+            tafsir={tafsir}
+            choices={studyChoices}
+            onChoices={setStudyChoices}
+            beside={beside(study.source)}
+            onClose={close}
+            onWordAudio={() => {
+              // The word is heard alone: a recitation still waiting for its player never starts over it.
+              request.current++;
+              player?.pause();
+            }}
+            bridge={{
+              onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
+              onStudy: (ayah, source) => open({ type: "study", ayah, source }),
+              onListen: mode === "practice" ? undefined : listen,
+              // The next page may come long after the press. The reader may have closed the panel by then, and be writing
+              // a note in another sheet: the word goes nowhere then.
+              onMove: (word, ayah, source) =>
+                setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
+            }}
+          />
+        )}
+        {typeof overlay === "object" && overlay.type === "ayah" && (
+          <AyahSheet
+            catalog={catalog}
+            library={library}
+            onClose={close}
+            ayah={overlay.ayah}
+            beside={beside(overlay.source)}
+            onStudy={() => open({ ...overlay, type: "study" })}
+            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
+            onListen={mode === "practice" ? undefined : listen}
+          />
+        )}
+        {typeof overlay === "object" && overlay.type === "share" && (
+          <SharePage
+            catalog={catalog}
+            ayah={overlay.ayah}
+            tafsir={tafsir}
+            ornaments={preferences.ornaments}
+            onClose={close}
+            onBack={() =>
+              open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
+            }
+          />
+        )}
+      </TwoPages>
       <Notices />
       {offer && (
         <DownloadOffer

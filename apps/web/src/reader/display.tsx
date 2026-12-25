@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { ModeIcon } from "./chrome";
 import { type Mode, modes as modeInfo, modeList } from "./modes";
-import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
@@ -35,8 +34,11 @@ interface Props {
 
 /**
  * «العرض»: how the page looks and moves, one tap from the page instead of three (native `reader/DisplaySheet.kt`).
- * It writes the same preferences as Settings, and the page behind it follows at once. With [modes] it is «القراءة
- * والعرض» of the rails: the modes, then the display, side by side on a phone on its side (reader.css).
+ * It writes the same preferences as Settings, and the page behind it follows at once. It stays short, so that the
+ * page is in sight: «السمة» on one row that scrolls sideways, one background, that of the theme in effect, and what
+ * does not change the look («إبقاء الشاشة مضاءة») or needs a word of explanation (the cream background) in Settings
+ * alone. With [modes] it is «القراءة والعرض» of the rails: the modes, then the display, side by side on a phone on its
+ * side (reader.css).
  */
 export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose, modes }: Props) {
   const t = useTranslations("Reader");
@@ -49,10 +51,13 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
     />
   );
   return (
-    <Sheet title={t(modes ? "modeAndDisplay" : "display")} onClose={onClose}>
+    <Sheet title={t(modes ? "modeAndDisplay" : "display")} beside="left" onClose={onClose}>
       {modes ? (
         <div className="display-columns p-4">
-          <section aria-labelledby="display-modes" className="grid content-start gap-0.5">
+          <section
+            aria-labelledby="display-modes"
+            className="grid grid-cols-1 content-start gap-0.5"
+          >
             <h3 id="display-modes" className="display-heading">
               {t("mode")}
             </h3>
@@ -87,7 +92,10 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
               );
             })}
           </section>
-          <section aria-labelledby="display-display" className="grid content-start gap-0.5">
+          <section
+            aria-labelledby="display-display"
+            className="grid grid-cols-1 content-start gap-0.5"
+          >
             <h3 id="display-display" className="display-heading">
               {t("display")}
             </h3>
@@ -95,7 +103,7 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
           </section>
         </div>
       ) : (
-        <div className="settings grid gap-0.5 p-4">{rows}</div>
+        <div className="settings grid grid-cols-1 gap-0.5 p-4">{rows}</div>
       )}
     </Sheet>
   );
@@ -111,7 +119,7 @@ function DisplayRows({
   const t = useTranslations("Reader");
   const h = useTranslations("Header");
   const { resolvedTheme } = useTheme();
-  const { prefs, toggle, setValue, failed } = preferences;
+  const { prefs, toggle, setValue } = preferences;
   const size = scale && nearestStep(prefs[scale]);
   const index = size ? textSteps.indexOf(size) : -1;
   const step = (by: number) => {
@@ -174,11 +182,8 @@ function DisplayRows({
       </Row>
       <Row column>
         <Legend>{t("ornaments")}</Legend>
-        <OrnamentsChoice preferences={preferences} />
+        <OrnamentsChoice preferences={preferences} row />
       </Row>
-      {resolvedTheme === "light" && coloursPage(preferences.ornaments) && (
-        <Switch label={t("creamPage")} checked={prefs.cream} onChange={() => toggle("cream")} />
-      )}
       {resolvedTheme === "light" && (
         <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />
       )}
@@ -187,12 +192,6 @@ function DisplayRows({
       )}
       {!scale && (
         <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
-      )}
-      <Switch label={t("wake")} checked={prefs.wake} onChange={() => toggle("wake")} />
-      {prefs.wake && failed && (
-        <p role="alert" className="px-4 text-destructive text-sm">
-          {t("wakeError")}
-        </p>
       )}
     </>
   );
@@ -205,7 +204,8 @@ function DisplayRows({
 function Row({ children, column }: { children: ReactNode; column?: boolean }) {
   const className = "display-row flex min-h-16 gap-3 bg-card px-4 py-3";
   return column ? (
-    <fieldset className={`${className} flex-col`}>{children}</fieldset>
+    // A fieldset is as wide as its contents unless told otherwise: the row of themes scrolls inside it.
+    <fieldset className={`${className} min-w-0 flex-col`}>{children}</fieldset>
   ) : (
     <div className={`${className} items-center`}>{children}</div>
   );

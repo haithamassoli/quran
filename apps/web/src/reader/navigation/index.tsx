@@ -10,7 +10,7 @@ import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
 import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
-import { SavedList } from "./saved";
+import { Favorites, Notes } from "./saved";
 import "./index.css";
 
 export { AyahSheet } from "./actions";
@@ -31,7 +31,7 @@ type Tab = (typeof tabs)[number][0];
  * dark scrim. Where the reader's bars stand as rails (a wide window, or a phone on its side) the tabs become a rail
  * at its right edge, icon over label, the chosen one filled, and the lists keep the whole height; the scrim is
  * light, so the page stays readable beside the index, and a click on it closes the drawer. A window wide enough for
- * two panes gives the drawer the right half (index.css).
+ * two panes gives the drawer the room beside the page (index.css).
  *
  * The chosen tab stays when the window changes between the two layouts, as when a phone turns.
  */
@@ -70,9 +70,8 @@ export function IndexDrawer(props: NavigationProps) {
             {props.library.error && <StorageError />}
             {tab === "surahs" && <IndexLists {...props} />}
             {tab === "bookmarks" && <Bookmarks {...props} />}
-            {(tab === "notes" || tab === "favorites") && (
-              <SavedList key={tab} notes={tab === "notes"} {...props} />
-            )}
+            {tab === "favorites" && <Favorites {...props} />}
+            {tab === "notes" && <Notes {...props} />}
             {tab === "highlights" && <HighlightList {...props} />}
           </div>
         </div>

@@ -117,9 +117,18 @@ export function Mushaf(props: Props) {
   return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
 }
 
-/** Only a page enlarged beyond the window needs scrolling here. The pager and continuous view turn themselves. */
+/**
+ * Only a page taller than the window needs scrolling here: one enlarged, or the vertical ones on a phone on its side.
+ * The pager and the continuous view turn themselves.
+ */
 function revealWord(word: HTMLElement | null) {
   if (word?.closest(".zoomed")) word.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const scroller = word?.closest('[data-continuous="tall"]')?.getBoundingClientRect();
+  if (!word || !scroller) return;
+  const { top, bottom } = word.getBoundingClientRect();
+  // In the middle rather than at the edge, so that the lines to come are in sight.
+  if (top < scroller.top || bottom > scroller.bottom)
+    word.scrollIntoView({ block: "center", inline: "nearest" });
 }
 
 function MushafPage({

@@ -2,9 +2,10 @@ import { Bookmark, Copy, Ellipsis, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { NewSlot, SlotButton, SlotEditor } from "../navigation/bookmarks";
-import { reference, rowClass, StorageError } from "../navigation/common";
+import { reference, StorageError } from "../navigation/common";
 import { marksOf, placeOn, type Slot, slotOn, type useLibrary } from "../navigation/library";
 import { NoteEditor } from "../navigation/saved";
+import { MarkTiles, NoteText, Tile, Tiles } from "../navigation/tiles";
 import { notify, useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog } from "../types";
@@ -83,7 +84,7 @@ export function TafsirMarks({ label, ...props }: Props & { label?: string }) {
           <Copy aria-hidden="true" />
         </button>
       </div>
-      <TafsirNote note={marks.note?.note} onClick={() => setOpen("note")} />
+      <NoteText className="mb-2" note={marks.note?.note} onClick={() => setOpen("note")} />
       <Sheets {...props} marks={marks} open={open} onClose={() => setOpen(undefined)} />
     </>
   );
@@ -122,7 +123,7 @@ export function TafsirCardMarks(props: Props) {
           <Ellipsis aria-hidden="true" />
         </button>
       </div>
-      <TafsirNote note={marks.note?.note} onClick={() => setOpen("note")} />
+      <NoteText className="mb-2" note={marks.note?.note} onClick={() => setOpen("note")} />
       <Sheets {...props} marks={marks} open={open} onClose={() => setOpen(undefined)} />
     </>
   );
@@ -174,22 +175,6 @@ function NoteButton({ noted, onClick }: { noted: boolean; onClick: () => void })
   );
 }
 
-/** The reader's note on the tafsir, in the note's own colour so it reads as theirs and not the book's. */
-function TafsirNote({ note, onClick }: { note?: string; onClick: () => void }) {
-  const t = useTranslations("Navigation");
-  if (note === undefined) return null;
-  return (
-    <button
-      type="button"
-      className="mb-2 block w-full rounded-xl bg-[var(--highlight-note)] px-3 py-2 text-start font-sans text-base"
-      onClick={onClick}
-    >
-      <span className="block text-sm text-muted-foreground">{t("yourNote")}</span>
-      <bdi className="-mb-1 line-clamp-4 pb-1 wrap-anywhere whitespace-pre-wrap">{note}</bdi>
-    </button>
-  );
-}
-
 function Sheets({
   target,
   library,
@@ -223,7 +208,7 @@ function Sheets({
   return null;
 }
 
-/** «…» of a tafsir: every bookmark to put on it, its star, its note and «نسخ النص» (native `TafsirActionsContent`). */
+/** «…» of a tafsir: every bookmark to put on it, its star, its note and «نسخ النص» as tiles (native `TafsirActionsContent`). */
 function TafsirActions({
   target,
   library,
@@ -248,37 +233,24 @@ function TafsirActions({
           ))}
           <NewSlot onClick={() => setEditor("slot")} />
         </div>
-        <div className="divide-y rounded-2xl bg-card">
-          <button
-            type="button"
-            className={rowClass}
-            aria-pressed={!!marks.favorite}
-            onClick={marks.toggleStar}
-          >
-            <Star
-              aria-hidden="true"
-              className="text-primary"
-              fill={marks.favorite ? "currentColor" : "none"}
-            />
-            {t(marks.favorite ? "unstar" : "star")}
-          </button>
-          <button type="button" className={rowClass} onClick={() => setEditor("note")}>
-            <NotebookPen aria-hidden="true" className="text-primary" />
-            {t(marks.note ? "editNote" : "addNote")}
-          </button>
-        </div>
-        <button
-          type="button"
-          className={`${rowClass} rounded-2xl bg-card`}
-          onClick={() => {
-            // Closed first, so that the message is read out from the sheet beneath, or over the page.
-            onClose();
-            void marks.copy();
-          }}
-        >
-          <Copy aria-hidden="true" className="text-primary" />
-          {t("copyText")}
-        </button>
+        <Tiles>
+          <MarkTiles
+            starred={!!marks.favorite}
+            noted={!!marks.note}
+            onStar={marks.toggleStar}
+            onNote={() => setEditor("note")}
+          />
+          <Tile
+            icon={Copy}
+            label={t("copyText")}
+            onClick={() => {
+              // Closed first, so that the message is read out from the sheet beneath, or over the page.
+              onClose();
+              void marks.copy();
+            }}
+          />
+        </Tiles>
+        <NoteText note={marks.note?.note} onClick={() => setEditor("note")} />
       </div>
       {editor === "slot" && (
         <SlotEditor

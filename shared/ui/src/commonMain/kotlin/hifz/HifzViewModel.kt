@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.reader.withConfirmed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,7 +69,7 @@ internal class HifzViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
 
     /** What the parts of a screen change the record with, so that they need not know the view model. */
-    val changes = HifzChanges(hifz, viewModelScope, logger, clock)
+    val changes = HifzChanges(hifz, settings, viewModelScope, logger, clock)
 
     /** The pages the plan of an earlier version has gone over, offered when the reader says what they know. */
     suspend fun previousPlan(): IntRange? {
@@ -88,6 +89,7 @@ internal class HifzViewModel(
 /** The changes the screens make to the stored record. In [scope], which outlives the screen that asked. */
 internal class HifzChanges(
     private val hifz: HifzRepository,
+    private val settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val logger: Logger,
     private val clock: Clock,
@@ -102,6 +104,26 @@ internal class HifzChanges(
         scope.launch {
             logger.attempt("save the record of memorization") { hifz.apply(*commands) }
             then()
+        }
+    }
+
+    /** Stores a finished test, as the [commands] it comes to, and what it found weak. */
+    fun finish(commands: List<HifzCommand>) {
+        send(*commands.toTypedArray())
+        weaken(commands.filterIsInstance<HifzCommand.Test>().flatMap { it.test.missed })
+    }
+
+    /**
+     * Puts the ayahs [missed] in a test among the weak spots, which «راجع مواضع ضعفي» asks about. That list is kept with
+     * the options of the memorization, not in the record: the reader leaves it by mastering the ayah, which says nothing
+     * of how firm its page is.
+     */
+    private fun weaken(missed: Collection<String>) {
+        if (missed.isEmpty()) return
+        scope.launch {
+            logger.attempt("save the ayahs missed in a test") {
+                settings.updateMemorization { it.copy(review = it.review.withConfirmed(missed)) }
+            }
         }
     }
 

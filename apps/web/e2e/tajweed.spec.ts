@@ -90,7 +90,7 @@ test("a font that is not the reviewed one keeps the ordinary page, with a retry"
     return route.fulfill({ contentType: "font/ttf", body: "not the reviewed font" });
   });
   await page.goto("/surah/1");
-  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: المصحف", exact: true }).click();
   await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
 
   const message = page
@@ -160,7 +160,7 @@ test("the tajweed code that could not be loaded keeps the ordinary page, with a 
   // «القراءة والعرض», which holds the modes beside the rails, came with the page (reader.tsx).
   await page.waitForLoadState("networkidle");
   offline = true;
-  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: المصحف", exact: true }).click();
   await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
 
   const message = page
@@ -197,15 +197,15 @@ test("the tajweed code's failure is told again after its message was closed and 
     .locator("[data-page='1']")
     .getByRole("status")
     .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
-  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: المصحف", exact: true }).click();
   await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
   await expect(message).toBeVisible();
   await message.getByRole("button", { name: "إغلاق" }).click();
   await expect(message).toBeHidden();
 
   await page.getByRole("button", { name: "القراءة والعرض: المصحف المجوّد", exact: true }).click();
-  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
-  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "المصحف", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: المصحف", exact: true }).click();
   await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
   await expect(message).toBeVisible();
 });

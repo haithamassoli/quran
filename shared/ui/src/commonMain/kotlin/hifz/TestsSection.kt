@@ -29,8 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
@@ -38,6 +36,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
@@ -180,19 +179,17 @@ private fun History(
         onDismiss = { opened = null },
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
     ) {
+        SheetTitle(
+            stringResource(test.kind.title),
+            Modifier.padding(horizontal = 20.dp),
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(
-                    rememberScrollState(),
-                ).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                stringResource(test.kind.title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
             Missed(test, doors)
         }
     }

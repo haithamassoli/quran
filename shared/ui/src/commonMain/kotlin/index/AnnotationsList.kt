@@ -24,8 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,8 +63,6 @@ import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.label
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatusReader
-import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -81,24 +76,16 @@ import com.haithamassoli.aywabayan.ui.resources.annotation_question_meaning
 import com.haithamassoli.aywabayan.ui.resources.annotation_reflection_meaning
 import com.haithamassoli.aywabayan.ui.resources.annotation_review_meaning
 import com.haithamassoli.aywabayan.ui.resources.annotations_all
-import com.haithamassoli.aywabayan.ui.resources.annotations_changed
-import com.haithamassoli.aywabayan.ui.resources.annotations_delete
 import com.haithamassoli.aywabayan.ui.resources.annotations_empty_body
 import com.haithamassoli.aywabayan.ui.resources.annotations_empty_filtered
 import com.haithamassoli.aywabayan.ui.resources.annotations_empty_title
 import com.haithamassoli.aywabayan.ui.resources.annotations_filter
 import com.haithamassoli.aywabayan.ui.resources.annotations_meanings
-import com.haithamassoli.aywabayan.ui.resources.annotations_not_installed
-import com.haithamassoli.aywabayan.ui.resources.annotations_unreadable
-import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
-import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_note
-import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.study.rememberPassage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -118,12 +105,7 @@ internal fun AnnotationsList(onOpenTafsir: (page: Int, ayah: AyahKey, source: St
     val color = AnnotationColor.fromId(filter)
     val titles = rememberTafsirTitles()
     val reader = rememberAnnotationStatusReader()
-    val scope = rememberCoroutineScope()
-    val notices = LocalNotices.current
-    val failed = stringResource(Res.string.saved_error)
-    val remove: (TafsirAnnotation) -> Unit = { annotation ->
-        scope.launch { attemptOrNull({ repository.remove(annotation.id) }) { notices?.say(failed) } }
-    }
+    val remove = rememberAnnotationRemover(repository)
     Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         val loaded = all
         when {
@@ -283,17 +265,7 @@ private fun AnnotationRow(
             annotation.note?.let { RowNote(it) }
         }
         if (changed) {
-            IconButton(
-                onClick = remove,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.padding(start = 4.dp),
-            ) {
-                Icon(
-                    painterResource(Res.drawable.ic_delete),
-                    stringResource(Res.string.annotations_delete),
-                    tint = colors.redText,
-                )
-            }
+            DeleteAnnotation(remove, Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -360,12 +332,7 @@ private fun RowHeader(
             fontWeight = FontWeight.SemiBold,
             color = colors.text,
         )
-        when (status) {
-            AnnotationStatus.Changed -> Badge(Res.string.annotations_changed)
-            AnnotationStatus.NotInstalled -> Badge(Res.string.annotations_not_installed)
-            AnnotationStatus.Unreadable -> Badge(Res.string.annotations_unreadable)
-            else -> Unit
-        }
+        StatusBadge(status)
         Spacer(Modifier.weight(1f))
         Text(annotation.key.arabicReference(), fontSize = 13.sp, color = colors.secondaryText)
     }
@@ -387,23 +354,6 @@ private fun RowNote(note: String) {
             )
             Text(note, fontSize = 14.sp, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-@Composable
-private fun Badge(text: StringResource) {
-    val colors = AyWaBayanThemeTokens.colors
-    Row(
-        Modifier
-            .background(
-                colors.tertiaryBackground,
-                RoundedCornerShape(8.dp),
-            ).padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(painterResource(Res.drawable.ic_info), null, Modifier.size(12.dp), tint = colors.secondaryText)
-        Text(stringResource(text), fontSize = 12.sp, color = colors.secondaryText)
     }
 }
 

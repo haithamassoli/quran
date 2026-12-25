@@ -140,7 +140,7 @@ private fun TabLists(
 
             IndexTab.FAVORITES, IndexTab.NOTES -> {
                 androidx.compose.runtime.key(tab) {
-                    SavedList(tab, onNavigateToPage, openMark)
+                    SavedList(tab, onNavigateToPage, onOpenTafsir)
                 }
             }
 

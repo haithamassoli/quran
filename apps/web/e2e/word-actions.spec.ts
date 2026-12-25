@@ -283,8 +283,8 @@ test("a press on the backdrop closes the whole sheet from the ayah actions", asy
   const sheet = await openWord(page);
   await button(sheet, "خيارات الآية").click();
   await expect(button(sheet, "نسخ الآية")).toBeVisible();
-  // The corner of the window, above the sheet that rises from the bottom.
-  await page.mouse.click(5, 5);
+  // The corner of the window away from the sheet, which stands at the left edge.
+  await page.mouse.click(1275, 5);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -556,6 +556,106 @@ test.describe("the ayah number", () => {
   });
 });
 
+test("a word panel closed while its next page loads does not come back over another sheet", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route("**/api/mushaf/page/2", async (route) => {
+    await arrived;
+    await route.fallback();
+  });
+  await page.goto("/surah/1");
+  const panel = await openWord(page);
+  await panel.getByRole("button", { name: "الصفحة", exact: true }).click();
+  await button(panel, "التالي").click();
+  await button(panel, "إغلاق").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-page='1'] [data-ayah='1002']").click();
+  await page.getByRole("button", { name: "إضافة ملاحظة" }).click();
+  const note = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
+  await note.fill("مسودة");
+  const answer = page.waitForResponse("**/api/mushaf/page/2");
+  arrive();
+  await answer;
+  // The second page is drawn, so what the panel was waiting for has come and gone.
+  await expect(page.locator("[data-page='2'] [data-word]").first()).toBeAttached();
+  await expect(note).toHaveValue("مسودة");
+});
+
+test("a sheet beside the page chooses its edge again when the window turns to two pages", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/#page-2");
+  await page.locator("[data-page='2'] [data-ayah='1001']").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Page 2 is now at the left, so its sheet stands at the right.
+  await expect
+    .poll(async () => {
+      const box = await sheet.boundingBox();
+      return box && box.x + box.width;
+    })
+    .toBe(1440);
+});
+
+test("on a wide window the sheets of the page leave it in sight, on the side away from the ayah", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/surah/1");
+  const sheet = page.getByRole("dialog");
+  /** Where the sheet settles, not while it still slides in. */
+  const settled = async () => {
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((slide) => slide.finished)));
+    const box = await sheet.boundingBox();
+    if (!box) throw new Error("The sheet must be visible");
+    return box;
+  };
+  const pageBox = async (n: number) => {
+    const box = await page.locator(`[data-page='${n}']`).boundingBox();
+    if (!box) throw new Error(`Page ${n} must be visible`);
+    return box;
+  };
+  const clear = async (n: number) => {
+    const [over, under] = [await settled(), await pageBox(n)];
+    return over.x + over.width <= under.x || over.x >= under.x + under.width;
+  };
+  const number = (n: number) => page.locator(`[data-page='${n}'] [data-ayah='1001']`);
+  // One page in the middle: the ayah's sheet, then its tafsir, at the left edge.
+  await number(1).click();
+  expect(await clear(1)).toBe(true);
+  expect((await settled()).x).toBe(0);
+  await sheet.getByRole("button", { name: /تفسير الآية/ }).click();
+  await expect(sheet).toHaveAccessibleName(/تفسير/);
+  expect(await clear(1)).toBe(true);
+  // A press on the page closes it, and the number has the focus back.
+  await page.mouse.click(1200, 450);
+  await expect(sheet).toHaveCount(0);
+  await expect(number(1)).toBeFocused();
+
+  // Two pages: each ayah's sheet over the other page.
+  await page.evaluate(() => localStorage.setItem("reader-vertical", "0"));
+  await page.reload();
+  for (const n of [1, 2]) {
+    await number(n).click();
+    expect(await clear(n)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
 test("the study tip shows once on the page, with a mouse's words, until it is closed", async ({
   page,
 }) => {
@@ -572,7 +672,7 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
   // Nor over «القراءة والعرض», the modes' sheet beside the page.
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toBeVisible();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -594,7 +694,7 @@ test("the study tip comes back when the menu of the modes goes with its bar", as
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
   await expect(tip).toBeVisible();
-  await button(page, "وضع القراءة").click();
+  await button(page, "المصحف").click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(tip).toHaveCount(0);
   // Wide enough for the rails: the mode moves to them, and the open menu goes with the bar.

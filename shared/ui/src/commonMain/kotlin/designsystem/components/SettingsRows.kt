@@ -8,7 +8,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -98,7 +97,7 @@ internal fun SettingsChoicesRow(
 @Composable
 internal fun SettingsSwitchRow(
     title: String,
-    summary: String,
+    summary: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
@@ -112,10 +111,10 @@ internal fun SettingsSwitchRow(
                 toggleableState = ToggleableState(checked)
             },
         colors = settingsItemColors(),
-        supportingContent = { Text(summary) },
+        supportingContent = summary?.let { { Text(it) } },
         // Centred like the chevron of SettingsRow, also when the summary wraps.
         verticalAlignment = Alignment.CenterVertically,
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = { AppSwitch(checked) },
     ) {
         Text(title)
     }
@@ -143,7 +142,7 @@ internal fun UnavailableSwitchRow(
             Text(reason, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f))
         },
         verticalAlignment = Alignment.CenterVertically,
-        trailingContent = { Switch(checked = false, onCheckedChange = null, enabled = false) },
+        trailingContent = { AppSwitch(checked = false, enabled = false) },
     ) {
         Text(title)
     }

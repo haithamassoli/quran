@@ -25,6 +25,12 @@ interface SheetProps {
    * on a phone and most of it elsewhere, for a screen of its own over the reader (the surah list, the reciters).
    */
   size?: "wide" | "full";
+  /**
+   * On a window wide enough for two pages (reader.css), the edge the sheet stands at, full height, so that the page
+   * it is about stays in sight: the one away from the pressed ayah. Elsewhere it is an ordinary sheet. A sheet opened
+   * inside it (the editor of a note) takes its place, unless it has a [size] of its own.
+   */
+  beside?: Beside;
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
   /**
@@ -40,6 +46,12 @@ interface SheetProps {
   /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
   bodyRef?: Ref<HTMLDivElement>;
 }
+
+/** The edge of the window a sheet stands at beside the page. */
+export type Beside = "left" | "right";
+const SheetBeside = createContext<Beside | undefined>(undefined);
+/** Whether the reader behind the sheets shows two facing pages, which decides where a page stands in the window. */
+export const TwoPages = createContext(false);
 
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
@@ -69,6 +81,7 @@ export function Sheet({
   actions,
   side,
   size,
+  beside,
   stays,
   back,
   hideTitle,
@@ -76,6 +89,14 @@ export function Sheet({
 }: SheetProps) {
   const t = useTranslations("Reader");
   const look = useContext(SheetLook);
+  const outer = useContext(SheetBeside);
+  // The edge it opened at: the word panel goes from word to word, onto the other page too, and must not jump across.
+  // Only when the window turns between one page and two is the page somewhere else, and the edge chosen again.
+  const spread = useContext(TwoPages);
+  const wanted = beside ?? (side || size ? undefined : outer);
+  const [stand, setStand] = useState({ edge: wanted, spread });
+  if (stand.spread !== spread) setStand({ edge: wanted, spread });
+  const { edge } = stand;
   const ref = useRef<HTMLDialogElement>(null);
   const [held, setHeld] = useState(pointerDown);
   useEffect(() => {
@@ -160,6 +181,7 @@ export function Sheet({
     <dialog
       ref={ref}
       className={`reader-sheet ${side ? "drawer" : (size ?? "")} ${look?.className ?? ""}`}
+      data-beside={edge}
       style={look?.style}
       aria-label={title}
       // Focusable from script only, for the focus that its controls drop.
@@ -189,7 +211,8 @@ export function Sheet({
           <button
             ref={back.ref}
             // 48px, the touch target of the native back button: the way back is pressed often, at the sheet's corner.
-            className="icon-btn size-12 min-h-12"
+            // Its width gives way to very large text as that of the other buttons does (reader.css).
+            className="icon-btn min-h-12 w-[min(3rem,15vw)]"
             aria-label={back.label}
             title={back.label}
             type="button"
@@ -219,7 +242,7 @@ export function Sheet({
         ref={bodyRef}
         className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        {children}
+        <SheetBeside value={edge}>{children}</SheetBeside>
       </div>
       {/* Where a notice is read out while this sheet is on top: a modal dialog hides the rest from assistive tech. */}
       <p role="status" className="sr-only" data-notice="" />

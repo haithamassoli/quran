@@ -33,6 +33,11 @@
   --sheet: var(--muted);
   /* Around what floats over the page in the page's own colour, on the white and the black background (papers.css). */
   --edge: transparent;
+  /*
+   * The width of what opens beside the page on a wide window (the index, the search, the sheets of [data-beside]): up
+   * to a page alone in the middle, as large as the height lets it be, with 1rem between them.
+   */
+  --beside-page: clamp(26rem, 50vw - min(43rem, (100dvh - 1.5rem) * 0.587) / 2 - 1rem, 36rem);
   /* «السمة» (ornaments/): the green frames, unless the reader chose the brown ones below or a theme of themes.css. */
   --chapter: url("/api/mushaf/frames/green/surah.webp");
   --verse: url("/api/mushaf/frames/green/ayah.webp");
@@ -93,6 +98,10 @@
   .icon-btn {
     width: 2.75rem;
     color: var(--primary);
+  }
+  /* Text at 200% doubles the rem: three such buttons were wider than a small phone, and the last one is the ✕. */
+  .sheet-head .icon-btn {
+    width: min(2.75rem, 15vw);
   }
   .icon-btn svg,
   .pill svg,
@@ -204,6 +213,39 @@
   }
 }
 /*
+ * A sheet that belongs to the page (sheet.tsx `beside`), on a window that shows two pages (window-shape.ts, the same
+ * query): at the left edge over its whole height, or at the right one away from a left page, under the light scrim
+ * of the index drawer, so that the page can be read beside it.
+ */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .reader-sheet[data-beside] {
+    --away: -100%;
+    margin: 0;
+    margin-inline-start: auto;
+    width: var(--beside-page);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-start-start-radius: 1rem;
+    border-end-start-radius: 1rem;
+    animation: enter 0.28s var(--gentle);
+  }
+  .reader-sheet[data-beside="right"] {
+    --away: 100%;
+    margin-inline: 0 auto;
+    border-radius: 0;
+    border-start-end-radius: 1rem;
+    border-end-end-radius: 1rem;
+  }
+  .reader-sheet[data-beside][data-leaving] {
+    opacity: 1;
+    transform: translateX(var(--away));
+  }
+  .reader-sheet[data-beside]::backdrop {
+    background: #00000029;
+  }
+}
+/*
  * A sheet's body in two halves (`.sheet-split` holding two `.sheet-pane`s). On a phone held upright and on a large
  * window the halves are one column, as if the panes were not there: the split's own grid lays out their children.
  */
@@ -217,23 +259,6 @@
 /* The tour's words and buttons (tour.tsx), one box only beside its picture. */
 .tour-copy {
   display: contents;
-}
-/*
- * Two cards of a split that read as one in a single column, the second under the first's last row (the ayah
- * actions' «استمع من هنا» over the star and the note); side by side, each is a card of its own. The pull is the
- * split's gap, 0.75rem.
- */
-@media not ((max-height: 479.98px) and (min-width: 560.02px)) {
-  .sheet-split .joins-next {
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-  .sheet-split .joins-previous {
-    margin-top: -0.75rem;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-    border-top: 1px solid var(--border);
-  }
 }
 /*
  * A phone on its side, or any window as short (the same query as the listening screen's, listening.css, and the
@@ -341,7 +366,7 @@
 }
 @keyframes enter {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--away, 100%));
   }
 }
 /*
@@ -445,6 +470,20 @@
 }
 .continuous-probe > .mushaf {
   width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
+}
+/*
+ * A phone on its side (window-shape.ts, the same query): the height would leave a small page, so the vertical pages
+ * take the width between the rails, as the enlarged page of the other direction does, and are scrolled through.
+ */
+@media (orientation: landscape) and (max-height: 499.98px) {
+  .continuous-probe > .mushaf {
+    width: min(100% - 2 * var(--side-room), 43rem);
+  }
+  /* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
+  .reader:not([data-voice]) [data-continuous] {
+    --pages-foot: var(--toolbar-room);
+    scroll-padding-bottom: var(--pages-foot);
+  }
 }
 .reader[data-rails][data-docked] .continuous-probe {
   padding-bottom: calc(var(--toolbar) + var(--float-margin));
@@ -760,10 +799,13 @@
   border-radius: 2rem;
   padding: 0.2rem;
   background: var(--border);
+  /* The track alone is 1.5:1 to 1.7:1 against its card: off, this edge says where the switch is, at 3:1 or more. */
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted-foreground) 80%, var(--card));
   transition: background-color 0.18s;
 }
 .reader-switch[data-checked] {
   background: var(--primary);
+  box-shadow: none;
 }
 .reader-switch-thumb {
   display: block;
@@ -1654,6 +1696,7 @@ body:has(.reader) > footer {
 /* «القراءة والعرض»: the modes over the display, or beside it on a phone on its side, scrolling together. */
 .display-columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 @media (orientation: landscape) and (max-height: 499.98px) {

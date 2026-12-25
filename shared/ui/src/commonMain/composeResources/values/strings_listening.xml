@@ -1,5 +1,6 @@
 <resources>
     <string name="listening_mode">وضع الاستماع</string>
+    <string name="listening_listen">استمع</string>
     <string name="listening_from_here">استمع من هنا</string>
     <string name="listening_stop">إنهاء التلاوة</string>
     <string name="listening_return">عُد إلى موضع التلاوة</string>
@@ -87,7 +88,6 @@
     <string name="listening_speed_faster">أسرع</string>
     <string name="listening_streaming">تُبثّ من الإنترنت</string>
     <string name="listening_download_percent">تنزيل %1$s٪</string>
-    <string name="listening_done">تم</string>
     <string name="listening_timer_running">مؤقّت · %1$s د</string>
     <string name="listening_timer_surah">مؤقّت · نهاية السورة</string>
     <string name="listening_timer_ending">مؤقّت · ينتهي</string>

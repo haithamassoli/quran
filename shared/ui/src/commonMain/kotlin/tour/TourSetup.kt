@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,11 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.background_black
+import com.haithamassoli.aywabayan.ui.resources.background_white
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
@@ -44,12 +46,10 @@ import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.tour_setup
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_awake_summary
-import com.haithamassoli.aywabayan.ui.resources.tour_setup_black
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_side
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_up
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_theme_system
-import com.haithamassoli.aywabayan.ui.resources.tour_setup_white
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -91,10 +91,10 @@ internal fun SetupStep(
             )
             // Each changes one theme only, so it shows while the app is in it, chosen or by the system.
             Unfolding(!AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.tour_setup_white), null, white, viewModel::setWhiteBackground)
+                SwitchRow(stringResource(Res.string.background_white), null, white, viewModel::setWhiteBackground)
             }
             Unfolding(AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.tour_setup_black), null, black, viewModel::setBlackBackground)
+                SwitchRow(stringResource(Res.string.background_black), null, black, viewModel::setBlackBackground)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,6 +212,6 @@ private fun SwitchRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = null)
+        AppSwitch(checked)
     }
 }

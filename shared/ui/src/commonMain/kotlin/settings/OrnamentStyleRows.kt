@@ -1,17 +1,33 @@
 package com.haithamassoli.aywabayan.ui.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.settings.SettingId
@@ -41,7 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * «السمة»: the colours of the mushaf's frames, and of the whole app in all but the green and the brown one. Each choice
  * is shown by the frame itself as the page draws it in the light or dark theme in use; the app around the rows shows
- * the rest as soon as it is chosen. Settings and the «العرض» sheet show the same rows.
+ * the rest as soon as it is chosen. The «العرض» sheet shows them in one line ([OrnamentStyleStrip]).
  *
  * Under a style that colours the page comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its accent on the cream
  * page, menus and settings of the others. It stands below the styles, not with the white page, so that no style moves away from the
@@ -77,6 +93,48 @@ internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {
                 // The same while it folds away, when the styles have closed their group without it.
                 shapes = ListItemDefaults.segmentedShapes(index = styles.size, count = styles.size + 1),
             )
+        }
+    }
+}
+
+/**
+ * [OrnamentStyleRows] in one line that scrolls, for the «العرض» sheet: seven rows were half of its height. It opens on
+ * the style in use. The cream page of the styles that colour it is a choice made once, so it stays in the settings.
+ */
+@Composable
+internal fun OrnamentStyleStrip(viewModel: SettingsViewModel = koinViewModel()) {
+    val selected by viewModel.ornamentStyle.collectAsStateWithLifecycle()
+    val previews = rememberFramePreviews(AyWaBayanThemeTokens.colors.isDark)
+    val colors = AyWaBayanThemeTokens.colors
+    val strip = rememberLazyListState()
+    // Not as the strip's first position: the stored style is read after the sheet has been drawn once. A style tapped
+    // where the edge cuts it comes into view the same way.
+    LaunchedEffect(selected) {
+        val seen = strip.layoutInfo.visibleItemsInfo.firstOrNull { it.index == selected.ordinal }
+        val whole = seen != null && seen.offset >= 0 && seen.offset + seen.size <= strip.layoutInfo.viewportEndOffset
+        if (!whole) strip.animateScrollToItem(selected.ordinal)
+    }
+    SettingsCategory(stringResource(Res.string.settings_ornaments))
+    Surface(shape = MaterialTheme.shapes.large, color = colors.secondaryGroupedBackground) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            state = strip,
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(OrnamentStyle.entries, key = { it.name }) { style ->
+                val chosen = style == selected
+                Surface(
+                    selected = chosen,
+                    onClick = { viewModel.setOrnamentStyle(style) },
+                    modifier = Modifier.semantics { role = Role.RadioButton },
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (chosen) colors.tintHighlight else Color.Transparent,
+                    border = BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colors.tint else colors.separator),
+                ) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) { FramePreview(style, previews[style]) }
+                }
+            }
         }
     }
 }

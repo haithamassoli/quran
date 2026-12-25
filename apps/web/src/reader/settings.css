@@ -165,6 +165,28 @@
   height: 2.125rem;
   background: right center / auto 100% no-repeat;
 }
+/*
+ * One line that scrolls sideways (the display sheet), out to the edges of its card, so that a frame cut there says
+ * there are more. The room around the frames is for the tick and the focus ring, which the scroll would clip.
+ */
+.ornaments-choice[data-row] {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin: -0.5rem -1rem;
+  padding: 0.5rem 1rem;
+}
+.ornaments-choice[data-row] label {
+  flex: 0 0 6.5rem;
+  scroll-margin-inline: 2.5rem;
+}
+/* A mouse without a sideways wheel needs something to hold. */
+@media (hover: hover) and (pointer: fine) {
+  .ornaments-choice[data-row] {
+    scrollbar-width: thin;
+  }
+}
 /* On the corner of the chosen one: beside the frames it would leave three of them no room on a phone. */
 .ornaments-tick {
   position: absolute;

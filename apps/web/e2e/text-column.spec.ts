@@ -302,7 +302,7 @@ for (const vertical of ["1", "0"]) {
     await page.mouse.click(box.x - 30, box.y + box.height / 2);
     await expect(bars).toHaveJSProperty("inert", false);
     await number.click();
-    await expect(page.getByRole("dialog").getByText("استمع من هنا")).toBeVisible();
+    await expect(button(page, "استمع من هنا")).toBeVisible();
   });
 }
 
