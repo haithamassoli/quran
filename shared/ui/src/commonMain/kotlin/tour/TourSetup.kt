@@ -34,6 +34,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.background_black
+import com.haithamassoli.aywabayan.ui.resources.background_white
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
@@ -44,12 +46,10 @@ import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.tour_setup
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_awake_summary
-import com.haithamassoli.aywabayan.ui.resources.tour_setup_black
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_side
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_up
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_theme_system
-import com.haithamassoli.aywabayan.ui.resources.tour_setup_white
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -91,10 +91,10 @@ internal fun SetupStep(
             )
             // Each changes one theme only, so it shows while the app is in it, chosen or by the system.
             Unfolding(!AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.tour_setup_white), null, white, viewModel::setWhiteBackground)
+                SwitchRow(stringResource(Res.string.background_white), null, white, viewModel::setWhiteBackground)
             }
             Unfolding(AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.tour_setup_black), null, black, viewModel::setBlackBackground)
+                SwitchRow(stringResource(Res.string.background_black), null, black, viewModel::setBlackBackground)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

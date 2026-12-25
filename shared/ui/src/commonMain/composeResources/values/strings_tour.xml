@@ -43,8 +43,6 @@
     <string name="tour_setup">اجعله مريحًا لعينيك</string>
     <string name="tour_setup_body">يمكنك تغيير هذا لاحقًا من الإعدادات.</string>
     <string name="tour_setup_theme_system">حسب الجهاز</string>
-    <string name="tour_setup_white">خلفية بيضاء</string>
-    <string name="tour_setup_black">خلفية سوداء</string>
     <string name="tour_setup_swipe_side">اسحب جانبًا</string>
     <string name="tour_setup_swipe_up">اسحب للأعلى</string>
     <string name="tour_setup_awake_summary">أثناء القراءة والتسميع</string>

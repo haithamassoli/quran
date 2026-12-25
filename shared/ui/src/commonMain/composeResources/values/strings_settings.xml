@@ -30,6 +30,9 @@
     <string name="settings_cream_background_summary">صفحة المصحف والقوائم والإعدادات كريمية بدل لون السمة عند تفعيل المظهر الفاتح.</string>
     <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
     <string name="settings_black_background_summary">صفحة المصحف والقوائم والإعدادات سوداء عند تفعيل المظهر الداكن.</string>
+    <!-- The white and the black one where the theme in use is plain to see: in «العرض» and in the tour. -->
+    <string name="background_white">خلفية بيضاء</string>
+    <string name="background_black">خلفية سوداء</string>
     <string name="settings_ornaments">السمة</string>
     <!-- Read aloud for the pictures of the frames, and shown when the pictures cannot be. -->
     <string name="ornaments_classic">السمة الأصلية</string>

@@ -97,7 +97,7 @@ internal fun SettingsChoicesRow(
 @Composable
 internal fun SettingsSwitchRow(
     title: String,
-    summary: String,
+    summary: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
@@ -111,7 +111,7 @@ internal fun SettingsSwitchRow(
                 toggleableState = ToggleableState(checked)
             },
         colors = settingsItemColors(),
-        supportingContent = { Text(summary) },
+        supportingContent = summary?.let { { Text(it) } },
         // Centred like the chevron of SettingsRow, also when the summary wraps.
         verticalAlignment = Alignment.CenterVertically,
         trailingContent = { AppSwitch(checked) },

@@ -16,9 +16,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.background_black
+import com.haithamassoli.aywabayan.ui.resources.background_white
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
@@ -184,8 +187,8 @@ private fun HelpRows(onOpenTour: () -> Unit) {
 }
 
 /**
- * The background of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». Settings and the «العرض» sheet
- * show the same two rows, whichever theme is on.
+ * The background of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن»,
+ * whichever theme is on. The «العرض» sheet shows the one of the theme in use ([CurrentBackgroundRow]).
  */
 @Composable
 internal fun PageBackgroundRows(
@@ -213,19 +216,38 @@ internal fun PageBackgroundRows(
     }
 }
 
+/** «خلفية بيضاء» in the light theme, «خلفية سوداء» in the dark one: the page behind the «العرض» sheet shows the rest. */
+@Composable
+internal fun CurrentBackgroundRow(
+    shapes: ListItemShapes,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
+    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
+    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val dark = AyWaBayanThemeTokens.colors.isDark
+    SettingsSwitchRow(
+        title = stringResource(if (dark) Res.string.background_black else Res.string.background_white),
+        summary = null,
+        checked = if (dark) black else white,
+        onCheckedChange = if (dark) viewModel::setBlackBackground else viewModel::setWhiteBackground,
+        shapes = shapes,
+    )
+}
+
 /**
  * «صفحتان في الوضع الأفقي», on a phone only ([offersCompactSpread]): a tablet shows two pages by itself. Settings and
- * the «العرض» sheet show the same row.
+ * the «العرض» sheet show the same row, which Settings explains ([explained]).
  */
 @Composable
 internal fun CompactSpreadRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     shapes: ListItemShapes,
+    explained: Boolean = true,
 ) {
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_compact_spread),
-        summary = stringResource(Res.string.settings_compact_spread_summary),
+        summary = if (explained) stringResource(Res.string.settings_compact_spread_summary) else null,
         checked = checked,
         onCheckedChange = onCheckedChange,
         shapes = shapes,
