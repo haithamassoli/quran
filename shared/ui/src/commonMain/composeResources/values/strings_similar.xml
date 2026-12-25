@@ -5,6 +5,9 @@
     <string name="similar_hint">آيات الصفحة التي لها ما يشبهها في القرآن.</string>
     <string name="similar_hint_hold">آيات الصفحة التي لها ما يشبهها في القرآن. اضغط مطوّلًا على رقم الآية في المصحف لفتح متشابهاتها مباشرة.</string>
     <string name="similar_empty">لم نجد متشابهات هنا.</string>
+    <!-- The cards of an ayah: those with a place the reader memorized, then the others, folded -->
+    <string name="similar_mine">في محفوظك</string>
+    <string name="similar_elsewhere">مواضع أخرى (%1$s)</string>
     <string name="similar_rule">الضابط</string>
     <string name="similar_reason">التوجيه</string>
     <string name="similar_compare">قارن بين الموضعين</string>
@@ -28,4 +31,5 @@
     <string name="similar_slip_move">انتقلت من %1$s إلى %2$s</string>
     <string name="similar_slip_word">كلمة تميّز %1$s من %2$s</string>
     <string name="similar_slip_word_many">كلمة تميّز %1$s مما يشبهها</string>
+    <string name="similar_slips_back">سنعيدها عليك حتى تثبت.</string>
 </resources>

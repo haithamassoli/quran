@@ -75,11 +75,11 @@ internal fun SimilarCardView(
     val excerpts = shown.excerpts
     GroupedCard(modifier) {
         Column(Modifier.animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec())) {
-            for (excerpt in if (all) excerpts else excerpts.take(FIRST_PLACES)) {
+            for (excerpt in if (all) excerpts else excerpts.take(shown.first)) {
                 val ayah = excerpt.place.ayah
                 ExcerptRow(excerpt, onClick = { onCompare(ayah) }.takeIf { ayah != here })
             }
-            if (!all && excerpts.size > FIRST_PLACES) {
+            if (!all && excerpts.size > shown.first) {
                 TextButton(
                     onClick = { all = true },
                     shapes = ButtonDefaults.shapes(),
@@ -185,29 +185,7 @@ internal fun SimilarRule(
 private fun FoldedReason(note: SimilarNote) =
     Column {
         var open by rememberSaveable { mutableStateOf(false) }
-        val toggle = { open = !open }
-        val act = {
-            toggle()
-            true
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = toggle)
-                .semantics { if (open) collapse(action = act) else expand(action = act) }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(Res.string.similar_reason), style = MaterialTheme.typography.titleSmall)
-            Icon(
-                painterResource(Res.drawable.ic_study_chevron),
-                null,
-                Modifier.size(16.dp).rotate(if (open) UP else DOWN),
-                tint = AyWaBayanThemeTokens.colors.secondaryText,
-            )
-        }
+        FoldRow(stringResource(Res.string.similar_reason), open) { open = !open }
         if (!open) return@Column
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -224,6 +202,37 @@ private fun FoldedReason(note: SimilarNote) =
         }
     }
 
+/** The row that shows and hides what stands under it. */
+@Composable
+internal fun FoldRow(
+    text: String,
+    open: Boolean,
+    toggle: () -> Unit,
+) {
+    val act = {
+        toggle()
+        true
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = toggle)
+            .semantics { if (open) collapse(action = act) else expand(action = act) }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleSmall)
+        Icon(
+            painterResource(Res.drawable.ic_study_chevron),
+            null,
+            Modifier.size(16.dp).rotate(if (open) UP else DOWN),
+            tint = AyWaBayanThemeTokens.colors.secondaryText,
+        )
+    }
+}
+
 /** Where the table comes from, under whatever shows some of it. */
 @Composable
 internal fun SimilarSource(modifier: Modifier = Modifier) {
@@ -235,7 +244,5 @@ internal fun SimilarSource(modifier: Modifier = Modifier) {
     )
 }
 
-/** A card shows this many places at first. */
-private const val FIRST_PLACES = 4
 private const val DOWN = 90f
 private const val UP = -90f

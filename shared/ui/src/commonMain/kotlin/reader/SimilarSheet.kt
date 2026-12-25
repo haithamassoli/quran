@@ -31,6 +31,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -51,6 +52,7 @@ import com.haithamassoli.aywabayan.ui.resources.similar_saved
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.study_back
 import com.haithamassoli.aywabayan.ui.resources.study_forward
+import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.StringResource
@@ -61,12 +63,14 @@ import org.koin.compose.viewmodel.koinViewModel
  * What «المتشابهات» opens on: the ayahs of [page], or what the table has on [start], what it says of [word] first.
  *
  * @param card one of its cards to show before the others: the one a slip in a recitation is about.
+ * @param alone whether [start] is all there is: back closes the sheet instead of leading to the ayahs of [page].
  */
 internal class ComparisonRequest(
     val page: Int,
     val start: AyahKey? = null,
     val word: WordRef? = null,
     val card: SimilarCard? = null,
+    val alone: Boolean = false,
 )
 
 internal fun Memorization.compare(
@@ -119,6 +123,30 @@ internal fun ReadingSimilarSheet(
         hint = Res.string.similar_hint,
         place = SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth),
         close = { panels.similar = null },
+    )
+}
+
+/** «المتشابهات» of [ayah] over a screen of «حفظي», what the scholars say of it and [others] first. */
+@Composable
+internal fun HifzSimilarSheet(
+    ayah: AyahKey,
+    others: List<AyahKey>,
+    comparisons: SavedComparisons,
+    close: () -> Unit,
+) {
+    val notes by comparisons.notes.collectAsStateWithLifecycle(emptyMap())
+    val table = rememberSimilarTable() ?: return
+    val request =
+        remember(ayah, others, table) {
+            val card = table.of(ayah).firstOrNull { card -> others.all { card.placeOf(it) != null } }
+            ComparisonRequest(MushafUnits.ofAyah(ayah).page, ayah, card = card, alone = true)
+        }
+    SimilarSheet(
+        request,
+        KeptComparisons(notes, comparisons.save),
+        hint = Res.string.similar_hint,
+        place = SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth),
+        close = close,
     )
 }
 
@@ -194,8 +222,8 @@ private class Browsing(
     val back: (() -> Unit)?
         get() =
             when {
-                open != null -> ({ open = null })
-                source != null -> ({ source = null })
+                open != null && (source != null || !request.alone) -> ({ open = null })
+                source != null && !request.alone -> ({ source = null })
                 else -> null
             }
 

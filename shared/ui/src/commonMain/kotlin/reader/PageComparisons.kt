@@ -102,7 +102,12 @@ internal class PageComparisons(
 internal class ExcerptedCard(
     val card: SimilarCard,
     val excerpts: List<SimilarExcerpt>,
+    /** How many of [excerpts] show before the reader asks for all of them. */
+    val first: Int = FIRST_PLACES,
 )
+
+/** A phrase the Quran repeats has up to 43 places. */
+internal const val FIRST_PLACES = 4
 
 internal class ComparisonsLoad(
     val data: PageComparisons? = null,
