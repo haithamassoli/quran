@@ -83,7 +83,7 @@ internal val AnnotationColor.label: StringResource
 
 /**
  * The floating toolbar of the selected passage, in Material 3 Expressive's [HorizontalFloatingToolbar]: from the
- * right, the four colours, then «حاشية», «اقتباس» and «إغلاق». The current colour is a filled rounded square with a
+ * right, the four colours, then «ملاحظة», «اقتباس» and «إغلاق». The current colour is a filled rounded square with a
  * check, which takes the colour away when tapped again. It slides up while a passage is selected and leaves when none
  * is. As on the memorization toolbar, a narrow window or a large text size turns the names into tooltips. So does a
  * phone on its side, where the toolbar is also no wider than its buttons need: the names would make it a quarter of
@@ -231,7 +231,7 @@ private fun RowScope.Item(
     }
 }
 
-/** After the colours: a separator, then «حاشية», «اقتباس» and «إغلاق». */
+/** After the colours: a separator, then «ملاحظة», «اقتباس» and «إغلاق». */
 @Composable
 private fun RowScope.SelectionActions(
     annotator: TafsirAnnotator,

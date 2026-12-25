@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.saved.SavedAyah
+import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
@@ -57,8 +57,11 @@ import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.saved.NoteDialog
 import com.haithamassoli.aywabayan.ui.saved.SavedMarks
 import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
+import com.haithamassoli.aywabayan.ui.study.rememberPassage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -66,40 +69,26 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Bucket by local calendar day, not a rolling 24 hours. The DAO supplies newest first within each day. */
-internal fun savedGroups(
-    entries: List<SavedAyah>,
-    pages: Boolean,
-    zone: TimeZone,
-): Map<Int, List<SavedAyah>> =
-    if (pages) {
-        entries.sortedBy { it.key }.groupBy { it.page }
-    } else {
-        entries.groupBy {
-            it.updatedAt
-                .toLocalDateTime(zone)
-                .date
-                .toEpochDays()
-                .toInt()
-        }
-    }
-
-/** What tells two rows apart: an ayah's star and note, and those of each of its tafsirs, are rows of their own. */
-internal val SavedAyah.rowKey: String get() = "$key:${source.orEmpty()}"
-
 /**
- * The favorites or the notes ([tab]), of the ayahs and of their tafsirs. A row opens the ayah's page ([navigate]), or
- * the tafsir it belongs to ([openTafsir]).
+ * The favorites or the notes ([tab]), of the ayahs, of their tafsirs and of passages in these ([allNotes]). A row opens
+ * the ayah's page ([navigate]), or the tafsir it belongs to ([openTafsir]), at the passage it is on.
  */
 @Composable
 internal fun SavedList(
     tab: IndexTab,
     navigate: (Int) -> Unit,
-    openTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
+    openTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
 ) {
     val repository = koinInject<SavedAyahRepository>()
+    val annotations = koinInject<TafsirAnnotationRepository>()
     val notes = tab == IndexTab.NOTES
-    val entries by remember(repository, notes) { repository.entries(notes) }.collectAsStateWithLifecycle(null)
+    val entries by remember(repository, annotations, notes) {
+        if (notes) {
+            combine(repository.entries(notes = true), annotations.all(), ::allNotes)
+        } else {
+            repository.entries(notes = false).map { it.map(SavedEntry::Mark) }
+        }
+    }.collectAsStateWithLifecycle(null)
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val titles = rememberTafsirTitles()
@@ -119,23 +108,24 @@ internal fun SavedList(
 
             else -> {
                 SavedRows(loaded, titles, navigate, openTafsir) {
-                    if (notes) editing = it.rowKey else edits.remove(it)
+                    if (notes) editing = it.rowKey else edits.remove(it.saved)
                 }
             }
         }
-        loaded?.firstOrNull { it.rowKey == editing }?.let {
-            NoteDialog(SavedMarks(it.key, it.source, listOf(it), edits), it.source?.let(titles::of)) { editing = null }
+        loaded?.filterIsInstance<SavedEntry.Mark>()?.firstOrNull { it.rowKey == editing }?.let {
+            val marks = SavedMarks(it.key, it.source, listOf(it.saved), edits)
+            NoteDialog(marks, it.source?.let(titles::of)) { editing = null }
         }
     }
 }
 
 @Composable
 private fun SavedRows(
-    entries: List<SavedAyah>,
+    entries: List<SavedEntry>,
     titles: TafsirTitles,
     navigate: (Int) -> Unit,
-    openTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
-    edit: (SavedAyah) -> Unit,
+    openTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
+    edit: (SavedEntry.Mark) -> Unit,
 ) {
     var pages by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable(pages) { mutableStateOf<Int?>(null) }
@@ -178,10 +168,11 @@ private fun SavedRows(
                 items(visible, key = { it.rowKey }) { entry ->
                     val open = {
                         val source = entry.source
-                        if (source == null) navigate(entry.page) else openTafsir(entry.page, entry.key, source)
+                        val passage = (entry as? SavedEntry.Passage)?.annotation?.id
+                        if (source == null) navigate(entry.page) else openTafsir(entry.page, entry.key, source, passage)
                     }
                     val title = entry.source?.let(titles::of)
-                    SavedRow(entry, title, zone, open, { edit(entry) }, Modifier.animateItem())
+                    SavedRow(entry, title, zone, open, edit, Modifier.animateItem())
                 }
             }
         }
@@ -235,11 +226,11 @@ private fun groupLabel(
 
 @Composable
 private fun SavedRow(
-    entry: SavedAyah,
+    entry: SavedEntry,
     sourceTitle: String?,
     zone: TimeZone,
     open: () -> Unit,
-    edit: () -> Unit,
+    edit: (SavedEntry.Mark) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val day = formatDate(entry.updatedAt.toLocalDateTime(zone).date)
@@ -249,12 +240,15 @@ private fun SavedRow(
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         trailingContent = {
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = edit) {
-                Icon(
-                    painterResource(if (entry.note == null) Res.drawable.ic_star else Res.drawable.ic_note),
-                    stringResource(if (entry.note == null) Res.string.saved_unstar else Res.string.saved_edit_note),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+            // The note of a passage is written beside its passage, which the row opens: there is no button for it here.
+            if (entry is SavedEntry.Mark) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = { edit(entry) }) {
+                    Icon(
+                        painterResource(if (entry.note == null) Res.drawable.ic_star else Res.drawable.ic_note),
+                        stringResource(if (entry.note == null) Res.string.saved_unstar else Res.string.saved_edit_note),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         },
         supportingContent = {
@@ -265,6 +259,14 @@ private fun SavedRow(
                         text = it,
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                if (entry is SavedEntry.Passage) {
+                    Text(
+                        text = rememberPassage(entry.annotation.passage.quote),
+                        color = AyWaBayanThemeTokens.colors.secondaryText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 entry.note?.let {

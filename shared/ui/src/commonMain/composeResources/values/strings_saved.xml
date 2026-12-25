@@ -1,6 +1,7 @@
 <resources>
     <string name="saved_favorites">المفضلة</string>
     <string name="saved_notes">الملاحظات</string>
+    <string name="saved_note">ملاحظة</string>
     <string name="saved_star">إضافة إلى المفضلة</string>
     <string name="saved_unstar">إزالة من المفضلة</string>
     <string name="saved_add_note">إضافة ملاحظة</string>
@@ -14,6 +15,6 @@
     <string name="saved_page">الصفحات</string>
     <string name="saved_all_days">كل التواريخ</string>
     <string name="saved_all_pages">كل الصفحات</string>
-    <string name="saved_empty_notes">المس رقم آية لإضافة ملاحظة.</string>
+    <string name="saved_empty_notes">المس رقم آية، أو جملة في التفسير، لإضافة ملاحظة.</string>
     <string name="saved_empty_favorites">المس رقم آية لإضافتها إلى المفضلة.</string>
 </resources>
