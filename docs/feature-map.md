@@ -943,9 +943,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   the text mushaf (after the tip about its text's size), with nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
-  brown, blue, blue with gold, purple, pink and red; the last five colour the whole site), «خلفية كريمية» while light in one of those
-  five but the blue with gold, which is cream already, «خلفية بيضاء» while light, «خلفية سوداء» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
-  with the settings. The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
+  brown, blue, blue with gold, purple, pink and red; the last five colour the whole site) in one row that scrolls sideways and opens at the
+  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark) and «التفصيل الموضوعي» (off until chosen), applied
+  at once and shared with the settings, which alone have the cream background and «إبقاء الشاشة مضاءة». The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
   single choices of the reader (the index tabs, «سرعة التلاوة», the search filters, the bookmark colours, the tafsir
@@ -993,7 +993,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   selects its ayah on both sides.
 - **Index and search.** «الفهرس» opens on the right with its five tabs at the top on a phone, and as a rail at the
   drawer's right edge, icon over label, where the reader has rails. Check surahs, quarters, juz headers, reading
-  history, bookmark editing, favorites and notes with date and page filters, and «التظليلات» (below). «البحث» or the slash key opens grouped
+  history, bookmark editing, favorites and notes with date and page filters, and «التظليلات» (below). «الملاحظات» holds the notes on passages of a
+  tafsir too, each with the book's name and the passage; its row opens «تفسير الآية» on that passage. «البحث» or the slash key opens grouped
   results. A favorite, note or bookmark on a tafsir names its book in the tint and opens the study sheet on that
   book. Search by Arabic text, surah name, Latin spelling or a reference like «٢:٢٥٥». Enter a page number and
   press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index
@@ -1012,13 +1013,14 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   that the six books and the subjects need one. Try «الربا», «اكتئاب», «الصلاه الوسطي», «الشيطن», a Latin name and a
   number (neither searches the tafsirs), and a book downloaded then deleted. A server without the index
   (DEVELOPMENT.md) says «البحث في الكتب الستة الأساسية وفي الموضوعات غير متاح الآن.».
-- **Study.** Press a verse number for the ayah sheet: «نسخ الآية», «مشاركة», a bookmark, star, note, «استمع من هنا»
-  (not while memorizing) and «تفسير الآية» with the start of «المختصر في التفسير». Each number and each word of the
+- **Study.** Press a verse number for the ayah sheet: «نسخ الآية», «مشاركة», the bookmarks, then a row of tiles, «استمع»
+  (not while memorizing), «المفضلة» (filled once starred) and «ملاحظة», with the note's text under them, and «تفسير الآية» with
+  the start of «المختصر في التفسير». Large text sends the last tiles to a second row. Each number and each word of the
   page names its action for screen readers («خيارات الآية ٢ من سورة البقرة», «دراسة الكلمة …»), opens with Enter and
   takes the focus back when the sheet closes. Under each book's author in «تفسير الآية», and in each card of
   «وضع التفسير» (there the star and «…», with the bookmark and note once they exist), a tafsir has its own star, note,
   bookmark and
-  «نسخ النص», as on the phones; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
+  «نسخ النص», the star, the note and the copy as the same tiles; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
   ayah. Copying shows «نُسخت الآية» or «نُسخ النص» above the bottom bar. Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
   «علوم السورة». Each word opens on «الكلمة»; the tab chosen in each segment and the book of «التفسير» come back for
   the rest of the visit. In «الكلمة» and «الآية» a row under the segments, which stays in sight while the panel
@@ -1038,11 +1040,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Tafsir highlights and notes (web).** In «وضع التفسير» and in «تفسير الآية», a click or a tap on a passage of a
   tafsir (a segment, about a clause) selects it: a tint with an outline, and a floating pill at the bottom (over the
   tafsir half beside the page; inside the sheet in «تفسير الآية») with «فائدة» (yellow), «تدبّر» (green), «سؤال»
-  (blue), «مراجعة» (rose), «حاشية», «اقتباس» and «إغلاق». A click on another passage of the same tafsir extends the
+  (blue), «مراجعة» (rose), «ملاحظة», «اقتباس» and «إغلاق». A click on another passage of the same tafsir extends the
   selection, never across a highlight; a passage of a highlight selects all of it. A colour saves at once and the
   current one, clicked again, takes it off. A highlight is a rounded tint behind each of its lines, in each theme's
-  own colours (light, dark); one with the reader's note ends in a small note circle («حاشيتك على هذه الجملة»)
-  that opens it. «حاشية» opens a sheet with the passage on its tint, «حاشيتك», «حذف» (then «حُذفت الحاشية» with
+  own colours (light, dark); one with the reader's note ends in a small note circle («ملاحظتك على هذه الجملة»)
+  that opens it. «ملاحظة» opens a sheet with the passage on its tint, «ملاحظتك», «حذف» (then «حُذفت الملاحظة» with
   «تراجع»), «إلغاء» and «حفظ». «اقتباس» shows ««…» — المختصر في التفسير [البقرة: ٢٢٥]» with «نسخ» («نُسخ الاقتباس») and,
   where the browser can share, «مشاركة». Escape, the close button, a page turn or a click outside the text lets go;
   a drag, a text selection, a pinch or a swipe selects nothing. Keyboard: Tab to a tafsir's text, ← and → pick the
@@ -1089,7 +1091,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     pages. A juz opens its pages; a page has its strength, its last recitation, «سمّعها», «افتح الصفحة» and «أزلها من
     محفوظي». Each strength has a shape or a sign besides its colour, and a page fades as it waits.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية» (prompts and openings counted), «مواضع ضعفي», «تدريب محدّد», and
-    the last results with the ayahs missed. Without the text pack they say so and the rest goes on working.
+    the last results with the ayahs missed, which join the weak spots of «أدوات الحفظ». Without the text pack they say so and the rest goes on working.
   - The portion is recited on the mushaf, page after page: the words of the step hidden, «البقرة · ص ٢٢», «٤ من ٨» and the
     reason over the page, the four grades, «سمّع» and «أظهر الصفحة» under it (beside it in a wide window). «عدّل السابق»
     corrects the last grade. A lesson shows first, with «استمع وردّد» and «حفظته، أخفِه». ✕ or Escape goes back to the hub;
@@ -1116,7 +1118,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     steps of ٠٫٠٥ (arrow keys step it), and ٠٫٧٥×، ١×، ١٫٥×، ٢× as connected buttons (heard at once, at the same
     pitch, kept, and chosen while paused without starting), then «ابحث عن قارئ» («اسم القارئ», with or without hamza and tashkeel;
     «لا يوجد قارئ بهذا الاسم.») and the reciters, the chosen one first, each with a radio, the tag
-    of a special recording («مجوّد», on the card after «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت». «تم» closes it.
+    of a special recording («مجوّد», on the card after «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت».
   - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
     «توقّفت عند الآية ٢٣» or «تُتلى الآن · الآية ١٠» with three moving bars. Tapping the surah being heard only closes
     it.
@@ -1151,7 +1153,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   التطبيق»; if copying fails too, the message is shown to copy by hand.
 - **Settings.** «الإعدادات» as on the phones: a directory with a search field over five sections (no prayer and no
   downloads), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
-  النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; the white and the black background),
+  النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; «خلفية بيضاء», «خلفية سوداء» and,
+  while light in one of the last five but the blue with gold, which is cream already, «خلفية كريمية»),
   «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and, in production, the offline download),
   «الحفظ والتسميع», «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
   the icon «آي», the description and the credits). The search is the phones' (same Kotlin code): a result opens the
