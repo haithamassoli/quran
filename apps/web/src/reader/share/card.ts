@@ -7,7 +7,7 @@
  * Drawn on the server by Pango (sharp), which shapes the marks of the Quran's text as a browser does. Ayahs that do
  * not fit at a size one can read in a chat are never cut: the card then names the place alone.
  */
-import { access, mkdir, rename, writeFile } from "node:fs/promises";
+import { access, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -18,7 +18,16 @@ import type { FoundLink } from "@/lib/quran";
 import { coreDatabase, uthmaniAyahs } from "../ayah-texts";
 import { packRoot } from "../pack";
 
-const folder = join(tmpdir(), "aywabayan-cards");
+/** A folder of this process alone: under a name one could guess, another user of the machine could put files first. */
+let folder: Promise<string> | undefined;
+function ownFolder(): Promise<string> {
+  folder ??= mkdtemp(join(tmpdir(), "aywabayan-cards-"));
+  folder.catch(() => {
+    folder = undefined;
+  });
+  return folder;
+}
+
 let prepared: Promise<void> | undefined;
 
 /**
@@ -27,11 +36,11 @@ let prepared: Promise<void> | undefined;
  */
 function preparePango(): Promise<void> {
   prepared ??= (async () => {
-    const config = join(folder, "fonts.conf");
-    await mkdir(folder, { recursive: true });
-    await writeWhole(
+    const own = await ownFolder();
+    const config = join(own, "fonts.conf");
+    await writeFile(
       config,
-      `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><cachedir>${join(folder, "cache")}</cachedir></fontconfig>`,
+      `<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig><cachedir>${join(own, "cache")}</cachedir></fontconfig>`,
     );
     process.env.FONTCONFIG_FILE = config;
     // Pango on macOS asks the system for its faces by default, never fontconfig; Linux has no other way.
@@ -41,13 +50,6 @@ function preparePango(): Promise<void> {
     prepared = undefined;
   });
   return prepared;
-}
-
-/** Renamed into place whole: another process of this server may be reading the file. */
-async function writeWhole(file: string, data: string | Buffer) {
-  const part = `${file}.${process.pid}`;
-  await writeFile(part, data);
-  await rename(part, file);
 }
 
 const width = 1200;
@@ -79,11 +81,12 @@ function fontFile(name: string): Promise<string> {
   return file;
 }
 
+/** From the site's own asset host (`QURAN_ASSETS_URL`) and under a name of [faces]: no request chooses either. */
 async function fetchFont(url: string, name: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
-  const file = join(folder, name);
-  await writeWhole(file, Buffer.from(await response.arrayBuffer()));
+  const file = join(await ownFolder(), name);
+  await writeFile(file, Buffer.from(await response.arrayBuffer()));
   return file;
 }
 
