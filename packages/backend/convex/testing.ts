@@ -57,3 +57,27 @@ export const session = internalMutation({
     return token;
   },
 });
+
+/** The one-time token a sign-in in the browser ends with, for the session [session] made: `ott` of `/phone/return`. */
+export const oneTimeToken = internalMutation({
+  args: { session: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { session }) => {
+    if (process.env.SIGN_IN_TEST !== "1") throw new Error("Not a test deployment");
+    const now = Date.now();
+    const token = crypto.randomUUID();
+    await ctx.runMutation(components.betterAuth.adapter.create, {
+      input: {
+        model: "verification",
+        data: {
+          identifier: `cross-domain-ott:${token}`,
+          value: session,
+          expiresAt: now + 3 * 60 * 1000,
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+    });
+    return token;
+  },
+});
