@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
-import { type ReactNode, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { notify } from "../notice";
-import { type Doing, useWirdCount, waitingSeconds } from "./count";
+import { type Doing, useWirdCount } from "./count";
 import { shareOf } from "./parts";
 import { Ring } from "./ring";
 import { useWird } from "./store";
@@ -23,7 +23,7 @@ export function WirdCount(props: { doing: Doing; pages: number[]; moving: boolea
 
 /**
  * The main wird as a small ring and what it counted, «١٠ د», in the toolbar; in a rail ([rail]) the ring alone with
- * the number in it. It opens «وردي». The minutes move between two writes, as the clock counts them.
+ * the number in it. It opens «وردي».
  */
 export function WirdChip({
   rail,
@@ -38,19 +38,16 @@ export function WirdChip({
   const { on } = useWird();
   const words = useWirdWords();
   const { t } = words;
-  const waiting = useSyncExternalStore(waitingSeconds.subscribe, waitingSeconds.get, () => 0);
-  const main = on.stands[0];
-  if (!main || on.paused) return instead;
-  const live = main.kind === "reading" && !main.pages ? Math.floor(waiting / 60) : 0;
-  const stand = { ...main, value: main.value + live };
-  const done = stand.state === "done" || (stand.target > 0 && stand.value >= stand.target);
+  const stand = on.stands[0];
+  if (!stand || on.paused) return instead;
+  const done = stand.state === "done";
   const label = done
     ? t("chipDone")
     : t("chip", {
         amount: stand.target
           ? t("progressOf", {
               value: formatNumber(stand.value),
-              target: words.amount(stand.target, stand.pages),
+              target: words.amountAfter(stand.target, stand.pages),
             })
           : words.amount(stand.value, stand.pages),
       });

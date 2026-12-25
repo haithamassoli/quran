@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { WirdClock } from "@/lib/quran";
 import { dayNumber } from "../days";
 import { recall, remember } from "../settings";
-import type { Command } from "./model";
+import type { Command, WirdRecord } from "./model";
 import { subscribeWird } from "./present";
 import { onDay, sendWird, wirdBook } from "./store";
 
@@ -25,25 +25,17 @@ const noticedKey = "wird-done-day";
 
 export type Doing = "mushaf" | "tafsir" | null;
 
-/** The seconds counted and not written yet, for a number on the screen that moves between two writes. */
-let waiting = 0;
-const waitingListeners = new Set<() => void>();
-export const waitingSeconds = {
-  get: () => waiting,
-  subscribe(listener: () => void) {
-    waitingListeners.add(listener);
-    return () => waitingListeners.delete(listener);
-  },
-};
-function publish(seconds: number) {
-  if (seconds === waiting) return;
-  waiting = seconds;
-  for (const listener of waitingListeners) listener();
-}
-
 /** Something over the mushaf that the reader does not know of: the menus of its bars. */
 const covered = () =>
   document.querySelector('dialog[open],[role="menu"],.tools-menu,.surah-navigator') !== null;
+
+/** Whether a wird is in force: without one the app keeps no record of a reading nobody asked it to follow. */
+function follows(record: WirdRecord, today: number) {
+  return [record.khatmaDays, record.reading, record.tafsir].some((goals) => {
+    const goal = goals.findLast(({ from }) => from <= today);
+    return goal !== undefined && !goal.ended;
+  });
+}
 
 /** Writes what was counted. [onDone] when it made the day's wird done, once a day. */
 function write(onDone: () => void) {
@@ -51,8 +43,7 @@ function write(onDone: () => void) {
   const book = wirdBook();
   const today = book.today(dayNumber());
   const taken = clock.take(now, today);
-  publish(clock.waiting(now));
-  if (!taken) return;
+  if (!taken || !follows(JSON.parse(book.record()) as WirdRecord, today)) return;
   const read = JSON.parse(taken) as Command & { type: "read" };
   const before = onDay(book, read.day, today).done;
   sendWird(read);
@@ -83,6 +74,7 @@ export function startCounting(onDone: () => void) {
   let told: { doing: Doing; key: string } = { doing: null, key: "" };
   let written = performance.now();
   let stopped = false;
+  let settling = false;
   const flush = () => {
     written = performance.now();
     write(onDone);
@@ -92,7 +84,7 @@ export function startCounting(onDone: () => void) {
     if (stopped) return;
     const visible = document.visibilityState === "visible";
     const now = visible && !(shown.doing === "mushaf" && covered()) ? shown.doing : null;
-    const key = `${now}:${shown.pages.join(",")}`;
+    const key = `${now}:${shown.pages.join(",")}:${shown.moving}`;
     if (key === told.key) return;
     const ended = told.doing !== null && now === null;
     told = { doing: now, key };
@@ -103,7 +95,13 @@ export function startCounting(onDone: () => void) {
     // A scroll the page makes by itself is no sign of a reader.
     if (event.type === "scroll" && shown.moving) return;
     clock.touch(performance.now());
-    window.setTimeout(update, SETTLE_MS);
+    // One for all the events of a scroll.
+    if (settling) return;
+    settling = true;
+    window.setTimeout(() => {
+      settling = false;
+      update();
+    }, SETTLE_MS);
   };
   const paced = () => {
     const book = wirdBook();
@@ -123,7 +121,7 @@ export function startCounting(onDone: () => void) {
   const timer = window.setInterval(() => {
     update();
     const now = performance.now();
-    publish(clock.waiting(now));
+    clock.waiting(now);
     if (now - written >= WRITE_MS) flush();
   }, ASK_MS);
   return {

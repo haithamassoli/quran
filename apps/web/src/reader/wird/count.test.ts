@@ -69,3 +69,15 @@ it("stops when the page is hidden and keeps what was read before", async () => {
   expect(kept).toBeGreaterThan(15);
   expect(kept).toBeLessThanOrEqual(30);
 });
+
+it("counts nothing once the wird is given up", async () => {
+  const { sendWird, wirdBook } = await import("./store");
+  const { startCounting } = await import("./count");
+  sendWird({ type: "goal", kind: "reading", unit: "minutes", amounts: Array(7).fill(15) });
+  sendWird({ type: "end", kind: "reading" });
+  const counter = startCounting(() => {});
+  counter.show({ doing: "mushaf", pages: [1], moving: false });
+  await vi.advanceTimersByTimeAsync(60_000);
+  counter.stop();
+  expect((JSON.parse(wirdBook().record()) as WirdRecord).days).toEqual([]);
+});
