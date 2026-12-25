@@ -94,7 +94,7 @@ internal fun WirdKhatmaScreen(
         ConnectedChoices(
             listOf(stringResource(Res.string.wird_khatma_by_date), stringResource(Res.string.wird_khatma_by_rate)),
             if (draft.dated) 0 else 1,
-            { draft = draft.copy(dated = it == 0, ramadan = draft.ramadan && it == 0) },
+            { draft = draft.copy(dated = it == 0) },
         )
         if (draft.dated) {
             Dates(now, draft, new = current == null || current.from > now.today) { draft = it }
@@ -147,7 +147,14 @@ private fun draftOf(
 }
 
 /** The first of Ramadan, or today when that has passed. */
-private fun KhatmaDraft.begins(today: Int): Int = if (ramadan) maxOf(today, nextRamadan(today).first) else today
+private fun KhatmaDraft.begins(today: Int): Int =
+    if (dated &&
+        ramadan
+    ) {
+        maxOf(today, nextRamadan(today).first)
+    } else {
+        today
+    }
 
 @Composable
 private fun Dates(

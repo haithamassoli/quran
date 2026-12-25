@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.core.wird.pauseOn
 import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.undone
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
 import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -43,7 +44,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * The platforms call [answer], [add] and [settle] with no screen open, and maybe in a process started for that alone.
  * Each returns only when the record is stored and the widget and the reminder have been told: the system may end the
- * process right after.
+ * process right after. They throw what the store throws, which Swift has to be told of.
  */
 class WirdCenter internal constructor(
     private val wird: WirdRepository,
@@ -60,7 +61,7 @@ class WirdCenter internal constructor(
     @OptIn(FlowPreview::class)
     internal fun refresh() {
         opened.value++
-        scope.launch { settle() }
+        scope.launch { logger.attempt("take in the taps of the wird's widget") { settle() } }
         if (opened.value > 1) return
         scope.launch {
             // The reminder keeps what the coming days ask for only while it is on.
@@ -70,11 +71,12 @@ class WirdCenter internal constructor(
                 // A reading is written down every half a minute, and the widget need not redraw for each.
                 .debounce(SETTLING)
                 .catch { e -> logger.w(e) { "Could not read the wird for its widget and its reminder" } }
-                .collect { publish() }
+                .collect { logger.attempt("tell the widget and the reminder of the wird") { publish() } }
         }
     }
 
     /** Takes in what the widget counted by itself. Before the reminders are planned, or a wird done there rings. */
+    @Throws(Exception::class)
     suspend fun settle() {
         val taps = host?.tapped().orEmpty()
         val day = today()
@@ -90,6 +92,7 @@ class WirdCenter internal constructor(
     }
 
     /** One tap on the + of a widget that can reach the record: [step] more of [tap] ([WirdCardDay]). */
+    @Throws(Exception::class)
     suspend fun add(
         tap: String,
         step: Int,
@@ -109,6 +112,7 @@ class WirdCenter internal constructor(
      * An answer to the notification about [day], with the [undo] of the reply it was given to. `null` when there is
      * nothing more to say and the notification can go.
      */
+    @Throws(Exception::class)
     suspend fun answer(
         id: String,
         day: Int,
@@ -143,6 +147,7 @@ class WirdCenter internal constructor(
     }
 
     /** The label of an answer's button. */
+    @Throws(Exception::class)
     suspend fun label(answer: WirdAnswer): String = words.label(answer)
 
     private suspend fun paused(
