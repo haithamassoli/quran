@@ -15,6 +15,7 @@
       "!shared/**/schemas",
       "!gradle",
       "!build-logic",
+      "!packages/backend/convex/_generated",
       "!**/pnpm-lock.yaml",
       "!**/*.md"
     ]

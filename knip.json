@@ -11,6 +11,9 @@
     "shared/core": {
       "ignore": ["src/**"]
     },
+    "packages/backend": {
+      "entry": ["convex/**/*.ts", "scripts/*.mjs"]
+    },
     "packages/ui": {
       "project": ["src/**/*.{ts,tsx}"]
     }
