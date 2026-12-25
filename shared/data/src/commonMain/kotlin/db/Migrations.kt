@@ -95,9 +95,19 @@ internal val MIGRATION_6_7 =
         )
     }
 
+/** Version 8 keeps what the reader's account and this device last agreed on, and what a bookmark is called there. */
+internal val MIGRATION_7_8 =
+    Migration(7, 8) { connection ->
+        connection.execSQL("ALTER TABLE `bookmarks` ADD COLUMN `uid` TEXT")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sync_states` (`space` TEXT NOT NULL, `account` TEXT NOT NULL, " +
+                "`state` TEXT NOT NULL, PRIMARY KEY(`space`))",
+        )
+    }
+
 /** Every migration, oldest first; [buildAyWaBayanDatabase] registers them all. */
 internal val QURAN_DATABASE_MIGRATIONS =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
 internal object DefaultBookmarksCallback : RoomDatabase.Callback() {

@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.data.di
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.haithamassoli.aywabayan.data.account.MemoryVault
+import com.haithamassoli.aywabayan.data.account.Vault
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
 import com.haithamassoli.aywabayan.data.pack.BundledPack
@@ -24,6 +26,7 @@ internal actual fun platformDataModule(): Module =
         }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { File(appDataDirectory(), SETTINGS_FILE_NAME).absolutePath } }
+        single<Vault> { MemoryVault() }
         single(named(DEVICE_SETTINGS)) {
             createSettingsDataStore { File(appDataDirectory(), DEVICE_SETTINGS_FILE_NAME).absolutePath }
         }

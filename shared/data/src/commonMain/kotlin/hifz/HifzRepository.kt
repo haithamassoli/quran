@@ -67,6 +67,14 @@ internal fun MutablePreferences.setAsideUnreadable() {
     this[HIFZ]?.takeIf { decodeHifz(it) == null }?.let { this[HIFZ_UNREADABLE] = it }
 }
 
+/** Leaves no record in the place of one this version cannot read, which is set aside; false when it can. */
+internal fun MutablePreferences.dropUnreadable(): Boolean {
+    if (this[HIFZ]?.let(::decodeHifz) != null || this[HIFZ] == null) return false
+    setAsideUnreadable()
+    remove(HIFZ)
+    return true
+}
+
 private fun MutablePreferences.write(record: HifzRecord) {
     setAsideUnreadable()
     this[HIFZ] = encodeHifz(record)

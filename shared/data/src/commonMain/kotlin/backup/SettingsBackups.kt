@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.KEEP_AWAKE
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
+import com.haithamassoli.aywabayan.data.settings.LAST_PAGE_AT
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
 import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
@@ -59,11 +60,15 @@ import kotlinx.serialization.json.Json
 
 /**
  * Writes [backup]'s settings into [this], the settings file being edited. Each entry the file carries is set, or
- * removed back to its default when the file says `null`; the device's own entries stay.
+ * removed back to its default when the file says `null`; the device's own entries stay. The reader is on its page [now].
  */
-internal fun MutablePreferences.applyBackup(backup: Backup) {
+internal fun MutablePreferences.applyBackup(
+    backup: Backup,
+    now: Long,
+) {
     val reading = backup.reading
     setOrRemove(LAST_PAGE, reading.lastPage)
+    setOrRemove(LAST_PAGE_AT, reading.lastPage?.let { now })
     this[PAGE_MODE] = reading.mode.mappedTo<PageMode>().name
     // The switches of earlier versions would override the mode the file chose.
     remove(TAFSIR_MODE)

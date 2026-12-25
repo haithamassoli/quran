@@ -53,5 +53,13 @@ internal fun MutablePreferences.setAsideUnreadableWird() {
     this[WIRD]?.takeIf { decodeWird(it) == null }?.let { this[WIRD_UNREADABLE] = it }
 }
 
+/** Leaves no record in the place of one this version cannot read, which is set aside; false when it can. */
+internal fun MutablePreferences.dropUnreadableWird(): Boolean {
+    if (this[WIRD]?.let(::decodeWird) != null || this[WIRD] == null) return false
+    setAsideUnreadableWird()
+    remove(WIRD)
+    return true
+}
+
 internal val WIRD = stringPreferencesKey("wird")
 private val WIRD_UNREADABLE = stringPreferencesKey("wird_unreadable")

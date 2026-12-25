@@ -1,6 +1,14 @@
 package com.haithamassoli.aywabayan.data.di
 
 import androidx.room3.RoomDatabase
+import com.haithamassoli.aywabayan.data.account.AccountApi
+import com.haithamassoli.aywabayan.data.account.AccountRepository
+import com.haithamassoli.aywabayan.data.account.AccountServer
+import com.haithamassoli.aywabayan.data.account.LibrarySyncStore
+import com.haithamassoli.aywabayan.data.account.LocalAccountRepository
+import com.haithamassoli.aywabayan.data.account.NoAccountRepository
+import com.haithamassoli.aywabayan.data.account.PassageSyncStore
+import com.haithamassoli.aywabayan.data.account.RecordSyncStore
 import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.backup.LocalUserDataBackup
@@ -19,6 +27,7 @@ import com.haithamassoli.aywabayan.data.listening.DiskListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
+import com.haithamassoli.aywabayan.data.network.downloadClient
 import com.haithamassoli.aywabayan.data.pack.BundledPackFiles
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
@@ -89,6 +98,27 @@ val dataModule: Module =
             )
         }
 
+        // Without a server named by the app there is no account, and nothing asks for one.
+        single<AccountRepository> {
+            val server = getOrNull<AccountServer>()
+            if (server == null) {
+                NoAccountRepository
+            } else {
+                LocalAccountRepository(
+                    api = AccountApi(server, downloadClient(ACCOUNT_TIMEOUT_MILLIS)),
+                    vault = get(),
+                    device = get(named(DEVICE_SETTINGS)),
+                    stores =
+                        listOf(
+                            LibrarySyncStore(get(), get<MushafRepository>()::pageOf),
+                            PassageSyncStore(get()),
+                            RecordSyncStore(get()),
+                        ),
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                )
+            }
+        }
+
         // The install outlives any screen that triggers it, so it runs in a scope of its own.
         single {
             InstallingDataPack(
@@ -143,6 +173,8 @@ val dataModule: Module =
             )
         }
     }
+
+private const val ACCOUNT_TIMEOUT_MILLIS = 30_000L
 
 /** Private storage directories resolved lazily to avoid touching the file system at startup. */
 internal const val AUDIO_STORAGE_DIR = "audioStorageDir"

@@ -226,7 +226,7 @@ internal class LocalUserDataBackup(
             dao.insertAnnotations(rows.annotations)
             dao.insertSessions(rows.sessions)
         }
-        settings.edit { it.applyBackup(backup) }
+        settings.edit { it.applyBackup(backup, now()) }
     }
 
     private companion object {
