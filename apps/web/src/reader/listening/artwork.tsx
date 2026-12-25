@@ -1,7 +1,7 @@
 /**
- * The surah's cover, as an album has one (native `listening/SurahArtwork.kt`): a medallion in the middle of an
- * eight-pointed rosette on the palette's light, with «سورة …» in the mushaf's surah-title font and the surah's
- * number under it.
+ * The surah's cover, as an album has one (native `listening/SurahArtwork.kt`): three cookies of nine soft lobes
+ * inside each other on the palette's light, with «سورة …» in the mushaf's surah-title font and the surah's number
+ * in the innermost.
  *
  * It is drawn twice from the same geometry: as SVG on the listening screen ([SurahArtwork]), and on a canvas as a
  * square PNG for the system's media controls ([artworkImage]), where an SVG image could not use the title font.
@@ -17,16 +17,37 @@ import { mix, surahPalette } from "./palettes";
 
 /** The font-face of listening.css for the pack's `quran_titles.ttf`. */
 const titleFont = "QuranTitles";
-/** The medallion's radius, and the widest the title may be inside it. */
-const medallion = 34;
-const titleWidth = 60;
-/** The two squares turned against each other and the two smaller ones between them: half side and angle. */
-const squares = [
-  [30, 0],
-  [30, 45],
-  [21, 22.5],
-  [21, 67.5],
+/** The widest the title may be inside the medallion, and the heights of the title and the number. */
+const titleWidth = 56;
+const titleMiddle = 47;
+const numberMiddle = 65;
+const numberSize = 7.8;
+
+/**
+ * A circle of [radius] around the middle that swells and shrinks by [wave] nine times, as a path that SVG and
+ * canvas both take; a negative wave turns it by half a lobe.
+ */
+function cookie(radius: number, wave: number) {
+  const points: string[] = [];
+  const steps = 360;
+  for (let i = 0; i < steps; i++) {
+    const angle = (i / steps) * Math.PI * 2;
+    const reach = radius + wave * Math.cos(angle * 9);
+    const x = 50 + reach * Math.sin(angle);
+    const y = 50 - reach * Math.cos(angle);
+    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+  return `${points.join("")}Z`;
+}
+
+/** Two see-through cookies turned half a lobe against each other, so that their edges weave, and the medallion. */
+const layers = [
+  { path: cookie(47.2, 1.8), opacity: 0.1 },
+  { path: cookie(41, -1.7), opacity: 0.15 },
 ] as const;
+const medallion = cookie(34.6, 1.5);
+/** The scalloped circle of Material's nine-sided cookie: the shape the native screen clips the artwork to. */
+const frame = cookie(46, 4);
 
 /** How a surah is named on its artwork: the calligraphic glyph of the title font, or the plain name in bold. */
 export interface ArtworkTitle {
@@ -103,23 +124,6 @@ function titleSize(title: ArtworkTitle, side: number): number {
 }
 
 /**
- * The scalloped circle of Material's nine-sided cookie, in the 0–1 box of `objectBoundingBox`: the expressive shape
- * the native screen clips the artwork to.
- */
-const cookiePath = (() => {
-  const points: string[] = [];
-  const steps = 180;
-  for (let i = 0; i <= steps; i++) {
-    const angle = (i / steps) * Math.PI * 2;
-    const radius = 0.5 * (0.92 + 0.08 * Math.cos(angle * 9));
-    const x = 0.5 + radius * Math.sin(angle);
-    const y = 0.5 - radius * Math.cos(angle);
-    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(4)} ${y.toFixed(4)}`);
-  }
-  return `${points.join("")}Z`;
-})();
-
-/**
  * The artwork of [surah] filling its box, clipped to the cookie. Decoration only: the title beside it says the same.
  */
 export function SurahArtwork({
@@ -149,38 +153,19 @@ export function SurahArtwork({
           <stop offset="0" stopColor={mid} />
           <stop offset="1" stopColor={base} />
         </radialGradient>
-        <clipPath id={`${id}c`} clipPathUnits="objectBoundingBox">
-          <path d={cookiePath} />
+        <clipPath id={`${id}c`}>
+          <path d={frame} />
         </clipPath>
       </defs>
       <g clipPath={`url(#${id}c)`}>
         <rect width="100" height="100" fill={`url(#${id}l)`} />
-        <g fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="0.6">
-          {squares.map(([half, angle]) => (
-            <rect
-              key={angle}
-              x={50 - half}
-              y={50 - half}
-              width={half * 2}
-              height={half * 2}
-              transform={`rotate(${angle} 50 50)`}
-            />
-          ))}
-          <circle cx="50" cy="50" r="38" />
-          <circle cx="50" cy="50" r="44" strokeWidth="0.8" strokeDasharray="0.6 1.8" />
-        </g>
-        <circle
-          cx="50"
-          cy="50"
-          r={medallion}
-          fill={mix(mid, base, 0.55)}
-          stroke={accent}
-          strokeOpacity="0.7"
-          strokeWidth="0.6"
-        />
+        {layers.map(({ path, opacity }) => (
+          <path key={opacity} d={path} fill={accent} fillOpacity={opacity} />
+        ))}
+        <path d={medallion} fill={mix(mid, base, 0.6)} />
         <text
           x="50"
-          y="50"
+          y={titleMiddle}
           textAnchor="middle"
           dominantBaseline="central"
           fill="#fff7de"
@@ -193,11 +178,11 @@ export function SurahArtwork({
         </text>
         <text
           x="50"
-          y="86"
+          y={numberMiddle}
           textAnchor="middle"
           dominantBaseline="central"
           fill={accent}
-          fontSize="7"
+          fontSize={numberSize}
           fontWeight="700"
         >
           {formatNumber(surah)}
@@ -222,43 +207,26 @@ function paintArtwork(
   light.addColorStop(1, base);
   context.fillStyle = light;
   context.fillRect(0, 0, side, side);
-  context.strokeStyle = accent;
-  context.globalAlpha = 0.5;
-  context.lineWidth = 0.6 * unit;
-  for (const [half, angle] of squares) {
-    context.save();
-    context.translate(middle, middle);
-    context.rotate((angle * Math.PI) / 180);
-    context.strokeRect(-half * unit, -half * unit, half * 2 * unit, half * 2 * unit);
-    context.restore();
+  context.save();
+  context.scale(unit, unit);
+  context.fillStyle = accent;
+  for (const { path, opacity } of layers) {
+    context.globalAlpha = opacity;
+    context.fill(new Path2D(path));
   }
-  context.beginPath();
-  context.arc(middle, middle, 38 * unit, 0, Math.PI * 2);
-  context.stroke();
-  context.setLineDash([0.6 * unit, 1.8 * unit]);
-  context.lineWidth = 0.8 * unit;
-  context.beginPath();
-  context.arc(middle, middle, 44 * unit, 0, Math.PI * 2);
-  context.stroke();
-  context.setLineDash([]);
   context.globalAlpha = 1;
-  context.beginPath();
-  context.arc(middle, middle, medallion * unit, 0, Math.PI * 2);
-  context.fillStyle = mix(mid, base, 0.55);
-  context.fill();
-  context.globalAlpha = 0.7;
-  context.lineWidth = 0.6 * unit;
-  context.stroke();
-  context.globalAlpha = 1;
+  context.fillStyle = mix(mid, base, 0.6);
+  context.fill(new Path2D(medallion));
+  context.restore();
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.direction = "rtl";
   context.fillStyle = "#fff7de";
   context.font = fontOf(title, titleSize(title, side));
-  context.fillText(title.text, middle, middle);
+  context.fillText(title.text, middle, titleMiddle * unit);
   context.fillStyle = accent;
-  context.font = fontOf({ text: "", calligraphy: false }, 7 * unit);
-  context.fillText(formatNumber(surah), middle, 86 * unit);
+  context.font = fontOf({ text: "", calligraphy: false }, numberSize * unit);
+  context.fillText(formatNumber(surah), middle, numberMiddle * unit);
 }
 
 /**

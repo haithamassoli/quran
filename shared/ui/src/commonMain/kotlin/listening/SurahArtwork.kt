@@ -14,11 +14,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -52,6 +50,9 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getFontResourceBytes
 import org.jetbrains.compose.resources.getSystemResourceEnvironment
 import org.koin.compose.koinInject
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * The side of the cover for the system's media controls, which the widgets scale down. Android scales it down for the
@@ -217,7 +218,7 @@ private fun measureArtwork(
             style.copy(
                 fontFamily = title.labelFont,
                 fontWeight = if (title.labelFont == null) FontWeight.Bold else null,
-                fontSize = sp(side * 0.07f),
+                fontSize = sp(side * 0.078f),
                 color = Pearl,
             ),
             density = density,
@@ -226,9 +227,11 @@ private fun measureArtwork(
 }
 
 /**
- * A medallion in the middle of an eight-pointed rosette, on the palette's light: two squares turned against each
- * other, two smaller ones between them, a ring and a dotted ring. The title sits in the medallion, the middle band
- * of the square, which is what the system keeps when it crops the image to a wide card.
+ * Three cookies of nine soft lobes inside each other, on the palette's light: two see-through ones turned half a lobe
+ * against each other, so that their edges weave, and the medallion. It is the shape that frames the artwork on the
+ * listening screen, and it has no corner. The title sits in the medallion, the middle band of the square, which is
+ * what the system keeps when it crops the image to a wide card. The number stands as close under it as it can: the
+ * widgets write over the foot of the artwork, and the small ones shade the number too.
  */
 internal fun DrawScope.drawSurahArtwork(
     palette: SurahPalette,
@@ -239,43 +242,48 @@ internal fun DrawScope.drawSurahArtwork(
     drawRect(
         Brush.radialGradient(listOf(palette.mid, palette.base), Offset(middle.x, size.height * 0.42f), side * 0.75f),
     )
-    val line = Stroke(side * 0.006f)
-    val lines = palette.accent.copy(alpha = 0.5f)
-    for ((half, angle) in listOf(0.3f to 0f, 0.3f to 45f, 0.21f to 22.5f, 0.21f to 67.5f)) {
-        rotate(angle, middle) {
-            drawRect(
-                lines,
-                middle - Offset(side * half, side * half),
-                Size(side * half * 2, side * half * 2),
-                style = line,
-            )
-        }
-    }
-    drawCircle(lines, side * 0.38f, middle, style = line)
-    drawCircle(
-        lines,
-        side * 0.44f,
-        middle,
-        style =
-            Stroke(
-                side * 0.008f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(side * 0.006f, side * 0.018f)),
-            ),
-    )
-    drawCircle(lerp(palette.mid, palette.base, 0.55f), side * MEDALLION, middle)
-    drawCircle(palette.accent.copy(alpha = 0.7f), side * MEDALLION, middle, style = line)
+    drawPath(cookie(middle, side * 0.472f, side * 0.018f), palette.accent.copy(alpha = 0.1f))
+    drawPath(cookie(middle, side * 0.41f, side * 0.017f, turned = true), palette.accent.copy(alpha = 0.15f))
+    drawPath(cookie(middle, side * MEDALLION, side * 0.015f), lerp(palette.mid, palette.base, 0.6f))
     if (text == null) return
     drawText(
         text.title,
-        topLeft = Offset(middle.x - text.title.size.width / 2f, middle.y - text.title.size.height / 2f),
+        topLeft =
+            Offset(middle.x - text.title.size.width / 2f, size.height * TITLE_MIDDLE - text.title.size.height / 2f),
     )
     drawText(
         text.number,
         color = palette.accent,
-        topLeft = Offset(middle.x - text.number.size.width / 2f, size.height * 0.86f - text.number.size.height / 2f),
+        topLeft =
+            Offset(middle.x - text.number.size.width / 2f, size.height * NUMBER_MIDDLE - text.number.size.height / 2f),
     )
 }
 
-/** The medallion's radius, and the widest the title may be inside it. */
-private const val MEDALLION = 0.34f
-private const val TITLE_WIDTH = 0.6f
+/** A circle of [radius] that swells and shrinks by [wave] nine times; [turned] by half a lobe. */
+private fun cookie(
+    middle: Offset,
+    radius: Float,
+    wave: Float,
+    turned: Boolean = false,
+): Path =
+    Path().apply {
+        for (step in 0 until COOKIE_STEPS) {
+            val angle = 2 * PI.toFloat() * step / COOKIE_STEPS
+            val lobe = cos(LOBES * angle) * if (turned) -wave else wave
+            val x = middle.x + (radius + lobe) * sin(angle)
+            val y = middle.y - (radius + lobe) * cos(angle)
+            if (step == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+
+private const val LOBES = 9
+
+/** One degree each: no corner shows at [SYSTEM_ARTWORK_PIXELS], nor on the largest screen. */
+private const val COOKIE_STEPS = 360
+
+/** The medallion's radius, the widest the title may be inside it, and the heights of the title and the number. */
+private const val MEDALLION = 0.346f
+private const val TITLE_WIDTH = 0.56f
+private const val TITLE_MIDDLE = 0.47f
+private const val NUMBER_MIDDLE = 0.65f
