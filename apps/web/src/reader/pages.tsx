@@ -278,13 +278,41 @@ export function Slot({
 const GAP = 0.03;
 
 /**
- * The vertical view's slots: each as high as its page and a small gap, and no higher than the window, the page as
- * large as the stage would lay it out alone ([page], the probe's box, in a window [window] pixels high). [room] is
- * what a slot leaves of the window, shared above the first page and below the last.
+ * The vertical view's slots: each as high as its page and a small gap, the page as large as the stage would lay it out
+ * alone ([page], the probe's box, in a window [window] pixels high). A page that fits in the window never takes a slot
+ * higher than it, so that it stands there whole. One that is [tall]er, on a phone on its side where the page takes the
+ * width (reader.css), is scrolled through. [room] is what a slot leaves of the window, shared above the first page and
+ * below the last.
  */
 export function pageSize(window: number, page: { width: number; height: number }) {
-  const slot = Math.max(1, Math.min(window, Math.round(page.height + page.width * GAP)));
-  return { slot, width: page.width, room: Math.max(0, window - slot) };
+  const tall = page.height > window;
+  const whole = Math.round(page.height + page.width * GAP);
+  const slot = Math.max(1, tall ? whole : Math.min(window, whole));
+  return { slot, width: page.width, room: Math.max(0, window - slot), tall };
+}
+
+/**
+ * How far into a [slot] higher than the window the window's top goes, to show the lines from [top] to [bottom] of its
+ * page (an ayah, a word), of which the last [foot] pixels are under a bar: the lines in the middle, or their beginning
+ * under the line above when they are too many. Never out of the slot, or the page beside it would be the one read.
+ */
+export function revealIn(
+  window: number,
+  slot: number,
+  { top, bottom }: { top: number; bottom: number },
+  foot = 0,
+) {
+  const free = window - foot - (bottom - top);
+  return Math.max(0, Math.min(slot - window, top - Math.max(free / 2, window / 8)));
+}
+
+/**
+ * Where the scroller goes, in slots from the first, when the window changes from one that shows pages whole to one
+ * they are taller than, or back (a phone that turns): [at] the place it had, [page] the one in its middle. That page
+ * stays the one read: from its top at the least, or whole.
+ */
+export function turnedPlace({ at, page }: { at: number; page: number }, tall: boolean) {
+  return tall ? Math.max(page - 1, at) : page - 1;
 }
 
 /**
@@ -441,6 +469,9 @@ const SETTLE_MS = 150;
 /**
  * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
  *
+ * On a phone on its side a page is taller than the window. A page asked for then opens at its top, or at the ayah
+ * selected, recited or heard on it, and the recited ayah is brought into sight as the voice goes on down the page.
+ *
  * Each mounted page is a [Slot] keyed by its number, so crossing into the next page moves the window by one slot
  * instead of drawing all three again. A fling past many pages loads none of them: the slots show their numbers, and
  * the page reached is reported to the reader, and loaded, once the scroll slows down. Otherwise a fling over a
@@ -476,13 +507,15 @@ export function Continuous({
   const ref = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   // The height of a slot and the width of its page, measured on the probe (pageSize): 0 until then.
-  const [size, setSize] = useState({ slot: 0, width: 0, room: 0 });
+  const [size, setSize] = useState({ slot: 0, width: 0, room: 0, tall: false });
   const slot = useRef(0);
   const restore = useRef<number | null>(null);
-  // The reader's place in pages from the first, the part of a page scrolled included, and the scroller's height it
-  // was read at. A scroller that grows taller near the end has its position cut short by the browser before the
+  // The page that has just been asked for, or that the window turned on, until it has been brought to its ayah.
+  const landing = useRef<number>(undefined);
+  // The reader's place in pages from the first, the part of a page scrolled included, the page in the middle of the
+  // window there, and the scroller's height it was read at. A scroller that grows taller near the end has its position cut short by the browser before the
   // resize is measured: the scroll that reports it is not the reader's, and leaves this place alone.
-  const place = useRef({ at: page.page - 1, height: 0 });
+  const place = useRef({ at: page.page - 1, page: page.page, height: 0 });
   const [center, set] = useState(page.page);
   // The pages in view, partly or whole: the others are inert, so the keyboard never reaches, and scrolls to, a page
   // above or below the window. A page partly in view keeps its words for the pointer and the keyboard alike.
@@ -514,8 +547,14 @@ export function Continuous({
     const el = ref.current;
     const page = probe.current;
     if (!el || !page) return;
+    let tall: boolean | undefined;
     const measure = () => {
       const next = pageSize(el.clientHeight, page.getBoundingClientRect());
+      if (next.tall !== (tall ?? false)) {
+        place.current.at = turnedPlace(place.current, next.tall);
+        if (next.tall) landing.current = place.current.page;
+      }
+      tall = next.tall;
       // The page read stays in place whatever the new size of the slots. Restored once the spacer has its new
       // height (below): set here, against the old one, a position past it would be cut short as well.
       restore.current = place.current.at;
@@ -543,16 +582,59 @@ export function Continuous({
     const asked = jump !== jumped.current;
     jumped.current = jump;
     // The page this view reported arrives late, the reader having scrolled on meanwhile: only a page asked for
-    // elsewhere (the slider, the index, a link) moves the scroller.
-    if (!el || page.page === target.current || (!asked && page.page === reported.current)) return;
+    // elsewhere (the slider, the index, a link) moves the scroller, back to it too where it had scrolled on in it.
+    if (!el || (!asked && (page.page === target.current || page.page === reported.current))) return;
     target.current = page.page;
     reported.current = page.page;
     el.scrollTop = (page.page - 1) * slot.current;
+    landing.current = page.page;
     // A jump is no fling: measure the speed from here.
     sample.current = { top: el.scrollTop, time: performance.now() };
     set(page.page);
   }, [page.page, jump]);
-  const { slot: height, width, room } = size;
+  const { slot: height, width, room, tall } = size;
+  /** Brings the words of page [n] that [wanted] picks into sight, on a page taller than the window. */
+  const reveal = (n: number, wanted: (word: number) => boolean, glide = false) => {
+    const el = ref.current;
+    if (!el || !tall) return false;
+    const lines = [...el.querySelectorAll<HTMLElement>(`[data-page="${n}"] [data-word]`)]
+      .filter((word) => wanted(Number(word.dataset.word)))
+      .map((word) => word.getBoundingClientRect());
+    if (!lines.length) return false;
+    const box = el.getBoundingClientRect();
+    const foot = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+    const top = Math.min(...lines.map((line) => line.top)) - box.top;
+    const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
+    // While it glides, what is in sight stays where it is.
+    if (glide && top >= 0 && bottom <= el.clientHeight - foot) return true;
+    const start = (n - 1) * height;
+    const within = { top: top + el.scrollTop - start, bottom: bottom + el.scrollTop - start };
+    el.scrollTo({
+      top: start + revealIn(el.clientHeight, height, within, foot),
+      behavior:
+        glide && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+    });
+    return true;
+  };
+  const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === key;
+  // After the effects that move the scroller, and again once the page they moved it to is drawn: its words say where
+  // the ayah is.
+  useLayoutEffect(() => {
+    const n = landing.current;
+    if (n === undefined || !height) return;
+    if (tall && !ref.current?.querySelector(`[data-page="${n}"]`)) return;
+    landing.current = undefined;
+    if (!tall) return;
+    const { voice, selected, playing } = props;
+    if (voice && reveal(n, (word) => word === voice.key)) return;
+    if (reveal(n, ofAyah(selected))) return;
+    reveal(n, ofAyah(playing));
+  });
+  const followRecited = useEffectEvent(() => {
+    if (!auto) reveal(target.current, ofAyah(props.playing), true);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each ayah the voice reaches, and nothing else, moves the page.
+  useEffect(() => followRecited(), [props.playing]);
   return (
     <>
       {/* A page as the stage would lay it out alone, invisible: its size sets the slots' (pageSize). */}
@@ -561,7 +643,7 @@ export function Continuous({
       </div>
       <div
         className="absolute inset-0 overflow-y-auto overscroll-contain"
-        data-continuous=""
+        data-continuous={tall ? "tall" : ""}
         ref={ref}
         onScroll={(e) => {
           const el = e.currentTarget;
@@ -581,6 +663,7 @@ export function Continuous({
             }
           }
           const [lo, hi, n] = pagesInView(el.scrollTop, el.clientHeight, slot.current);
+          place.current.page = n;
           if (lo !== inView[0] || hi !== inView[1]) setInView([lo, hi]);
           if (n !== target.current) {
             target.current = n;
@@ -589,8 +672,9 @@ export function Continuous({
         }}
       >
         {/* The 604 slots, and half the room a page leaves in the window above the first and below the last, so that
-          every page, the first and the last too, can stand in the middle of the window. */}
-        <div style={{ height: 604 * height + room }} />
+          every page, the first and the last too, can stand in the middle of the window. Under pages taller than the
+          window, the room of the bar at its foot, which would otherwise cover the last lines of the last page. */}
+        <div style={{ height: `calc(${604 * height + room}px + var(--pages-foot, 0px))` }} />
         {height > 0 &&
           [center - 1, center, center + 1]
             .filter((n) => n > 0 && n <= 604)

@@ -905,7 +905,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   selected one on the page while its sheet is open, on every window, and the tint follows the word panel to another
   ayah. Escape, ✕ and a click on the page close them. The tour, the settings, «مشاركة» and the confirmations stay in
   the middle. Smaller windows have the ordinary sheets.
-- **A phone on its side (web).** In a window lower than 480 and wider than 560 CSS pixels, sheets take the whole
+- **A phone on its side (web).** In a landscape window lower than 500 CSS pixels the vertical pages
+  are as wide as the rails leave, 43rem at the most, and scroll by. A page asked for opens at its top, or at the ayah
+  of a link or a search result; the recited ayah and the word the voice reached come into sight as they go down the
+  page; turning the phone keeps the page. In a window lower than 480 and wider than 560 CSS pixels, sheets take the whole
   height with a lower header. The ayah sheet («فاصل آخر…» excepted) and «القارئ والسرعة» put their sections in two
   columns that scroll on their own, and the tour puts its picture, smaller, beside its words and buttons (the setup
   page its heading and buttons beside the preferences). The annotation toolbar is lower and shows icons only (their

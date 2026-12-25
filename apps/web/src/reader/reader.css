@@ -484,6 +484,20 @@
 .continuous-probe > .mushaf {
   width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
 }
+/*
+ * A phone on its side (window-shape.ts, the same query): the height would leave a small page, so the vertical pages
+ * take the width between the rails, as the enlarged page of the other direction does, and are scrolled through.
+ */
+@media (orientation: landscape) and (max-height: 499.98px) {
+  .continuous-probe > .mushaf {
+    width: min(100% - 2 * var(--side-room), 43rem);
+  }
+  /* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
+  .reader:not([data-voice]) [data-continuous] {
+    --pages-foot: var(--toolbar-room);
+    scroll-padding-bottom: var(--pages-foot);
+  }
+}
 .reader[data-rails][data-docked] .continuous-probe {
   padding-bottom: calc(var(--toolbar) + var(--float-margin));
 }

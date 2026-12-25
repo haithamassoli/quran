@@ -86,6 +86,39 @@ test("the continuous reader positions the current page inside the viewport", asy
   await sliderAt(page, "٦٠٠");
 });
 
+test("a phone on its side scrolls down a wide page, opens a link at its ayah and turns onto the same page", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/mushaf/search?*", (route) =>
+    route.fulfill({
+      json: {
+        ayahs: [{ key: 1001, surah: 1, ayah: 1, page: 50, text: "نص تجريبي", section: 1 }],
+        topics: [],
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#ayah-1001");
+  const sheet = page.locator("[data-page='50']");
+  const word = sheet.locator("[data-word]");
+  // The ayah is on the eighth line, below the window at the top of a page this wide.
+  await expect(word).toBeInViewport({ ratio: 1 });
+  const box = await sheet.boundingBox();
+  expect(box?.width).toBeGreaterThan(500);
+  expect(box?.height).toBeGreaterThan(390 * 2);
+  // Upright and back: the whole page, then its ayah again.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(word).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(/#ayah-1001$/);
+  // The next page from its top.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[data-page='51'] header")).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(/#page-51$/);
+});
+
 test("the page slider lets go of a drag that comes back, and of one Escape took back", async ({
   page,
 }) => {
