@@ -84,8 +84,8 @@ function resembling(
   const suggested = data.matches(key).filter((row) => !covered.has(row.key));
   return {
     cards: asked ? [asked, ...cards.filter((card) => card !== asked)] : cards,
-    /** The card it was opened for, which must be in sight. */
-    asked: asked ?? (word ? cards[0] : undefined),
+    /** The card it was opened for. */
+    asked,
     suggested: here ? suggested.map((row): Pair => [here, row]) : [],
   };
 }
@@ -185,6 +185,10 @@ export function SimilarSheet({
         : (found?.suggested ?? []);
   const position = shown && "at" in shown ? shown.at : 0;
   const pair = pairs[position];
+  // The reader should know what no scholar has looked at.
+  const unreviewed =
+    shown?.of === "suggested" ||
+    (shown?.of === "card" && pair !== undefined && !table?.pair(pair[0].key, pair[1].key));
   const cards = found?.cards ?? [];
   const elsewhere = (card: SimilarCard) => card.places.filter(({ key }) => key !== source);
   const memorized = (key: number) => known?.memorizes(indexOf(key)) === true;
@@ -194,7 +198,9 @@ export function SimilarSheet({
   const open =
     unfolded?.source === source
       ? unfolded.open
-      : others.some((card) => source === start && card === found?.asked);
+      : // What it was opened for is in sight: its card, or that of its word when no memorized one is as close to it.
+        others.some((card) => card === found?.asked) ||
+        (others.some((card) => card.closest) && !mine.some((card) => card.closest));
   const cardOf = (card: SimilarCard, few?: number) => (
     <CardOfTable
       key={card.places.map((place) => place.key).join()}
@@ -321,6 +327,9 @@ export function SimilarSheet({
                 {t("Study.next")}
               </button>
             </div>
+          )}
+          {unreviewed && (
+            <h3 className="px-5 pt-3 text-sm text-muted-foreground">{t("Similar.suggested")}</h3>
           )}
           <Comparison
             key={pairId(pair)}
