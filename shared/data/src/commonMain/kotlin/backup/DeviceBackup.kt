@@ -22,6 +22,8 @@ import com.haithamassoli.aywabayan.core.backup.TajweedFocusBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
+import com.haithamassoli.aywabayan.core.wird.toJson
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.db.AYAH_SOURCE
 import com.haithamassoli.aywabayan.data.db.BookmarkEntity
@@ -54,6 +56,7 @@ import com.haithamassoli.aywabayan.data.settings.decodeSharing
 import com.haithamassoli.aywabayan.data.settings.keepAwakeOf
 import com.haithamassoli.aywabayan.data.settings.pageModeOf
 import com.haithamassoli.aywabayan.data.settings.tafsirSelectionOf
+import com.haithamassoli.aywabayan.data.wird.wirdOf
 
 /**
  * The reader's data as this device keeps it: the rows of the database and the settings file. [toBackup] and
@@ -105,6 +108,8 @@ internal suspend fun DeviceData.toBackup(
                         .filter { Mushaf.isValidPage(it.startPage) && Mushaf.isValidPage(it.page) && it.updatedAt > 0 }
                         .take(MAX_HISTORY)
                         .map { ReadingSessionBackup(it.startPage, it.page, it.updatedAt) },
+                // Left out when there is none, or none that can be read: a file never empties the record it is opened on.
+                wird = wirdOf(preferences).takeIf { it != WirdRecord() }?.toJson(),
             ),
         memorization = memorization.toBackup(hifzOf(preferences)),
         listening = listeningOf(preferences).toBackup(),

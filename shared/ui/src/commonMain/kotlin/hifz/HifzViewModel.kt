@@ -22,21 +22,18 @@ import com.haithamassoli.aywabayan.ui.reader.withComparison
 import com.haithamassoli.aywabayan.ui.reader.withConfirmed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
 
 /** The record on a day, with what the screens show of it. */
 internal class HifzNow(
@@ -60,20 +57,11 @@ internal class HifzViewModel(
     private val logger: Logger,
     clock: Clock = Clock.System,
 ) : ViewModel() {
-    /** Turns at midnight on a screen left open, and at once when one comes back to the front. */
-    private val day =
-        flow {
-            while (true) {
-                emit(localDay())
-                delay(1.minutes)
-            }
-        }.distinctUntilChanged()
-
     private val kept = settings.memorization.map { it.comparisons.keys }.distinctUntilChanged()
 
     /** `null` until the record has been read. */
     val state: StateFlow<HifzNow?> =
-        combine(hifz.record, day, kept) { record, today, kept ->
+        combine(hifz.record, localDays(), kept) { record, today, kept ->
             val planned = record.on(today)
             HifzNow(planned, hifzView(planned, today), today, kept)
         }.flowOn(Dispatchers.Default)

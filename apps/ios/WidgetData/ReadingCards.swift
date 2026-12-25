@@ -10,7 +10,7 @@ struct SavedBookmark: Codable, Equatable, Sendable {
     let link: String
 }
 
-/// «ورد اليوم» on one calendar day, in days since 1970-01-01.
+/// «ورد الحفظ» on one calendar day, in days since 1970-01-01.
 struct SavedWird: Codable, Equatable, Sendable {
     let day: Int
     let done: Int

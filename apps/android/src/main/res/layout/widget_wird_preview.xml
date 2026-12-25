@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «ورد اليوم» in the widget picker. Apart from widget_wird, which must not show this as the reader's own plan. -->
+<!-- «ورد الحفظ» in the widget picker. Apart from widget_wird, which must not show this as the reader's own plan. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/WidgetPanel">
     <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />

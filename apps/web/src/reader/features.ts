@@ -5,6 +5,10 @@ export const loadDownloadOffer = () => import("./backup/offer").then((m) => m.Do
 export const loadListening = () => import("./listening").then((m) => m.Listening);
 export const loadPractice = () => import("./practice").then((m) => m.Practice);
 export const loadHifz = () => import("./hifz/hub").then((m) => m.Hifz);
+export const loadWirdSheet = () => import("./wird/hub").then((m) => m.WirdSheet);
+// The count of «وردي» and its chip bring the Kotlin core: only for a reader who has a record of it.
+export const loadWird = () =>
+  import("./wird/in-reader").then(({ WirdChip, WirdCount }) => ({ WirdChip, WirdCount }));
 export const loadStudySheet = () => import("./study").then((m) => m.StudySheet);
 export const loadTafsirPicker = () => import("./study").then((m) => m.TafsirPicker);
 export const loadTafsirPage = () => import("./study").then((m) => m.TafsirPage);
@@ -45,6 +49,8 @@ export const allFeatures = [
   loadListening,
   loadPractice,
   loadHifz,
+  loadWirdSheet,
+  loadWird,
   loadStudySheet,
   loadTafsirPicker,
   loadTafsirPage,

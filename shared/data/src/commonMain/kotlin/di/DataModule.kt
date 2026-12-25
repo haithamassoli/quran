@@ -43,6 +43,8 @@ import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirIndexFiles
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirTexts
 import com.haithamassoli.aywabayan.data.tafsirsearch.withoutFileErrors
+import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
+import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -75,6 +77,7 @@ val dataModule: Module =
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(get(), device = get(named(DEVICE_SETTINGS))) }
         single<HifzRepository> { DataStoreHifzRepository(get()) }
+        single<WirdRepository> { DataStoreWirdRepository(get()) }
         single<UserDataBackup> {
             LocalUserDataBackup(
                 database = get(),

@@ -177,7 +177,7 @@
     <string name="widgets_bookmarks">الفواصل</string>
     <string name="widgets_bookmarks_empty">ضع فاصلًا على آية لتعود إليها من هنا</string>
     <string name="widgets_ayah">آية اليوم</string>
-    <string name="widgets_wird">ورد اليوم</string>
+    <string name="widgets_wird">ورد الحفظ</string>
     <!-- «التالي: الكهف، ص ٢٩٨»: what is left of today's portion. -->
     <string name="widgets_wird_next">التالي: %1$s</string>
     <string name="widgets_wird_begin">افتح «حفظي» ليُحسب لك ورد كل يوم</string>

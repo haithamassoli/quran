@@ -28,11 +28,11 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_morning
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_night
 import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah
+import com.haithamassoli.aywabayan.ui.resources.wird_alert_title
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
-import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
@@ -77,6 +77,7 @@ internal val reminderText by lazy {
                 Res.string.prayer_jumuah,
                 Res.string.alert_portion,
                 Res.string.alert_portion_body,
+                Res.string.wird_alert_title,
             )
         val strings = labels.associateWith { getString(it) }
         ReminderText(
@@ -111,13 +112,13 @@ internal fun adhanSound(
     prayer: Int,
 ) = if (sound == BY_PRAYER) "prayer_${prayerClips[prayer]}" else sound
 
-private const val AFTER_PRAYER_DELAY = 30
+internal const val AFTER_PRAYER_DELAY = 30
 private const val ADHKAR_DELAY = 15
 private const val WASILAH_DELAY = 5
 private const val NOON = 12
 private const val BEDTIME = 22
 private const val FRIDAY_HOUR = 10
-private const val MINUTES_PER_HOUR = 60
+internal const val MINUTES_PER_HOUR = 60
 private const val MINUTE = 60_000L
 private const val MORNING_START = 8 * 60
 private const val ACTIVE_MINUTES = 14 * 60
@@ -190,34 +191,9 @@ internal class DailyAlerts(
                     ),
                 )
             }
-            portion(day)?.let(::add)
+            addAll(PortionAlerts(settings, zone, text).forDay(day))
             addAll(fixedAlerts(day))
         }
-
-    /** Silent on the days off, and once the portion is done: a reminder of it then would only nag. */
-    private fun portion(day: ReminderDay): ReminderEvent? {
-        val date = Instant.fromEpochMilliseconds(day.startMillis).toLocalDateTime(zone).date
-        val due =
-            settings.portion && date.dayOfWeek.isoDayNumber % DayOfWeek.entries.size in settings.portionDays &&
-                date.toEpochDays() != settings.portionDoneDay?.toLong()
-        if (!due) return null
-        val prayer = settings.portionPrayer
-        val minute = settings.portionMinute
-        val at =
-            if (prayer == null) {
-                date.atTime(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR).toInstant(zone).toEpochMilliseconds()
-            } else {
-                day.prayers[prayer].atMillis + AFTER_PRAYER_DELAY * MINUTE
-            }
-        return ReminderEvent(
-            at,
-            text.string(Res.string.alert_portion),
-            text.string(Res.string.alert_portion_body),
-            // No recording speaks of the portion.
-            if (settings.reminderSound == "spoken") "default" else settings.reminderSound,
-            ReminderKind.PORTION,
-        )
-    }
 
     private fun prayerAlerts(
         index: Int,

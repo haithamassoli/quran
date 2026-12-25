@@ -143,6 +143,7 @@ internal fun BoxScope.ReaderBottomBar(
                             tools = tools,
                             open = open,
                             onOpen = { open = if (open == it) BarMenu.NONE else it },
+                            wird = actions.wird,
                             listen = actions.listen,
                         )
                     }

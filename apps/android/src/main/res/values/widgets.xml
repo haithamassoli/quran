@@ -51,13 +51,49 @@
     <string name="widget_bookmark_sample_red_reference">البقرة: ٢٥٥</string>
     <string name="widget_bookmark_sample_green">الفاصل الأخضر</string>
     <string name="widget_bookmark_sample_green_reference">الكهف: ١٠</string>
-    <string name="widget_wird">ورد اليوم</string>
-    <string name="widget_wird_description">ما أتممته من ورد اليوم وما يليه</string>
+    <!-- «ورد الحفظ» since «وردي» came: two widgets of a portion a day need names apart. -->
+    <string name="widget_wird">ورد الحفظ</string>
+    <string name="widget_wird_description">ما أتممته من ورد الحفظ اليوم وما يليه</string>
     <string name="widget_wird_begin">افتح «حفظي» ليُحسب لك ورد كل يوم</string>
     <string name="widget_wird_count">%1$s/%2$s</string>
     <string name="widget_wird_count_spoken">%1$s من %2$s</string>
     <string name="widget_wird_sample_count">٢/٥</string>
     <string name="widget_wird_sample">التالي: الكهف، ص ٢٩٨</string>
+    <string name="widget_daily_wird">وردي</string>
+    <string name="widget_daily_wird_description">ما قرأته من وردك اليوم وأيام أسبوعك، وزر يضيف إليه</string>
+    <string name="widget_daily_wird_start">ابدأ وردك</string>
+    <string name="widget_daily_wird_start_hint">قراءتك وختمتك وتقدّمك</string>
+    <!-- What a tap on the + adds, for a screen reader. A tap adds five minutes (WirdWords in shared/ui). -->
+    <string name="widget_daily_wird_add_page">أضف صفحة إلى وردك</string>
+    <string name="widget_daily_wird_add_minutes">أضف %1$s دقائق إلى وردك</string>
+    <string name="widget_daily_wird_add_tafsir">أضف %1$s دقائق إلى التفسير</string>
+    <!-- A day of the week under the ring, for a screen reader: «الأحد: تم». -->
+    <string name="widget_daily_wird_day">%1$s: %2$s</string>
+    <string name="widget_daily_wird_day_done">تم</string>
+    <string name="widget_daily_wird_day_part">بعضه</string>
+    <string name="widget_daily_wird_day_empty">لم يتم</string>
+    <string name="widget_daily_wird_day_rest">لا ورد فيه</string>
+    <!-- From Saturday, as the week of «وردي» starts. -->
+    <string-array name="widget_daily_wird_letters">
+        <item>س</item>
+        <item>ح</item>
+        <item>ن</item>
+        <item>ث</item>
+        <item>ر</item>
+        <item>خ</item>
+        <item>ج</item>
+    </string-array>
+    <string-array name="widget_daily_wird_weekdays">
+        <item>السبت</item>
+        <item>الأحد</item>
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+    </string-array>
+    <string name="widget_daily_wird_sample_count">١٠</string>
+    <string name="widget_daily_wird_sample">من ١٥ دقيقة</string>
     <string name="widget_ayah">آية اليوم</string>
     <string name="widget_ayah_description">آية تتجدّد كل يوم</string>
     <string name="widget_open_to_update">افتح آي وبيان لتحديث الأداة</string>

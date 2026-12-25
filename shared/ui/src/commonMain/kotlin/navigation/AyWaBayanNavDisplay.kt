@@ -53,6 +53,11 @@ import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import com.haithamassoli.aywabayan.ui.wird.WirdDoors
+import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
+import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
+import com.haithamassoli.aywabayan.ui.wird.WirdPlansScreen
+import com.haithamassoli.aywabayan.ui.wird.WirdScreen
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -134,6 +139,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute) },
                 onOpenHifz = backStack::openHifz,
+                onOpenWird = { backStack.openHub(WirdRoute) },
             )
         }
         entry<TafsirRoute> { route ->
@@ -169,6 +175,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
         }
         settingsEntries(backStack)
         hifzEntries(backStack)
+        wirdEntries(backStack)
         entry<TourRoute> {
             AppTour(onClose = { backStack.pop() }, replay = true)
         }
@@ -221,9 +228,23 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
     }
 }
 
+private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKey>) {
+    val doors =
+        WirdDoors(
+            back = { backStack.pop() },
+            open = { backStack.add(it) },
+            read = { AppShortcuts.open(it.id) },
+            hifz = backStack::openHifz,
+        )
+    entry<WirdRoute> { WirdScreen(doors) }
+    entry<WirdPlansRoute> { WirdPlansScreen(doors) }
+    entry<WirdGoalRoute> { route -> WirdGoalScreen(route.kind, doors.back) }
+    entry<WirdKhatmaRoute> { WirdKhatmaScreen(doors.back) }
+}
+
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
- * the play button of a widget does, and «حفظي» its hub; an address of the site for the listening mode opens that screen
+ * the play button of a widget does, «حفظي» and «وردي» their hubs; an address of the site for the listening mode opens that screen
  * without a sound, on its ayah. The others belong to the reader, so whatever screen is over it closes and
  * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
  */
@@ -257,6 +278,11 @@ private fun AppShortcutEffect(
                 AppShortcuts.consume(chosen)
             }
 
+            WirdLink -> {
+                backStack.openHub(WirdRoute)
+                AppShortcuts.consume(chosen)
+            }
+
             else -> {
                 while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             }
@@ -280,9 +306,11 @@ private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
 }
 
 /** The hub on top: the one already open, without what was opened from it, or a new one. */
-private fun NavBackStack<NavKey>.openHifz() {
-    val at = indexOf(HifzRoute)
-    if (at < 0) add(HifzRoute) else while (lastIndex > at) removeAt(lastIndex)
+private fun NavBackStack<NavKey>.openHifz() = openHub(HifzRoute)
+
+private fun NavBackStack<NavKey>.openHub(hub: Route) {
+    val at = indexOf(hub)
+    if (at < 0) add(hub) else while (lastIndex > at) removeAt(lastIndex)
 }
 
 /** Removes the top entry, but never the start destination. */

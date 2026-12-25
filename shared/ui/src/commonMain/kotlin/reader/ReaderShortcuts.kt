@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.bookmarks.lastPlaced
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.navigation.AppLink
@@ -27,6 +28,8 @@ import com.haithamassoli.aywabayan.ui.navigation.CompareLink
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
 import com.haithamassoli.aywabayan.ui.navigation.WebLink
+import com.haithamassoli.aywabayan.ui.navigation.WirdLink
+import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
@@ -66,7 +69,7 @@ internal class LinkTargets(
             AppShortcut.BOOKMARK -> bookmark { it.lastPlaced() }
             is CompareLink -> target(link.ayah)
             is WebLink -> webTarget(link.link)
-            is AppShortcut, is SessionLink, WeakSpotsLink -> null
+            is AppShortcut, is SessionLink, WeakSpotsLink, WirdLink, is WirdReadLink -> null
         }
 
     /** The page is known without the pack; the word only counts when the ayah has as many. */
@@ -111,7 +114,9 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
 
 /** The navigation opens it, over the reader or in its place (`AppShortcutEffect`). */
 private val AppLink.isNavigations: Boolean
-    get() = this == AppShortcut.LISTEN || this == AppShortcut.DAILY || (this is WebLink && listens)
+    get() =
+        this == AppShortcut.LISTEN || this == AppShortcut.DAILY || this == WirdLink ||
+            (this is WebLink && listens)
 
 /**
  * Opens an icon shortcut, a widget's link or an address of the site on the reader. What the reader had open over the
@@ -124,6 +129,7 @@ private val AppLink.isNavigations: Boolean
  * - A bookmark opens its page, showing its ayah as a search hit does, or the tafsir it marks.
  * - The ayah of the day opens its page, showing the ayah the same way. It ends the memorization, which would hide the
  *   words the reader has just read on the widget.
+ * - «تابع القراءة» of «وردي» shows the mushaf, or the tafsir, whichever its time counts in.
  * - An address of the site opens its page in the mode it names, for this visit, or in the reader's own. Its ayahs show
  *   the same way; a word opens its study, and a tafsir its screen, which offers to download a book that is not here.
  *   It ends the memorization too, unless that is the mode it names.
@@ -140,12 +146,7 @@ internal class ReaderShortcutTarget(
         target: LinkTarget?,
         viewModel: ReaderViewModel,
     ) {
-        panels.display = false
-        panels.tajweedKey = false
-        panels.similar = null
-        drawerState.snapTo(DrawerValue.Closed)
-        // Whatever leads elsewhere ends the portion under way: what is done of it is already recorded.
-        if (panels.hifz.open && link !is SessionLink) panels.practicing = panels.hifz.end()
+        clearPage(link)
         when (link) {
             AppShortcut.SEARCH -> {
                 closePracticeSheets()
@@ -175,10 +176,33 @@ internal class ReaderShortcutTarget(
                 if (target != null) viewModel.openWebLink(link.link, target)
             }
 
-            AppShortcut.LISTEN, AppShortcut.DAILY -> {
+            is WirdReadLink -> {
+                viewModel.readWird(link)
+            }
+
+            AppShortcut.LISTEN, AppShortcut.DAILY, WirdLink -> {
                 Unit
             }
         }
+    }
+
+    /** In a view whose time counts for the wird: the tafsir's own, or the reader's view of the mushaf. */
+    private fun ReaderViewModel.readWird(link: WirdReadLink) {
+        panels.practicing = false
+        panels.searching = false
+        lendPageMode(null)
+        val studying = pageMode.value == PageMode.TAFSIR
+        if (studying != link.tafsir) lendPageMode(if (link.tafsir) PageMode.TAFSIR else PageMode.READING)
+        link.page?.let(navigateToPage)
+    }
+
+    private suspend fun clearPage(link: AppLink) {
+        panels.display = false
+        panels.tajweedKey = false
+        panels.similar = null
+        drawerState.snapTo(DrawerValue.Closed)
+        // Whatever leads elsewhere ends the portion under way: what is done of it is already recorded.
+        if (panels.hifz.open && link !is SessionLink) panels.practicing = panels.hifz.end()
     }
 
     private fun enterPractice(request: PracticeSheetRequest) {

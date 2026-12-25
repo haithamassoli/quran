@@ -153,6 +153,11 @@ data class ReadingBackup(
     val mode: PageModeBackup,
     /** The reading sessions, most recent first; at most [MAX_HISTORY] are kept. */
     val history: List<ReadingSessionBackup>,
+    /**
+     * The daily portions and what was read of them (`WirdRecord`), as it is stored; `null` in a file of an app without
+     * them. Plain JSON for the reason [MemorizationBackup.hifz] is.
+     */
+    val wird: JsonObject? = null,
 )
 
 @Serializable

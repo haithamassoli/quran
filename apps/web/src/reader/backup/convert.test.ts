@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { emptyHifz } from "@/lib/quran";
+import { emptyHifz, emptyWird } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
 import { training } from "../practice/progress";
 import { checked, collect, restore } from "./convert";
@@ -77,6 +77,18 @@ const stores: Record<string, string> = {
   }),
   "aywabayan.hifz": emptyHifz()
     .after(JSON.stringify({ type: "know", known: [{ unit: 5, strength: "fair" }] }), 20000)
+    .stored(),
+  "aywabayan.wird": emptyWird()
+    .after(
+      JSON.stringify({
+        type: "goal",
+        kind: "reading",
+        unit: "pages",
+        amounts: [5, 5, 5, 5, 5, 0, 5],
+      }),
+      20000,
+    )
+    .after(JSON.stringify({ type: "add", day: 20000, pages: 3 }), 20000)
     .stored(),
   "listening-ayah-2": "2",
   "listening-ayah-114": "6",
@@ -226,7 +238,16 @@ it.each([
 it("starts the record again from its pages when an older file has none, or this one cannot be read", () => {
   const old = exportWeb();
   Object.assign(old.memorization, { hifz: undefined });
-  expect(restore(checked(JSON.stringify(old)).backup).local["aywabayan.hifz"]).toBeNull();
+  Object.assign(old.reading, { wird: undefined });
+  const { local } = restore(checked(JSON.stringify(old)).backup);
+  expect(local["aywabayan.hifz"]).toBeNull();
+  // Unlike the record of memorization, «وردي» cannot be rebuilt from anything: this browser's own stays.
+  expect(local).not.toHaveProperty("aywabayan.wird");
+  // An empty one says as little, except in the copy that undoes an import: this browser had none.
+  Object.assign(old.reading, { wird: {} });
+  const empty = checked(JSON.stringify(old)).backup;
+  expect(restore(empty).local).not.toHaveProperty("aywabayan.wird");
+  expect(restore(empty, true).local["aywabayan.wird"]).toBeNull();
   const damaged = { ...stores, "aywabayan.hifz": '{"units":' };
   const file = collect((key) => (damaged as typeof stores)[key] ?? null, [], downloads);
   expect(checked(JSON.stringify(file)).backup.memorization.hifz ?? null).toBeNull();

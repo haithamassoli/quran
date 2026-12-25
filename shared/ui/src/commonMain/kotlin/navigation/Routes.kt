@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
+import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.ui.hifz.HifzTestSpec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -111,6 +112,23 @@ internal data class HifzSimilarRoute(
     val surah: Int? = null,
 ) : Route
 
+/** «وردي», the hub of the daily portions. */
+@Serializable
+internal data object WirdRoute : Route
+
+/** «تعديل الأوراد»: the wirds there are, those to add, and their reminder. */
+@Serializable
+internal data object WirdPlansRoute : Route
+
+/** The amount of the reading or of the tafsir; the khatma has a plan of its own ([WirdKhatmaRoute]). */
+@Serializable
+internal data class WirdGoalRoute(
+    val kind: WirdKind,
+) : Route
+
+@Serializable
+internal data object WirdKhatmaRoute : Route
+
 @Serializable
 internal data object TourRoute : Route
 
@@ -136,6 +154,10 @@ internal val navSavedStateConfiguration =
                     subclass(HifzTestSetupRoute::class, HifzTestSetupRoute.serializer())
                     subclass(HifzTestRoute::class, HifzTestRoute.serializer())
                     subclass(HifzSimilarRoute::class, HifzSimilarRoute.serializer())
+                    subclass(WirdRoute::class, WirdRoute.serializer())
+                    subclass(WirdPlansRoute::class, WirdPlansRoute.serializer())
+                    subclass(WirdGoalRoute::class, WirdGoalRoute.serializer())
+                    subclass(WirdKhatmaRoute::class, WirdKhatmaRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }
             }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -12,6 +13,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.links.QuranLink
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
@@ -56,6 +58,8 @@ sealed interface AppLink {
                 id == SESSION_LINK -> SessionLink()
                 id.startsWith("$SESSION_LINK:") -> SessionLink(value)
                 id == WeakSpotsLink.id -> WeakSpotsLink
+                id == WirdLink.id -> WirdLink
+                id.startsWith("$WIRD_READ_LINK:") -> WirdReadLink.of(value)
                 else -> AppShortcut.of(id)
             }
         }
@@ -111,6 +115,29 @@ data object WeakSpotsLink : AppLink {
     override val id: String get() = "weak"
 }
 
+/** «وردي», from its notification and its widget. */
+data object WirdLink : AppLink {
+    override val id: String get() = "wird"
+}
+
+/**
+ * «تابع القراءة» of «وردي»: the mushaf, on the [page] a khatma goes on from or where the reader is, or the tafsir beside
+ * it, for the time there counts for another wird.
+ */
+data class WirdReadLink(
+    val page: Int? = null,
+    val tafsir: Boolean = false,
+) : AppLink {
+    override val id: String get() = "$WIRD_READ_LINK:" + if (tafsir) READ_TAFSIR else page?.toString().orEmpty()
+
+    companion object {
+        fun of(value: String) =
+            WirdReadLink(value.toIntOrNull()?.takeIf { it in 1..Mushaf.PAGE_COUNT }, tafsir = value == READ_TAFSIR)
+    }
+}
+
+private const val WIRD_READ_LINK = "wird-read"
+private const val READ_TAFSIR = "tafsir"
 private const val BOOKMARK_LINK = "bookmark"
 private const val AYAH_LINK = "ayah"
 private const val SESSION_LINK = "session"
@@ -158,7 +185,7 @@ class AppShortcutItem(
 
 /**
  * The link the reader chose (an icon shortcut, a widget or an address of the site), from the platform's launch until the
- * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY] and a [WebLink] that
+ * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY], [WirdLink] and a [WebLink] that
  * [listens][WebLink.listens], the reader for the others. Kept until then, so a cold launch
  * that first shows the pack's installation or the tour still opens it after them.
  */

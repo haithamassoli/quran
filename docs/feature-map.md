@@ -18,6 +18,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../listening` | listening mode, system playback controls, Android Auto and CarPlay, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
 | `shared/ui/.../index`, `bookmarks` | index drawer: all five tabs, date and page filters, edit mode, bookmark dialog |
+| `shared/ui/.../wird`, `shared/core/.../wird` | «وردي» and its sheets, the ring in the reader's bars, its notification and its widget, and the counting itself: read a page for a minute and see it there |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
@@ -27,7 +28,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
-| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
+| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
@@ -353,9 +354,20 @@ progress ring and Arabic percentage show determinate progress.
     two with a row each, three or four in two columns read from the right. Each opens its own bookmark, on its ayah or
     on the tafsir it marks, wherever it is by then. Place, move, rename and remove one: the widget follows. None
     placed: «ضع فاصلًا على آية لتعود إليها من هنا».
-  - «ورد اليوم»: the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is done or the day free, or
-    «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a new day at the phone's
-    midnight without the app, for 40 days, each counted as if the days before it were missed.
+  - «وردي»: a ring with what is read today, what is asked («من ١٥ دقيقة», «أتممت وردك») and a +; when it is wide, the days
+    of the week from Saturday (a check when done, a ring as far as it went, a dash on a day of rest or pause). The + adds
+    a page or five minutes with the app closed and stays after the wird is done; a tap elsewhere opens «وردي». Without
+    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Android: 4×2 by default, 2×2 at
+    the least; kill the app and press +; switch night mode and look that the partial rings of the week stay. iOS
+    (`DailyWirdWidget.swift`, iOS 17): small and medium, and on the Lock Screen a gauge, a line with a bar and a line of
+    text. Its + counts in the App Group, and the app takes the count in the next time it runs.
+  - The reminder «حان وردك» of «وردي» offers «قرأت من مصحفي» (when a part of it is read from a mushaf) and «إيقاف مؤقت».
+    Each answer works with the app closed and puts its reply in the same place without a sound: «سُجّل ورد اليوم» with
+    «تراجع», «وردك متوقف ٣ أيام» with «أسبوع» and «تراجع»; «تراجع» takes the answer back and removes the notification. A
+    tap opens «وردي». On Android it stays until the end of its day.
+  - «ورد الحفظ» (until «وردي» came, «ورد اليوم»): the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is
+    done or the day free, or «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a
+    new day at the phone's midnight without the app, for 40 days, each counted as if the days before it were missed.
   - «آية اليوم»: one of 60 ayahs (`DailyAyahs.kt`) in the mushaf's font, a new one at the phone's midnight. A tap opens
     its page with the ayah shown as a search hit. Check a long and a short ayah in both sizes, light and dark.
   - Before the app first ran they read «افتح آي وبيان لتحديث الأداة».
@@ -385,7 +397,7 @@ progress ring and Arabic percentage show determinate progress.
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «المصحف»,
   «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه» under it), «وضع التفسير», «وضع الحفظ», «وضع
   الاستماع», the chosen one ticked and highlighted in the same colours as the mode
-  button, and under them «حفظي». The tajweed mushaf is the book with a small palette, the key of its colours the palette
+  button, and under them «وردي» and «حفظي». The tajweed mushaf is the book with a small palette, the key of its colours the palette
   alone. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
@@ -511,6 +523,27 @@ progress ring and Arabic percentage show determinate progress.
   - «إعدادات الخطة»: the time fields, the goal, «ما أحفظه», the pause, hiding the counts, starting over, and the reminder of
     the portion: off by default, after a prayer or at a time, silent on days off and once the portion is done. A tap on
     it opens «حفظي».
+- **«وردي», the daily portions (Android and iOS).** From the menu of the modes, the ring in the reader's bars (only once
+  there is a wird; a phone on its side has it behind ⋯), the notification and the widget. Look at it in light, dark and
+  black, with large text, sideways and on a tablet.
+  - The first time: «ابدأ وردك» with «القراءة», «الختمة», «التفسير» and «الحفظ». One tap begins each with a usual amount,
+    and «الحفظ» opens «حفظي».
+  - «اليوم»: the ring of the first wird (the khatma, else the reading, else the tafsir), its week from Saturday, the other
+    wirds with a + each, and «حفظي» with its own state. «تابع القراءة» opens the page the khatma goes on from, or the
+    page the reader is on, and the tafsir mode for the tafsir. Also a done day, a day of rest, a pause and a finished
+    khatma. During the first week the reminder is offered here while it is off.
+  - «من مصحفي» and the + : pages or minutes, large steps, «أتممت الورد» for the rest of today, what was added by hand and
+    its removal. The message after it offers «تراجع».
+  - «إيقاف مؤقت»: today, three days, a week or until resumed. The days are not judged, and both reminders fall silent.
+  - «تعديل الأوراد»: the wirds, those to add and the reminder. An amount is in minutes, in pages or open, the same every day
+    or each day its own, with what it comes to in a week. The khatma ends on a day (a month, two, Ramadan or any number of
+    days) or takes so many pages a day. A changed amount leaves the days before as they were.
+  - «تقدّمي»: a week, a month or a year of one wird, with the period before and after; the commitment as a count of days
+    until there are seven, then as a percentage; how much of what was asked was read; the time and the pages; the khatma
+    with the day it would end. A tap on a day opens it, and adds to it by hand.
+  - What counts: the mushaf (also tajweed and text) or the tafsir in plain sight, for some minutes after the last touch.
+    Not the memorization, a recitation playing, the search, the index or a sheet over the page. A page is read after some
+    seconds on it. «أتممت وردك اليوم، تقبّل الله» shows once, as the day's last portion is done.
 - **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, choose
   «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. While reading, choose «المتشابهات» among the
   options of an ayah (only where the scholars' table has it), or touch a word underlined by «المتشابهات» of «العرض».
@@ -957,14 +990,14 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
   its surah as a chip, «٣٨٥ · القصص», which opens a card above the bar: the surah before and after by name around
   the surah names over «الصفحة ٥٠ · الجزء ٣», and the slider «الانتقال إلى صفحة» (it fills from page 1 at its right
-  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «حفظي», «التمرير التلقائي», «تتبّع قراءتي»
+  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «حفظي», «وردي», «التمرير التلقائي», «تتبّع قراءتي»
   and «العرض» above the bar, at the edge of the screen over «استماع»; the tafsir mode leaves «حفظي» and «العرض». The page dims while either is open, and
   a tap on it or Escape closes it. A running session floats above the toolbar while the bars show; when the
   recitation starts, the play button shrinks away and its shape moves into the player's play button. A window at
   least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
   side: «الفهرس», «البحث» and «الإعدادات» in the top corner; below, «الوضع» alone (the mode's icon over a chevron; in
   tajweed the palette and in tafsir «اختيار التفاسير» follow it), which opens the menu of the six modes beside the
-  rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «التمرير التلقائي», «تتبّع
+  rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «وردي», «التمرير التلقائي», «تتبّع
   قراءتي», «العرض» and «استماع», filled. In a window lower than 500 px (a phone on its side) «الأدوات» (⋯) stands for
   all but the last and opens them beside the rail. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
@@ -1183,6 +1216,30 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     with or change; dismissing a note changes it too. A page not memorized asks «ليست في محفوظك. هل تضيفها؟».
   - The sliders button opens «إعدادات الخطة»: the same time fields, «ما أحفظه», «هدفي», «إيقاف الخطة مؤقتًا», «إخفاء الأعداد
     والدرجات» and «ابدأ من جديد». The record is in the backup, and follows another tab.
+- **«وردي», the daily reading.** «الأدوات» › «وردي» (on wide screens a button of the rail, after «حفظي»). Once there is
+  a wird a chip in the toolbar («٢١ ص» or «٥ د» in a small ring, hidden in a window narrower than 352 px) and in the
+  rail (the ring with the number, in place of the button) opens it. A sheet of its own, in light and dark and on the
+  black and white backgrounds.
+  - The first time: four choices, each begun in one tap: «القراءة» (a quarter of an hour), «الختمة» (in a month),
+    «التفسير» (ten minutes) and «الحفظ», which opens «حفظي».
+  - «اليوم»: the wavy ring of the main wird («الختمة»/«القراءة»/«التفسير», the amount, «من ١٥ دقيقة» or «أتممت وردك»),
+    the week under it with a mark for each day, a card for each other wird with «أضف إلى …», the «حفظي» row once
+    memorization started, and «تابع القراءة» and «من مصحفي» at the foot (for a wird of tafsir alone, the tafsir mode and
+    «أضف»). Also look at a paused wird («استأنف»), a
+    khatma that starts later and a finished khatma («ابدأ ختمة جديدة»).
+  - «من مصحفي»: pages or minutes read away from the app, quick amounts, «أضف», «أتممت الورد», and what was added
+    today with «احذف المضاف».
+  - Pause (the pause button): a day, three days, a week, or until resumed. The sliders button lists the wirds; each
+    opens its settings: pages, minutes or open, the amount or one per weekday (0 is a day of rest), the week's sum;
+    the khatma by a date (a month, two months, Ramadan, a day) or by pages a day, its weekdays, «أنا في صفحة», and
+    «أوقف هذا الورد», which asks first.
+  - «تقدّمي»: week, month (a calendar from Saturday) or year (twelve bars), earlier and later, a chip for each wird
+    when there was more than one, «التزامك» («٣ من ٤» until there are enough days for a percent), the time or pages,
+    the comparison with the period before and the khatma card. A day opens what was read in it.
+  - The mushaf counts only while the page is visible and nothing covers it (a sheet, a dialog, a menu), never during
+    a recitation or in «وضع الحفظ»; the tafsir counts as tafsir. The automatic scroll alone is no sign of a reader.
+    When the day's wird becomes done while reading, «أتممت وردك اليوم، تقبّل الله» shows once that day. The record is in
+    the backup, and follows another tab.
 - **Listening.** «المصحف» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;

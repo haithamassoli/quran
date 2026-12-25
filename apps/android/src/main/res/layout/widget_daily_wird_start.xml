@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» without a wird: the invitation to set one, which opens «وردي». -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel"
+    android:orientation="vertical">
+    <ImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_book" />
+    <TextView
+        style="@style/WidgetText"
+        android:layout_marginTop="6dp"
+        android:maxLines="1"
+        android:text="@string/widget_daily_wird_start"
+        android:textColor="@color/widget_accent"
+        android:textStyle="bold" />
+    <TextView
+        style="@style/WidgetText.Label"
+        android:maxLines="2"
+        android:text="@string/widget_daily_wird_start_hint" />
+</LinearLayout>

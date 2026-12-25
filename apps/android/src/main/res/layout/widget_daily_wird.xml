@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» four cells wide: the ring, the name and what is asked, the +, and the days of the week under them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <FrameLayout style="@style/WidgetWirdRingFrame">
+            <ProgressBar
+                android:id="@+id/wird_ring"
+                style="@style/WidgetWirdRing" />
+            <TextView
+                android:id="@+id/wird_number"
+                style="@style/WidgetWirdNumber"
+                android:text="@string/widget_daily_wird_sample_count" />
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/wird_title"
+                style="@style/WidgetWirdTitle" />
+            <TextView
+                android:id="@+id/wird_detail"
+                style="@style/WidgetWirdDetail"
+                android:text="@string/widget_daily_wird_sample" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/wird_add"
+            style="@style/WidgetWirdAdd"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/widget_add_strong"
+            android:textColor="@color/widget_on_accent" />
+    </LinearLayout>
+    <!-- The cells are added from the right, Saturday first (WirdWidgetViews). -->
+    <LinearLayout
+        android:id="@+id/wird_days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal" />
+</LinearLayout>

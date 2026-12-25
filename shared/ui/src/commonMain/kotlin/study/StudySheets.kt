@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
@@ -82,6 +83,8 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumnContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.ayahCopyText
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirCopyText
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirModeTitle
+import com.haithamassoli.aywabayan.ui.wird.WirdCountEffect
+import com.haithamassoli.aywabayan.ui.wird.countsTouches
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -399,6 +402,7 @@ fun TafsirScreen(
     val viewModel =
         koinViewModel<TafsirViewModel>(key = "tafsir:$ayah:${source.orEmpty()}") { parametersOf(ayah, source) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    WirdCountEffect(WirdDoing.TAFSIR)
     TafsirContent(
         ayah = ayah,
         state = state,
@@ -406,7 +410,7 @@ fun TafsirScreen(
         onBack = onBack,
         onOpenManager = onOpenManager,
         onRetry = viewModel::retry,
-        modifier = modifier,
+        modifier = modifier.countsTouches(),
         focus =
             source?.let { EntryKey(ayah, it) }?.let { entry ->
                 annotation?.let { EntryFocus.Annotation(entry, it) } ?: segment?.let { EntryFocus.Passage(entry, it) }

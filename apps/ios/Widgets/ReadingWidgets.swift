@@ -14,13 +14,14 @@ struct BookmarksWidget: Widget {
     }
 }
 
-/// «ورد اليوم»: how much of today's portion is done, and what to recite next.
+/// «ورد الحفظ»: how much of today's portion of «حفظي» is done, and what to recite next. Its kind stays «wird», so
+/// that the widgets placed before «وردي» (`DailyWirdWidget`) existed stay in place.
 struct WirdWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: ReadingStore.Kind.wird.rawValue, provider: WirdProvider()) { entry in
             WirdCard(plan: entry.plan)
         }
-        .configurationDisplayName("ورد اليوم")
+        .configurationDisplayName("ورد الحفظ")
         .description("تقدّمك في ورد الحفظ والمراجعة وما يليه")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
@@ -258,7 +259,7 @@ private struct WirdCard: View {
         }
     }
 
-    private var label: some View { WidgetLabel(title: "ورد اليوم", symbol: "calendar") }
+    private var label: some View { WidgetLabel(title: "ورد الحفظ", symbol: "calendar") }
 
     @ViewBuilder
     private func mark(_ ring: SavedWird?, line: CGFloat) -> some View {

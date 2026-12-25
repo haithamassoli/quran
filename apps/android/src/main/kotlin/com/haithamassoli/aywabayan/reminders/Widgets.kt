@@ -165,7 +165,7 @@ internal fun Context.pinPreview(
 
         HomeWidget.TASBIH -> tasbih()
 
-        HomeWidget.BOOKMARKS, HomeWidget.WIRD, HomeWidget.AYAH,
+        HomeWidget.BOOKMARKS, HomeWidget.WIRD, HomeWidget.DAILY_WIRD, HomeWidget.AYAH,
         HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE,
         -> null
     }

@@ -55,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_summary
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
+import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
@@ -73,7 +74,10 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode
 import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode_summary
+import com.haithamassoli.aywabayan.ui.resources.wird_summary
+import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
+import com.haithamassoli.aywabayan.ui.wird.TAFSIR
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -212,10 +216,7 @@ internal fun ModeTitle(
                 open,
                 mode,
                 { open = false },
-                openHifz = {
-                    open = false
-                    actions.hifz()
-                },
+                actions,
             ) { choice ->
                 open = false
                 if (choice != mode) select(choice)
@@ -274,10 +275,7 @@ internal fun ModeRailButton(
                 open,
                 mode,
                 { open = false },
-                openHifz = {
-                    open = false
-                    actions.hifz()
-                },
+                actions,
                 beside = true,
             ) { choice ->
                 open = false
@@ -304,15 +302,15 @@ internal fun ModeRailButton(
 /**
  * The six modes, the one in use ticked, under the title of the top bar or [beside] its button in a rail.
  *
- * «حفظي» follows them, except on a phone on its side: the six fill its height, and a row below them would only show
- * by scrolling. There it stands among the tools of the memorization.
+ * «وردي» and «حفظي» follow them, except on a phone on its side: the six fill its height, and a row below them would only
+ * show by scrolling. There «وردي» is behind ⋯ and «حفظي» among the tools of the memorization.
  */
 @Composable
 private fun ModeMenu(
     open: Boolean,
     selected: ReaderMode,
     dismiss: () -> Unit,
-    openHifz: () -> Unit,
+    actions: ReaderActions,
     beside: Boolean = false,
     select: (ReaderMode) -> Unit,
 ) {
@@ -345,14 +343,27 @@ private fun ModeMenu(
             }
         }
         if (!LocalWindowShape.current.sideways) {
-            // Apart from the modes: it is a screen of its own, and nothing of the page changes with it.
+            // Apart from the modes: they are screens of their own, and nothing of the page changes with them.
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
                 DropdownMenuItem(
-                    onClick = openHifz,
+                    onClick = {
+                        dismiss()
+                        actions.wird?.open?.invoke()
+                    },
+                    text = { Text(stringResource(Res.string.wird_title)) },
+                    supportingText = { Text(stringResource(Res.string.wird_summary)) },
+                    shape = MenuDefaults.leadingItemShape,
+                    leadingIcon = { Icon(painterResource(Res.drawable.ic_history), null, tint = colors.text) },
+                )
+                DropdownMenuItem(
+                    onClick = {
+                        dismiss()
+                        actions.hifz()
+                    },
                     text = { Text(stringResource(Res.string.hifz_title)) },
                     supportingText = { Text(stringResource(Res.string.hifz_summary)) },
-                    shape = MenuDefaults.standaloneItemShape,
+                    shape = MenuDefaults.trailingItemShape,
                     leadingIcon = { Icon(painterResource(Res.drawable.ic_pages_map), null, tint = colors.text) },
                 )
             }

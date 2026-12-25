@@ -199,7 +199,7 @@ private fun NewRows(
 
 /** Seven round toggles, from Saturday as the week is read in Arabic. The last day left cannot be taken away. */
 @Composable
-private fun Weekdays(
+internal fun Weekdays(
     days: Set<Int>,
     change: (Set<Int>) -> Unit,
 ) {
@@ -239,10 +239,10 @@ private const val MOST_MINUTES = 180
 private val Minutes = listOf(10, 20, 40)
 private val Cycles = listOf(7, 10, 15, 30)
 private val NewLines = listOf(0, FEW_LINES, 8, 15)
-private val WeekFromSaturday = listOf(6, 0, 1, 2, 3, 4, 5)
+internal val WeekFromSaturday = listOf(6, 0, 1, 2, 3, 4, 5)
 
 /** By [HifzPlan.weekdays], which count from Sunday. */
-private val WeekdayNames =
+internal val WeekdayNames =
     listOf(
         Res.string.hifz_weekday_0,
         Res.string.hifz_weekday_1,
@@ -252,7 +252,7 @@ private val WeekdayNames =
         Res.string.hifz_weekday_5,
         Res.string.hifz_weekday_6,
     )
-private val WeekdayLetters =
+internal val WeekdayLetters =
     listOf(
         Res.string.hifz_weekday_short_0,
         Res.string.hifz_weekday_short_1,
