@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.MaddRule
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
@@ -27,6 +28,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -179,6 +181,43 @@ class TakeReviewTest {
             review.toggle(review.notes.single(), practice)
             advanceUntilIdle()
             assertEquals(emptyList(), hifz.record.value.pairs)
+        }
+
+    /** The page is written first, and the place mixed on it is judged with the page in the record. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPlaceMixedOnAPageTheTakeAddsIsRecordedWithIt() =
+        runTest {
+            val stored = FakeHifzRepository(knowing(5 to 25..25))
+            val slow =
+                object : HifzRepository by stored {
+                    override suspend fun update(transform: (HifzRecord) -> HifzRecord) {
+                        yield()
+                        stored.update(transform)
+                    }
+                }
+            listen()
+            engine.emit(Heard(2, 18, 10, startAyah = 17, startWord = 1))
+            engine.emit(Heard(2, 24, 10, startAyah = 19, startWord = 1))
+            engine.emit(Check("changed", 2, 19, 4, "wrong_word", confirmed = true))
+            engine.emit(RecitationEvent.Ended)
+            TakeResults(
+                mushaf,
+                slow,
+                { SimilarTable("1\t2:19:3-6/4,3:1:3-6/4") },
+                this,
+                Logger(StaticConfig()),
+            ).save(take)
+            advanceUntilIdle()
+            assertEquals(emptyList(), stored.record.value.pairs)
+            val review = checkNotNull(take.review)
+            review.add(review.results.single().part)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("2:19|3:1"),
+                stored.record.value.pairs
+                    .map { it.id },
+            )
         }
 
     @Test
