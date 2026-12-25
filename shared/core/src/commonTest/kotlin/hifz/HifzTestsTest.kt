@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.hifz
 
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import com.haithamassoli.aywabayan.core.search.SimilarTable
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,6 +39,24 @@ class HifzTestsTest {
         assertEquals(20, questions.size)
         val first = ayahIndex(78, 1)
         assertTrue(questions.all { it.ayah >= first && it.first >= first })
+    }
+
+    /** The scholars' pair is asked, not the ayah that shares most words; without one in the table the wording decides. */
+    @Test
+    fun similarPairsComeFromTheTableFirst() {
+        val (asked, tabled, closest) = listOf(ayahIndex(112, 1), ayahIndex(7, 161), ayahIndex(9, 9))
+        val said = mapOf(asked to "قل هو الله أحد", tabled to "قل هذا أحد", closest to "قل هو الله الواحد")
+        val quran = List(TOTAL_AYAHS) { said[it] ?: "آية$it" }
+        val request = HifzRequest(604, 604, listOf(HifzQuestionKind.SIMILAR), 1)
+
+        fun other(table: String) =
+            hifzDeck(HifzRecord(), request, quran, Random(3), SimilarTable(table))
+                .single()
+                .also {
+                    assertEquals(asked, it.first)
+                }.ayah
+        assertEquals(tabled, other("1\t112:1:1-4/2.3,7:161:1-3/2\tضابط"))
+        assertEquals(closest, other("1\t2:58:1-5/2,7:161:1-6/2\tضابط"))
     }
 
     @Test

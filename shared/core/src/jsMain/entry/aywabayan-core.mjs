@@ -54,6 +54,7 @@ export {
   normalizeArabic,
   PassageIndex,
   passageDifferences,
+  SimilarBook,
   partialDiacritics,
   SurahInfo,
   searchSurahs,

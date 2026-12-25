@@ -1,0 +1,69 @@
+package com.haithamassoli.aywabayan.core.practice
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.search.SimilarTable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** «وإذ قلنا ادخلوا هذه القرية» and «وإذ قيل لهم اسكنوا هذه القرية»; «إن الله عزيز حكيم» that ends two ayahs. */
+class SimilarSlipsTest {
+    private val table =
+        SimilarTable(
+            """
+            1	2:58:1-10/2.3.6.10,7:161:1-10/2.3.4.7	ضابط
+            2	2:209:9-13/9,2:220:20-24	ضابط
+            """.trimIndent(),
+        )
+
+    private fun word(text: String) = text.split(':').map(String::toInt).let { WordRef(AyahKey(it[0], it[1]), it[2]) }
+
+    private fun slips(
+        vararg heard: String,
+        withdrawn: String = "",
+        missed: String = "",
+    ) = similarSlips(
+        table,
+        heard.map { stretch -> stretch.split(' ').map(::word).let { HeardStretch(it[0], it[1]) } },
+        withdrawn.split(' ').filter { it.isNotEmpty() }.mapTo(mutableSetOf(), ::word),
+        missed.split(' ').filter { it.isNotEmpty() }.map(::word),
+    ).map { "${it.from} ${it.to}" }
+
+    @Test
+    fun aMoveIntoTheOtherPlaceIsNamedOnce() {
+        assertEquals(listOf("2:58 7:161"), slips("2:57:1 2:58:5", "7:161:5 7:161:14"))
+        // And back, once the reader noticed.
+        assertEquals(listOf("2:58 7:161"), slips("2:57:1 2:58:5", "7:161:5 7:161:14", "2:58:6 2:59:4"))
+    }
+
+    @Test
+    fun wordsBothPlacesShareProveNothing() {
+        // The tracker named البقرة first, before the reader of الأعراف came to words of its own.
+        assertEquals(emptyList(), slips("2:58:4 2:58:5", "7:161:5 7:161:14"))
+        // It leapt to الأعراف for a moment and came back.
+        assertEquals(emptyList(), slips("2:57:1 2:58:4", "7:161:5 7:161:6", "2:58:5 2:59:4"))
+        assertEquals(
+            emptyList(),
+            slips("2:57:1 2:58:4", "7:161:5 7:161:7", "2:58:5 2:59:4", withdrawn = "7:161:5 7:161:6 7:161:7"),
+        )
+    }
+
+    @Test
+    fun aReaderWhoChoseTheOtherPlaceDidNotSlip() {
+        assertEquals(emptyList(), slips("2:57:1 2:58:10", "7:161:1 7:162:4"))
+        assertEquals(emptyList(), slips("2:57:1 2:58:5", "3:10:4 3:11:2"))
+        assertEquals(emptyList(), slips("2:57:1 2:58:19", "2:59:1 2:60:2"))
+    }
+
+    @Test
+    fun aSharedEndingLeadsToTheAyahAfterTheOther() {
+        assertEquals(listOf("2:209 2:220"), slips("2:208:1 2:209:13", "2:221:1 2:221:9"))
+        assertEquals(emptyList(), slips("2:208:1 2:209:6", "2:221:1 2:221:9"))
+    }
+
+    @Test
+    fun aMissedWordThatTellsThePlacesApartIsNamed() {
+        assertEquals(listOf("2:58 null"), slips("2:57:1 2:59:3", missed = "2:58:6 2:58:10 2:58:4 2:57:2"))
+        assertEquals(listOf("2:58 7:161"), slips("2:57:1 2:58:5", "7:161:5 7:161:14", missed = "2:58:6"))
+    }
+}

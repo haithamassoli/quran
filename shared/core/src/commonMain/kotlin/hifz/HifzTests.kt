@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.core.hifz
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.QuizPartners
+import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.excerpts
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -75,14 +77,16 @@ data class HifzRequest(
 /**
  * Up to [HifzRequest.count] questions, spread over the pages: they are split into as many stretches and each gives
  * one, so no juz is judged by one corner of it. [texts] are the ayahs of the whole Quran, in the script to show.
+ * [HifzQuestionKind.SIMILAR] pairs come from [similar], the scholars' table, and by the wording where it has none.
  */
 fun hifzDeck(
     record: HifzRecord,
     request: HifzRequest,
     texts: List<String>,
     random: Random = Random.Default,
+    similar: SimilarTable? = null,
 ): List<HifzQuestion> {
-    val asker = Asker(record, request, texts, random)
+    val asker = Asker(record, request, texts, random, similar)
     return asker.deck()
 }
 
@@ -91,12 +95,13 @@ private class Asker(
     private val request: HifzRequest,
     private val texts: List<String>,
     private val random: Random,
+    similar: SimilarTable?,
 ) {
     private val states = record.units.associateBy { it.id }
     private val ayahs: List<Int>
     private val scope: Set<Int>
     private val copies by lazy { texts.groupingBy { it }.eachCount() }
-    private val partners by lazy { QuizPartners(texts) }
+    private val twins = Twins(texts, similar)
 
     init {
         val units = (request.firstPage..request.lastPage).flatMap(MushafUnits::ofPage)
@@ -199,7 +204,7 @@ private class Asker(
 
             HifzQuestionKind.SIMILAR -> {
                 // The other one is shown and this one asked for, so that a miss is kept where it is memorized.
-                partners.of(ayah).takeIf { it >= 0 }?.let { HifzQuestion(kind, it, ayah, ayah) }
+                twins.of(ayah)?.let { HifzQuestion(kind, it, ayah, ayah) }
             }
         }
     }
@@ -250,6 +255,40 @@ private class Asker(
         val others = (known + near).distinct().take(CHOICES - 1)
         return HifzQuestion(HifzQuestionKind.PLACE, ayah, ayah, ayah, (others + surah).shuffled(random))
     }
+}
+
+/** Which ayah a [HifzQuestionKind.SIMILAR] question sets beside another. */
+private class Twins(
+    private val texts: List<String>,
+    private val similar: SimilarTable?,
+) {
+    private val partners by lazy { QuizPartners(texts) }
+
+    fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah).takeIf { it >= 0 }
+
+    /**
+     * The other ayah of the smallest card that sets [ayah] apart by some word. A card of many places is no pair to
+     * choose between, and two that read the same leave nothing to hide.
+     */
+    private fun tabled(ayah: AyahKey): Int? =
+        similar
+            ?.of(ayah)
+            .orEmpty()
+            .filter { it.places.size <= CHOICES }
+            .flatMap { card -> card.places.filter { it.ayah != ayah }.map { card.pair(ayah, it.ayah) } }
+            .firstOrNull { pair ->
+                pair
+                    .excerpts(ayah) { texts[it.index] }
+                    .first()
+                    .words
+                    .any { it.different }
+            }?.let {
+                it.places
+                    .last()
+                    .ayah.index
+            }
+
+    private val AyahKey.index get() = ayahIndex(surah, ayah)
 }
 
 private val AllAyahs: List<AyahKey> by lazy {
