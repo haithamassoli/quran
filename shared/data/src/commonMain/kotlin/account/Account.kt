@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 data class AccountServer(
     /** `aromatic-blackbird-787`: public, it is in every address. */
     val deployment: String,
-    /** What the browser returns to, `aywabayan`; debug builds have their own, for both may be installed. */
+    /** What the browser returns to, `aywabayan`; debug and beta builds have their own, for all may be installed. */
     val scheme: String,
     /** The app as Apple knows it, on iOS. */
     val bundle: String? = null,

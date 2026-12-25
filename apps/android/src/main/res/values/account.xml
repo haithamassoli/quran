@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        The server of the reader's account (docs/sync.md). Empty, the app has no account and asks nothing of the network
-        for one: so is a release until there is a production deployment. The debug build overrides them.
+        The server of the reader's account (docs/sync.md): the development deployment for every build, until there is a
+        production one. Empty, the app has no account and asks nothing of the network for one. All of it is public: it is
+        in every address, the client in Google's.
     -->
-    <string name="account_deployment" translatable="false" />
-    <!-- Of the address the browser returns to after a sign-in, `aywabayan://signed-in`. -->
+    <string name="account_deployment" translatable="false">aromatic-blackbird-787</string>
+    <!-- Of the address the browser returns to after a sign-in, `aywabayan://signed-in`. The debug and beta builds have their
+         own, for the store copy may be on the same phone (packages/backend/convex/phone.ts). -->
     <string name="account_scheme" translatable="false">aywabayan</string>
     <!-- The web client of the Google project, which Google's sheet makes its tokens for. -->
-    <string name="account_google_client" translatable="false" />
+    <string name="account_google_client" translatable="false">199379152418-0gfl8k0u5sa3jofllmho21126ktkolod.apps.googleusercontent.com</string>
 </resources>

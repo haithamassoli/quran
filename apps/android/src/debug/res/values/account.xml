@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The development deployment. All three are public: the first two are in every address, the third in Google's. -->
-    <string name="account_deployment" translatable="false">aromatic-blackbird-787</string>
     <!-- Its own, for the store copy may be on the same phone. -->
     <string name="account_scheme" translatable="false">aywabayan-debug</string>
-    <string name="account_google_client" translatable="false">199379152418-0gfl8k0u5sa3jofllmho21126ktkolod.apps.googleusercontent.com</string>
 </resources>

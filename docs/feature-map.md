@@ -862,7 +862,7 @@ progress ring and Arabic percentage show determinate progress.
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
   same way: the accent's light container and a check.
 - **«الحساب والمزامنة» (Android and iOS).** The first section of «الإعدادات», where the build names a server ([sync.md](sync.md)):
-  debug builds do, a release does not yet. Signed out: a card with the two buttons (Google first on Android, Apple first on iOS), «الحساب
+  every build does. Signed out: a card with the two buttons (Google first on Android, Apple first on iOS), «الحساب
   اختياري، والتطبيق يعمل كاملًا من دونه.», what is synced, and «سياسة الخصوصية». Google on Android and Apple on iOS ask in
   the system's own sheet; the other two, and a device without the sheet's account, in a browser tab that returns to the app. Then
   «نجمع بياناتك» with a wavy bar, «اكتملت المزامنة الأولى» with «العودة إلى المصحف», and from then on «بياناتك متزامنة» with

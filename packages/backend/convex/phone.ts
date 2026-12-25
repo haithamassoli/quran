@@ -12,8 +12,8 @@ import { type ActionCtx, httpAction, internalMutation } from "./_generated/serve
  * someone who sends a reader their own link never gets the code.
  */
 const lifetime = 3 * 60 * 1000;
-/** Debug builds are installed beside the released app. */
-const schemes = ["aywabayan", "aywabayan-debug"];
+/** Debug and beta builds are installed beside the released app. */
+const schemes = ["aywabayan", "aywabayan-debug", "aywabayan-beta"];
 
 const encoded = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))

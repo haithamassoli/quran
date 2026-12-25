@@ -138,6 +138,10 @@ longer be the one signed in to when the browser comes back.
 doubles of the server (`AccountServerDouble.kt`, `fake-server.ts`, `SyncEngineTest.kt`): a rule changed in `sync.ts` has to
 change in the three of them.
 
+**The development deployment holds readers' data**: the site and the store builds use it until there is a production one.
+Never clear its tables or a reader's rows to get past an error, and push only what still serves the released apps: a
+function or a field they use stays. Try other changes on a deployment of your own.
+
 `packages/backend/.env.local` (git-ignored; `npx convex dev` writes it) names the deployment. Its variables:
 
 | Variable | |
