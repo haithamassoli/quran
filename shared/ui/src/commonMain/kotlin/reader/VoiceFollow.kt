@@ -56,7 +56,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «تتبّع التلاوة»: the reader recites from anywhere, and the reading, tajweed or text mushaf follows, the recited word
+ * «تتبّع قراءتي»: the reader recites from anywhere, and the reading, tajweed or text mushaf follows, the recited word
  * tinted and the page turned to it. It is the memorization's model ([Recitation]) on the whole Quran, without its
  * test: Tilawa's notes are dropped, no word is hidden, and nothing is kept once it ends.
  *

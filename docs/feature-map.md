@@ -80,7 +80,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Study tip (Android and iOS).** Once, over the page of the reading, tajweed or text mushaf mode, a card «تلميح» with a
   still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
   لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet, the
-  auto-scroll or «تتبّع التلاوة» is over the page, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
+  auto-scroll or «تتبّع قراءتي» is over the page, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
@@ -94,7 +94,7 @@ progress ring and Arabic percentage show determinate progress.
   turns to its page and shows its ayah, or opens the tafsir it marks. Check each with the app running (from
   Settings, and over a sheet of the memorization) and after ending it. On Android the reader stays one activity.
 - **Tafsir mode and the text mushaf are remembered.** If the last session left one on, the app opens in it; tap the
-  mode («وضع التفسير» or «المصحف النصي») and choose «وضع القراءة» before checking the mushaf. A tafsir mode saved
+  mode («وضع التفسير» or «المصحف النصي») and choose «المصحف» before checking the mushaf. A tafsir mode saved
   with the former «نص القرآن» choice of the tafsir picker opens as «المصحف النصي».
 - **Memorization and listening are remembered too.** An app closed in «وضع الحفظ» opens in it again, on the last
   page, every word hidden; one closed on «وضع الاستماع» opens on that screen, paused, with the reader under it for
@@ -138,12 +138,12 @@ progress ring and Arabic percentage show determinate progress.
   below, «القراءة والعرض» (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette
   and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a vertical page slider with
   page 1 at the top and a bar of a thumb (preview card beside the rail, a tick at each surah); below, «التمرير
-  التلقائي», «تتبّع التلاوة» and «استماع», filled. «القراءة والعرض» opens one sheet of the same name: «الوضع», the six
+  التلقائي», «تتبّع قراءتي» and «استماع», filled. «القراءة والعرض» opens one sheet of the same name: «الوضع», the six
   modes with the current one ticked (choosing one closes the sheet), and «العرض», the rows of the display sheet; on a
   phone on its side the modes stand on the right and the display on the left, each scrolling on its own. An upright
   cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
   rounded corners, and keeps the status bar hidden while they show: search, settings, «القراءة والعرض», auto
-  scroll and «تتبّع التلاوة» above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع التلاوة» keeps one row at the foot,
+  scroll and «تتبّع قراءتي» above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع قراءتي» keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
 - **Every sheet (Android and iOS)** ends below the status bar and follows a finger dragging it down by its header or
   by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
@@ -173,10 +173,10 @@ progress ring and Arabic percentage show determinate progress.
   scrolls, one page's text a minute at ١× whatever its size, and once its last lines had their time the next page
   opens at its top and goes on; a drag on the text or a swipe to another page pauses it. In «عمودية» the text goes on
   through the pages without a stop. The tafsir mode does not offer it.
-- **Following the voice (Android and iOS).** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي» in the bottom
-  bar and the left rail) in reading, tajweed and the text mushaf. The first time, a dialog «تتبّع التلاوة» explains it
+- **Following the voice (Android and iOS).** «تتبّع قراءتي» (a microphone, after «التمرير التلقائي» in the bottom
+  bar and the left rail) in reading, tajweed and the text mushaf. The first time, a dialog «تتبّع قراءتي» explains it
   with «بدء التتبّع» and «إلغاء» (the same note as memorization's: the voice stays on the device), then the system
-  asks for the microphone. The bars hide and one row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the state
+  asks for the microphone. The bars hide and one row stays at the foot: ✕ «إنهاء تتبّع قراءتي», the state
   («تنزيل ملفات التسميع ٧٠٪» the first time, «جارٍ تجهيز التتبّع…», «أستمع إليك… ابدأ القراءة», then «البقرة · الآية ٤»)
   and the microphone. Read aloud from anywhere: the memorization's model finds the place in the whole Quran, the
   ayah is highlighted as a recited ayah, its current word is tinted darker, and the page turns (or, two pages away
@@ -188,7 +188,7 @@ progress ring and Arabic percentage show determinate progress.
   page is never fought: the next word turns again. ✕, Back, another session (listening, automatic scroll), the tafsir
   mode, memorization or leaving the app ends it. Nothing is recorded or kept. On an emulator the voice reaches the
   model only if the host's microphone is passed through.
-- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
+- **Listening.** Tap «المصحف» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
   the surah «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah;
   the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «عشوائي»,
   «مؤقّت النوم», «التنزيلات» and «الخلفية», in two rows of two where a word would not fit in one (a 320 dp phone, or
@@ -341,7 +341,7 @@ progress ring and Arabic percentage show determinate progress.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
 - **Top bar.** On a phone held upright; wide windows have side rails, the tabletop pose a row in the toolbar. Laid
   out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
-  the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «وضع القراءة»,
+  the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «المصحف»,
   «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه» under it), «وضع التفسير», «وضع الحفظ», «وضع
   الاستماع», the chosen one ticked and highlighted in the same colours as the mode
   button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
@@ -353,7 +353,7 @@ progress ring and Arabic percentage show determinate progress.
   new ones are ready. Each row but the first says how many words of the page, or of the two facing pages, have the
   rule («لا يوجد» for none). While one is chosen, a dot in its colour stands on the palette, in the bar and in the
   rail. On a phone on its side the madds and the other rules stand side by side, each scrolling alone. The mode and
-  the choice survive relaunch, and the choice is in the backup. Choose «وضع القراءة» for the plain page.
+  the choice survive relaunch, and the choice is in the backup. Choose «المصحف» for the plain page.
   First use of each page downloads its QCF 4 font, including neighbouring pages the pager prepares. A cached
   page works offline until the system clears the cache. The row «المصحف المجوّد» in the key downloads all the
   pages to keep, the same download as in «إدارة التنزيلات», which also deletes it. While loading or on failure the
@@ -513,7 +513,7 @@ progress ring and Arabic percentage show determinate progress.
   ⌃⌄», which opens a card above the bar: «السورة السابقة» and «السورة التالية» by name on either side (empty at the
   ends of the mushaf) of the surah names over «الصفحة ٥٠ · الجزء ٣», and below them the slider «الانتقال إلى صفحة»,
   which fills from page 1 at its right end. While dragging, the names and numbers follow the thumb, and lifting the
-  finger opens that page. At the left, ⋯ «الأدوات» opens «التمرير التلقائي», «تتبّع التلاوة» and «العرض» with their
+  finger opens that page. At the left, ⋯ «الأدوات» opens «التمرير التلقائي», «تتبّع قراءتي» and «العرض» with their
   names, stacked above it and popping in from the bottom; in the tafsir mode only «العرض» is left, and its icon
   takes the place of ⋯. A tap anywhere else or Back closes the card or the menu, and a long press names an icon. A
   tap beside the toolbar reaches the page and toggles the bars. What runs over the page (the recitation, the
@@ -615,7 +615,7 @@ progress ring and Arabic percentage show determinate progress.
   hides or shows the bars. «حركة الصفحات» in «العرض» works here: «أفقية» turns a page of text at a time, «عمودية» is one
   column of the whole Quran, each page under a thin line with its number («الصفحة ٥١»); the page in the middle is the
   one in the toolbar, and coming back from a screen like the settings finds the same line. Automatic scroll and
-  «تتبّع التلاوة» work here as in reading (see above), and a recitation from «استماع» highlights
+  «تتبّع قراءتي» work here as in reading (see above), and a recitation from «استماع» highlights
   its ayah without turning pages, as in tafsir mode.
   Spread two fingers to make the text larger, pinch them to make it smaller: the text is drawn larger or smaller at
   once and wraps again at each step (a light tick on Android), the line under the fingers stays there, and the size

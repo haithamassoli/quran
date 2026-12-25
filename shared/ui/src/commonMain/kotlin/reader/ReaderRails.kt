@@ -67,7 +67,7 @@ import com.haithamassoli.aywabayan.ui.resources.search_open
  *   under the right thumb, «القراءة والعرض» ([ModeRailButton], with the tajweed key or the tafsir picker after it)
  *   and «الفهرس» last, filled, because it is used most.
  * - At the left: the page, «ص ١» over a vertical page slider, page 1 at the top; below, under the left thumb, what
- *   runs on the page: «التمرير التلقائي», «تتبّع التلاوة» and «استماع» last, filled as in the toolbar. While the
+ *   runs on the page: «التمرير التلقائي», «تتبّع قراءتي» and «استماع» last, filled as in the toolbar. While the
  *   slider is dragged, its preview card shows beside the rails, over the page rather than over them.
  *
  * A cover screen is too narrow for both sides: they stack at its right edge, clear of the rounded corners

@@ -141,7 +141,7 @@ private fun RecitationFailure(state: Recitation) {
     }
 }
 
-/** What comes before a take, or before «تتبّع التلاوة»: what it does ([content]) over what becomes of the voice. */
+/** What comes before a take, or before «تتبّع قراءتي»: what it does ([content]) over what becomes of the voice. */
 @Composable
 internal fun RecitationDialog(
     close: () -> Unit,

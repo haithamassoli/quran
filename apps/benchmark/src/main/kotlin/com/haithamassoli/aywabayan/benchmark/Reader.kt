@@ -34,7 +34,7 @@ private val TOUR_BUTTONS = listOf("تخطَّ", "افتح المصحف")
 /** Of the cards that teach a gesture. The first lies over the head of the page, where [tapPageHeader] taps. */
 internal const val CLOSE_TIP = "إغلاق التلميح"
 private const val SEARCH = "البحث"
-internal const val READING_MODE = "وضع القراءة"
+internal const val READING_MODE = "المصحف"
 internal const val TAFSIR_MODE = "وضع التفسير"
 internal const val TEXT_MODE = "المصحف النصي"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"

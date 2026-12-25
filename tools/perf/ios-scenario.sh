@@ -162,8 +162,8 @@ for mode in "وضع التفسير" "المصحف النصي"; do
   if run wait "role=button label=\"$mode\"" 500; then
     echo "leaving $mode" >&2
     run press "role=button label=\"$mode\""
-    run wait 'label="وضع القراءة"' 3000
-    run press 'label="وضع القراءة"'
+    run wait 'label="المصحف"' 3000
+    run press 'label="المصحف"'
     break
   fi
 done

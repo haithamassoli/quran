@@ -16,7 +16,7 @@ internal data class TakeRequest(
     val checks: Set<CheckGroup> = emptySet(),
     /** The microphone may go on after the app has left the screen; the take is still started from the screen. */
     val background: Boolean = false,
-    /** Keeps the voice for the review ([RecitationEvent.Recorded]). «تتبّع التلاوة» has none, and keeps nothing. */
+    /** Keeps the voice for the review ([RecitationEvent.Recorded]). «تتبّع قراءتي» has none, and keeps nothing. */
     val record: Boolean = false,
 )
 
