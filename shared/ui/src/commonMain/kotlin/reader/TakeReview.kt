@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.slipPairs
@@ -200,10 +201,14 @@ internal class TakeResults(
             logger.attempt("save the similar passages mixed in a take") {
                 val slips = similar()?.let(review::slips) ?: return@attempt
                 val at = review.report.timestamp
-                val record = hifz.record.first()
-                val mixed = slipPairs(slips, record.memorized)
-                // Most takes mix nothing: only one that said otherwise before has something to take back.
-                if (mixed.isNotEmpty() || record.pairs.any { it.at == at }) hifz.apply(HifzCommand.Pairs(at, mixed))
+                val today = localDay()
+                // In the record as it is by then: what the take covered may still be on its way there.
+                hifz.update { record ->
+                    val mixed = slipPairs(slips, record.memorized)
+                    // Most takes mix nothing: only one that said otherwise before has something to take back.
+                    val says = mixed.isNotEmpty() || record.pairs.any { it.at == at }
+                    if (says) record.after(HifzCommand.Pairs(at, mixed), today) else record
+                }
             }
         }
     }
