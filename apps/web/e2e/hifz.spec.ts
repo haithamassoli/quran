@@ -179,6 +179,28 @@ test("a pair the reader mixed is asked about beside the portion, and comes back 
   await expect(hub(page).getByRole("heading", { name: "متشابهات محفوظي" })).toBeVisible();
 });
 
+test("the other place of an ayah the Quran repeats word for word is answered from memory", async ({
+  page,
+}) => {
+  await begin(page);
+  const twice = lookup.map((row) => (row.key === 1005 ? { ...row, text: lookup[1]?.text } : row));
+  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: twice }));
+  await page.route("**/api/similar/*", (route) =>
+    route.fulfill({ contentType: "text/plain", body: "1\t1:2:1-7,1:5:1-7\tضابط\n" }),
+  );
+  await page.evaluate(() => {
+    const record = JSON.parse(localStorage.getItem("aywabayan.hifz") ?? "{}");
+    const pairs = [{ id: "1:2|1:5", step: 0, last: record.day.day - 1, at: 1 }];
+    localStorage.setItem("aywabayan.hifz", JSON.stringify({ ...record, pairs }));
+  });
+  await openHub(page);
+  await press(page, /ثبّت ما تخلط فيه/);
+  await expect(hub(page).getByRole("heading", { name: /أين الموضع الآخر/ })).toBeVisible();
+  await expect(hub(page).locator(".hifz-option")).toHaveCount(0);
+  await press(page, "أظهر الجواب");
+  await expect(hub(page).locator(".hifz-where")).toHaveText([/نموذج/, /نموذج/]);
+});
+
 test("the lines under similar words are among what is memorized until the whole Quran is chosen", async ({
   page,
 }) => {

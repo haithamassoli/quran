@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
+import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarExcerpt
 import com.haithamassoli.aywabayan.core.search.SimilarTable
@@ -83,34 +84,30 @@ private fun ToldApart(card: ExcerptedCard) =
     }
 
 /** How two similar ayahs begin alike, for the reader to go on as in one of them: what a recitation asks of them. */
-internal class SimilarCue(
+internal class CueRows(
     val text: String,
     val surah: Int,
-    /** The ayah before the one asked for, where both are in one surah and its name would not say which is meant. */
+    /** The ayah before the one asked for, where the name of its surah would not say which is meant. */
     val before: SearchableAyah?,
 )
 
-/** `null` where the two go their own ways from the start, and one of them can only be chosen. */
+/** `null` where there is no going on from what they share, and one of them can only be chosen. */
 internal fun HifzQuestion.cue(
     rows: List<SearchableAyah>,
     similar: SimilarTable,
-): SimilarCue? {
+): CueRows? {
     if (kind != HifzQuestionKind.SIMILAR) return null
     val (asked, twin) = rows[first] to rows[ayah]
-    val text = { key: AyahKey -> listOf(asked, twin).first { it.key == key }.text }
-    val apart = asked.key.surah != twin.key.surah
-    val before = rows.getOrNull(first - 1)?.takeIf { !apart && it.key.surah == asked.key.surah }
-    return similar
-        .pair(asked.key, twin.key, text)
-        ?.cue(asked.key, text)
-        // The first ayah of a surah has nothing before it to know it by.
-        ?.takeIf { apart || before != null }
-        ?.let { SimilarCue(it, asked.key.surah, before) }
+    val row = { key: AyahKey -> rows[ayahIndex(key.surah, key.ayah)] }
+    val text = { key: AyahKey -> row(key).text }
+    return similar.pair(asked.key, twin.key, text)?.cue(asked.key, text)?.let { cue ->
+        CueRows(cue.text, asked.key.surah, cue.before?.let(row))
+    }
 }
 
 @Composable
 internal fun CueAnswer(
-    cue: SimilarCue,
+    cue: CueRows,
     question: HifzQuestion,
     rows: List<SearchableAyah>,
     similar: SimilarTable?,

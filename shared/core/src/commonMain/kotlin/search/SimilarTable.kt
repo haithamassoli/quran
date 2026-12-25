@@ -31,6 +31,16 @@ data class SimilarCard(
 ) {
     fun placeOf(ayah: AyahKey) = places.firstOrNull { it.ayah == ayah }
 
+    /** 0 when [word] is one of those that tell its ayah apart here, 1 when it is only named, 2 when it is not. */
+    fun distanceTo(word: WordRef): Int {
+        val place = placeOf(word.ayah)
+        return when {
+            place == null || word !in place -> 2
+            word.word in place.different -> 0
+            else -> 1
+        }
+    }
+
     /** Of these two places alone, for what compares one with the other. */
     fun pair(
         first: AyahKey,
@@ -83,15 +93,7 @@ class SimilarTable(
     fun of(ayah: AyahKey): List<SimilarCard> = cards[ayah].orEmpty()
 
     /** The cards that tell the word apart, then the others that name it, then the rest of its ayah's. */
-    fun of(word: WordRef): List<SimilarCard> =
-        of(word.ayah).sortedBy { card ->
-            val place = card.placeOf(word.ayah)
-            when {
-                place == null || word !in place -> 2
-                word.word in place.different -> 0
-                else -> 1
-            }
-        }
+    fun of(word: WordRef): List<SimilarCard> = of(word.ayah).sortedBy { it.distanceTo(word) }
 
     /**
      * The words a page marks for a reader who wants to see its similar passages: those that tell [ayah] apart from up
@@ -234,24 +236,58 @@ fun SimilarCard.tellsApart(
         .orEmpty()
         .any { it.different }
 
+/** An ayah up to where it leaves the one like it, for a question that asks to go on from there. */
+data class SimilarCue(
+    /** From the start of the ayah, or after «…» when that is too far back to read. */
+    val text: String,
+    /** The ayah before the one asked about, where its surah has these words twice and its name would not tell which. */
+    val before: AyahKey?,
+)
+
 /**
- * How the places of a pair begin alike, for a question that asks to go on from there: the words of [here] up to the
- * first that differs. `null` when fewer than two come before it, as nothing would be left to recall from, or when no
- * word differs.
+ * The words of [here] up to where the two places of a pair part. `null` when there is no asking so: fewer than two
+ * words are shared, one place ends where the other goes on, or nothing says which ayah is meant.
+ *
+ * @param text any ayah of the Quran, its words apart by single spaces.
  */
 fun SimilarCard.cue(
     here: AyahKey,
     text: (AyahKey) -> String?,
-): String? {
-    val inside =
-        excerpts(here, text)
-            .firstOrNull()
-            ?.words
-            .orEmpty()
-            .filter { it.inside }
-    val shared = inside.takeWhile { !it.different }
-    return shared.takeIf { it.size in 2..<inside.size }?.joinToString(" ") { it.text }
+): SimilarCue? {
+    val passages = places.mapNotNull { place -> text(place.ayah)?.let { Passage(place, it.split(' ')) } }
+    val (asked, other) = passages.sortedBy { it.place.ayah != here }.takeIf { it.size > 1 } ?: return null
+    // By their spelling, as they are compared; and in both, as a word the other place has besides parts them too.
+    val shared =
+        asked.inside
+            .zip(other.inside)
+            .takeWhile { (a, b) -> spelling(a) == spelling(b) }
+            .size
+    return asked.takeIf { shared in 2..<minOf(it.inside.size, other.inside.size) }?.cue(shared, text)
 }
+
+private fun Passage.cue(
+    shared: Int,
+    text: (AyahKey) -> String?,
+): SimilarCue? {
+    val here = place.ayah
+    val words = upTo(shared)
+    val spelled = words.spelled()
+    val rivals = ayahsOf(here.surah).filter { it != here && spelled in text(it)?.split(' ').orEmpty().spelled() }
+    val before = here.previous()
+    val cue = (if (startsLate) "… " else "") + words.joinToString(" ")
+    return when {
+        rivals.isEmpty() -> SimilarCue(cue, before = null)
+        before == null || rivals.any { it.previous()?.let(text) == text(before) } -> null
+        else -> SimilarCue(cue, before)
+    }
+}
+
+/** With a space on both sides, so that one is only found in another as whole words; a mark of its own is no word. */
+private fun List<String>.spelled() = map(::spelling).filter { it.isNotEmpty() }.joinToString(" ", " ", " ")
+
+private fun ayahsOf(surah: Int) = generateSequence(AyahKey(surah, 1)) { AyahKey.of(surah, it.ayah + 1) }.toList()
+
+private fun AyahKey.previous() = AyahKey.of(surah, ayah - 1)
 
 /** The first words of [here] in the card: what a list names it by. */
 fun SimilarCard.phrase(
@@ -272,6 +308,12 @@ private class Passage(
 
     private fun Int.token() = WordRef(place.ayah, this).textWord - 1
 
+    /** The passage is too far into the ayah to show all of what is before it. */
+    val startsLate = range.first > LEAD
+
+    /** The ayah up to the first [shared] words of the passage. */
+    fun upTo(shared: Int) = tokens.subList(if (startsLate) range.first - AROUND else 0, range.first + shared)
+
     fun excerpt(different: List<Boolean>): SimilarExcerpt {
         // Cutting a word or two off an ayah would save no room.
         val from = (range.first - AROUND).takeIf { it > LEFT_OUT } ?: 0
@@ -286,5 +328,8 @@ private class Passage(
     private companion object {
         const val AROUND = 4
         const val LEFT_OUT = 2
+
+        /** A question shows no more of the ayah than this before what the two share. */
+        const val LEAD = 12
     }
 }

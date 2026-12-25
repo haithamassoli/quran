@@ -76,6 +76,8 @@ internal fun RecalledAnswer(
         }
 
         else -> {
+            // «الموضع الآخر» is other than this one.
+            if (question.kind == HifzQuestionKind.SIMILAR) Quiet(recitationPlace(row.key))
             QuranCard(row.text)
         }
     }

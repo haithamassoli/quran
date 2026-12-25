@@ -194,27 +194,30 @@ function Ask({
     () => (kind === "similar" && start && row ? cardOf(table, start.key, row.key) : undefined),
     [kind, table, start, row],
   );
-  // What the two share, to go on from as the one asked about does. Two of one surah are told apart by the ayah before,
-  // which the first of a surah does not have.
-  const together = start?.surah === row?.surah;
+  // What the two share, to go on from as the one asked about does.
   const cue = useMemo(
-    () =>
-      card && start && row && !(together && start.ayah === 1)
-        ? table?.cue(start.key, row.key)
-        : undefined,
-    [card, table, start, row, together],
+    () => (card && start && row ? table?.cue(start.key, row.key) : undefined),
+    [card, table, start, row],
   );
+  // Two ayahs that read the same cannot be told apart by looking: the other place is answered from memory.
+  const same = kind === "similar" && start?.text === row?.text;
   if (!row || !start || !end) return null;
   const where = ({ surah, ayah }: Pick<Ayah, "surah" | "ayah">) =>
     `${words.surah(surah)} ${formatNumber(ayah)}`;
-  const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue);
+  const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue && !same);
   const right =
     kind === "order"
       ? picked.every((index, i) => index === first + i)
       : kind === "place"
         ? picked[0] === row.surah
         : picked[0] === first;
-  const before = kind === "similar" && start.ayah > 1 ? rows[first - 1] : undefined;
+  const before = cue
+    ? cue.before === undefined
+      ? undefined
+      : rows[cue.before]
+    : start.ayah > 1
+      ? rows[first - 1]
+      : undefined;
   const rule = card?.notes.find(({ rule }) => rule)?.rule;
   const finish = (grade: Grade) => answer({ question, grade, prompts, openings });
 
@@ -224,21 +227,21 @@ function Ask({
       : kind === "continue"
         ? t("ask.continue", { lines: t("lines", n(lines)) })
         : cue
-          ? together
+          ? before
             ? t("ask.goOnAfter")
             : t("ask.goOn", { surah: words.surah(start.surah) })
-          : t(`ask.${kind}`);
+          : same
+            ? t("ask.same")
+            : t(`ask.${kind}`);
   let shown: ReactNode;
   if (cue)
-    shown = (!revealed || together) && (
+    shown = (!revealed || before) && (
       <>
-        {together && before && (
-          <p className="hifz-ayah mb-2 text-xl! text-muted-foreground">{before.text}</p>
-        )}
-        {!revealed && <p className="hifz-ayah">{cue} …</p>}
+        {before && <p className="hifz-ayah mb-2 text-xl! text-muted-foreground">{before.text}</p>}
+        {!revealed && <p className="hifz-ayah">{cue.text} …</p>}
       </>
     );
-  else if (kind === "similar")
+  else if (kind === "similar" && !same)
     shown = (
       <>
         <p className="hifz-where">
@@ -316,7 +319,7 @@ function Ask({
             ))}
           </div>
         )}
-        {kind === "similar" && !cue && (
+        {kind === "similar" && choosing && (
           <div className="space-y-2">
             {pair.map((index) => {
               const option = rows[index];
@@ -422,7 +425,7 @@ function Ask({
               {t("reveal")}
             </button>
             {/* A take is of one surah, and of whole ayahs. */}
-            {start.surah === end.surah && !cue && (
+            {start.surah === end.surah && !cue && !same && (
               <button
                 type="button"
                 className="pill tonal hifz-main w-full"

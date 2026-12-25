@@ -117,9 +117,11 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
       const card = book.pair(indexOf(first), indexOf(second), text);
       return card ? cardOf(card) : undefined;
     },
-    /** What the two share before [first] goes its own way, when that is enough to go on from. */
-    cue: (first: number, second: number) =>
-      book.cue(indexOf(first), indexOf(second), text) ?? undefined,
+    /** [first] up to where [second] parts from it, after the ayah at the index `before` where that says which is meant. */
+    cue: (first: number, second: number) => {
+      const cue = book.cue(indexOf(first), indexOf(second), text);
+      return cue ? { text: cue.text, before: cue.before ?? undefined } : undefined;
+    },
     /** The places a take mixed; without [to], a word that tells [from] apart was missed there. */
     slips: ({ stretches, withdrawn }: Heard, missed: number[]) =>
       book

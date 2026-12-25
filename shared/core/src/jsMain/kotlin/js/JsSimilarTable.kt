@@ -47,6 +47,13 @@ class SimilarCardInfo internal constructor(
     val notes: Array<SimilarNoteInfo>,
 )
 
+/** An ayah up to where it parts from the one like it; [before] is shown first where the surah would not tell which. */
+@JsExport
+class SimilarCueInfo internal constructor(
+    val text: String,
+    val before: Int?,
+)
+
 /** A place mixed with another: [to] is where the voice went on, an ayah's index, or `null` when a word was missed. */
 @JsExport
 class SimilarSlipInfo internal constructor(
@@ -100,14 +107,15 @@ class SimilarBook(
         return table.pair(here, other) { text(it.index) }?.info(here, text)
     }
 
-    /** What the two share before [first] goes its own way, to go on from; `null` when that is too little to ask with. */
+    /** [first] up to where [second] parts from it, to go on from; `null` when there is no asking so. */
     fun cue(
         first: Int,
         second: Int,
         text: (Int) -> String?,
-    ): String? {
+    ): SimilarCueInfo? {
         val (here, other) = ayahAt(first) to ayahAt(second)
-        return table.pair(here, other) { text(it.index) }?.cue(here) { text(it.index) }
+        val cue = table.pair(here, other) { text(it.index) }?.cue(here) { text(it.index) }
+        return cue?.let { SimilarCueInfo(it.text, it.before?.index) }
     }
 
     /** `similarSlips`: [heard] has the first and last word of each stretch, one after the other. */

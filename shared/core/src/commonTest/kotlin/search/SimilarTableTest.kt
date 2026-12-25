@@ -91,8 +91,19 @@ class SimilarTableTest {
         fun cue(
             here: String,
             there: String,
-        ) = card.cue(baqarah, mapOf(baqarah to here, araf to there)::get)
-        assertEquals("إن الذين آمنوا", cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والصابئون"))
+            vararg around: Pair<Int, String>,
+        ) = card.cue(
+            baqarah,
+            (mapOf(baqarah to here, araf to there) + around.map { AyahKey(2, it.first) to it.second })::get,
+        )
+        val (here, there) = "ثم إن الذين آمنوا والنصارى" to "إن الذين آمنوا والصابئون"
+        assertEquals(SimilarCue("ثم إن الذين آمنوا", null), cue(here, there), "from the start of its ayah")
+        assertEquals("ثم وما جعله", cue("ثم وما جعله إلا بشرى", "وما جعله لكم إلا")?.text, "a word only the other has")
+        assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا"), "the other place ends there")
+        // The surah has these words twice: the ayah before says which are meant, unless it is there twice too.
+        val twice = arrayOf(57 to "وظللنا", 90 to "كلا ثم إن الذين آمنوا")
+        assertEquals(AyahKey(2, 57), cue(here, there, *twice)?.before)
+        assertNull(cue(here, there, *twice, 89 to "وظللنا"))
         assertNull(cue("ثم إن الله غفور رحيم", "إن ربك عزيز حكيم"), "one shared word asks nothing")
         assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والنصارى"), "nothing tells them apart")
     }

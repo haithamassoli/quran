@@ -103,7 +103,7 @@ private val tanween =
 private val idgham = Regex("^(.[\u064E-\u0650]?)\u0651")
 
 /** What two readings of [word] are compared by; tools/quran-data/similar.py has the same rule. */
-private fun spelling(word: String): String {
+internal fun spelling(word: String): String {
     val plain = tanween.fold(word) { text, (sign, forms) -> text.replace(forms, sign) }.replace(signs, "").trim()
     return plain.replace(idgham, "$1")
 }
