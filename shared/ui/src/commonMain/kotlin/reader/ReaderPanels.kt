@@ -14,6 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.settings.OpenSessions
+import com.haithamassoli.aywabayan.ui.app.LentSession
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.hifz.HifzSession
@@ -209,19 +210,20 @@ internal fun rememberReaderSessions(
  */
 internal class OpenPractice(
     private val settings: OpenSessions,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val logger: Logger,
 ) {
+    /** Memorization began or ended: the next launch opens the reader the way it is now, unless a link began it. */
+    val session =
+        LentSession { open ->
+            scope.launch { logger.attempt("remember the open memorization") { settings.setMemorizationOpen(open) } }
+        }
+
     /** Whether the reader opens in memorization; read by [load]. */
     var reopen = false
         private set
 
     suspend fun load() {
         reopen = logger.loadOrNull("the open memorization") { settings.memorizationOpen.first() } ?: false
-    }
-
-    /** Memorization began or ended: the next launch opens the reader the way it is now. */
-    fun onChange(open: Boolean) {
-        scope.launch { logger.attempt("remember the open memorization") { settings.setMemorizationOpen(open) } }
     }
 }

@@ -15,7 +15,8 @@ enum AppEntryPoint {
 
 struct AyWaBayanApp: App {
     @Environment(\.scenePhase) private var phase
-    // The Home Screen quick actions reach the app through a scene delegate (PhoneSceneDelegate.swift).
+    // The Home Screen quick actions and the site's links reach the app through a scene delegate
+    // (PhoneSceneDelegate.swift).
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {

@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
@@ -450,7 +451,7 @@ fun TafsirPickerScreen(
  * by the chosen tafsirs, or alone. Each mode keeps the text size the reader pinched, and shows once a tip that
  * teaches the pinch. Its view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
  *
- * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
+ * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
  * @param contentPadding room for the reader's bars.
  * @param followed the word the reader is reciting, tinted and kept in view (the text mushaf).
@@ -462,7 +463,7 @@ fun TafsirPickerScreen(
 internal fun TafsirReading(
     pagerState: PagerState,
     quranText: Boolean,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
@@ -499,7 +500,7 @@ internal fun TafsirReading(
                 read = { viewModel.columnRows },
                 load = viewModel::loadColumn,
                 zoom = zoom,
-                selectedAyah = selectedAyah,
+                selectedAyahs = selectedAyahs,
                 scrollTo = foundAyah,
                 contentPadding = contentPadding,
                 presses = presses,
@@ -513,7 +514,7 @@ internal fun TafsirReading(
                 choice = if (quranText) TafsirModeChoice.QuranText else selection,
                 loadPage = viewModel::loadPage,
                 zoom = zoom,
-                selectedAyah = selectedAyah,
+                selectedAyahs = selectedAyahs,
                 foundAyah = foundAyah,
                 contentPadding = contentPadding,
                 presses = presses,

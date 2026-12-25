@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -19,12 +23,15 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
 import com.haithamassoli.aywabayan.ui.hifz.PortionReminderEffect
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
+import com.haithamassoli.aywabayan.ui.navigation.WebLink
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import com.haithamassoli.aywabayan.ui.settings.AppUpdateEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetsEffect
+import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -64,19 +71,25 @@ fun App() {
                     if (storedThemeMode != null && ornaments != null) {
                         val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
                         StartupPrewarmEffect(packState, opensOnReader = completed?.let { !viewModel.reopenListening })
+                        // Someone who opened a shared ayah sees the ayah first: the tour waits for the next launch.
+                        var cameByLink by rememberSaveable { mutableStateOf(false) }
+                        LaunchedEffect(Unit) {
+                            AppShortcuts.request.first { it is WebLink }
+                            cameByLink = true
+                        }
                         PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                            when (completed) {
-                                null -> {
+                            when {
+                                completed == null -> {
                                     Unit
                                 }
 
-                                false -> {
+                                completed == false && !cameByLink -> {
                                     AppTour(onClose = viewModel::completeTour)
                                 }
 
-                                true -> {
+                                else -> {
                                     ProvideNotices {
-                                        AyWaBayanNavDisplay(viewModel.reopenListening, viewModel::onListeningChange)
+                                        AyWaBayanNavDisplay(viewModel.reopenListening, viewModel.listeningScreen)
                                         AppUpdateEffect()
                                     }
                                 }

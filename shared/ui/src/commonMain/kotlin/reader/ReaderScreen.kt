@@ -110,7 +110,7 @@ private fun Reader(
     // Every way in and out of memorization (the mode menu, «إنهاء», Back) goes through this one state.
     LaunchedEffect(panels) {
         snapshotFlow { panels.practicing }.collect { open ->
-            viewModel.openPractice.onChange(open)
+            viewModel.openPractice.session.onChange(open)
             // Its controls greet the reader and stay until they go on recalling, whatever the bars did before.
             if (open) viewModel.setBarsVisible(true)
         }
@@ -164,8 +164,13 @@ private fun Reader(
     val navigateToPage: (Int) -> Unit = { page ->
         viewModel.onJump(page)
         // A search result is pointed out before the jump to its page.
-        val found = viewModel.foundAyah.value?.takeIf { it.page == page }
-        scope.launch { position.jump(page - 1, found?.hit?.ayah) }
+        val found =
+            viewModel.foundAyah.value
+                ?.takeIf { it.page == page }
+                ?.hit
+                ?.ayah
+        position.aim(page - 1, found)
+        scope.launch { position.jump(page - 1, found) }
     }
 
     // From the mode menu, in the top bar and in the side rails.
@@ -202,7 +207,7 @@ private fun Reader(
     ReaderShortcutEffect { chosen, target ->
         viewModel.clearSelection()
         ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
-            .open(chosen, target, viewModel::showFoundAyah)
+            .open(chosen, target, viewModel)
     }
 
     IndexDrawerHost(
@@ -294,6 +299,7 @@ private fun Reader(
                     portion = portion,
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
+                val found by viewModel.foundAyah.collectAsStateWithLifecycle()
                 StudyTip(
                     visible =
                         studyTipShown(
@@ -301,6 +307,7 @@ private fun Reader(
                             mode,
                             overlays.obscured || popups.any || pinchTipPending(mode),
                             scrolling = sessions.moving,
+                            pointing = found != null,
                         ),
                     barsVisible = barsVisible,
                     onClose = viewModel.studyTip::close,

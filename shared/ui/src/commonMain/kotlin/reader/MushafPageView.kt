@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.reader.rendering.FollowedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.HighlightOutlines
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
@@ -83,7 +84,7 @@ import kotlinx.coroutines.CoroutineScope
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
  * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
- * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
+ * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
  * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
  *   only toggles the bars (the page beside the tafsir mode or the text mushaf). Where it is set, screen readers
@@ -107,7 +108,7 @@ internal fun MushafPageView(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
@@ -134,7 +135,7 @@ internal fun MushafPageView(
                 showSections && practice == null,
                 bookmarkColors - secret,
                 savedMarks - secret,
-                selectedAyah,
+                selectedAyahs,
             )
         }
     val savedSymbols = rememberSavedSymbols()

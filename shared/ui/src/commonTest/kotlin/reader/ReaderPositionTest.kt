@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import com.haithamassoli.aywabayan.core.AyahKey
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,4 +63,23 @@ class ReaderPositionTest {
         assertNull(ReaderPosition(stopped, vertical = true, textPages = true).anchor())
         assertEquals(ReadingAnchor(322), ReaderPosition(stopped, vertical = false, textPages = true).anchor())
     }
+
+    @Test
+    fun aModeThatChangesWithAJumpOpensWhereTheJumpLeads() =
+        runTest {
+            // The text column has not read its rows yet, as on a cold start from a link.
+            var anchor = ReadingAnchor(page = 4)
+            ReaderPosition(
+                anchor,
+                vertical = true,
+                textPages = true,
+                onJump = { anchor = it },
+            ).jump(41, AyahKey(2, 255))
+            assertEquals(41, ReaderPosition(anchor, vertical = false).currentPage)
+
+            // The page settled before the text took its place: the text still opens at the ayah.
+            val settled = anchor.settledAt(ReadingAnchor(41))
+            assertEquals(AyahKey(2, 255), settled.ayah)
+            assertNull(anchor.settledAt(ReadingAnchor(42)).ayah)
+        }
 }

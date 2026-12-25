@@ -368,6 +368,25 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             }
         }
 
+    @Test
+    fun theModeOfALinkIsForThisVisitUntilTheReaderChoosesIt() =
+        runTest {
+            settings.setPageMode(PageMode.TEXT)
+            val viewModel = viewModel()
+            viewModel.lendPageMode(PageMode.TAFSIR)
+            assertEquals(PageMode.TAFSIR, viewModel.pageMode.value)
+            assertEquals(PageMode.TEXT, viewModel().pageMode.value)
+
+            // The next link asks for no mode, after another one that did.
+            viewModel.lendPageMode(PageMode.TAJWEED)
+            viewModel.lendPageMode(null)
+            assertEquals(PageMode.TEXT, viewModel.pageMode.value)
+
+            viewModel.lendPageMode(PageMode.TAFSIR)
+            viewModel.setPageMode(PageMode.TAFSIR)
+            assertEquals(PageMode.TAFSIR, viewModel().pageMode.value)
+        }
+
     /** Read before the first page: colouring every rule first would build a font for nothing and show it for a blink. */
     @Test
     fun theTajweedRuleInFocusIsKnownWhenTheFirstPageLoads() =
@@ -384,10 +403,10 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     fun theNextLaunchOpensInMemorizationUntilItEnds() =
         runTest {
             assertFalse(viewModel().openPractice.reopen)
-            viewModel().openPractice.onChange(true)
+            viewModel().openPractice.session.onChange(true)
             assertTrue(viewModel().openPractice.reopen)
             assertEquals(PageMode.READING, viewModel().pageMode.value)
-            viewModel().openPractice.onChange(false)
+            viewModel().openPractice.session.onChange(false)
             assertFalse(viewModel().openPractice.reopen)
         }
 }

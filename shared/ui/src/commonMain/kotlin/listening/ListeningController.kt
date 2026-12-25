@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
@@ -218,6 +219,23 @@ internal class ListeningController(
         switch(key, start = true)
     }
 
+    /**
+     * Waits at [key], in [voice] if one is given, for a link into the listening screen: nothing sounds, and neither the
+     * saved voice nor the place the reader left the surah at is written over until they play it. A recitation being
+     * heard stops, as the screen would otherwise name one ayah while another sounds.
+     */
+    suspend fun cue(
+        key: AyahKey,
+        voice: Reciter? = null,
+    ) {
+        state.first { it.ready }
+        continuous = true
+        drawnFrom.clear()
+        current = current.copy(shuffle = ListeningShuffle.OFF)
+        move(key, start = false, voice ?: current.reciter)
+        if (current.active) player.stop()
+    }
+
     fun nextAyah() = selectAyah(current.key.ayah + 1)
 
     fun previousAyah() = selectAyah(current.key.ayah - 1)
@@ -314,11 +332,12 @@ internal class ListeningController(
         scope.launch { attempt { library.save(saved) } }
     }
 
-    private fun switch(
+    /** Makes [key] the current ayah and drops what was loaded for the one before. Returns the generation it starts. */
+    private fun move(
         key: AyahKey,
         start: Boolean,
-        voice: Reciter = current.reciter,
-    ) {
+        voice: Reciter,
+    ): Int {
         val token = ++generation
         loading?.cancel()
         prefetch?.cancel()
@@ -336,6 +355,15 @@ internal class ListeningController(
                 loading = start,
                 failure = null,
             )
+        return token
+    }
+
+    private fun switch(
+        key: AyahKey,
+        start: Boolean,
+        voice: Reciter = current.reciter,
+    ) {
+        val token = move(key, start, voice)
         save()
         if (!start) {
             player.stop()

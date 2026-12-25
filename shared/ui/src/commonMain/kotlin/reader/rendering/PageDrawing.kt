@@ -315,14 +315,14 @@ internal fun ayahHighlights(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
 ): Map<AyahKey, Color> =
     buildMap {
         for (ayah in page?.page?.ayahs.orEmpty()) {
             val bookmark = bookmarkColors[ayah.key]
             val saved = savedMarks[ayah.key]
             when {
-                ayah.key == selectedAyah -> put(ayah.key, colors.quranSelection)
+                selectedAyahs != null && ayah.key in selectedAyahs -> put(ayah.key, colors.quranSelection)
                 bookmark != null -> put(ayah.key, colors.bookmark(bookmark).selection)
                 saved != null -> put(ayah.key, colors.saved(saved).selection)
                 showSections && ayah.isShadedSection -> put(ayah.key, colors.quranSection)

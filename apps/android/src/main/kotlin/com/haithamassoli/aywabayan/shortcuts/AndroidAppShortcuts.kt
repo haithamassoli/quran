@@ -50,7 +50,7 @@ internal class AndroidAppShortcuts(
  * `FLAG_ACTIVITY_NEW_TASK`, which with these flags clears nothing above the one activity and hands it the intent in
  * `onNewIntent`.
  */
-private fun openIntent(
+internal fun openIntent(
     context: Context,
     id: String,
 ): Intent =
@@ -109,9 +109,11 @@ internal fun Bundle.restorePendingShortcut() {
     getString(PENDING_SHORTCUT)?.let(AppShortcuts::open)
 }
 
-/** Opens the shortcut or the widget's link a launcher started the activity with, if it did. */
+/** Opens the shortcut, the widget's link or the address ([LinkActivity]) the activity was started with, if it was. */
 internal fun Intent.openShortcutIfRequested(context: Context) {
-    if (action != OPEN_SHORTCUT) return
+    // Opened from the recent apps: the task hands its first intent over again, and the reader only wants the app back.
+    val fromRecents = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+    if (action != OPEN_SHORTCUT || fromRecents) return
     val id = getStringExtra(EXTRA_SHORTCUT) ?: return
     // Lets the launcher and the system's suggestions learn which shortcuts the reader uses. A widget's own links, such
     // as one bookmark, are not among them.

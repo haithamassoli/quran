@@ -10,6 +10,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
+import com.haithamassoli.aywabayan.core.links.QuranLink
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
@@ -36,8 +38,8 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 
 /**
- * A place in the app that something outside it leads to: a shortcut of the app's icon, or a row of a home-screen
- * widget. [id] is what the platform stores and hands back to [AppShortcuts.open].
+ * A place in the app that something outside it leads to: a shortcut of the app's icon, a row of a home-screen widget,
+ * or an address of the site. [id] is what the platform stores and hands back to [AppShortcuts.open].
  */
 sealed interface AppLink {
     val id: String
@@ -47,6 +49,7 @@ sealed interface AppLink {
         fun of(id: String): AppLink? {
             val value = id.substringAfter(':')
             return when {
+                id.startsWith("https:") || id.startsWith("http:") -> QuranLink.parse(id)?.let(::WebLink)
                 id.startsWith("$BOOKMARK_LINK:") -> value.toLongOrNull()?.let(::BookmarkLink)
                 id.startsWith("$AYAH_LINK:") -> AyahKey.parse(value)?.let(::AyahLink)
                 id.startsWith("$COMPARE_LINK:") -> AyahKey.parse(value)?.let(::CompareLink)
@@ -57,6 +60,19 @@ sealed interface AppLink {
             }
         }
     }
+}
+
+/**
+ * An address of the site that Android's App Links or iOS's Universal Links hand to the app instead of the browser. It
+ * only shows its place: it never starts the sound or the microphone, and saves none of the reader's choices.
+ */
+data class WebLink(
+    val link: QuranLink,
+) : AppLink {
+    override val id: String get() = link.url
+
+    /** It opens the listening screen, which the navigation does; the reader takes every other. */
+    val listens: Boolean get() = link.mode == LinkMode.LISTENING
 }
 
 /** One bookmark of the widget «الفواصل», by its id: found when it opens, as [AppShortcut.BOOKMARK] is. */
@@ -141,8 +157,9 @@ class AppShortcutItem(
 )
 
 /**
- * The link the reader chose (an icon shortcut or a widget), from the platform's launch until the screen it opens
- * takes it: the navigation for [AppShortcut.LISTEN] and [AppShortcut.DAILY], the reader for the others. Kept until then, so a cold launch
+ * The link the reader chose (an icon shortcut, a widget or an address of the site), from the platform's launch until the
+ * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY] and a [WebLink] that
+ * [listens][WebLink.listens], the reader for the others. Kept until then, so a cold launch
  * that first shows the pack's installation or the tour still opens it after them.
  */
 object AppShortcuts {
