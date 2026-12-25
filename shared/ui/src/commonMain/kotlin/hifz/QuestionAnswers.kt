@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,7 +36,6 @@ import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.search.excerpts
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -187,10 +187,10 @@ internal fun SimilarAnswer(
 
         card != null -> {
             Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (excerpt in card.excerpts) GroupedCard { ExcerptRow(excerpt) }
+                for (excerpt in card.excerpts) AnswerCard { ExcerptRow(excerpt) }
                 card.card.notes
                     .firstOrNull { it.rule.isNotEmpty() }
-                    ?.let { GroupedCard { SimilarRule(it.rule) } }
+                    ?.let { AnswerCard { SimilarRule(it.rule) } }
                 SimilarSource(Modifier.padding(horizontal = 16.dp))
             }
         }
@@ -204,6 +204,16 @@ internal fun SimilarAnswer(
         }
     }
 }
+
+/** As wide as the choices it takes the place of. */
+@Composable
+private fun AnswerCard(content: @Composable () -> Unit) =
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
 
 /**
  * The two places as the table has them, or `null` when it has no card of both, or one whose words read the same: there

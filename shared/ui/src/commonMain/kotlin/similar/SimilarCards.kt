@@ -127,7 +127,7 @@ private fun SimilarExcerpt.styled(colors: AyahColors): AnnotatedString {
     val muted = SpanStyle(color = colors.secondaryText)
     val different =
         SpanStyle(color = colors.tint, background = colors.tintHighlight, textDecoration = TextDecoration.Underline)
-    // The mushaf's font has no ellipsis.
+    // The mushaf's font has no ellipsis. A no-break space keeps it with its word.
     val cut = muted.copy(fontFamily = FontFamily.Default)
 
     fun styleOf(word: ExcerptWord?) =
@@ -137,14 +137,14 @@ private fun SimilarExcerpt.styled(colors: AyahColors): AnnotatedString {
             else -> SpanStyle()
         }
     return buildAnnotatedString {
-        if (cutBefore) withStyle(cut) { append("… ") }
+        if (cutBefore) withStyle(cut) { append("…\u00A0") }
         words.forEachIndexed { index, word ->
             withStyle(styleOf(word)) { append(word.text) }
             val next = words.getOrNull(index + 1) ?: return@forEachIndexed
             // Between two words that differ the tint goes on: they are one phrase.
             withStyle(if (word.different && next.different) different else SpanStyle()) { append(' ') }
         }
-        if (cutAfter) withStyle(cut) { append(" …") }
+        if (cutAfter) withStyle(cut) { append("\u00A0…") }
     }
 }
 

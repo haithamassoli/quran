@@ -75,7 +75,7 @@ class BackupJsonTest {
                 .copy(ambiguous = emptyList())
         val backup = sample.copy(memorization = sample.memorization.copy(reports = listOf(report)))
         val text = encodeBackup(backup)
-        val key = Regex(""",\s*"ambiguous":\s*\[]""")
+        val key = Regex(""",\s*"ambiguous":\s*\[\]""")
         assertTrue(key in text)
 
         assertEquals(backup, assertIs<BackupReading.Valid>(decodeBackup(text.replace(key, ""))).backup)
