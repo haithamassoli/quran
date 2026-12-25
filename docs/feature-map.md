@@ -490,7 +490,7 @@ progress ring and Arabic percentage show determinate progress.
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
-    the foot «وضع المعلّم» with its switch (Android and iOS), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
+    the foot «وضع المعلّم» with its switch and a line on what it does («يستمع إليك وأنت تسمّع: …»), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
     the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
@@ -837,9 +837,9 @@ progress ring and Arabic percentage show determinate progress.
   with an icon and a line on what each holds, in groups, the account first (a build that names no server for accounts
   has seven and no trace of it). A section opens as a page of its own; Back returns to
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
-  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven rows that each show the end of a
-  surah frame, green (at first), brown, blue, blue with gold, purple, pink or red, the chosen one ticked (screen readers
-  hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
+  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven tiles side by side (three across on a phone, four on a tablet, two with a large text size) that each
+  show the end of a surah frame over a short name («الخضراء»), green (at first), brown, blue, blue with gold, purple,
+  pink or red, the chosen one framed and ticked (screen readers hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
   الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
@@ -894,14 +894,11 @@ progress ring and Arabic percentage show determinate progress.
   their screens. Neither pane crosses the fold, and the chosen section and the query survive rotating, folding and
   unfolding. Without a spine (a phone held upright, the cover screen, a tablet held upright) the directory and the
   sections are pages, at most 640 dp wide and centred.
-- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes
-  next and the five times on a 12-hour clock with ص and م for the chosen place: «الصلاة القادمة» with «بعد …»
-  (tomorrow’s Fajr after Isha), «الإقامة» between the adhan and the iqama when «العدّ التنازلي للإقامة» is on, and
-  «دخل الوقت» with «مضى …» for «مدة العرض» after a prayer when «إظهار الوقت المنقضي» is on (the default, 30 minutes).
-  The card goes by time across midnight: at 00:05 it still counts down to the iqama of an Isha at 23:55.
-  The place button on the card opens the location sheet. The default is Amman. Times are estimates in the
-  place’s time zone; compare them with local timetables. Every setting below survives relaunch.
-  - The alerts come first, right under the card: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
+- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The tabs «الصلاة»
+  and «الأذكار» hold settings alone: the times of the day are on the widgets, whose pictures are under «الأدوات».
+  The default place is Amman. Times are estimates in the place’s time zone; compare them with local timetables. Every
+  setting below survives relaunch.
+  - The alerts come first: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
     «تذكير بالإقامة» alerts at each prayer’s own iqama time.
   - «الموقع والحساب»:
     - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
@@ -921,14 +918,9 @@ progress ring and Arabic percentage show determinate progress.
     - «العصر حسب المذهب الحنفي» switches the Asr rule.
     - «ضبط المواقيت» opens a sheet with − and ＋ for each prayer (±30 minutes), the adjusted time under each name
       and «إعادة تعيين». The row then lists the changes, «الفجر +٣، المغرب −١».
-  - «أوقات الإقامة»: «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by
-    default 20, 15, 15, 5, 15). «إظهار وقت الإقامة» adds it in small type under each time of the card;
-    «العدّ التنازلي للإقامة» is described above.
-  - «العرض»: «إظهار الوقت المنقضي» with «مدة العرض» (10–60 minutes), «صلاة الجمعة» (on by default: Dhuhr is
-    named «الجمعة» on Fridays, in the card and in alerts) and «الثواني في العدّ التنازلي» (off by default: the
-    card counts every second instead of every minute).
-  - «شكل الأرقام», last on each of the three tabs, selects ١٢٣ (default) or 123 for this section and its widgets only.
-    Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
+    - «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by default 20, 15, 15,
+      5, 15), which «تذكير بالإقامة» goes by.
+  - «العرض»: «صلاة الجمعة» (on by default: Dhuhr is named «الجمعة» on Fridays, in the widgets and in alerts).
   - «الأذكار» independently enables morning, evening, after all five prayers, bedtime, Friday
     and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
@@ -952,10 +944,15 @@ progress ring and Arabic percentage show determinate progress.
       stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
       Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
     - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
-  - «الأدوات» › «معاينة الأدوات» displays the chosen place's timetable, a working tasbih, today's dhikr
-    and today's dua without requiring notification access or a home-screen installation. Change the place and
-    toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
-    Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
+  - «الأدوات» opens with «شكل الأرقام», which selects ١٢٣ (default) or 123 for this section and its widgets only: the
+    pictures below follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
+    keep Arabic-Indic digits.
+  - «الأدوات» › «معاينة الأدوات» shows a picture of every widget as it looks on the home screen, light or dark as
+    the phone is, whatever the theme of the app, and, from Android 12 on, in the wallpaper's colours as the widgets themselves: the chosen place's
+    timetable, the next prayer (on iOS its Lock Screen shapes), a working tasbih, today's dhikr and today's dua, without
+    requiring notification access or a home-screen installation. The button beside the title opens the location sheet.
+    Change the place and toggle live updates to check the Android clock or iOS countdown. The clocks stop ticking out of
+    view. Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
     the tap after 33. On iOS, return to the app to see taps made in the widget.
   - **iOS, Lock Screen and Dynamic Island:** «الأدوات» › «شاشة القفل والجزيرة التفاعلية» starts Live Activities.
     «العدّ التنازلي للصلاة القادمة» (off by default, iOS 26) schedules a card with an alert half an hour before each
@@ -976,11 +973,12 @@ progress ring and Arabic percentage show determinate progress.
     takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
     screen of phones that take widgets there. «مواقيت الصلاة» on Android shows the next prayer over the five of the day,
     the five alone when it is one cell high, and a list of them when it is two wide or three high.
-  - «الأدوات» also holds «أدوات القراءة»: samples of the three reading widgets with the reader's own bookmarks, plan and
-    the ayah of the day.
-  - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»
-    («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة»): on Android with a launcher that pins widgets, «إضافة إلى
-    الشاشة الرئيسية» opens the launcher's own dialog, which shows the widget with today's times, quotes and count
+  - «الأدوات» also holds «أدوات القراءة»: pictures of the four reading widgets with the reader's own bookmarks, wird, plan
+    and the ayah of the day, or an example of what the reader has not begun, and «أدوات الاستماع»: the three players in
+    the middle of an example (Al-Kahf), which plays nothing.
+  - «الأدوات» adds the home-screen widgets from the app. With each picture, those of «أدوات الاستماع»
+    («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة») too: on Android with a launcher that pins widgets, «إضافة»
+    (spoken «إضافة «…» إلى الشاشة الرئيسية») opens the launcher's own dialog, which shows the widget with today's times, quotes and count
     (the player widgets show their layout); once it is placed, «أُضيفت الأداة إلى الشاشة الرئيسية». Cancelling says
     nothing. Android 15 and later also show today's reminder widgets in the launcher's widget picker, renewed at the
     app's first start of a day or after a change of city or digits (the system allows about two an hour, so some wait
@@ -1237,7 +1235,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   native app, laid out as on the phones at every width: the slim bar with «سمّع», «＋ الآية التالية» (then «الصفحة
   التالية»), «−» and «⋯», and over the page ✕, the eye «أظهر الصفحة كاملة» (pressed while the whole page shows),
   «الفهرس», «أدوات الحفظ» and the page arrows, which leave as the reader goes on. The tools sheet also holds «خطوة
-  الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
+  الإظهار», «وضع المعلّم» with a line on what it does, «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
   note, and «إنهاء». The
   microphone opens the range picker. «وضع المعلّم» (tools sheet and settings) stops the take at a missed word with a
   sound, «أعد من هنا» and «تجاوز», as in the app. «الاهتزاز عند الخطأ» is offered where a touch browser can vibrate

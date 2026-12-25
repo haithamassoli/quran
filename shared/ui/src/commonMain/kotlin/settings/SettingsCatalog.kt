@@ -69,9 +69,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_digits
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
-import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed
-import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_duration
-import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_fajr_angle
@@ -81,8 +78,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_hanafi
 import com.haithamassoli.aywabayan.ui.resources.reminders_hanafi_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_alert
 import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_alert_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_countdown
-import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_countdown_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_times
 import com.haithamassoli.aywabayan.ui.resources.reminders_isha_angle
@@ -101,10 +96,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_over_silent
 import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_qatami
 import com.haithamassoli.aywabayan.ui.resources.reminders_salawat
-import com.haithamassoli.aywabayan.ui.resources.reminders_seconds
-import com.haithamassoli.aywabayan.ui.resources.reminders_seconds_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_show_iqama
-import com.haithamassoli.aywabayan.ui.resources.reminders_show_iqama_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_silent
 import com.haithamassoli.aywabayan.ui.resources.reminders_spoken
 import com.haithamassoli.aywabayan.ui.resources.reminders_suraihi
@@ -330,17 +321,12 @@ private val SOUNDS =
 
 private val prayerTexts: Map<SettingId, SettingTexts> =
     mapOf(
-        SettingId.DIGITS to
-            texts(Res.string.reminders_digits, null, Res.string.digits_indic, Res.string.digits_western),
         SettingId.LOCATION to texts(Res.string.reminders_location, null, Res.string.reminders_device_location),
         SettingId.METHOD to
             texts(Res.string.reminders_method, null, Res.string.reminders_fajr_angle, Res.string.reminders_isha_angle),
         SettingId.HANAFI to texts(Res.string.reminders_hanafi, Res.string.reminders_hanafi_hint),
         SettingId.ADJUST to texts(Res.string.reminders_adjust, Res.string.reminders_adjust_hint),
         SettingId.IQAMA_TIMES to texts(Res.string.reminders_iqama_times, Res.string.reminders_iqama_hint),
-        SettingId.SHOW_IQAMA to texts(Res.string.reminders_show_iqama, Res.string.reminders_show_iqama_hint),
-        SettingId.IQAMA_COUNTDOWN to
-            texts(Res.string.reminders_iqama_countdown, Res.string.reminders_iqama_countdown_hint),
         SettingId.PRAYER_ALERTS to
             texts(Res.string.reminders_at_prayer, Res.string.reminders_all_hint, Res.string.reminders_all),
         SettingId.BEFORE_ADHAN to texts(Res.string.reminders_before),
@@ -351,14 +337,7 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
                 options = listOf(Res.string.reminders_by_prayer) + SOUNDS,
                 tones = true,
             ),
-        SettingId.ELAPSED to
-            texts(
-                Res.string.reminders_elapsed,
-                Res.string.reminders_elapsed_hint,
-                Res.string.reminders_elapsed_duration,
-            ),
         SettingId.JUMUAH to texts(Res.string.reminders_jumuah, Res.string.reminders_jumuah_hint),
-        SettingId.SECONDS to texts(Res.string.reminders_seconds, Res.string.reminders_seconds_hint),
         SettingId.MORNING to texts(Res.string.reminders_morning, Res.string.reminders_morning_hint),
         SettingId.EVENING to texts(Res.string.reminders_evening, Res.string.reminders_evening_hint),
         SettingId.AFTER_PRAYER to texts(Res.string.reminders_after_prayer, Res.string.reminders_after_prayer_hint),
@@ -378,6 +357,8 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
                 options = listOf(Res.string.reminders_spoken) + SOUNDS,
                 tones = true,
             ),
+        SettingId.DIGITS to
+            texts(Res.string.reminders_digits, null, Res.string.digits_indic, Res.string.digits_western),
         SettingId.WIDGETS to
             texts(
                 Res.string.widgets_gallery,
@@ -420,7 +401,7 @@ internal val SettingId.tab: RemindersTab?
     get() =
         when {
             section != SettingsSection.PRAYER -> null
-            this >= SettingId.WIDGETS -> RemindersTab.WIDGETS
+            this >= SettingId.DIGITS -> RemindersTab.WIDGETS
             this >= SettingId.MORNING -> RemindersTab.DHIKR
             else -> RemindersTab.PRAYER
         }

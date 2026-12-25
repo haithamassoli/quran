@@ -55,11 +55,10 @@ class SettingsCatalogTest {
 
     @Test
     fun aPrayerSettingOpensTheTabItIsOn() {
-        assertEquals(RemindersTab.PRAYER, SettingId.DIGITS.tab)
-        assertEquals(RemindersTab.PRAYER, SettingId.SECONDS.tab)
+        assertEquals(RemindersTab.PRAYER, SettingId.JUMUAH.tab)
         assertEquals(RemindersTab.DHIKR, SettingId.MORNING.tab)
         assertEquals(RemindersTab.DHIKR, SettingId.DHIKR_OVER_SILENT.tab)
-        assertEquals(RemindersTab.WIDGETS, SettingId.WIDGETS.tab)
+        assertEquals(RemindersTab.WIDGETS, SettingId.DIGITS.tab)
         assertEquals(RemindersTab.WIDGETS, SettingId.PERMISSIONS.tab)
         assertEquals(
             setOf(null),

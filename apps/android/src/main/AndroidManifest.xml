@@ -186,7 +186,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_ayah" />
         </receiver>
-        <!-- The launcher's answer to «إضافة إلى الشاشة الرئيسية», sent through the app's own pending intent. -->
+        <!-- The launcher's answer to «إضافة» in «معاينة الأدوات», sent through the app's own pending intent. -->
         <receiver
             android:name=".widgets.WidgetPinReceiver"
             android:exported="false" />

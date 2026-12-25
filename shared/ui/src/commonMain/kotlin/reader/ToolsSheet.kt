@@ -53,6 +53,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_revise
 import com.haithamassoli.aywabayan.ui.resources.practice_settings
 import com.haithamassoli.aywabayan.ui.resources.practice_step_label
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
+import com.haithamassoli.aywabayan.ui.resources.recite_teacher_brief
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_title
@@ -176,7 +177,10 @@ private fun StepSection(practice: Memorization) {
     }
 }
 
-/** «وضع المعلّم», also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع». */
+/**
+ * «وضع المعلّم», also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع». Its
+ * name alone does not say what it does, so a line under it does; the settings have the whole of it.
+ */
 @Composable
 private fun TeacherSection(practice: Memorization) {
     val options = practice.options
@@ -188,14 +192,18 @@ private fun TeacherSection(practice: Memorization) {
         modifier = Modifier.fillMaxWidth().semantics { role = Role.Switch },
     ) {
         Row(
-            Modifier.padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+            Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(Res.string.recite_teacher),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(Res.string.recite_teacher), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(Res.string.recite_teacher_brief),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             AppSwitch(options.teacher)
         }
     }

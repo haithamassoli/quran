@@ -14,3 +14,10 @@ internal expect fun SystemAppearanceEffect(
     themeMode: ThemeMode,
     isDark: Boolean,
 )
+
+/**
+ * Whether the phone itself is dark, whatever theme is picked inside the app: what the phone draws outside the app, such
+ * as its widgets, goes by this.
+ */
+@Composable
+internal expect fun isPhoneDark(): Boolean

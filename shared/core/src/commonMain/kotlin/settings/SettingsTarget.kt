@@ -138,12 +138,7 @@ enum class SettingId(
     HANAFI(SettingsSection.PRAYER, "حنفي", "شافعي", "مذهب"),
     ADJUST(SettingsSection.PRAYER, "تعديل المواقيت", "تقديم", "تأخير", "دقائق", "فرق التوقيت"),
     IQAMA_TIMES(SettingsSection.PRAYER, "دقائق"),
-    SHOW_IQAMA(SettingsSection.PRAYER),
-    IQAMA_COUNTDOWN(SettingsSection.PRAYER, "عداد"),
-    ELAPSED(SettingsSection.PRAYER, "مضى"),
     JUMUAH(SettingsSection.PRAYER),
-    SECONDS(SettingsSection.PRAYER, "ثانية", "عداد"),
-    DIGITS(SettingsSection.PRAYER, "أرقام عربية", "أرقام هندية", "أرقام إنجليزية"),
 
     MORNING(SettingsSection.PRAYER, "ذكر", "تذكير", "تنبيه"),
     EVENING(SettingsSection.PRAYER, "ذكر", "تذكير", "تنبيه"),
@@ -154,6 +149,7 @@ enum class SettingId(
     DHIKR_SOUND(SettingsSection.PRAYER, "نغمة", "رنة", "أذكار"),
     DHIKR_OVER_SILENT(SettingsSection.PRAYER, "صامت", "عدم الإزعاج", "أذكار", "تركيز"),
 
+    DIGITS(SettingsSection.PRAYER, "أرقام عربية", "أرقام هندية", "أرقام إنجليزية"),
     WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "الشاشة الرئيسية", "تطبيقات مصغرة"),
     READING_WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "الشاشة الرئيسية"),
     PLAYER_WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "مشغل", "الشاشة الرئيسية"),

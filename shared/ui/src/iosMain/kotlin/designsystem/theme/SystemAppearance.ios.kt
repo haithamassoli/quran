@@ -2,8 +2,15 @@ package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.uikit.LocalUIViewController
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import platform.UIKit.UIScreen
 import platform.UIKit.UIUserInterfaceStyle
 
 @Composable
@@ -26,3 +33,15 @@ internal actual fun SystemAppearanceEffect(
         viewController.view.window?.overrideUserInterfaceStyle = style
     }
 }
+
+/** Asked of the screen: the app's own views answer with the style that [SystemAppearanceEffect] set on them. */
+@Composable
+internal actual fun isPhoneDark(): Boolean {
+    var dark by remember { mutableStateOf(screenIsDark()) }
+    // The phone changes it in Settings or the Control Centre, and the app resumes from both.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { dark = screenIsDark() }
+    return dark
+}
+
+private fun screenIsDark() =
+    UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyle.UIUserInterfaceStyleDark

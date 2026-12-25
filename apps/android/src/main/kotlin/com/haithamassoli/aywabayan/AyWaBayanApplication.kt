@@ -16,9 +16,11 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
 import com.haithamassoli.aywabayan.ui.reader.DoNotDisturbHost
 import com.haithamassoli.aywabayan.ui.reader.deleteLeftRecordings
+import com.haithamassoli.aywabayan.ui.settings.WidgetColorHost
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
+import com.haithamassoli.aywabayan.widgets.AndroidWidgetColors
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetPins
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
@@ -44,6 +46,7 @@ class AyWaBayanApplication : Application() {
                     single { AndroidWirdWidgets(get()) } bind WirdWidgetHost::class
                     single { AndroidReadingWidgets(get(), get()) } bind ReadingWidgetHost::class
                     single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
+                    single { AndroidWidgetColors(get()) } bind WidgetColorHost::class
                     accountServer()?.let { server -> single { server } }
                     // Before Android 10 an app could only change the whole phone's mode, with no way to tell its own
                     // change from the owner's when taking it back. Without a host the setting is not offered.
