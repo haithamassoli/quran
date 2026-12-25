@@ -67,7 +67,7 @@ private val clips =
         "tone_07" to Clip(R.raw.tone_07, R.string.channel_tone),
     )
 
-internal fun Context.previewNotification(
+internal suspend fun Context.previewNotification(
     sound: String,
     kind: ReminderKind,
     overSilent: Boolean,
@@ -91,7 +91,7 @@ private const val SILENCED = "silenced_"
 private const val LEGACY_ALARM = "alarm_"
 private var legacyRemoved = false
 
-internal fun Context.showReminder(event: ReminderEvent) {
+internal suspend fun Context.showReminder(event: ReminderEvent) {
     val manager = getSystemService(NotificationManager::class.java)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -101,7 +101,10 @@ internal fun Context.showReminder(event: ReminderEvent) {
     removeLegacyChannels(manager)
     val channel = channel(event)
     manager.createNotificationChannel(channel)
-    val notification =
+    // The wird's has one place, whatever it says, which its answers take over (WirdNotifications.kt).
+    val wird = event.kind == ReminderKind.WIRD
+    val tag = if (wird) WIRD_TAG else event.title
+    val builder =
         Notification
             .Builder(this, channel.id)
             .setSmallIcon(UiR.drawable.ic_notification)
@@ -113,22 +116,25 @@ internal fun Context.showReminder(event: ReminderEvent) {
             .setCategory(if (event.playsAsAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             // Android 16 bundles notifications without a group and mutes all but the first: the adhan would silence the
             // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.
-            .setGroup(event.title)
+            .setGroup(tag)
             .setAutoCancel(true)
             // The sound service posts it again when the clip ends. That must not alert a second time.
             .setOnlyAlertOnce(event.playsAsAlarm)
-            .setTimeoutAfter(TimeUnit.MINUTES.toMillis(15))
-            .build()
+            .setTimeoutAfter(
+                if (wird) wirdTimeout(event.wirdDay, System.currentTimeMillis()) else TimeUnit.MINUTES.toMillis(15),
+            )
+    if (wird) addAnswers(builder, event.wirdNotice())
+    val notification = builder.build()
     // The reader can lower or block the channel in system settings. Play only where the channel may still make a sound.
     val importance = manager.getNotificationChannel(channel.id)?.importance ?: NotificationManager.IMPORTANCE_NONE
     if (!event.playsAsAlarm || importance < NotificationManager.IMPORTANCE_DEFAULT) {
-        manager.notify(event.title, 0, notification)
+        manager.notify(tag, 0, notification)
         return
     }
     val sound = soundUri(event.sound) ?: Settings.System.DEFAULT_NOTIFICATION_URI
     if (!showWithSound(event.title.hashCode(), notification, sound)) {
         // Without the service Android 17 mutes the clip in the background. Earlier versions still play it.
-        manager.notify(event.title, 0, notification)
+        manager.notify(tag, 0, notification)
         AlarmSound.play(this, sound)
     }
 }

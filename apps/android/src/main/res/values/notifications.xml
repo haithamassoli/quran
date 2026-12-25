@@ -21,6 +21,8 @@
     <string name="channel_iqama">الإقامة</string>
     <string name="channel_before">التذكير قبل الأذان</string>
     <string name="channel_friday">تذكير الجمعة</string>
+    <!-- What takes the place of the wird's reminder once it is answered, without a sound. -->
+    <string name="channel_wird_answered">ردود تذكير الورد</string>
     <string name="channel_take">%1$s (%2$s)</string>
     <string name="channel_fajr">تنبيه صلاة الفجر</string>
     <string name="channel_dhuhr">تنبيه صلاة الظهر</string>

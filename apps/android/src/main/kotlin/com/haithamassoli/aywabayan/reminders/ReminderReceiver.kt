@@ -56,6 +56,10 @@ internal class ReminderReceiver : BroadcastReceiver() {
         receive {
             val action = intent.action.orEmpty()
             when {
+                action.startsWith(WIRD_ANSWER) -> {
+                    context.answerWird(action.removePrefix(WIRD_ANSWER), intent)
+                }
+
                 action == WIRD_ADD -> {
                     addToWird(intent)
                 }

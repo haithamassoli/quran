@@ -363,6 +363,10 @@ progress ring and Arabic percentage show determinate progress.
   - «ورد الحفظ» (until «وردي» came, «ورد اليوم»): the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is
     done or the day free, or «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a
     new day at the phone's midnight without the app, for 40 days, each counted as if the days before it were missed.
+  - The reminder «حان وردك» of «وردي» (Android) stays until the end of its day, with «قرأت من مصحفي» (when part of it is
+    read from a mushaf) and «إيقاف مؤقت». Each answer works with the app closed and puts its reply in the same place
+    without a sound: «سُجّل ورد اليوم» with «تراجع», «وردك متوقف ٣ أيام» with «أسبوع» and «تراجع»; «تراجع» takes the
+    answer back and removes the notification. A tap opens «وردي».
   - «آية اليوم»: one of 60 ayahs (`DailyAyahs.kt`) in the mushaf's font, a new one at the phone's midnight. A tap opens
     its page with the ayah shown as a search hit. Check a long and a short ayah in both sizes, light and dark.
   - Before the app first ran they read «افتح آي وبيان لتحديث الأداة».
