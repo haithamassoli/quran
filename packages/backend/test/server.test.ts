@@ -1,7 +1,7 @@
 import betterAuth from "@convex-dev/better-auth/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { api, internal } from "../convex/_generated/api";
+import { api, components, internal } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
 // The real functions over a database in memory. What the apps make of the answers is tested in shared/core and beside
@@ -179,6 +179,51 @@ const providers = async (t: Server, session: string): Promise<{ accountId: strin
   (
     await t.fetch("/api/auth/list-accounts", { headers: { authorization: `Bearer ${session}` } })
   ).json();
+
+it("keeps neither the reader's picture nor a token that holds it", async () => {
+  const t = server();
+  const part = (value: object) => btoa(JSON.stringify(value)).replaceAll("=", "");
+  const seconds = Math.floor(Date.now() / 1000);
+  const google = {
+    sub: "g1",
+    name: "Reader",
+    email: "reader@quran.test",
+    email_verified: true,
+    picture: "https://pictures.test/reader",
+    iss: "https://accounts.google.com",
+    aud: "google",
+    iat: seconds,
+    exp: seconds + 600,
+  };
+  const begun = await post(t, "/api/auth/sign-in/social", {
+    provider: "google",
+    callbackURL: "https://quran.test/?account=in",
+  });
+  const state = new URL((await begun.json()).url).searchParams.get("state");
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      access_token: "access",
+      id_token: `${part({ alg: "none" })}.${part(google)}.x`,
+      token_type: "Bearer",
+    }),
+  );
+  const back = await t.fetch(`/api/auth/callback/google?code=c&state=${state}`);
+  vi.unstubAllGlobals();
+  expect(back.headers.get("location")).toContain("ott=");
+
+  const kept = async (model: "user" | "account") =>
+    (
+      await t.query(components.betterAuth.adapter.findMany, {
+        model,
+        paginationOpts: { cursor: null, numItems: 9 },
+      })
+    ).page;
+  const [users, accounts] = [await kept("user"), await kept("account")];
+  expect(users).toMatchObject([{ name: "Reader" }]);
+  expect(accounts).toMatchObject([{ accountId: "g1" }]);
+  expect(JSON.stringify([users, accounts])).not.toMatch(/pictures\.test|access"|id_token/);
+  expect(accounts[0].idToken ?? null).toBeNull();
+});
 
 it("adds a provider only for who holds the sessions of both accounts, and only an empty one", async () => {
   const t = server();
