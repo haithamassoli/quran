@@ -3,8 +3,11 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.account_summary
+import com.haithamassoli.aywabayan.ui.resources.account_title
 import com.haithamassoli.aywabayan.ui.resources.backup_title
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
+import com.haithamassoli.aywabayan.ui.resources.ic_cloud
 import com.haithamassoli.aywabayan.ui.resources.ic_devices
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
@@ -30,9 +33,10 @@ import org.jetbrains.compose.resources.StringResource
 /** What the left pane of a wide window shows before the reader chooses. */
 internal val DEFAULT_SECTION = SettingsSection.APPEARANCE
 
-/** The groups the directory keeps apart: how the app looks and works, what it does and keeps, and help. */
+/** The groups the directory keeps apart: the account, how the app looks and works, what it does and keeps, and help. */
 internal val SECTION_GROUPS: List<List<SettingsSection>> =
     listOf(
+        listOf(SettingsSection.ACCOUNT),
         listOf(SettingsSection.APPEARANCE, SettingsSection.READING, SettingsSection.MEMORIZATION),
         listOf(SettingsSection.PRAYER, SettingsSection.DOWNLOADS, SettingsSection.BACKUP),
         listOf(SettingsSection.HELP),
@@ -55,6 +59,7 @@ internal fun restoreSection(name: String?): SettingsSection? =
 internal val SettingsSection.title: StringResource
     get() =
         when (this) {
+            SettingsSection.ACCOUNT -> Res.string.account_title
             SettingsSection.APPEARANCE -> Res.string.settings_appearance
             SettingsSection.READING -> Res.string.settings_reading
             SettingsSection.MEMORIZATION -> Res.string.settings_memorization
@@ -67,6 +72,7 @@ internal val SettingsSection.title: StringResource
 internal val SettingsSection.summary: StringResource
     get() =
         when (this) {
+            SettingsSection.ACCOUNT -> Res.string.account_summary
             SettingsSection.APPEARANCE -> Res.string.settings_appearance_summary
             SettingsSection.READING -> Res.string.settings_reading_summary
             SettingsSection.MEMORIZATION -> Res.string.settings_memorization_summary
@@ -80,6 +86,8 @@ internal val SettingsSection.summary: StringResource
 internal val SettingsSection.icon: DrawableResource
     get() =
         when (this) {
+            SettingsSection.ACCOUNT -> Res.drawable.ic_cloud
+
             SettingsSection.APPEARANCE -> Res.drawable.ic_display
 
             SettingsSection.READING -> Res.drawable.ic_menu_book

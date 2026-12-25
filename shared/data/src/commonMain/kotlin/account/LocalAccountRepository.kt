@@ -33,6 +33,8 @@ internal class LocalAccountRepository(
     internal val syncs = AccountSync(api, sessions, stores, now)
     override val state: StateFlow<AccountState> = syncs.state.asStateFlow()
 
+    private val front = MutableStateFlow(false)
+
     /** The session a request may be made with: one that ended is entered again rather than added to. */
     private val session get() = sessions.current.takeUnless { syncs.signedIn?.sync == SyncStatus.SESSION_ENDED }
 
@@ -43,6 +45,7 @@ internal class LocalAccountRepository(
                 syncs.state.value = if (kept == null) AccountState.SignedOut else syncs.before(kept.user)
             }
             for (store in stores) launch { syncs.follow(store) }
+            launch { syncs.retry(front) }
             syncs.run()
         }
     }
@@ -149,6 +152,7 @@ internal class LocalAccountRepository(
     }
 
     override fun opened() {
+        front.value = true
         scope.launch {
             val last = syncs.signedIn?.syncedAt ?: 0
             if (now() - last > OPENED_AGAIN.inWholeMilliseconds) syncs.run()
@@ -156,6 +160,7 @@ internal class LocalAccountRepository(
     }
 
     override fun left() {
+        front.value = false
         scope.launch { inBackgroundTime { if (syncs.hasNews()) syncs.run() } }
     }
 

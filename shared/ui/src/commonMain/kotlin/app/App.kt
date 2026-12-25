@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.account.AccountEffect
 import com.haithamassoli.aywabayan.ui.designsystem.ProvideNotices
 import com.haithamassoli.aywabayan.ui.designsystem.ProvideWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
@@ -59,6 +60,7 @@ fun App() {
     ReadingWidgetsEffect()
     PortionReminderEffect()
     WirdCenterEffect()
+    AccountEffect()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {

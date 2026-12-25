@@ -8,6 +8,9 @@ import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.account_delete
+import com.haithamassoli.aywabayan.ui.resources.account_delete_summary
+import com.haithamassoli.aywabayan.ui.resources.account_sign_out
 import com.haithamassoli.aywabayan.ui.resources.activities_prayer
 import com.haithamassoli.aywabayan.ui.resources.activities_tasbih
 import com.haithamassoli.aywabayan.ui.resources.activities_title
@@ -173,7 +176,13 @@ internal data class SettingsSupport(
     /** «السمة» gives the light page a colour of its own, so it can be cream instead. */
     val colouredPage: Boolean,
     val undo: Boolean,
+    /** This build has a server to sync with. */
+    val account: Boolean,
+    val signedIn: Boolean,
 )
+
+internal fun SettingsSection.offered(support: SettingsSupport): Boolean =
+    this != SettingsSection.ACCOUNT || support.account
 
 internal fun SettingId.offered(support: SettingsSupport): Boolean =
     when (this) {
@@ -195,6 +204,8 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
         SettingId.CREAM_BACKGROUND -> support.colouredPage
 
         SettingId.BACKUP_UNDO -> support.undo
+
+        SettingId.SIGN_OUT, SettingId.DELETE_ACCOUNT -> support.signedIn
 
         else -> true
     }
@@ -236,6 +247,8 @@ internal fun SettingId.texts(ios: Boolean): SettingTexts? =
 
 private val appTexts: Map<SettingId, SettingTexts> =
     mapOf(
+        SettingId.SIGN_OUT to texts(Res.string.account_sign_out),
+        SettingId.DELETE_ACCOUNT to texts(Res.string.account_delete, Res.string.account_delete_summary),
         SettingId.THEME to
             texts(
                 Res.string.settings_theme,
@@ -421,7 +434,7 @@ internal suspend fun settingsSearch(
     environment: ResourceEnvironment,
 ): SettingsSearch<SettingsTarget> =
     SettingsSearch(
-        SettingsSection.entries.flatMap { section ->
+        SettingsSection.entries.filter { it.offered(support) }.flatMap { section ->
             val title = getString(environment, section.title)
             val settings = SettingId.entries.filter { it.section == section && it.offered(support) }
             val whole =

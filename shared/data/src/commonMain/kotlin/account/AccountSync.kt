@@ -7,7 +7,9 @@ import com.haithamassoli.aywabayan.data.account.AccountFailure.Reason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,6 +48,16 @@ internal class AccountSync(
         store.changes.conflate().collect {
             delay(store.patience)
             if (hasNews(store)) run()
+        }
+    }
+
+    /** Tries a sync that failed again, as long as the app is in [front]: the connection may be back. */
+    suspend fun retry(front: StateFlow<Boolean>) {
+        while (true) {
+            state.first { it is AccountState.SignedIn && it.sync in TRIED_AGAIN }
+            front.first { it }
+            delay(RETRY_AFTER)
+            if (front.value && signedIn?.sync in TRIED_AGAIN) run()
         }
     }
 
@@ -113,6 +125,8 @@ internal class AccountSync(
 
     private companion object {
         val WAITS_FOR_READER = setOf(SyncStatus.OTHER_ACCOUNT, SyncStatus.SESSION_ENDED, SyncStatus.OUTDATED)
+        val TRIED_AGAIN = setOf(SyncStatus.OFFLINE, SyncStatus.FAILED)
+        val RETRY_AFTER = 1.minutes
         const val MAX_ROUNDS = 500
     }
 }

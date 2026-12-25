@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The server of the reader's account (docs/sync.md). Empty, the app has no account and asks nothing of the network
+        for one: so is a release until there is a production deployment. The debug build overrides them.
+    -->
+    <string name="account_deployment" translatable="false" />
+    <!-- Of the address the browser returns to after a sign-in, `aywabayan://signed-in`. -->
+    <string name="account_scheme" translatable="false">aywabayan</string>
+    <!-- The web client of the Google project, which Google's sheet makes its tokens for. -->
+    <string name="account_google_client" translatable="false" />
+</resources>

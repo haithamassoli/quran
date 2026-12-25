@@ -270,6 +270,23 @@
                 <data android:pathPrefix="/hizb/" />
             </intent-filter>
         </activity>
+        <!-- The browser returns here after a sign-in with a provider that has no sheet of its own (ui/account). -->
+        <activity
+            android:name=".account.SignInActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="signed-in"
+                    android:scheme="@string/account_scheme" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

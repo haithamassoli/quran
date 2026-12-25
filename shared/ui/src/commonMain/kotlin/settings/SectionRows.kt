@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.account.AccountRows
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.backup.BackupRows
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -57,8 +58,11 @@ internal fun SectionRows(
     section: SettingsSection,
     onOpenTour: () -> Unit,
     onRestore: (AfterRestore) -> Unit,
+    onLeave: () -> Unit,
 ) {
     when (section) {
+        SettingsSection.ACCOUNT -> AccountRows(onLeave)
+
         SettingsSection.APPEARANCE -> AppearanceRows()
 
         SettingsSection.READING -> ReadingRows()

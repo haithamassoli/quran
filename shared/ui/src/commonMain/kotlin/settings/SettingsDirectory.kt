@@ -41,23 +41,30 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun SettingsDirectory(
+    support: SettingsSupport,
     chosen: SettingsSection?,
     onChoose: (SettingsSection) -> Unit,
 ) {
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Without headings: the icons and the gaps already part the groups.
-        SECTION_GROUPS.forEach { group ->
-            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                group.forEachIndexed { index, section ->
-                    SectionRow(
-                        section,
-                        selected = (section == chosen).takeIf { chosen != null && !section.opensScreen },
-                        index,
-                        group.size,
-                    ) { onChoose(section) }
+        SECTION_GROUPS
+            .map {
+                it.filter { section ->
+                    section.offered(support)
+                }
+            }.filter { it.isNotEmpty() }
+            .forEach { group ->
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    group.forEachIndexed { index, section ->
+                        SectionRow(
+                            section,
+                            selected = (section == chosen).takeIf { chosen != null && !section.opensScreen },
+                            index,
+                            group.size,
+                        ) { onChoose(section) }
+                    }
                 }
             }
-        }
     }
 }
 

@@ -55,7 +55,12 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.browser)
             implementation(libs.androidx.core.ktx)
+            // Google's sign-in sheet: the credential manager, its Google Play services half and Google's own request.
+            implementation(libs.androidx.credentials)
+            implementation(libs.androidx.credentials.play)
+            implementation(libs.googleid)
             // Compose Multiplatform 1.13 delegates to Material 3 1.5 on Android. Keep iOS on the JetBrains build.
             implementation(libs.androidx.material3)
             implementation(libs.androidx.tracing)

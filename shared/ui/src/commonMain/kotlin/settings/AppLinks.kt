@@ -16,6 +16,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 internal object AppLinks {
     const val WEB = "https://quran.assoli.site"
+    const val PRIVACY = "$WEB/privacy"
     const val APP_STORE_ID = 6846642919L
     const val APP_STORE = "https://apps.apple.com/app/id$APP_STORE_ID"
 

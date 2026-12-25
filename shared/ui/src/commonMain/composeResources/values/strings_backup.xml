@@ -18,6 +18,8 @@
     <string name="backup_import_notes">الملاحظات: %1$s</string>
     <string name="backup_import_highlights">التظليلات: %1$s</string>
     <string name="backup_import_replaces">ستحلّ محلّ بيانات هذا الجهاز، ويمكنك التراجع عن ذلك من الإعدادات.</string>
+    <!-- After the line above, for a reader who is signed in. -->
+    <string name="backup_import_syncs">أنت مسجّل الدخول، فستحلّ محلّها أيضًا على أجهزتك الأخرى.</string>
     <string name="backup_import_confirm">استيراد</string>
     <string name="backup_imported">استُوردت بياناتك.</string>
     <string name="backup_import_failed">تعذّر استيراد النسخة، ولم تتغيّر بياناتك.</string>

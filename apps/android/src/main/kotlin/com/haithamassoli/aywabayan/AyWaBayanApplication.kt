@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan
 
 import android.app.Application
 import android.os.Build
+import com.haithamassoli.aywabayan.data.account.AccountServer
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
 import com.haithamassoli.aywabayan.reading.AndroidDoNotDisturb
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
@@ -43,6 +44,7 @@ class AyWaBayanApplication : Application() {
                     single { AndroidWirdWidgets(get()) } bind WirdWidgetHost::class
                     single { AndroidReadingWidgets(get(), get()) } bind ReadingWidgetHost::class
                     single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
+                    accountServer()?.let { server -> single { server } }
                     // Before Android 10 an app could only change the whole phone's mode, with no way to tell its own
                     // change from the owner's when taking it back. Without a host the setting is not offered.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -58,5 +60,15 @@ class AyWaBayanApplication : Application() {
         thread(name = "left-recordings") { deleteLeftRecordings(this) }
         val pins = GlobalContext.get().get<AndroidWidgetPins>()
         reminderWork { pins.publishPreviews() }
+    }
+
+    /** `null` in a build without one, which then has no account. */
+    private fun accountServer(): AccountServer? {
+        val deployment = getString(R.string.account_deployment).ifEmpty { return null }
+        return AccountServer(
+            deployment,
+            scheme = getString(R.string.account_scheme),
+            googleClient = getString(R.string.account_google_client).ifEmpty { null },
+        )
     }
 }
