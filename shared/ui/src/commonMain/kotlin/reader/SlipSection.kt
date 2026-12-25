@@ -42,7 +42,7 @@ internal fun rememberSlips(review: TakeReview): List<SimilarSlip> {
     return slips
 }
 
-/** «انتقال بين المتشابهات»: each place the reader left for one like it, and how the scholars tell the two apart. */
+/** «المتشابهات في تلاوتك»: each place the reader left for one like it, or missed a word that tells it apart, and how the scholars tell the two apart. */
 internal fun LazyListScope.slipSection(
     slips: List<SimilarSlip>,
     open: (SimilarSlip) -> Unit,

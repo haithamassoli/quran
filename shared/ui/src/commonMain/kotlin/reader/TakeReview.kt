@@ -60,15 +60,15 @@ internal class TakeReview(
 
     val flagged by derivedStateOf { standing.mapTo(mutableSetOf()) { it.word } }
 
-    /** What the reader left out or changed, and what the teacher stopped them at: a note on a sound is not one. */
+    /**
+     * What the reader left out or changed, and what the teacher stopped them at. A note on a sound is not one, nor is a
+     * word added beside this one, which was read as it is.
+     */
     private val missed by derivedStateOf {
         this.notes
             .filter {
-                it.key !in dismissed && (
-                    it.key.startsWith(
-                        TEACHER_MISSED,
-                    ) || isMemorizationNote(it.warning.kind)
-                )
+                val forgotten = isMemorizationNote(it.warning.kind) && it.warning.kind != ADDED_WORD
+                it.key !in dismissed && (it.key.startsWith(TEACHER_MISSED) || forgotten)
             }.map { it.warning.word }
             .distinct()
     }
@@ -78,7 +78,7 @@ internal class TakeReview(
      * may still be on its way, and the order of the take, which tells a slip, is not kept in a saved result.
      */
     fun slips(table: SimilarTable): List<SimilarSlip> {
-        val heard = evidence.stretches.map { HeardStretch(it.first, it.last) }
+        val heard = evidence.path.map { HeardStretch(it.first, it.last) }
         return similarSlips(table, heard, evidence.withdrawn, missed)
     }
 
@@ -195,3 +195,6 @@ internal class TakeResults(
 
 private fun Warning.saved() =
     ReportWarning(word.ayah.toString(), word.word, kind, slip?.expected, slip?.heard, madd?.rule?.id, madd?.held)
+
+/** Tilawa's name for a word the mushaf does not have there. */
+private const val ADDED_WORD = "added_word"

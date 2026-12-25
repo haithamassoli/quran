@@ -303,8 +303,10 @@ internal class Recitation(
 
     /** Only the observed span is evidence. A new lock after a skip must leave the gap hidden. */
     private fun follow(event: Heard) {
-        val word = printedWord(event.surah, event.ayah, event.word)?.takeIf { it in scope } ?: return
+        val named = printedWord(event.surah, event.ayah, event.word) ?: return
         val start = printedWord(event.startSurah, event.startAyah, event.startWord)
+        metrics.follow(start?.takeUnless { it.after(named) } ?: named, named)
+        val word = named.takeIf { it in scope } ?: return
         val first =
             when {
                 start == null || start !in scope || start.after(word) -> word

@@ -438,10 +438,11 @@ progress ring and Arabic percentage show determinate progress.
   - «النتائج المحفوظة» lists the latest 50 reports saved explicitly on this device. End a microphone
     session and check duration, distinct ayahs, hints and notes. Try «إعادة المقطع»,
     «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. The places
-    the tracker hesitated between are listed nowhere: they say nothing of the reader. «انتقال بين المتشابهات»
+    the tracker hesitated between are listed nowhere: they say nothing of the reader. «المتشابهات في تلاوتك»
     names a place left for its twin («انتقلت من البقرة ٥٨ إلى الأعراف ١٦١») or a missed word that tells two places
     apart, with «الضابط», and a tap opens the card. It is in the review of the take only, not in a saved result.
-    Reciting two similar ayahs whole, one after the other, must not show it. A saved result holds no audio.
+    Reciting two similar ayahs whole, one after the other, should not show it: the tracker still names the wrong
+    place in a few such takes, and misses some real moves. A saved result holds no audio.
 - **«حفظي», the record of memorization (Android and iOS).** From the menu of the modes, «الأدوات» in «وضع الحفظ», the app
   icon's shortcut and the widget. A screen of its own: swipe back, turn the phone, and end the process in the middle of
   a step. Look at it in light, dark and black, with large text, sideways and on a tablet.

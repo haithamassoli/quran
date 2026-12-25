@@ -28,6 +28,13 @@ const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warning
 export const missedWords = (notes: Note[]) =>
   new Set(notes.filter(forgotten).map((note) => note.key));
 
+/** Those left out or read as another: beside a word added, the word itself was read as it is. */
+export const mistakenWords = (notes: Note[]) => [
+  ...missedWords(
+    notes.filter(({ kind, reason }) => (kind ?? warningKinds[reason]) !== "added_word"),
+  ),
+];
+
 /** The ayahs with one, once each. */
 export const missedAyahs = (notes: Note[]) => [
   ...new Set(Array.from(missedWords(notes), (key) => Math.floor(key / 1000))),

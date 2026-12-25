@@ -24,7 +24,7 @@
     <string name="similar_remove">إزالة من المراجعة</string>
     <string name="similar_confirm">إزالة المقارنة وملاحظتها من المراجعة؟</string>
     <!-- After a recitation: the voice went on in a place like the one it was in, or a word that tells them apart was missed -->
-    <string name="similar_slips">انتقال بين المتشابهات</string>
+    <string name="similar_slips">المتشابهات في تلاوتك</string>
     <string name="similar_slip_move">انتقلت من %1$s إلى %2$s</string>
     <string name="similar_slip_word">كلمة تميّز %1$s من %2$s</string>
     <string name="similar_slip_word_many">كلمة تميّز %1$s مما يشبهها</string>

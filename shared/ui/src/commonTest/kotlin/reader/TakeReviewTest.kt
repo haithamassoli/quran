@@ -254,6 +254,7 @@ class TakeReviewTest {
         engine.emit(Check("changed", 2, 17, 4, "wrong_word", confirmed = true))
         engine.emit(Heard(2, 18, 10, startWord = 1))
         engine.emit(Check("sound", 2, 18, 4, "ghunna", confirmed = true))
+        engine.emit(Check("extra", 2, 18, 4, "added_word", confirmed = true))
         engine.emit(Heard(2, 19, 6, startWord = 1))
         engine.emit(Heard(2, 24, 10, startWord = 5))
         engine.emit(RecitationEvent.Ended)
@@ -261,9 +262,36 @@ class TakeReviewTest {
 
         fun slips() = review.slips(table).map { it.from to it.to }
         val moved = AyahKey(2, 19) to AyahKey(2, 24)
-        assertEquals(listOf(moved, AyahKey(2, 17) to null), slips(), "a sound is no place mixed with another")
+        assertEquals(
+            listOf(moved, AyahKey(2, 17) to null),
+            slips(),
+            "neither a sound nor a word added is a place mixed",
+        )
         review.toggle(review.notes.first { it.key == "changed" }, practice)
         assertEquals(listOf<Pair<AyahKey, AyahKey?>>(moved), slips())
+    }
+
+    @Test
+    fun aMoveOutOfThePassageIsSeenAndOneTakenBackIsNot() {
+        val table = SimilarTable("1	2:19:3-6/4,2:24:3-6/4")
+
+        fun slipsOf(vararg events: RecitationEvent): List<Pair<AyahKey, AyahKey?>> {
+            take.choose()
+            take.start(engine, Passage(2, 17, 19))
+            engine.emit(RecitationEvent.Listening)
+            events.forEach { engine.emit(it) }
+            engine.emit(RecitationEvent.Ended)
+            return checkNotNull(take.review).slips(table).map { it.from to it.to }.also { take.close() }
+        }
+        val here = Heard(2, 19, 5, startWord = 1, startAyah = 18)
+        assertEquals(listOf(AyahKey(2, 19) to AyahKey(2, 24)), slipsOf(here, Heard(2, 24, 10, startWord = 5)))
+
+        val taken = (5..7).map { RecitationLocation(2, 24, it) }
+        val chosen = Heard(2, 24, 10, startWord = 1)
+        assertEquals(
+            emptyList(),
+            slipsOf(here, Heard(2, 24, 7, startWord = 5), RecitationEvent.Withdrawn(taken), here, chosen),
+        )
     }
 
     @Test

@@ -10,7 +10,7 @@ import { pageOf } from "../page-of";
 import { placeName } from "../similar/card";
 import { type Heard, loadTable, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
-import { missedWords } from "./metrics";
+import { mistakenWords } from "./metrics";
 import { TakePlayer } from "./player";
 import type { Note, Result } from "./progress";
 import type { Recording } from "./recorder";
@@ -247,7 +247,7 @@ function useTable() {
   return table;
 }
 
-/** «انتقال بين المتشابهات»: where the voice went on in the twin of a place, or missed what tells the two apart. */
+/** «المتشابهات في تلاوتك»: where the voice went on in the twin of a place, or missed what tells the two apart. */
 function Slips({
   catalog,
   words,
@@ -264,7 +264,7 @@ function Slips({
   const table = useTable();
   const slips = useMemo(() => {
     const standing = notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note);
-    return table?.slips(heard, [...missedWords(standing)]) ?? [];
+    return table?.slips(heard, mistakenWords(standing)) ?? [];
   }, [table, heard, notes, dismissed]);
   const [opened, open] = useState<(typeof slips)[number]>();
   if (!slips.length) return none;

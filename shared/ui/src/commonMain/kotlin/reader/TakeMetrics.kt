@@ -19,15 +19,22 @@ internal class TakeMetrics(
     /** The stretches read, each as long as the tracker's windows overlapped: whole pages in a few entries. */
     private val stretches = mutableListOf<ClosedWords>()
 
+    /**
+     * Where the voice went, in order, also outside the passage of the take: a reader who mixes two places goes on in the
+     * other. Each as the tracker named it, since going back over words read before tells a slip from a search.
+     */
+    private val path = mutableListOf<ClosedWords>()
+
     /** Words Tilawa took back once it knew the place better, until they are heard again. */
     private val withdrawn = mutableSetOf<WordRef>()
 
     /** What the take can say of the pages it went over, once it is over. */
-    val evidence get() = TakeEvidence(stretches.toList(), hints.toSet(), withdrawn.toSet())
+    val evidence get() = TakeEvidence(stretches.toList(), hints.toSet(), withdrawn.toSet(), path.toList())
 
     fun begin() {
         heard.clear()
         stretches.clear()
+        path.clear()
         withdrawn.clear()
         hints.clear()
         elapsed = 0
@@ -64,9 +71,23 @@ internal class TakeMetrics(
         }
     }
 
+    /** The voice was at [first] to [last], in the passage of the take or not. */
+    fun follow(
+        first: WordRef,
+        last: WordRef,
+    ) {
+        val span = ClosedWords(first, last)
+        withdrawn.removeAll { it in span }
+        val latest = path.lastOrNull()
+        // The tracker sends a stretch again as it grows.
+        if (latest?.first == first && !latest.last.after(last)) path[path.lastIndex] = span else path.add(span)
+    }
+
     /** [words] were read as another place: an ayah nothing else was read of counts no more. */
     fun withdraw(words: Collection<WordRef>) {
         withdrawn.addAll(words)
+        // At once, for its words may be read again later, rightly.
+        path.removeAll { it.first in withdrawn && it.last in withdrawn }
         for ((ayah, taken) in words.groupBy { it.ayah }) {
             val end = taken.maxOf { it.word }
             if (stretches.none { it.reads(ayah, end) }) heard.remove(ayah)
@@ -136,11 +157,15 @@ internal data class ClosedWords(
     operator fun contains(word: WordRef) = !first.after(word) && !word.after(last)
 }
 
-/** The words read in a take, their [stretches] in the order they were read, and those the reader uncovered by hand. */
+/**
+ * The words read in a take, those the reader uncovered by hand, and the [path] of the voice, as the tracker named it and
+ * also outside the passage of the take.
+ */
 internal class TakeEvidence(
     val stretches: List<ClosedWords>,
     val hints: Set<WordRef>,
     val withdrawn: Set<WordRef>,
+    val path: List<ClosedWords>,
 ) {
     fun read(word: WordRef) = word !in withdrawn && stretches.any { word in it }
 }

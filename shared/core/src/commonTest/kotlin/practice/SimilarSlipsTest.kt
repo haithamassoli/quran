@@ -13,6 +13,9 @@ class SimilarSlipsTest {
             """
             1	2:58:1-10/2.3.6.10,7:161:1-10/2.3.4.7	ضابط
             2	2:209:9-13/9,2:220:20-24	ضابط
+            3	2:14:1-10/8.10,2:76:1-11/8.9.11	ضابط
+            4	2:40:1-13/8.9.10.11.12.13,2:47:1-11/8.9.10.11,2:122:1-11/8.9.10.11	ضابط
+            5	2:12:3-6/3,2:13:14-17/14	ضابط
             """.trimIndent(),
         )
 
@@ -53,12 +56,39 @@ class SimilarSlipsTest {
         assertEquals(emptyList(), slips("2:57:1 2:58:10", "7:161:1 7:162:4"))
         assertEquals(emptyList(), slips("2:57:1 2:58:5", "3:10:4 3:11:2"))
         assertEquals(emptyList(), slips("2:57:1 2:58:19", "2:59:1 2:60:2"))
+        // Heard from its second word on.
+        assertEquals(emptyList(), slips("2:57:1 2:58:10", "7:161:2 7:162:4"))
+    }
+
+    /** As Tilawa 2.5.1 named two similar ayahs read whole, one after the other: it looks for the second in the first. */
+    @Test
+    fun aTrackerThatGoesBackToLookForTheVoiceIsNoSlip() {
+        assertEquals(emptyList(), slips("2:14:1 2:15:1", "2:14:7 2:14:7", "2:14:1 2:14:9", "2:76:9 2:77:9"))
+        assertEquals(emptyList(), slips("2:14:1 2:15:1", "2:16:6 2:16:7", "2:14:4 2:14:7", "2:76:8 2:77:9"))
+    }
+
+    @Test
+    fun aMoveBackIntoAPlaceReadBeforeIsNamed() {
+        assertEquals(listOf("2:47 2:40"), slips("2:39:1 2:47:7", "2:40:8 2:41:10"))
+        assertEquals(emptyList(), slips("2:39:1 2:47:7", "2:40:1 2:41:10"), "read again from its beginning")
     }
 
     @Test
     fun aSharedEndingLeadsToTheAyahAfterTheOther() {
         assertEquals(listOf("2:209 2:220"), slips("2:208:1 2:209:13", "2:221:1 2:221:9"))
         assertEquals(emptyList(), slips("2:208:1 2:209:6", "2:221:1 2:221:9"))
+        // The tracker had lost the voice for an ayah.
+        assertEquals(emptyList(), slips("2:11:1 2:12:6", "2:14:1 2:15:3"))
+    }
+
+    @Test
+    fun aSurahStartedAfterAnotherIsNoSlip() {
+        val ends = SimilarTable("7\t4:176:36-40/36,8:75:12-16/12\tضابط")
+        val heard =
+            listOf("4:175:1 4:176:40", "9:1:1 9:2:4").map { stretch ->
+                stretch.split(' ').map(::word).let { HeardStretch(it[0], it[1]) }
+            }
+        assertEquals(emptyList(), similarSlips(ends, heard, emptySet(), emptyList()))
     }
 
     @Test
