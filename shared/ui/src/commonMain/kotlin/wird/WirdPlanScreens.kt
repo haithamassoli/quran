@@ -60,12 +60,10 @@ import com.haithamassoli.aywabayan.ui.resources.wird_end_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_end_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_end_yes
 import com.haithamassoli.aywabayan.ui.resources.wird_minutes
-import com.haithamassoli.aywabayan.ui.resources.wird_minutes_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_open
 import com.haithamassoli.aywabayan.ui.resources.wird_open_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_open_hint_tafsir
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
-import com.haithamassoli.aywabayan.ui.resources.wird_pages_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_title
 import com.haithamassoli.aywabayan.ui.resources.wird_rest_short
@@ -239,9 +237,10 @@ private fun Amounts(
     val pages = draft.unit == WirdUnit.PAGES
     val most = if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES
     Unfolding(!draft.each) {
+        val usual = draft.amounts.max().coerceAtLeast(1)
         WirdStepper(
-            draft.amounts.max().coerceAtLeast(1),
-            stringResource(if (pages) Res.string.wird_pages_a_day else Res.string.wird_minutes_a_day),
+            usual,
+            stringResource(Res.string.wird_a_day, unitText(usual, pages)),
             1..most,
             coarse = !pages,
         ) { amount -> change(draft.copy(amounts = List(DAYS_IN_WEEK) { amount })) }

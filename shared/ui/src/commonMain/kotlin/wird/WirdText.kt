@@ -3,7 +3,9 @@ package com.haithamassoli.aywabayan.ui.wird
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
+import com.haithamassoli.aywabayan.ui.designsystem.ArabicCount
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.arabicCount
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.MinuteFormsAfter
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
@@ -23,6 +25,8 @@ import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_few
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_many
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_one
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_two
+import com.haithamassoli.aywabayan.ui.resources.wird_minute
+import com.haithamassoli.aywabayan.ui.resources.wird_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_month_1
 import com.haithamassoli.aywabayan.ui.resources.wird_month_10
 import com.haithamassoli.aywabayan.ui.resources.wird_month_11
@@ -35,6 +39,8 @@ import com.haithamassoli.aywabayan.ui.resources.wird_month_6
 import com.haithamassoli.aywabayan.ui.resources.wird_month_7
 import com.haithamassoli.aywabayan.ui.resources.wird_month_8
 import com.haithamassoli.aywabayan.ui.resources.wird_month_9
+import com.haithamassoli.aywabayan.ui.resources.wird_page
+import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pages_two_after
 import com.haithamassoli.aywabayan.ui.resources.wird_short_hours
 import com.haithamassoli.aywabayan.ui.resources.wird_short_minutes
@@ -89,6 +95,21 @@ internal fun formsOf(pages: Boolean): CountForms = if (pages) PageForms else Min
 
 /** After a preposition, where two is «دقيقتين» and «صفحتين». */
 internal fun formsAfter(pages: Boolean): CountForms = if (pages) PageFormsAfter else MinuteFormsAfter
+
+/** The noun alone, under a number that is drawn apart from it: «دقائق» after three to ten, «دقيقة» after any other. */
+@Composable
+internal fun unitText(
+    amount: Int,
+    pages: Boolean,
+): String {
+    val few = arabicCount(amount) == ArabicCount.FEW
+    return stringResource(
+        when {
+            pages -> if (few) Res.string.wird_pages else Res.string.wird_page
+            else -> if (few) Res.string.wird_minutes else Res.string.wird_minute
+        },
+    )
+}
 
 /** «الأحد» for a day of the coming week, «غدًا» for the next one, and the date for one further off or past. */
 @Composable

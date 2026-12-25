@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.Weekdays
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_edit_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_at
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_by
@@ -41,7 +42,6 @@ import com.haithamassoli.aywabayan.ui.resources.wird_khatma_month
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_ramadan
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_ramadan_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_two_months
-import com.haithamassoli.aywabayan.ui.resources.wird_pages_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_save
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.stringResource
@@ -101,7 +101,7 @@ internal fun WirdKhatmaScreen(
         } else {
             WirdStepper(
                 draft.rate,
-                stringResource(Res.string.wird_pages_a_day),
+                stringResource(Res.string.wird_a_day, unitText(draft.rate, pages = true)),
                 1..Mushaf.PAGE_COUNT,
                 coarse = false,
             ) { draft = draft.copy(rate = it) }

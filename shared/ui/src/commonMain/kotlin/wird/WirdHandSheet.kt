@@ -95,7 +95,7 @@ internal fun HandSheet(
         }
         WirdStepper(
             amount,
-            stringResource(if (pages) Res.string.wird_pages else Res.string.wird_minutes),
+            unitText(amount, pages),
             1..if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES,
             coarse = !pages,
         ) { amount = it }

@@ -48,6 +48,8 @@ internal fun OtherWirds(
     val others = if (now.on.paused) emptyList() else now.on.stands.drop(1)
     val hifz = now.hifz
     val count = others.size + if (hifz == null) 0 else 1
+    // An empty column would still take a gap of its own in the list.
+    if (count == 0) return
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         others.forEachIndexed { index, stand ->
             val label = stringResource(stand.kind.label)

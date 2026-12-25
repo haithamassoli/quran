@@ -81,8 +81,8 @@
     <string name="wird_open">مفتوح</string>
     <string name="wird_open_hint">يُحسب وقتك وصفحاتك كلما فتحت المصحف، بلا مقدار مطلوب.</string>
     <string name="wird_open_hint_tafsir">يُحسب وقتك كلما فتحت التفسير، بلا مقدار مطلوب.</string>
-    <string name="wird_minutes_a_day">دقيقة في اليوم</string>
-    <string name="wird_pages_a_day">صفحة في اليوم</string>
+    <string name="wird_minute">دقيقة</string>
+    <string name="wird_page">صفحة</string>
     <string name="wird_by_weekday">مقدار مختلف لبعض الأيام</string>
     <string name="wird_by_weekday_hint">الصفر يوم راحة</string>
     <string name="wird_a_day">%1$s في اليوم</string>
