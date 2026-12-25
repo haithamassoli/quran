@@ -495,14 +495,15 @@ progress ring and Arabic percentage show determinate progress.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية», «مواضع ضعفي», «تدريب محدّد» (joins, similar passages: the pairs of the scholars' table by their excerpts, with «الضابط» after the answer, order) and the
     last results. The answer is recited first, then shown and graded. Leaving a test asks first.
   - A question of similar passages is between two memorized ayahs. Where they begin alike it gives the beginning: «أكملها
-    كما في سورة …», or in one surah the ayah before it and «أكملها كما جاءت بعد هذه الآية»; then both places, «الضابط»,
-    «أصبت» or «خلطت بينهما». Where they differ from the start the reader chooses between the two, as they always did.
+    كما في سورة …», or, where the surah has these words twice, the ayah before it and «أكملها كما جاءت بعد هذه الآية»;
+    then both places, «الضابط», «أصبت» or «خلطت بينهما». Where they differ from the start the reader chooses between the
+    two, as they always did. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»).
   - «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or a test with the day each comes back (after
     1, 3, 7 and 14 days, then it is settled), and the surahs, each opening its ayahs with a mark on those mixed or
-    settled. A tap opens the cards, and back closes them. «اختبر نفسك» asks about what is due, or of a surah about what
-    is mixed first. With nothing similar the page says so.
-  - «اليوم» offers up to three due pairs under «إن أحببت»: «ثبّت ما تخلط فيه». It is no part of the ring, and a light day, a
-    day of rest and a paused plan leave it out.
+    settled. A tap opens the cards, or of a mixed pair the two alone, and back closes them. «اختبر نفسك» asks about what
+    is due, or of a surah about what is mixed first. With nothing similar the page says so.
+  - «اليوم» offers up to three due pairs a day under «إن أحببت»: «ثبّت ما تخلط فيه». It is no part of the ring. A light
+    day, a day of rest and a paused plan leave it out, and so does a day back after some away until something is recited.
   - A lesson that resembles something memorized says «يشبه ما تحفظه» while it is read. A tap compares the two.
   - A finished take of a memorized page proposes its grade in the review, to agree with or change. A page that is not
     memorized is offered to be added.
@@ -1170,7 +1171,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     a test with the day each comes back, then the surahs, each with its ayahs; «اختبر نفسك» at the foot. A pair opens
     side by side and an ayah on its cards; the way back leads to the page. When a pair is due,
     «اليوم» offers «ثبّت ما تخلط فيه» under «إن أحببت»: «أكملها كما في سورة …», then both excerpts, «الضابط», «أصبت» or
-    «خلطت بينهما». The review of a take that mixed a pair says «سنعيدها عليك حتى تثبت.», and dismissing the note takes
+    «خلطت بينهما»; of an ayah repeated word for word, «أين الموضع الآخر؟». The review of a take that mixed a pair says «سنعيدها عليك حتى تثبت.», and dismissing the note takes
     it back. A lesson has «يشبه ما تحفظه» while it is learned. In the sheet of an ayah the cards with another memorized
     place come first under «في محفوظك», the others fold under «مواضع أخرى». Without a record none of this shows.
   - The portion is recited on the mushaf, page after page: the words of the step hidden, «البقرة · ص ٢٢», «٤ من ٨» and the
