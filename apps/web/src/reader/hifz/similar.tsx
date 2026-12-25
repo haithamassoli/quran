@@ -10,10 +10,12 @@ import type { Ayah, Catalog } from "../types";
 import type { Request, Similar } from "./model";
 import { pairsRequest, useKeptPairs } from "./pairs";
 import { Lead, Row, Rows, Section, StrengthIcon } from "./parts";
-import { allUnits, type useHifz } from "./store";
+import type { useHifz } from "./store";
 import { useWords } from "./words";
 
 const AYAHS = 6236;
+/** Questions of a test started here. */
+const ASKED = 5;
 
 /** The table, and the ayahs to begin the rows with; without them the places are named alone. */
 function useSources() {
@@ -37,19 +39,6 @@ function useSources() {
   return { sources, failed, retry: () => setFailed(false) };
 }
 
-/** A row's own name: two cards of the table can come to the same ayahs once what is not memorized is left out. */
-const rowId = ({ ayah, others, phrase }: Similar["surahs"][number]["places"][number]) =>
-  `${ayah}-${others.join()}-${phrase}`;
-function once({ mixing, surahs }: Similar): Similar {
-  return {
-    mixing,
-    surahs: surahs.map(({ surah, places }) => ({
-      surah,
-      places: [...new Map(places.map((place) => [rowId(place), place])).values()],
-    })),
-  };
-}
-
 /**
  * What of the record resembles something else in it. Of a whole Quran it takes a phone some tenths of a second, so it
  * is worked out after the screen is drawn; a later answer takes the place of the one on screen.
@@ -60,11 +49,11 @@ function useSimilar(book: HifzBook, today: number, kept: string[]) {
   useEffect(() => {
     if (!sources) return;
     const timer = setTimeout(() => {
-      setSimilar(once(JSON.parse(book.similar(sources.table, sources.texts, today, kept))));
+      setSimilar(JSON.parse(book.similar(sources.table, sources.texts, today, kept)));
     });
     return () => clearTimeout(timer);
   }, [sources, book, today, kept]);
-  return { similar, ...asked };
+  return { similar, table: sources?.table, ...asked };
 }
 
 /** How the passage begins over where it is, or that alone without the ayahs. */
@@ -100,14 +89,14 @@ export function MySimilar({
   const { t, n } = words;
   const loading = useTranslations("Study")("loading");
   const kept = useKeptPairs();
-  const { similar, failed, retry } = useSimilar(book, today, kept);
+  const { similar, table, failed, retry } = useSimilar(book, today, kept);
   if (failed)
     return (
       <div className="py-8 text-center">
         <Retry retry={retry} />
       </div>
     );
-  if (!similar)
+  if (!similar || !table)
     return (
       <p role="status" className="p-4">
         {loading}
@@ -122,14 +111,11 @@ export function MySimilar({
       </div>
     );
 
-  const some = { kinds: ["similar" as const], count: 5 };
   let body: ReactNode;
-  let request: Request | undefined;
+  // Drawn anew for each test.
+  let request: (() => Request) | undefined;
   if (surah) {
-    const pages = allUnits()
-      .filter((unit) => unit.surah === surah)
-      .map(({ page }) => page);
-    request = { ...some, firstPage: pages[0] ?? 1, lastPage: pages.at(-1) ?? 604 };
+    request = () => pairsRequest(book.pairsToAsk(table, surah, ASKED, today, kept));
     const { places = [] } = surahs.find((item) => item.surah === surah) ?? {};
     body = (
       <Rows>
@@ -140,7 +126,7 @@ export function MySimilar({
           return (
             <Row
               // An ayah has a row for each passage in it that resembles others.
-              key={rowId(item)}
+              key={`${ayah}-${others.join()}-${phrase}`}
               {...named(phrase, `${t("ayah", { range: formatNumber(key % 1000) })} · ${where}`)}
               end={
                 state !== "untested" && (
@@ -163,9 +149,9 @@ export function MySimilar({
   } else {
     const due = book.duePairs(today, kept);
     request = due.length
-      ? pairsRequest(due)
+      ? () => pairsRequest(due)
       : surahs.length
-        ? { ...some, firstPage: 1, lastPage: 604 }
+        ? () => ({ kinds: ["similar"], count: ASKED, firstPage: 1, lastPage: 604 })
         : undefined;
     body = (
       <>
@@ -220,7 +206,7 @@ export function MySimilar({
           <button
             type="button"
             className="primary-btn hifz-main flex-1"
-            onClick={() => request && test(request)}
+            onClick={() => request && test(request())}
           >
             {t("testYourself")}
           </button>
