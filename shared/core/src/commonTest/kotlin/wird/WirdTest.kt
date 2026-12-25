@@ -220,6 +220,9 @@ class WirdTest {
         assertEquals(10, week.before)
         assertTrue(week.earlier)
         assertEquals(60, record.week(WirdKind.READING, SUNDAY, ago = 1).total)
+        // A wird that began after the reading did has no week before it.
+        val tafsir = record.after(WirdCommand.Goal(WirdKind.TAFSIR, WirdUnit.MINUTES, List(7) { 10 }), SUNDAY)
+        assertNull(tafsir.week(WirdKind.TAFSIR, SUNDAY).before)
     }
 
     @Test

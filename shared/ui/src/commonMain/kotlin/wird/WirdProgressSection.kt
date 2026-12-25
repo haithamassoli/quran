@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
@@ -251,7 +252,7 @@ private fun RowScope.Figure(
     line: String,
 ) {
     HifzCard(Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {}) {
-        Text(value, style = MaterialTheme.typography.headlineSmallEmphasized)
+        Text(value, style = MaterialTheme.typography.headlineSmallEmphasized.asPlain())
         Text(line, color = AyWaBayanThemeTokens.colors.secondaryText, style = MaterialTheme.typography.bodyMedium)
     }
 }

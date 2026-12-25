@@ -191,7 +191,7 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   await expect(tools).toBeFocused();
   // Tab out of the toolbar, past its tools and «استماع», closes the menu: the scrim keeps only the pointer away.
   await tools.click();
-  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 7; i++) await page.keyboard.press("Tab");
   await expect(button(page, "التمرير التلقائي")).toHaveCount(0);
   // A tool runs and closes the menu.
   await tools.click();

@@ -112,8 +112,9 @@ private fun before(
 ): Int? {
     val period = periodOf(span, ago, today)
     val previous = periodOf(span, ago + 1, today)
-    val firstDay = record.firstDay()
-    if (firstDay == null || firstDay > previous.first) return null
+    // More than in a month without this wird says nothing.
+    val began = record.goals(kind).firstOrNull()?.from
+    if (began == null || began > previous.first) return null
     val same = if (today in period) previous.first + (today - period.first) else previous.last
     return (previous.first..minOf(same, previous.last)).sumOf { valueOf(kind, record.readOn(it), pages) }
 }

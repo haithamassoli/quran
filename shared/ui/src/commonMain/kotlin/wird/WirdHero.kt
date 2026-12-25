@@ -131,14 +131,14 @@ private fun Week(
         for (day in first until first + DAYS_IN_WEEK) {
             val stand = remember(now, day) { wirdOn(now.record, day, now.today).stands.find { it.kind == kind } }
             val name = stringResource(WeekdayNames[weekdayOf(day)])
-            val said = stand?.let { stringResource(it.state.said) }
+            val said = stand?.state?.said?.let { stringResource(it) }
             Column(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(16.dp))
                     .clickable(enabled = day <= now.today) { open(WirdSheet.Day(day)) }
                     .padding(vertical = 6.dp)
-                    .clearAndSetSemantics { contentDescription = listOfNotNull(name, said).joinToString("، ") },
+                    .clearAndSetSemantics { contentDescription = spoken(name, said) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -154,7 +154,8 @@ private fun Week(
     }
 }
 
-internal val WirdState.said: StringResource
+/** `null` on a day that asks nothing, before the wird or after today. */
+internal val WirdState.said: StringResource?
     get() =
         when (this) {
             WirdState.DONE -> Res.string.wird_legend_done
@@ -163,8 +164,15 @@ internal val WirdState.said: StringResource
             WirdState.PAUSED -> Res.string.wird_pause
             WirdState.DUE -> Res.string.wird_due
             WirdState.OPEN -> Res.string.wird_open
-            WirdState.REST, WirdState.NONE -> Res.string.wird_rest
+            WirdState.REST -> Res.string.wird_rest
+            WirdState.NONE -> null
         }
+
+/** A day and what is said of it, where something is. */
+internal fun spoken(
+    name: String,
+    said: String?,
+): String = if (said == null) name else "$name، $said"
 
 private val HeroRing = 220.dp
 private const val HERO_TEXT = 0.62f

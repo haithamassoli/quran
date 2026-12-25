@@ -47,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_pause_three
 import com.haithamassoli.aywabayan.ui.resources.wird_pause_today
 import com.haithamassoli.aywabayan.ui.resources.wird_pause_week
 import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
+import com.haithamassoli.aywabayan.ui.resources.wird_rest
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -133,7 +134,7 @@ private fun WirdStand.dayLine(): String =
         }
 
         else -> {
-            stringResource(state.said)
+            stringResource(state.said ?: Res.string.wird_rest)
         }
     }
 

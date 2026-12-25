@@ -71,7 +71,7 @@ internal fun WeekBars(
                     .weight(1f)
                     .clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = bar.day <= today) { openDay(bar.day) }
-                    .clearAndSetSemantics { contentDescription = "$name، $said" },
+                    .clearAndSetSemantics { contentDescription = spoken(name, said) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -161,7 +161,7 @@ private fun BarLabel(
 
 /** «١٠ من ١٥ دقيقة», or what the day was when nothing was asked of it. */
 @Composable
-private fun WirdBar.said(pages: Boolean): String =
+private fun WirdBar.said(pages: Boolean): String? =
     when {
         target > 0 -> {
             stringResource(
@@ -176,7 +176,7 @@ private fun WirdBar.said(pages: Boolean): String =
         }
 
         else -> {
-            stringResource(state.said)
+            state.said?.let { stringResource(it) }
         }
     }
 
@@ -241,7 +241,7 @@ private fun MonthDay(
             .then(
                 if (bar.day == today) Modifier.border(2.dp, scheme.primary, RoundedCornerShape(12.dp)) else Modifier,
             ).clickable(enabled = bar.day <= today) { openDay(bar.day) }
-            .clearAndSetSemantics { contentDescription = "$date، $said" },
+            .clearAndSetSemantics { contentDescription = spoken(date, said) },
         contentAlignment = Alignment.Center,
     ) {
         Text(
