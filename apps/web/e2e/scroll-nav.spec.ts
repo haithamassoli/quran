@@ -145,12 +145,11 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
   await page.goto("/#page-1");
   await button(page, "الفهرس").click();
   const tabs = page.getByRole("group", { name: "أقسام الفهرس" });
-  // Measure the drawer where it settles, not while it still slides in.
+  // Measure the drawer where it settles, not while it still slides in. Its own animations only: its close button
+  // passes under the pointer on the way, and the hover transition that cancels would reject the wait.
   await page
     .getByRole("dialog", { name: "الفهرس" })
-    .evaluate((sheet) =>
-      Promise.all(sheet.getAnimations({ subtree: true }).map((animation) => animation.finished)),
-    );
+    .evaluate((sheet) => Promise.all(sheet.getAnimations().map((slide) => slide.finished)));
   const rail = await tabs.boundingBox();
   const drawer = await page.getByRole("dialog", { name: "الفهرس" }).boundingBox();
   const mushaf = await page.locator("[data-page='1']").boundingBox();
