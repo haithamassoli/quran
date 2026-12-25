@@ -40,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
@@ -60,7 +59,6 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.digits_indic
 import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.ic_location
-import com.haithamassoli.aywabayan.ui.resources.reminders_add_widgets
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
 import com.haithamassoli.aywabayan.ui.resources.reminders_digits
 import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_label
@@ -82,8 +80,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_title
 import com.haithamassoli.aywabayan.ui.resources.reminders_today
 import com.haithamassoli.aywabayan.ui.resources.reminders_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.reminders_widgets
-import com.haithamassoli.aywabayan.ui.resources.reminders_widgets_android
-import com.haithamassoli.aywabayan.ui.resources.reminders_widgets_ios
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -143,7 +139,6 @@ internal fun RemindersScreen(
                 onSelect = { selected = it },
                 modifier = Modifier.padding(bottom = 10.dp),
             )
-            Setting(SettingId.DIGITS) { ReminderDigitSelector() }
             val section = RemindersTab.entries[selected]
             if (section != RemindersTab.WIDGETS) {
                 PrayerCard(settings, yesterday, today, tomorrow) { open(PrayerSheet.LOCATION) }
@@ -165,6 +160,8 @@ internal fun RemindersScreen(
                     Setting(SettingId.PERMISSIONS) { WidgetPermissions(settings) }
                 }
             }
+            // Chosen once and for every tab, so it waits below what each tab is opened for.
+            Setting(SettingId.DIGITS) { ReminderDigitSelector() }
         }
     }
 }
@@ -187,7 +184,7 @@ internal fun SettingId.shownWith(settings: ReminderSettings): SettingId =
 @Composable
 private fun ReminderDigitSelector() {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 20.dp, end = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -370,6 +367,7 @@ internal fun PrayerTimes(
 
 private const val IQAMA_ALPHA = 0.72f
 
+/** What keeps the alerts from sounding, right under the card: nothing below works until the reader has seen to it. */
 @Composable
 private fun PermissionStatus() {
     val allowed by Reminders.allowed.collectAsStateWithLifecycle()
@@ -385,11 +383,7 @@ private fun PermissionStatus() {
             )
         }
 
-        Reminders.isIos -> {
-            SettingsNote(Res.string.reminders_ios_refresh)
-        }
-
-        !exact -> {
+        !Reminders.isIos && !exact -> {
             SettingsRow(
                 title = stringResource(Res.string.reminders_exact),
                 summary = stringResource(Res.string.reminders_exact_hint),
@@ -400,6 +394,13 @@ private fun PermissionStatus() {
     }
 }
 
+/** iOS holds the next 60 alerts only, so the app has to be opened for more: said under the alerts it speaks of. */
+@Composable
+internal fun ScheduledAheadNote(settings: ReminderSettings) {
+    val allowed by Reminders.allowed.collectAsStateWithLifecycle()
+    if (Reminders.isIos && settings.enabled && allowed) SettingsNote(Res.string.reminders_ios_refresh)
+}
+
 @Composable
 internal fun SettingsNote(label: StringResource) {
     Text(
@@ -408,11 +409,4 @@ internal fun SettingsNote(label: StringResource) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
     )
-}
-
-@Composable
-private fun WidgetGuide() {
-    SettingsCategory(stringResource(Res.string.reminders_add_widgets))
-    val steps = if (Reminders.isIos) Res.string.reminders_widgets_ios else Res.string.reminders_widgets_android
-    Text(stringResource(steps).displayDigits(), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
 }
