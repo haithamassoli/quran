@@ -49,7 +49,7 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
     />
   );
   return (
-    <Sheet title={t(modes ? "modeAndDisplay" : "display")} onClose={onClose}>
+    <Sheet title={t(modes ? "modeAndDisplay" : "display")} beside="left" onClose={onClose}>
       {modes ? (
         <div className="display-columns p-4">
           <section aria-labelledby="display-modes" className="grid content-start gap-0.5">

@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { Styled } from "../annotations/text";
 import { readData } from "../data";
 import { useCopy } from "../notice";
-import { Sheet } from "../sheet";
+import { type Beside, Sheet } from "../sheet";
 import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
 import type { Ayah, Catalog } from "../types";
@@ -39,10 +39,11 @@ export interface AyahActionsProps {
 }
 
 /** The ayah sheet opened from the page: the ayah's reference over its actions. */
-export function AyahSheet(props: AyahActionsProps) {
+export function AyahSheet({ beside, ...props }: AyahActionsProps & { beside: Beside }) {
   return (
     <Sheet
       title={reference(props.catalog, props.ayah.key)}
+      beside={beside}
       onClose={props.onClose}
       actions={<AyahHeaderActions {...props} />}
     >

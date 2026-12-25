@@ -33,6 +33,11 @@
   --sheet: var(--muted);
   /* Around what floats over the page in the page's own colour, on the white and the black background (papers.css). */
   --edge: transparent;
+  /*
+   * The width of what opens beside the page on a wide window (the index, the search, the sheets of [data-beside]): up
+   * to a page alone in the middle, as large as the height lets it be, with 1rem between them.
+   */
+  --beside-page: clamp(26rem, 50vw - min(43rem, (100dvh - 1.5rem) * 0.587) / 2 - 1rem, 36rem);
   /* «السمة» (ornaments/): the green frames, unless the reader chose the brown ones below or a theme of themes.css. */
   --chapter: url("/api/mushaf/frames/green/surah.webp");
   --verse: url("/api/mushaf/frames/green/ayah.webp");
@@ -204,6 +209,39 @@
   }
 }
 /*
+ * A sheet that belongs to the page (sheet.tsx `beside`), on a window that shows two pages (window-shape.ts, the same
+ * query): at the left edge over its whole height, or at the right one away from a left page, under the light scrim
+ * of the index drawer, so that the page can be read beside it.
+ */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  .reader-sheet[data-beside] {
+    --away: -100%;
+    margin: 0;
+    margin-inline-start: auto;
+    width: var(--beside-page);
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-start-start-radius: 1rem;
+    border-end-start-radius: 1rem;
+    animation: enter 0.28s var(--gentle);
+  }
+  .reader-sheet[data-beside="right"] {
+    --away: 100%;
+    margin-inline: 0 auto;
+    border-radius: 0;
+    border-start-end-radius: 1rem;
+    border-end-end-radius: 1rem;
+  }
+  .reader-sheet[data-beside][data-leaving] {
+    opacity: 1;
+    transform: translateX(var(--away));
+  }
+  .reader-sheet[data-beside]::backdrop {
+    background: #00000029;
+  }
+}
+/*
  * A sheet's body in two halves (`.sheet-split` holding two `.sheet-pane`s). On a phone held upright and on a large
  * window the halves are one column, as if the panes were not there: the split's own grid lays out their children.
  */
@@ -341,7 +379,7 @@
 }
 @keyframes enter {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--away, 100%));
   }
 }
 /*

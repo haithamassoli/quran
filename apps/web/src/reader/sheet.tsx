@@ -25,6 +25,12 @@ interface SheetProps {
    * on a phone and most of it elsewhere, for a screen of its own over the reader (the surah list, the reciters).
    */
   size?: "wide" | "full";
+  /**
+   * On a window wide enough for two pages (reader.css), the edge the sheet stands at, full height, so that the page
+   * it is about stays in sight: the one away from the pressed ayah. Elsewhere it is an ordinary sheet. A sheet opened
+   * inside it (the editor of a note) takes its place, unless it has a [size] of its own.
+   */
+  beside?: Beside;
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
   /**
@@ -40,6 +46,10 @@ interface SheetProps {
   /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
   bodyRef?: Ref<HTMLDivElement>;
 }
+
+/** The edge of the window a sheet stands at beside the page. */
+export type Beside = "left" | "right";
+const SheetBeside = createContext<Beside | undefined>(undefined);
 
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
@@ -69,6 +79,7 @@ export function Sheet({
   actions,
   side,
   size,
+  beside,
   stays,
   back,
   hideTitle,
@@ -76,6 +87,9 @@ export function Sheet({
 }: SheetProps) {
   const t = useTranslations("Reader");
   const look = useContext(SheetLook);
+  const outer = useContext(SheetBeside);
+  // The edge it opened at: the word panel goes from word to word, onto the other page too, and must not jump across.
+  const [edge] = useState(beside ?? (side || size ? undefined : outer));
   const ref = useRef<HTMLDialogElement>(null);
   const [held, setHeld] = useState(pointerDown);
   useEffect(() => {
@@ -160,6 +174,7 @@ export function Sheet({
     <dialog
       ref={ref}
       className={`reader-sheet ${side ? "drawer" : (size ?? "")} ${look?.className ?? ""}`}
+      data-beside={edge}
       style={look?.style}
       aria-label={title}
       // Focusable from script only, for the focus that its controls drop.
@@ -219,7 +234,7 @@ export function Sheet({
         ref={bodyRef}
         className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
-        {children}
+        <SheetBeside value={edge}>{children}</SheetBeside>
       </div>
       {/* Where a notice is read out while this sheet is on top: a modal dialog hides the rest from assistive tech. */}
       <p role="status" className="sr-only" data-notice="" />

@@ -729,6 +729,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       !voice.bar,
   );
   const coarse = useCoarsePointer();
+  // The ayah whose sheet is open keeps the tint of a selected one on the page beside it.
+  const studied = typeof overlay === "object" ? overlay.ayah.key : undefined;
+  // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
+  // at the left, and the sheet of an ayah on it goes to the right.
+  const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study =
@@ -755,7 +760,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     catalog,
     page,
     topics: prefs.topics,
-    selected,
+    selected: studied ?? selected,
     playing,
     voice: voice.mark,
     tajweed: mode === "tajweed",
@@ -951,6 +956,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           {mode === "tafsir" ? (
             <TafsirPage
               selected={selected}
+              studied={studied}
               playing={playing}
               scale={prefs.tafsirScale}
               onScale={(next) => setValue("tafsirScale", next)}
@@ -966,6 +972,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               page={page}
               catalog={catalog}
               selected={selected}
+              studied={studied}
               playing={playing}
               auto={scrolling}
               voice={voice.mark}
@@ -1085,6 +1092,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           tafsir={tafsir}
           choices={studyChoices}
           onChoices={setStudyChoices}
+          beside={beside(study.source)}
           onClose={close}
           onWordAudio={() => {
             // The word is heard alone: a recitation still waiting for its player never starts over it.
@@ -1095,6 +1103,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
             onStudy: (ayah, source) => open({ type: "study", ayah, source }),
             onListen: mode === "practice" ? undefined : listen,
+            onMove: (word, ayah, source) => setOverlay({ ...study, word, ayah, source }),
           }}
         />
       )}
@@ -1104,6 +1113,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           library={library}
           onClose={close}
           ayah={overlay.ayah}
+          beside={beside(overlay.source)}
           onStudy={() => open({ ...overlay, type: "study" })}
           onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
           onListen={mode === "practice" ? undefined : listen}

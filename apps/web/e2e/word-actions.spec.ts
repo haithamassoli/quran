@@ -283,8 +283,8 @@ test("a press on the backdrop closes the whole sheet from the ayah actions", asy
   const sheet = await openWord(page);
   await button(sheet, "خيارات الآية").click();
   await expect(button(sheet, "نسخ الآية")).toBeVisible();
-  // The corner of the window, above the sheet that rises from the bottom.
-  await page.mouse.click(5, 5);
+  // The corner of the window away from the sheet, which stands at the left edge.
+  await page.mouse.click(1275, 5);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -554,6 +554,54 @@ test.describe("the ayah number", () => {
     await page.keyboard.press("Escape");
     await expect(word).toBeFocused();
   });
+});
+
+test("on a wide window the sheets of the page leave it in sight, on the side away from the ayah", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/surah/1");
+  const sheet = page.getByRole("dialog");
+  /** Where the sheet settles, not while it still slides in. */
+  const settled = async () => {
+    await sheet.evaluate((el) => Promise.all(el.getAnimations().map((slide) => slide.finished)));
+    const box = await sheet.boundingBox();
+    if (!box) throw new Error("The sheet must be visible");
+    return box;
+  };
+  const pageBox = async (n: number) => {
+    const box = await page.locator(`[data-page='${n}']`).boundingBox();
+    if (!box) throw new Error(`Page ${n} must be visible`);
+    return box;
+  };
+  const clear = async (n: number) => {
+    const [over, under] = [await settled(), await pageBox(n)];
+    return over.x + over.width <= under.x || over.x >= under.x + under.width;
+  };
+  const number = (n: number) => page.locator(`[data-page='${n}'] [data-ayah='1001']`);
+  // One page in the middle: the ayah's sheet, then its tafsir, at the left edge.
+  await number(1).click();
+  expect(await clear(1)).toBe(true);
+  expect((await settled()).x).toBe(0);
+  await sheet.getByRole("button", { name: /تفسير الآية/ }).click();
+  await expect(sheet).toHaveAccessibleName(/تفسير/);
+  expect(await clear(1)).toBe(true);
+  // A press on the page closes it, and the number has the focus back.
+  await page.mouse.click(1200, 450);
+  await expect(sheet).toHaveCount(0);
+  await expect(number(1)).toBeFocused();
+
+  // Two pages: each ayah's sheet over the other page.
+  await page.evaluate(() => localStorage.setItem("reader-vertical", "0"));
+  await page.reload();
+  for (const n of [1, 2]) {
+    await number(n).click();
+    expect(await clear(n)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test("the study tip shows once on the page, with a mouse's words, until it is closed", async ({

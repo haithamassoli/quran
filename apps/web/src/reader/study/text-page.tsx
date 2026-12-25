@@ -14,6 +14,8 @@ export interface TextPageProps {
   catalog: Catalog;
   /** The ayah a link or a search result opened. */
   selected?: number;
+  /** The ayah whose sheet is open, tinted on the page beside the text: the sheet may stand over the text itself. */
+  studied?: number;
   /** The ayah being recited, `surah * 1000 + ayah`. */
   playing?: number;
   voice?: VoiceMark;
@@ -49,6 +51,7 @@ export function TextPage({
   page,
   catalog,
   selected,
+  studied,
   playing,
   voice,
   hideTip,
@@ -125,7 +128,7 @@ export function TextPage({
           <Mushaf
             page={page}
             catalog={catalog}
-            selected={shown}
+            selected={studied ?? shown}
             playing={playing}
             voice={voice}
             highlight={highlight}

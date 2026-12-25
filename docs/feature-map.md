@@ -897,6 +897,14 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
+- **Sheets beside the page (web).** In a landscape window of 900 × 600 CSS pixels or more, the sheets that belong to
+  the page stand at the left edge over the whole height, under a light scrim, as wide as leaves a page in the middle
+  clear (26rem at the least, 36rem at the most): the ayah sheet, «تفسير الآية», the word panel, «القراءة والعرض»,
+  «مفتاح ألوان التجويد» and «اختيار التفاسير», and the editors of a note or a bookmark opened from one of them. With
+  two facing pages, the sheet of an ayah on the left page stands at the right edge. The ayah keeps the tint of a
+  selected one on the page while its sheet is open, on every window, and the tint follows the word panel to another
+  ayah. Escape, ✕ and a click on the page close them. The tour, the settings, «مشاركة» and the confirmations stay in
+  the middle. Smaller windows have the ordinary sheets.
 - **A phone on its side (web).** In a window lower than 480 and wider than 560 CSS pixels, sheets take the whole
   height with a lower header. The ayah sheet («فاصل آخر…» excepted) and «القارئ والسرعة» put their sections in two
   columns that scroll on their own, and the tour puts its picture, smaller, beside its words and buttons (the setup
