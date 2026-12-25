@@ -53,10 +53,10 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
-import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
+import com.haithamassoli.aywabayan.ui.resources.ic_tajweed_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_text_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
@@ -91,7 +91,7 @@ internal enum class ReaderMode(
     val summary: StringResource? = null,
 ) {
     READING(Res.string.reader_reading, Res.drawable.ic_menu_book, saved = PageMode.READING),
-    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette, saved = PageMode.TAJWEED),
+    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_tajweed_mushaf, saved = PageMode.TAJWEED),
     TEXT(
         Res.string.text_mushaf_mode,
         Res.drawable.ic_text_mushaf,

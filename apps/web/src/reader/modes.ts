@@ -5,8 +5,8 @@ import {
   EyeOff,
   Headphones,
   type LucideIcon,
-  Palette,
 } from "lucide-react";
+import { TajweedMushaf } from "./tajweed-icon";
 
 /**
  * The reader's modes in the order of the mode menu, as on Android and iOS (native `reader/ReaderMode.kt`): four views
@@ -27,7 +27,7 @@ interface ModeInfo {
 }
 export const modes: Record<Mode, ModeInfo> = {
   reading: { icon: BookOpen, saved: true },
-  tajweed: { icon: Palette, saved: true },
+  tajweed: { icon: TajweedMushaf, saved: true },
   text: { icon: ALargeSmall, saved: true, summary: "textSummary" },
   tafsir: { icon: BookOpenText, saved: true, directional: true },
   practice: { icon: EyeOff },
