@@ -141,6 +141,9 @@ data class WirdNow(
     /** The pages read in the app. */
     @Serializable(PagesSerializer::class)
     val seen: Set<Int> = emptySet(),
+    /** Those of them the khatma has not come to yet: they are of it once it does. */
+    @Serializable(PagesSerializer::class)
+    val ahead: Set<Int> = emptySet(),
 )
 
 /** No portion from the day [from] until the day [until], or until the reader comes back when that is `null`. */

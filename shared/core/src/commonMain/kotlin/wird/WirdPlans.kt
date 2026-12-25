@@ -35,7 +35,7 @@ internal fun WirdRecord.begun(
     val free = freeFrom(today)
     val from = maxOf(command.from, free)
     val before = khatma?.finished?.let { maxOf(it + 1, khatma.from) }
-    // Without [WirdRecord.now]: a page read earlier today is not of the new one, and read again it is.
+    // A page read earlier today is not of the new one, until it is read again.
     val khatma = WirdKhatma(from, read = (1 until command.at.coerceIn(1, MUSHAF_PAGES)).toSet())
     return archived()
         .run {
@@ -48,7 +48,7 @@ internal fun WirdRecord.begun(
             }
         }.run {
             if (before == null && from > today) ended(WirdKind.KHATMA, free) else this
-        }.copy(khatma = khatma, now = WirdNow())
+        }.copy(khatma = khatma, now = now.copy(ahead = emptySet()))
         .scheduled(command.plan, from)
 }
 
@@ -64,7 +64,7 @@ internal fun WirdRecord.planned(
         command.at?.coerceIn(khatma.first, khatma.last)?.takeIf { it != khatma.next }?.let { at ->
             khatma.copy(read = (khatma.first until at).toSet(), finished = null)
         } ?: khatma
-    val placed = if (moved === khatma) this else copy(khatma = moved).replaced()
+    val placed = if (moved === khatma) this else copy(khatma = moved).without(khatma.read - moved.read, today)
     return if (khatma.from <= today) {
         placed.scheduled(command.plan, today)
     } else {
@@ -79,11 +79,20 @@ internal fun WirdRecord.planned(
 }
 
 /**
- * After the reader said which page they are at: the pages read are those before it. Undoing an earlier day would open
- * holes in them, and a page read earlier today counts when it is read again.
+ * After the reader said which page they are at: the pages read are those before it, and [gone] are to be read again,
+ * so today did not read them for the khatma. Undoing an earlier day would open holes in what is before the page.
  */
-private fun WirdRecord.replaced() =
-    copy(now = WirdNow(), days = days.map { if (it.hand.isEmpty()) it else it.copy(hand = emptySet()) })
+private fun WirdRecord.without(
+    gone: Set<Int>,
+    today: Int,
+) = copy(
+    now = now.copy(ahead = emptySet()),
+    days =
+        days.map {
+            val khatma = if (it.day == today) (it.khatma - gone.size).coerceAtLeast(0) else it.khatma
+            it.copy(khatma = khatma, hand = emptySet())
+        },
+)
 
 private fun WirdRecord.scheduled(
     plan: WirdKhatmaPlan,

@@ -135,6 +135,9 @@ class WirdTest {
     fun aKhatmaSetBackCountsThePagesReadAgain() {
         val record = khatma().pages(SATURDAY, 1..10).after(WirdCommand.Plan(WirdKhatmaPlan(), at = 5), SATURDAY)
         assertEquals(6, record.pages(SATURDAY, 5..5).khatma?.next)
+        val again = record.pages(SATURDAY, 5..10)
+        // Once for the day, and once for the khatma.
+        assertEquals(listOf(10, 10), again.days.single().run { listOf(pages, khatma) })
     }
 
     @Test
@@ -235,6 +238,11 @@ class WirdTest {
         val undone = record.add(SATURDAY, pages = -5)
         assertEquals(setOf(4, 5, 6), undone.khatma?.read)
         assertEquals(3, undone.days.single().allPages)
+        // More minutes on the same page bring nothing back.
+        assertEquals(undone.khatma, undone.minutes(SATURDAY, 1).khatma)
+        // Pages read far ahead, then passed by hand, stay read too.
+        val ahead = khatma().pages(SATURDAY, 30..31).add(SATURDAY, pages = 40).add(SATURDAY, pages = -40)
+        assertEquals(setOf(30, 31), ahead.khatma?.read)
     }
 
     @Test
