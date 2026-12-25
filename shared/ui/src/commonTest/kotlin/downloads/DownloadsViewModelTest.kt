@@ -1,17 +1,20 @@
 package com.haithamassoli.aywabayan.ui.downloads
 
+import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
+import com.haithamassoli.aywabayan.data.listening.SurahProgress
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
 import com.haithamassoli.aywabayan.ui.listening.TestPlayer
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,14 +36,16 @@ internal class DownloadsViewModelTest : MainDispatcherTest() {
 
             viewModel.download(reciter)
             runCurrent()
-            library.progress(TOTAL_AYAHS / 2)
+            library.finish(1)
+            runCurrent()
+            library.progress(100)
             runCurrent()
             // While it runs, the size grows with the ayahs: no walk over the files for every one of them.
-            assertEquals(reciter.downloadBytes * (TOTAL_AYAHS / 2) / TOTAL_AYAHS, shown().bytes)
+            assertEquals(reciter.downloadBytes * (7 + 100) / TOTAL_AYAHS, shown().bytes)
             assertEquals(0, library.measured)
 
             library.onDisk = 123_456_789
-            library.finish(TOTAL_AYAHS)
+            library.finish(114)
             runCurrent()
             assertEquals(123_456_789, shown().bytes, "a finished download shows what its files take")
             assertEquals(1, library.measured)
@@ -54,7 +59,7 @@ internal class DownloadsViewModelTest : MainDispatcherTest() {
             viewModel.download(reciter)
             runCurrent()
             library.onDisk = 987_654_321
-            library.finish(TOTAL_AYAHS)
+            library.finish(114)
             runCurrent()
             assertEquals(987_654_321, shown().bytes)
         }
@@ -99,25 +104,26 @@ private class DiskLibrary : ListeningLibrary by TestLibrary() {
     var onDisk = 0L
     var measured = 0
         private set
-    private var report: (suspend (Int) -> Unit)? = null
-    private var done = CompletableDeferred<Int>()
+    private var report: (suspend (SurahProgress) -> Unit)? = null
+    private val last = MutableStateFlow(0)
 
-    suspend fun progress(count: Int) = report!!(count)
+    /** The surah under way has [ayahs] on the device. */
+    suspend fun progress(ayahs: Int) = report!!(SurahProgress(ayahs, 0.5f))
 
-    suspend fun finish(count: Int) {
-        progress(count)
-        done.complete(count)
+    /** Lets every surah up to [surah] finish. */
+    fun finish(surah: Int) {
+        last.value = surah
     }
 
     override suspend fun download(
         reciter: String,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     ) {
         report = progress
-        done.await()
+        last.first { it >= surah }
+        progress(SurahProgress(Surahs.all[surah - 1].ayahCount, 1f))
     }
-
-    override suspend fun downloaded(reciter: String) = 0
 
     override suspend fun bytes(reciter: String): Long {
         measured++
@@ -126,6 +132,6 @@ private class DiskLibrary : ListeningLibrary by TestLibrary() {
 
     override suspend fun remove(reciter: String) {
         onDisk = 0
-        done = CompletableDeferred()
+        last.value = 0
     }
 }

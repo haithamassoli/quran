@@ -11,15 +11,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,9 +32,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
@@ -40,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_background_detail
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
 import com.haithamassoli.aywabayan.ui.resources.listening_pattern
+import com.haithamassoli.aywabayan.ui.resources.listening_pick_surahs
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all_note
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_detail
@@ -132,6 +143,7 @@ internal fun ListeningOptions(
     dismiss: () -> Unit,
     openDownloads: (() -> Unit)? = null,
 ) {
+    val picker = rememberSurahPicking()
     ModalSheet(
         onDismiss = dismiss,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
@@ -139,11 +151,19 @@ internal fun ListeningOptions(
         // system bars' icons are made light or dark from it.
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = picker.reciter == null),
     ) {
+        // The system's back goes where the arrow does.
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = picker.reciter != null,
+            onBackCompleted = picker::back,
+        )
         OptionsContent(
             sheet,
             state,
             controller,
+            picker,
             dismiss,
             openDownloads,
             Modifier.padding(bottom = 16.dp),
@@ -161,21 +181,46 @@ internal fun OptionsContent(
     sheet: ListeningSheet,
     state: ListeningState,
     controller: ListeningController,
+    picker: SurahPicking,
     dismiss: () -> Unit,
     openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
     close: @Composable () -> Unit = {},
 ) {
+    val scroll = rememberScrollState()
+    val field = rememberTextFieldState()
+    val place = remember(scroll, field) { DownloadsPlace(scroll, field, state.downloads) }
+    val picking = picker.reciter
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        SheetTitle(stringResource(sheet.title), action = close)
-        if (sheet == ListeningSheet.SURAHS) {
-            // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
-            SurahList(state, controller) {
-                controller.chooseSurah(it)
-                dismiss()
+        // The lists of surahs are lazy ones of their own: they cannot sit in the scrolling column of the others.
+        when {
+            picking != null -> {
+                SheetTitle(
+                    stringResource(Res.string.listening_pick_surahs),
+                    start = { BackButton(picker::back) },
+                    action = close,
+                )
+                VoiceLine(picking)
+                SurahPicker(picking, state, controller)
             }
-        } else {
-            Settings(sheet, state, controller, dismiss, openDownloads)
+
+            sheet == ListeningSheet.SURAHS -> {
+                SheetTitle(stringResource(sheet.title), action = close)
+                VoiceLine(state.reciter)
+                SurahList(state, controller) {
+                    controller.chooseSurah(it)
+                    dismiss()
+                }
+            }
+
+            else -> {
+                SheetTitle(stringResource(sheet.title), action = close)
+                if (sheet == ListeningSheet.DOWNLOADS) {
+                    ListeningDownloads(state, controller, place, openDownloads, picker::open)
+                } else {
+                    Settings(sheet, state, controller, dismiss)
+                }
+            }
         }
     }
 }
@@ -186,7 +231,6 @@ private fun Settings(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
-    openDownloads: (() -> Unit)?,
 ) {
     if (sheet == ListeningSheet.VOICE) {
         // The speed and the reciters side by side on a phone on its side, where the list would start below the fold.
@@ -233,11 +277,7 @@ private fun Settings(
                 }
             }
 
-            ListeningSheet.DOWNLOADS -> {
-                ListeningDownloads(state, controller, openDownloads)
-            }
-
-            ListeningSheet.VOICE, ListeningSheet.SURAHS -> {}
+            ListeningSheet.VOICE, ListeningSheet.SURAHS, ListeningSheet.DOWNLOADS -> {}
         }
     }
 }

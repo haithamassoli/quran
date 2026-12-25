@@ -43,13 +43,21 @@ data class RecitationClip(
     val end: Long? = null,
 )
 
+/** How far the download of one surah is. */
+data class SurahProgress(
+    /** Its ayahs that already play without a connection: all or none of them for a reciter with a file per surah. */
+    val ayahs: Int,
+    /** From 0 to 1, within a surah file too. */
+    val fraction: Float,
+)
+
 interface ListeningLibrary {
     suspend fun restore(): ListeningPreferences
 
     suspend fun save(preferences: ListeningPreferences)
 
-    /** How many ayahs of this reciter play without a connection. */
-    suspend fun downloaded(reciter: String): Int
+    /** How many ayahs of each surah play without a connection in this voice; a surah with none is left out. */
+    suspend fun downloaded(reciter: String): Map<Int, Int>
 
     /**
      * The reciters with a folder of their own on the device, from one listing. Only they can have downloads, so an
@@ -66,10 +74,17 @@ interface ListeningLibrary {
 
     suspend fun remove(reciter: String)
 
-    /** [progress] counts ayahs, the same for a reciter with a file per ayah and one with a file per surah. */
+    /** Deletes what is on the device of one surah, and leaves the reciter's other surahs. */
+    suspend fun remove(
+        reciter: String,
+        surah: Int,
+    )
+
+    /** Fetches what is missing of one surah. A whole recitation is its surahs, one after the other. */
     suspend fun download(
         reciter: String,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     )
 
     /**
@@ -99,7 +114,7 @@ internal class DiskListeningLibrary(
     private val directory: suspend () -> String,
     fetch: suspend (String) -> ByteArray = ::fetchClip,
     fetchTiming: suspend (String) -> String = ::fetchText,
-    fetchSurah: suspend (String, Path) -> Unit = ::fetchFile,
+    fetchSurah: suspend (String, Path, suspend (Float) -> Unit) -> Unit = ::fetchFile,
 ) : ListeningLibrary {
     private val disk = Mutex()
     private val root = suspend { directory().toPath() }
@@ -113,7 +128,7 @@ internal class DiskListeningLibrary(
         settings.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(preferences) }
     }
 
-    override suspend fun downloaded(reciter: String): Int =
+    override suspend fun downloaded(reciter: String): Map<Int, Int> =
         withContext(Dispatchers.IO) {
             when (Reciters.require(reciter).audio) {
                 is RecitationAudio.PerAyah -> ayahs.downloaded(reciter)
@@ -147,13 +162,24 @@ internal class DiskListeningLibrary(
             disk.withLock { FileSystem.SYSTEM.deleteRecursively(root() / Reciters.require(reciter).id) }
         }
 
+    override suspend fun remove(
+        reciter: String,
+        surah: Int,
+    ) = withContext(Dispatchers.IO) {
+        when (Reciters.require(reciter).audio) {
+            is RecitationAudio.PerAyah -> ayahs.remove(reciter, surah)
+            is RecitationAudio.PerSurah -> surahs.remove(reciter, surah)
+        }
+    }
+
     override suspend fun download(
         reciter: String,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     ) = withContext(Dispatchers.IO) {
         when (val audio = Reciters.require(reciter).audio) {
-            is RecitationAudio.PerAyah -> ayahs.download(reciter, progress)
-            is RecitationAudio.PerSurah -> surahs.download(reciter, audio, progress)
+            is RecitationAudio.PerAyah -> ayahs.download(reciter, surah, progress)
+            is RecitationAudio.PerSurah -> surahs.download(reciter, audio, surah, progress)
         }
     }
 

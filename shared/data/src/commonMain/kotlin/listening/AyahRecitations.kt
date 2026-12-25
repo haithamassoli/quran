@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.recitationUrl
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -23,25 +22,36 @@ internal class AyahRecitations(
     private val files = FileSystem.SYSTEM
     private val recent = linkedSetOf<Path>()
 
-    suspend fun downloaded(reciter: String): Int = disk.withLock { recordings(reciter).size }
+    /** How many ayahs of each surah are in the reciter's folder, from one listing. */
+    suspend fun downloaded(reciter: String): Map<Int, Int> =
+        disk.withLock {
+            files
+                .listOrNull(root() / reciter)
+                .orEmpty()
+                .mapNotNull { keyOf(it.name) }
+                .groupingBy { it.surah }
+                .eachCount()
+        }
 
     suspend fun download(
         reciter: String,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     ) {
-        val saved = disk.withLock { recordings(reciter) }
-        var count = saved.size
-        progress(count)
-        for (surah in Surahs.all) {
-            for (ayah in 1..surah.ayahCount) {
-                currentCoroutineContext().ensureActive()
-                val key = AyahKey(surah.number, ayah)
-                if (filename(key) !in saved) {
-                    clip(reciter, key, pin = true)
-                    progress(++count)
-                }
-            }
+        val ayahs = ayahCount(surah)
+        for (ayah in 1..ayahs) {
+            currentCoroutineContext().ensureActive()
+            // One already in the folder is only looked up.
+            clip(reciter, AyahKey(surah, ayah), pin = true)
+            progress(SurahProgress(ayah, ayah.toFloat() / ayahs))
         }
+    }
+
+    suspend fun remove(
+        reciter: String,
+        surah: Int,
+    ) = disk.withLock {
+        for (ayah in 1..ayahCount(surah)) files.delete(root() / reciter / filename(AyahKey(surah, ayah)))
     }
 
     /** The ayah's file on the device, fetched first when needed; [pin] keeps it as part of a download. */
@@ -116,15 +126,19 @@ internal class AyahRecitations(
         }
     }
 
-    private suspend fun recordings(reciter: String): Set<String> =
-        files.listOrNull(root() / reciter).orEmpty().mapNotNullTo(mutableSetOf()) {
-            it.name.takeIf { name -> name.endsWith(".mp3") }
-        }
-
     private companion object {
         const val RECENT = "recent"
         const val RECENT_LIMIT = 100
     }
 }
 
-private fun filename(key: AyahKey) = "${key.surah}-${key.ayah}.mp3"
+private fun filename(key: AyahKey) = "${key.surah}-${key.ayah}$AUDIO_SUFFIX"
+
+/** The ayah a file of a reciter's folder holds, or null for any other file. */
+private fun keyOf(name: String): AyahKey? {
+    val numbers = name.takeIf { it.endsWith(AUDIO_SUFFIX) }?.removeSuffix(AUDIO_SUFFIX)?.split('-')
+    val surah = numbers?.getOrNull(0)?.toIntOrNull() ?: return null
+    return numbers.getOrNull(1)?.toIntOrNull()?.let { AyahKey.of(surah, it) }
+}
+
+private const val AUDIO_SUFFIX = ".mp3"

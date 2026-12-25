@@ -35,6 +35,8 @@
     <string name="downloads_downloading">جارٍ التنزيل %1$s٪</string>
     <string name="downloads_download">تنزيل %1$s</string>
     <string name="downloads_resume">استكمال تنزيل %1$s</string>
+    <!-- A reciter with some surahs on the device: their other surahs. -->
+    <string name="downloads_rest">تنزيل باقي تلاوة %1$s</string>
     <string name="downloads_cancel">إيقاف تنزيل %1$s</string>
     <string name="downloads_delete">حذف %1$s</string>
     <string name="downloads_waiting">في الانتظار</string>

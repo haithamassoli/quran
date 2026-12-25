@@ -42,7 +42,7 @@ internal data class ReciterDownload(
  * one only weighs their files, each time a book is installed, found damaged or deleted. The tajweed mushaf is the
  * app's one [TajweedDownload], which the key of its colours shows too.
  *
- * Sizes are measured from the disk only when a reciter's download rests at a new count: walking thousands of files
+ * Sizes are measured from the disk only when a reciter's download rests with other ayahs: walking thousands of files
  * for every ayah of a running download would compete with it. While it runs, its size grows with its ayahs.
  */
 internal class DownloadsViewModel(
@@ -80,15 +80,15 @@ internal class DownloadsViewModel(
         viewModelScope.launch {
             controller.state
                 .map { state ->
-                    state.downloads.filterValues { !it.active && it.count > 0 }.mapValues { it.value.count }
+                    state.downloads.filterValues { !it.active && it.count > 0 }.mapValues { it.value.saved }
                 }.distinctUntilChanged()
                 .collectLatest { resting ->
                     // A measure belongs to one resting download: one removed or running again is measured anew.
                     measured.update { sizes -> sizes.filterKeys { it in resting } }
-                    resting.forEach { (reciter, count) ->
-                        if (measured.value[reciter]?.count == count) return@forEach
+                    resting.forEach { (reciter, saved) ->
+                        if (measured.value[reciter]?.saved == saved) return@forEach
                         val bytes = attempt { library.bytes(reciter.id) } ?: return@forEach
-                        measured.update { it + (reciter to Measured(count, bytes)) }
+                        measured.update { it + (reciter to Measured(saved, bytes)) }
                     }
                 }
         }
@@ -114,14 +114,14 @@ internal class DownloadsViewModel(
     }
 }
 
-/** The bytes found on the disk when the reciter's download rested at [count] ayahs. */
+/** The bytes found on the disk when the reciter's download rested with the ayahs of [saved], by surah. */
 internal data class Measured(
-    val count: Int,
+    val saved: Map<Int, Int>,
     val bytes: Long,
 )
 
 /**
- * What a reciter takes on the device: the measure taken at its current count, else the catalog's size in proportion
+ * What a reciter takes on the device: the measure taken with its current ayahs, else the catalog's size in proportion
  * to the ayahs it has (a running download, or one whose measure has not come yet).
  */
 internal fun reciterBytes(
@@ -131,7 +131,7 @@ internal fun reciterBytes(
 ): Long =
     when {
         status.count == 0 -> 0
-        !status.active && measured?.count == status.count -> measured.bytes
+        !status.active && measured?.saved == status.saved -> measured.bytes
         else -> reciter.downloadBytes * status.count.coerceAtMost(TOTAL_AYAHS) / TOTAL_AYAHS
     }
 

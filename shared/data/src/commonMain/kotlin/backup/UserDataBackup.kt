@@ -306,7 +306,7 @@ internal suspend fun downloadsOn(
         runCatchingIo {
             listening
                 .reciterFolders()
-                .filter { Reciters.find(it) != null && listening.downloaded(it) >= TOTAL_AYAHS }
+                .filter { Reciters.find(it) != null && listening.downloaded(it).values.sum() >= TOTAL_AYAHS }
                 .sorted()
         }
     return DownloadsBackup(books.orEmpty(), reciters.orEmpty())

@@ -46,11 +46,13 @@ internal suspend fun fetchText(url: String): String {
 
 /**
  * Streams a surah to [target] through a partial file beside it, so memory stays flat and the file only appears once
- * it is whole. The same checks as [fetchClip] keep an error page or a cut transfer out of the offline recitations.
+ * it is whole. [progress] goes up to 1 when the server says how long the surah is. The same checks as [fetchClip] keep
+ * an error page or a cut transfer out of the offline recitations.
  */
 internal suspend fun fetchFile(
     url: String,
     target: Path,
+    progress: suspend (Float) -> Unit,
 ) {
     val files = FileSystem.SYSTEM
     val partial = target.parent!! / "${target.name}$PARTIAL_SUFFIX"
@@ -58,8 +60,9 @@ internal suspend fun fetchFile(
     try {
         surahClient.prepareGet(url).execute { response ->
             if (response.status != HttpStatusCode.OK) throw IOException("Audio unavailable: ${response.status.value}")
-            val written = files.write(partial) { copyAudio(response.bodyAsChannel(), this) }
             val length = response.contentLength()
+            val report = inPercents(length, progress)
+            val written = files.write(partial) { copyAudio(response.bodyAsChannel(), this, report) }
             if (written == 0L || (length != null && length != written)) throw IOException("Incomplete audio response")
         }
         files.atomicMove(partial, target)
@@ -72,6 +75,7 @@ internal suspend fun fetchFile(
 private suspend fun copyAudio(
     channel: ByteReadChannel,
     sink: BufferedSink,
+    progress: suspend (Long) -> Unit,
 ): Long {
     val buffer = ByteArray(BUFFER)
     var filled = 0
@@ -90,10 +94,29 @@ private suspend fun copyAudio(
         if (read > 0) {
             sink.write(buffer, 0, read)
             written += read
+            progress(written)
         }
     }
     return written
 }
+
+/** Reports the bytes written of [length] at each new percent: a surah arrives in thousands of pieces. */
+private fun inPercents(
+    length: Long?,
+    progress: suspend (Float) -> Unit,
+): suspend (Long) -> Unit {
+    if (length == null || length <= 0) return {}
+    var shown = 0L
+    return { written ->
+        val percent = (written * PERCENT / length).coerceAtMost(PERCENT)
+        if (percent > shown) {
+            shown = percent
+            progress(percent.toFloat() / PERCENT)
+        }
+    }
+}
+
+private const val PERCENT = 100L
 
 private const val FRAME_START = 0xff
 private const val FRAME_MASK = 0xe0

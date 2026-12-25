@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -123,8 +122,8 @@ class CarCatalogTest {
         copy(
             downloads =
                 mapOf(
-                    Reciters.require("husary") to DownloadState(TOTAL_AYAHS / 2, active = true),
-                    Reciters.require("minshawi") to DownloadState(TOTAL_AYAHS),
+                    Reciters.require("husary") to DownloadState(mapOf(2 to 286), queue = listOf(3)),
+                    Reciters.require("minshawi") to DownloadState(Surahs.all.associate { it.number to it.ayahCount }),
                 ),
         )
 }

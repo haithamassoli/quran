@@ -42,10 +42,23 @@
     <string name="listening_pattern">الزخرفة</string>
     <string name="listening_ink">الحبر</string>
     <string name="listening_downloads">التلاوات المحفوظة</string>
-    <string name="listening_download_hint">يبقى ما سمعته مؤخرًا على جهازك. نزّل تلاوة قارئ كاملة للاستماع دون اتصال. قد يتجاوز حجمها غيغابايت واحدًا، لذا يُفضّل استخدام الواي فاي.</string>
+    <string name="listening_download_hint">يبقى ما سمعته مؤخرًا على جهازك. نزّل سورًا تختارها أو تلاوة القارئ كاملة للاستماع دون اتصال. قد يتجاوز حجم التلاوة الكاملة غيغابايت واحدًا، لذا يُفضّل استخدام الواي فاي.</string>
     <string name="listening_download">تنزيل التلاوة كاملة</string>
     <string name="listening_download_cancel">إيقاف التنزيل</string>
-    <string name="listening_download_resume">استكمال التنزيل</string>
+    <!-- Beside «اختيار سور», once some surahs are on the device. -->
+    <string name="listening_download_rest">تنزيل الباقي</string>
+    <string name="listening_pick_surahs">اختيار سور</string>
+    <!-- Under «السور»: the voice its download buttons are for. -->
+    <string name="listening_by_reciter">بصوت %1$s</string>
+    <string name="listening_saved_one">سورة واحدة على جهازك</string>
+    <string name="listening_saved_two">سورتان على جهازك</string>
+    <string name="listening_saved_few">%1$s سور على جهازك</string>
+    <string name="listening_saved_many">%1$s سورة على جهازك</string>
+    <string name="listening_surah_download">تنزيل سورة %1$s</string>
+    <string name="listening_surah_cancel">إيقاف تنزيل سورة %1$s</string>
+    <string name="listening_surah_remove">حذف سورة %1$s من جهازك</string>
+    <string name="listening_surah_remove_confirm">حذف سورة %1$s بصوت %2$s من جهازك؟</string>
+    <string name="listening_surah_failed">تعذّر التنزيل. حاول مرة أخرى.</string>
     <string name="listening_download_remove">حذف التنزيل</string>
     <string name="listening_remove_confirm">هل تريد حذف تلاوة %1$s من جهازك؟</string>
     <string name="listening_download_progress">%1$s من %2$s آية</string>

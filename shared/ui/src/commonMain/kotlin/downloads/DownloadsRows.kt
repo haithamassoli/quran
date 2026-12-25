@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -35,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ReciterTitle
 import com.haithamassoli.aywabayan.ui.listening.error
 import com.haithamassoli.aywabayan.ui.listening.recitationSizeLabel
+import com.haithamassoli.aywabayan.ui.listening.savedSurahs
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_cancel
 import com.haithamassoli.aywabayan.ui.resources.downloads_complete
@@ -42,8 +42,7 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_delete
 import com.haithamassoli.aywabayan.ui.resources.downloads_download
 import com.haithamassoli.aywabayan.ui.resources.downloads_downloading
 import com.haithamassoli.aywabayan.ui.resources.downloads_partial
-import com.haithamassoli.aywabayan.ui.resources.downloads_paused
-import com.haithamassoli.aywabayan.ui.resources.downloads_resume
+import com.haithamassoli.aywabayan.ui.resources.downloads_rest
 import com.haithamassoli.aywabayan.ui.resources.downloads_waiting
 import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
@@ -67,7 +66,6 @@ internal fun ReciterRow(
 ) {
     val name = item.reciter.name
     val status = item.status
-    val percent = (status.count * PERCENT / TOTAL_AYAHS).coerceIn(0, PERCENT)
     SegmentedListItem(
         modifier = modifier,
         shapes = ListItemDefaults.segmentedShapes(index, count),
@@ -75,11 +73,11 @@ internal fun ReciterRow(
         verticalAlignment = Alignment.CenterVertically,
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(reciterNote(item, percent))
+                Text(reciterNote(item))
                 status.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                 if (status.active) {
                     LinearWavyProgressIndicator(
-                        progress = { status.count.toFloat() / TOTAL_AYAHS },
+                        progress = { status.percent.toFloat() / PERCENT },
                         modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
                     )
                 }
@@ -102,7 +100,7 @@ internal fun ReciterRow(
 
                     else -> {
                         if (!item.complete) {
-                            DownloadButton(stringResource(Res.string.downloads_resume, name)) {
+                            DownloadButton(stringResource(Res.string.downloads_rest, name)) {
                                 actions.downloadReciter(item.reciter)
                             }
                         }
@@ -119,31 +117,28 @@ internal fun ReciterRow(
 }
 
 /**
- * The second line of a reciter: its size and whether it plays offline, how far its download got, or the size of a
- * download to come.
+ * The second line of a reciter: its size and whether it plays offline, how many surahs are on the device, how far a
+ * running download got, or the size of a download to come.
  */
 @Composable
-private fun reciterNote(
-    item: ReciterDownload,
-    percent: Int,
-): String {
+private fun reciterNote(item: ReciterDownload): String {
     val status = item.status
-    val digits = percent.toArabicIndicDigits()
     return when {
         status.active -> {
-            stringResource(Res.string.downloads_downloading, digits)
+            stringResource(Res.string.downloads_downloading, status.percent.toArabicIndicDigits())
         }
 
         item.complete -> {
             stringResource(Res.string.downloads_complete, storageSize(item.bytes))
         }
 
+        status.surahs > 0 -> {
+            stringResource(Res.string.downloads_partial, storageSize(item.bytes), savedSurahs(status.surahs))
+        }
+
+        // A first surah stopped midway.
         status.count > 0 -> {
-            stringResource(
-                Res.string.downloads_partial,
-                storageSize(item.bytes),
-                stringResource(Res.string.downloads_paused, digits),
-            )
+            storageSize(item.bytes)
         }
 
         else -> {
