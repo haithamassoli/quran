@@ -180,7 +180,7 @@
     <string name="wird_alert_khatma">%1$s من ختمتك</string>
     <string name="wird_alert_tafsir">%1$s من التفسير</string>
     <string name="wird_alert_open">اقرأ ما تيسّر لك.</string>
-    <string name="wird_alert_and">%1$s، و%2$s</string>
+    <string name="wird_alert_and">%1$s و%2$s</string>
     <string name="wird_answer_read">قرأت من مصحفي</string>
     <string name="wird_answer_pause">إيقاف مؤقت</string>
     <string name="wird_answer_undo">تراجع</string>
