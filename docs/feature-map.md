@@ -615,10 +615,19 @@ progress ring and Arabic percentage show determinate progress.
   «إنهاء» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
   shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
-  - **The recording.** The review starts with a player of the take: play, pause, a position to drag, and «حفظ
-    التسجيل», which hands the `.m4a` file to the system's file picker (a download on the web, `.webm` where the
+  - **How it went.** The review (Android, iOS and web) starts with a coloured card: the number of notes in a cookie of
+    nine lobes, over what was heard («الفاتحة ٢–٧»), its ayahs, the time and the words uncovered, with «حفظ النتيجة».
+    Without a note it wears the accent and a check, «لم نرصد ملاحظات»; when the last note is dismissed, «لم تبقَ ملاحظات».
+    A take that only mixed similar places counts those, and one that was not recognized says how to try again and
+    has nothing to save. While the similar places are still looked up it only says «نراجع تلاوتك». Then come the player, the notes, «المتشابهات في تلاوتك» and «في حفظي», with «إعادة المقطع» and
+    «تسميع جديد» always at the foot. Try it with large text, where the two stand one over the other.
+    On the web a step of today's portion, whose passage is settled, has «إعادة المقطع» alone.
+  - **The recording.** Under that card is a player of the take: play, pause, a position to drag whose heard part waves
+    while it plays, and «حفظ التسجيل», which hands the `.m4a` file to the system's file picker (a download on the web, `.webm` where the
     browser cannot record mp4). The recording is a temporary file. Closing the review deletes it, and so does the next
-    start of the app if it was closed first.
+    start of the app if it was closed first. While it is not saved, closing asks «هل تحذف التسجيل؟» first (pull the sheet
+    down, go back, Escape twice in a row on the web); «رجوع إلى المراجعة» finds the review as it was. «إعادة المقطع» and
+    «تسميع جديد» do not ask.
   - **The notes.** Each says what was heard and what was expected («سُمعت ك والمطلوب ق») with one line on how the sound
     is made, when Tilawa gives the sounds. A madd cut short says about how long it was and what its rule asks for
     («سُمع المدّ نحو ٣ حركات والمطلوب ٤ أو ٥ حركات»), then which madd it is («مدّ متصل: …»). «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved

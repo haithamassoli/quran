@@ -21,10 +21,12 @@ import {
   missedNotes,
   missedWords,
   mistakenWords,
+  type Place,
   pageResults,
   reportNote,
   TakeMetrics,
 } from "./metrics";
+import { TakePlayer } from "./player";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
@@ -46,6 +48,7 @@ interface Ended {
   notes: TakeNote[];
   covered: Covered[];
   recording?: Recording;
+  place?: Place;
   heard: Heard;
   /** What it says of the pages in «حفظي», once the reader has one. */
   graded?: Graded;
@@ -117,6 +120,10 @@ export function Recitation({
   /** «حفظي» holds a pair this take mixed. */
   const [mixed, setMixed] = useState(false);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+  /** The reader has a copy of the recording. */
+  const [kept, setKept] = useState(false);
+  /** They are asked whether to close the review without one. */
+  const [leaving, setLeaving] = useState(false);
   /** «وضع المعلّم»: the word the take waits at. */
   const [stopped, setStopped] = useState<Word>();
   const skip = useRef(() => {});
@@ -379,6 +386,7 @@ export function Recitation({
           notes: found,
           covered,
           recording,
+          place: log.place,
           heard: log.read,
           graded,
           hints,
@@ -445,70 +453,106 @@ export function Recitation({
       setRecorded([]);
       setMixed(false);
       setDismissed(new Set());
+      setKept(false);
+      setLeaving(false);
       setProgress(0);
       setError(undefined);
       setPhase("choose");
       if (!sdk) import("@tilawa/core/web").then(setSdk, () => setError("loadError"));
     }
-    return (
-      <Sheet title={t(error ? "title" : "review")} onClose={onClose}>
-        <div className="space-y-4 p-5">
-          {error ? (
-            <p role="alert">{t(error)}</p>
-          ) : (
-            ended && (
-              <>
-                {ended.graded && ended.graded.taken.length > 0 && (
-                  <TakeGrades
-                    catalog={catalog}
-                    graded={ended.graded}
-                    recitations={recorded}
-                    onChange={(graded) => {
-                      const next = { ...ended, graded };
-                      setEnded(next);
-                      keep(next, standing(dismissed));
-                    }}
-                  />
-                )}
-                {settled && !recorded.length && ended.result.verses > 0 && (
-                  <p className="hifz-card">{hifz("take.partial")}</p>
-                )}
-                <Review
-                  result={{ ...ended.result, notes: standing(dismissed) }}
-                  words={words}
-                  catalog={catalog}
-                  take={{
-                    notes: ended.notes,
-                    recording: ended.recording,
-                    heard: ended.heard,
-                    table: ended.table,
-                    mixed,
-                    dismissed,
-                    toggle,
-                    retry: () => {
-                      // Reciting a passage again is no sign of weakness; going back to an ayah that went wrong in it is.
-                      const wrong = missedAyahs(standing(dismissed));
-                      reset();
-                      if (sdk)
-                        start(
-                          sdk,
-                          selection,
-                          wrong.map((key) => key * 1000),
-                        );
-                    },
-                  }}
-                />
-              </>
-            )
-          )}
-          {error && (
+    if (error || !ended)
+      return (
+        <Sheet title={t("title")} onClose={onClose}>
+          <div className="space-y-4 p-5">
+            {error && <p role="alert">{t(error)}</p>}
             <div className="flex justify-end">
               <button type="button" className="primary-btn" onClick={reset}>
                 {t("retry")}
               </button>
             </div>
-          )}
-        </div>
+          </div>
+        </Sheet>
+      );
+    // Closing the review deletes the voice, and a sheet is easily closed by accident: asked before it is lost.
+    const unsaved = Boolean(ended.recording) && !kept;
+    const { graded } = ended;
+    return (
+      <Sheet
+        title={t("review")}
+        stays={unsaved}
+        onClose={() => (unsaved ? setLeaving(true) : onClose())}
+      >
+        <Review
+          result={{ ...ended.result, notes: standing(dismissed) }}
+          words={words}
+          catalog={catalog}
+          take={{
+            notes: ended.notes,
+            place: ended.place,
+            player: ended.recording && (
+              <TakePlayer
+                recording={ended.recording}
+                quiet={leaving}
+                onSaved={() => setKept(true)}
+              />
+            ),
+            grades: (
+              <>
+                {graded && graded.taken.length > 0 && (
+                  <section>
+                    <h3 className="mb-2 px-1 font-semibold">{hifz("take.title")}</h3>
+                    <TakeGrades
+                      catalog={catalog}
+                      graded={graded}
+                      recitations={recorded}
+                      onChange={(graded) => {
+                        const next = { ...ended, graded };
+                        setEnded(next);
+                        keep(next, standing(dismissed));
+                      }}
+                    />
+                  </section>
+                )}
+                {settled && !recorded.length && ended.result.verses > 0 && (
+                  <p className="hifz-card">{hifz("take.partial")}</p>
+                )}
+              </>
+            ),
+            heard: ended.heard,
+            table: ended.table,
+            mixed,
+            dismissed,
+            toggle,
+            retry: () => {
+              // Reciting a passage again is no sign of weakness; going back to an ayah that went wrong in it is.
+              const wrong = missedAyahs(standing(dismissed));
+              reset();
+              if (sdk)
+                start(
+                  sdk,
+                  selection,
+                  wrong.map((key) => key * 1000),
+                );
+            },
+            another: settled ? undefined : reset,
+          }}
+        />
+        {leaving && (
+          // `stays`, for its Escape: a dialog left to the browser takes the review under it along.
+          <Sheet title={t("deleteRecordingTitle")} onClose={() => setLeaving(false)} stays>
+            <div className="space-y-5 p-5">
+              <p>{t("deleteRecordingText")}</p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" className="pill" onClick={() => setLeaving(false)}>
+                  {t("backToReview")}
+                </button>
+                <button type="button" className="pill text-destructive" onClick={onClose}>
+                  {t("deleteRecording")}
+                </button>
+              </div>
+            </div>
+          </Sheet>
+        )}
       </Sheet>
     );
   }

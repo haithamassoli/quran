@@ -125,14 +125,16 @@ export function Sheet({
         opener.focus({ preventScroll: true });
     };
   }, []);
-  // Escape takes the way back of the top sheet wherever the focus is. Cancelling the key keeps the dialog from
-  // turning it into a cancel: Chrome lets a page cancel that only once per user activation, and Escape is not one,
-  // so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a note's editor) is on
-  // top and takes its own Escape. Listening on the window lets a field that empties itself on Escape go first.
+  // Escape takes the way back of the top sheet, or the step of one that stays, wherever the focus is. Cancelling the
+  // key keeps the dialog from turning it into a cancel: Chrome lets a page cancel that only once per user activation,
+  // and Escape is not one, so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a
+  // note's editor) is on top and takes its own Escape. Listening on the window lets a field that empties itself on
+  // Escape go first.
   const stepBack = useEffectEvent((e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented || !back || sheets.at(-1) !== ref.current) return;
+    const step = back?.onBack ?? (stays ? onClose : undefined);
+    if (e.key !== "Escape" || e.defaultPrevented || !step || sheets.at(-1) !== ref.current) return;
     e.preventDefault();
-    back.onBack();
+    step();
   });
   useEffect(() => {
     window.addEventListener("keydown", stepBack);
@@ -203,7 +205,12 @@ export function Sheet({
       }}
       closedby={held ? "closerequest" : "any"}
       onClose={(e) => {
-        if (!e.currentTarget.open && e.currentTarget.isConnected) onClose();
+        const dialog = e.currentTarget;
+        if (dialog.open || !dialog.isConnected) return;
+        // Closed unasked, as Chrome does on a second system back without a press in between: a sheet that only steps
+        // back is still wanted.
+        if (stays) dialog.showModal();
+        onClose();
       }}
     >
       <div className="sheet-head flex items-center gap-2 px-3 py-2 border-b">

@@ -9,7 +9,8 @@
  *   light  warm paper with the native green accent
  *   dark   charcoal paper with the native teal accent
  * Light and dark follow the native palette (shared/ui designsystem/theme/Colors.kt): `--primary-container` and
- * `--on-primary-container` are its tonal colours of a chosen mode, the mode button and a selected menu item.
+ * `--on-primary-container` are its tonal colours of a chosen mode, the mode button and a selected menu item. The
+ * tertiary ones ask for a second look without being an error, as the head of a recitation's review with notes.
  * `--gilt` is the ornament colour (surah medallions, title frame). It is
  * decorative only and never carries text.
  */
@@ -35,6 +36,10 @@
   --accent-foreground: #005e28;
   --primary-container: #dbebd3;
   --on-primary-container: #007330;
+  --tertiary: #cf6a2b;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ffe1bf;
+  --on-tertiary-container: #6e3a0c;
   --destructive: #b02125;
   --border: #d1c0ac;
   --input: #baa48a;
@@ -61,6 +66,10 @@
   --accent-foreground: #9be4e4;
   --primary-container: #223939;
   --on-primary-container: #00b8b8;
+  --tertiary: #f4a271;
+  --on-tertiary: #000000;
+  --tertiary-container: #423220;
+  --on-tertiary-container: #f4a271;
   --destructive: #ff7376;
   --border: #454547;
   --input: #606162;

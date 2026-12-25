@@ -21,6 +21,9 @@ const shades = {
   onAccent: ["primary-foreground"],
   accentContainer: ["primary-container", "accent", "mark-tonal"],
   onAccentContainer: ["on-primary-container", "accent-foreground", "mark-tonal-ink"],
+  tertiary: ["tertiary"],
+  tertiaryContainer: ["tertiary-container"],
+  onTertiaryContainer: ["on-tertiary-container"],
   secondary: ["quran-tint"],
   selection: ["selection", "mark-selected"],
   text: ["foreground", "card-foreground", "popover-foreground", "secondary-foreground"],
@@ -142,5 +145,28 @@ it("gives the browser's bar the colour of the chosen background", () => {
   for (const [background, paper] of Object.entries(backgroundPapers)) {
     const block = backgroundCss.split(`[data-background~="${background}"] {`)[1]?.split("}")[0];
     expect(block).toContain(` --background: ${paper};`);
+  }
+});
+
+it("gives the default theme the native tertiary colours", () => {
+  const css = readFileSync(
+    new URL("../../../../../packages/ui/src/styles/theme.css", import.meta.url),
+    "utf8",
+  );
+  const colors = native("Colors");
+  for (const [theme, scheme] of [
+    ["light", "lightColorScheme("],
+    ["dark", "darkColorScheme("],
+  ] as const) {
+    const block = css.split(`[data-theme="${theme}"] {`)[1]?.split("}")[0];
+    const shades = colors.split(scheme)[1]?.split("\n    )")[0];
+    for (const [role, variable] of [
+      ["tertiary", "tertiary"],
+      ["tertiaryContainer", "tertiary-container"],
+      ["onTertiaryContainer", "on-tertiary-container"],
+    ]) {
+      const colour = shades?.match(new RegExp(`\\b${role} = Color\\(0xFF(\\w{6})\\)`))?.[1];
+      expect(block, `${theme} ${role}`).toContain(` --${variable}: #${colour?.toLowerCase()};`);
+    }
   }
 });

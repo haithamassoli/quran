@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight, Mic, Plus, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -10,12 +10,12 @@ import { pageOf } from "../page-of";
 import { placeName } from "../similar/card";
 import type { Heard, SimilarTable } from "../similar/table";
 import type { Catalog, ReaderPage, Word } from "../types";
-import { mistakenWords } from "./metrics";
-import { TakePlayer } from "./player";
+import { TakeHero } from "./hero";
+import { forgotten, mistakenWords, type Place } from "./metrics";
 import type { Note, Result } from "./progress";
-import type { Recording } from "./recorder";
 import { usePracticeSettings } from "./settings";
 import { SimilarSheet } from "./similar";
+import "./review.css";
 
 type Messages = typeof messages;
 
@@ -119,7 +119,12 @@ interface Take {
   dismissed: ReadonlySet<string>;
   /** «ليس خطأً», and «تراجع». */
   toggle: (id: string) => void;
-  recording?: Recording;
+  /** What was heard of the passage. */
+  place?: Place;
+  /** Its player, when the browser could record it. */
+  player?: ReactNode;
+  /** What it says in «حفظي». After the notes, which it follows as the reader dismisses them. */
+  grades?: ReactNode;
   /** Where the voice went. The order is of this take alone: a saved result does not have it. */
   heard: Heard;
   /** The table of similar passages with the ayahs, for the places the take mixed. */
@@ -127,6 +132,8 @@ interface Take {
   /** «حفظي» keeps one of those places, to ask about it again. */
   mixed: boolean;
   retry: () => void;
+  /** Chooses a passage anew; without it the passage is settled. */
+  another?: () => void;
 }
 
 function Stats({ result }: { result: Result }) {
@@ -162,10 +169,11 @@ function Confirm({ id }: { id: number }) {
   return (
     <button
       type="button"
-      className="min-h-11 rounded-lg text-primary"
+      className="pill tonal max-w-full"
       disabled={confirmed}
       onClick={() => track("confirm", id)}
     >
+      {confirmed ? <Check aria-hidden /> : <Plus aria-hidden />}
       {t(confirmed ? "confirmed" : "confirm")}
     </button>
   );
@@ -195,7 +203,7 @@ function NoteCard({
     <button
       ref={undo}
       type="button"
-      className="min-h-11 rounded-lg text-primary"
+      className="min-h-11 rounded-full px-3 font-medium text-primary"
       onClick={() => {
         moved.current = true;
         toggle();
@@ -206,7 +214,7 @@ function NoteCard({
   );
   if (dismissed)
     return (
-      <li className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-1">
+      <li className="flex items-center justify-between gap-3 py-1 ps-4 pe-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 opacity-60">
           {text}
           <span className="text-sm">{t("noteDismissed")}</span>
@@ -215,54 +223,90 @@ function NoteCard({
       </li>
     );
   return (
-    <li className="rounded-2xl bg-card px-4 pt-2 pb-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+    <li className="space-y-1 px-4 pt-3 pb-3">
+      {/* Side by side while both fit: some of the names are as long as the row. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
         {text}
-        <span className="py-1 text-sm text-muted-foreground">
-          {t("noteAt", {
-            ayah: formatNumber(Math.floor(note.key / 1000) % 1000),
-            word: formatNumber(note.key % 1000),
-          })}
-        </span>
+        <h4 className="note-kind" data-forgotten={forgotten(note) || undefined}>
+          {t(noteLabel(note))}
+        </h4>
       </div>
-      <h4 className="font-medium">{t(noteLabel(note))}</h4>
+      <p className="text-sm text-muted-foreground">
+        {t("noteAt", {
+          ayah: formatNumber(Math.floor(note.key / 1000) % 1000),
+          word: formatNumber(note.key % 1000),
+        })}
+      </p>
       <Explanation note={note} />
-      <div className="flex flex-wrap gap-x-5">
-        {button}
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         <Confirm id={note.key} />
+        {button}
       </div>
     </li>
   );
+}
+
+/** The notes joined into one card. A saved result has none to dismiss. */
+function Notes({
+  notes,
+  words,
+  title,
+  take,
+}: {
+  notes: TakeNote[];
+  words?: Word[];
+  title: string;
+  take?: Pick<Take, "dismissed" | "toggle">;
+}) {
+  return (
+    <section>
+      <h3 className="mb-2 px-1 font-semibold">{title}</h3>
+      <ul className="take-joined">
+        {notes.map(({ id, note }) => (
+          <NoteCard
+            key={id}
+            note={note}
+            word={words?.find((w) => w.key === note.key)}
+            dismissed={take?.dismissed.has(id)}
+            toggle={take && (() => take.toggle(id))}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The places the take mixed, by the notes that still stand; `undefined` until the table is here, or cannot be. */
+function useSlips({ heard, notes, dismissed, table: coming }: Take) {
+  const [settled, settle] = useState<{ table?: SimilarTable }>();
+  useEffect(() => {
+    let current = true;
+    void coming.then((table) => current && settle({ table }));
+    return () => {
+      current = false;
+    };
+  }, [coming]);
+  return useMemo(() => {
+    const standing = notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note);
+    return settled && (settled.table?.slips(heard, mistakenWords(standing)) ?? []);
+  }, [settled, heard, notes, dismissed]);
 }
 
 /** «المتشابهات في تلاوتك»: where the voice went on in the twin of a place, or missed what tells the two apart. */
 function Slips({
   catalog,
   words,
-  take: { heard, notes, dismissed, table: coming, mixed },
-  none,
+  slips,
+  mixed,
 }: {
   catalog: Catalog;
   words: Word[];
-  take: Take;
-  /** What a review without a slip says instead. */
-  none?: ReactNode;
+  slips: NonNullable<ReturnType<typeof useSlips>>;
+  mixed: boolean;
 }) {
   const t = useTranslations("Training");
-  const [table, setTable] = useState<SimilarTable>();
-  useEffect(() => {
-    let current = true;
-    void coming.then((table) => current && setTable(table));
-    return () => {
-      current = false;
-    };
-  }, [coming]);
-  const slips = useMemo(() => {
-    const standing = notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note);
-    return table?.slips(heard, mistakenWords(standing)) ?? [];
-  }, [table, heard, notes, dismissed]);
   const [opened, open] = useState<(typeof slips)[number]>();
-  if (!slips.length) return none;
+  if (!slips.length) return null;
   const said = ({ from, to, card }: (typeof slips)[number]) => {
     const names = { from: placeName(catalog, from) };
     if (to) return t("moved", { ...names, to: placeName(catalog, to) });
@@ -273,13 +317,13 @@ function Slips({
   };
   return (
     <section className="settles">
-      <h3 className="mb-2 px-1 font-medium">{t("mixed")}</h3>
-      <ul className="space-y-2">
+      <h3 className="mb-2 px-1 font-semibold">{t("mixed")}</h3>
+      <ul className="take-joined">
         {slips.map((slip) => (
           <li key={`${slip.from}-${slip.to}-${slip.card.places.map(({ key }) => key).join()}`}>
             <button
               type="button"
-              className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start"
+              className="flex w-full items-center gap-3 px-4 py-3 text-start"
               onClick={() => open(slip)}
             >
               <span className="min-w-0 flex-1">
@@ -310,7 +354,7 @@ function Slips({
   );
 }
 
-/** A finished [take], or a saved [result] of an earlier one, whose sound and page are gone. */
+/** The review of a [take] that has just ended, in the body of its sheet. [result] has the notes that still stand. */
 export function Review({
   catalog,
   result,
@@ -319,56 +363,68 @@ export function Review({
 }: {
   catalog: Catalog;
   result: Result;
-  words?: Word[];
-  take?: Take;
+  words: Word[];
+  take: Take;
 }) {
   const t = useTranslations();
   const { reports = [], update } = usePracticeSettings();
   const [failed, setFailed] = useState(false);
   const saved = reports.some((r) => r.date === result.date);
-  const notes: TakeNote[] =
-    take?.notes ??
-    result.notes.map((note) => ({ id: `${note.key}-${note.kind ?? note.reason}`, note }));
-  const clean = !notes.length && result.verses > 0 ? <p>{t("Practice.noNotes")}</p> : null;
+  const slips = useSlips(take);
+  return (
+    <>
+      <div className="take-review">
+        <TakeHero
+          catalog={catalog}
+          result={result}
+          place={take.place}
+          noted={take.notes.length > 0}
+          slips={slips?.length}
+          saved={saved && !failed}
+          onSave={() => setFailed(!update({ reports: [result, ...reports].slice(0, 50) }))}
+        />
+        {failed && <StorageError />}
+        {take.player}
+        {take.notes.length > 0 && (
+          <Notes notes={take.notes} words={words} title={t("Training.found")} take={take} />
+        )}
+        <Slips catalog={catalog} words={words} slips={slips ?? []} mixed={take.mixed} />
+        {take.grades}
+      </div>
+      <div className="take-next">
+        <button className="primary-btn" type="button" onClick={take.retry}>
+          <RotateCcw aria-hidden />
+          {t("Training.retry")}
+        </button>
+        {take.another && (
+          <button className="pill tonal" type="button" onClick={take.another}>
+            <Mic aria-hidden />
+            {t("Practice.retry")}
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** A saved [result] of an earlier take, whose sound and page are gone. */
+function SavedReview({ result, words }: { result: Result; words?: Word[] }) {
+  const t = useTranslations("Practice");
+  const notes = result.notes.map((note) => ({
+    id: `${note.key}-${note.kind ?? note.reason}`,
+    note,
+  }));
   return (
     <div className="space-y-4">
-      {take?.recording && <TakePlayer recording={take.recording} />}
       <Stats result={result} />
-      {!result.verses && <p>{t("Practice.unheard")}</p>}
-      {notes.length > 0 && (
-        <section>
-          <h3 className="mb-2 px-1 font-medium">
-            {t("Practice.notes", { count: formatNumber(result.notes.length) })}
-          </h3>
-          <ul className="space-y-2">
-            {notes.map(({ id, note }) => (
-              <NoteCard
-                key={id}
-                note={note}
-                word={words?.find((w) => w.key === note.key)}
-                dismissed={take?.dismissed.has(id)}
-                toggle={take && (() => take.toggle(id))}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {take && words ? <Slips catalog={catalog} words={words} take={take} none={clean} /> : clean}
-      {failed && <StorageError />}
-      {take && (
-        <div className="flex flex-wrap gap-2">
-          <button className="primary-btn" type="button" onClick={take.retry}>
-            {t("Training.retry")}
-          </button>
-          <button
-            className="pill"
-            type="button"
-            disabled={saved}
-            onClick={() => setFailed(!update({ reports: [result, ...reports].slice(0, 50) }))}
-          >
-            {t(saved && !failed ? "Training.saved" : "Training.save")}
-          </button>
-        </div>
+      {notes.length > 0 ? (
+        <Notes
+          notes={notes}
+          words={words}
+          title={t("notes", { count: formatNumber(notes.length) })}
+        />
+      ) : (
+        <p>{t(result.verses ? "noNotes" : "unheard")}</p>
       )}
     </div>
   );
@@ -420,7 +476,7 @@ function SavedResult({ catalog, result }: { catalog: Catalog; result: Result }) 
           })}
         </bdi>
       </summary>
-      <Review result={result} catalog={catalog} words={words} />
+      <SavedReview result={result} words={words} />
     </details>
   );
 }
