@@ -467,16 +467,13 @@ export function Recitation({
               </>
             )
           )}
-          <div className="flex justify-end gap-2">
-            <button type="button" className="pill" onClick={onClose}>
-              {t("done")}
-            </button>
-            {error && (
+          {error && (
+            <div className="flex justify-end">
               <button type="button" className="primary-btn" onClick={reset}>
                 {t("retry")}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </Sheet>
     );

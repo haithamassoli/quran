@@ -134,7 +134,7 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   // His other recordings show the same name, with a tag after it.
   const husary = page.getByRole("radio", { name: /^محمود خليل الحصري تُبثّ/ });
   await voices.locator("label").filter({ has: husary }).click();
-  await voices.getByRole("button", { name: "تم" }).click();
+  await voices.getByRole("button", { name: "إغلاق" }).click();
   await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
 
   // «قائمة السور»: a number in either digits finds a surah, and choosing it plays it.

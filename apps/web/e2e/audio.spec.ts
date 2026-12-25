@@ -202,7 +202,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
   await sheet.locator("label").filter({ has: alafasy }).click();
   await expect(alafasy).toBeChecked();
-  await sheet.getByRole("button", { name: "تم" }).click();
+  await sheet.getByRole("button", { name: "إغلاق" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(button(page, "القارئ والسرعة، ١٫٣٥×")).toBeVisible();
   await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();

@@ -735,7 +735,7 @@ test("listening follows the selected reciter and resumes each station at its own
   // His California recording shows the same name, with a tag after it.
   const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
   await page.locator("label").filter({ has: alafasy }).click();
-  await button(page, "تم").click();
+  await button(page, "إغلاق").click();
   await expect.poll(() => urls).toContain("https://everyayah.com/data/Alafasy_128kbps/002002.mp3");
   await expect(slider).toHaveValue("2");
   await page
