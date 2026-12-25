@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
 import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.bookmarks.title
 import com.haithamassoli.aywabayan.ui.bookmarks.unusedColor
+import com.haithamassoli.aywabayan.ui.designsystem.components.ActionTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
@@ -57,6 +58,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
+import com.haithamassoli.aywabayan.ui.resources.listening_listen
 import com.haithamassoli.aywabayan.ui.resources.study_ayah_tafsir
 import com.haithamassoli.aywabayan.ui.resources.study_back_to_word
 import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
@@ -72,8 +74,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, then the
- * «تفسير الآية» card.
+ * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, a row of tiles
+ * («استمع»، «المفضلة»، «ملاحظة»), then the «تفسير الآية» card.
  *
  * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
@@ -109,8 +111,8 @@ internal fun AyahActionsContent(
     if (allBookmarks && bookmarks != null) {
         AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, Modifier.fadesInOn(allBookmarks))
     } else {
-        // On a phone on its side, what places the ayah somewhere (bookmarks, listening) on the right, and what
-        // keeps or explains it (favorite, note, tafsir) on the left: every action above the fold.
+        // On a phone on its side, the bookmarks on the right, and the rest (listening, favorite, note, tafsir) on the
+        // left: every action above the fold.
         SheetColumns(
             gap = 16.dp,
             modifier = Modifier.fadesInOn(allBookmarks),
@@ -120,18 +122,18 @@ internal fun AyahActionsContent(
                 if (bookmarks != null) {
                     GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
                 }
-                if (onListen != null) {
-                    GroupedCard {
-                        CardRow(
-                            icon = painterResource(Res.drawable.ic_headphones),
-                            title = stringResource(Res.string.listening_from_here),
-                            onClick = onListen,
-                        )
-                    }
-                }
             },
             second = {
-                SavedActions(state.ayah)
+                val listen =
+                    onListen?.let {
+                        ActionTile(
+                            icon = Res.drawable.ic_headphones,
+                            label = stringResource(Res.string.listening_listen),
+                            description = stringResource(Res.string.listening_from_here),
+                            onClick = it,
+                        )
+                    }
+                SavedActions(state.ayah, before = listen)
                 GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }
             },
         )
@@ -176,14 +178,13 @@ internal fun TafsirActionsContent(
                 }
             },
             second = {
-                SavedActions(state.ayah, source, title)
-                GroupedCard {
-                    CardRow(
-                        icon = painterResource(Res.drawable.ic_copy),
-                        title = stringResource(Res.string.tafsir_mark_copy),
-                        onClick = onCopy,
-                    )
-                }
+                val copy = stringResource(Res.string.tafsir_mark_copy)
+                SavedActions(
+                    state.ayah,
+                    source,
+                    title,
+                    after = ActionTile(Res.drawable.ic_copy, copy, copy) { onCopy() },
+                )
             },
         )
     }
