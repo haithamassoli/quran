@@ -28,17 +28,19 @@ function required(name: string): string {
 const hour = 60 * 60;
 const day = 24 * hour;
 
-/** Comma-separated: one entry for each app (web, Android, iOS) and build that may sign in. */
+/** Comma-separated: an entry for each app (web, Android, iOS), build or address of the site that may sign in. */
 const list = (name: string) => required(name).split(",");
 
 export const createAuth = (ctx: GenericCtx<DataModel>) => {
-  const siteUrl = required("SITE_URL");
+  // The first is where a sign-in without an address of its own returns to. A development deployment also has localhost.
+  const origins = list("SITE_URL");
+  const [siteUrl = ""] = origins;
   const appleServiceId = required("APPLE_SERVICE_ID");
   return betterAuth({
     baseURL: required("CONVEX_SITE_URL"),
     secret: required("BETTER_AUTH_SECRET"),
     // Apple posts its answer from its own origin; a phone's sign-in in the browser ends on a page here (phone.ts).
-    trustedOrigins: [siteUrl, "https://appleid.apple.com", required("CONVEX_SITE_URL")],
+    trustedOrigins: [...origins, "https://appleid.apple.com", required("CONVEX_SITE_URL")],
     database: authComponent.adapter(ctx),
     socialProviders: {
       google: {

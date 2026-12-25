@@ -142,7 +142,7 @@ change in the three of them.
 
 | Variable | |
 | --- | --- |
-| `SITE_URL` | The web app's origin |
+| `SITE_URL` | The web app's origin, and by commas any other it may be opened on, such as `http://localhost:3000` |
 | `BETTER_AUTH_SECRET` | 32 random bytes |
 | `GOOGLE_CLIENT_IDS`, `GOOGLE_CLIENT_SECRET` | The web client first, then Android's and iOS's |
 | `APPLE_SERVICE_ID`, `APPLE_CLIENT_SECRET`, `APPLE_BUNDLE_IDS` | The Services ID, its secret, the apps' bundle ids |
