@@ -65,6 +65,7 @@ class SimilarSlipsTest {
     @Test
     fun aTrackerThatGoesBackToLookForTheVoiceIsNoSlip() {
         assertEquals(emptyList(), slips("2:14:1 2:15:1", "2:14:7 2:14:7", "2:14:1 2:14:9", "2:76:9 2:77:9"))
+        assertEquals(emptyList(), slips("2:40:1 2:47:4", "2:40:5 2:40:8", "2:47:8 2:48:3"))
         assertEquals(emptyList(), slips("5:12:1 5:13:1", "5:14:6 5:14:7", "5:12:4 5:12:7", "2:83:7 2:84:15"))
     }
 

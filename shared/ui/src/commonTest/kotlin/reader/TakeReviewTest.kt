@@ -286,11 +286,11 @@ class TakeReviewTest {
         val here = Heard(2, 19, 5, startWord = 1, startAyah = 18)
         assertEquals(listOf(AyahKey(2, 19) to AyahKey(2, 24)), slipsOf(here, Heard(2, 24, 10, startWord = 5)))
 
-        val taken = (5..7).map { RecitationLocation(2, 24, it) }
+        val taken = (4..10).map { RecitationLocation(2, 24, it) }
         val chosen = Heard(2, 24, 10, startWord = 1)
         assertEquals(
             emptyList(),
-            slipsOf(here, Heard(2, 24, 7, startWord = 5), RecitationEvent.Withdrawn(taken), here, chosen),
+            slipsOf(here, Heard(2, 24, 10, startWord = 4), RecitationEvent.Withdrawn(taken), here, chosen),
         )
     }
 

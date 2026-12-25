@@ -81,7 +81,7 @@ private fun SimilarTable.move(
         val from = card.placeOf(left.end.ayah)?.takeIf { left.leaves(it) } ?: return@firstNotNullOfOrNull null
         val others = card.places.filter { it.ayah != from.ayah }
         others
-            .firstOrNull { entered.enters(it, left.end, from) || entered.follows(it, left.end, from) }
+            .firstOrNull { entered.enters(it, left, from) || entered.follows(it, left.end, from) }
             ?.let { SimilarSlip(from.ayah, it.ayah, card) }
     }
 }
@@ -97,7 +97,8 @@ private class Reading(
 
     /**
      * The furthest word: the tracker going back over the words before it does not leave it. A stretch that comes from one
-     * ayah into the next is the reader, who reads them again and is only there now.
+     * ayah into the next is the reader, who reads them again and is only there now. Within one ayah the two look alike,
+     * so a slip in an ayah read again alone is missed.
      */
     var end = stretch.last
         private set
@@ -142,17 +143,18 @@ private class Reading(
     /** The voice came into [place] after its first word, or right after it, as one who took it for [from] would. */
     fun enters(
         place: SimilarPlace,
-        left: WordRef,
+        left: Reading,
         from: SimilarPlace,
     ): Boolean {
         if (start.ayah != place.ayah) return false
         val words = place.words ?: 1..Int.MAX_VALUE - REACH
         // Chosen, and heard a little late: the voice had come further in the first place than where this one starts.
-        val chosen = start.word <= REACH + 1 && start.word - words.first < left.word - (from.words?.first ?: 1)
+        val chosen = start.word <= REACH + 1 && start.word - words.first < left.end.word - (from.words?.first ?: 1)
         val past = end.ayah > place.ayah || (end.ayah == place.ayah && end.word >= words.last + REACH)
         return !chosen &&
             start.word in words.first + 1..words.last + REACH &&
-            ((past && end !in withdrawn) || tells(place))
+            // The tracker looks for a voice in what it heard before, and names a word of its own there too.
+            ((past && end !in withdrawn) || (start !in left && tells(place)))
     }
 
     /**
