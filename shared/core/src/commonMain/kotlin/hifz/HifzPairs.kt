@@ -18,6 +18,10 @@ data class HifzPair(
     val step: Int = 0,
     /** The day it was last mixed, or last told apart when it was due. */
     val last: Int = 0,
+    /** The day it was last looked at because it was due: what a day asks of a reader is counted by it. */
+    val asked: Int = 0,
+    /** Never mixed: it is here for a comparison the reader keeps, and rests when they no longer do. */
+    val kept: Boolean = false,
     /** Unix milliseconds of the take or the test that says so: sent again, it corrects what it said. */
     val at: Long = 0,
     /** What it was before [at]. */
@@ -138,19 +142,29 @@ private fun HifzPair?.after(
     val past = if (corrected) this?.before else this
     // Correcting it another day must not make it of that day.
     val day = if (corrected) this?.last ?: today else today
-    val told =
-        when {
-            result.mixed -> HifzPair(result.id, step = 0, last = day)
-
-            past == null -> HifzPair(result.id, step = if (result.kept) 1 else PAIR_STEPS, last = day)
-
-            // Told apart again too soon says nothing of what will be left of it later.
-            !past.due(day) -> past
-
-            else -> past.copy(step = past.step + 1, last = day)
-        }
-    return told.copy(at = at, before = past?.copy(before = null))
+    // A comparison saved after its pair was only found known starts as one nobody asked about.
+    val known = past?.takeUnless { result.kept && it.foundKnown }
+    val due = known?.due(day) ?: result.kept
+    val told = if (result.mixed) HifzPair(result.id, step = 0, last = day) else known.toldApart(result, due, day)
+    return told.copy(asked = if (due) day else known?.asked ?: 0, at = at, before = past?.copy(before = null))
 }
+
+private fun HifzPair?.toldApart(
+    result: HifzPairResult,
+    due: Boolean,
+    day: Int,
+): HifzPair =
+    when {
+        this == null -> HifzPair(result.id, step = if (result.kept) 1 else PAIR_STEPS, last = day, kept = result.kept)
+
+        // Told apart again too soon says nothing of what will be left of it later.
+        !due -> this
+
+        else -> copy(step = step + 1, last = day)
+    }
+
+/** Settled by the first question about it: it never had to come back. */
+private val HifzPair.foundKnown get() = step >= PAIR_STEPS && asked == 0
 
 /** Whether it is time to look at the pair again. */
 fun HifzPair.due(today: Int): Boolean = daysLeft(today) == 0
@@ -162,28 +176,22 @@ internal fun HifzPair.daysLeft(today: Int): Int? =
 /** The pairs the reader mixes, with the comparisons they [kept] to review; those of nothing memorized are left out. */
 internal fun HifzRecord.mixing(kept: Set<String>): List<HifzPair> {
     val memorized = memorized
-    val known = pairs.mapTo(mutableSetOf()) { it.id }
-    return (pairs.filter { it.step < PAIR_STEPS } + (kept - known).map { HifzPair(it) })
+    val going = pairs.filter { it.step < PAIR_STEPS && (!it.kept || it.id in kept) }
+    val known = pairs.filterNot { it.foundKnown }.mapTo(mutableSetOf()) { it.id }
+    return (going + (kept - known).map { HifzPair(it) })
         .filter { pair -> pairOf(pair.id)?.let { (a, b) -> a in memorized || b in memorized } == true }
 }
 
 /**
- * The pairs to look at [today], [PAIRS_A_DAY] at the most with those already told apart today: the ones mixed last
- * first, as they are the least firm. What is left waits, without adding up.
+ * The pairs to look at [today], [PAIRS_A_DAY] at the most with those already looked at today, told apart or not: the
+ * ones mixed last first, as they are the least firm. What is left waits, without adding up.
  */
 fun HifzRecord.duePairs(
     today: Int,
     kept: Set<String> = emptySet(),
-): List<String> {
-    val told =
-        pairs.count { pair ->
-            // One settled by the first question about it was in no list to look at.
-            val asked = pair.before != null || pair.step < PAIR_STEPS
-            pair.last == today && asked && pair.step > (pair.before?.step ?: 0)
-        }
-    return mixing(kept)
+): List<String> =
+    mixing(kept)
         .filter { it.due(today) }
         .sortedWith(compareBy<HifzPair> { it.step }.thenByDescending { it.last })
-        .take((PAIRS_A_DAY - told).coerceAtLeast(0))
+        .take((PAIRS_A_DAY - pairs.count { it.asked == today }).coerceAtLeast(0))
         .map { it.id }
-}

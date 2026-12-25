@@ -91,6 +91,12 @@ class HifzPairsTest {
         val told = record.after(HifzCommand.Pairs(2, due.map { HifzPairResult(it, mixed = false) }), TODAY + 8)
         assertTrue(told.duePairs(TODAY + 8).isEmpty())
         assertEquals(PAIRS_A_DAY, told.duePairs(TODAY + 9).size)
+        // Mixed again they are looked at all the same, however often the reader goes over them that day.
+        val mixedAgain = HifzCommand.Pairs(2, due.map { HifzPairResult(it, mixed = true) })
+        val again = HifzCommand.Pairs(3, due.map { HifzPairResult(it, mixed = false) })
+        val mixed = record.after(mixedAgain, TODAY + 8)
+        assertTrue(mixed.duePairs(TODAY + 8).isEmpty())
+        assertTrue(mixed.after(again, TODAY + 8).duePairs(TODAY + 8).isEmpty())
     }
 
     /** A comparison saved to review is one of them, once something of it is memorized; told apart, it goes on. */
@@ -104,6 +110,19 @@ class HifzPairsTest {
             ).after(HifzCommand.Pairs(1, listOf(HifzPairResult(PAIR, mixed = false, kept = true))), TODAY)
         assertTrue(told.duePairs(TODAY, setOf(PAIR)).isEmpty())
         assertEquals(listOf(PAIR), told.duePairs(TODAY + 3, setOf(PAIR)))
+        assertTrue(told.duePairs(TODAY + 3).isEmpty(), "no longer saved, it rests")
+    }
+
+    /** The one question that found a pair known says nothing of a comparison the reader saves later. */
+    @Test
+    fun aPairFoundKnownIsAskedAboutOnceItsComparisonIsSaved() {
+        val known = knowing(2, 7).said(mixed = false, TODAY)
+        assertTrue(known.duePairs(TODAY + 1).isEmpty())
+        assertEquals(listOf(PAIR), known.duePairs(TODAY + 1, setOf(PAIR)))
+        val told = HifzCommand.Pairs(1 + TODAY * 100L, listOf(HifzPairResult(PAIR, mixed = false, kept = true)))
+        val after = known.after(told, TODAY + 1)
+        assertTrue(after.duePairs(TODAY + 1, setOf(PAIR)).isEmpty())
+        assertEquals(listOf(PAIR), after.duePairs(TODAY + 4, setOf(PAIR)))
     }
 
     @Test
@@ -113,6 +132,16 @@ class HifzPairsTest {
         assertEquals(record.pairs, decodeHifz(encodeHifz(again))?.pairs)
         val damaged = record.copy(pairs = record.pairs + HifzPair("7:161|2:58") + HifzPair("2:900|3:1") + HifzPair("x"))
         assertEquals(record.pairs, damaged.repaired().pairs)
+        val past = record.copy(pairs = record.pairs.map { it.copy(before = HifzPair(PAIR, step = 9)) })
+        assertEquals(
+            PAIR_STEPS,
+            past
+                .repaired()
+                .pairs
+                .single()
+                .before
+                ?.step,
+        )
     }
 
     @Test
