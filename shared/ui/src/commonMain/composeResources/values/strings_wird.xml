@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «وردي»: the daily portions of reading, khatma and tafsir, and how they went (the package `wird`) -->
+    <string name="wird_title">وردي</string>
+    <string name="wird_summary">قراءتك وختمتك وتقدّمك</string>
+    <string name="wird_today">اليوم</string>
+    <string name="wird_progress">تقدّمي</string>
+    <string name="wird_reading">القراءة</string>
+    <string name="wird_khatma">الختمة</string>
+    <string name="wird_tafsir">التفسير</string>
+    <string name="wird_hifz">الحفظ</string>
+    <!-- Before there is any -->
+    <string name="wird_start_title">ابدأ وردك</string>
+    <string name="wird_start_hint">اختر ما يناسبك، ويُحسب وقتك وصفحاتك وأنت تقرأ.</string>
+    <string name="wird_start_reading">ربع ساعة كل يوم</string>
+    <string name="wird_start_khatma">ختمة في شهر، نحو ٢٠ صفحة في اليوم</string>
+    <string name="wird_start_tafsir">١٠ دقائق كل يوم</string>
+    <string name="wird_start_hifz">خطة للحفظ والمراجعة</string>
+    <string name="wird_start_later">تستطيع تغيير المقدار بعد ذلك متى شئت.</string>
+    <string name="wird_add_more">أضف وردًا آخر</string>
+    <!-- Today -->
+    <string name="wird_of_minutes">من %1$s</string>
+    <string name="wird_open_minutes">دقيقة اليوم</string>
+    <string name="wird_open_pages">صفحة اليوم</string>
+    <string name="wird_done">أتممت وردك</string>
+    <string name="wird_done_thanks">أتممت وردك اليوم، تقبّل الله</string>
+    <string name="wird_rest">يوم راحة</string>
+    <string name="wird_progress_of">%1$s من %2$s</string>
+    <string name="wird_khatma_starts">تبدأ %1$s</string>
+    <string name="wird_khatma_done">ختمت المصحف، تقبّل الله</string>
+    <string name="wird_khatma_again">ابدأ ختمة جديدة</string>
+    <string name="wird_continue">تابع القراءة</string>
+    <string name="wird_by_hand">من مصحفي</string>
+    <string name="wird_add_to">أضف إلى %1$s</string>
+    <string name="wird_edit">تعديل الأوراد</string>
+    <string name="wird_paused">وردك متوقف</string>
+    <string name="wird_paused_until">يعود %1$s</string>
+    <string name="wird_paused_open">يعود متى شئت</string>
+    <string name="wird_resume">استأنف</string>
+    <!-- «حفظي» in the list of today -->
+    <string name="wird_hifz_done">أتممت ورد الحفظ</string>
+    <string name="wird_hifz_left">بقي %1$s</string>
+    <string name="wird_hifz_open">افتح ورد الحفظ</string>
+    <!-- Reading away from the app -->
+    <string name="wird_hand_title">قرأت من مصحفي</string>
+    <string name="wird_hand_tafsir">قرأت في التفسير</string>
+    <string name="wird_hand_hint">يُضاف إلى وردك اليوم.</string>
+    <string name="wird_hand_already">أضفت اليوم بيدك %1$s</string>
+    <string name="wird_hand_remove">احذف المضاف</string>
+    <string name="wird_hand_juz">جزء</string>
+    <string name="wird_hand_add">أضف</string>
+    <string name="wird_hand_complete">أتممت الورد</string>
+    <string name="wird_minutes">دقائق</string>
+    <string name="wird_pages">صفحات</string>
+    <string name="wird_less">أقل</string>
+    <string name="wird_more">أكثر</string>
+    <!-- A pause -->
+    <string name="wird_pause">إيقاف مؤقت</string>
+    <string name="wird_pause_hint">لا تُحسب هذه الأيام عليك، ويسكت التذكير.</string>
+    <string name="wird_pause_today">اليوم فقط</string>
+    <string name="wird_pause_three">٣ أيام</string>
+    <string name="wird_pause_week">أسبوع</string>
+    <string name="wird_pause_open">حتى أستأنف</string>
+    <string name="wird_back_tomorrow">تعود غدًا</string>
+    <string name="wird_back_on">تعود %1$s</string>
+    <string name="wird_back_any">تعود متى شئت</string>
+    <!-- Changing a wird -->
+    <string name="wird_edit_reading">ورد القراءة</string>
+    <string name="wird_edit_tafsir">ورد التفسير</string>
+    <string name="wird_edit_khatma">ورد الختمة</string>
+    <string name="wird_open">مفتوح</string>
+    <string name="wird_open_hint">يُحسب وقتك وصفحاتك كلما فتحت المصحف، بلا مقدار مطلوب.</string>
+    <string name="wird_open_hint_tafsir">يُحسب وقتك كلما فتحت التفسير، بلا مقدار مطلوب.</string>
+    <string name="wird_minutes_a_day">دقيقة في اليوم</string>
+    <string name="wird_pages_a_day">صفحة في اليوم</string>
+    <string name="wird_by_weekday">مقدار مختلف لبعض الأيام</string>
+    <string name="wird_by_weekday_hint">الصفر يوم راحة</string>
+    <string name="wird_week_sum">%1$s في الأسبوع</string>
+    <string name="wird_week_khatma">%1$s في الأسبوع، ختمة كل %2$s تقريبًا</string>
+    <string name="wird_save">حفظ</string>
+    <string name="wird_end">أوقف هذا الورد</string>
+    <string name="wird_end_hint">يبقى ما قرأته في تقدّمك.</string>
+    <!-- The khatma's plan -->
+    <string name="wird_khatma_by_date">موعد أختم فيه</string>
+    <string name="wird_khatma_by_rate">صفحات في اليوم</string>
+    <string name="wird_khatma_in">أختم في</string>
+    <string name="wird_khatma_month">شهر</string>
+    <string name="wird_khatma_two_months">شهرين</string>
+    <string name="wird_khatma_ramadan">رمضان</string>
+    <string name="wird_khatma_by">تختم %1$s، نحو %2$s في اليوم</string>
+    <string name="wird_khatma_ramadan_hint">من %1$s إلى %2$s، والبداية تقديرية قبل رؤية الهلال.</string>
+    <string name="wird_khatma_days">أيام القراءة</string>
+    <string name="wird_khatma_at">أنا في صفحة</string>
+    <!-- «تقدّمي» -->
+    <string name="wird_week">أسبوع</string>
+    <string name="wird_month">شهر</string>
+    <string name="wird_year">سنة</string>
+    <string name="wird_this_week">هذا الأسبوع</string>
+    <string name="wird_last_week">الأسبوع الماضي</string>
+    <string name="wird_range">%1$s إلى %2$s</string>
+    <string name="wird_earlier">الفترة السابقة</string>
+    <string name="wird_later">الفترة التالية</string>
+    <string name="wird_commitment">التزامك</string>
+    <string name="wird_commitment_days">التزامك: %1$s من %2$s</string>
+    <string name="wird_share">أنجزت %1$s من المقدار المطلوب</string>
+    <string name="wird_time_read">وقت القراءة</string>
+    <string name="wird_time_tafsir">وقت التفسير</string>
+    <string name="wird_pages_read">قرأت %1$s</string>
+    <string name="wird_no_days">لا أيام مطلوبة بعد</string>
+    <string name="wird_more_than">أكثر من الفترة السابقة بـ%1$s</string>
+    <string name="wird_less_than">أقل من الفترة السابقة بـ%1$s</string>
+    <string name="wird_same_as">مثل الفترة السابقة</string>
+    <string name="wird_percent">%1$s٪</string>
+    <string name="wird_legend_done">تم</string>
+    <string name="wird_legend_part">بعضه</string>
+    <string name="wird_legend_missed">لم تقرأ</string>
+    <string name="wird_khatma_left">بقيت %1$s.</string>
+    <string name="wird_khatma_expected">بهذه الوتيرة تختم %1$s.</string>
+    <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك بـ%2$s.</string>
+    <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك بـ%2$s.</string>
+    <string name="wird_khatmas_done">ختمت %1$s</string>
+    <string name="wird_year_hours">دقائق القراءة في كل شهر</string>
+    <string name="wird_year_pages">الصفحات في كل شهر</string>
+    <string name="wird_year_tafsir">دقائق التفسير في كل شهر</string>
+    <string name="wird_day_nothing">لا قراءة في هذا اليوم</string>
+    <string name="wird_day_by_hand">منها بيدك %1$s</string>
+    <!-- «١ س و١٤ د», «٤٠ د»: hours and minutes where the full words do not fit -->
+    <string name="wird_short_minutes">%1$s د</string>
+    <string name="wird_short_hours">%1$s س</string>
+    <string name="wird_short_time">%1$s س و%2$s د</string>
+    <string name="wird_short_pages">%1$s ص</string>
+    <!-- «٣ أسابيع» after «كل»; months for a slower one -->
+    <string name="wird_weeks_one">أسبوع</string>
+    <string name="wird_weeks_two">أسبوعين</string>
+    <string name="wird_weeks_few">%1$s أسابيع</string>
+    <string name="wird_weeks_many">%1$s أسبوعًا</string>
+    <string name="wird_weeks_other">%1$s أسبوع</string>
+    <!-- The reminder and its answers -->
+    <string name="wird_reminder">تذكير الورد</string>
+    <string name="wird_reminder_hint">مرة في اليوم، ويسكت إذا أتممته</string>
+    <string name="wird_alert_title">حان وردك</string>
+    <string name="wird_alert_reading">%1$s من القراءة</string>
+    <string name="wird_alert_khatma">%1$s من ختمتك</string>
+    <string name="wird_alert_tafsir">%1$s من التفسير</string>
+    <string name="wird_alert_open">اقرأ ما تيسّر لك.</string>
+    <string name="wird_alert_and">%1$s، و%2$s</string>
+    <string name="wird_answer_read">قرأت من مصحفي</string>
+    <string name="wird_answer_pause">إيقاف مؤقت</string>
+    <string name="wird_answer_undo">تراجع</string>
+    <string name="wird_answer_week">أسبوع</string>
+    <string name="wird_answered_read">سُجّل ورد اليوم</string>
+    <string name="wird_answered_read_body">تقبّل الله منك.</string>
+    <string name="wird_answered_pause">وردك متوقف %1$s</string>
+    <string name="wird_answered_undo">عاد وردك كما كان</string>
+</resources>
