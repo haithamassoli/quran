@@ -1109,7 +1109,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
               onStudy: (ayah, source) => open({ type: "study", ayah, source }),
               onListen: mode === "practice" ? undefined : listen,
-              onSimilar: (ayah, source) => open({ type: "similar", ayah, source }),
+              // What sets the ayah apart would answer for a reader who recites it from memory.
+              onSimilar:
+                mode === "practice"
+                  ? undefined
+                  : (ayah, source) => open({ type: "similar", ayah, source }),
               // The next page may come long after the press. The reader may have closed the panel by then, and be writing
               // a note in another sheet: the word goes nowhere then.
               onMove: (word, ayah, source) =>
@@ -1127,7 +1131,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             onStudy={() => open({ ...overlay, type: "study" })}
             onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
             onListen={mode === "practice" ? undefined : listen}
-            onSimilar={() => open({ type: "similar", ayah: overlay.ayah, source: overlay.source })}
+            onSimilar={
+              mode === "practice"
+                ? undefined
+                : () => open({ type: "similar", ayah: overlay.ayah, source: overlay.source })
+            }
           />
         )}
         {typeof overlay === "object" && overlay.type === "similar" && (

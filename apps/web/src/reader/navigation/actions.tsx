@@ -37,8 +37,8 @@ export interface AyahActionsProps {
   onShare: (ayah: Ayah) => void;
   /** «استمع من هنا»: the reader recites from this ayah. Left out while memorizing. */
   onListen?: (ayah: Ayah) => void;
-  /** «المتشابهات»: the reader opens the scholars' cards of this ayah, when it has any. */
-  onSimilar: () => void;
+  /** «المتشابهات»: the reader opens the scholars' cards of this ayah, when it has any. Left out while memorizing. */
+  onSimilar?: () => void;
 }
 
 /** The ayah sheet opened from the page: the ayah's reference over its actions. */
@@ -212,7 +212,7 @@ export function AyahActions({
             </button>
             {/* Last, because it comes once the table is here. The lines under the words have no name: this is also how
                 a screen reader gets to the cards. */}
-            {resembles && (
+            {resembles && onSimilar && (
               <button
                 type="button"
                 className={`${rowClass} settles rounded-2xl bg-card`}
