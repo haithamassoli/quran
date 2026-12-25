@@ -99,21 +99,50 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
   );
 }
 
+/** «تغيّر النص»: the tafsir no longer has the passage of this row. */
+export function ChangedBadge() {
+  const t = useTranslations("Annotations");
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+      <Info aria-hidden="true" className="size-3.5" />
+      {t("changed")}
+    </span>
+  );
+}
+
+/** Deletes a row whose passage is gone: the text, where the others are changed, has no place for it any more. */
+export function RemoveChanged({ onDelete }: { onDelete: () => void }) {
+  const t = useTranslations("Annotations");
+  return (
+    <button
+      type="button"
+      className="icon-btn size-12 shrink-0 self-center text-destructive"
+      aria-label={t("remove")}
+      title={t("remove")}
+      onClick={onDelete}
+    >
+      <Trash2 aria-hidden="true" />
+    </button>
+  );
+}
+
 /**
  * Whether [row] is drawn in its tafsir among the annotations of its [entry], asked once the row is in sight of
- * [root], and again when one of them changes.
+ * [root], and again when one of them changes. Nothing is asked without a row: «الملاحظات» has notes on whole ayahs too.
  */
-function useStatus(
-  row: Annotation,
+export function useStatus(
+  row: Annotation | undefined,
   entry: readonly Annotation[],
   root: React.RefObject<HTMLDivElement | null>,
 ) {
   const element = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<Status | undefined>(() => knownStatus(row, entry));
+  const [status, setStatus] = useState<Status | undefined>(() =>
+    row ? knownStatus(row, entry) : undefined,
+  );
   useEffect(() => {
     const node = element.current;
-    const known = knownStatus(row, entry);
-    if (!node || known) {
+    const known = row && knownStatus(row, entry);
+    if (!node || !row || known) {
       setStatus(known);
       return;
     }
@@ -173,12 +202,7 @@ function Row({
             />
           )}
           {t(row.color ?? "note")}
-          {changed && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-              <Info aria-hidden="true" className="size-3.5" />
-              {t("changed")}
-            </span>
-          )}
+          {changed && <ChangedBadge />}
           <span className="ms-auto font-normal text-muted-foreground">{place}</span>
         </span>
         <span
@@ -202,17 +226,7 @@ function Row({
           </span>
         )}
       </button>
-      {changed && (
-        <button
-          type="button"
-          className="icon-btn size-12 shrink-0 self-center text-destructive"
-          aria-label={t("remove")}
-          title={t("remove")}
-          onClick={onDelete}
-        >
-          <Trash2 aria-hidden="true" />
-        </button>
-      )}
+      {changed && <RemoveChanged onDelete={onDelete} />}
     </div>
   );
 }

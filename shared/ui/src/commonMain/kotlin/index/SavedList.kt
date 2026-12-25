@@ -32,8 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatus
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatusReader
+import com.haithamassoli.aywabayan.ui.annotations.EntryKey
+import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
+import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatusReader
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
@@ -89,6 +95,11 @@ internal fun SavedList(
             repository.entries(notes = false).map { it.map(SavedEntry::Mark) }
         }
     }.collectAsStateWithLifecycle(null)
+    // Every annotation, the plain highlights too: a passage's status depends on the others of its entry.
+    val siblings by remember(annotations) {
+        annotations.all().map { all -> all.groupBy { EntryKey(it.key, it.source) } }
+    }.collectAsStateWithLifecycle(emptyMap())
+    val passages = PassageRows(rememberAnnotationStatusReader(), siblings, rememberAnnotationRemover(annotations))
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val titles = rememberTafsirTitles()
@@ -107,7 +118,7 @@ internal fun SavedList(
             }
 
             else -> {
-                SavedRows(loaded, titles, navigate, openTafsir) {
+                SavedRows(loaded, titles, passages, navigate, openTafsir) {
                     if (notes) editing = it.rowKey else edits.remove(it.saved)
                 }
             }
@@ -119,10 +130,29 @@ internal fun SavedList(
     }
 }
 
+/**
+ * What the rows of notes on passages need: the [status] of the passage, and a way to [remove]
+ * the note when it is gone.
+ */
+private class PassageRows(
+    private val reader: AnnotationStatusReader,
+    private val siblings: Map<EntryKey, List<TafsirAnnotation>>,
+    val remove: (TafsirAnnotation) -> Unit,
+) {
+    @Composable
+    fun status(annotation: TafsirAnnotation): AnnotationStatus =
+        rememberAnnotationStatus(
+            reader,
+            annotation,
+            siblings[EntryKey(annotation.key, annotation.source)] ?: listOf(annotation),
+        )
+}
+
 @Composable
 private fun SavedRows(
     entries: List<SavedEntry>,
     titles: TafsirTitles,
+    passages: PassageRows,
     navigate: (Int) -> Unit,
     openTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
     edit: (SavedEntry.Mark) -> Unit,
@@ -172,7 +202,7 @@ private fun SavedRows(
                         if (source == null) navigate(entry.page) else openTafsir(entry.page, entry.key, source, passage)
                     }
                     val title = entry.source?.let(titles::of)
-                    SavedRow(entry, title, zone, open, edit, Modifier.animateItem())
+                    SavedRow(entry, title, zone, passages, open, edit, Modifier.animateItem())
                 }
             }
         }
@@ -229,18 +259,24 @@ private fun SavedRow(
     entry: SavedEntry,
     sourceTitle: String?,
     zone: TimeZone,
+    passages: PassageRows,
     open: () -> Unit,
     edit: (SavedEntry.Mark) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val day = formatDate(entry.updatedAt.toLocalDateTime(zone).date)
+    val status = if (entry is SavedEntry.Passage) passages.status(entry.annotation) else AnnotationStatus.Found
     SegmentedListItem(
         onClick = open,
         modifier = modifier.padding(horizontal = 16.dp),
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         trailingContent = {
-            // The note of a passage is written beside its passage, which the row opens: there is no button for it here.
+            // The note of a passage is changed beside its passage, which the row opens. Only when the tafsir no longer has
+            // that passage is there a button for it here, to delete it.
+            if (entry is SavedEntry.Passage && status == AnnotationStatus.Changed) {
+                DeleteAnnotation({ passages.remove(entry.annotation) })
+            }
             if (entry is SavedEntry.Mark) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = { edit(entry) }) {
                     Icon(
@@ -262,6 +298,7 @@ private fun SavedRow(
                     )
                 }
                 if (entry is SavedEntry.Passage) {
+                    StatusBadge(status)
                     Text(
                         text = rememberPassage(entry.annotation.passage.quote),
                         color = AyWaBayanThemeTokens.colors.secondaryText,
