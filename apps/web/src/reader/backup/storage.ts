@@ -7,6 +7,7 @@ import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
 import type { Catalog } from "../types";
+import { keepUnreadableWird } from "../wird/store";
 import { checked, collect, type Downloads, restore } from "./convert";
 import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
 
@@ -121,6 +122,7 @@ export async function applyBackup(catalog: Catalog, file?: string) {
     try {
       sessionStorage.setItem(receiptKey, JSON.stringify(receipt));
       keepUnreadable();
+      keepUnreadableWird();
       write(local);
       await replaceAnnotations(annotations);
       replaced = true;

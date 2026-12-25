@@ -8,6 +8,7 @@ import {
   checkGroups,
   readBackup,
   readHifz,
+  readWird,
   surahCount,
 } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
@@ -23,6 +24,8 @@ import { type Focus, toFocus } from "../tajweed/layout";
 
 /** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
 type HifzJson = Record<string, unknown>;
+/** The record of «وردي», carried the same way and read by `readWird` alone. */
+type WirdJson = Record<string, unknown>;
 
 type PageBackup = PageResult & { page: number };
 
@@ -33,6 +36,14 @@ function place({ key, page, book, at }: Saved) {
   return { ayah: ayahId(key), page, source: book === undefined ? null : source(book), at };
 }
 const named = (row: { book?: number }) => row.book === undefined || source(row.book) !== null;
+
+/** A record of shared/core as its own reader writes it again, or `null` for none or one it cannot read. */
+function carried(
+  text: string | null,
+  read: (text: string) => { stored(): string } | null | undefined,
+) {
+  return JSON.parse((text && read(text)?.stored()) || "null") as Record<string, unknown> | null;
+}
 
 function memorization(p: Preferences, record: string | null) {
   const { plan, items, reports, checks = [], pages = {} } = training.parse(p);
@@ -55,7 +66,7 @@ function memorization(p: Preferences, record: string | null) {
     pronunciation: (checks.length > 0) as boolean | null,
     checks: checks as string[] | null,
     // Left out when there is none, or none that can be read: whoever imports the file starts it from the pages.
-    hifz: JSON.parse((record && readHifz(record)?.stored()) || "null") as HifzJson | null,
+    hifz: carried(record, readHifz) as HifzJson | null,
     pages: Object.entries(pages).map(([page, result]) => ({
       page: Number(page),
       ...result,
@@ -238,6 +249,8 @@ export function collect(
         page,
         updatedAt: at,
       })),
+      // Left out when there is none, or none that can be read.
+      wird: carried(get("aywabayan.wird"), readWird) as WirdJson | null,
     },
     memorization: memorization(json("practice", defaults), get("aywabayan.hifz")),
     listening: {
@@ -357,6 +370,8 @@ export function restore(backup: Backup) {
       tafsir: sharing.tafsir === null ? null : bookOf(sharing.tafsir),
     }),
   };
+  // A file without the record (of an app before «وردي», or of a reader without one) leaves this browser's own alone.
+  if (reading.wird) local["aywabayan.wird"] = JSON.stringify(reading.wird);
   for (const s of surahs) local[`listening-ayah-${s}`] = listening.positions[s]?.toString() ?? null;
   return { local, annotations, skipped };
 }
