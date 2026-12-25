@@ -12,6 +12,7 @@
  */
 import { useEffect, useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { cookie } from "../cookie";
 import type { Catalog } from "../types";
 import { mix, surahPalette } from "./palettes";
 
@@ -22,23 +23,6 @@ const titleWidth = 56;
 const titleMiddle = 47;
 const numberMiddle = 65;
 const numberSize = 7.8;
-
-/**
- * A circle of [radius] around the middle that swells and shrinks by [wave] nine times, as a path that SVG and
- * canvas both take; a negative wave turns it by half a lobe.
- */
-function cookie(radius: number, wave: number) {
-  const points: string[] = [];
-  const steps = 360;
-  for (let i = 0; i < steps; i++) {
-    const angle = (i / steps) * Math.PI * 2;
-    const reach = radius + wave * Math.cos(angle * 9);
-    const x = 50 + reach * Math.sin(angle);
-    const y = 50 - reach * Math.cos(angle);
-    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`);
-  }
-  return `${points.join("")}Z`;
-}
 
 /** Two see-through cookies turned half a lobe against each other, so that their edges weave, and the medallion. */
 const layers = [

@@ -18,7 +18,6 @@
  * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
  */
 
-import { Slider, SliderControl, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import {
   ArrowLeft,
   AudioLines,
@@ -33,12 +32,13 @@ import {
   SkipForward,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import { afterRelease, primaryPress } from "../pointers";
 import { Sheet, SheetLook } from "../sheet";
 import type { Catalog, ReaderPage } from "../types";
+import { WavySlider } from "../wavy-slider";
 import { SurahArtwork } from "./artwork";
 import { AyahStages } from "./ayah";
 import { Dial } from "./dial";
@@ -96,7 +96,7 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
 
 /**
  * A drag previews the destination; only letting go moves the recitation. The part already heard waves while the
- * voice is heard and lies flat while paused or with reduced motion (listening.css). A `Slider` of @ui-sdk/react: the
+ * voice is heard and lies flat while paused or with reduced motion (wavy-slider.tsx). A `Slider` of @ui-sdk/react: the
  * arrows step an ayah, Page Up and Page Down ten, Home and End go to the first and the last.
  */
 function AyahSlider({ state, count, player }: { state: State; count: number; player: Player }) {
@@ -111,11 +111,10 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
   };
   return (
     <div className="listen-slider">
-      <Slider
-        className="listen-track"
-        style={{ "--fraction": fraction } as CSSProperties}
-        data-waving={(state.phase === "playing" && preview === undefined) || undefined}
-        thumbAlignment="edge"
+      <WavySlider
+        fraction={fraction}
+        waving={state.phase === "playing" && preview === undefined}
+        label={l("seek")}
         min={1}
         max={count}
         value={value}
@@ -134,15 +133,7 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) seek(undefined);
         }}
-      >
-        <SliderControl className="listen-control">
-          <SliderTrack className="listen-rail">
-            <span className="listen-heard" aria-hidden="true" />
-            <span className="listen-unheard" aria-hidden="true" />
-            <SliderThumb className="listen-knob" aria-label={l("seek")} />
-          </SliderTrack>
-        </SliderControl>
-      </Slider>
+      />
       {/* The slider says both numbers already. */}
       <div className="listen-pills" aria-hidden="true">
         <span className="heard">{t("ayah", { ayah: formatNumber(value) })}</span>

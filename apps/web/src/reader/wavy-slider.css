@@ -1,0 +1,94 @@
+/*
+ * The slider of a voice (wavy-slider.tsx): the heard part from the start side (the right) to the thumb, waving while
+ * the voice is heard; the rest a faint line. A 4 px thumb, 6 px clear of either part, as Material's slider. The screen
+ * it is on gives it its colours.
+ */
+.wavy-slider {
+  --heard: var(--primary);
+  --rest: var(--track);
+  --knob: var(--primary);
+  --focus: var(--ring);
+  position: relative;
+  height: 2.75rem;
+}
+.wavy-heard,
+.wavy-rest {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  height: 1rem;
+  pointer-events: none;
+}
+.wavy-heard {
+  inset-inline-start: 0;
+  width: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
+}
+.wavy-rest {
+  inset-inline-end: 0;
+  width: max(0px, calc((1 - var(--fraction)) * (100% - 4px) - 6px));
+}
+.wavy-heard::before,
+.wavy-rest::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 2px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--heard);
+  transition: opacity 0.5s;
+}
+.wavy-rest::before {
+  background: var(--rest);
+}
+.wavy-heard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--heard);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Cpath d='M0 8Q6 2 12 8T24 8' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E")
+    0 0 / 1.5rem 1rem repeat-x;
+  opacity: 0;
+  transition: opacity 0.5s;
+  animation: wavy-heard 1s linear infinite paused;
+}
+/* Towards the thumb: the heard part grows to the left. */
+@keyframes wavy-heard {
+  to {
+    mask-position: -1.5rem 0;
+  }
+}
+.wavy-slider[data-waving]:not(:has([data-dragging])) .wavy-heard::before {
+  opacity: 0;
+}
+.wavy-slider[data-waving]:not(:has([data-dragging])) .wavy-heard::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+/* The library's parts fill the slider: presses land anywhere on it, and the thumb travels its width. */
+.wavy-control,
+.wavy-rail {
+  height: 100%;
+}
+.wavy-control {
+  cursor: pointer;
+}
+.wavy-knob {
+  width: 4px;
+  height: 2.75rem;
+  border-radius: 2px;
+  background: var(--knob);
+}
+/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
+.wavy-knob:has(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wavy-slider[data-waving]:not(:has([data-dragging])) .wavy-heard::before {
+    opacity: 1;
+  }
+  .wavy-slider[data-waving]:not(:has([data-dragging])) .wavy-heard::after {
+    opacity: 0;
+    animation: none;
+  }
+}
