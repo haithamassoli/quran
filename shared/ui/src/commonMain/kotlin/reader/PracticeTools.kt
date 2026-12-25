@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -39,15 +38,13 @@ internal fun PracticeSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val place = practiceSheetPlace()
-    val colors = AyWaBayanThemeTokens.colors
-    // On the white and the black background Material's sheet has the colour of the cards it holds.
-    val ground = if (colors.edgeStroke == null) BottomSheetDefaults.ContainerColor else colors.groupedBackground
     ModalSheet(
         onDismiss = close,
         modifier = place.modifier,
         maxWidth = place.maxWidth,
         toBottomEdge = toBottomEdge,
-        containerColor = ground,
+        // Material's sheet has, or nearly has, the colour of the cards it holds on the white and the dark backgrounds.
+        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
     ) {
         Column(
             Modifier
