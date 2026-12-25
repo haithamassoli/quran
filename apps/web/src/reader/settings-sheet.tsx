@@ -10,6 +10,7 @@ import { APP_LINKS } from "@/lib/links";
 import { hasSearchTerm, settingsSearch } from "@/lib/quran";
 import { BackupRows } from "./backup/rows";
 import { hasUndo } from "./backup/storage";
+import { useMemorizedBook } from "./hifz/store";
 import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { coloursPage } from "./ornaments";
@@ -27,6 +28,7 @@ import {
 } from "./settings-catalog";
 import { SettingsDirectory, SettingsResults, SettingsSearchField } from "./settings-directory";
 import { Sheet } from "./sheet";
+import { SimilarScope } from "./similar/scope";
 import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
 import { Tour } from "./tour";
@@ -219,8 +221,9 @@ function SectionRows({
 }) {
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
+  const memorized = useMemorizedBook() !== undefined;
   const option = (
-    key: BooleanKey,
+    key: Exclude<BooleanKey, "similarEverywhere">,
     summary:
       | "whiteSummary"
       | "creamSummary"
@@ -270,7 +273,15 @@ function SectionRows({
             </p>
           )}
           {option("topics", "topicsSummary", "TOPIC_SECTIONS")}
-          {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
+          {/* The choice under the switch stays in its card. */}
+          <div className="column gap-0! p-0!">
+            {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
+            {prefs.similarMarks && memorized && (
+              <div className="settles px-4 pb-3">
+                <SimilarScope preferences={preferences} />
+              </div>
+            )}
+          </div>
           <Offline />
         </div>
       );

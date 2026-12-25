@@ -39,8 +39,11 @@ export {
   backupSourceOfBook,
   bookOfBackupSource,
   readBackup,
+  readsLike,
+  repeatsOf,
   SimilarBook,
   type SimilarCardInfo,
+  type SimilarSlipInfo,
 } from "@aywabayan/core";
 
 type RevelationPlace = "makkah" | "madinah";
@@ -293,6 +296,7 @@ export function resolveSegments(
 }
 
 export {
+  answeredPairs,
   checkClasses,
   checkGroupOfClass,
   checkGroups,

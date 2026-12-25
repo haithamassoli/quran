@@ -62,6 +62,7 @@ internal class FakeSettingsRepository(
     val blackBackgroundState = MutableStateFlow(false)
     val topicSectionsState = MutableStateFlow(false)
     override val similarMarks = MutableStateFlow(false)
+    override val similarEverywhere = MutableStateFlow(false)
     val lastPageState = MutableStateFlow<Int?>(null)
 
     val stored: ThemeMode get() = state.value
@@ -136,6 +137,10 @@ internal class FakeSettingsRepository(
 
     override suspend fun setSimilarMarks(enabled: Boolean) {
         similarMarks.value = enabled
+    }
+
+    override suspend fun setSimilarEverywhere(everywhere: Boolean) {
+        similarEverywhere.value = everywhere
     }
 
     override val lastPage: Flow<Int?> = lastPageState

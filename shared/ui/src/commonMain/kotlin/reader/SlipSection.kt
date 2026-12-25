@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.resources.similar_slip_move
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_word
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_word_many
 import com.haithamassoli.aywabayan.ui.resources.similar_slips
+import com.haithamassoli.aywabayan.ui.resources.similar_slips_back
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
 import kotlinx.coroutines.Dispatchers
@@ -42,9 +43,10 @@ internal fun rememberSlips(review: TakeReview): List<SimilarSlip> {
     return slips
 }
 
-/** «المتشابهات في تلاوتك»: each place the reader left for one like it, or missed a word that tells it apart, and how the scholars tell the two apart. */
+/** «المتشابهات في تلاوتك»: each place the reader left for one like it, or missed a word that tells it apart, and how the scholars tell the two apart. [back] when «حفظي» will ask about them. */
 internal fun LazyListScope.slipSection(
     slips: List<SimilarSlip>,
+    back: Boolean,
     open: (SimilarSlip) -> Unit,
 ) {
     if (slips.isEmpty()) return
@@ -54,6 +56,13 @@ internal fun LazyListScope.slipSection(
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium.asHeading(),
         )
+        if (back) {
+            Text(
+                stringResource(Res.string.similar_slips_back),
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
     items(slips) { slip -> SlipCard(slip) { open(slip) } }
 }

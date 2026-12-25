@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 import com.haithamassoli.aywabayan.ui.reader.rendering.savedMarks
+import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -73,6 +74,7 @@ internal class ReaderViewModel(
     private val settings: SettingsRepository,
     history: ReadingHistoryRepository,
     hifz: HifzRepository,
+    similar: SimilarTables,
     private val logger: Logger,
     clock: Clock = Clock.System,
 ) : ViewModel() {
@@ -106,6 +108,10 @@ internal class ReaderViewModel(
     /** Underline the words that tell an ayah from those like it. */
     val similarMarks: StateFlow<Boolean> =
         settings.similarMarks.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
+    /** Also where the reader memorized none of it. */
+    val similarEverywhere: StateFlow<Boolean> =
+        settings.similarEverywhere.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val volumeButtons = settings.volumeButtons.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
@@ -191,7 +197,7 @@ internal class ReaderViewModel(
     val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
 
     /** Records what a finished take covered in «حفظي». */
-    internal val takeResults = TakeResults(mushaf, hifz, viewModelScope, logger)
+    internal val takeResults = TakeResults(mushaf, hifz, similar::load, viewModelScope, logger)
 
     /**
      * Whether the reader has seen the explanation of the download and the privacy, which the memorization's take and

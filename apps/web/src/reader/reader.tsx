@@ -34,7 +34,7 @@ import {
   loadSearchSheet,
   loadSettingsSheet,
   loadSharePage,
-  loadSimilarPlaces,
+  loadSimilarMarks,
   loadSimilarSheet,
   loadStudySheet,
   loadTafsirPage,
@@ -105,7 +105,7 @@ const Tour = dynamic(loadTour, { loading: () => null });
 const chrome = split(loadChrome);
 const pager = split(loadPager);
 // The words with a line under them, asked for only once a page has them to show.
-const similarPlaces = split(() => loadSimilarPlaces().then((load) => load()));
+const similarMarks = split(() => loadSimilarMarks().then((load) => load()));
 const turnsPages = () =>
   recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
@@ -303,7 +303,7 @@ type Overlay =
 /** The automatic scroll while it runs; `null` when it does not. */
 type Auto = { paused: boolean } | null;
 
-const noRecitation = () => undefined;
+const nothing = () => undefined;
 const noSubscription = () => () => {};
 
 /**
@@ -383,8 +383,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [reopening, setReopening] = useState(initial.reopen === "listening");
   const recitation = useSyncExternalStore(
     player?.subscribe ?? noSubscription,
-    player?.snapshot ?? noRecitation,
-    noRecitation,
+    player?.snapshot ?? nothing,
+    nothing,
   );
   // The page that was open when the memorization began, until another one is turned to: no page that comes later may
   // show its words first, not even this one again.
@@ -410,7 +410,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const first = firstPage(page.page);
   // Never on the pages of the memorization, which this does not reach (practice/index.tsx).
   const marking = prefs.similarMarks && (paged || mode === "text");
-  const places = useSplit(similarPlaces, marking);
+  const similar = useSplit(similarMarks, marking);
+  // Among what the reader memorized; none for one who memorized nothing, whose lines are of the whole Quran.
+  const known = marking ? similar : undefined;
+  const memorizedMarks = useSyncExternalStore(
+    known?.subscribe ?? noSubscription,
+    known?.memorized ?? nothing,
+    nothing,
+  );
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog, mode === "tafsir" ? initial.book : undefined);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
@@ -926,7 +933,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       open({ type: "similar", word, ayah, source }),
     onToggle: toggle,
     // A reader who recites to the microphone is not told what sets the ayah apart.
-    marks: marking && !voice.bar ? places?.marks : undefined,
+    marks:
+      marking && !voice.bar
+        ? ((prefs.similarEverywhere ? undefined : memorizedMarks) ?? similar?.marks)
+        : undefined,
   };
   const mushaf = {
     catalog,
@@ -1217,6 +1227,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         <DisplaySheet
           preferences={preferences}
           scale={mode === "text" ? "textScale" : mode === "tafsir" ? "tafsirScale" : undefined}
+          memorized={memorizedMarks !== undefined}
           scrolling={auto !== null}
           endScroll={endAuto}
           onClose={close}

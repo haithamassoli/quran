@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
@@ -40,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.resources.report_time
 import com.haithamassoli.aywabayan.ui.resources.study_back
 import com.haithamassoli.aywabayan.ui.resources.tools_no_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
+import com.haithamassoli.aywabayan.ui.similar.rememberMemorized
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -58,6 +60,7 @@ internal fun ReportSheet(
     val practice = state.practice
     val report = review.report
     val slips = rememberSlips(review)
+    val comesBack = rememberMemorized()?.let { slipPairs(slips, it).isNotEmpty() } == true
     val texts = rememberWordTexts(remember(review) { review.notes.map { it.warning } })
     PracticeSheet(Res.string.recite_review, state::close) {
         val playback = review.recording?.let { rememberTakePlayback(it) }?.takeIf { it.length > 0 }
@@ -75,7 +78,7 @@ internal fun ReportSheet(
                     review.toggle(note, practice)
                 }
             }
-            slipSection(slips) { practice.compare(it.from, card = it.card) }
+            slipSection(slips, back = comesBack) { practice.compare(it.from, card = it.card) }
         }
         val saved = practice.options.reports.holds(report)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

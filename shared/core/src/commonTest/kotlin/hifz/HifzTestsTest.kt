@@ -99,6 +99,20 @@ class HifzTestsTest {
         }
     }
 
+    /** Marked otherwise, they are the same to a reader, and the surah of either is a right answer. */
+    @Test
+    fun theSurahOfAnAyahAnotherReadsLikeIsNotAsked() {
+        val texts = List(TOTAL_AYAHS) { "آية$it بها كلمات تكفي لتعرف السورة" }.toMutableList()
+        texts[ayahIndex(1, 1)] = "إن الأبرار لفي نعيم يوم الدين سَبِيلًا"
+        for (ayah in 2..7) texts[ayahIndex(1, ayah)] = "قصيرة$ayah"
+        val request = HifzRequest(1, 1, listOf(HifzQuestionKind.PLACE), 1)
+
+        fun asked() = hifzDeck(knowing(1..1), request, texts, Random(3), null).map { it.ayah }
+        assertEquals(listOf(0), asked())
+        texts[ayahIndex(83, 22)] = "۞ إن الأبرار لفي نعيم يوم الدين سَبِيلٗا"
+        assertEquals(emptyList(), asked())
+    }
+
     @Test
     fun aMissedQuestionBringsTheUnitBackAndARightOneProvesNothing() {
         val record = knowing(1..3)

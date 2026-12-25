@@ -144,6 +144,8 @@ progress ring and Arabic percentage show determinate progress.
   wins over both, and a note over a star. With «المتشابهات» on (off by default), a thin
   line runs under the words that tell an ayah from up to three others like it (البقرة ٥٨: «قلنا ادخلوا»), in every
   reading layout and in the text mushaf; a touch on one opens its similar passages, and a long press the word as ever.
+  Once something is memorized in «حفظي» only what resembles another memorized ayah has the line, unless «العرض» ›
+  «نطاق المتشابهات» says «في القرآن كله».
   It never shows in «وضع الحفظ» or while a voice is followed. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.
   Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
@@ -474,6 +476,7 @@ progress ring and Arabic percentage show determinate progress.
     the tracker hesitated between are listed nowhere: they say nothing of the reader. «المتشابهات في تلاوتك»
     names a place left for its twin («انتقلت من البقرة ٥٨ إلى الأعراف ١٦١») or a missed word that tells two places
     apart, with «الضابط», and a tap opens the card. It is in the review of the take only, not in a saved result.
+    Where one of the two is memorized it says «سنعيدها عليك حتى تثبت.»; dismissing the note takes that back.
     Reciting two similar ayahs whole, one after the other, should not show it: the tracker still names the wrong
     place in a few such takes, and misses some real moves. A saved result holds no audio.
 - **«حفظي», the record of memorization (Android and iOS).** From the menu of the modes, «الأدوات» in «وضع الحفظ», the app
@@ -491,6 +494,18 @@ progress ring and Arabic percentage show determinate progress.
     long are pale.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية», «مواضع ضعفي», «تدريب محدّد» (joins, similar passages: the pairs of the scholars' table by their excerpts, with «الضابط» after the answer, order) and the
     last results. The answer is recited first, then shown and graded. Leaving a test asks first.
+  - A question of similar passages is between two memorized ayahs. Where they begin alike it gives the beginning: «أكملها
+    كما في سورة …», or, where the surah has these words twice, the ayah before it and «أكملها كما في سورة … بعد هذه الآية»;
+    then both places, «الضابط», «أصبت» or «خلطت بينهما». Where they differ from the start the reader chooses between the
+    two, as they always did; the phones show the ayah before when the surah they name has both. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»), or
+    all of them where there are more.
+  - «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or a test with the day each comes back (after
+    1, 3, 7 and 14 days, then it is settled), and the surahs, each opening its ayahs with a mark on those mixed or
+    settled. A tap opens the cards, or of a mixed pair the two alone, and back closes them. «اختبر نفسك» asks about what
+    is due, or of a surah about what is mixed first. With nothing similar the page says so.
+  - «اليوم» offers up to three due pairs a day under «إن أحببت»: «ثبّت ما تخلط فيه». It is no part of the ring. A light
+    day, a day of rest and a paused plan leave it out, and so does a day back after some away until something is recited.
+  - A lesson that resembles something memorized says «يشبه ما تحفظه» while it is read. A tap compares the two.
   - A finished take of a memorized page proposes its grade in the review, to agree with or change. A page that is not
     memorized is offered to be added.
   - «إعدادات الخطة»: the time fields, the goal, «ما أحفظه», the pause, hiding the counts, starting over, and the reminder of
@@ -502,7 +517,9 @@ progress ring and Arabic percentage show determinate progress.
   An ayah opens on the cards of the table, those of the touched word first: the places with the words that differ
   tinted and underlined, «الضابط», and «التوجيه» folded with its reference. A card of more than four places has
   «عرض كل المواضع». Pairs found by the wording alone follow under «اقتراح آلي حسب تشابه الألفاظ», and the last line
-  names the source (Wahy, مركز تفسير). A touch on another place compares the two. «آيات الصفحة» lists the ayahs without revealing
+  names the source (Wahy, مركز تفسير). Once something is memorized the cards with another memorized place come first,
+  under «في محفوظك», and show the memorized places alone until «عرض كل المواضع (N)»; the other cards fold under «مواضع
+  أخرى (N)». A touch on another place compares the two. «آيات الصفحة» lists the ayahs without revealing
   the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
   masks differences, «أظهر الإجابة» reveals them. Identical texts (e.g. الرحمن ١٣ and ١٦) ask what comes
   next, stopping at the end of the surah. Page through alternatives with «السابق» and «التالي».
@@ -573,7 +590,8 @@ progress ring and Arabic percentage show determinate progress.
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar, in the left rail or under its ⋯: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the background of the theme in use («خلفية بيضاء» while light, «خلفية سوداء» while dark),
-  «التفصيل الموضوعي», «المتشابهات» and «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
+  «التفصيل الموضوعي», «المتشابهات» (once something is memorized, with «نطاق المتشابهات»: «في محفوظي» or «في القرآن كله») and
+  «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
   applied at once and shared with the settings, where «خلفية كريمية للمظهر الفاتح» stays. The tafsir mode and the text
   mushaf omit the two pages and the topic sections, which do not reach their lists, the tafsir mode the direction too,
   and both start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step the size the pinch sets (٨٠٪ to ٢٥٠٪, shown
@@ -1000,7 +1018,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
   brown, blue, blue with gold, purple, pink and red; the last five colour the whole site) in one row that scrolls sideways and opens at the
-  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark), «التفصيل الموضوعي» and «المتشابهات» (both off until chosen), applied
+  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark), «التفصيل الموضوعي» and «المتشابهات» (both off until chosen; once
+  something is memorized, the second asks «في محفوظي» | «في القرآن كله» under it, here and in the settings), applied
   at once and shared with the settings, which alone have the cream background and «إبقاء الشاشة مضاءة». The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -1149,6 +1168,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     محفوظي». Each strength has a shape or a sign besides its colour, and a page fades as it waits.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية» (prompts and openings counted), «مواضع ضعفي», «تدريب محدّد», and
     the last results with the ayahs missed, which join the weak spots of «أدوات الحفظ». Without the text pack they say so and the rest goes on working.
+  - Similar passages within what is memorized. «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or
+    a test with the day each comes back, then the surahs, each with its ayahs; «اختبر نفسك» at the foot. A pair opens
+    side by side and an ayah on its cards; the way back leads to the page. When a pair is due,
+    «اليوم» offers «ثبّت ما تخلط فيه» under «إن أحببت»: «أكملها كما في سورة …», then both excerpts, «الضابط», «أصبت» or
+    «خلطت بينهما»; of an ayah repeated word for word, «أين الموضع الآخر؟». The review of a take that mixed a pair says «سنعيدها عليك حتى تثبت.», and dismissing the note takes
+    it back. A lesson has «يشبه ما تحفظه» while it is learned. In the sheet of an ayah the cards with another memorized
+    place come first under «في محفوظك», the others fold under «مواضع أخرى». Without a record none of this shows.
   - The portion is recited on the mushaf, page after page: the words of the step hidden, «البقرة · ص ٢٢», «٤ من ٨» and the
     reason over the page, the four grades, «سمّع» and «أظهر الصفحة» under it (beside it in a wide window). «عدّل السابق»
     corrects the last grade. A lesson shows first, with «استمع وردّد» and «حفظته، أخفِه». ✕ or Escape goes back to the hub;

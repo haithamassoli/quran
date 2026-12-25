@@ -18,6 +18,7 @@ import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
+import { ayahId, pack, pairId, savedPairId } from "../similar/ids";
 import { type Focus, toFocus } from "../tajweed/layout";
 
 /** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
@@ -25,9 +26,7 @@ type HifzJson = Record<string, unknown>;
 
 type PageBackup = PageResult & { page: number };
 
-const ayahId = (key: number) => `${Math.floor(key / 1000)}:${key % 1000}`;
 const wordId = (key: number) => `${ayahId(Math.floor(key / 1000))}:${key % 1000}`;
-const pack = (id: string) => id.split(":").reduce((n, part) => n * 1000 + Number(part), 0);
 /** A book the file cannot name (one no longer offered) leaves its rows out, as on the phones. */
 const source = (book: number) => backupSourceOfBook(book) ?? null;
 function place({ key, page, book, at }: Saved) {
@@ -67,13 +66,7 @@ function memorization(p: Preferences, record: string | null) {
     vibration: p.vibration !== false,
     marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
     comparisons: Object.fromEntries(
-      Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
-        pair
-          .split("|")
-          .map((k) => ayahId(Number(k)))
-          .join("|"),
-        text,
-      ]),
+      Object.entries(p.comparisons ?? {}).map(([pair, text]) => [pairId(pair), text]),
     ),
     dailyPlan: plan
       ? {
@@ -155,10 +148,7 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
       : undefined,
     marks: Object.fromEntries(Object.entries(m.marks).map(([id, mark]) => [pack(id), mark])),
     comparisons: Object.fromEntries(
-      Object.entries(m.comparisons).map(([pair, text]) => [
-        pair.split("|").map(pack).join("|"),
-        text,
-      ]),
+      Object.entries(m.comparisons).map(([pair, text]) => [savedPairId(pair), text]),
     ),
     plan: plan
       ? {
@@ -275,6 +265,8 @@ export function collect(
       topicSections: get("reader-topics") === "1",
       // `null` in a file made before the choice, which had no such lines.
       similarMarks: (get("reader-similarMarks") === "1") as boolean | null,
+      // `null` in a file made before the choice, which leaves the lines to what is memorized.
+      similarEverywhere: (get("reader-similarEverywhere") === "1") as boolean | null,
       textMushafScale: number("reader-textScale") ?? 1,
       tafsirTextScale: number("reader-tafsirScale") ?? 1,
       verticalScroll: get("reader-vertical") !== "0",
@@ -354,6 +346,7 @@ export function restore(backup: Backup) {
     "reader-tajweed-focus": display.tajweedFocus ?? "all",
     "reader-topics": display.topicSections ? "1" : "0",
     "reader-similarMarks": display.similarMarks ? "1" : "0",
+    "reader-similarEverywhere": display.similarEverywhere ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),
     "reader-tafsirScale": String(display.tafsirTextScale),
     "reader-vertical": display.verticalScroll ? "1" : "0",

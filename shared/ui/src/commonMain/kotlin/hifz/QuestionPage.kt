@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,9 +49,8 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_ask_join
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_order
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_place
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_previous
-import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar
-import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_first
-import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_same
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_after
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_go_on
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_surahs
 import com.haithamassoli.aywabayan.ui.resources.hifz_gave_up
 import com.haithamassoli.aywabayan.ui.resources.hifz_how_answer
@@ -58,6 +58,8 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_less
 import com.haithamassoli.aywabayan.ui.resources.hifz_more
 import com.haithamassoli.aywabayan.ui.resources.hifz_next
 import com.haithamassoli.aywabayan.ui.resources.hifz_openings
+import com.haithamassoli.aywabayan.ui.resources.hifz_pair_mixed
+import com.haithamassoli.aywabayan.ui.resources.hifz_pair_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_prompts
 import com.haithamassoli.aywabayan.ui.resources.hifz_question
 import com.haithamassoli.aywabayan.ui.resources.hifz_reveal
@@ -86,13 +88,21 @@ internal fun QuestionPage(
     var revealed by rememberSaveable { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val row = rows[question.ayah]
-    val choosing = question.choosing(rows)
+    val cue = remember(question, rows, similar) { similar?.let { question.cue(rows, it) } }
+    val repeats = remember(question, rows) { question.repeats(rows) }
+    val before = remember(question, rows, similar) { question.before(rows, similar) }
+    val choosing = cue == null && repeats.isEmpty() && question.choosing
     HifzScaffold(
         testTitle(spec),
         back,
         header = { Segments(run, spec.kind) },
         foot = {
-            Answering(spec, question, chosen, waiting = choosing, revealed, { revealed = true }, answer)
+            val pair = cue != null && spec.marking == null
+            if (pair && revealed) {
+                PairGrades { answer(HifzAnswer(question, it)) }
+            } else {
+                Answering(spec, question, chosen, waiting = choosing, revealed, { revealed = true }, answer)
+            }
         },
     ) {
         Text(
@@ -105,14 +115,22 @@ internal fun QuestionPage(
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            instruction(question, spec, rows),
+            if (cue !=
+                null
+            ) {
+                instruction(cue)
+            } else {
+                instruction(question, spec, rows, repeats.size, after = before != null)
+            },
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmallEmphasized,
         )
         when {
             question.kind == HifzQuestionKind.ORDER -> OrderAnswer(question, rows, chosen) { chosen = it }
             question.kind == HifzQuestionKind.PLACE -> PlaceAnswer(question, row, chosen) { chosen = it }
-            choosing -> SimilarAnswer(question, rows, similar, chosen) { chosen = it }
+            choosing -> SimilarAnswer(question, rows, similar, before, chosen) { chosen = it }
+            cue != null -> CueAnswer(cue, question, rows, similar, revealed)
+            repeats.isNotEmpty() -> RepeatedAnswer(row, repeats, revealed)
             else -> RecalledAnswer(question, rows, revealed)
         }
     }
@@ -162,13 +180,23 @@ private fun ColumnScope.Answering(
     }
 }
 
-/** Two ayahs that read the same cannot be told apart by looking: that one is answered from memory. */
-private fun HifzQuestion.choosing(rows: List<SearchableAyah>): Boolean =
-    when (kind) {
-        HifzQuestionKind.ORDER, HifzQuestionKind.PLACE -> true
-        HifzQuestionKind.SIMILAR -> rows[ayah].text != rows[first].text
-        else -> false
-    }
+/** Only whether the two were told apart: a word forgotten further on is a matter of the page, not of the pair. */
+@Composable
+private fun PairGrades(answer: (HifzStrength) -> Unit) =
+    StrengthChoices(
+        listOf(HifzStrength.STRONG, HifzStrength.FAIR),
+        { if (it == HifzStrength.STRONG) Res.string.hifz_pair_right else Res.string.hifz_pair_mixed },
+        null,
+        { answer(if (it == HifzStrength.STRONG) it else HifzStrength.WEAK) },
+        radio = false,
+    )
+
+private val HifzQuestion.choosing: Boolean
+    get() =
+        when (kind) {
+            HifzQuestionKind.ORDER, HifzQuestionKind.PLACE, HifzQuestionKind.SIMILAR -> true
+            else -> false
+        }
 
 /** A placement stops as soon as it knows, so it shows its round and not all the questions it may ask. */
 private fun asked(
@@ -203,10 +231,22 @@ private fun Segments(
 }
 
 @Composable
+private fun instruction(cue: CueRows): String {
+    val asks = if (cue.before == null) Res.string.hifz_ask_similar_go_on else Res.string.hifz_ask_similar_after
+    return stringResource(asks, surahName(cue.surah))
+}
+
+/**
+ * @param repeats in how many other places the ayah asked about reads the same.
+ * @param after whether the ayah before the one to choose is shown.
+ */
+@Composable
 private fun instruction(
     question: HifzQuestion,
     spec: HifzTestSpec,
     rows: List<SearchableAyah>,
+    repeats: Int,
+    after: Boolean,
 ): String {
     val row = rows[question.ayah]
     return when (question.kind) {
@@ -243,12 +283,7 @@ private fun instruction(
         }
 
         HifzQuestionKind.SIMILAR -> {
-            val other = rows[question.first]
-            when {
-                other.text == row.text -> stringResource(Res.string.hifz_ask_similar_same)
-                other.key.surah == row.key.surah -> stringResource(Res.string.hifz_ask_similar_first)
-                else -> stringResource(Res.string.hifz_ask_similar, surahName(other.key.surah))
-            }
+            similarInstruction(rows[question.first].key, row.key, repeats, after)
         }
     }
 }

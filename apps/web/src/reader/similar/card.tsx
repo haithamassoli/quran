@@ -65,20 +65,29 @@ export function Rules({ rules }: { rules: string[] }) {
 }
 
 const FIRST = 4;
-/** The first few of a long list, and the button that shows the rest. */
-export function FirstFew<T>({ items, children }: { items: T[]; children: (item: T) => ReactNode }) {
+/** The first few of a long list, [few] of them or less, and the button that shows the rest. */
+export function FirstFew<T>({
+  items,
+  few = FIRST,
+  children,
+}: {
+  items: T[];
+  few?: number;
+  children: (item: T) => ReactNode;
+}) {
   const t = useTranslations("Similar");
-  const [all, setAll] = useState(items.length <= FIRST);
+  const first = Math.min(few, FIRST);
+  const [all, setAll] = useState(items.length <= first);
   return (
     <>
-      {(all ? items : items.slice(0, FIRST)).map(children)}
+      {(all ? items : items.slice(0, first)).map(children)}
       {!all && (
         <button
           type="button"
           className={`${rowClass} font-medium text-primary`}
           onClick={() => setAll(true)}
         >
-          {t("allPlaces")}
+          {t("allPlaces", { count: formatNumber(items.length) })}
         </button>
       )}
     </>
@@ -116,17 +125,20 @@ export function CardOfTable({
   catalog,
   card: { places, notes },
   here,
+  few,
   onCompare,
 }: {
   catalog: Catalog;
   card: SimilarCard;
   here: number;
+  /** How many of its places are in sight at first, where fewer than usual are. */
+  few?: number;
   onCompare: (key: number) => void;
 }) {
   const t = useTranslations("Similar");
   return (
     <article className="rounded-2xl bg-card p-1">
-      <FirstFew items={places}>
+      <FirstFew items={places} few={few}>
         {(place) => {
           const text = (
             <span className="quran-font block text-2xl leading-[1.9]">

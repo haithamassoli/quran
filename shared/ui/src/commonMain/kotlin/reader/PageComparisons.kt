@@ -90,19 +90,30 @@ internal class PageComparisons(
     fun notes(pair: VersePair): List<SimilarNote> =
         table?.pair(pair.first.key, pair.second.key) { byKey[it]?.text }?.notes.orEmpty()
 
+    fun hasCard(pair: VersePair) = table?.of(pair.first.key).orEmpty().any { it.placeOf(pair.second.key) != null }
+
+    fun pair(
+        first: AyahKey?,
+        second: AyahKey?,
+    ): VersePair? {
+        val (a, b) = byKey[first] to byKey[second]
+        return if (a != null && b != null && a != b) VersePair(a, b) else null
+    }
+
     fun saved(ids: Set<String>) =
-        ids.mapNotNull { id ->
-            val a = byKey[AyahKey.parse(id.substringBefore('|'))]
-            val b = byKey[AyahKey.parse(id.substringAfter('|'))]
-            if (a != null && b != null && a != b) VersePair(a, b) else null
-        }
+        ids.mapNotNull { pair(AyahKey.parse(it.substringBefore('|')), AyahKey.parse(it.substringAfter('|'))) }
 }
 
 /** A card of the table with the text of its places, which takes comparing them: never built while composing. */
 internal class ExcerptedCard(
     val card: SimilarCard,
     val excerpts: List<SimilarExcerpt>,
+    /** How many of [excerpts] show before the reader asks for all of them. */
+    val first: Int = FIRST_PLACES,
 )
+
+/** A phrase the Quran repeats has up to 43 places. */
+internal const val FIRST_PLACES = 4
 
 internal class ComparisonsLoad(
     val data: PageComparisons? = null,

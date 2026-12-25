@@ -11,8 +11,10 @@ import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.PLACEMENT_ROUND
+import com.haithamassoli.aywabayan.core.hifz.answeredPairs
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
 import com.haithamassoli.aywabayan.core.hifz.mushaf
+import com.haithamassoli.aywabayan.core.hifz.pairId
 import com.haithamassoli.aywabayan.core.hifz.placement
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import kotlinx.serialization.Serializable
@@ -48,6 +50,15 @@ internal fun placementOf(juz: Int): HifzTestSpec =
         juzRequest(juz, listOf(HifzQuestionKind.CONTINUE), 2 * PLACEMENT_ROUND).copy(leaning = false),
     )
 
+/** About [pairs] of similar ayahs ([pairId]) and nothing else. */
+internal fun pairsTest(pairs: List<String>): HifzTestSpec =
+    HifzTestSpec(HifzTestKind.PRACTICE, similarRequest(pairs.size).copy(pairs = pairs))
+
+/** About the similar passages of all that is memorized. */
+internal fun similarTest(): HifzTestSpec = HifzTestSpec(HifzTestKind.PRACTICE, similarRequest(SIMILAR_COUNT))
+
+private fun similarRequest(count: Int) = HifzRequest(1, Mushaf.PAGE_COUNT, listOf(HifzQuestionKind.SIMILAR), count)
+
 private fun juzRequest(
     juz: Int,
     kinds: List<HifzQuestionKind>,
@@ -76,21 +87,31 @@ internal data class HifzTestRun(
         answers.isNotEmpty() && (question == null || (kind == HifzTestKind.PLACEMENT && placed() != null))
 }
 
-/** What a finished test changes. A placement says where the juz stands first, then what was missed in it. */
+/**
+ * What a finished test changes. A placement says where the juz stands first, then what was missed in it. [kept] are the
+ * comparisons the reader saved ([pairId]).
+ */
 internal fun HifzTestRun.commands(
     spec: HifzTestSpec,
     record: HifzRecord,
     at: Long,
     today: Int,
+    kept: Set<String> = emptySet(),
 ): List<HifzCommand> {
     val test = hifzTest(spec.kind, spec.request, answers, at, today, spec.marking)
     val strength = placed().takeIf { spec.kind == HifzTestKind.PLACEMENT }
     val pages = spec.request.firstPage..spec.request.lastPage
     val units = record.units.filter { it.mushaf.page in pages }.map { it.id }
-    return listOfNotNull(strength?.let { HifzCommand.Place(units, it) }, HifzCommand.Test(test))
+    val pairs = answeredPairs(answers, kept).takeIf { it.isNotEmpty() }
+    return listOfNotNull(
+        strength?.let { HifzCommand.Place(units, it) },
+        HifzCommand.Test(test),
+        pairs?.let { HifzCommand.Pairs(at, it) },
+    )
 }
 
 private const val QUICK_COUNT = 3
+internal const val SIMILAR_COUNT = 5
 
 /** «سؤال من كل ربع»: a juz has eight. */
 private const val QUARTERS = 8

@@ -1,9 +1,19 @@
-import { CircleCheck, Eye, EyeOff, Headphones, Mic, Undo2, X } from "lucide-react";
+import {
+  CircleCheck,
+  Eye,
+  EyeOff,
+  GitCompareArrows,
+  Headphones,
+  Mic,
+  Undo2,
+  X,
+} from "lucide-react";
 import { useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
+import { placeName } from "../similar/card";
 import type { Catalog } from "../types";
 import type { Grade, Recitation } from "./model";
-import { GradeChoice } from "./parts";
+import { GradeChoice, Lead, Row } from "./parts";
 import type { Portion } from "./portion";
 import { useWords } from "./words";
 import "./hifz.css";
@@ -86,6 +96,8 @@ export function PortionPanel({
   learning,
   whole,
   ready,
+  similar,
+  onSimilar,
   onLearned,
   onListen,
   onRecite,
@@ -100,6 +112,9 @@ export function PortionPanel({
   whole: boolean;
   /** The page of the step is the one that shows. */
   ready: boolean;
+  /** What the reader memorized that the lesson can be mixed with, by the web's numbers. */
+  similar: number[];
+  onSimilar: () => void;
   onLearned: () => void;
   onListen: () => void;
   onRecite: () => void;
@@ -113,18 +128,33 @@ export function PortionPanel({
     return (
       <div className="hifz-panel">
         <p className="px-1 font-semibold">{t("session.lesson")}</p>
-        <button
-          type="button"
-          className="primary-btn hifz-main"
-          disabled={!ready}
-          onClick={onLearned}
-        >
-          {t("session.ready")}
-        </button>
-        <button type="button" className="pill tonal hifz-main" onClick={onListen}>
-          <Headphones aria-hidden />
-          {t("session.listen")}
-        </button>
+        {similar.length > 0 && (
+          <Row
+            title={t("session.similar")}
+            detail={`${similar
+              .slice(0, 3)
+              .map((key) => placeName(catalog, key))
+              .join("، ")}${similar.length > 3 ? "…" : ""}`}
+            start={<GitCompareArrows className="size-5 shrink-0 text-primary" aria-hidden />}
+            end={<Lead />}
+            onClick={onSimilar}
+          />
+        )}
+        {/* Side by side the two leave the row its room: the page does not shrink as it comes. */}
+        <div className={similar.length ? "flex gap-2 *:flex-1" : "contents"}>
+          <button
+            type="button"
+            className="primary-btn hifz-main"
+            disabled={!ready}
+            onClick={onLearned}
+          >
+            {t("session.ready")}
+          </button>
+          <button type="button" className="pill tonal hifz-main" onClick={onListen}>
+            <Headphones aria-hidden />
+            {t("session.listen")}
+          </button>
+        </div>
       </div>
     );
   return (

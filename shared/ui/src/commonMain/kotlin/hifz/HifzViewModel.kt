@@ -8,13 +8,17 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.duePairs
 import com.haithamassoli.aywabayan.core.hifz.hifzView
 import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.hifz.pairId
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.reader.SavedComparisons
+import com.haithamassoli.aywabayan.ui.reader.withComparison
 import com.haithamassoli.aywabayan.ui.reader.withConfirmed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,7 +43,12 @@ internal class HifzNow(
     val record: HifzRecord,
     val view: HifzView,
     val today: Int,
-)
+    /** The comparisons the reader saved to review, by [pairId]. */
+    val kept: Set<String> = emptySet(),
+) {
+    /** The similar ayahs to look at today ([pairId]). */
+    val due: List<String> = record.duePairs(today, kept)
+}
 
 /**
  * The record behind the screens of «حفظي». The view is worked out once for each change of the record, away from the
@@ -59,11 +69,13 @@ internal class HifzViewModel(
             }
         }.distinctUntilChanged()
 
+    private val kept = settings.memorization.map { it.comparisons.keys }.distinctUntilChanged()
+
     /** `null` until the record has been read. */
     val state: StateFlow<HifzNow?> =
-        combine(hifz.record, day) { record, today ->
+        combine(hifz.record, day, kept) { record, today, kept ->
             val planned = record.on(today)
-            HifzNow(planned, hifzView(planned, today), today)
+            HifzNow(planned, hifzView(planned, today), today, kept)
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of memorization" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
@@ -126,6 +138,16 @@ internal class HifzChanges(
             }
         }
     }
+
+    /** The comparisons saved for review, for «المتشابهات» over a screen of «حفظي». */
+    val comparisons =
+        SavedComparisons(settings.memorization.map { it.comparisons }.distinctUntilChanged()) { id, note ->
+            scope.launch {
+                logger.attempt("save a comparison") {
+                    settings.updateMemorization { it.withComparison(id, note) }
+                }
+            }
+        }
 
     /** Changes the plan as it is stored, not as the screen last saw it. */
     fun changePlan(change: (HifzPlan) -> HifzPlan) {

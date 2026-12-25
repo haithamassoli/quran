@@ -39,6 +39,7 @@ export function Tests({
   start,
   setup,
   review,
+  similar,
   show,
 }: {
   catalog: Catalog;
@@ -49,6 +50,8 @@ export function Tests({
   start: (setup: Setup) => void;
   setup: (kind: "juz" | "exam" | "practice") => void;
   review: () => void;
+  /** Opens «متشابهات محفوظي», for a reader who memorized something. */
+  similar?: () => void;
   show: (test: Test) => void;
 }) {
   const words = useWords(catalog);
@@ -92,6 +95,16 @@ export function Tests({
             </button>
           ))}
         </div>
+        {similar && (
+          <Rows>
+            <Row
+              title={t("screen.similar")}
+              detail={t("similarHint")}
+              end={<Lead />}
+              onClick={similar}
+            />
+          </Rows>
+        )}
       </div>
       <Section title={t("history")}>
         {record.tests.length ? (

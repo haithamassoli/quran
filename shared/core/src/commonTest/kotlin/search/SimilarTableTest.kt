@@ -73,6 +73,57 @@ class SimilarTableTest {
         )
     }
 
+    /** «ادخلوا هذه القرية» is of no use to one who memorized one of its two places. */
+    @Test
+    fun theMarksOfAReaderAreBetweenPlacesTheyMemorized() {
+        assertEquals(table.marks(baqarah), table.marked { true }[baqarah])
+        assertEquals(setOf(2, 3, 6, 10), table.marked { it.surah in setOf(2, 7) }[baqarah])
+        assertTrue(table.marked { it.surah == 2 }.isEmpty())
+        // Of three alike, two memorized are enough, and the third has no marks.
+        val three = SimilarTable("1\t2:58:1-4/2,7:161:1-4/2,20:1/1").marked { it.surah != 20 }
+        assertEquals(setOf(baqarah, araf), three.keys)
+    }
+
+    @Test
+    fun aQuestionGoesOnFromWhatTwoPlacesShare() {
+        val card = SimilarTable("9\t2:58:2-5,7:161:1-4\tضابط").of(baqarah).single()
+
+        fun cue(
+            here: String,
+            there: String,
+            vararg around: Pair<Int, String>,
+        ) = card.cue(
+            baqarah,
+            (mapOf(baqarah to here, araf to there) + around.map { AyahKey(2, it.first) to it.second })::get,
+        )
+        val (here, there) = "ثم إن الذين آمنوا والنصارى" to "إن الذين آمنوا والصابئون"
+        assertEquals(SimilarCue("ثم إن الذين آمنوا", null), cue(here, there), "from the start of its ayah")
+        assertEquals("ثم وما جعله", cue("ثم وما جعله إلا بشرى", "وما جعله لكم إلا")?.text, "a word only the other has")
+        assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا"), "the other place ends there")
+        // The surah has these words twice: the ayah before says which are meant, unless it is there twice too.
+        val twice = arrayOf(57 to "وظللنا", 90 to "كلا ثم إن الذين آمنوا")
+        assertEquals(AyahKey(2, 57), cue(here, there, *twice)?.before)
+        assertNull(cue(here, there, *twice, 89 to "وظللنا"))
+        // Far into a long ayah it is not begun from its start, and says so.
+        val far = SimilarTable("9\t2:58:14-17,7:161:1-4").of(baqarah).single()
+        val long = (1..13).joinToString(" ") { "كلمة$it" } + " إن الذين آمنوا والنصارى"
+        assertEquals(
+            "… كلمة10 كلمة11 كلمة12 كلمة13 إن الذين آمنوا",
+            far.cue(baqarah, mapOf(baqarah to long, araf to there)::get)?.text,
+        )
+        assertNull(cue("ثم إن الله غفور رحيم", "إن ربك عزيز حكيم"), "one shared word asks nothing")
+        assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والنصارى"), "nothing tells them apart")
+    }
+
+    /** سبيلا with either form of its tanween, and an ayah a hizb begins with, are the same to a reader. */
+    @Test
+    fun whatReadsTheSameIsFoundWhateverItsMarks() {
+        val texts = listOf("إلى ربه سَبِيلًا", "۞ إلى ربه سَبِيلٗا", "إلى ربه دليلا", "إلى ربه سَبِيلٌ")
+        assertTrue(readsLike(texts[0], texts[1]))
+        assertEquals(listOf(1), repeatsOf(0, texts))
+        assertTrue(repeatsOf(2, texts).isEmpty())
+    }
+
     @Test
     fun anExcerptKeepsAFewWordsAroundThePassageAndMarksWhatDiffers() {
         val card = SimilarTable("9\t2:58:8-9/9,7:161:3-4/4\tضابط").of(baqarah).single()

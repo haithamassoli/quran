@@ -1,4 +1,5 @@
 import { listSurahs, SimilarBook, type SimilarCardInfo } from "@/lib/quran";
+import { readData } from "../data";
 import { keptText } from "../kept-text";
 import type { Ayah } from "../types";
 import { type SimilarPart, similarUrl } from "./parts";
@@ -12,8 +13,9 @@ import { type SimilarPart, similarUrl } from "./parts";
 /** Where the ayahs of each surah start among those of the whole Quran, which the core counts from zero. */
 const starts = [0];
 for (const { ayahCount } of listSurahs()) starts.push((starts.at(-1) ?? 0) + ayahCount);
-const indexOf = (key: number) => (starts[Math.floor(key / 1000) - 1] ?? 0) + (key % 1000) - 1;
-function keyOf(index: number) {
+export const indexOf = (key: number) =>
+  (starts[Math.floor(key / 1000) - 1] ?? 0) + (key % 1000) - 1;
+export function keyOf(index: number) {
   const surah = starts.findLastIndex((start) => start <= index);
   return (surah + 1) * 1000 + index - (starts[surah] ?? 0) + 1;
 }
@@ -55,6 +57,8 @@ const hasCard = (book: SimilarBook, key: number) =>
 
 /** What a page has to know of the table, from its small copy. */
 export interface SimilarPlaces {
+  /** For what shared/core asks of it with the record of memorization. */
+  book: SimilarBook;
   /** The printed words that tell the ayah [key] apart from a few others. */
   marks: (key: number) => number[];
   /** Whether the ayah [key] has a card. */
@@ -63,6 +67,7 @@ export interface SimilarPlaces {
 export async function loadPlaces(): Promise<SimilarPlaces> {
   const book = await load("places");
   return {
+    book,
     marks: (key) => book.marks(Math.floor(key / 1000), key % 1000).map((word) => key * 1000 + word),
     has: (key) => hasCard(book, key),
   };
@@ -77,8 +82,10 @@ export interface SimilarPlace {
 export interface SimilarCard {
   places: SimilarPlace[];
   notes: { rule: string; reason: string; reference: string }[];
+  /** No other card is closer to the word that was asked about. */
+  closest: boolean;
 }
-const cardOf = ({ places, notes }: SimilarCardInfo): SimilarCard => ({
+const cardOf = ({ places, notes, closest }: SimilarCardInfo): SimilarCard => ({
   places: places.map(({ surah, ayah, words, cutBefore, cutAfter }) => ({
     key: surah * 1000 + ayah,
     words,
@@ -86,6 +93,7 @@ const cardOf = ({ places, notes }: SimilarCardInfo): SimilarCard => ({
     cutAfter,
   })),
   notes,
+  closest,
 });
 
 /** What a take heard, for the places it mixed: words by their keys, the stretches in the order they were read. */
@@ -112,15 +120,27 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
       const card = book.pair(indexOf(first), indexOf(second), text);
       return card ? cardOf(card) : undefined;
     },
+    /** [first] up to where [second] parts from it, after the ayah at the index `before` where that says which is meant. */
+    cue: (first: number, second: number) => {
+      const cue = book.cue(indexOf(first), indexOf(second), text);
+      return cue ? { text: cue.text, before: cue.before ?? undefined } : undefined;
+    },
     /** The places a take mixed; without [to], a word that tells [from] apart was missed there. */
     slips: ({ stretches, withdrawn }: Heard, missed: number[]) =>
       book
         .slips(stretches.flat().map(wordId), withdrawn.map(wordId), missed.map(wordId), text)
-        .map(({ from, to, card }) => ({
-          from: keyOf(from),
-          to: to == null ? undefined : keyOf(to),
-          card: cardOf(card),
+        .map((info) => ({
+          from: keyOf(info.from),
+          to: info.to == null ? undefined : keyOf(info.to),
+          card: cardOf(info.card),
+          /** For the record of memorization, which keeps the pair. */
+          info,
         })),
   };
 }
 export const loadTable = () => load("table");
+/** The table with the ayahs, for whoever has neither. */
+export const loadTableOfAyahs = () =>
+  Promise.all([loadTable(), readData<Ayah[]>("lookup")]).then(([book, rows]) =>
+    tableOf(book, rows),
+  );

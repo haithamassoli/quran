@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.QuizPartners
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.repeatsOf
 import com.haithamassoli.aywabayan.core.search.tellsApart
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,6 +73,8 @@ data class HifzRequest(
     val lines: Int = 3,
     /** Ask more about what is weak or long unrecited. An exam does not. */
     val leaning: Boolean = true,
+    /** The similar ayahs to ask about, by [pairId], and nothing else; [count], the pages and [kinds] say nothing then. */
+    val pairs: List<String> = emptyList(),
 )
 
 /**
@@ -101,7 +104,13 @@ private class Asker(
     private val ayahs: List<Int>
     private val scope: Set<Int>
     private val copies by lazy { texts.groupingBy { it }.eachCount() }
-    private val twins = Twins(texts, similar)
+    private val memorized = record.memorized
+    private val twins = Twins(texts, similar, record, memorized)
+    private val mixed =
+        record.pairs
+            .filter { it.unsettled }
+            .flatMap { pairOf(it.id)?.toList().orEmpty() }
+            .toSet()
 
     init {
         val units = (request.firstPage..request.lastPage).flatMap(MushafUnits::ofPage)
@@ -114,8 +123,16 @@ private class Asker(
         scope = ayahs.toSet()
     }
 
+    /** One question a pair, about an ayah of it the reader memorized. */
+    private fun paired(): List<HifzQuestion> =
+        request.pairs.mapNotNull(::pairOf).map { pair ->
+            val both = pair.toList().shuffled(random).sortedBy { it !in memorized }
+            val (asked, other) = both.map { ayahIndex(it.surah, it.ayah) }
+            HifzQuestion(HifzQuestionKind.SIMILAR, other, asked, asked)
+        }
+
     fun deck(): List<HifzQuestion> {
-        if (ayahs.isEmpty()) return emptyList()
+        if (request.pairs.isNotEmpty() || ayahs.isEmpty()) return paired()
         val count = request.count.coerceIn(1, ayahs.size)
         val kinds = request.kinds.shuffled(random)
         val asked = mutableSetOf<Int>()
@@ -150,6 +167,7 @@ private class Asker(
         val state = states[MushafUnits.ofAyah(AllAyahs[ayah]).id]?.state
         return when {
             !request.leaning || state == null -> 1.0
+            AllAyahs[ayah] in mixed -> WEAK_WEIGHT
             state.weak > 0 -> WEAK_WEIGHT
             state.last == null || state.strength == HifzStrength.FAIR -> UNSURE_WEIGHT
             else -> 1.0
@@ -244,7 +262,8 @@ private class Asker(
     private fun place(ayah: Int): HifzQuestion? {
         val surah = AllAyahs[ayah].surah
         val telling = copies[texts[ayah]] == 1 && texts[ayah].trim().count { it == ' ' } >= TELLING_WORDS
-        if (!telling) return null
+        // Two can read the same and be marked otherwise: either surah would be right.
+        if (!telling || repeatsOf(ayah, texts).isNotEmpty()) return null
         // The surahs the reader knows are the ones to tell apart; its neighbours when there are too few.
         val known = ayahs.mapTo(mutableSetOf()) { AllAyahs[it].surah }.minus(surah).shuffled(random)
         val near =
@@ -257,14 +276,35 @@ private class Asker(
     }
 }
 
-/** Which ayah a [HifzQuestionKind.SIMILAR] question sets beside another. */
+/**
+ * Which ayah a [HifzQuestionKind.SIMILAR] question sets beside another: a memorized one, as nobody can be asked to tell
+ * apart what they never memorized. Of a reader who memorized nothing any will do.
+ */
 private class Twins(
     private val texts: List<String>,
     private val similar: SimilarTable?,
+    record: HifzRecord,
+    private val memorized: MemorizedAyahs,
 ) {
     private val partners by lazy { QuizPartners(texts) }
+    private val asked = record.pairs.associateBy { it.id }
 
-    fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah).takeIf { it >= 0 }
+    fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah).takeIf { it >= 0 && asks(AllAyahs[it]) }
+
+    private fun asks(ayah: AyahKey) = memorized.isEmpty || ayah in memorized
+
+    /** A pair the reader mixes before one never asked about, and that before one they know. */
+    private fun rank(
+        ayah: AyahKey,
+        other: AyahKey,
+    ): Int {
+        val pair = asked[pairId(ayah, other)]
+        return when {
+            pair == null || (pair.kept && pair.step < PAIR_STEPS) -> 1
+            pair.unsettled -> 0
+            else -> 2
+        }
+    }
 
     /**
      * The other ayah of the smallest card that sets [ayah] apart by some word. A card of many places is no pair to
@@ -275,7 +315,9 @@ private class Twins(
             ?.of(ayah)
             .orEmpty()
             .filter { it.places.size <= CHOICES }
-            .flatMap { card -> card.places.filter { it.ayah != ayah }.map { card.pair(ayah, it.ayah) } }
+            .flatMap { card -> card.others(ayah, ::asks).map { it to card.pair(ayah, it) } }
+            .sortedBy { (other) -> rank(ayah, other) }
+            .map { (_, pair) -> pair }
             .firstOrNull { pair -> pair.tellsApart(ayah) { texts[it.index] } }
             ?.let {
                 it.places

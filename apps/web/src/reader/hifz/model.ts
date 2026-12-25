@@ -92,6 +92,8 @@ export interface HifzRecord {
   day: { day: number; mode: DayMode; items: Item[] } | null;
   active: number[];
   tests: Test[];
+  /** `step` counts the gaps behind a pair, 4 when it is settled. */
+  pairs: { id: string; step: number; at: number }[];
   started: boolean;
 }
 
@@ -172,7 +174,27 @@ export type Command =
   | { type: "day"; mode: DayMode }
   | { type: "recite"; recitations: Recitation[]; seconds?: number }
   | { type: "test"; test: Test }
+  | { type: "pairs"; at: number; results: PairResult[] }
   | { type: "place"; units: number[]; grade: Grade };
+
+/** What a take or a test says of two similar ayahs. */
+export interface PairResult {
+  /** `surah:ayah|surah:ayah`. */
+  id: string;
+  mixed: boolean;
+  kept: boolean;
+}
+
+type PairState = "untested" | "mixing" | "settled";
+
+/** What «متشابهات محفوظي» shows. Ayahs are places in the list of all 6,236. */
+export interface Similar {
+  mixing: { id: string; first: number; second: number; phrase: string; days: number }[];
+  surahs: {
+    surah: number;
+    places: { ayah: number; others: number[]; phrase: string; state: PairState }[];
+  }[];
+}
 
 export type QuestionKind =
   | "continue"
@@ -201,6 +223,8 @@ export interface Request {
   count: number;
   lines?: number;
   leaning?: boolean;
+  /** The similar ayahs to ask about, `surah:ayah|surah:ayah`, and nothing else. */
+  pairs?: string[];
 }
 
 export interface Answer {

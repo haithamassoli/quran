@@ -42,6 +42,7 @@ internal fun portionActions(
 ) = SessionActions(
     recite = { portion.passage?.let { practice.recitation.recite(engine, it) } },
     listen = { sheets.tool = PracticeTool.LISTEN },
+    compare = { practice.compare(it) },
 )
 
 /** On a phone held upright: where the reader is over the page, and how it went under it. Both stay. */

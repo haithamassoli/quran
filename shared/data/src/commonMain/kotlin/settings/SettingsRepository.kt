@@ -118,8 +118,22 @@ interface AppearanceSettings {
     suspend fun setOrnamentStyle(style: OrnamentStyle)
 }
 
+/** The lines of «المتشابهات» on the page. */
+interface SimilarSettings {
+    /** A line under the words that tell an ayah from those like it (المتشابهات). Default `false`. */
+    val similarMarks: Flow<Boolean>
+
+    suspend fun setSimilarMarks(enabled: Boolean)
+
+    /** [similarMarks] over the whole Quran also for a reader who memorized some of it. Default `false`. */
+    val similarEverywhere: Flow<Boolean>
+
+    suspend fun setSimilarEverywhere(everywhere: Boolean)
+}
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository :
+    SimilarSettings,
     AppearanceSettings,
     DeviceConsents,
     ReaderNavigationSettings,
@@ -152,11 +166,6 @@ interface SettingsRepository :
     val topicSections: Flow<Boolean>
 
     suspend fun setTopicSections(enabled: Boolean)
-
-    /** A line under the words that tell an ayah from those like it (المتشابهات). Default `false`. */
-    val similarMarks: Flow<Boolean>
-
-    suspend fun setSimilarMarks(enabled: Boolean)
 
     /** The page the reader last had open, or `null` on first launch. */
     val lastPage: Flow<Int?>

@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.ui.hifz.HifzScreen
 import com.haithamassoli.aywabayan.ui.hifz.KnownPicks
 import com.haithamassoli.aywabayan.ui.hifz.KnownScreen
 import com.haithamassoli.aywabayan.ui.hifz.PlanScreen
+import com.haithamassoli.aywabayan.ui.hifz.SimilarPages
 import com.haithamassoli.aywabayan.ui.hifz.StartScreen
 import com.haithamassoli.aywabayan.ui.hifz.TestScreen
 import com.haithamassoli.aywabayan.ui.hifz.TestSetupScreen
@@ -214,6 +215,7 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
     entry<HifzTestSetupRoute> { route ->
         TestSetupScreen(route.kind, doors.back, start = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
     }
+    entry<HifzSimilarRoute> { route -> SimilarPages(route.surah, doors) }
     entry<HifzTestRoute> { route ->
         TestScreen(route.spec, doors, next = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
     }

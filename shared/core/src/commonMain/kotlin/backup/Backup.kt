@@ -369,6 +369,8 @@ data class DisplayBackup(
     val topicSections: Boolean,
     /** A line under the words that tell an ayah from those like it; absent in files made before there was a choice. */
     val similarMarks: Boolean? = null,
+    /** That line also where the reader memorized none of it; absent in files made before there was a choice. */
+    val similarEverywhere: Boolean? = null,
     val textMushafScale: Float,
     val tafsirTextScale: Float,
     val verticalScroll: Boolean,

@@ -3,14 +3,19 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.MemorizedAyahs
 import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.HeardStretch
+import com.haithamassoli.aywabayan.core.practice.SimilarSlip
 import com.haithamassoli.aywabayan.core.practice.similarSlips
 import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
+import com.haithamassoli.aywabayan.core.search.readsLike as readsAlike
+import com.haithamassoli.aywabayan.core.search.repeatsOf as repeats
 
 /** «الضابط», «التوجيه» and the book of the second; empty where the table says nothing. */
 @JsExport
@@ -43,6 +48,15 @@ class SimilarExcerptInfo internal constructor(
 class SimilarCardInfo internal constructor(
     val places: Array<SimilarExcerptInfo>,
     val notes: Array<SimilarNoteInfo>,
+    /** No other card is closer to the word that was asked about. */
+    val closest: Boolean,
+)
+
+/** An ayah up to where it parts from the one like it; [before] is shown first where the surah would not tell which. */
+@JsExport
+class SimilarCueInfo internal constructor(
+    val text: String,
+    val before: Int?,
 )
 
 /** A place mixed with another: [to] is where the voice went on, an ayah's index, or `null` when a word was missed. */
@@ -51,6 +65,7 @@ class SimilarSlipInfo internal constructor(
     val from: Int,
     val to: Int?,
     val card: SimilarCardInfo,
+    internal val slip: SimilarSlip,
 )
 
 /**
@@ -64,6 +79,12 @@ class SimilarBook(
     text: String,
 ) {
     internal val table = SimilarTable(text)
+    private var within: Pair<MemorizedAyahs, SimilarMarks>? = null
+
+    /** Kept until other ayahs are memorized: each grade makes a new record, and this goes over the whole table. */
+    internal fun marksWithin(memorized: MemorizedAyahs): SimilarMarks =
+        within?.takeIf { it.first == memorized }?.second
+            ?: SimilarMarks(table.marked(memorized::contains)).also { within = memorized to it }
 
     /** The words of the ayah that a page underlines. */
     fun marks(
@@ -84,7 +105,10 @@ class SimilarBook(
     ): Array<SimilarCardInfo> {
         val key = ayahAt(ayah)
         val cards = if (word == null) table.of(key) else table.of(WordRef(key, word))
-        return cards.map { it.info(key, text) }.toTypedArray()
+        val near = word?.let { cards.firstOrNull()?.distanceTo(WordRef(key, it)) }
+        return cards
+            .map { it.info(key, text, closest = word != null && it.distanceTo(WordRef(key, word)) == near) }
+            .toTypedArray()
     }
 
     /** The two ayahs alone, [first] first, from the closest card that tells them apart, or `null` without one of both. */
@@ -95,6 +119,17 @@ class SimilarBook(
     ): SimilarCardInfo? {
         val (here, other) = ayahAt(first) to ayahAt(second)
         return table.pair(here, other) { text(it.index) }?.info(here, text)
+    }
+
+    /** [first] up to where [second] parts from it, to go on from; `null` when there is no asking so. */
+    fun cue(
+        first: Int,
+        second: Int,
+        text: (Int) -> String?,
+    ): SimilarCueInfo? {
+        val (here, other) = ayahAt(first) to ayahAt(second)
+        val cue = table.pair(here, other) { text(it.index) }?.cue(here) { text(it.index) }
+        return cue?.let { SimilarCueInfo(it.text, it.before?.index) }
     }
 
     /** `similarSlips`: [heard] has the first and last word of each stretch, one after the other. */
@@ -109,10 +144,24 @@ class SimilarBook(
             heard.toList().chunked(2) { (first, last) -> HeardStretch(word(first), word(last)) },
             withdrawn.mapTo(mutableSetOf(), ::word),
             missed.map(::word),
-        ).map { SimilarSlipInfo(it.from.index, it.to?.index, it.card.info(it.from, text)) }.toTypedArray()
+        ).map { SimilarSlipInfo(it.from.index, it.to?.index, it.card.info(it.from, text), it) }.toTypedArray()
 }
 
-private val AyahKey.index get() = ayahIndex(surah, ayah)
+/** Whether two ayahs are the same to a reader, whatever pause or hizb mark one of them has. */
+@JsExport
+fun readsLike(
+    first: String,
+    second: String,
+): Boolean = readsAlike(first, second)
+
+/** The other places of [texts] that read like the one at [index]. */
+@JsExport
+fun repeatsOf(
+    index: Int,
+    texts: Array<String>,
+): Array<Int> = repeats(index, texts.asList()).toTypedArray()
+
+internal val AyahKey.index get() = ayahIndex(surah, ayah)
 
 private fun word(key: String) =
     key.split(':').map(String::toInt).let { (surah, ayah, word) -> WordRef(AyahKey(surah, ayah), word) }
@@ -120,6 +169,7 @@ private fun word(key: String) =
 private fun SimilarCard.info(
     here: AyahKey,
     text: (Int) -> String?,
+    closest: Boolean = false,
 ) = SimilarCardInfo(
     excerpts(here) { text(it.index) }
         .map { excerpt ->
@@ -132,4 +182,5 @@ private fun SimilarCard.info(
             )
         }.toTypedArray(),
     notes.map { SimilarNoteInfo(it.rule, it.reason, it.reference) }.toTypedArray(),
+    closest,
 )

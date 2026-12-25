@@ -13,7 +13,11 @@ import kotlin.test.assertTrue
 class SimilarMarksTest {
     private val opened = mutableListOf<WordRef>()
 
-    private fun marks(entry: String) = SimilarMarks(SimilarTable("1\t$entry")) { _, word -> opened += word }
+    private fun marks(entry: String) =
+        SimilarMarks(SimilarTable("1\t$entry").marked { true }) { _, word ->
+            opened +=
+                word
+        }
 
     @Test
     fun neighbouringWordsShareALineAndTwoAyahsDoNot() {

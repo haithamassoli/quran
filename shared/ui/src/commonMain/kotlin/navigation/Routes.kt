@@ -105,6 +105,12 @@ internal data class HifzTestRoute(
     val spec: HifzTestSpec,
 ) : Route
 
+/** «متشابهات محفوظي», or those of one [surah]. */
+@Serializable
+internal data class HifzSimilarRoute(
+    val surah: Int? = null,
+) : Route
+
 @Serializable
 internal data object TourRoute : Route
 
@@ -129,6 +135,7 @@ internal val navSavedStateConfiguration =
                     subclass(HifzPlanRoute::class, HifzPlanRoute.serializer())
                     subclass(HifzTestSetupRoute::class, HifzTestSetupRoute.serializer())
                     subclass(HifzTestRoute::class, HifzTestRoute.serializer())
+                    subclass(HifzSimilarRoute::class, HifzSimilarRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }
             }

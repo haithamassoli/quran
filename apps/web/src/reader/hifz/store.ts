@@ -42,8 +42,11 @@ export function seedFrom(pages: Record<number, PageResult> = {}) {
   );
 }
 
-/** The book in hand and the text it was read from: another text in the store means another tab wrote since. */
-let held: { book: HifzBook; text: string | null; pages?: unknown } | undefined;
+/**
+ * The book in hand and the text it was read from: another text in the store means another tab wrote since. A [seed] is
+ * what there would be to start a record from, and no record yet.
+ */
+let held: { book: HifzBook; text: string | null; pages?: unknown; seed?: boolean } | undefined;
 
 function latest(): HifzBook {
   let text: string | null;
@@ -57,8 +60,15 @@ function latest(): HifzBook {
   const { pages } = practicePreferences();
   // Until there is a record, a page recited meanwhile belongs to its seed.
   if (held && held.text === text && (text !== null || held.pages === pages)) return held.book;
-  held = { book: (text === null ? null : readHifz(text)) ?? seedFrom(pages), text, pages };
+  const read = text === null ? null : readHifz(text);
+  held = { book: read ?? seedFrom(pages), text, pages, seed: !read };
   return held.book;
+}
+
+/** The record of a reader who memorized something; `undefined` for one who keeps none, whose screens stay as they are. */
+export function memorizedBook(): HifzBook | undefined {
+  const book = latest();
+  return held?.seed || book.nothingMemorized ? undefined : book;
 }
 
 /** Never over a text no version could read: a later one may. */
@@ -105,7 +115,7 @@ export function keepTest(test: Test, ...before: Command[]) {
   return (!missed.length || track("confirm", ...missed)) && saved;
 }
 
-function subscribe(notify: () => void) {
+export function subscribeHifz(notify: () => void) {
   function sync(event: StorageEvent) {
     if (event.key === null || event.key === hifzKey) notify();
   }
@@ -144,10 +154,14 @@ function useKept<T extends unknown[]>(keep: (...what: T) => boolean) {
 export const useSendHifz = () => useKept(sendHifz);
 export const useKeepTest = () => useKept(keepTest);
 
+/** [memorizedBook], as it changes. */
+export const useMemorizedBook = () =>
+  useSyncExternalStore(subscribeHifz, memorizedBook, () => undefined);
+
 /** Whether the counts are hidden: all a page of the mushaf asks of the record, which it must not work out each turn. */
 export const useQuiet = () =>
   useSyncExternalStore(
-    subscribe,
+    subscribeHifz,
     () => latest().quiet,
     () => false,
   );
@@ -155,7 +169,7 @@ export const useQuiet = () =>
 export function useHifz() {
   const send = useSendHifz();
   const today = useToday();
-  const stored = useSyncExternalStore(subscribe, latest, emptyHifz);
+  const stored = useSyncExternalStore(subscribeHifz, latest, emptyHifz);
   const { book, record, view } = useMemo(() => {
     const book = stored.on(today);
     return {

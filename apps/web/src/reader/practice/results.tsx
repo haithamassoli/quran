@@ -8,8 +8,8 @@ import { readData } from "../data";
 import { reference, StorageError } from "../navigation/common";
 import { pageOf } from "../page-of";
 import { placeName } from "../similar/card";
-import { type Heard, loadTable, type SimilarTable, tableOf } from "../similar/table";
-import type { Ayah, Catalog, ReaderPage, Word } from "../types";
+import type { Heard, SimilarTable } from "../similar/table";
+import type { Catalog, ReaderPage, Word } from "../types";
 import { mistakenWords } from "./metrics";
 import { TakePlayer } from "./player";
 import type { Note, Result } from "./progress";
@@ -122,6 +122,10 @@ interface Take {
   recording?: Recording;
   /** Where the voice went. The order is of this take alone: a saved result does not have it. */
   heard: Heard;
+  /** The table of similar passages with the ayahs, for the places the take mixed. */
+  table: Promise<SimilarTable | undefined>;
+  /** «حفظي» keeps one of those places, to ask about it again. */
+  mixed: boolean;
   retry: () => void;
 }
 
@@ -231,27 +235,11 @@ function NoteCard({
   );
 }
 
-/** The table and the ayahs, once they are here; a take shows its result without waiting for them. */
-function useTable() {
-  const [table, setTable] = useState<SimilarTable>();
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([loadTable(), readData<Ayah[]>("lookup", controller.signal)]).then(
-      ([book, rows]) => {
-        if (!controller.signal.aborted) setTable(tableOf(book, rows));
-      },
-      () => {},
-    );
-    return () => controller.abort();
-  }, []);
-  return table;
-}
-
 /** «المتشابهات في تلاوتك»: where the voice went on in the twin of a place, or missed what tells the two apart. */
 function Slips({
   catalog,
   words,
-  take: { heard, notes, dismissed },
+  take: { heard, notes, dismissed, table: coming, mixed },
   none,
 }: {
   catalog: Catalog;
@@ -261,7 +249,14 @@ function Slips({
   none?: ReactNode;
 }) {
   const t = useTranslations("Training");
-  const table = useTable();
+  const [table, setTable] = useState<SimilarTable>();
+  useEffect(() => {
+    let current = true;
+    void coming.then((table) => current && setTable(table));
+    return () => {
+      current = false;
+    };
+  }, [coming]);
   const slips = useMemo(() => {
     const standing = notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note);
     return table?.slips(heard, mistakenWords(standing)) ?? [];
@@ -301,6 +296,7 @@ function Slips({
           </li>
         ))}
       </ul>
+      {mixed && <p className="px-1 pt-2 text-sm text-muted-foreground">{t("mixedAgain")}</p>}
       {opened && (
         <SimilarSheet
           catalog={catalog}

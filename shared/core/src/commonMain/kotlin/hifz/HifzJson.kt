@@ -51,6 +51,19 @@ fun HifzRecord.repaired(): HifzRecord {
                 .map { unit ->
                     unit.copy(before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) })
                 },
+        pairs =
+            pairs
+                .filter { pairOf(it.id) != null }
+                .distinctBy { it.id }
+                .map { pair ->
+                    val before =
+                        pair.before?.takeIf { it.id == pair.id }?.run {
+                            copy(
+                                step = step.coerceIn(0, PAIR_STEPS),
+                            )
+                        }
+                    pair.copy(step = pair.step.coerceIn(0, PAIR_STEPS), before = before)
+                },
         sweep = sweep.coerceIn(MushafUnits.all.indices),
         day = day?.run { copy(items = items.filter { valid(it.unit, it.from, it.to) }) },
         plan =

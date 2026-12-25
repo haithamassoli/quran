@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { Word } from "../types";
-import type { HifzRecord } from "./model";
+import type { Ayah, Word } from "../types";
+import type { Answer, Command, Grade, HifzRecord } from "./model";
 
 const stored = new Map<string, string>();
 beforeEach(() => {
@@ -149,4 +149,64 @@ it("puts what a test missed in the weak spots once, and leaves the record alone 
   track("master", 1002000);
   expect(due()).toEqual([]);
   expect(hifzRecord()).toEqual(once.record);
+});
+
+/** Starts the record of a reader who memorized a page or more, whole. */
+async function pagesKnown(...pages: number[]): Promise<Command> {
+  const { hifzRecord, unitsOfPages } = await import("./store");
+  const known = pages.flatMap((page) =>
+    unitsOfPages(page).map(({ id }) => ({ unit: id, strength: "strong" as const })),
+  );
+  return { type: "begin", plan: hifzRecord().plan, known };
+}
+
+it("keeps the similar ayahs a take mixed until every note of them is dismissed", async () => {
+  const { hifzRecord, memorizedBook, sendHifz } = await tab();
+  const { takePairs } = await import("./pairs");
+  const { tableOf } = await import("../similar/table");
+  const { SimilarBook } = await import("@/lib/quran");
+  const book = new SimilarBook("1\t2:58:1-5/2.3,7:161:1-6/2.3.4\n");
+  const rows = [2058, 7161].map((key) => ({ key, text: "a b c d e f" }));
+  const slips = tableOf(book, rows as Ayah[])
+    .slips({ stretches: [], withdrawn: [] }, [2058002])
+    .map(({ info }) => info);
+  // Before there is a record a take says nothing of it, and starts none.
+  expect(memorizedBook()).toBeUndefined();
+  expect(takePairs(1)(slips)).toEqual({ mixed: false, saved: true });
+  expect(stored.has("aywabayan.hifz")).toBe(false);
+
+  // The page of al-Baqarah 58.
+  sendHifz(await pagesKnown(9));
+  const keep = takePairs(2);
+  const before = stored.get("aywabayan.hifz");
+  keep([]);
+  expect(stored.get("aywabayan.hifz")).toBe(before);
+  expect(keep(slips).mixed).toBe(true);
+  expect(hifzRecord().pairs).toMatchObject([{ id: "2:58|7:161", step: 0 }]);
+  expect(keep([]).mixed).toBe(false);
+  expect(hifzRecord().pairs).toEqual([]);
+});
+
+it("keeps what a test says of similar ayahs, and asks again about a comparison the reader saved", async () => {
+  const { dayNumber, hifzRecord, keepTest, memorizedBook, scoreTest, sendHifz } = await tab();
+  const { pairsRequest, testPairs } = await import("./pairs");
+  const saved = { color: "orange", byWord: false, seconds: 1, marks: {} };
+  stored.set("aywabayan.practice", JSON.stringify({ ...saved, comparisons: { "2058|7161": "" } }));
+  sendHifz(await pagesKnown(9));
+  // As the web keeps them, the ayahs have no colon.
+  expect(memorizedBook()?.duePairs(dayNumber(), ["2:58|7:161"])).toEqual(["2:58|7:161"]);
+  // Al-Baqarah 58 asked beside al-A'raf 161, and al-Baqarah 60 beside al-A'raf 160.
+  const answer = (first: number, ayah: number, grade: Grade): Answer => ({
+    question: { kind: "similar", ayah, first, last: first, options: [] },
+    grade,
+  });
+  const answers = [answer(64, 1114, "strong"), answer(66, 1113, "weak")];
+  const test = scoreTest("practice", pairsRequest(["2:58|7:161", "2:60|7:160"]), answers);
+  keepTest(test, ...testPairs(test.at, answers));
+  expect(hifzRecord().tests).toHaveLength(1);
+  expect(hifzRecord().pairs).toMatchObject([
+    // Told apart once, a saved one is not settled yet.
+    { id: "2:58|7:161", step: 1, at: test.at },
+    { id: "2:60|7:160", step: 0, at: test.at },
+  ]);
 });

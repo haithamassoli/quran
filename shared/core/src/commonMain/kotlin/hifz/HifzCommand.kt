@@ -57,6 +57,14 @@ sealed interface HifzCommand {
         val test: HifzTest,
     ) : HifzCommand
 
+    /** What a take or a test, by the time [at] it goes by, says of similar ayahs; sent again, it corrects that. */
+    @Serializable
+    @SerialName("pairs")
+    data class Pairs(
+        val at: Long,
+        val results: List<HifzPairResult>,
+    ) : HifzCommand
+
     /** What a placement test found of [units] ([placement]). */
     @Serializable
     @SerialName("place")
@@ -94,8 +102,9 @@ fun HifzRecord.after(
 ): HifzRecord =
     when (command) {
         is HifzCommand.Begin -> {
-            val begun = HifzRecord(plan = command.plan, units = units, active = active, tests = tests, started = true)
-            begun.knowing(command.known).planned(today)
+            HifzRecord(command.plan, units, active = active, tests = tests, started = true, pairs = pairs)
+                .knowing(command.known)
+                .planned(today)
         }
 
         is HifzCommand.Know -> {
@@ -128,6 +137,10 @@ fun HifzRecord.after(
 
         is HifzCommand.Test -> {
             tested(command.test)
+        }
+
+        is HifzCommand.Pairs -> {
+            paired(command.at, command.results, today)
         }
 
         is HifzCommand.Place -> {

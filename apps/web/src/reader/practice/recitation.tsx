@@ -6,11 +6,12 @@ import { formatNumber } from "@/lib/format";
 import { checkClasses, recitationMadd, recitationSlip } from "@/lib/quran";
 import { type Graded, recordTake, TakeGrades } from "../hifz/grades";
 import type { Recitation as Recorded } from "../hifz/model";
+import { takePairs } from "../hifz/pairs";
 import { hifzRecord, unitsOfPages } from "../hifz/store";
 import { takenUnits } from "../hifz/take";
 import { notify } from "../notice";
 import { Sheet } from "../sheet";
-import type { Heard } from "../similar/table";
+import { type Heard, loadTableOfAyahs, type SimilarTable } from "../similar/table";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
@@ -19,6 +20,7 @@ import {
   missedAyahs,
   missedNotes,
   missedWords,
+  mistakenWords,
   pageResults,
   reportNote,
   TakeMetrics,
@@ -48,6 +50,10 @@ interface Ended {
   /** What it says of the pages in «حفظي», once the reader has one. */
   graded?: Graded;
   hints: ReadonlySet<number>;
+  /** The table and the ayahs for the places it mixed, `undefined` without them; the result does not wait for them. */
+  table: Promise<SimilarTable | undefined>;
+  /** Keeps those in «حفظي». */
+  keepPairs: ReturnType<typeof takePairs>;
 }
 /** The words to underline. A dashed one may still be taken back. */
 export type Warnings = ReadonlyMap<number, "solid" | "dashed">;
@@ -108,6 +114,8 @@ export function Recitation({
   const [note, setNote] = useState<LiveNote>();
   const [ended, setEnded] = useState<Ended>();
   const [recorded, setRecorded] = useState<Recorded[]>([]);
+  /** «حفظي» holds a pair this take mixed. */
+  const [mixed, setMixed] = useState(false);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   /** «وضع المعلّم»: the word the take waits at. */
   const [stopped, setStopped] = useState<Word>();
@@ -366,8 +374,19 @@ export function Recitation({
         const hints = new Set(log.hints);
         settle(result, pageResults(covered, all, result.date));
         setStopped(undefined);
-        setEnded({ result, notes: found, covered, recording, heard: log.read, graded, hints });
-        keep(graded, all, hints, result.seconds);
+        const ended: Ended = {
+          result,
+          notes: found,
+          covered,
+          recording,
+          heard: log.read,
+          graded,
+          hints,
+          table: loadTableOfAyahs().catch(() => undefined),
+          keepPairs: takePairs(result.date),
+        };
+        setEnded(ended);
+        keep(ended, all, result.seconds);
         setPhase("review");
       },
     });
@@ -379,11 +398,19 @@ export function Recitation({
 
   /** What is known of the take goes into «حفظي», in the place of what it said before. */
   function keep(
-    graded: Graded,
+    { graded, hints, heard, table, keepPairs }: Ended,
     notes: Result["notes"],
-    hints: ReadonlySet<number>,
     seconds?: number,
   ) {
+    // Also when the review is closed before the table is here. The calls of one take are answered in their order.
+    void table.then((table) => {
+      if (!table) return;
+      const slips = table.slips(heard, mistakenWords(notes));
+      const { mixed, saved } = keepPairs(slips.map(({ info }) => info));
+      setMixed(mixed);
+      if (!saved) notify(storage("storageError"));
+    });
+    if (!graded) return;
     const wrong = new Set([...missedWords(notes), ...hints]);
     // The time is of the whole take: it says how long a page takes only when all of it counted.
     const all = graded.taken.every(({ unknown }) => !unknown);
@@ -401,9 +428,9 @@ export function Recitation({
     const notes = standing(next);
     setDismissed(next);
     onWarnings(certain(notes.map((note) => note.key)));
-    const { result, covered, graded, hints } = ended;
+    const { result, covered } = ended;
     settle({ ...result, notes }, pageResults(covered, notes, result.date));
-    if (graded) keep(graded, notes, hints);
+    keep(ended, notes);
   }
 
   if (error || phase === "review") {
@@ -416,6 +443,7 @@ export function Recitation({
       setStopped(undefined);
       setEnded(undefined);
       setRecorded([]);
+      setMixed(false);
       setDismissed(new Set());
       setProgress(0);
       setError(undefined);
@@ -436,8 +464,9 @@ export function Recitation({
                     graded={ended.graded}
                     recitations={recorded}
                     onChange={(graded) => {
-                      setEnded({ ...ended, graded });
-                      keep(graded, standing(dismissed), ended.hints);
+                      const next = { ...ended, graded };
+                      setEnded(next);
+                      keep(next, standing(dismissed));
                     }}
                   />
                 )}
@@ -452,6 +481,8 @@ export function Recitation({
                     notes: ended.notes,
                     recording: ended.recording,
                     heard: ended.heard,
+                    table: ended.table,
+                    mixed,
                     dismissed,
                     toggle,
                     retry: () => {

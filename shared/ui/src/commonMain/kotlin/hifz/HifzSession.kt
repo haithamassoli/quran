@@ -6,6 +6,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,13 +18,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzPart
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.LessonTwin
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.lessonTwins
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
@@ -31,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.reader.Memorization
 import com.haithamassoli.aywabayan.ui.reader.Passage
 import com.haithamassoli.aywabayan.ui.reader.Recitation
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
+import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +44,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 import kotlin.time.TimeMark
@@ -111,6 +117,10 @@ internal class HifzSession(
     }
 }
 
+/** Whether [item] is a lesson the reader has yet to hide and recite. */
+private fun HifzSession.teaches(item: HifzItem?): Boolean =
+    item?.part == HifzPart.NEW && learned != item.key && correcting == null
+
 /** A result the reader gave to the item [item] ([HifzItem.key]) at the time [at]. */
 internal data class HifzGiven(
     val item: String,
@@ -173,6 +183,8 @@ internal class HifzStep(
     val quiet: Boolean,
     val leave: () -> Unit,
     val grade: (HifzStrength) -> Unit,
+    /** What of the lesson resembles something the reader memorized before. */
+    val twins: List<LessonTwin> = emptyList(),
 ) {
     val done: Int get() = items.count { it.done }
 
@@ -180,9 +192,7 @@ internal class HifzStep(
     val number: Int get() = if (item?.done == true) done else done + 1
 
     /** A lesson shows its text until the reader hides it. */
-    val learning: Boolean get() =
-        item?.part == HifzPart.NEW && session.learned != item.key &&
-            session.correcting == null
+    val learning: Boolean get() = session.teaches(item)
 
     val passage: Passage?
         get() = item?.let { Passage(MushafUnits.all[it.unit].surah, it.from, it.to) }
@@ -224,6 +234,7 @@ internal fun rememberHifzStep(
             record.plan.quiet,
             leave,
             grade = rememberGrade(session, item, viewModel) { begun },
+            twins = rememberTwins(record, item.takeIf(session::teaches)),
         )
     val learning = step.learning
     LaunchedEffect(item?.key, learning, practice) {
@@ -233,6 +244,24 @@ internal fun rememberHifzStep(
         if (learning) practice.setPageVisible(true, practice.words.filter(passage::contains))
     }
     return step
+}
+
+/** The [LessonTwin]s of [lesson], none without one. */
+@Composable
+private fun rememberTwins(
+    record: HifzRecord,
+    lesson: HifzItem?,
+): List<LessonTwin> {
+    val table = rememberSimilarTable(lesson != null)
+    val twins by produceState(emptyList(), table, lesson?.key) {
+        value =
+            if (table == null || lesson == null) {
+                emptyList()
+            } else {
+                withContext(Dispatchers.Default) { lessonTwins(record, table, listOf(lesson)) }
+            }
+    }
+    return twins
 }
 
 @Composable
@@ -268,4 +297,6 @@ private val PanelEstimate = 224.dp
 internal class SessionActions(
     val recite: () -> Unit,
     val listen: () -> Unit,
+    /** Shows an ayah beside those like it. */
+    val compare: (AyahKey) -> Unit,
 )

@@ -50,6 +50,13 @@ class SettingsViewModel(
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(false)
     val similarMarks: StateFlow<Boolean> = settingsRepository.similarMarks.asState(false)
 
+    /** «في القرآن كله»: those lines also where the reader memorized none of it. */
+    val similarEverywhere: StateFlow<Boolean> = settingsRepository.similarEverywhere.asState(false)
+
+    fun setSimilarEverywhere(everywhere: Boolean) {
+        viewModelScope.launch { settingsRepository.setSimilarEverywhere(everywhere) }
+    }
+
     val volumeButtons = settingsRepository.volumeButtons.asState(true)
 
     fun setVolumeButtons(enabled: Boolean) {

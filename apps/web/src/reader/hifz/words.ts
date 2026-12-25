@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { formatNumber } from "@/lib/format";
+import { placeName } from "../similar/card";
 import type { Catalog } from "../types";
 import type { Item, Run, Strength, Test } from "./model";
 import { juzs, pagesOfJuz } from "./store";
@@ -36,6 +37,9 @@ export function useWords(catalog: Catalog) {
           ? t(firstAyah === lastAyah ? "ayah" : "ayahs", { range: range(firstAyah, lastAyah) })
           : pages(firstPage, lastPage)
       }`,
+    /** «البقرة ٥٨ · الأعراف ١٦١». */
+    pair: (first: number, second: number) =>
+      `${placeName(catalog, first)} · ${placeName(catalog, second)}`,
     reason: ({ reason, count }: Pick<Item, "reason" | "count">) => t(`reason.${reason}`, n(count)),
     /** «اليوم», «أمس», or the date. */
     day: (day: number, today: number) =>

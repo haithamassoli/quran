@@ -41,8 +41,6 @@ import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
-import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks
-import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.text_size
@@ -53,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
 import com.haithamassoli.aywabayan.ui.settings.CurrentBackgroundRow
 import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleStrip
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
+import com.haithamassoli.aywabayan.ui.settings.SimilarMarksRows
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.StudySheet
@@ -134,7 +133,6 @@ private fun DisplayRows(
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
-    val similarMarks by viewModel.similarMarks.collectAsStateWithLifecycle()
     val spread by viewModel.compactSpread.collectAsStateWithLifecycle()
     // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
     val rows = displayRows(textPages, compactSpread = !onText && offersCompactSpread(LocalWindowShape.current))
@@ -177,13 +175,7 @@ private fun DisplayRows(
             }
 
             DisplayRow.SIMILAR -> {
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.settings_similar_marks),
-                    summary = stringResource(Res.string.settings_similar_marks_summary),
-                    checked = similarMarks,
-                    onCheckedChange = viewModel::setSimilarMarks,
-                    shapes = shapes,
-                )
+                SimilarMarksRows(count = rows.size)
             }
         }
     }

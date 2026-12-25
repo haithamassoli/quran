@@ -2,29 +2,41 @@
 
 package com.haithamassoli.aywabayan.core.js
 
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzMarking
+import com.haithamassoli.aywabayan.core.hifz.HifzPairResult
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzRequest
+import com.haithamassoli.aywabayan.core.hifz.HifzSimilar
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.SeedPage
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.decodeHifz
+import com.haithamassoli.aywabayan.core.hifz.duePairs
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.halved
+import com.haithamassoli.aywabayan.core.hifz.hifzSimilar
+import com.haithamassoli.aywabayan.core.hifz.lessonTwins
+import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.hifz.pairsToAsk
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
+import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import com.haithamassoli.aywabayan.core.hifz.answeredPairs as pairsAnswered
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck as deck
 import com.haithamassoli.aywabayan.core.hifz.hifzGrade as grade
 import com.haithamassoli.aywabayan.core.hifz.hifzTest as test
@@ -42,7 +54,10 @@ private val json =
 /**
  * The record in memory between calls. Everything the page asks for goes through it, and reading 600 units back from
  * text for each question would cost more than the answer.
+ *
+ * TooManyFunctions is suppressed: the record cannot cross, so whatever the page asks of it is a method of what holds it.
  */
+@Suppress("TooManyFunctions")
 @JsExport
 class HifzBook internal constructor(
     private val record: HifzRecord,
@@ -86,6 +101,85 @@ class HifzBook internal constructor(
         val questions = deck(record, asked, texts.toList(), similar = similar?.table)
         return json.encodeToString(ListSerializer(HifzQuestion.serializer()), questions)
     }
+
+    private val memorized = record.memorized
+
+    /** Nothing is memorized yet, so there is no smaller Quran to compare within. */
+    val nothingMemorized: Boolean get() = memorized.isEmpty
+
+    /** Whether the ayah at the index [ayah] is memorized. */
+    fun memorizes(ayah: Int): Boolean = ayahAt(ayah) in memorized
+
+    /** The words to underline between places the reader memorized. */
+    fun marks(similar: SimilarBook): SimilarMarks = similar.marksWithin(memorized)
+
+    /** Ids (`surah:ayah|surah:ayah`) of the similar ayahs to look at today; [kept] are the comparisons saved. */
+    fun duePairs(
+        today: Int,
+        kept: Array<String>,
+    ): Array<String> = record.duePairs(today, kept.toSet()).toTypedArray()
+
+    /** A `HifzSimilar`. [texts] are all the ayahs, or none when they are not at hand. */
+    fun similar(
+        similar: SimilarBook,
+        texts: Array<String>,
+        today: Int,
+        kept: Array<String>,
+    ): String {
+        val list = hifzSimilar(record, similar.table, texts.asList(), today, kept.toSet())
+        return json.encodeToString(HifzSimilar.serializer(), list)
+    }
+
+    /** Ids of up to [count] pairs of [surah] to ask about, those the reader mixes first. */
+    fun pairsToAsk(
+        similar: SimilarBook,
+        surah: Int,
+        count: Int,
+        today: Int,
+        kept: Array<String>,
+    ): Array<String> =
+        hifzSimilar(record, similar.table, emptyList(), today, kept.toSet()).pairsToAsk(surah, count).toTypedArray()
+
+    /** What of a lesson, `HifzItem[]`, resembles something memorized: the index of its ayah, then of those like it. */
+    fun lessonTwins(
+        similar: SimilarBook,
+        items: String,
+    ): Array<Array<Int>> =
+        lessonTwins(record, similar.table, json.decodeFromString(ListSerializer(HifzItem.serializer()), items))
+            .map { twin -> (listOf(twin.ayah) + twin.others).map { it.index }.toTypedArray() }
+            .toTypedArray()
+
+    /** `HifzPairResult[]`: the similar ayahs that [slips] mixed. */
+    fun slipPairs(slips: Array<SimilarSlipInfo>): String {
+        val results = slipPairs(slips.map { it.slip }, memorized)
+        return json.encodeToString(ListSerializer(HifzPairResult.serializer()), results)
+    }
+}
+
+/** The words a page underlines for one reader, by ayah. */
+@JsExport
+class SimilarMarks internal constructor(
+    private val words: Map<AyahKey, Set<Int>>,
+) {
+    fun of(
+        surah: Int,
+        ayah: Int,
+    ): Array<Int> =
+        AyahKey
+            .of(surah, ayah)
+            ?.let(words::get)
+            .orEmpty()
+            .toTypedArray()
+}
+
+/** `HifzPairResult[]` from the `HifzAnswer[]` of a test; [kept] are the ids of the comparisons the reader saved. */
+@JsExport
+fun answeredPairs(
+    answers: String,
+    kept: Array<String>,
+): String {
+    val given = json.decodeFromString(ListSerializer(HifzAnswer.serializer()), answers)
+    return json.encodeToString(ListSerializer(HifzPairResult.serializer()), pairsAnswered(given, kept.toSet()))
 }
 
 /** The record stored as [text], or `null` when it is no record; keep the text aside then. */

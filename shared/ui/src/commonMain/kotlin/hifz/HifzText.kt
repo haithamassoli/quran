@@ -56,6 +56,11 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_place
 import com.haithamassoli.aywabayan.ui.resources.hifz_place_ayah
 import com.haithamassoli.aywabayan.ui.resources.hifz_place_ayahs
 import com.haithamassoli.aywabayan.ui.resources.hifz_place_pages
+import com.haithamassoli.aywabayan.ui.resources.hifz_places_few
+import com.haithamassoli.aywabayan.ui.resources.hifz_places_many
+import com.haithamassoli.aywabayan.ui.resources.hifz_places_one
+import com.haithamassoli.aywabayan.ui.resources.hifz_places_other
+import com.haithamassoli.aywabayan.ui.resources.hifz_places_two
 import com.haithamassoli.aywabayan.ui.resources.hifz_questions_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_questions_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_questions_one
@@ -167,6 +172,15 @@ internal val SurahForms =
         Res.string.hifz_surahs_two,
         Res.string.hifz_surahs_few,
         Res.string.hifz_surahs_many,
+    )
+
+internal val PlaceForms =
+    CountForms(
+        Res.string.hifz_places_one,
+        Res.string.hifz_places_two,
+        Res.string.hifz_places_few,
+        Res.string.hifz_places_many,
+        Res.string.hifz_places_other,
     )
 
 /** «٤ أيام». */
