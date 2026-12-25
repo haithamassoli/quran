@@ -58,7 +58,6 @@
     <string name="wird_hand_plus">+%1$s</string>
     <string name="wird_hand_add">أضف</string>
     <string name="wird_added">أضفت %1$s</string>
-    <string name="wird_removed">حُذف المضاف بيدك</string>
     <string name="wird_hand_complete">أتممت الورد</string>
     <string name="wird_minutes">دقائق</string>
     <string name="wird_pages">صفحات</string>
@@ -116,10 +115,8 @@
     <string name="wird_commitment">التزامك</string>
     <string name="wird_commitment_days">التزامك: %1$s من %2$s</string>
     <string name="wird_share">أنجزت %1$s من المقدار المطلوب</string>
-    <string name="wird_time_read">وقت القراءة</string>
     <string name="wird_time_tafsir">وقت التفسير</string>
     <string name="wird_pages_read">قرأت %1$s</string>
-    <string name="wird_no_days">لا أيام مطلوبة بعد</string>
     <string name="wird_more_than">أكثر من الفترة السابقة بـ%1$s</string>
     <string name="wird_less_than">أقل من الفترة السابقة بـ%1$s</string>
     <string name="wird_same_as">مثل الفترة السابقة</string>

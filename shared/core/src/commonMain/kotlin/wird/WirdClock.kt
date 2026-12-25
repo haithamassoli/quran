@@ -38,7 +38,7 @@ class WirdClock {
 
     fun paced(secondsPerPage: Int) {
         pace = secondsPerPage
-        needed = (secondsPerPage * SHARE_OF_PACE).toInt().coerceIn(SHORTEST_NEED, LONGEST_NEED)
+        needed = (secondsPerPage * SHARE_OF_PACE).toInt().coerceAtMost(LONGEST_NEED)
     }
 
     /**
@@ -128,7 +128,6 @@ class WirdClock {
         const val LONG_IDLE = 20 * 60 * MILLIS
         const val LONGEST_GAP = 90 * MILLIS
         const val LONGEST_NEED = 20
-        const val SHORTEST_NEED = 8
         const val SHARE_OF_PACE = 0.5
     }
 }
