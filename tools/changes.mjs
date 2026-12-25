@@ -32,6 +32,8 @@ const RULES = {
     /^packages\//,
     // The Kotlin sources of @aywabayan/core: its JavaScript and its TypeScript declarations come from them.
     /^shared\/core\//,
+    // The site's /privacy page is made of it.
+    /^docs\/privacy\.md$/,
     // "biome check ." formats and lints every file of a language it knows (scripts, JSON, CSS, HTML, GraphQL,
     // Vue, Svelte, Astro, GritQL) outside the folders biome.json excludes: the tools scripts, root
     // package.json, turbo.json, renovate.json, .vscode settings ... It also reads .editorconfig.

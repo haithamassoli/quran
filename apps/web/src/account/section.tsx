@@ -185,7 +185,7 @@ function SignedOut() {
       </ul>
       <p className="account-note px-4">
         {t("notSynced")}{" "}
-        <a href="https://quran.assoli.site/privacy" className="text-primary underline">
+        <a href="/privacy" className="text-primary underline">
           {t("privacy")}
         </a>
       </p>

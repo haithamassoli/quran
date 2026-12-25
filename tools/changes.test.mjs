@@ -57,6 +57,7 @@ describe("classify", () => {
     [".vscode/settings.json", ["web"]],
     [".editorconfig", ["web", "kotlin"]],
     ["docs/diagram.html", ["web"]],
+    ["docs/privacy.md", ["web"]],
     [".agents/skills/x/schema.graphql", ["web"]],
     // ruff checks every Python file.
     [".agents/skills/x/run.py", ["tools"]],
