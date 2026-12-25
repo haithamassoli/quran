@@ -173,6 +173,10 @@ internal val LAST_PAGE = intPreferencesKey("last_page")
 
 /** When [LAST_PAGE] was turned to, in milliseconds since the Unix epoch: of two devices the later page counts. */
 internal val LAST_PAGE_AT = longPreferencesKey("last_page_at")
+
+/** What the reader's account and this device agreed on for the record, and which account (account/RecordSyncStore.kt). */
+internal val SYNC_RECORD = stringPreferencesKey("sync_record")
+internal val SYNC_ACCOUNT = stringPreferencesKey("sync_account")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
 internal val TAJWEED_FOCUS = stringPreferencesKey("tajweed_focus")
 internal val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")

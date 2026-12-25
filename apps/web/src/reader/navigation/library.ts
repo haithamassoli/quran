@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Annotation } from "../annotations/store";
+import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage } from "../types";
 import "./bookmarks.css";
@@ -62,19 +63,21 @@ export const validSlot = (v: Slot) =>
   (v.placed === undefined || validSaved(v.placed));
 
 /** Separate storage keys keep routine page turns from rewriting every saved note. */
-function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) {
-  function read() {
+/** [local]: rows that no account keeps, nor anything else that is lost with them. */
+function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = [], local = false) {
+  /** `undefined` for what cannot be read. */
+  function stored() {
     try {
-      const stored = localStorage.getItem(key);
-      if (stored) {
-        const rows = JSON.parse(stored);
-        if (Array.isArray(rows) && rows.every(valid)) return rows as T[];
-      }
+      const text = localStorage.getItem(key);
+      if (!text) return initial;
+      const rows = JSON.parse(text);
+      if (Array.isArray(rows) && rows.every((row) => row && valid(row))) return rows as T[];
     } catch {
       // This can be a private window with storage disabled. A failed save is surfaced to the reader.
     }
-    return initial;
+    return undefined;
   }
+  const read = () => stored() ?? initial;
   const [items, setItems] = useState(read);
   const sync = useEffectEvent(() => setItems(read()));
   useEffect(() => {
@@ -93,7 +96,9 @@ function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) 
   function save(edit: (rows: T[]) => T[]) {
     try {
       if (!currentTab()) return false;
-      const rows = edit(read());
+      const now = stored();
+      if (!now && !local) setAside(key, "library");
+      const rows = edit(now ?? initial);
       localStorage.setItem(key, JSON.stringify(rows));
       setItems(rows);
       setError(false);
@@ -221,7 +226,7 @@ export function upsertAyah(items: Saved[], entry: Saved) {
 export function useLibrary(page: number) {
   const slots = useList(slotsKey, validSlot, defaultSlots);
   const saved = useList(savedKey, validSaved);
-  const history = useList("aywabayan.history", validReading);
+  const history = useList("aywabayan.history", validReading, [], true);
   const previous = useRef<number | null>(null);
   const glance = useRef<Reading | undefined>(undefined);
 

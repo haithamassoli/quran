@@ -38,7 +38,8 @@ it("adds to what another tab wrote meanwhile", async () => {
 });
 
 it("copies a record it cannot read aside, before the first change takes its place", async () => {
-  const { unreadableKey, wirdBook, sendWird } = await tab();
+  const { wirdBook, sendWird } = await tab();
+  const unreadableKey = "aywabayan.wird.unreadable";
   const { wirdKey } = await import("./present");
   stored.set(wirdKey, '{"goals": broken');
   expect(record(wirdBook()).days).toEqual([]);

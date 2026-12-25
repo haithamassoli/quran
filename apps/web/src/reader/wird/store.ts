@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo, useSyncExternalStore } from "react";
 import { emptyWird, readWird, type WirdBook } from "@/lib/quran";
+import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import { dayNumber, useToday } from "../days";
 import { notify } from "../notice";
@@ -12,7 +13,6 @@ import { subscribeWird, wirdKey } from "./present";
  * re-read before each change so that two tabs add up, and a text no version could read copied aside before anything
  * is written in its place.
  */
-export const unreadableKey = `${wirdKey}.unreadable`;
 
 /** The book in hand and the text it was read from: another text in the store means another tab wrote since. */
 let held: { book: WirdBook; text: string | null } | undefined;
@@ -34,10 +34,7 @@ function latest(): WirdBook {
 /** Never over a text no version could read: a later one may. */
 export function keepUnreadableWird() {
   const text = localStorage.getItem(wirdKey);
-  if (text === null || readWird(text)) return;
-  const taken = localStorage.getItem(unreadableKey);
-  if (taken === text) return;
-  localStorage.setItem(taken === null ? unreadableKey : `${unreadableKey}.${Date.now()}`, text);
+  if (text !== null && !readWird(text)) setAside(wirdKey, "record");
 }
 
 /** Applies [commands] to the record as it is stored now, whoever wrote it last. False when it could not be kept. */

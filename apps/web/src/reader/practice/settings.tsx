@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { checkGroups, checkGroupsOf, checkLevelOf } from "@/lib/quran";
+import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import { Segmented } from "../segmented";
 import type { SettingId } from "../settings-catalog";
@@ -140,6 +141,8 @@ function update(changes: Partial<Preferences>) {
   let text = held?.text ?? null;
   try {
     if (!currentTab()) return false;
+    const stored = localStorage.getItem(practiceKey);
+    if (stored && !readPractice(stored).whole) setAside(practiceKey, "record");
     const written = JSON.stringify(next);
     localStorage.setItem(practiceKey, written);
     text = written;

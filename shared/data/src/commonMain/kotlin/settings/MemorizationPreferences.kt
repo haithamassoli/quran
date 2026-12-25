@@ -83,6 +83,7 @@ internal fun MutablePreferences.dropUnreadablePractice(): Boolean {
     val unread = this[MEMORIZATION]?.takeUnless(::readsAsPractice) ?: return false
     this[MEMORIZATION_UNREADABLE] = unread
     remove(MEMORIZATION)
+    remove(SYNC_RECORD)
     return true
 }
 
