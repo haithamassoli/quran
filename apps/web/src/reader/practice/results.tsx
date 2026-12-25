@@ -1,16 +1,21 @@
+import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { checkGroupOfClass, vowelId } from "@/lib/quran";
 import type messages from "../../../messages/ar.json";
 import { readData } from "../data";
 import { reference, StorageError } from "../navigation/common";
 import { pageOf } from "../page-of";
-import type { Catalog, ReaderPage, Word } from "../types";
+import { placeName } from "../similar/card";
+import { type Heard, loadTable, type SimilarTable, tableOf } from "../similar/table";
+import type { Ayah, Catalog, ReaderPage, Word } from "../types";
+import { missedWords } from "./metrics";
 import { TakePlayer } from "./player";
 import type { Note, Result } from "./progress";
 import type { Recording } from "./recorder";
 import { usePracticeSettings } from "./settings";
+import { SimilarSheet } from "./similar";
 
 type Messages = typeof messages;
 
@@ -115,6 +120,8 @@ interface Take {
   /** «ليس خطأً», and «تراجع». */
   toggle: (id: string) => void;
   recording?: Recording;
+  /** Where the voice went. The order is of this take alone: a saved result does not have it. */
+  heard: Heard;
   retry: () => void;
 }
 
@@ -131,7 +138,6 @@ function Stats({ result }: { result: Result }) {
     [t("verses"), formatNumber(result.verses)],
     [t("hints"), formatNumber(result.hints)],
     [t("notes"), formatNumber(result.notes.length)],
-    [t("similarCount"), formatNumber(result.similar.length)],
   ];
   return (
     <dl className="rounded-2xl bg-card px-4 py-2">
@@ -156,7 +162,7 @@ function Confirm({ id }: { id: number }) {
       disabled={confirmed}
       onClick={() => track("confirm", id)}
     >
-      {t(confirmed ? "confirmed" : id % 1000 ? "confirm" : "mistake")}
+      {t(confirmed ? "confirmed" : "confirm")}
     </button>
   );
 }
@@ -225,6 +231,89 @@ function NoteCard({
   );
 }
 
+/** The table and the ayahs, once they are here; a take shows its result without waiting for them. */
+function useTable() {
+  const [table, setTable] = useState<SimilarTable>();
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([loadTable(), readData<Ayah[]>("lookup", controller.signal)]).then(
+      ([book, rows]) => {
+        if (!controller.signal.aborted) setTable(tableOf(book, rows));
+      },
+      () => {},
+    );
+    return () => controller.abort();
+  }, []);
+  return table;
+}
+
+/** «انتقال بين المتشابهات»: where the voice went on in the twin of a place, or missed what tells the two apart. */
+function Slips({
+  catalog,
+  words,
+  take: { heard, notes, dismissed },
+  none,
+}: {
+  catalog: Catalog;
+  words: Word[];
+  take: Take;
+  /** What a review without a slip says instead. */
+  none?: ReactNode;
+}) {
+  const t = useTranslations("Training");
+  const table = useTable();
+  const slips = useMemo(() => {
+    const standing = notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note);
+    return table?.slips(heard, [...missedWords(standing)]) ?? [];
+  }, [table, heard, notes, dismissed]);
+  const [opened, open] = useState<(typeof slips)[number]>();
+  if (!slips.length) return none;
+  const said = ({ from, to, card }: (typeof slips)[number]) => {
+    const names = { from: placeName(catalog, from) };
+    if (to) return t("moved", { ...names, to: placeName(catalog, to) });
+    const others = card.places.filter(({ key }) => key !== from);
+    return others.length === 1 && others[0]
+      ? t("mixedWord", { ...names, to: placeName(catalog, others[0].key) })
+      : t("mixedWordOfMany", names);
+  };
+  return (
+    <section className="settles">
+      <h3 className="mb-2 px-1 font-medium">{t("mixed")}</h3>
+      <ul className="space-y-2">
+        {slips.map((slip) => (
+          <li key={`${slip.from}-${slip.to}-${slip.card.places.map(({ key }) => key).join()}`}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start"
+              onClick={() => open(slip)}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{said(slip)}</span>
+                <span className="block leading-relaxed text-muted-foreground">
+                  {slip.card.notes.find(({ rule }) => rule)?.rule}
+                </span>
+              </span>
+              <ChevronRight
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground rtl:rotate-180"
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {opened && (
+        <SimilarSheet
+          catalog={catalog}
+          page={{ words }}
+          start={opened.from}
+          first={opened.card.places.map(({ key }) => key)}
+          onClose={() => open(undefined)}
+        />
+      )}
+    </section>
+  );
+}
+
 /** A finished [take], or a saved [result] of an earlier one, whose sound and page are gone. */
 export function Review({
   catalog,
@@ -244,6 +333,7 @@ export function Review({
   const notes: TakeNote[] =
     take?.notes ??
     result.notes.map((note) => ({ id: `${note.key}-${note.kind ?? note.reason}`, note }));
+  const clean = !notes.length && result.verses > 0 ? <p>{t("Practice.noNotes")}</p> : null;
   return (
     <div className="space-y-4">
       {take?.recording && <TakePlayer recording={take.recording} />}
@@ -267,20 +357,7 @@ export function Review({
           </ul>
         </section>
       )}
-      {result.similar.length > 0 && (
-        <section className="divide-y rounded-2xl bg-card px-4">
-          <p className="py-3 text-sm text-muted-foreground">{t("Training.ambiguous")}</p>
-          {result.similar.map((key) => (
-            <div key={key} className="flex flex-wrap items-center justify-between gap-2">
-              {reference(catalog, key)}
-              <Confirm id={key * 1000} />
-            </div>
-          ))}
-        </section>
-      )}
-      {!notes.length && !result.similar.length && result.verses > 0 && (
-        <p>{t("Practice.noNotes")}</p>
-      )}
+      {take && words ? <Slips catalog={catalog} words={words} take={take} none={clean} /> : clean}
       {failed && <StorageError />}
       {take && (
         <div className="flex flex-wrap gap-2">

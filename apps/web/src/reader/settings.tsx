@@ -57,6 +57,7 @@ export function usePreferences() {
     // does already, with a wheel, a trackpad or the keys. The topics are a choice too. A choice already stored stays.
     vertical: recall("reader-vertical") !== "0",
     topics: recall("reader-topics") === "1",
+    similarMarks: recall("reader-similarMarks") === "1",
     textScale: recallNumber("textScale"),
     tafsirScale: recallNumber("tafsirScale"),
     autoSpeed: recallNumber("autoSpeed"),
@@ -116,4 +117,11 @@ export function usePreferences() {
 }
 
 export type Preferences = ReturnType<typeof usePreferences>;
-export type BooleanKey = "black" | "white" | "cream" | "wake" | "vertical" | "topics";
+export type BooleanKey =
+  | "black"
+  | "white"
+  | "cream"
+  | "wake"
+  | "vertical"
+  | "topics"
+  | "similarMarks";

@@ -387,12 +387,15 @@ export function Hifz({
           )}
           {(screen.at === "test" || screen.at === "place" || screen.at === "weak") && (
             <div className="hifz-form flex-1">
-              <WithAyahs>
-                {(rows) =>
+              <WithAyahs
+                similar={screen.at === "test" && screen.setup.request.kinds.includes("similar")}
+              >
+                {(rows, table) =>
                   screen.at === "test" ? (
                     <TestRun
                       catalog={catalog}
                       rows={rows}
+                      table={table}
                       setup={screen.setup}
                       hifz={hifz}
                       open={onRead}

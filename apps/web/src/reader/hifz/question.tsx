@@ -1,12 +1,14 @@
 import type { MemorizationPassage } from "@tilawa/core";
 import { ArrowLeft, Check, Mic, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { hifzPlacement } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
 import { Guided } from "../practice/guided";
+import { Excerpt, Rules, Source } from "../similar/card";
+import { loadTable, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, GoTo } from "../types";
 import type { Answer, Grade, Question, Request, Test } from "./model";
 import { grades } from "./model";
@@ -26,29 +28,39 @@ import { useWords } from "./words";
 type Hifz = ReturnType<typeof useHifz>;
 const AYAHS = 6236;
 
-/** The ayahs of the whole Quran, which every question is picked from; the rest of «حفظي» does without them. */
-function useAyahs() {
-  const [rows, setRows] = useState<Ayah[]>();
+/**
+ * The ayahs of the whole Quran, which every question is picked from; the rest of «حفظي» does without them. With them
+ * comes the table of similar passages when the questions are [similar] ones: they are asked without it too.
+ */
+function useAyahs(similar: boolean) {
+  const [data, setData] = useState<{ rows: Ayah[]; table?: SimilarTable }>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (failed || rows) return;
+    if (failed || data) return;
     const controller = new AbortController();
-    readData<Ayah[]>("lookup", controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setRows(data);
+    const book = similar ? loadTable().catch(() => undefined) : undefined;
+    Promise.all([readData<Ayah[]>("lookup", controller.signal), book]).then(
+      ([rows, book]) => {
+        if (!controller.signal.aborted) setData({ rows, table: book && tableOf(book, rows) });
       },
       () => {
         if (!controller.signal.aborted) setFailed(true);
       },
     );
     return () => controller.abort();
-  }, [failed, rows]);
-  return { rows, failed, retry: () => setFailed(false) };
+  }, [failed, data, similar]);
+  return { data, failed, retry: () => setFailed(false) };
 }
 
 /** [children] once the ayahs are here, or why there are none. */
-export function WithAyahs({ children }: { children: (rows: Ayah[]) => ReactNode }) {
-  const { rows, failed, retry } = useAyahs();
+export function WithAyahs({
+  similar = false,
+  children,
+}: {
+  similar?: boolean;
+  children: (rows: Ayah[], table?: SimilarTable) => ReactNode;
+}) {
+  const { data, failed, retry } = useAyahs(similar);
   const t = useTranslations("Hifz");
   if (failed)
     return (
@@ -57,21 +69,22 @@ export function WithAyahs({ children }: { children: (rows: Ayah[]) => ReactNode 
         <Retry retry={retry} />
       </div>
     );
-  if (!rows)
+  if (!data)
     return (
       <p role="status" className="p-4">
         {t("loading")}
       </p>
     );
-  return children(rows);
+  return children(data.rows, data.table);
 }
 
-function deckOf({ book }: Hifz, request: Request, rows: Ayah[]): Question[] {
+function deckOf({ book }: Hifz, request: Request, rows: Ayah[], table?: SimilarTable): Question[] {
   if (rows.length !== AYAHS) return [];
   return JSON.parse(
     book.deck(
       JSON.stringify(request),
       rows.map((row) => row.text),
+      table?.book,
     ),
   );
 }
@@ -123,11 +136,19 @@ function Counter({
   );
 }
 
+/** The two places of a similar question, unless their excerpts read the same: then only the whole ayahs differ. */
+function cardOf(table: SimilarTable | undefined, first: number, second: number) {
+  const card = table?.pair(first, second);
+  const [a, b] = card?.places.map(({ words }) => words.map(({ text }) => text).join(" ")) ?? [];
+  return a !== undefined && b !== undefined && a !== b ? card : undefined;
+}
+
 /** One question, from what it asks to the answer the reader gives of it. */
 function Ask({
   catalog,
   question,
   rows,
+  table,
   lines,
   exam,
   last: final,
@@ -136,6 +157,7 @@ function Ask({
   catalog: Catalog;
   question: Question;
   rows: Ayah[];
+  table?: SimilarTable;
   lines: number;
   exam: boolean;
   /** The one after which there is only the result. */
@@ -154,6 +176,10 @@ function Ask({
   const row = rows[ayah];
   const start = rows[first];
   const end = rows[last];
+  const card = useMemo(
+    () => (kind === "similar" && start && row ? cardOf(table, start.key, row.key) : undefined),
+    [kind, table, start, row],
+  );
   if (!row || !start || !end) return null;
   const where = ({ surah, ayah }: Ayah) => `${words.surah(surah)} ${formatNumber(ayah)}`;
   const choosing = kind === "order" || kind === "place" || kind === "similar";
@@ -164,6 +190,7 @@ function Ask({
         ? picked[0] === row.surah
         : picked[0] === first;
   const before = kind === "similar" && start.ayah > 1 ? rows[first - 1] : undefined;
+  const rule = card?.notes.find(({ rule }) => rule)?.rule;
   const finish = (grade: Grade) => answer({ question, grade, prompts, openings });
 
   const title =
@@ -255,6 +282,7 @@ function Ask({
           <div className="space-y-2">
             {pair.map((index) => {
               const option = rows[index];
+              const excerpt = card?.places.find((place) => place.key === option?.key);
               return (
                 option && (
                   <button
@@ -273,7 +301,9 @@ function Ask({
                       reveal(true);
                     }}
                   >
-                    <span className="hifz-ayah text-start">{option.text}</span>
+                    <span className="hifz-ayah text-start">
+                      {excerpt ? <Excerpt place={excerpt} plain={!revealed} /> : option.text}
+                    </span>
                     {revealed && <span className="hifz-where settles">{where(option)}</span>}
                   </button>
                 )
@@ -303,6 +333,14 @@ function Ask({
             {t(right ? "correct" : "incorrect")}
             {kind === "place" && ` · ${where(row)}`}
           </p>
+        )}
+        {revealed && rule && (
+          <div className="settles space-y-3">
+            <div className="hifz-paper">
+              <Rules rules={[rule]} />
+            </div>
+            <Source />
+          </div>
         )}
         {!revealed && !choosing && (
           <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
@@ -470,6 +508,7 @@ export function Result({
 export function TestRun({
   catalog,
   rows,
+  table,
   setup: { kind, request, marking },
   hifz,
   open,
@@ -477,6 +516,7 @@ export function TestRun({
 }: {
   catalog: Catalog;
   rows: Ayah[];
+  table?: SimilarTable;
   setup: Setup;
   hifz: Hifz;
   open: GoTo;
@@ -484,7 +524,7 @@ export function TestRun({
 }) {
   const { t } = useWords(catalog);
   const keepTest = useKeepTest();
-  const [deck] = useState(() => deckOf(hifz, request, rows));
+  const [deck] = useState(() => deckOf(hifz, request, rows, table));
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [test, setTest] = useState<Test>();
   const question = deck[answers.length];
@@ -513,6 +553,7 @@ export function TestRun({
         catalog={catalog}
         question={question}
         rows={rows}
+        table={table}
         lines={request.lines ?? 3}
         exam={kind === "exam"}
         last={answers.length + 1 === deck.length}

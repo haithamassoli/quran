@@ -227,7 +227,8 @@ function SectionRows({
       | "blackSummary"
       | "wakeSummary"
       | "verticalSummary"
-      | "topicsSummary",
+      | "topicsSummary"
+      | "similarMarksSummary",
     setting: SettingId,
   ) => (
     <SwitchRow
@@ -269,6 +270,7 @@ function SectionRows({
             </p>
           )}
           {option("topics", "topicsSummary", "TOPIC_SECTIONS")}
+          {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
           <Offline />
         </div>
       );

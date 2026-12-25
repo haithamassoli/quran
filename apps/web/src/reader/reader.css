@@ -18,6 +18,8 @@
   --section: #f0e4d6;
   --selection: #e6d3b3;
   --quran-tint: #885822;
+  /* The line under the words that tell similar passages apart. Opaque: in the text mushaf two of them overlap. */
+  --similar: color-mix(in srgb, var(--ink) 40%, var(--background));
   /* The surah, the juz and the number of a page, and the ayah numbers in their frames. */
   --page-label: #567a66;
   /* Darker than the labels: the page number stands on the coloured field of its frame. */
@@ -723,6 +725,18 @@
   background-image: var(--chapter);
   inset-inline: 1.94%;
   aspect-ratio: 3420 / 384;
+}
+/*
+ * Under the words that tell an ayah from those like it (mushaf.tsx), at the foot of the line: a line and not a colour of
+ * the text, which the tajweed takes.
+ */
+.similar-line {
+  position: absolute;
+  bottom: 2%;
+  /* A border: its width is rounded to whole pixels alike on every line, which a box's height is not. */
+  border-bottom: max(1.5px, 0.2cqw) solid var(--similar);
+  z-index: 1;
+  pointer-events: none;
 }
 .word {
   position: absolute;

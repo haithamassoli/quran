@@ -83,6 +83,9 @@ describe("the offline reader", () => {
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "9" } });
     expect(await hasOfflineReader()).toBe(false);
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "10" } });
+    // One without the table of similar passages.
+    expect(await hasOfflineReader()).toBe(false);
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "11" } });
     expect(await hasOfflineReader()).toBe(true);
   });
 

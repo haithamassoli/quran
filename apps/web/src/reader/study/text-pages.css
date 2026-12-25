@@ -63,6 +63,20 @@
 .text-word {
   color: inherit;
 }
+/* The line under the words that tell the ayah from those like it, over the space to a neighbour with one too. */
+.text-word[data-similar] {
+  position: relative;
+}
+.text-word[data-similar]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.1em;
+  border-bottom: max(1.5px, 0.04em) solid var(--similar);
+}
+.text-word[data-similar="joined"]::after {
+  inset-inline-end: -0.35em;
+}
 /* The ayah's number, which the Hafs font draws as the mushaf's medallion. */
 .text-ayah .ayah-end {
   color: var(--quran-tint);

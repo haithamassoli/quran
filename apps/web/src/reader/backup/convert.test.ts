@@ -94,6 +94,7 @@ const stores: Record<string, string> = {
   "reader-textScale": "1.25",
   "reader-tafsirScale": "1.5",
   "reader-topics": "1",
+  "reader-similarMarks": "1",
   "reader-wake": "1",
   "reader-vertical": "0",
   "aywabayan.tafsir": JSON.stringify({ books: [1, 0, -1, 49] }),

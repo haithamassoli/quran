@@ -32,6 +32,8 @@ import {
   loadSearchSheet,
   loadSettingsSheet,
   loadSharePage,
+  loadSimilarPlaces,
+  loadSimilarSheet,
   loadStudySheet,
   loadTafsirPage,
   loadTafsirPicker,
@@ -88,6 +90,7 @@ const DisplaySheet = dynamic(loadDisplaySheet);
 const AutoScrollBar = dynamic(loadAutoScrollBar);
 const RecitationDock = dynamic(loadRecitationDock);
 const SharePage = dynamic(loadSharePage);
+const SimilarSheet = dynamic(loadSimilarSheet);
 // Each in a Suspense boundary of its own: the tour opens with the reader on a first visit, which would otherwise
 // wait for its code too.
 const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
@@ -99,6 +102,8 @@ const Tour = dynamic(loadTour, { loading: () => null });
 // slow connection or a lost one, the reader still shows the page, alone, and what runs over it.
 const chrome = split(loadChrome);
 const pager = split(loadPager);
+// The words with a line under them, asked for only once a page has them to show.
+const similarPlaces = split(() => loadSimilarPlaces().then((load) => load()));
 const turnsPages = () =>
   recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
@@ -229,6 +234,7 @@ type Overlay =
   | "hifz"
   | "tajweed-key"
   | AyahOverlay
+  | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
   | { type: "share"; ayah: Ayah; source: ReaderPage; over?: AyahOverlay };
 
 /** The automatic scroll while it runs; `null` when it does not. */
@@ -328,6 +334,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const step = spread ? 2 : 1;
   const firstPage = (n: number) => n - ((n - 1) % step);
   const first = firstPage(page.page);
+  // Never on the pages of the memorization, which this does not reach (practice/index.tsx).
+  const marking = prefs.similarMarks && (paged || mode === "text");
+  const places = useSplit(similarPlaces, marking);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
@@ -740,7 +749,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         : overlay.type === "share"
           ? overlay.over
           : undefined;
-  // The presses of the drawn page and of the text mushaf alike.
+  // The presses of the drawn page and of the text mushaf alike, and the lines under words that one of them is about.
   const presses = {
     onAyah: (ayah: Ayah, source: ReaderPage) => {
       studyTip.dismiss();
@@ -750,7 +759,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       studyTip.dismiss();
       onWord(word, ayah, source);
     },
+    onSimilar: (word: Word, ayah: Ayah, source: ReaderPage) =>
+      open({ type: "similar", word, ayah, source }),
     onToggle: toggle,
+    // A reader who recites to the microphone is not told what sets the ayah apart.
+    marks: marking && !voice.bar ? places?.marks : undefined,
   };
   const mushaf = {
     catalog,
@@ -1096,6 +1109,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
               onStudy: (ayah, source) => open({ type: "study", ayah, source }),
               onListen: mode === "practice" ? undefined : listen,
+              onSimilar: (ayah, source) => open({ type: "similar", ayah, source }),
               // The next page may come long after the press. The reader may have closed the panel by then, and be writing
               // a note in another sheet: the word goes nowhere then.
               onMove: (word, ayah, source) =>
@@ -1113,6 +1127,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             onStudy={() => open({ ...overlay, type: "study" })}
             onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
             onListen={mode === "practice" ? undefined : listen}
+            onSimilar={() => open({ type: "similar", ayah: overlay.ayah, source: overlay.source })}
+          />
+        )}
+        {typeof overlay === "object" && overlay.type === "similar" && (
+          <SimilarSheet
+            catalog={catalog}
+            page={overlay.source}
+            start={overlay.ayah.key}
+            word={overlay.word?.key}
+            beside={beside(overlay.source)}
+            onClose={close}
           />
         )}
         {typeof overlay === "object" && overlay.type === "share" && (

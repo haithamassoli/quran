@@ -35,6 +35,8 @@ export {
   backupSourceOfBook,
   bookOfBackupSource,
   readBackup,
+  SimilarBook,
+  type SimilarCardInfo,
 } from "@aywabayan/core";
 
 type RevelationPlace = "makkah" | "madinah";
