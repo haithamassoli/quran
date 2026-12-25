@@ -18,6 +18,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../listening` | listening mode, system playback controls, Android Auto and CarPlay, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
 | `shared/ui/.../index`, `bookmarks` | index drawer: all five tabs, date and page filters, edit mode, bookmark dialog |
+| `shared/ui/.../wird`, `shared/core/.../wird` | «وردي» and its sheets, the ring in the reader's bars, its notification and its widget, and the counting itself: read a page for a minute and see it there |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
@@ -385,7 +386,7 @@ progress ring and Arabic percentage show determinate progress.
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «المصحف»,
   «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه» under it), «وضع التفسير», «وضع الحفظ», «وضع
   الاستماع», the chosen one ticked and highlighted in the same colours as the mode
-  button, and under them «حفظي». The tajweed mushaf is the book with a small palette, the key of its colours the palette
+  button, and under them «وردي» and «حفظي». The tajweed mushaf is the book with a small palette, the key of its colours the palette
   alone. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
@@ -511,6 +512,27 @@ progress ring and Arabic percentage show determinate progress.
   - «إعدادات الخطة»: the time fields, the goal, «ما أحفظه», the pause, hiding the counts, starting over, and the reminder of
     the portion: off by default, after a prayer or at a time, silent on days off and once the portion is done. A tap on
     it opens «حفظي».
+- **«وردي», the daily portions (Android and iOS).** From the menu of the modes, the ring in the reader's bars (only once
+  there is a wird; a phone on its side has it behind ⋯), the notification and the widget. Look at it in light, dark and
+  black, with large text, sideways and on a tablet.
+  - The first time: «ابدأ وردك» with «القراءة», «الختمة», «التفسير» and «الحفظ». One tap begins each with a usual amount,
+    and «الحفظ» opens «حفظي».
+  - «اليوم»: the ring of the first wird (the khatma, else the reading, else the tafsir), its week from Saturday, the other
+    wirds with a + each, and «حفظي» with its own state. «تابع القراءة» opens the page the khatma goes on from, or the
+    page the reader is on, and the tafsir mode for the tafsir. Also a done day, a day of rest, a pause and a finished
+    khatma. During the first week the reminder is offered here while it is off.
+  - «من مصحفي» and the + : pages or minutes, large steps, «أتممت الورد» for the rest of today, what was added by hand and
+    its removal. The message after it offers «تراجع».
+  - «إيقاف مؤقت»: today, three days, a week or until resumed. The days are not judged, and both reminders fall silent.
+  - «تعديل الأوراد»: the wirds, those to add and the reminder. An amount is in minutes, in pages or open, the same every day
+    or each day its own, with what it comes to in a week. The khatma ends on a day (a month, two, Ramadan or any number of
+    days) or takes so many pages a day. A changed amount leaves the days before as they were.
+  - «تقدّمي»: a week, a month or a year of one wird, with the period before and after; the commitment as a count of days
+    until there are seven, then as a percentage; how much of what was asked was read; the time and the pages; the khatma
+    with the day it would end. A tap on a day opens it, and adds to it by hand.
+  - What counts: the mushaf (also tajweed and text) or the tafsir in plain sight, for some minutes after the last touch.
+    Not the memorization, a recitation playing, the search, the index or a sheet over the page. A page is read after some
+    seconds on it. «أتممت وردك اليوم، تقبّل الله» shows once, as the day's last portion is done.
 - **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, choose
   «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. While reading, choose «المتشابهات» among the
   options of an ayah (only where the scholars' table has it), or touch a word underlined by «المتشابهات» of «العرض».
