@@ -877,6 +877,59 @@ test("a saved recording plays offline and can be removed", async ({ page }) => {
   await expect(button(page, "تنزيل تلاوة محمود خليل الحصري")).toBeVisible();
 });
 
+test("one surah downloads from the list, plays offline and is deleted", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/catalog", (route) =>
+    route.fulfill({
+      json: {
+        surahs: [
+          { surah: 1, page: 1, name: "الأولى", count: 2 },
+          { surah: 2, page: 2, name: "الثانية", count: 2 },
+        ],
+        juz: [],
+        quarters: [],
+        books: [],
+      },
+    }),
+  );
+  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
+  const fetched: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    fetched.push(new URL(route.request().url()).pathname.slice(-10));
+    return route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(32000),
+    });
+  });
+  await enterListening(page);
+  await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "12" } }));
+  });
+  await button(page, "قائمة السور").click();
+  await button(page, "تنزيل سورة الثانية").click();
+  await expect(button(page, "حذف سورة الثانية من جهازك")).toBeVisible();
+  await expect(button(page, "تنزيل سورة الأولى")).toBeVisible();
+  expect(fetched.sort()).toEqual(["002001.mp3", "002002.mp3"]);
+  await page.unroute("https://everyayah.com/**");
+  await page.context().setOffline(true);
+  // The row plays it, the button beside it does not.
+  await page.getByRole("button", { name: /^الثانية / }).click();
+  await expect(page.locator('[data-playing="true"]')).toBeVisible();
+  await button(page, "إيقاف مؤقّت").click();
+
+  // The same surah in «اختيار سور», where the row is the button and asks before it deletes.
+  await button(page, "التنزيلات").click();
+  await expect(page.getByText("سورة واحدة على جهازك")).toBeVisible();
+  await button(page, "اختيار سور بصوت محمود خليل الحصري").click();
+  await page.getByRole("button", { name: /حذف سورة الثانية من جهازك$/ }).click();
+  await button(page, "حذف التنزيل").click();
+  await expect(page.getByRole("button", { name: /تنزيل سورة الثانية$/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "تنزيل تلاوة محمود خليل الحصري")).toBeVisible();
+});
+
 test("a deadline waits for the end of the ayah and recent clips survive losing the network", async ({
   page,
 }) => {

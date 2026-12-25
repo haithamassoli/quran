@@ -14,8 +14,8 @@ import { parseTiming } from "./timing";
  * The recordings kept in Cache Storage, in three kinds of cache:
  * - `aywabayan-recent-v1`: the last 100 ayah clips heard, which turn over without evicting a single ayah of an
  *   explicit download;
- * - `aywabayan-audio-v1-<reciter>`: a reciter's download, its 6,236 ayah clips or its 114 surah files, keyed by
- *   their catalog URLs;
+ * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to its 6,236 ayah clips or its 114 surah
+ *   files, keyed by their catalog URLs;
  * - `aywabayan-timing-v1`: the timings of surah files, small, which streaming needs too, so removing a download keeps
  *   them (as the native SurahRecitations.kt does). A surah counts as downloaded once its file and timings are kept.
  */
@@ -114,7 +114,8 @@ export const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) =
 export async function downloadComplete(reader: string, catalog: Catalog) {
   if (typeof caches === "undefined") return false;
   try {
-    return (await savedCount(reader, catalog)) >= totalAyahs(catalog);
+    const saved = await savedAyahs(reader, catalog);
+    return catalog.surahs.every(({ surah, count }) => (saved.get(surah) ?? 0) >= count);
   } catch {
     return false;
   }
@@ -164,30 +165,28 @@ export async function savedSurahFile(reader: string, surah: number) {
   return url ? savedClip(reader, url) : undefined;
 }
 
-/** The surahs of a surah-file download whose file and timings are both kept. */
-async function savedSurahs(reader: string, catalog: Catalog) {
-  const [files, timed] = await Promise.all([
-    caches.open(library(reader)).then((cache) => cache.keys()),
-    caches.open(timings).then((cache) => cache.keys()),
-  ]);
-  const fileUrls = new Set(files.map((request) => request.url));
-  const timingUrls = new Set(timed.map((request) => request.url));
-  return catalog.surahs.filter(
-    ({ surah }) =>
-      fileUrls.has(surahAudioUrl(reader, surah) ?? "") &&
-      timingUrls.has(surahTimingUrl(reader, surah) ?? ""),
-  );
+/** How many ayahs of each surah of a reciter are on the device; a surah with none is left out. */
+export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<number, number>> {
+  // Opening a cache would create it, and a reciter with nothing kept must not be listed as downloaded.
+  if (!(await caches.has(library(reader)))) return new Map();
+  const urls = async (name: string) =>
+    new Set((await (await caches.open(name)).keys()).map((request) => request.url));
+  const files = await urls(library(reader));
+  // A surah file counts with its timings beside it: without them no ayah can be found in it.
+  const timed = reciterKind(reader) === "surah" ? await urls(timings) : undefined;
+  const saved = catalog.surahs.map(({ surah, count }): [number, number] => {
+    if (!timed)
+      return [surah, clipUrls(reader, surah, count).filter((url) => files.has(url)).length];
+    const whole =
+      files.has(surahAudioUrl(reader, surah) ?? "") &&
+      timed.has(surahTimingUrl(reader, surah) ?? "");
+    return [surah, whole ? count : 0];
+  });
+  return new Map(saved.filter(([, ayahs]) => ayahs > 0));
 }
 
-/** How much of a reciter is on the device, counted in ayahs whatever its kind. */
-export async function savedCount(reader: string, catalog: Catalog) {
-  // Opening a cache would create it, and a reciter with nothing kept must not be listed as downloaded.
-  if (!(await caches.has(library(reader)))) return 0;
-  if (reciterKind(reader) === "surah")
-    return (await savedSurahs(reader, catalog)).reduce((sum, { count }) => sum + count, 0);
-  const cache = await caches.open(library(reader));
-  return (await cache.keys()).length;
-}
+const clipUrls = (reader: string, surah: number, count: number) =>
+  Array.from({ length: count }, (_, i) => recitationUrl(reader, surah, i + 1));
 
 /** The reciters with something downloaded, without opening a cache for each of the 57. */
 export async function downloadedReciters() {
@@ -201,6 +200,16 @@ export function removeAudio(reader: string) {
   return caches.delete(library(reader));
 }
 
+/** Deletes one surah. The timings of a surah file stay: streaming needs them too. */
+export async function removeSurahAudio(reader: string, surah: number, count: number) {
+  const cache = await caches.open(library(reader));
+  const urls =
+    reciterKind(reader) === "surah"
+      ? [surahAudioUrl(reader, surah) ?? ""]
+      : clipUrls(reader, surah, count);
+  await Promise.all(urls.map((url) => cache.delete(url)));
+}
+
 /** The room left for this site, or undefined where the browser does not say. */
 export async function storageRoom() {
   try {
@@ -211,76 +220,115 @@ export async function storageRoom() {
   }
 }
 
-// Partial downloads remain playable and resumable, even across browser restarts: an ayah clip or a surah file is
-// written whole or not at all. A small number of concurrent requests keeps at most one clip in memory per worker;
-// a surah file streams from the network into the cache.
-export async function downloadAudio(
+/** One surah's download under way: its ayahs on the device, and how much of it has arrived, from 0 to 1. */
+export interface SurahProgress {
+  ayahs: number;
+  fraction: number;
+}
+
+/**
+ * Downloads what is missing of one surah. What was finished stays playable and is not fetched again, even across
+ * browser restarts: an ayah clip or a surah file is written whole or not at all.
+ */
+export async function downloadSurah(
   reader: string,
-  catalog: Catalog,
-  controller: AbortController,
-  progress: (count: number) => void,
+  surah: number,
+  count: number,
+  signal: AbortSignal,
+  progress: (step: SurahProgress) => void,
 ) {
-  const { signal } = controller;
   const cache = await caches.open(library(reader));
-  let count: number;
-  let jobs: Promise<void>[];
-  if (reciterKind(reader) === "surah") {
-    const saved = new Set((await savedSurahs(reader, catalog)).map(({ surah }) => surah));
-    const pending = catalog.surahs.filter(({ surah }) => !saved.has(surah));
-    count = catalog.surahs.reduce((sum, s) => sum + (saved.has(s.surah) ? s.count : 0), 0);
-    progress(count);
-    let next = 0;
-    const worker = async () => {
-      while (next < pending.length) {
-        signal.throwIfAborted();
-        const item = pending[next++];
-        const url = item && surahAudioUrl(reader, item.surah);
-        const request = item && surahFileRequest(reader, item.surah);
-        if (!item || !url || !request) return;
-        // The timings first: a surah file on the device always has them beside it.
-        const kept = await caches.match(surahTimingUrl(reader, item.surah) ?? "", {
-          cacheName: timings,
-        });
-        if (!kept) {
-          const { text } = await fetchTiming(reader, item.surah, item.count, signal);
-          await keepTiming(reader, item.surah, text);
-        }
-        await cache.put(url, await fetchAudio(request, signal, 600_000));
-        count += item.count;
-        progress(count);
-      }
-    };
-    jobs = Array.from({ length: 2 }, worker);
-  } else {
-    const urls = catalog.surahs.flatMap(({ surah, count: ayahs }) =>
-      Array.from({ length: ayahs }, (_, i) => recitationUrl(reader, surah, i + 1)),
+  if (reciterKind(reader) === "surah")
+    await downloadFile(cache, reader, surah, count, signal, progress);
+  else await downloadClips(cache, reader, surah, count, signal, progress);
+}
+
+/** The timings, then the file: a surah file on the device always has them beside it. */
+async function downloadFile(
+  cache: Cache,
+  reader: string,
+  surah: number,
+  count: number,
+  signal: AbortSignal,
+  progress: (step: SurahProgress) => void,
+) {
+  const url = surahAudioUrl(reader, surah);
+  const request = surahFileRequest(reader, surah);
+  if (!url || !request) throw new Error("No surah file");
+  const kept = await caches.match(surahTimingUrl(reader, surah) ?? "", { cacheName: timings });
+  if (!kept)
+    await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
+  if (!(await cache.match(url))) {
+    const response = await fetchAudio(request, signal, 600_000);
+    await cache.put(
+      url,
+      measured(response, (fraction) => progress({ ayahs: 0, fraction })),
     );
-    const existing = new Set((await cache.keys()).map((request) => request.url));
-    const pending = urls.filter((url) => !existing.has(url));
-    count = urls.length - pending.length;
-    progress(count);
-    let next = 0;
-    const worker = async () => {
-      while (next < pending.length) {
-        signal.throwIfAborted();
-        const url = pending[next++];
-        if (!url) return;
-        const hit = await caches.match(url, { cacheName: recent });
-        const clip = hit ? await hit.blob() : await fetchClip(url, signal);
-        signal.throwIfAborted();
-        await cache.put(url, new Response(clip));
-        progress(++count);
-      }
-    };
-    jobs = Array.from({ length: 3 }, worker);
   }
+  progress({ ayahs: count, fraction: 1 });
+}
+
+/** A few clips at a time: at most one is in memory per worker. */
+async function downloadClips(
+  cache: Cache,
+  reader: string,
+  surah: number,
+  count: number,
+  signal: AbortSignal,
+  progress: (step: SurahProgress) => void,
+) {
+  const existing = new Set((await cache.keys()).map((request) => request.url));
+  const pending = clipUrls(reader, surah, count).filter((url) => !existing.has(url));
+  let ayahs = count - pending.length;
+  const report = () => progress({ ayahs, fraction: ayahs / count });
+  report();
+  // One clip that fails stops the others, and nothing of this surah is written after that.
+  const failure = new AbortController();
+  const either = AbortSignal.any([signal, failure.signal]);
+  const worker = async () => {
+    for (let url = pending.shift(); url; url = pending.shift()) {
+      either.throwIfAborted();
+      const hit = await caches.match(url, { cacheName: recent });
+      const clip = hit ? await hit.blob() : await fetchClip(url, either);
+      either.throwIfAborted();
+      await cache.put(url, new Response(clip));
+      ayahs++;
+      report();
+    }
+  };
+  const workers = Array.from({ length: 3 }, worker);
   try {
-    await Promise.all(jobs);
+    await Promise.all(workers);
   } catch (error) {
-    controller.abort(error);
-    await Promise.allSettled(jobs);
+    failure.abort(error);
+    await Promise.allSettled(workers);
     throw error;
   }
+}
+
+/**
+ * The same response, which says how much of it has arrived as it streams into the cache, a whole percent at a time.
+ * A host that does not say how long the file is leaves the progress at its start.
+ */
+function measured(response: Response, progress: (fraction: number) => void) {
+  const total = Number(response.headers.get("content-length"));
+  if (!response.body || !total) return response;
+  let read = 0;
+  let percent = 0;
+  const body = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, stream) {
+        read += chunk.byteLength;
+        const now = Math.min(99, Math.floor((read * 100) / total));
+        if (now > percent) {
+          percent = now;
+          progress(now / 100);
+        }
+        stream.enqueue(chunk);
+      },
+    }),
+  );
+  return new Response(body, { headers: response.headers });
 }
 
 /** Sets the time once the element knows the file's length; before that a seek may be ignored. */
