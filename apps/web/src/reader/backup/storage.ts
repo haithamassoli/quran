@@ -3,7 +3,7 @@ import { type Annotation, readAnnotations, replaceAnnotations } from "../annotat
 import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
 import { listReciters } from "../listening/reciters";
-import { type Slot, slotsKey } from "../navigation/library";
+import { type Slot, slotsKey, validSlot } from "../navigation/library";
 import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
@@ -91,12 +91,22 @@ export async function downloadBackup(catalog: Catalog) {
   saveFile(file, backupFileName(localDay(new Date(backup.exportedAt))));
 }
 
+/** Those that can be read: the ones here may be what the import is there to repair. */
+function slotsIn(text: string | null): Slot[] {
+  try {
+    const rows = JSON.parse(text ?? "[]");
+    return Array.isArray(rows) ? rows.filter((row) => row && validSlot(row)) : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The bookmarks of an import keep the ids those of this browser have in the reader's account, by their colour and
  * name: the account then moves a bookmark instead of deleting it and adding another like it.
  */
 function withIds(imported: string, here: string | null) {
-  const known: Slot[] = here ? JSON.parse(here) : [];
+  const known = slotsIn(here);
   const slots: Slot[] = JSON.parse(imported);
   for (const slot of slots) {
     const at = known.findIndex(({ color, name }) => color === slot.color && name === slot.name);
