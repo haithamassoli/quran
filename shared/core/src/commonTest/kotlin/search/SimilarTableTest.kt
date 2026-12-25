@@ -31,6 +31,28 @@ class SimilarTableTest {
     }
 
     @Test
+    fun aPairComesFromTheCardThatTellsItApart() {
+        val table = SimilarTable("1	2:58:1-2,7:161:1-2	يتفقان\n2	2:58:3-4/4,7:161:3-4/4,2:34:1-2	يختلفان")
+        val texts = mapOf(baqarah to "وإذ قلنا هذه القرية", araf to "وإذ قلنا هذه المدينة", AyahKey(2, 34) to "أ ب")
+        assertEquals(
+            "يختلفان",
+            table
+                .pair(baqarah, araf, texts::get)
+                ?.notes
+                ?.single()
+                ?.rule,
+        )
+        assertEquals(
+            "يتفقان",
+            table
+                .pair(baqarah, araf) { null }
+                ?.notes
+                ?.single()
+                ?.rule,
+        )
+    }
+
+    @Test
     fun onlyWhatTellsAFewPlacesApartIsMarked() {
         assertEquals(setOf(2, 3, 6, 10), table.marks(baqarah))
         assertTrue(table.marks(AyahKey(2, 34)).isEmpty())

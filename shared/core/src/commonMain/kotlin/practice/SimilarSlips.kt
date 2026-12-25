@@ -27,8 +27,8 @@ data class SimilarSlip(
  * The tracker knows a place by its words, so while the voice is on words two places share it can name the wrong one,
  * and it goes back over what was read to look for the right one. That is no slip of the reader. A move counts only
  * when the voice was heard on words of its own in both places: before the shared words or on a different one in the
- * first, past them or on a different one in the second. The reader who chose to recite the other place starts it at its
- * beginning, and that is no slip either.
+ * first, past them or on a different one in the second. The reader who read the first place and chose the other
+ * starts it at its beginning, and that is no slip either.
  *
  * @param heard as the tracker named them, in order, also outside the passage of the take: a reader who mixes two
  * places goes on in the other. @param withdrawn words the tracker took back.
@@ -95,7 +95,10 @@ private class Reading(
     private val stretches = mutableListOf(stretch)
     val start = stretch.first
 
-    /** The furthest word: going back over the words before it does not leave it. */
+    /**
+     * The furthest word: the tracker going back over the words before it does not leave it. A stretch that comes from one
+     * ayah into the next is the reader, who reads them again and is only there now.
+     */
     var end = stretch.last
         private set
 
@@ -107,7 +110,7 @@ private class Reading(
         } else {
             stretches += stretch
         }
-        end = maxOf(end, stretch.last, Printed)
+        end = if (stretch.first.ayah < stretch.last.ayah) stretch.last else maxOf(end, stretch.last, Printed)
     }
 
     operator fun contains(word: WordRef) = stretches.any { word in it }

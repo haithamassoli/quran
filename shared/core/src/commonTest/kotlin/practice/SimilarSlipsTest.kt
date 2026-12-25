@@ -15,6 +15,7 @@ class SimilarSlipsTest {
             2	2:209:9-13/9,2:220:20-24	ضابط
             3	2:14:1-10/8.10,2:76:1-11/8.9.11	ضابط
             4	2:40:1-13/8.9.10.11.12.13,2:47:1-11/8.9.10.11,2:122:1-11/8.9.10.11	ضابط
+            6	2:83:1-5/1.2.3.4.5,5:12:1-6/1.2.3.4.5.6	ضابط
             5	2:12:3-6/3,2:13:14-17/14	ضابط
             """.trimIndent(),
         )
@@ -64,7 +65,12 @@ class SimilarSlipsTest {
     @Test
     fun aTrackerThatGoesBackToLookForTheVoiceIsNoSlip() {
         assertEquals(emptyList(), slips("2:14:1 2:15:1", "2:14:7 2:14:7", "2:14:1 2:14:9", "2:76:9 2:77:9"))
-        assertEquals(emptyList(), slips("2:14:1 2:15:1", "2:16:6 2:16:7", "2:14:4 2:14:7", "2:76:8 2:77:9"))
+        assertEquals(emptyList(), slips("5:12:1 5:13:1", "5:14:6 5:14:7", "5:12:4 5:12:7", "2:83:7 2:84:15"))
+    }
+
+    @Test
+    fun aSlipInTheSecondReadingOfTheSameAyahsIsNamed() {
+        assertEquals(listOf("2:58 7:161"), slips("2:56:1 2:60:3", "2:57:1 2:58:5", "7:161:5 7:161:14"))
     }
 
     @Test
