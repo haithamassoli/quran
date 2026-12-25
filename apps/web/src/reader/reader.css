@@ -99,6 +99,10 @@
     width: 2.75rem;
     color: var(--primary);
   }
+  /* Text at 200% doubles the rem: three such buttons were wider than a small phone, and the last one is the ✕. */
+  .sheet-head .icon-btn {
+    width: min(2.75rem, 15vw);
+  }
   .icon-btn svg,
   .pill svg,
   .primary-btn svg {
