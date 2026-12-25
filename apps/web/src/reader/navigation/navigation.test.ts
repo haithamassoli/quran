@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Annotation } from "../annotations/store";
 import {
+  allNotes,
   highlights,
   isOnAyah,
   lastUsedSlot,
@@ -153,4 +155,16 @@ describe("the bookmark offered at once on an ayah", () => {
     expect(isOnAyah(onTafsir, 2005)).toBe(false);
     expect(toggledOn(onTafsir, ayah, 2).placed).toEqual({ key: 2005, page: 3, at: 2 });
   });
+});
+
+it("lists the notes on tafsir passages, coloured or not, among the others by date", () => {
+  const own = { key: 1001, page: 1, at: 20, note: "على الآية" };
+  const passage = (id: string, updatedAt: number, note: string | null) =>
+    ({ id, key: 2001, page: 2, book: 1, color: null, note, createdAt: 1, updatedAt }) as Annotation;
+  const notes = allNotes(
+    [own, { key: 1002, page: 1, at: 40 }],
+    [passage("new", 30, "على الجملة"), passage("old", 10, "أقدم"), passage("bare", 50, null)],
+  );
+  expect(notes.map((row) => row.passage?.id ?? row.key)).toEqual(["new", 1001, "old"]);
+  expect(notes[0]).toMatchObject({ page: 2, key: 2001, book: 1, note: "على الجملة", at: 30 });
 });

@@ -299,7 +299,7 @@ function Passage({ sheet, color }: { sheet: SheetState; color?: AnnotationColor 
 
 const closeSheet = () => setAnnotationState({ sheet: undefined });
 
-/** «حاشية»: the reader's own note on the passage. Deleting it closes the sheet and offers «تراجع». */
+/** «ملاحظة»: the reader's own note on the passage. Deleting it closes the sheet and offers «تراجع». */
 function NoteSheet({ sheet }: { sheet: SheetState }) {
   const t = useTranslations("Annotations");
   const n = useTranslations("Navigation");
@@ -447,7 +447,7 @@ function QuoteSheet({ sheet }: { sheet: SheetState }) {
 
 const UNDO_MS = 5000;
 
-/** «حُذفت الحاشية» with «تراجع», in the toolbar's place: the reader's notice cannot hold a button a modal can reach. */
+/** «حُذفت الملاحظة» with «تراجع», in the toolbar's place: the reader's notice cannot hold a button a modal can reach. */
 function UndoNotice({ undo }: { undo: Undo }) {
   const t = useTranslations("Annotations");
   const storageError = useStorageError();

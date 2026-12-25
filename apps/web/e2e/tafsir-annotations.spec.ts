@@ -171,9 +171,9 @@ test("undoing a deleted note keeps a colour changed meanwhile", async ({ context
   const first = await tafsirTab(context, { clock: true });
   await first.passage.click();
   await first.colour("فائدة").click();
-  await first.toolbar.getByRole("button", { name: "حاشية على الجملة" }).click();
-  const sheet = first.tab.getByRole("dialog", { name: "حاشية" });
-  await sheet.getByRole("textbox").fill("حاشية القارئ");
+  await first.toolbar.getByRole("button", { name: "ملاحظة على الجملة" }).click();
+  const sheet = first.tab.getByRole("dialog", { name: "ملاحظة" });
+  await sheet.getByRole("textbox").fill("ملاحظة القارئ");
   await sheet.getByRole("button", { name: "حفظ" }).click();
   await expect(first.tab.locator("[data-note-marker]")).toHaveCount(1);
 
@@ -191,4 +191,23 @@ test("undoing a deleted note keeps a colour changed meanwhile", async ({ context
 
   await expect(first.tab.locator("[data-note-marker]")).toHaveCount(1);
   await expect(first.tab.locator(".annotation[data-color='question']")).toHaveCount(1);
+});
+
+/** A note on a passage without a colour is a note like the others: «الملاحظات» lists it and leads to the passage. */
+test("a note on a passage is listed with the notes and its row reveals the passage", async ({
+  context,
+}) => {
+  const { tab, passage, toolbar } = await tafsirTab(context);
+  await passage.click();
+  await toolbar.getByRole("button", { name: "ملاحظة على الجملة" }).click();
+  await tab.getByRole("dialog", { name: "ملاحظة" }).getByRole("textbox").fill("أعود إليها");
+  await tab.getByRole("button", { name: "حفظ", exact: true }).click();
+  await tab.getByRole("button", { name: "الفهرس", exact: true }).click();
+  await tab.getByRole("button", { name: "الملاحظات", exact: true }).click();
+  const row = tab.getByRole("button", { name: /أعود إليها/ });
+  await expect(row).toContainText("كتاب");
+  await expect(row).toContainText("هذه الجملة رقم ٣٥ من التفسير.");
+  await row.click();
+  const study = tab.getByRole("dialog", { name: /^تفسير/ });
+  await expect(study.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" })).toBeInViewport();
 });

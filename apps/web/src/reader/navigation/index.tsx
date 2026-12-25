@@ -10,7 +10,7 @@ import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
 import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
-import { SavedList } from "./saved";
+import { Favorites, Notes } from "./saved";
 import "./index.css";
 
 export { AyahSheet } from "./actions";
@@ -70,9 +70,8 @@ export function IndexDrawer(props: NavigationProps) {
             {props.library.error && <StorageError />}
             {tab === "surahs" && <IndexLists {...props} />}
             {tab === "bookmarks" && <Bookmarks {...props} />}
-            {(tab === "notes" || tab === "favorites") && (
-              <SavedList key={tab} notes={tab === "notes"} {...props} />
-            )}
+            {tab === "favorites" && <Favorites {...props} />}
+            {tab === "notes" && <Notes {...props} />}
             {tab === "highlights" && <HighlightList {...props} />}
           </div>
         </div>
