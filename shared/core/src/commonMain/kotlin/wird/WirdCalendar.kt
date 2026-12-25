@@ -15,7 +15,7 @@ fun weekStart(day: Int): Int = day - (weekdayOf(day) + 1).mod(DAYS_IN_WEEK)
 
 /** A month as a count of months since the year 0, so that the ones around it are a sum away. */
 internal fun monthOf(day: Int): Int {
-    // The average length of a month is at most one month off.
+    // The days are counted from a March, so this falls some two months short.
     var month = ((day + DAYS_TO_EPOCH) / DAYS_IN_A_MONTH).toInt()
     while (firstOf(month) > day) month--
     while (firstOf(month + 1) <= day) month++

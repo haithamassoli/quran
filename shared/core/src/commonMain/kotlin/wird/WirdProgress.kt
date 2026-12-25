@@ -23,7 +23,7 @@ data class WirdBar(
     /** Its first day. */
     val day: Int,
     val value: Int,
-    /** What was asked of the day; 0 for a month. */
+    /** What was asked of the day; 0 for a month, and for a day asked in the other unit. */
     val target: Int = 0,
     val state: WirdState = WirdState.NONE,
 )
@@ -82,7 +82,11 @@ fun wirdProgress(
                     WirdBar(firstOf(month), amounts.sum())
                 }
             } else {
-                stands.mapIndexed { at, stand -> WirdBar(period.first + at, values[at], stand.target, stand.state) }
+                stands.mapIndexed { at, stand ->
+                    // What was asked in the other unit, before the reader changed it, is no line over these bars.
+                    val target = if (stand.pages == pages) stand.target else 0
+                    WirdBar(period.first + at, values[at], target, stand.state)
+                }
             },
         total = values.sum(),
         minutes = seconds / SECONDS_IN_MINUTE,
