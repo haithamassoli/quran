@@ -29,9 +29,9 @@ internal fun ceilDiv(
 ): Int = (a + b - 1) / b
 
 /**
- * Takes the [pages] the khatma was waiting for: those from where it is up to a juz further. A reader on page 100 who
- * reads «الكهف» on a Friday has not reached it, and a khatma with holes in it would ask for fewer pages later than
- * there are to read.
+ * Takes the [pages] the khatma was waiting for: those from where it is up to a juz further than it has come. A reader on
+ * page 100 who reads «الكهف» on a Friday has not reached it, and a khatma with holes in it would ask for fewer pages
+ * later than there are to read.
  */
 internal fun WirdKhatma?.reading(
     pages: List<Int>,
@@ -40,9 +40,27 @@ internal fun WirdKhatma?.reading(
     if (this == null || day < from || finished != null) return this to 0
     var after: WirdKhatma = this
     for (page in pages.sorted()) {
-        if (page in after.next..after.next + PAGES_IN_JUZ && page <= last) after = after.copy(read = after.read + page)
+        if (page in after.next..minOf(after.reached() + PAGES_IN_JUZ + 1, last)) after = after.withPage(page)
     }
     return after.closed(day) to after.read.size - read.size
+}
+
+/** The furthest page read without a juz missing before it. */
+private fun WirdKhatma.reached(): Int {
+    var reached = next - 1
+    while (true) reached = (reached + PAGES_IN_JUZ + 1 downTo reached + 1).firstOrNull { it in read } ?: return reached
+}
+
+/**
+ * With [page] read, and with it a page or two before it that was turned too soon to be counted: the reader who goes on
+ * for two pages more has read them too, and «تابع القراءة» would lead back to them.
+ */
+private fun WirdKhatma.withPage(page: Int): WirdKhatma {
+    val read = read + page
+    val run = (page downTo next).takeWhile { it in read }
+    val hole = (run.last() - 1 downTo next).takeWhile { it !in read }
+    val goesOn = run.size >= GOES_ON || page == last
+    return copy(read = if (goesOn && hole.size <= TURNED_SOON) read + hole else read)
 }
 
 internal fun WirdKhatma.closed(day: Int) = copy(finished = if (left == 0) finished ?: day else null)
@@ -108,6 +126,8 @@ private fun WirdRecord.khatmaPace(
 }
 
 private const val MOST_CATCHING_UP = 2
+private const val TURNED_SOON = 2
+private const val GOES_ON = 2
 private const val WHOLE = 100
 private const val DAYS_OF_PACE = 14
 private const val DAYS_TO_KNOW_PACE = 3
