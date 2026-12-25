@@ -51,8 +51,9 @@
     <string name="widget_bookmark_sample_red_reference">البقرة: ٢٥٥</string>
     <string name="widget_bookmark_sample_green">الفاصل الأخضر</string>
     <string name="widget_bookmark_sample_green_reference">الكهف: ١٠</string>
-    <string name="widget_wird">ورد اليوم</string>
-    <string name="widget_wird_description">ما أتممته من ورد اليوم وما يليه</string>
+    <!-- «ورد الحفظ» since «وردي» came: two widgets of a portion a day need names apart. -->
+    <string name="widget_wird">ورد الحفظ</string>
+    <string name="widget_wird_description">ما أتممته من ورد الحفظ اليوم وما يليه</string>
     <string name="widget_wird_begin">افتح «حفظي» ليُحسب لك ورد كل يوم</string>
     <string name="widget_wird_count">%1$s/%2$s</string>
     <string name="widget_wird_count_spoken">%1$s من %2$s</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «ورد اليوم»: the ring with the pages done, or the book when there is nothing to count, and what is next. -->
+<!-- «ورد الحفظ»: the ring with the pages done, or the book when there is nothing to count, and what is next. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_panel"
     style="@style/WidgetPanel">
