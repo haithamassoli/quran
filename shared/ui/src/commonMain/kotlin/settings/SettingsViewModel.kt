@@ -48,6 +48,7 @@ class SettingsViewModel(
 
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(false)
+    val similarMarks: StateFlow<Boolean> = settingsRepository.similarMarks.asState(false)
 
     val volumeButtons = settingsRepository.volumeButtons.asState(true)
 
@@ -118,6 +119,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.setTopicSections(enabled)
             logger.d { "Topic sections ${if (enabled) "on" else "off"}" }
+        }
+    }
+
+    fun setSimilarMarks(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setSimilarMarks(enabled)
+            logger.d { "Lines under similar passages ${if (enabled) "on" else "off"}" }
         }
     }
 

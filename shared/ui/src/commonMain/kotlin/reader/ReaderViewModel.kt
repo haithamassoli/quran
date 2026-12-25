@@ -99,6 +99,10 @@ internal class ReaderViewModel(
     val topicSections: StateFlow<Boolean> =
         settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
+    /** Underline the words that tell an ayah from those like it. */
+    val similarMarks: StateFlow<Boolean> =
+        settings.similarMarks.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
     val volumeButtons = settings.volumeButtons.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
     val verticalScroll = settings.verticalScroll.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
@@ -172,6 +176,12 @@ internal class ReaderViewModel(
             }
         }
     }
+
+    /** The comparisons kept for review, which the reader also opens and keeps outside the memorization. */
+    internal val comparisons =
+        SavedComparisons(settings.memorization.map { it.comparisons }.distinctUntilChanged()) { id, note ->
+            savePractice(practiceOptions.withComparison(id, note))
+        }
 
     /** The exercise on screen, which outlives a visit to the settings. */
     val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)

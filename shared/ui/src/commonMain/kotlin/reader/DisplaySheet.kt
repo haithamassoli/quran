@@ -41,6 +41,8 @@ import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.text_size
@@ -97,7 +99,7 @@ internal fun DisplaySheet(
 }
 
 /** The rows of one group, in their order; which of them show depends on the page and on the window. */
-private enum class DisplayRow { SIZE, DIRECTION, SPREAD, THEME, BACKGROUND, TOPICS }
+private enum class DisplayRow { SIZE, DIRECTION, SPREAD, THEME, BACKGROUND, TOPICS, SIMILAR }
 
 private fun displayRows(
     textPages: ReaderMode?,
@@ -106,10 +108,17 @@ private fun displayRows(
     DisplayRow.entries.filter {
         when (it) {
             DisplayRow.SIZE -> textPages != null
+
             DisplayRow.DIRECTION -> textPages != ReaderMode.TAFSIR
+
             DisplayRow.SPREAD -> compactSpread
+
             DisplayRow.THEME, DisplayRow.BACKGROUND -> true
+
             DisplayRow.TOPICS -> textPages == null
+
+            // The mushaf and its text, not the tafsir mode.
+            DisplayRow.SIMILAR -> textPages != ReaderMode.TAFSIR
         }
     }
 
@@ -125,6 +134,7 @@ private fun DisplayRows(
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val similarMarks by viewModel.similarMarks.collectAsStateWithLifecycle()
     val spread by viewModel.compactSpread.collectAsStateWithLifecycle()
     // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
     val rows = displayRows(textPages, compactSpread = !onText && offersCompactSpread(LocalWindowShape.current))
@@ -162,6 +172,16 @@ private fun DisplayRows(
                     summary = stringResource(Res.string.settings_topic_sections_summary),
                     checked = topicSections,
                     onCheckedChange = viewModel::setTopicSections,
+                    shapes = shapes,
+                )
+            }
+
+            DisplayRow.SIMILAR -> {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_similar_marks),
+                    summary = stringResource(Res.string.settings_similar_marks_summary),
+                    checked = similarMarks,
+                    onCheckedChange = viewModel::setSimilarMarks,
                     shapes = shapes,
                 )
             }

@@ -77,8 +77,6 @@ internal class Recitation(
         private set
     var candidates by mutableStateOf(emptyList<AyahKey>())
         private set
-    var similar by mutableStateOf(emptyList<AyahKey>())
-        private set
     var warnings by mutableStateOf(emptyMap<String, Warning>())
         private set
     private var teacher by mutableStateOf<Teacher?>(null)
@@ -211,7 +209,6 @@ internal class Recitation(
         teacher = null
         recognized = false
         candidates = emptyList()
-        similar = emptyList()
         warnings = emptyMap()
         phase = Phase.IDLE
     }
@@ -274,8 +271,8 @@ internal class Recitation(
                 warnings = warnings.filterValues { !it.provisional }
                 // A note on how the word sounded does not say that it was left out before.
                 val noted = warnings.values.filter { isMemorizationNote(it.kind) }.mapTo(mutableSetOf()) { it.word }
-                val missed = (teacher?.missed.orEmpty() - noted).mapKeys { (word, _) -> "missed:$word" }
-                review = TakeReview(metrics.summary(similar), warnings + missed, metrics.evidence, recording)
+                val missed = (teacher?.missed.orEmpty() - noted).mapKeys { (word, _) -> "$TEACHER_MISSED$word" }
+                review = TakeReview(metrics.summary(), warnings + missed, metrics.evidence, recording)
                 recording = null
                 phase = Phase.REVIEW
             }
@@ -294,7 +291,6 @@ internal class Recitation(
         current = null
         located = false
         candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
-        if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
         if (!event.held) {
             teacher?.lost()
             suspicions.lost()

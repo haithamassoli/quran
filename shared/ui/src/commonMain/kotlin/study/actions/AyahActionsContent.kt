@@ -53,10 +53,12 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_copy
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
+import com.haithamassoli.aywabayan.ui.resources.ic_similar
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
 import com.haithamassoli.aywabayan.ui.resources.listening_listen
+import com.haithamassoli.aywabayan.ui.resources.practice_similar
 import com.haithamassoli.aywabayan.ui.resources.study_ayah_tafsir
 import com.haithamassoli.aywabayan.ui.resources.study_back_to_word
 import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
@@ -81,6 +83,8 @@ import org.jetbrains.compose.resources.stringResource
  * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
  * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
  *
+ * @param onSimilar «المتشابهات»; null for an ayah without any. It comes last: the first time, the table is read only as
+ *   the sheet opens, and the row must not push the others away.
  * @param onBack back to the word study panel, when the actions were opened from it; the list of every bookmark
  *   goes back to these actions first.
  */
@@ -92,6 +96,7 @@ internal fun AyahActionsContent(
     onShare: () -> Unit,
     onCopy: () -> Unit,
     onListen: (() -> Unit)?,
+    onSimilar: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
@@ -134,6 +139,15 @@ internal fun AyahActionsContent(
                     }
                 SavedActions(state.ayah, before = listen)
                 GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }
+                if (onSimilar != null) {
+                    GroupedCard {
+                        CardRow(
+                            icon = painterResource(Res.drawable.ic_similar),
+                            title = stringResource(Res.string.practice_similar),
+                            onClick = onSimilar,
+                        )
+                    }
+                }
             },
         )
     }

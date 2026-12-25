@@ -114,7 +114,7 @@ internal class TakeMetrics(
     }
 
     /** Without its notes: the reader can still dismiss some ([TakeReview]). */
-    fun summary(similar: List<AyahKey>): PracticeReport {
+    fun summary(): PracticeReport {
         stop()
         return PracticeReport(
             Clock.System.now().toEpochMilliseconds(),
@@ -122,8 +122,8 @@ internal class TakeMetrics(
             elapsed,
             heard.size,
             hints.size,
-            emptyList(),
-            similar.map { it.toString() },
+            warnings = emptyList(),
+            ambiguous = emptyList(),
         )
     }
 }
@@ -136,11 +136,11 @@ internal data class ClosedWords(
     operator fun contains(word: WordRef) = !first.after(word) && !word.after(last)
 }
 
-/** The words read in a take, and those the reader uncovered by hand. */
+/** The words read in a take, their [stretches] in the order they were read, and those the reader uncovered by hand. */
 internal class TakeEvidence(
     val stretches: List<ClosedWords>,
     val hints: Set<WordRef>,
-    private val withdrawn: Set<WordRef>,
+    val withdrawn: Set<WordRef>,
 ) {
     fun read(word: WordRef) = word !in withdrawn && stretches.any { word in it }
 }

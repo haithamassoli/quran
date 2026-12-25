@@ -250,6 +250,7 @@ private fun Reader(
                         barsVisible = barsVisible,
                         onTap = onTap,
                         onOpenTafsirPicker = onOpenTafsirPicker,
+                        onOpenSimilar = panels.similarOpener(reciting = voice.running),
                     )
                 }
                 ReaderControls(
@@ -323,7 +324,9 @@ private fun Reader(
         viewModel::clearSelection,
         { key -> onOpenTafsir(key, null, null) },
         sessions::listen.takeUnless { practicing },
+        onSimilar = panels.similarOpener(),
     )
+    ReadingSimilarSheet(panels)
 }
 
 /**
@@ -381,10 +384,17 @@ private fun SelectionSheet(
     dismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)?,
+    onSimilar: ((ComparisonRequest) -> Unit)?,
 ) {
-    when (val hit = selection?.hit) {
-        null -> {}
-
+    val page = selection?.page ?: return
+    val openSimilar =
+        onSimilar?.let { open ->
+            { ayah: AyahKey ->
+                dismiss()
+                open(ComparisonRequest(page, ayah))
+            }
+        }
+    when (val hit = selection.hit) {
         is PageHit.Word -> {
             StudyPanelSheet(
                 word = hit.word,
@@ -395,6 +405,7 @@ private fun SelectionSheet(
                     onOpenTafsir(key)
                 },
                 onListen = onListen,
+                onSimilar = openSimilar,
             )
         }
 
@@ -407,6 +418,7 @@ private fun SelectionSheet(
                     onOpenTafsir(key)
                 },
                 onListen = onListen,
+                onSimilar = openSimilar,
             )
         }
     }

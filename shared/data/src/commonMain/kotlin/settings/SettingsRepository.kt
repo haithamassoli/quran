@@ -153,6 +153,11 @@ interface SettingsRepository :
 
     suspend fun setTopicSections(enabled: Boolean)
 
+    /** A line under the words that tell an ayah from those like it (المتشابهات). Default `false`. */
+    val similarMarks: Flow<Boolean>
+
+    suspend fun setSimilarMarks(enabled: Boolean)
+
     /** The page the reader last had open, or `null` on first launch. */
     val lastPage: Flow<Int?>
 

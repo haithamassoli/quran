@@ -36,6 +36,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.drawLineMask
+import com.haithamassoli.aywabayan.ui.similar.MarkedRun
+import com.haithamassoli.aywabayan.ui.similar.drawSimilarLine
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
@@ -236,6 +238,29 @@ internal fun Density.layoutFooterTexts(
 }
 
 /**
+ * What the page draws under single words, over the highlights of their ayahs and under the letters.
+ *
+ * @param followed the word being recited. @param similar the lines under the words that tell similar ayahs apart.
+ */
+internal class WordMarks(
+    val followed: FollowedBox?,
+    val similar: List<MarkedRun>,
+)
+
+private fun DrawScope.drawWordMarks(
+    marks: WordMarks,
+    geometry: PageGeometry,
+    colors: AyahColors,
+) {
+    marks.followed?.let { drawFollowedWord(it, geometry, colors.quranTint.copy(alpha = FOLLOWED_WORD_ALPHA)) }
+    val width = geometry.imageWidth
+    for (run in marks.similar) {
+        val y = geometry.rowTop(run.line) + geometry.rowPitch * SIMILAR_LINE
+        drawSimilarLine(run.left * width, run.right * width, y, colors)
+    }
+}
+
+/**
  * Draws the image area with its top-left corner at the origin, in Ayah's order: highlight rows, ayah markers,
  * surah title frames, then the line images on top.
  *
@@ -261,11 +286,11 @@ internal fun DrawScope.drawImageArea(
     savedSymbols: SavedSymbols?,
     practice: PracticeInk?,
     practiceColors: PracticeColors,
-    followed: FollowedBox? = null,
+    words: WordMarks,
 ) {
     if (page != null) {
         outlines?.run { draw(highlights) }
-        followed?.let { drawFollowedWord(it, geometry, colors.quranTint.copy(alpha = FOLLOWED_WORD_ALPHA)) }
+        drawWordMarks(words, geometry, colors)
         drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols, practice)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
@@ -480,3 +505,6 @@ private const val MARKER_GLYPH_BASE = 0xE900
 
 /** As in the text mushaf: over the recited ayah's highlight, the letters stay as legible as around them. */
 private const val FOLLOWED_WORD_ALPHA = 0.32f
+
+/** How far down its row the line under a word lies: below the letters, above the marks of the next row. */
+private const val SIMILAR_LINE = 0.92f

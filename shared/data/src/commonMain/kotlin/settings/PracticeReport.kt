@@ -24,6 +24,10 @@ data class PracticeReport(
     val ayahs: Int,
     val hints: Int,
     val warnings: List<ReportWarning>,
+    /**
+     * Places the tracker hesitated between, in reports of earlier versions. Nothing shows them any more, but those
+     * versions need the key, so it has no default: a new report writes it empty.
+     */
     val ambiguous: List<String>,
     /**
      * The passage the reader chose, as the web app keeps it: a report imported from a web backup has it, and keeps it
@@ -32,7 +36,6 @@ data class PracticeReport(
     val range: ReportRange? = null,
 ) {
     val notes: Int get() = warnings.size
-    val similar: Int get() = ambiguous.size
 }
 
 @Serializable

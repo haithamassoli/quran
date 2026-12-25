@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.MaddRule
 import com.haithamassoli.aywabayan.core.practice.Slip
+import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
@@ -236,6 +237,33 @@ class TakeReviewTest {
         engine.emit(Check("doubt", 2, 19, 5, "short_vowel", confirmed = false, provisional = true))
         engine.emit(RecitationEvent.Ended)
         assertEquals(setOf("left", "other", "twice"), checkNotNull(take.review).notes.map { it.key }.toSet())
+    }
+
+    @Test
+    fun theSlipsFollowTheOrderOfTheTakeAndTheNotesThatStand() {
+        val table =
+            SimilarTable(
+                """
+                1	2:19:3-6/4,2:24:3-6/4
+                2	2:17:3-5/4,3:1:3-5/4
+                3	2:18:3-5/4,3:2:3-5/4
+                """.trimIndent(),
+            )
+        listen()
+        engine.emit(Heard(2, 17, 10, startWord = 1))
+        engine.emit(Check("changed", 2, 17, 4, "wrong_word", confirmed = true))
+        engine.emit(Heard(2, 18, 10, startWord = 1))
+        engine.emit(Check("sound", 2, 18, 4, "ghunna", confirmed = true))
+        engine.emit(Heard(2, 19, 6, startWord = 1))
+        engine.emit(Heard(2, 24, 10, startWord = 5))
+        engine.emit(RecitationEvent.Ended)
+        val review = checkNotNull(take.review)
+
+        fun slips() = review.slips(table).map { it.from to it.to }
+        val moved = AyahKey(2, 19) to AyahKey(2, 24)
+        assertEquals(listOf(moved, AyahKey(2, 17) to null), slips(), "a sound is no place mixed with another")
+        review.toggle(review.notes.first { it.key == "changed" }, practice)
+        assertEquals(listOf<Pair<AyahKey, AyahKey?>>(moved), slips())
     }
 
     @Test

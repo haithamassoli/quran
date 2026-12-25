@@ -33,7 +33,7 @@ class BackupJsonTest {
         val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages", "vibration", "hifz")
         val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
-        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground", "tajweedFocus")
+        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground", "tajweedFocus", "similarMarks")
         val display = JsonObject(root.getValue("display").jsonObject - laterDisplay)
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before) + ("display" to display)).toString())
@@ -58,10 +58,27 @@ class BackupJsonTest {
                         whiteBackground = null,
                         creamBackground = null,
                         tajweedFocus = null,
+                        similarMarks = null,
                     ),
             ),
             assertIs<BackupReading.Valid>(read).backup,
         )
+    }
+
+    @Test
+    fun aReportNeedsNoListOfPlacesButIsWrittenWithOne() {
+        // Earlier versions refuse a file whose reports are without the key.
+        val sample = sampleBackup()
+        val report =
+            sample.memorization.reports
+                .single()
+                .copy(ambiguous = emptyList())
+        val backup = sample.copy(memorization = sample.memorization.copy(reports = listOf(report)))
+        val text = encodeBackup(backup)
+        val key = Regex(""",\s*"ambiguous":\s*\[]""")
+        assertTrue(key in text)
+
+        assertEquals(backup, assertIs<BackupReading.Valid>(decodeBackup(text.replace(key, ""))).backup)
     }
 
     @Test
@@ -245,6 +262,7 @@ internal fun sampleBackup() =
                 ornaments = OrnamentsBackup.GREEN,
                 tajweedFocus = TajweedFocusBackup.QALQALAH,
                 topicSections = false,
+                similarMarks = true,
                 textMushafScale = 1.25f,
                 tafsirTextScale = 1f,
                 verticalScroll = false,

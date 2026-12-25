@@ -127,6 +127,9 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
             Switch("topic sections", { it.topicSections }, { vm, on -> vm.setTopicSections(on) }) {
                 it.topicSectionsState.value
             },
+            Switch("similar passages", { it.similarMarks }, { vm, on -> vm.setSimilarMarks(on) }) {
+                it.similarMarks.value
+            },
             Switch("vertical scroll", { it.verticalScroll }, { vm, on -> vm.setVerticalScroll(on) }) {
                 it.verticalScroll.value
             },

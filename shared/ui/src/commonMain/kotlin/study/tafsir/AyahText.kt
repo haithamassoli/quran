@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -26,6 +27,10 @@ import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
+import com.haithamassoli.aywabayan.ui.similar.boxesOf
+import com.haithamassoli.aywabayan.ui.similar.drawSimilarLine
+import com.haithamassoli.aywabayan.ui.similar.rangesIn
 
 /**
  * The ayah in the Hafs font, ending with its number as the mushaf's medallion (see
@@ -63,6 +68,7 @@ internal fun AyahText(
                 MaterialTheme.shapes.large,
             ).padding(horizontal = TextMargin - SelectionMargin, vertical = above)
             .bringIntoViewRequester(reveal)
+            .similarLines(key, text, presses.similar) { layout }
     if (text == null) {
         Text(
             text = key.arabicReference(),
@@ -97,8 +103,30 @@ internal fun AyahText(
     }
 }
 
+/** The lines under the words that tell the ayah from those like it, at the foot of their lines of text. */
+@Composable
+private fun Modifier.similarLines(
+    key: AyahKey,
+    text: String?,
+    similar: SimilarMarks?,
+    layout: () -> TextLayoutResult?,
+): Modifier {
+    val ranges = remember(key, text, similar) { text?.let { similar?.rangesIn(key, it) }.orEmpty() }
+    if (ranges.isEmpty()) return this
+    val colors = AyWaBayanThemeTokens.colors
+    return drawWithCache {
+        val boxes = layout()?.boxesOf(ranges).orEmpty()
+        onDrawBehind {
+            for (box in boxes) drawSimilarLine(box.left, box.right, box.bottom - box.height * LINE_ABOVE_FOOT, colors)
+        }
+    }
+}
+
 private val SelectionMargin = 12.dp
 internal val TextMargin = 24.dp
 
 /** Light enough that the letters and their marks stay as legible as around them, in every theme. */
 private const val FOLLOWED_WORD_ALPHA = 0.32f
+
+/** A line of text is twice as high as its letters: this near its foot the line is below their lowest marks. */
+private const val LINE_ABOVE_FOOT = 0.06f

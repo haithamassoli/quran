@@ -109,6 +109,13 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[TOPIC_SECTIONS] = enabled }
     }
 
+    override val similarMarks: Flow<Boolean> =
+        preferences.map { it[SIMILAR_MARKS] ?: false }.distinctUntilChanged()
+
+    override suspend fun setSimilarMarks(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[SIMILAR_MARKS] = enabled }
+    }
+
     override val lastPage: Flow<Int?> =
         preferences.map { it[LAST_PAGE] }.distinctUntilChanged()
 
@@ -157,6 +164,7 @@ internal val WHITE_BACKGROUND = booleanPreferencesKey("white_background")
 internal val CREAM_BACKGROUND = booleanPreferencesKey("cream_background")
 internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
+internal val SIMILAR_MARKS = booleanPreferencesKey("similar_marks")
 internal val LAST_PAGE = intPreferencesKey("last_page")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
 internal val TAJWEED_FOCUS = stringPreferencesKey("tajweed_focus")

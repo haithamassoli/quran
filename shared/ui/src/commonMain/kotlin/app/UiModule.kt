@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.ui.listening.widgetSink
 import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
+import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.study.studyModule
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgets
 import org.koin.core.module.Module
@@ -35,6 +36,7 @@ val uiModule: Module =
         // Created only where the platform registered its widgets (ReadingWidgetsEffect).
         single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
+        single { SimilarTables(get()) }
         viewModelOf(::AppViewModel)
         // Not viewModelOf either: their clock keeps its default.
         viewModel { HifzViewModel(get(), get(), get()) }

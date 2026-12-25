@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.data.settings.PAGE_MODE
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.QURAN_TEXT_ONLY
 import com.haithamassoli.aywabayan.data.settings.SHARING
+import com.haithamassoli.aywabayan.data.settings.SIMILAR_MARKS
 import com.haithamassoli.aywabayan.data.settings.ShareFormat
 import com.haithamassoli.aywabayan.data.settings.ShareImageTheme
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
@@ -73,6 +74,7 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     setOrRemove(ORNAMENT_STYLE, display.ornaments?.mappedTo<OrnamentStyle>()?.id)
     setOrRemove(TAJWEED_FOCUS, display.tajweedFocus?.mappedTo<TajweedFocus>()?.id)
     this[TOPIC_SECTIONS] = display.topicSections
+    setOrRemove(SIMILAR_MARKS, display.similarMarks)
     this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
     this[TAFSIR_TEXT_SCALE] = display.tafsirTextScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
     this[VERTICAL_SCROLL] = display.verticalScroll

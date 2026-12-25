@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.core.hifz.hifzDeck
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
 import com.haithamassoli.aywabayan.core.hifz.placementRounds
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
+import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -53,6 +54,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_result_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_score
 import com.haithamassoli.aywabayan.ui.resources.hifz_stay
+import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -103,7 +105,7 @@ internal fun TestScreen(
 
         question != null -> {
             key(run.answers.size) {
-                QuestionPage(spec, run, question, texts, back, test::answer)
+                QuestionPage(spec, run, question, texts, test.similar, back, test::answer)
             }
         }
     }
@@ -125,6 +127,9 @@ private class TestProgress(
     private val saved: MutableState<String?>,
 ) {
     var rows by mutableStateOf<List<SearchableAyah>?>(null)
+
+    /** `null` when it cannot be read: the pairs then come from the wording alone. */
+    var similar by mutableStateOf<SimilarTable?>(null)
     var failed by mutableStateOf(false)
     val run by derivedStateOf { saved.value?.let { Json.decodeFromString<HifzTestRun>(it) } }
 
@@ -145,9 +150,12 @@ private fun rememberTestProgress(
 ): TestProgress {
     val search = koinInject<SearchRepository>()
     val logger = koinInject<Logger>()
+    val tables = koinInject<SimilarTables>()
     val saved = rememberSaveable { mutableStateOf<String?>(null) }
     val progress = remember { TestProgress(saved) }
     LaunchedEffect(progress) {
+        // Before the ayahs, which begin the test.
+        progress.similar = tables.load()
         progress.rows = logger.loadOrNull("the ayahs to ask about") { search.searchableAyahs() }
         progress.failed = progress.rows == null
     }
@@ -157,7 +165,7 @@ private fun rememberTestProgress(
         val texts = rows.map { it.text }
         progress.begin(
             withContext(Dispatchers.Default) {
-                val deck = hifzDeck(record, spec.request, texts)
+                val deck = hifzDeck(record, spec.request, texts, similar = progress.similar)
                 if (spec.kind == HifzTestKind.PLACEMENT) placementRounds(deck) else deck
             },
         )

@@ -51,6 +51,8 @@
     <string name="settings_compact_spread_summary">صفحتان متقابلتان كالمصحف المطبوع حين تقلّب الهاتف أفقيًا، بخط أصغر.</string>
     <string name="settings_topic_sections">التفصيل الموضوعي</string>
     <string name="settings_topic_sections_summary">تظليل مواضيع الصفحة بالتناوب لتمييز بداية كل موضوع ونهايته.</string>
+    <string name="settings_similar_marks">المتشابهات</string>
+    <string name="settings_similar_marks_summary">خط خفيف تحت الكلمات التي تميّز الآية مما يشبهها.</string>
 
     <string name="settings_about">عن التطبيق</string>
     <string name="settings_version">الإصدار %1$s</string>

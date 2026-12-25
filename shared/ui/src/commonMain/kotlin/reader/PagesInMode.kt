@@ -22,6 +22,8 @@ import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
+import com.haithamassoli.aywabayan.ui.similar.rememberSimilarMarks
 import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -33,6 +35,8 @@ import org.koin.core.module.dsl.viewModel
  * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
+ * @param onOpenSimilar a tap on a word underlined for its similar passages; `null` where none is underlined, whatever
+ *   the setting says: while the reader recites or recalls.
  * @param onTap a tap on the mushaf page or the text mushaf that is not for a number: it shows or hides the bars.
  */
 @Composable
@@ -47,6 +51,7 @@ internal fun PagesInMode(
     barsVisible: Boolean,
     onTap: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
+    onOpenSimilar: ((ComparisonRequest) -> Unit)?,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
@@ -59,6 +64,7 @@ internal fun PagesInMode(
     // else the one being recited.
     val selection = longPressed ?: foundAyah ?: recited
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val similar = viewModel.similarIn(mode, onOpenSimilar)
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val savedMarks by viewModel.savedMarks.collectAsStateWithLifecycle()
     // Where the window is wide enough, the tafsir mode shows the page beside its tafsir, and the text mushaf beside
@@ -71,10 +77,6 @@ internal fun PagesInMode(
     // The text mushaf answers to the same presses as the page: used there, they need no tip any more.
     val inText = mode == ReaderMode.TEXT
     val pageLongPress = viewModel.selectWithBuzz(haptics, fromPage = true)
-    // A tap on an ayah number opens the same actions as a long press on it, without the long press's buzz: a tap
-    // gives none anywhere else in the reader.
-    val tapMarker: (PageSelection) -> Unit = { viewModel.select(it, fromPage = true) }
-    val presses = viewModel.ayahPresses(haptics, inText, onTap)
     val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
@@ -97,8 +99,11 @@ internal fun PagesInMode(
             margin = if (inPane) 0.dp else cutoutSide,
             // Only on the page alone, in the reading and tajweed modes: beside the tafsir or the text mushaf a tap on
             // the page stays a tap on the page, and the memorization has its own taps ([Memorization]).
-            onTapMarker = tapMarker.takeIf { !textPages && practice == null },
+            // It opens the same actions as a long press on the number, without the long press's buzz: a tap gives none
+            // anywhere else in the reader.
+            onTapMarker = if (textPages || practice != null) null else ({ viewModel.select(it, fromPage = true) }),
             followed = followed,
+            similar = similar,
         )
     }
     if (textPages) {
@@ -108,7 +113,7 @@ internal fun PagesInMode(
             beside = besidePage,
             selectedAyah = selection?.hit?.ayah,
             foundAyah = foundAyah?.hit?.ayah,
-            presses = presses,
+            presses = viewModel.ayahPresses(haptics, inText, onTap, similar),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
             followed = followed.takeIf { inText },
@@ -126,11 +131,24 @@ internal fun PagesInMode(
 private fun ReaderViewModel.tajweedIn(mode: ReaderMode): TajweedFocus? =
     tajweedFocus.collectAsStateWithLifecycle().value.takeIf { mode == ReaderMode.TAJWEED }
 
+/** The words underlined for their similar passages: none in the tafsir mode, nor where they would not [open]. */
+@Composable
+private fun ReaderViewModel.similarIn(
+    mode: ReaderMode,
+    open: ((ComparisonRequest) -> Unit)?,
+): SimilarMarks? {
+    val chosen by similarMarks.collectAsStateWithLifecycle()
+    return rememberSimilarMarks(chosen && open != null && mode != ReaderMode.TAFSIR) { page, word ->
+        open?.invoke(ComparisonRequest(page, word.ayah, word))
+    }
+}
+
 /** What a press on an ayah's text does ([AyahPresses]): in the tafsir mode, its actions on a long press alone. */
 private fun ReaderViewModel.ayahPresses(
     haptics: HapticFeedback,
     inText: Boolean,
     onTap: () -> Unit,
+    similar: SimilarMarks?,
 ): AyahPresses {
     val longPress = selectWithBuzz(haptics, fromPage = inText)
     val study = { page: Int, word: WordRef -> longPress(PageSelection(page, PageHit.Word(word))) }
@@ -141,6 +159,7 @@ private fun ReaderViewModel.ayahPresses(
         },
         study = study.takeIf { inText },
         tap = onTap.takeIf { inText },
+        similar = similar,
     )
 }
 

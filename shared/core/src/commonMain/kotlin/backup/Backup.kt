@@ -283,7 +283,11 @@ data class ReportBackup(
     val ayahs: Int,
     val hints: Int,
     val warnings: List<ReportWarningBackup>,
-    val ambiguous: List<AyahId>,
+    /**
+     * Places the tracker hesitated between. No app lists them any more, but earlier versions reject a file without the
+     * key, so it is always written.
+     */
+    val ambiguous: List<AyahId> = emptyList(),
 )
 
 @Serializable
@@ -363,6 +367,8 @@ data class DisplayBackup(
     /** The rule the tajweed mushaf colours alone; absent in files made before there was a choice. */
     val tajweedFocus: TajweedFocusBackup? = null,
     val topicSections: Boolean,
+    /** A line under the words that tell an ayah from those like it; absent in files made before there was a choice. */
+    val similarMarks: Boolean? = null,
     val textMushafScale: Float,
     val tafsirTextScale: Float,
     val verticalScroll: Boolean,

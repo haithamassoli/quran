@@ -213,10 +213,7 @@ class RecitationTest {
         assertEquals(AyahKey(113, 1), take.destination)
         assertEquals(listOf(page[4]), page.filter(practice::visible))
         assertTrue(take.candidates.isEmpty())
-        assertEquals(2, take.similar.size)
-        assertEquals(1, take.metrics.summary(emptyList()).ayahs)
-        take.close()
-        assertTrue(take.similar.isEmpty())
+        assertEquals(1, take.metrics.summary().ayahs)
     }
 
     @Test
@@ -230,7 +227,6 @@ class RecitationTest {
         assertEquals(page[4], take.current)
         assertTrue(take.candidates.isEmpty())
         assertFalse(take.recognized)
-        assertEquals(listOf(AyahKey(114, 1), AyahKey(113, 1)), take.similar)
         assertEquals(listOf(page[4]), page.filter(practice::visible))
         val twice = places + RecitationLocation(113, 2, 1)
         engine.emit(recitationPosition("ambiguous", false, emptyList(), twice, null))

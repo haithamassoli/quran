@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import com.haithamassoli.aywabayan.ui.reader.rendering.WordMarks
 import com.haithamassoli.aywabayan.ui.reader.rendering.ayahHighlights
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawFooter
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawHeader
@@ -65,6 +66,8 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberSavedSymbols
 import com.haithamassoli.aywabayan.ui.reader.rendering.secretAyahs
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
+import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
+import com.haithamassoli.aywabayan.ui.similar.rememberMarkedRuns
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -88,6 +91,8 @@ import kotlinx.coroutines.CoroutineScope
  * @param followed the word the reader is reciting ([VoiceFollow]), tinted where this page prints it. When
  *   [revealFollowed] says the page is the one on screen, its line is scrolled into view where the page scrolls (a
  *   wide window, the vertical list).
+ * @param similar the words underlined as those that tell their ayahs from others like them, and what a tap on one
+ *   opens; `null` where they are not marked, always while memorizing.
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -111,6 +116,7 @@ internal fun MushafPageView(
     onTapMarker: ((AyahKey) -> Unit)? = null,
     followed: WordRef? = null,
     revealFollowed: () -> Boolean = { false },
+    similar: SimilarMarks? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -137,6 +143,7 @@ internal fun MushafPageView(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnTapMarker by rememberUpdatedState(onTapMarker)
+    val currentSimilar by rememberUpdatedState(similar)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val geometry =
@@ -166,6 +173,7 @@ internal fun MushafPageView(
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val reveal = remember { BringIntoViewRequester() }
         val followedBox = rememberFollowedBox(page, followed, geometry, reveal, revealFollowed)
+        val similarRuns = rememberMarkedRuns(page?.page, similar)
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
 
@@ -177,12 +185,18 @@ internal fun MushafPageView(
                     .height(contentHeight)
                     .pointerInput(page, geometry, practice) {
                         val gestures =
-                            PageGestures({ currentOnTap() }, { currentOnLongPress(it) }, { currentOnTapMarker })
+                            PageGestures(
+                                { currentOnTap() },
+                                { currentOnLongPress(it) },
+                                { currentOnTapMarker },
+                                { currentSimilar },
+                            )
                         pageGestures(page, geometry, practice, scope, gestures)
                     }.practiceInput(page, geometry, practice, scope)
                     .bringIntoViewRequester(reveal)
                     .drawWithCache {
                         val tint = textTint(colors.quranText)
+                        val words = WordMarks(followedBox, similarRuns)
                         onDrawBehind {
                             translate(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat()) {
                                 drawImageArea(
@@ -201,7 +215,7 @@ internal fun MushafPageView(
                                     savedSymbols = savedSymbols,
                                     practice = ink,
                                     practiceColors = practiceColors,
-                                    followed = followedBox,
+                                    words = words,
                                 )
                             }
                             if (texts != null) {
@@ -274,11 +288,13 @@ private fun rememberPagePlace(geometry: PageGeometry): PagePlace {
  * @param onTapMarker read on each tap: where it gives a callback, a tap on an ayah number opens its actions
  *   ([markerTapAt]) and any other tap still toggles the bars. Resolved on the tap itself: [detectTapGestures]
  *   without a double tap reports it at once.
+ * @param similar read on each tap: the underlined words, a tap on which opens their similar passages.
  */
 private class PageGestures(
     val onTap: () -> Unit,
     val onLongPress: (PageHit) -> Unit,
     val onTapMarker: () -> ((AyahKey) -> Unit)?,
+    val similar: () -> SimilarMarks?,
 )
 
 private suspend fun PointerInputScope.pageGestures(
@@ -287,52 +303,79 @@ private suspend fun PointerInputScope.pageGestures(
     practice: Memorization?,
     scope: CoroutineScope,
     gestures: PageGestures,
-) {
-    fun hit(position: Offset) =
-        page?.page?.hitTest(
-            geometry,
-            position.x - geometry.imageLeft,
-            position.y - geometry.imageTop,
-            includeAyahGaps = practice == null,
-            numberShown = { practice?.numberShown(it) ?: true },
-        )
-
-    fun marker(position: Offset) =
-        page?.page?.markerTapAt(
-            geometry,
-            position.x - geometry.imageLeft,
-            position.y - geometry.imageTop,
-            touchSize = MarkerTouchSize.roundToPx(),
-        )
-    if (practice == null) {
-        detectTapGestures(
-            onTap = { position ->
-                val open = gestures.onTapMarker()
-                val ayah = open?.let { marker(position) }
-                if (open != null && ayah != null) open(ayah) else gestures.onTap()
-            },
-            onLongPress = { hit(it)?.let(gestures.onLongPress) },
-        )
-    } else if (page?.page?.number == practice.page) {
-        // Off the text (the names above the page, its number, a surah's title) a tap shows or hides the controls, as
-        // in reading. A gap inside an ayah is a missed hint, and hidden words must not turn a miss into a surprise.
-        fun offTheText(position: Offset) =
-            page.page.hitTest(geometry, position.x - geometry.imageLeft, position.y - geometry.imageTop) == null
-        // A peek starts on release. Waiting for detectTapGestures to rule out a double tap would
-        // delay every hint, and two quick taps on different words must never create a mark.
-        val taps = PracticeTaps(practice, scope, viewConfiguration.doubleTapTimeoutMillis)
-        detectTapGestures(
-            onTap = { if (offTheText(it)) gestures.onTap() else taps.tap(hit(it)) },
-            onLongPress = {
-                when (val target = hit(it)) {
-                    is PageHit.Ayah -> practice.compare(target.ayah)
-                    is PageHit.Word -> practice.choosingColor = target.word
-                    null -> Unit
-                }
-            },
-        )
-    }
+) = if (practice == null) {
+    readingGestures(page, geometry, gestures)
+} else {
+    practiceGestures(page, geometry, practice, scope, gestures)
 }
+
+private suspend fun PointerInputScope.readingGestures(
+    page: ReaderPage?,
+    geometry: PageGeometry,
+    gestures: PageGestures,
+) {
+    fun hit(position: Offset): PageHit? {
+        val at = position.onImage(geometry)
+        return page?.page?.hitTest(geometry, at.x, at.y)
+    }
+
+    fun openMarker(position: Offset): Boolean {
+        val open = gestures.onTapMarker() ?: return false
+        val at = position.onImage(geometry)
+        val ayah = page?.page?.markerTapAt(geometry, at.x, at.y, touchSize = MarkerTouchSize.roundToPx())
+        return ayah?.let(open) != null
+    }
+
+    fun openSimilar(position: Offset): Boolean {
+        val similar = gestures.similar() ?: return false
+        val word = hit(position) as? PageHit.Word
+        return page != null && word != null && similar.tap(page.page.number, word.word)
+    }
+    detectTapGestures(
+        onTap = { if (!openMarker(it) && !openSimilar(it)) gestures.onTap() },
+        onLongPress = { hit(it)?.let(gestures.onLongPress) },
+    )
+}
+
+private suspend fun PointerInputScope.practiceGestures(
+    page: ReaderPage?,
+    geometry: PageGeometry,
+    practice: Memorization,
+    scope: CoroutineScope,
+    gestures: PageGestures,
+) {
+    if (page == null || page.page.number != practice.page) return
+
+    fun hit(position: Offset): PageHit? {
+        val at = position.onImage(geometry)
+        return page.page.hitTest(geometry, at.x, at.y, includeAyahGaps = false, practice::numberShown)
+    }
+
+    // Off the text (the names above the page, its number, a surah's title) a tap shows or hides the controls, as
+    // in reading. A gap inside an ayah is a missed hint, and hidden words must not turn a miss into a surprise.
+    fun offTheText(position: Offset): Boolean {
+        val at = position.onImage(geometry)
+        return page.page.hitTest(geometry, at.x, at.y) == null
+    }
+
+    // A peek starts on release. Waiting for detectTapGestures to rule out a double tap would
+    // delay every hint, and two quick taps on different words must never create a mark.
+    val taps = PracticeTaps(practice, scope, viewConfiguration.doubleTapTimeoutMillis)
+    detectTapGestures(
+        onTap = { if (offTheText(it)) gestures.onTap() else taps.tap(hit(it)) },
+        onLongPress = {
+            when (val target = hit(it)) {
+                is PageHit.Ayah -> practice.compare(target.ayah)
+                is PageHit.Word -> practice.choosingColor = target.word
+                null -> Unit
+            }
+        },
+    )
+}
+
+/** Where a touch of the page is on its image, which the hit tests measure from. */
+private fun Offset.onImage(geometry: PageGeometry) =
+    this - Offset(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat())
 
 private fun Modifier.practiceInput(
     page: ReaderPage?,

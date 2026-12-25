@@ -116,6 +116,7 @@ internal class ReaderShortcutTarget(
     ) {
         panels.display = false
         panels.tajweedKey = false
+        panels.similar = null
         drawerState.snapTo(DrawerValue.Closed)
         // Whatever leads elsewhere ends the portion under way: what is done of it is already recorded.
         if (panels.hifz.open && link !is SessionLink) panels.practicing = panels.hifz.end()

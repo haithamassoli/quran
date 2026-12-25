@@ -11,7 +11,11 @@ import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.practice.HeardStretch
+import com.haithamassoli.aywabayan.core.practice.SimilarSlip
 import com.haithamassoli.aywabayan.core.practice.isMemorizationNote
+import com.haithamassoli.aywabayan.core.practice.similarSlips
+import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
@@ -55,6 +59,28 @@ internal class TakeReview(
     private val standing by derivedStateOf { this.notes.filter { it.key !in dismissed }.map { it.warning } }
 
     val flagged by derivedStateOf { standing.mapTo(mutableSetOf()) { it.word } }
+
+    /** What the reader left out or changed, and what the teacher stopped them at: a note on a sound is not one. */
+    private val missed by derivedStateOf {
+        this.notes
+            .filter {
+                it.key !in dismissed && (
+                    it.key.startsWith(
+                        TEACHER_MISSED,
+                    ) || isMemorizationNote(it.warning.kind)
+                )
+            }.map { it.warning.word }
+            .distinct()
+    }
+
+    /**
+     * Where the reader went from one place to another like it. Asked for with the review, not with the take: the table
+     * may still be on its way, and the order of the take, which tells a slip, is not kept in a saved result.
+     */
+    fun slips(table: SimilarTable): List<SimilarSlip> {
+        val heard = evidence.stretches.map { HeardStretch(it.first, it.last) }
+        return similarSlips(table, heard, evidence.withdrawn, missed)
+    }
 
     val report by derivedStateOf { summary.copy(warnings = standing.map(Warning::saved)) }
 
@@ -127,6 +153,9 @@ internal class TakeReview(
         send(summary.seconds.takeIf { ayahs >= summary.ayahs })
     }
 }
+
+/** Before the word, the key of a note that is only the teacher's: the engine has none of it. */
+internal const val TEACHER_MISSED = "missed:"
 
 /** A part of the mushaf the take covered, and whether it [counts] in the record. */
 internal class TakeResult(

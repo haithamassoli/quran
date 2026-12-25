@@ -52,6 +52,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import kotlin.math.abs
 
 /**
@@ -64,6 +65,7 @@ import kotlin.math.abs
  *   the bars like any other ([MushafPageView]).
  * @param margin kept from the left and the right edge of each page ([cutoutSide] for a pager across the window).
  * @param followed the word the reader is reciting ([VoiceFollow]), tinted on its page and kept in view there.
+ * @param similar the words underlined on every page ([MushafPageView]).
  */
 @Composable
 internal fun MushafPager(
@@ -85,6 +87,7 @@ internal fun MushafPager(
     margin: Dp = cutoutSide,
     onTapMarker: ((PageSelection) -> Unit)? = null,
     followed: WordRef? = null,
+    similar: SimilarMarks? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
@@ -123,6 +126,7 @@ internal fun MushafPager(
                     covered = covered,
                     followed = followed,
                     revealFollowed = { position.shows(index) && !position.moving },
+                    similar = similar,
                 )
             }
         }
@@ -298,6 +302,7 @@ private fun PageContent(
     covered: PaddingValues,
     followed: WordRef?,
     revealFollowed: () -> Boolean,
+    similar: SimilarMarks?,
 ) {
     // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
     // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
@@ -347,6 +352,7 @@ private fun PageContent(
             onTapMarker = onTapMarker,
             followed = followed,
             revealFollowed = revealFollowed,
+            similar = similar,
         )
     }
 }

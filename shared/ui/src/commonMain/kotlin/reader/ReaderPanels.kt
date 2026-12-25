@@ -55,8 +55,17 @@ internal class ReaderPanels(
     var tajweedKey by tajweedKey
     val scroll = ScrollSession(scrolling)
 
-    /** A sheet the bars open is over the page. */
-    val sheet get() = display || tajweedKey
+    /** «المتشابهات», opened from the page or from the actions of an ayah. The memorization has its own request. */
+    var similar by mutableStateOf<ComparisonRequest?>(null)
+
+    // One instance, so that the pages are not composed again with each change of the bars.
+    private val openSimilar: (ComparisonRequest) -> Unit = { similar = it }
+
+    /** Opens [similar], and null while the reader recalls or [reciting]: its words would be the answer. */
+    fun similarOpener(reciting: Boolean = false) = openSimilar.takeUnless { practicing || reciting }
+
+    /** A sheet the bars or the page open is over the page. */
+    val sheet get() = display || tajweedKey || similar != null
 
     /**
      * What an icon shortcut asks of the memorization's sheets, which [PracticeChrome] does once it is on screen. Not
