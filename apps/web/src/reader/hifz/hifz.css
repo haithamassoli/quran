@@ -108,6 +108,34 @@ button.hifz-row:hover,
 label.hifz-row:hover {
   background: var(--accent);
 }
+/* The similar ayahs of a surah are hundreds: what is out of sight is not drawn. */
+.hifz-long .hifz-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 5rem;
+}
+.hifz-state,
+.hifz-when {
+  flex-shrink: 0;
+  background: var(--tint);
+  color: var(--on-tint);
+}
+.hifz-state {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.625rem;
+}
+.hifz-state svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.hifz-when {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .hifz-card,
 .hifz-field {
   padding: 1rem;

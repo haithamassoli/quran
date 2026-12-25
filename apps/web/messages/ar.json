@@ -1077,6 +1077,7 @@
       "goal": "هدفي",
       "restart": "ابدأ من جديد",
       "place": "تحديد المستوى",
+      "similar": "متشابهات محفوظي",
       "result": "النتيجة"
     },
     "tab": {
@@ -1145,6 +1146,8 @@
     },
     "today": "اليوم",
     "yesterday": "أمس",
+    "tomorrow": "غدًا",
+    "inDays": "بعد {count, plural, one {يوم} two {يومين} few {{formatted} أيام} many {{formatted} يومًا} other {{formatted} يوم}}",
     "cycle": "المراجعة",
     "cycleHint": "يمرّ محفوظك كله في هذه المدة.",
     "byCycle": "دورة ثابتة",
@@ -1291,6 +1294,16 @@
       "weak": "ما علّمته وتعثّرت فيه",
       "practice": "وصل، متشابهات، ترتيب"
     },
+    "similarHint": "ما يتشابه عليك فيما تحفظ",
+    "mixing": "تخلط بينها",
+    "settled": "ثابتة",
+    "surahs": "السور",
+    "places": "{count, plural, one {موضع واحد} two {موضعان} few {{formatted} مواضع} many {{formatted} موضعًا} other {{formatted} موضع}}",
+    "noSimilar": "لا متشابهات في محفوظك بعد.",
+    "noSimilarHint": "تظهر هنا حين تحفظ موضعين يتشابهان.",
+    "testYourself": "اختبر نفسك",
+    "ifYouLike": "إن أحببت",
+    "settlePairs": "ثبّت ما تخلط فيه",
     "testNeedsKnown": "أضف ما تحفظه أولًا، ثم اختبره.",
     "ayahCount": "{count, plural, one {آية واحدة} two {آيتان} few {{formatted} آيات} many {{formatted} آية} other {{formatted} آية}}",
     "history": "آخر الاختبارات",

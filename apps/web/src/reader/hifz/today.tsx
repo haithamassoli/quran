@@ -2,8 +2,10 @@ import { CircleCheck, Moon, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { recall, remember } from "../settings";
+import { pairKeys } from "../similar/ids";
 import type { Catalog } from "../types";
 import type { Part, Plan, Run } from "./model";
+import { useKeptPairs } from "./pairs";
 import { Lead, Ring, Row, Rows, Section } from "./parts";
 import type { useHifz } from "./store";
 import { useWords } from "./words";
@@ -54,6 +56,7 @@ export function Today({
   add,
   place,
   testJuz,
+  testPairs,
   open,
 }: {
   catalog: Catalog;
@@ -63,6 +66,8 @@ export function Today({
   add: () => void;
   place: () => void;
   testJuz: (juz: number) => void;
+  /** Asks about similar ayahs the reader mixed. */
+  testPairs: (pairs: string[]) => void;
   open: (page: number) => void;
 }) {
   const words = useWords(catalog);
@@ -71,6 +76,10 @@ export function Today({
   const halved = book.halvedPlan();
   const { mode, paused, done, total, minutes, runs } = view.today;
   const [placing, setPlacing] = useState(() => recall(placementKey) === "1");
+  const kept = useKeptPairs();
+  // Beside the portion, never of it, and not on a day the reader asked to be let be.
+  const pairs =
+    !paused && mode === "normal" && view.away === null ? book.duePairs(today, kept) : [];
   const left = runs.filter((run) => !run.done);
   const [next] = left;
   const resting = mode === "rest" && !left.length;
@@ -264,6 +273,18 @@ export function Today({
               )
             );
           })}
+          {pairs[0] && (
+            <Section title={t("ifYouLike")}>
+              <Rows>
+                <Row
+                  title={t("settlePairs")}
+                  detail={words.pair(...pairKeys(pairs[0]))}
+                  end={<Lead />}
+                  onClick={() => testPairs(pairs)}
+                />
+              </Rows>
+            </Section>
+          )}
         </div>
       </div>
       <div className="hifz-foot">

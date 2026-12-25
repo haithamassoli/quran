@@ -14,14 +14,16 @@ import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
 import type { Catalog, GoTo, ReaderPage } from "../types";
 import { changes, type Draft, draftOf, everything, KnownPicker, pagesIn } from "./known";
-import type { Goal, Path, Plan, Run, Test } from "./model";
+import type { Goal, Path, Plan, Request, Run, Test } from "./model";
+import { pairsRequest } from "./pairs";
 import { Lead, Row, Rows } from "./parts";
 import { GoalForm, PlanFields } from "./plan";
 import { type Step, stepsOf } from "./portion";
 import { JuzPages, Progress } from "./progress";
 import { Placement, Result, TestRun, WithAyahs } from "./question";
+import { MySimilar } from "./similar";
 import { Start } from "./start";
-import { allUnits, useHifz } from "./store";
+import { allUnits, unitOfAyah, useHifz } from "./store";
 import { juzRequest, type Setup, TestSetup, Tests } from "./tests";
 import { offerPlacement, Today } from "./today";
 import { useWords } from "./words";
@@ -41,7 +43,9 @@ type Screen =
   | { at: "restart" }
   | { at: "juz"; juz: number }
   | { at: "setup"; kind: "juz" | "exam" | "practice" }
-  | { at: "test"; setup: Setup }
+  | { at: "similar"; surah?: number }
+  /** [from]: where it was started, and leads back to. */
+  | { at: "test"; setup: Setup; from?: Screen }
   | { at: "result"; test: Test }
   | { at: "weak" }
   | { at: "place" };
@@ -59,6 +63,10 @@ function parent(screen: Screen, started: boolean): Screen | undefined {
     case "goal":
     case "restart":
       return { at: "plan" };
+    case "similar":
+      return screen.surah ? { at: "similar" } : { at: "home" };
+    case "test":
+      return screen.from ?? { at: "home" };
     default:
       return { at: "home" };
   }
@@ -106,10 +114,15 @@ export function Hifz({
   const [draft, setDraft] = useState<Draft>(new Map());
   const [plan, setPlan] = useState<Plan>(record.plan);
   const [range, setRange] = useState<MemorizationPassage>();
-  const [compared, setCompared] = useState<{ page: ReaderPage; key: number }>();
+  const [compared, setCompared] = useState<{
+    page: ReaderPage;
+    key: number;
+    first?: number[];
+    against?: number;
+  }>();
   // Each section and each screen begins at its top, in the one body they share.
   const body = useRef<HTMLDivElement>(null);
-  const place = `${screen.at}-${tab}`;
+  const place = `${screen.at}-${tab}-${screen.at === "similar" ? screen.surah : ""}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the place is what changed, not what is read.
   useEffect(() => {
     body.current?.scrollTo(0, 0);
@@ -142,11 +155,18 @@ export function Hifz({
       stepsOf(view.today.runs, (unit) => allUnits()[unit]?.page ?? 1, run),
       view.today.done,
     );
-  const compare = (number: number, key: number) =>
+  const compare = (number: number, key: number, first?: number[], against?: number) =>
     void loadPage(number).then(
-      (page) => setCompared({ page, key }),
+      (page) => setCompared({ page, key, first, against }),
       () => onRead(number, key),
     );
+  /** «المتشابهات» and nothing else, back to where it was asked for. */
+  const testSimilar = (request: Request, from?: Screen) =>
+    go({
+      at: "test",
+      setup: { kind: "practice", title: t("kind.similar"), request },
+      from,
+    });
 
   // The first screen has its question as large as a title.
   const title =
@@ -159,8 +179,12 @@ export function Hifz({
           : screen.at === "setup"
             ? t(`test.${screen.kind}`)
             : screen.at === "test"
-              ? screen.setup.title
-              : t(`screen.${screen.at}`);
+              ? screen.setup.request.kinds.every((kind) => kind === "similar")
+                ? t("kind.similar")
+                : screen.setup.title
+              : screen.at === "similar" && screen.surah
+                ? words.surah(screen.surah)
+                : t(`screen.${screen.at}`);
 
   return (
     <>
@@ -213,6 +237,7 @@ export function Hifz({
                       },
                     })
                   }
+                  testPairs={(pairs) => testSimilar(pairsRequest(pairs))}
                   open={onRead}
                 />
               ) : tab === "progress" ? (
@@ -232,6 +257,7 @@ export function Hifz({
                   start={(setup) => go({ at: "test", setup })}
                   setup={(kind) => go({ at: "setup", kind })}
                   review={() => go({ at: "weak" })}
+                  similar={hifz.book.nothingMemorized ? undefined : () => go({ at: "similar" })}
                   show={(test) => go({ at: "result", test })}
                 />
               )}
@@ -376,6 +402,25 @@ export function Hifz({
               recite={onRecite}
             />
           )}
+          {screen.at === "similar" && (
+            <div className="hifz-form flex-1">
+              <MySimilar
+                catalog={catalog}
+                hifz={hifz}
+                surah={screen.surah}
+                openSurah={(surah) => go({ at: "similar", surah })}
+                compare={(key, others, at) =>
+                  compare(
+                    unitOfAyah(Math.floor(key / 1000), key % 1000)?.page ?? 1,
+                    key,
+                    [key, ...others],
+                    at ? others[0] : undefined,
+                  )
+                }
+                test={(request) => testSimilar(request, screen)}
+              />
+            </div>
+          )}
           {screen.at === "setup" && (
             <div className="hifz-form">
               <TestSetup
@@ -399,7 +444,7 @@ export function Hifz({
                       setup={screen.setup}
                       hifz={hifz}
                       open={onRead}
-                      close={home}
+                      close={() => go(up ?? { at: "home" })}
                     />
                   ) : screen.at === "place" ? (
                     <Placement catalog={catalog} rows={rows} hifz={hifz} close={home} />
@@ -440,6 +485,9 @@ export function Hifz({
           catalog={catalog}
           page={compared.page}
           start={compared.key}
+          first={compared.first}
+          against={compared.against}
+          alone={screen.at === "similar"}
           onClose={() => setCompared(undefined)}
         />
       )}

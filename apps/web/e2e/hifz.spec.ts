@@ -133,6 +133,52 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
   expect(await record()).toBe(before);
 });
 
+test("a pair the reader mixed is asked about beside the portion, and comes back tomorrow", async ({
+  page,
+}) => {
+  await begin(page);
+  // The seventh word is the only one that differs. Al-Baqarah is not memorized, so its ayah is no place to mix.
+  await page.route("**/api/similar/*", (route) =>
+    route.fulfill({
+      contentType: "text/plain",
+      body: "1\t1:2:1-7/7,1:5:1-7/7\tضابط تجريبي\n2\t1:3:1-7/7,2:58:1-7/7\tضابط آخر\n",
+    }),
+  );
+  await page.evaluate(() => {
+    const record = JSON.parse(localStorage.getItem("aywabayan.hifz") ?? "{}");
+    const pairs = [{ id: "1:2|1:5", step: 0, last: record.day.day - 1, at: 1 }];
+    localStorage.setItem("aywabayan.hifz", JSON.stringify({ ...record, pairs }));
+  });
+  await openHub(page);
+  await press(page, /ثبّت ما تخلط فيه.*نموذج ٢ · نموذج ٥/);
+  await expect(hub(page).getByRole("heading", { name: "المتشابهات" })).toBeVisible();
+  // Both are of one surah: the ayah before says which of the two is asked for.
+  await expect(hub(page).getByRole("heading", { name: /بعد هذه الآية/ })).toBeVisible();
+  await expect(hub(page).getByText("بداية الآية ثم بقية نصها رقم …")).toBeVisible();
+  await expect(hub(page).locator("mark")).toHaveCount(0);
+  await press(page, "أظهر الجواب");
+  await expect(hub(page).locator("mark")).toHaveCount(2);
+  await expect(hub(page).getByText("ضابط تجريبي")).toBeVisible();
+  await press(page, "خلطت بينهما");
+  await press(page, "تم");
+  await expect(hub(page).getByRole("button", { name: "ابدأ الورد" })).toBeVisible();
+  await expect(hub(page).getByText("ثبّت ما تخلط فيه")).toHaveCount(0);
+
+  await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, /^متشابهات محفوظي/);
+  await expect(hub(page).getByRole("button", { name: /نموذج ٢ · نموذج ٥.*غدًا/ })).toBeVisible();
+  // The comparison was opened from the page of the pairs, and the way back leads there.
+  await press(page, /نموذج ٢ · نموذج ٥.*غدًا/);
+  const comparison = page.getByRole("dialog", { name: "المتشابهات ومعينات الحفظ" });
+  await comparison.getByRole("button", { name: "رجوع" }).click();
+  await expect(comparison).toHaveCount(0);
+  await press(page, /^نموذج.*موضعان/);
+  await expect(hub(page).locator(".hifz-row")).toHaveCount(2);
+  await expect(hub(page).getByRole("img", { name: "تخلط بينها" })).toHaveCount(2);
+  await press(page, "رجوع");
+  await expect(hub(page).getByRole("heading", { name: "متشابهات محفوظي" })).toBeVisible();
+});
+
 test("the lines under similar words are among what is memorized until the whole Quran is chosen", async ({
   page,
 }) => {
