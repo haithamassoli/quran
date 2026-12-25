@@ -81,7 +81,7 @@ internal fun WirdKhatmaScreen(
         if (current == null) {
             WirdCommand.Khatma(draft.plan, draft.begins(now.today), draft.at)
         } else {
-            WirdCommand.Plan(draft.plan, draft.at.takeIf { it != current.next })
+            WirdCommand.Plan(draft.plan, draft.at.takeIf { it != current.next }, draft.begins(now.today))
         }
     HifzScaffold(
         stringResource(Res.string.wird_edit_khatma),
@@ -97,7 +97,7 @@ internal fun WirdKhatmaScreen(
             { draft = draft.copy(dated = it == 0, ramadan = draft.ramadan && it == 0) },
         )
         if (draft.dated) {
-            Dates(now, draft, new = current == null) { draft = it }
+            Dates(now, draft, new = current == null || current.from > now.today) { draft = it }
         } else {
             WirdStepper(
                 draft.rate,
@@ -141,7 +141,7 @@ private fun draftOf(
                 .filter { days[it] > 0 }
                 .ifEmpty { (0 until DAYS_IN_WEEK).toList() }
                 .toSet(),
-        ramadan = false,
+        ramadan = khatma != null && khatma.from > now.today && khatma.end == nextRamadan(now.today).last,
         at = khatma?.next ?: 1,
     )
 }
