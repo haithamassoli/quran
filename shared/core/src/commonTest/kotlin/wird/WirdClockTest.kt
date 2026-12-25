@@ -60,6 +60,23 @@ class WirdClockTest {
     }
 
     @Test
+    fun aPageThatScrollsByItselfIsReadForAWhileAndNotAllNight() {
+        repeat(60) { page ->
+            clock.show(WirdDoing.MUSHAF, listOf(page + 1), now, byReader = false)
+            pass(60)
+        }
+        assertEquals(20 * 60, take()?.seconds)
+    }
+
+    @Test
+    fun aSlowReaderIsWaitedForLonger() {
+        clock.paced(240)
+        show(WirdDoing.MUSHAF, 1)
+        pass(3600)
+        assertEquals(480, take()?.seconds)
+    }
+
+    @Test
     fun aDeviceThatSleptAddsNothing() {
         show(WirdDoing.MUSHAF, 1)
         pass(10)
