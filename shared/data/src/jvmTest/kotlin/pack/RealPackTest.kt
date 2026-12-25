@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.pack
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.links.LinkPlace
 import com.haithamassoli.aywabayan.core.mushaf.FrameKind
 import com.haithamassoli.aywabayan.core.mushaf.FramePaint
 import com.haithamassoli.aywabayan.core.mushaf.LineType
@@ -219,6 +220,14 @@ class RealPackTest {
             assertEquals(148, quarterOf(AyahKey(26, 102)))
             assertEquals(148, quarterOf(AyahKey(26, 110)))
             assertEquals(149, quarterOf(AyahKey(26, 111)))
+        }
+
+    /** A link to a hizb opens its page before the pack is there, from a list in the code. */
+    @Test
+    fun aLinkToAHizbOpensThePageItStartsOn() =
+        runBlocking<Unit> {
+            val starts = mushaf.quarters().chunked(4).map { it.first().start }
+            assertEquals(starts.map { mushaf.pageOf(it) }, (1..60).map { LinkPlace.Hizb(it).page })
         }
 
     @Test
