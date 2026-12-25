@@ -15,7 +15,7 @@ import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { present } from "./text";
-import { revealRow, TextPage } from "./text-page";
+import { revealRow, TextPage, tinted } from "./text-page";
 
 export function Retry({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("Study");
@@ -256,6 +256,7 @@ export function TafsirPage({
   onAyah,
   onPick,
   selected,
+  last,
   studied,
   playing,
   scale,
@@ -265,6 +266,8 @@ export function TafsirPage({
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
   library: ReturnType<typeof useLibrary>;
   selected?: number;
+  /** The last ayah of a range a link names, from `selected`. */
+  last?: number;
   /** The ayah whose sheet is open. */
   studied?: number;
   /** The ayah being recited (`surah * 1000 + ayah`). */
@@ -286,6 +289,7 @@ export function TafsirPage({
     page,
     catalog,
     selected,
+    last,
     studied,
     playing,
     scale,
@@ -306,7 +310,7 @@ export function TafsirPage({
         )}
       </TextPage>
     );
-  function render(texts: BookText[], target?: number) {
+  function render(texts: BookText[], target?: number, until?: number) {
     return (
       <div
         className="mx-auto max-w-3xl divide-y px-4"
@@ -328,7 +332,7 @@ export function TafsirPage({
               <button
                 type="button"
                 ref={target === ayah.key ? revealRow : undefined}
-                aria-current={target === ayah.key ? "location" : undefined}
+                aria-current={tinted(ayah.key, target, until) ? "location" : undefined}
                 data-playing={playing === ayah.key ? "" : undefined}
                 className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
                 onClick={() => onAyah(ayah)}
@@ -370,9 +374,9 @@ export function TafsirPage({
   return (
     <AnnotationLayer surface="page" scope={page.page}>
       <TextPage mode="tafsir" {...props}>
-        {(target) => (
+        {(target, _panes, until) => (
           <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
-            {(loaded) => render(loaded, target)}
+            {(loaded) => render(loaded, target, until)}
           </BookContent>
         )}
       </TextPage>

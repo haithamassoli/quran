@@ -12,9 +12,9 @@
  * on every page of the site, and goes no further on one without the reader; and it works the theme out by itself,
  * before next-themes has written it on <html>.
  *
- * The script picks the page as `start()` in reader.tsx does: `#page-N`, else the page of `#ayah-…`, else the
- * surah's first page ([starts], or the catalog when the site was built without the pack), else the page last read
- * on the home page. An installed mushaf finds the page of an ayah without the network, so that search is left to the
+ * The script picks the page as `start()` in reader.tsx does: `/page/N` or an older `#page-N`, else the page of
+ * `/surah/2/255` or `#ayah-…`, else the surah's first page ([starts], or the catalog when the site was built without
+ * the pack) or that of a juz or a hizb (the catalog), else the page last read on the home page. An installed mushaf finds the page of an ayah without the network, so that search is left to the
  * reader. It only fetches: [readData] takes the catalog, page and search responses over, qcf.ts the index
  * rows and the font (data.ts `takeEarly`), which it still verifies against the index before it uses it. The font is
  * fetched as qcf.ts fetches it (`cors`), so either can use the other's cache entry. It is left out when it is kept
@@ -36,7 +36,7 @@ import { defaultOrnaments, paintedStyles } from "./ornaments";
 import { PART_PAGES } from "./tajweed/parts";
 
 const script = (starts: number[]) => `(function(){try{
-var m=/^\\/(?:surah\\/([1-9]\\d{0,2}))?$/.exec(location.pathname);if(!m)return;
+var m=/^\\/(?:(surah|page|juz|hizb)\\/([1-9]\\d{0,2})(?:\\/([1-9]\\d{0,2})(?:-\\d{1,3})?)?)?$/.exec(location.pathname);if(!m||m[3]&&m[1]!=="surah")return;
 var b=window.__readerBoot={},k=window.caches,s=${JSON.stringify(starts)};
 function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
@@ -54,11 +54,14 @@ keep("lines/"+n,new Promise(function(y,x){setTimeout(x,${LINES_AFTER_MS});a.then
 return p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty&&!l.image)img("lines/"+n+"/"+l.line+".png")})})}).catch(function(){})}
 if(!k)return font();
 Promise.all([k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}),k.match(f,{cacheName:"aywabayan-tajweed-v1"})]).then(function(r){if(r[0]||r[1])frame();else font()},font).catch(function(){})}
-var c=get("catalog"),h=location.hash,l=/^#page-(\\d{1,3})$/.exec(h),a=/^#ayah-(\\d{4,6})$/.exec(h);
-function find(){json(get("search?q="+Math.floor(a[1]/1000)+":"+a[1]%1000)).then(function(d){if(d&&d.ayahs[0])page(d.ayahs[0].page)}).catch(function(){})}
+var c=get("catalog"),h=location.hash,l=/^#page-(\\d{1,3})$/.exec(h),a=/^#ayah-(\\d{4,6})$/.exec(h),q=l?0:a?Math.floor(a[1]/1000)+":"+a[1]%1000:m[3]&&m[2]+":"+m[3];
+function find(){json(get("search?q="+q)).then(function(d){if(d&&d.ayahs[0])page(d.ayahs[0].page)}).catch(function(){})}
+function start(f){json(c).then(function(d){var e=d&&f(d);if(e)page(e.page)}).catch(function(){})}
 if(l)page(+l[1]);
-else if(a){if(k)k.match("/api/mushaf/lookup",{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)find()},find);else find()}
-else if(m[1]){if(s[m[1]-1])page(s[m[1]-1]);else json(c).then(function(d){var e=d&&d.surahs[m[1]-1];if(e)page(e.page)}).catch(function(){})}
+else if(q){if(k)k.match("/api/mushaf/lookup",{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)find()},find);else find()}
+else if(m[1]==="page")page(+m[2]);
+else if(m[1]==="surah"){if(s[m[2]-1])page(s[m[2]-1]);else start(function(d){return d.surahs[m[2]-1]})}
+else if(m[1])start(function(d){return m[1]==="juz"?d.juz[m[2]-1]:d.quarters[(m[2]-1)*4]});
 else{var n=Number(saved("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n:1)}
 }catch(e){}})()`;
 

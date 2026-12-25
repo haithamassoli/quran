@@ -22,7 +22,7 @@ test("the tour runs once, page search and arrows persist across visits", async (
   await page.getByRole("textbox").fill("٦٠٤");
   await page.getByRole("textbox").press("Enter");
   await expect(button(page, "الصفحة التالية")).toBeDisabled();
-  await expect(page).toHaveURL(/#page-604$/);
+  await expect(page).toHaveURL(/\/page\/604(\?|$)/);
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-page='603']")).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-page"))).toBe("603");
@@ -112,11 +112,11 @@ test("a phone on its side scrolls down a wide page, opens a link at its ayah and
   await expect(sheet).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(word).toBeInViewport({ ratio: 1 });
-  await expect(page).toHaveURL(/#ayah-1001$/);
+  await expect(page).toHaveURL(/\/surah\/1\/1(\?|$)/);
   // The next page from its top.
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator("[data-page='51'] header")).toBeInViewport({ ratio: 1 });
-  await expect(page).toHaveURL(/#page-51$/);
+  await expect(page).toHaveURL(/\/page\/51(\?|$)/);
 });
 
 test("the page slider lets go of a drag that comes back, and of one Escape took back", async ({
@@ -166,7 +166,7 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   await expect(chip).toHaveAttribute("aria-expanded", "true");
   // Mid-surah, back is the start of the surah; the one surah has nothing after it.
   await button(page, "السورة السابقة: نموذج").click();
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   await expect(navigator.getByRole("button", { name: "السورة التالية" })).toBeDisabled();
   // The step just pressed has nothing before it now, and its focus went to nothing, which closes nothing; where the
   // focus goes next, outside the toolbar, does.
@@ -289,7 +289,7 @@ test("retrying a failed search jump keeps the selected ayah", async ({ page }) =
   await page.getByText("نتيجة البحث").click();
   await button(page, "إعادة المحاولة").click();
   await expect(page.locator("[data-page='50']")).toBeVisible();
-  await expect(page).toHaveURL(/#ayah-1001$/);
+  await expect(page).toHaveURL(/\/surah\/1\/1(\?|$)/);
 });
 
 test("a missing line fails the whole page until retry succeeds", async ({ page }) => {
@@ -860,7 +860,7 @@ test("a saved recording plays offline and can be removed", async ({ page }) => {
   // Simulate an already installed reader. This catalog deliberately has just one recording.
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "11" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "12" } }));
   });
   await button(page, "التنزيلات").click();
   await button(page, "تنزيل تلاوة محمود خليل الحصري").click();

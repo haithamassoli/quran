@@ -37,7 +37,10 @@ const nextConfig: NextConfig = {
         // The indexes of the search in the tafsirs, 18 MB (scripts/build-tafsir-index.mjs).
         "../../build/quran-pack/quran-data/tafsir-search/*",
       ],
+      // What needs an ayah's text alone: the share page, the picture of a link and the preview of an ayah's page.
       "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
+      "/og/**": ["../../build/quran-pack/quran-data/quran-core.db"],
+      "/surah/\\[id\\]/\\[ayahs\\]": ["../../build/quran-pack/quran-data/quran-core.db"],
     },
   }),
   // The service worker must reach every visitor as soon as it changes: no cache along the way may keep an old one.

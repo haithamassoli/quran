@@ -8,14 +8,25 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import shareImage from "@/assets/og-image.jpg";
+import { formatNumber } from "./format";
+import { APP_LINKS } from "./links";
+import { type FoundLink, listSurahs } from "./quran";
+import { surahPath } from "./site";
 
 type OpenGraph = NonNullable<Metadata["openGraph"]>;
 
-/** Open Graph for a page: the site's fields with the page's [title], [description] and [url] (a pathname). */
-export async function openGraph(page: {
+/**
+ * Open Graph for a page: the site's fields with the page's [title], [description] and [url] (a pathname). [card] is
+ * the path of a place in the mushaf, whose own picture it then shows (app/og/) instead of the site's.
+ */
+export async function openGraph({
+  card,
+  ...page
+}: {
   title: string;
   description?: string;
   url: string;
+  card?: string;
 }): Promise<OpenGraph> {
   const t = await getTranslations("Site");
   return {
@@ -25,14 +36,61 @@ export async function openGraph(page: {
     locale: "ar_AR",
     description: t("description"),
     images: [
-      {
-        url: shareImage.src,
-        width: shareImage.width,
-        height: shareImage.height,
-        type: "image/jpeg",
-        alt: t("imageAlt"),
-      },
+      card
+        ? { url: `/og${card}.jpg`, width: 1200, height: 630, type: "image/jpeg", alt: page.title }
+        : {
+            url: shareImage.src,
+            width: shareImage.width,
+            height: shareImage.height,
+            type: "image/jpeg",
+            alt: t("imageAlt"),
+          },
     ],
     ...page,
+  };
+}
+
+/** Safari's banner on an iPhone: the page in the app, or the app in the store. The app reads the address it is given. */
+export const appBanner = (path: string): Pick<Metadata, "itunes"> => ({
+  itunes: {
+    appId: APP_LINKS.ios.replace(/.*\/id/, ""),
+    appArgument: `${APP_LINKS.web}${path}`,
+  },
+});
+
+/** The surah that is read first at the place of a link. */
+export function surahOfLink({ address: { place }, surah }: FoundLink) {
+  const number = place.kind === "surah" || place.kind === "ayahs" ? place.number : surah;
+  const found = listSurahs()[number - 1];
+  if (!found) throw new Error(`No surah ${number}`);
+  return found;
+}
+
+/**
+ * What a chat and a search engine are told of an ayah, a page, a juz or a hizb. Its preview is its own: `og:url` is
+ * the link itself, as Facebook and WhatsApp read the preview from that address. For a search engine it is a part of
+ * its surah's page (`canonical`), so that the thousands of ayahs do not compete with the 114 surahs.
+ *
+ * @param text the ayahs themselves, which become the description when the server has its pack.
+ */
+export async function placeMetadata(link: FoundLink, text?: string): Promise<Metadata> {
+  const t = await getTranslations();
+  const { place } = link.address;
+  const surah = surahOfLink(link);
+  const name = t("Surah.name", { name: surah.nameArabic });
+  const title =
+    place.kind === "surah"
+      ? name
+      : place.kind === "ayahs"
+        ? `${surah.nameArabic}: ${formatNumber(place.first)}${place.last === place.first ? "" : `-${formatNumber(place.last)}`}`
+        : t(`PlacePage.${place.kind}`, { number: formatNumber(place.number) });
+  const description =
+    text ?? t("PlacePage.description", { title: place.kind === "ayahs" ? name : title, name });
+  return {
+    title,
+    description,
+    alternates: { canonical: surahPath(surah.number) },
+    openGraph: await openGraph({ title, description, url: link.path, card: link.path }),
+    ...appBanner(link.path),
   };
 }

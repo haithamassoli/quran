@@ -87,7 +87,8 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   );
   expect(await shared.jsonValue()).toEqual({
     text: "﴿وادخلي جنّتي (١) وادخلي جنّتي (٢) وادخلي جنّتي (٣)﴾ [نموذج: ١-٣]\n\nكتاب:\n\n(١) تفسير ﴿الآية﴾",
-    url: expect.stringMatching(/\/#ayah-1001$/),
+    // The public site's, whichever server shares it.
+    url: "https://quran.assoli.site/surah/1/1-3",
   });
 
   // Escape steps back to the ayah's sheet. The choices of how are remembered; the range starts again from the ayah.
@@ -97,4 +98,39 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   await expect(button(page, "مشاركة آية واحدة")).toBeEnabled();
   await expect(sheet.getByRole("radio", { name: "نص", exact: true })).toBeChecked();
   await expect(sheet.getByRole("radio", { name: /بلا تشكيل/ })).toBeChecked();
+});
+
+test("a picture takes the link along as its caption, unless it is turned off", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await reader(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+  });
+  // Any face will do to draw a picture, which waits for the Quran's.
+  await page.route("**/api/mushaf/fonts/*", (route) =>
+    route.fulfill({ path: "src/lib/thmanyah/thmanyahsans-Regular.woff2" }),
+  );
+  await page.goto("/surah/1?mode=tajweed");
+  await page.locator("[data-page='1'] [data-ayah]").click();
+  await button(page, "مشاركة").click();
+  const shared = async () => {
+    await button(page, "مشاركة آية واحدة").click();
+    const data = await page.waitForFunction(() => {
+      const { shared } = window as unknown as { shared?: ShareData };
+      return shared && { text: shared.text, files: shared.files?.length };
+    });
+    await page.evaluate(() => {
+      (window as unknown as { shared?: ShareData }).shared = undefined;
+    });
+    return data.jsonValue();
+  };
+  await expect(button(page, "مشاركة آية واحدة")).toBeEnabled();
+  expect(await shared()).toEqual({
+    text: "نموذج: ١\nhttps://quran.assoli.site/surah/1/1",
+    files: 1,
+  });
+  await page.getByRole("switch", { name: /فتح الرابط بالوضع الحالي/ }).click();
+  expect((await shared())?.text).toContain("/surah/1/1?mode=tajweed");
+  await page.getByRole("switch", { name: /إرفاق الرابط/ }).click();
+  expect(await shared()).toEqual({ files: 1 });
 });

@@ -15,6 +15,8 @@ export interface ShareOptions {
   imageTheme: "light" | "dark";
   /** The image ends with the app's icon and name. */
   showAppName: boolean;
+  /** The link to the ayahs goes with the text or the image. */
+  link: boolean;
 }
 
 export const defaultOptions: ShareOptions = {
@@ -23,6 +25,7 @@ export const defaultOptions: ShareOptions = {
   tafsir: null,
   imageTheme: "light",
   showAppName: true,
+  link: true,
 };
 
 const storageKey = "aywabayan.share";
@@ -44,6 +47,7 @@ export function parseOptions(raw: string | null): ShareOptions {
     imageTheme: pick(saved.imageTheme, ["light", "dark"] as const, defaultOptions.imageTheme),
     showAppName:
       typeof saved.showAppName === "boolean" ? saved.showAppName : defaultOptions.showAppName,
+    link: typeof saved.link === "boolean" ? saved.link : defaultOptions.link,
   };
 }
 

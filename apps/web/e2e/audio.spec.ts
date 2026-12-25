@@ -160,7 +160,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   // The voice crosses into the next ayahs of the same file, and the third one is on the next page.
   await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   expect(timings).toEqual(["/api/recitation/timing/maher-muaiqly/1"]);
   expect(new Set(files)).toEqual(
     new Set(["https://mirrors.quranicaudio.com/tvquran/maher_al_mu3aiqly/001.mp3"]),
@@ -170,12 +170,12 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await button(page, "إيقاف التلاوة مؤقّتًا").click();
   await button(page, "الآية السابقة").click();
   await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   await page.keyboard.press("ArrowLeft");
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
   await button(page, "نموذج: ٢، عُد إلى موضع التلاوة").click();
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
 
   await button(page, "القارئ والسرعة، ١×").click();
   const sheet = page.getByRole("dialog", { name: "القارئ والسرعة" });
@@ -223,7 +223,7 @@ test("the page the recitation turns to keeps an open note and its draft", async 
   await button(page, "إضافة ملاحظة").click();
   const draft = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
   await draft.fill("ملاحظة لم تُحفظ بعد");
-  await expect(page).toHaveURL(/#page-2$/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/, { timeout: 15_000 });
   await expect(draft).toHaveValue("ملاحظة لم تُحفظ بعد");
 });
 
@@ -331,9 +331,9 @@ test("the text mushaf stays on its page while the voice goes on, and the dock of
   await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
   await button(page, "استماع").click();
   await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible({ timeout: 10_000 });
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
 });
 
@@ -353,16 +353,16 @@ test("a page the recitation could not turn to leaves the way back, which tries i
   await button(page, "استماع").click();
   const back = button(page, "نموذج: ٣، عُد إلى موضع التلاوة");
   await expect(back).toBeVisible({ timeout: 10_000 });
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   // A way back that fails again stays offered.
   const before = attempts;
   await back.click();
   await expect.poll(() => attempts).toBeGreaterThan(before);
   await expect(back).toBeVisible();
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   offline = false;
   await back.click();
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
 });
 

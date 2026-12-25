@@ -4,6 +4,7 @@ import { formatNumber } from "@/lib/format";
 import { basmala, opensWithBasmala } from "../basmala";
 import type { Catalog, ReaderPage } from "../types";
 import { printedWords, textWord, type VoiceMark } from "../voice-position";
+import { tinted } from "./text-page";
 
 /** Scrolls to each word the voice follow is sure of as it is heard, once: a scroll by hand is left alone until the next. */
 export function useHeardInView(root: RefObject<HTMLElement | null>, voice?: VoiceMark) {
@@ -19,6 +20,8 @@ export interface PageTextProps {
   page: ReaderPage;
   catalog: Catalog;
   selected?: number;
+  /** The last ayah of a range a link names, from `selected`. */
+  last?: number;
   /** Told of the selected ayah's row as it is drawn or selected. */
   onSelected?: (row: HTMLElement | null) => void;
   playing?: number;
@@ -37,6 +40,7 @@ export const PageText = memo(function PageText({
   page,
   catalog,
   selected,
+  last,
   onSelected,
   playing,
   voice,
@@ -83,7 +87,7 @@ export const PageText = memo(function PageText({
               data-zoom-anchor=""
               data-row={ayah.key}
               ref={selected === ayah.key ? onSelected : undefined}
-              aria-current={selected === ayah.key ? "location" : undefined}
+              aria-current={tinted(ayah.key, selected, last) ? "location" : undefined}
               data-playing={playing === ayah.key ? "" : undefined}
             >
               {printedWords(ayah.key, ayah.text).map((word, i, all) => (

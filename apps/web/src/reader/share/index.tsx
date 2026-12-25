@@ -1,7 +1,11 @@
-import { Check, Download, Share2 } from "lucide-react";
+import { Check, Download, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { addressPath, ayahPlace } from "@/lib/address";
 import { formatNumber } from "@/lib/format";
+import { APP_LINKS } from "@/lib/links";
+import { backupSourceOfBook } from "@/lib/quran";
+import type { Mode } from "../modes";
 import type { Ornaments } from "../ornaments";
 import { saveFile } from "../save-file";
 import { Segmented } from "../segmented";
@@ -37,6 +41,8 @@ export interface SharePageProps {
   ayah: Ayah;
   /** The reader's tafsirs, the bundled and the downloaded books, to send one with the ayahs. */
   tafsir: Tafsir;
+  /** The mode the reader is in, which the link may open too. */
+  mode: Mode;
   /** The frames of the page, which the picture wears too. */
   ornaments: Ornaments;
   onClose: () => void;
@@ -44,7 +50,14 @@ export interface SharePageProps {
   onBack: () => void;
 }
 
-type Status = "saved" | "saveFailed" | "copiedImage" | "copiedText" | "shareError";
+type Status =
+  | "saved"
+  | "saveFailed"
+  | "copiedImage"
+  | "copiedText"
+  | "copiedLink"
+  | "copyFailed"
+  | "shareError";
 
 const scriptLabels = {
   uthmani: "scriptUthmani",
@@ -63,12 +76,23 @@ const wideQuery = "(width >= 640px)";
  * window shows the preview beside the choices.
  *
  * The image goes to the system's share sheet as a PNG where the browser can share files, else onto the clipboard;
- * the text with its link goes to the share sheet, else onto the clipboard, and when neither works it is shown to
- * copy by hand.
+ * the text goes to the share sheet, else onto the clipboard, and when neither works it is shown to copy by hand. The
+ * link to the ayahs goes with either unless it is turned off, under a picture as its caption; «نسخ الرابط» takes it
+ * alone. It is an address of the public site (`QuranLink` in shared/core), so it opens the app where that is
+ * installed, and it says nothing of who shared it.
  */
-export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }: SharePageProps) {
+export function SharePage({
+  catalog,
+  ayah,
+  tafsir,
+  mode,
+  ornaments,
+  onClose,
+  onBack,
+}: SharePageProps) {
   const s = useTranslations("Share");
   const titles = useTranslations("Surah");
+  const modeName = useTranslations("Reader");
   const surah = catalog.surahs[ayah.surah - 1];
   const count = surah?.count ?? ayah.ayah;
   const wide = useMedia(wideQuery);
@@ -78,6 +102,8 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
   const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<Status>();
   const [busy, setBusy] = useState(false);
+  // The mode is offered for this share only: it is about what is on the page now.
+  const [sameMode, openSameMode] = useState(false);
   const image = options.format === "image";
   const [first, last] = range;
 
@@ -110,7 +136,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
 
   // «حُفظت» and a message are about what was sent: a new choice starts over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the range and the choices are what resets the message.
-  useEffect(() => setStatus(undefined), [first, last, options]);
+  useEffect(() => setStatus(undefined), [first, last, options, sameMode]);
   useEffect(() => {
     if (status !== "saved") return;
     const timer = setTimeout(() => setStatus(undefined), 2000);
@@ -152,7 +178,19 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
     if (book && !chosenNotes) return undefined;
     return shareText(ayahs, { number: surah.surah, name: surah.name }, script, chosenNotes?.tafsir);
   }, [ayahs, surah, book, chosenNotes, script]);
-  const url = new URL(`/#ayah-${ayah.surah * 1000 + first}`, location.origin).href;
+  const reading = tafsir.selected[0]?.book;
+  const url =
+    APP_LINKS.web +
+    addressPath({
+      place: ayahPlace(ayah.surah * 1000 + first, last),
+      ...(sameMode && {
+        mode,
+        tafsir:
+          mode === "tafsir" && reading !== undefined
+            ? (backupSourceOfBook(reading) ?? undefined)
+            : undefined,
+      }),
+    });
   const tooLong = !ayahs ? false : image ? imageTooLong(ayahs) : (text?.length ?? 0) > textLimit;
 
   // The picture: drawn once its fonts and frame are in, again on every change of what it shows.
@@ -223,8 +261,12 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
     try {
       if (image) {
         const file = await imageFile();
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file] });
+        // As its caption: beside a file, most apps leave `url` out. One that takes no caption gets the picture alone.
+        const captioned = { files: [file], text: `${reference}\n${url}` };
+        const data =
+          options.link && navigator.canShare?.(captioned) ? captioned : { files: [file] };
+        if (navigator.canShare?.(data)) {
+          await navigator.share(data);
           return;
         }
         if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
@@ -237,15 +279,24 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
         ? shareText(ayahs, { number: surah.surah, name: surah.name }, "uthmani")
         : (text ?? "");
       if (navigator.share) {
-        await navigator.share({ text: body, url });
+        await navigator.share(options.link ? { text: body, url } : { text: body });
       } else {
-        await navigator.clipboard.writeText(`${body}\n${url}`);
+        await navigator.clipboard.writeText(options.link ? `${body}\n${url}` : body);
         setStatus("copiedText");
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) setStatus("shareError");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus("copiedLink");
+    } catch {
+      setStatus("copyFailed");
     }
   }
 
@@ -308,10 +359,14 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
                 {(
                   text ?? shareText(ayahs, { number: ayah.surah, name: surah?.name ?? "" }, script)
                 ).slice(0, 4000)}
-                {"\n"}
-                <span dir="ltr" className="text-muted-foreground text-sm">
-                  {url}
-                </span>
+                {options.link && (
+                  <>
+                    {"\n"}
+                    <span dir="ltr" className="text-muted-foreground text-sm">
+                      {url}
+                    </span>
+                  </>
+                )}
               </div>
             )}
           </section>
@@ -437,6 +492,33 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
                 )}
               </>
             )}
+            <h3>{s("link")}</h3>
+            <div className="grid gap-0.5">
+              <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4 py-3">
+                <span>
+                  {s("attachLink")}
+                  <small className="block text-muted-foreground">{s("attachLinkSummary")}</small>
+                </span>
+                <ReaderSwitch checked={options.link} onChange={(link) => update({ link })} />
+              </label>
+              {mode !== "reading" && (
+                <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4 py-3">
+                  <span>
+                    {s("sameMode")}
+                    <small className="block text-muted-foreground">{modeName(mode)}</small>
+                  </span>
+                  <ReaderSwitch checked={sameMode} onChange={openSameMode} />
+                </label>
+              )}
+              <button
+                type="button"
+                className="display-row flex min-h-16 cursor-pointer items-center gap-3 bg-card px-4 py-3 text-start"
+                onClick={copyLink}
+              >
+                <Link2 aria-hidden="true" className="size-5 shrink-0 text-primary" />
+                {s("copyLink")}
+              </button>
+            </div>
             {tooLong && (
               <p role="status" className="px-3 pt-3 text-destructive text-sm">
                 {s(image ? "imageTooLong" : "textTooLong")}
@@ -450,7 +532,11 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
               {status === "shareError" && text && (
                 <p className="mt-2 wrap-anywhere select-all whitespace-pre-line">
                   {text}
-                  {"\n"}
+                  {options.link && `\n${url}`}
+                </p>
+              )}
+              {status === "copyFailed" && (
+                <p dir="ltr" className="mt-2 wrap-anywhere select-all">
                   {url}
                 </p>
               )}
@@ -485,7 +571,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
 
 function Message({ status, children }: { status: Exclude<Status, "saved">; children: ReactNode }) {
   const s = useTranslations("Share");
-  const failed = status === "shareError" || status === "saveFailed";
+  const failed = status === "shareError" || status === "saveFailed" || status === "copyFailed";
   return (
     <div
       role="status"
