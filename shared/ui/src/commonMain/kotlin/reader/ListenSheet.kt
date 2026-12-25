@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -143,7 +143,7 @@ private fun ColumnScope.ListenSetup(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(Res.string.listen_hide), Modifier.weight(1f))
-        Switch(checked = options.hide, onCheckedChange = null)
+        AppSwitch(options.hide)
     }
     Text(stringResource(Res.string.listen_network), style = MaterialTheme.typography.bodySmall)
     Button(

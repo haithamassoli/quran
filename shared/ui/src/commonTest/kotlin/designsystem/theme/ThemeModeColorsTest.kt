@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.components.restingSwitch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -147,6 +148,13 @@ class ThemeModeColorsTest {
             for (behind in quoted + colors.quranSecondaryBackground) {
                 assertContrast(TEXT, colors.tafsirReference, behind, "Quotation, $where")
             }
+            // A switch that is off, on its track and on what its row lies on: a card, or a sheet itself.
+            for (surface in with(scheme) {
+                listOf(surfaceContainerHighest, surfaceContainerLowest, surfaceContainerLow)
+            } +
+                colors.secondaryGroupedBackground) {
+                assertContrast(CONTROL, scheme.restingSwitch, surface, "Switch, $where")
+            }
             assertContrast(BODY, colors.quranText, colors.quranSelection, "Selected ayah, $where")
             assertContrast(TEXT, colors.tint, colors.tintHighlight, "Accent on its container, $where")
             for (fill in listOf(colors.tintHighlight, colors.quranSelection)) {
@@ -199,6 +207,9 @@ class ThemeModeColorsTest {
     private companion object {
         /** WCAG AA for text. */
         const val TEXT = 4.5f
+
+        /** WCAG AA for the edge of a control. */
+        const val CONTROL = 3f
 
         /** WCAG AAA, for what is read at length. */
         const val BODY = 7f
