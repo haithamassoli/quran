@@ -61,7 +61,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
@@ -243,8 +242,7 @@ internal fun PageSheet(
                 surahName(MushafUnits.ofPage(page).first().surah),
                 page.toArabicIndicDigits(),
             ),
-            close,
-            Modifier.padding(start = 20.dp, top = sheetTopRoom, end = 20.dp),
+            Modifier.padding(horizontal = 20.dp),
         )
         Column(
             Modifier

@@ -148,12 +148,13 @@ progress ring and Arabic percentage show determinate progress.
 - **Every sheet (Android and iOS)** ends below the status bar and follows a finger dragging it down by its header or
   by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
   let go at rest, only past half its height. Dragged back up to where it was it stays open, and a list flung to its
-  top does not close it. Each has the same ✕ («إغلاق») at the left end of its title, on its inner pages too, and
-  upright a small handle over it. What a sheet changes applies at once, or as it closes (the method and the minutes of the prayers), so none has «تم»; only a draft (a note, a
-  bookmark's name) ends with «حفظ» or «تم» beside «إلغاء» instead.
+  top does not close it. Each has a small handle over its title, on its inner pages too, upright and on a phone on
+  its side, and no ✕: pulling it down, a tap beside it and Back close it. What a sheet changes applies at once, or
+  as it closes (the method and the minutes of the prayers), so none has «تم»; only a draft (a note, a bookmark's
+  name) ends with «حفظ» or «تم» beside «إلغاء» instead.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
-  each scrolling on its own, with no drag handle and a lower header: the ayah sheet (the bookmarks on the
+  each scrolling on its own, with a lower header: the ayah sheet (the bookmarks on the
   right; the row of tiles and «تفسير الآية» on the left; «فاصل آخر…» keeps the whole width), the tafsir's
   «…» sheet, «القارئ والسرعة» (a smaller speed control on the right, the reciters on the left) and «أدوات الحفظ»
   («حفظي» and «تدرّب» as low cards with the icon beside the name on the right; «راجع» and the foot on the
@@ -222,7 +223,7 @@ progress ring and Arabic percentage show determinate progress.
     part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
     the 57 reciters, the one chosen when the sheet opened first, each with a radio, a tag
     after the name of a special recording («مجوّد», «المصحف المعلّم»; on the card the tag follows «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
-    «تُبثّ من الإنترنت». ✕ closes it. Eleven reciters play one file per ayah; the others play whole-surah
+    «تُبثّ من الإنترنت». Eleven reciters play one file per ayah; the others play whole-surah
     files that the app cuts at each ayah's time (Wahy's timings): check that a surah-file reciter such as «ماهر
     المعيقلي» starts on the chosen ayah, runs into the next ayah without a gap and follows it with the glow, and
     that speed, previous, next and the slider jump to the exact ayah.
@@ -232,7 +233,7 @@ progress ring and Arabic percentage show determinate progress.
     moving bars on the one heard (still under reduced motion). Typing scrolls the matches back to the top, and
     with the keyboard open the last match can still be scrolled into view above it. Tap a row to play it, as on
     the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps
-    up when the recitation moves on to the next surah while it is open. ✕ closes it.
+    up when the recitation moves on to the next surah while it is open.
   - **The sheets wear the scene's colours.** The reciter, surah, timer, download and background sheets (and their
     panes on two-pane windows) are the surah's darkest colour lifted a little, with pearl text, rows of pearl glass,
     the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move

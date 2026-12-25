@@ -20,14 +20,13 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Keep the practice controls uncluttered and the exit visible even when the sheet scrolls.
+ * Keep the practice controls uncluttered and their title visible even when the sheet scrolls.
  *
  * @param toBottomEdge the content scrolls down to the window's edge and ends with [practiceSheetFoot] inside its
  *   scroll, instead of the sheet keeping that room below it ([ModalSheet]).
@@ -54,10 +53,10 @@ internal fun PracticeSheet(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(top = sheetTopRoom, bottom = if (toBottomEdge) 0.dp else FootRoom),
+                .padding(bottom = if (toBottomEdge) 0.dp else FootRoom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SheetTitle(stringResource(title), close)
+            SheetTitle(stringResource(title))
             content()
         }
     }

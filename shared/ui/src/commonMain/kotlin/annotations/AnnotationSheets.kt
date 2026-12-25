@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
-import com.haithamassoli.aywabayan.ui.designsystem.components.SheetCloseButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
@@ -163,7 +162,7 @@ private fun QuoteSheet(
         title = stringResource(Res.string.annotation_quote),
         subtitle = stringResource(Res.string.annotation_quote_subtitle),
         close = { annotator.sheet = null },
-        closeButton = true,
+        titleStays = true,
     ) {
         Text(
             text = rememberPassage(text),
@@ -217,17 +216,17 @@ private fun QuoteSheet(
 /**
  * A modal sheet of the annotations: the grouped background, a handle, [title] and [subtitle] over [content]. It
  * scrolls when it is taller than the room, a phone on its side with the keyboard up, so its buttons stay within
- * reach; there it has no handle, which would take from the height.
+ * reach.
  *
- * @param closeButton whether it ends its title with ✕: not over a draft, which has «إلغاء» beside «حفظ». The title
- *   then stays over what scrolls; over a draft it scrolls too, for the keyboard leaves the text little room.
+ * @param titleStays whether the title stays over what scrolls. Over a draft it scrolls too, for the keyboard leaves the
+ *   text little room.
  */
 @Composable
 private fun AnnotationSheet(
     title: String,
     subtitle: String,
     close: () -> Unit,
-    closeButton: Boolean = false,
+    titleStays: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -236,23 +235,19 @@ private fun AnnotationSheet(
         containerColor = colors.groupedBackground,
         contentColor = colors.text,
     ) {
-        val top = if (LocalWindowShape.current.sideways) 16.dp else 0.dp
         val heading = @Composable { modifier: Modifier ->
-            Row(modifier) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.text,
-                        style = LocalTextStyle.current.asHeading(),
-                    )
-                    Text(subtitle, fontSize = 14.sp, color = colors.secondaryText)
-                }
-                if (closeButton) SheetCloseButton(close)
+            Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.text,
+                    style = LocalTextStyle.current.asHeading(),
+                )
+                Text(subtitle, fontSize = 14.sp, color = colors.secondaryText)
             }
         }
-        if (closeButton) heading(Modifier.padding(start = 20.dp, top = top, end = 20.dp))
+        if (titleStays) heading(Modifier.padding(horizontal = 20.dp))
         Column(
             modifier =
                 Modifier
@@ -260,10 +255,10 @@ private fun AnnotationSheet(
                     .navigationBarsPadding()
                     .imePadding()
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, top = if (closeButton) 16.dp else top, end = 20.dp, bottom = 20.dp),
+                    .padding(start = 20.dp, top = if (titleStays) 16.dp else 0.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!closeButton) heading(Modifier)
+            if (!titleStays) heading(Modifier)
             content()
         }
     }

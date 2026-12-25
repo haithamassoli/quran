@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -58,7 +57,7 @@ internal fun PrayerSheetHost(
     }
 }
 
-/** Title, an optional action and ✕ on one line, the content below, and nothing half-open: each sheet is a full task. */
+/** Title and an optional action on one line, the content below, and nothing half-open: each sheet is a full task. */
 @Composable
 internal fun SettingsSheet(
     title: StringResource,
@@ -76,8 +75,7 @@ internal fun SettingsSheet(
         ) {
             SheetTitle(
                 stringResource(title),
-                close,
-                Modifier.padding(start = 4.dp, top = sheetTopRoom, bottom = 8.dp),
+                Modifier.padding(start = 4.dp, bottom = 8.dp),
                 action = action,
             )
             content()

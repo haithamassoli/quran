@@ -1,7 +1,11 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +16,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.study_close
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -38,7 +46,20 @@ internal fun ListeningOptionsPane(
         shape = RoundedCornerShape(PaneCorner),
         color = AyWaBayanThemeTokens.colors.groupedBackground,
     ) {
-        OptionsContent(sheet, state, controller, dismiss, openDownloads, Modifier.padding(top = 12.dp, bottom = 16.dp))
+        OptionsContent(
+            sheet,
+            state,
+            controller,
+            dismiss,
+            openDownloads,
+            Modifier.padding(top = 12.dp, bottom = 16.dp),
+            close = {
+                // The room a button keeps around its icon would set the ✕ further in than the rows below it end.
+                IconButton(dismiss, shapes = IconButtonDefaults.shapes(), modifier = Modifier.offset(x = 8.dp)) {
+                    Icon(painterResource(Res.drawable.ic_study_close), stringResource(Res.string.study_close))
+                }
+            },
+        )
     }
 }
 

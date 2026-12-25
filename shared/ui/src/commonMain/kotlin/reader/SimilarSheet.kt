@@ -31,7 +31,6 @@ import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -124,7 +123,7 @@ internal fun SimilarSheet(practice: Memorization) {
         contentColor = AyWaBayanThemeTokens.colors.text,
     ) {
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (data == null) SimilarTitle(practice, back = null)
+            if (data == null) SimilarTitle(back = null)
             when {
                 failed -> TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.pack_retry)) }
                 data == null -> CircularProgressIndicator()
@@ -136,14 +135,10 @@ internal fun SimilarSheet(practice: Memorization) {
 
 /** The sheet's title, over the list, one comparison ([back] leaves it) and the wait for them alike. */
 @Composable
-private fun SimilarTitle(
-    practice: Memorization,
-    back: (() -> Unit)?,
-) {
+private fun SimilarTitle(back: (() -> Unit)?) {
     SheetTitle(
         stringResource(Res.string.similar_title),
-        close = { practice.comparison = null },
-        modifier = Modifier.padding(start = if (back == null) 20.dp else 8.dp, top = sheetTopRoom, end = 20.dp),
+        modifier = Modifier.padding(start = if (back == null) 20.dp else 8.dp, end = 20.dp),
         start = { if (back != null) BackButton(back) },
     )
 }
@@ -160,7 +155,7 @@ private fun ComparisonBrowser(
     val items = if (saved) savedPairs else data.groups[source].orEmpty()
     val current = position
     Column {
-        SimilarTitle(practice, back = if (current == null) null else ({ position = null }))
+        SimilarTitle(back = if (current == null) null else ({ position = null }))
         val arriving = Modifier.fadesInOn(listOf(source, position, saved))
         if (current == null) {
             StudyTabRow(

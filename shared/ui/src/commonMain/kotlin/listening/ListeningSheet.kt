@@ -33,7 +33,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_background
@@ -147,12 +146,16 @@ internal fun ListeningOptions(
             controller,
             dismiss,
             openDownloads,
-            Modifier.padding(top = sheetTopRoom, bottom = 16.dp),
+            Modifier.padding(bottom = 16.dp),
         )
     }
 }
 
-/** The title with the ✕ that closes, and the choices: in a sheet or in a pane of its own. */
+/**
+ * The title and the choices: in a sheet or in a pane of its own.
+ *
+ * @param close what ends the title: the ✕ of a pane, which cannot be pulled down as a sheet is.
+ */
 @Composable
 internal fun OptionsContent(
     sheet: ListeningSheet,
@@ -161,9 +164,10 @@ internal fun OptionsContent(
     dismiss: () -> Unit,
     openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    close: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        SheetTitle(stringResource(sheet.title), dismiss)
+        SheetTitle(stringResource(sheet.title), action = close)
         if (sheet == ListeningSheet.SURAHS) {
             // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
             SurahList(state, controller) {
