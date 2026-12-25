@@ -107,6 +107,10 @@ internal class ReaderViewModel(
     val similarMarks: StateFlow<Boolean> =
         settings.similarMarks.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
+    /** Also where the reader memorized none of it. */
+    val similarEverywhere: StateFlow<Boolean> =
+        settings.similarEverywhere.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
     val volumeButtons = settings.volumeButtons.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
     val verticalScroll = settings.verticalScroll.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)

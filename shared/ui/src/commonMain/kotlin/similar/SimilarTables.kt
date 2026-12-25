@@ -41,7 +41,6 @@ internal class SimilarTables(
                     SimilarTable(text.decodeToString()).also {
                         // It builds each of its indexes on first use, which would be while a page is composed.
                         it.of(FIRST)
-                        it.marks(FIRST)
                         mutableTable.value = it
                     }
                 }

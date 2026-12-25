@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.similar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
@@ -13,11 +14,14 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.MemorizedAyahs
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.study.tafsir.printedWordRange
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The line under the words that tell an ayah from those like it («المتشابهات» of the display settings), on the
@@ -27,11 +31,11 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.printedWordRange
  */
 @Immutable
 internal class SimilarMarks(
-    private val table: SimilarTable,
+    private val marked: Map<AyahKey, Set<Int>>,
     private val open: (page: Int, word: WordRef) -> Unit,
 ) {
     /** The marked words of [ayah], numbered as the mushaf prints them. */
-    fun of(ayah: AyahKey): Set<Int> = table.marks(ayah)
+    fun of(ayah: AyahKey): Set<Int> = marked[ayah].orEmpty()
 
     /** Opens the similar passages of [word] when it is marked, and says whether it is. */
     fun tap(
@@ -40,16 +44,34 @@ internal class SimilarMarks(
     ): Boolean = (word.word in of(word.ayah)).also { if (it) open(page, word) }
 }
 
-/** The marks while [enabled], once the table is read. */
+/**
+ * The marks while [enabled], once the table is read: between the ayahs the reader memorized, or in the whole Quran when
+ * they memorized none or want it [everywhere].
+ */
 @Composable
 internal fun rememberSimilarMarks(
     enabled: Boolean,
+    everywhere: Boolean,
     open: (page: Int, word: WordRef) -> Unit,
 ): SimilarMarks? {
     val table = rememberSimilarTable(enabled)
+    val memorized = rememberMemorized(enabled)
+    val marked by produceState<Map<AyahKey, Set<Int>>?>(null, table, memorized, everywhere) {
+        value =
+            if (table == null || memorized == null) {
+                null
+            } else {
+                withContext(Dispatchers.Default) { table.marksIn(memorized, everywhere) }
+            }
+    }
     val current by rememberUpdatedState(open)
-    return remember(table) { table?.let { SimilarMarks(it) { page, word -> current(page, word) } } }
+    return remember(marked) { marked?.let { SimilarMarks(it) { page, word -> current(page, word) } } }
 }
+
+internal fun SimilarTable.marksIn(
+    memorized: MemorizedAyahs,
+    everywhere: Boolean,
+): Map<AyahKey, Set<Int>> = if (everywhere || memorized.isEmpty) marked { true } else marked(memorized::contains)
 
 /** One line under neighbouring marked words of a row of the page, as fractions of the page's width. */
 internal data class MarkedRun(

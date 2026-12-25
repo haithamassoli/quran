@@ -138,7 +138,8 @@ private fun ReaderViewModel.similarIn(
     open: ((ComparisonRequest) -> Unit)?,
 ): SimilarMarks? {
     val chosen by similarMarks.collectAsStateWithLifecycle()
-    return rememberSimilarMarks(chosen && open != null && mode != ReaderMode.TAFSIR) { page, word ->
+    val everywhere by similarEverywhere.collectAsStateWithLifecycle()
+    return rememberSimilarMarks(chosen && open != null && mode != ReaderMode.TAFSIR, everywhere) { page, word ->
         open?.invoke(ComparisonRequest(page, word.ayah, word))
     }
 }
