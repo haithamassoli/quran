@@ -117,3 +117,36 @@ it("leaves a unit alone when what is known is saved with nothing changed about i
   const fair = { unit: 2, strength: "fair" as const };
   expect(changes(draft(), new Map([...draft(), [2, fair]]))).toEqual({ gone: [], known: [fair] });
 });
+
+it("puts what a test missed in the weak spots once, and leaves the record alone when it is mastered", async () => {
+  const { hifzRecord, keepTest, scoreTest, sendHifz } = await tab();
+  const { practicePreferences, track } = await import("../practice/settings");
+  const { dueAyahs } = await import("../practice/progress");
+  const due = () => [...dueAyahs(practicePreferences())];
+  sendHifz(know(0));
+  track("master", 1002000);
+  const request = { firstPage: 1, lastPage: 1, kinds: ["complete" as const], count: 2 };
+  const question = { kind: "complete" as const, options: [] };
+  const test = scoreTest("quick", request, [
+    {
+      question: { ...question, ayah: 0, first: 0, last: 0 },
+      grade: "strong",
+      prompts: 0,
+      openings: 0,
+    },
+    {
+      question: { ...question, ayah: 1, first: 1, last: 1 },
+      grade: "lost",
+      prompts: 0,
+      openings: 0,
+    },
+  ]);
+  expect(keepTest(test)).toBe(true);
+  const once = { due: due(), items: practicePreferences().items, record: hifzRecord() };
+  expect(once.due).toEqual([1002]);
+  keepTest(test);
+  expect({ due: due(), items: practicePreferences().items, record: hifzRecord() }).toEqual(once);
+  track("master", 1002000);
+  expect(due()).toEqual([]);
+  expect(hifzRecord()).toEqual(once.record);
+});
