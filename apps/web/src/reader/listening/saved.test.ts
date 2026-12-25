@@ -15,21 +15,55 @@ const device = vi.hoisted(() => ({
   /** Each reciter's wait for the reader, by the order they asked ("0", "1"), which the test settles. */
   waits: new Map<string, { resolve: () => void }>(),
   /** A recount the test holds, by reciter. */
-  held: new Map<string, Promise<number>>(),
+  held: new Map<string, Promise<Map<number, number>>>(),
+  /** What a count finds when the test holds none. */
+  kept: new Map<number, number>(),
+  /** The surahs asked of the network, in order. */
+  started: [] as number[],
+  /** A surah's download the test holds until it settles it; the others arrive at once. */
+  arrivals: new Map<number, Promise<void>>(),
+  room: undefined as number | undefined,
+  /** A stopped download still writes its last clip until this settles. */
+  lastClip: undefined as Promise<void> | undefined,
+  /** The recitations whose cache was deleted. */
+  removed: [] as string[],
+  /** Deleting a surah fails. */
+  stuck: false,
 }));
 
 vi.mock("./audio", () => ({
-  downloadAudio: async (
+  downloadSurah: async (
     _reader: string,
-    _catalog: Catalog,
-    _controller: AbortController,
-    progress: (count: number) => void,
-  ) => progress(2),
+    surah: number,
+    count: number,
+    signal: AbortSignal,
+    progress: (step: { ayahs: number; fraction: number }) => void,
+  ) => {
+    device.started.push(surah);
+    await Promise.race([
+      device.arrivals.get(surah),
+      new Promise((_resolve, reject) =>
+        signal.addEventListener("abort", async () => {
+          await device.lastClip;
+          reject(signal.reason);
+        }),
+      ),
+    ]);
+    device.kept.set(surah, count);
+    progress({ ayahs: count, fraction: 1 });
+  },
   downloadedReciters: async () => [],
   // A removal that never ends here: what a stale recount must not overwrite.
-  removeAudio: () => new Promise(() => {}),
-  savedCount: (reader: string) => device.held.get(reader) ?? Promise.resolve(2),
-  storageRoom: async () => undefined,
+  removeAudio: (reader: string) => {
+    device.removed.push(reader);
+    return new Promise(() => {});
+  },
+  removeSurahAudio: async (_reader: string, surah: number) => {
+    if (device.stuck) throw new Error("Busy");
+    device.kept.delete(surah);
+  },
+  savedAyahs: (reader: string) => device.held.get(reader) ?? Promise.resolve(new Map(device.kept)),
+  storageRoom: async () => device.room,
   totalAyahs: (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0),
 }));
 vi.mock("../offline", () => ({
@@ -47,6 +81,14 @@ vi.mock("../offline", () => ({
 vi.mock("./reciters", () => ({ listReciters: () => [{ id: "first" }, { id: "second" }] }));
 
 const catalog = { surahs: [{ surah: 1, count: 2 }] } as Catalog;
+/** Three surahs of 2, 4 and 4 ayahs. */
+const several = {
+  surahs: [
+    { surah: 1, count: 2 },
+    { surah: 2, count: 4 },
+    { surah: 3, count: 4 },
+  ],
+} as Catalog;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
@@ -55,7 +97,28 @@ beforeEach(() => {
   device.readerChanged = undefined;
   device.waits.clear();
   device.held.clear();
+  device.kept.clear();
+  device.started.length = 0;
+  device.arrivals.clear();
+  device.room = undefined;
+  device.stuck = false;
+  device.lastClip = undefined;
+  device.removed.length = 0;
 });
+
+/** A surah that arrives, or fails, when the test says so. */
+function arrival(surah: number) {
+  let resolve: () => void = () => {};
+  let reject: (error: Error) => void = () => {};
+  device.arrivals.set(
+    surah,
+    new Promise((done, failed) => {
+      resolve = done;
+      reject = failed;
+    }),
+  );
+  return { arrive: () => resolve(), fail: () => reject(new Error("Disconnected")) };
+}
 
 describe("saved recitations", () => {
   it("lets a cancelled voice go idle while another finishes preparing the reader", async () => {
@@ -68,9 +131,9 @@ describe("saved recitations", () => {
     expect(useTransfers(catalog).second?.stage).toBe("preparing");
 
     // The first voice is cancelled; its recount is still reading the device...
-    let recount: (count: number) => void = () => {};
+    let recount: (saved: Map<number, number>) => void = () => {};
     device.held.set("first", new Promise((resolve) => (recount = resolve)));
-    cancel("first");
+    void cancel("first", catalog);
     await settle();
     // ...when the reader the second voice waited for is installed, and every complete voice is offered offline.
     device.readerReady = true;
@@ -79,24 +142,28 @@ describe("saved recitations", () => {
     await settle();
     expect(useTransfers(catalog).second).toMatchObject({ stage: "idle", ready: true });
 
-    recount(2);
+    recount(new Map([[1, 2]]));
     await settle();
-    expect(useTransfers(catalog).first).toMatchObject({ stage: "idle", count: 2, ready: true });
+    expect(useTransfers(catalog).first).toMatchObject({
+      stage: "idle",
+      saved: new Map([[1, 2]]),
+      ready: true,
+    });
   });
 
   it("keeps a removal that began while an older recount read the device", async () => {
     const { remove, save, useTransfers } = await import("./saved");
     useTransfers(catalog);
-    let recount: (count: number) => void = () => {};
-    device.held.set("first", new Promise((resolve) => (recount = resolve)));
+    let recount: (saved: Map<number, number>) => void = () => {};
     device.readerReady = true;
     void save("first", 100, catalog);
     await settle();
+    device.held.set("first", new Promise((resolve) => (recount = resolve)));
     device.waits.get("0")?.resolve();
     await settle();
     // The recount after the download is still reading when the voice is removed.
-    remove("first", catalog);
-    recount(2);
+    void remove("first", catalog);
+    recount(new Map([[1, 2]]));
     await settle();
     expect(useTransfers(catalog).first?.stage).toBe("removing");
   });
@@ -105,18 +172,200 @@ describe("saved recitations", () => {
     const { remove, save, useTransfers } = await import("./saved");
     useTransfers(catalog);
     let fail: () => void = () => {};
+    device.readerReady = true;
+    void save("first", 100, catalog);
+    await settle();
     device.held.set(
       "first",
       new Promise((_resolve, reject) => (fail = () => reject(new Error("No cache")))),
     );
-    device.readerReady = true;
-    void save("first", 100, catalog);
-    await settle();
     device.waits.get("0")?.resolve();
     await settle();
-    remove("first", catalog);
+    void remove("first", catalog);
     fail();
     await settle();
     expect(useTransfers(catalog).first?.stage).toBe("removing");
+  });
+
+  it("downloads the surahs asked for in turn, and goes on when the one under way is stopped", async () => {
+    const { cancelSurah, removeSurah, saveSurah, surahDownload, useTransfers } = await import(
+      "./saved"
+    );
+    const row = (surah: number) => surahDownload(useTransfers(several).first, several, surah).kind;
+    const second = arrival(2);
+    arrival(1);
+    const third = arrival(3);
+    for (const surah of [2, 1, 3]) void saveSurah("first", 100, several, surah);
+    await settle();
+    expect([2, 1, 3].map(row)).toEqual(["running", "waiting", "waiting"]);
+    second.arrive();
+    await settle();
+    expect([2, 1, 3].map(row)).toEqual(["saved", "running", "waiting"]);
+    void cancelSurah("first", 100, several, 1);
+    await settle();
+    expect([2, 1, 3].map(row)).toEqual(["saved", "missing", "running"]);
+    third.arrive();
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    expect(device.started).toEqual([2, 1, 3]);
+
+    await removeSurah("first", several, 2);
+    expect([2, 1, 3].map(row)).toEqual(["missing", "missing", "saved"]);
+  });
+
+  it("brings a surah forward while the whole recitation downloads", async () => {
+    const { downloadPercent, save, saveSurah, surahDownload, useTransfers } = await import(
+      "./saved"
+    );
+    const job = () => useTransfers(several).first;
+    const first = arrival(1);
+    const third = arrival(3);
+    void save("first", 100, several);
+    await settle();
+    // A surah nobody named only waits with the whole.
+    expect(surahDownload(job(), several, 3).kind).toBe("missing");
+    void saveSurah("first", 100, several, 3);
+    expect(surahDownload(job(), several, 3).kind).toBe("waiting");
+    first.arrive();
+    await settle();
+    expect(device.started).toEqual([1, 3]);
+    expect(downloadPercent(job() as NonNullable<ReturnType<typeof job>>, several)).toBe(20);
+    third.arrive();
+    await settle();
+    expect(device.started).toEqual([1, 3, 2]);
+  });
+
+  it("goes on downloading a surah asked for while the reader is being prepared", async () => {
+    const { saveSurah, useTransfers } = await import("./saved");
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    expect(useTransfers(several).first?.stage).toBe("preparing");
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    expect(device.started).toEqual([1, 2]);
+    // The first wait outlives its writer: giving it up would stop and delete the reader's installation.
+    expect(device.waits.size).toBe(1);
+    device.readerReady = true;
+    device.waits.get("0")?.resolve();
+    await settle();
+    expect(useTransfers(several).first).toMatchObject({ stage: "idle", ready: true });
+  });
+
+  it("marks the surahs asked for when the connection is lost", async () => {
+    const { saveSurah, surahDownload, useTransfers } = await import("./saved");
+    const second = arrival(2);
+    void saveSurah("first", 100, several, 2);
+    void saveSurah("first", 100, several, 3);
+    await settle();
+    second.fail();
+    await settle();
+    expect(useTransfers(several).first?.stage).toBe("failed");
+    const { first } = useTransfers(several);
+    const failed = { kind: "missing", failed: true };
+    expect([2, 3].map((surah) => surahDownload(first, several, surah))).toEqual([failed, failed]);
+  });
+
+  it("downloads what is asked for while the device is counted after a failure", async () => {
+    const { saveSurah, surahDownload, useTransfers } = await import("./saved");
+    const row = (surah: number) => surahDownload(useTransfers(several).first, several, surah).kind;
+    const first = arrival(1);
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    // The count after the failure is still reading when the next surah is asked for.
+    device.held.set("first", new Promise(() => {}));
+    first.fail();
+    await settle();
+    device.held.clear();
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    expect(device.started).toEqual([1, 2]);
+    expect(row(2)).toBe("saved");
+  });
+
+  it("is over when a surah is deleted while the device is counted at the end", async () => {
+    const { removeSurah, saveSurah, useTransfers } = await import("./saved");
+    device.kept.set(3, 4);
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    device.held.set("first", new Promise(() => {}));
+    device.readerReady = true;
+    device.waits.get("0")?.resolve();
+    await settle();
+    device.held.clear();
+    await removeSurah("first", several, 3);
+    expect(useTransfers(several).first).toMatchObject({
+      stage: "idle",
+      saved: new Map([[1, 2]]),
+      ready: true,
+    });
+  });
+
+  it("keeps a surah that could not be deleted, and says so until one is", async () => {
+    const { removeSurah, saveSurah, surahDownload, useTransfers } = await import("./saved");
+    device.readerReady = true;
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    // Beside a running download too.
+    arrival(2);
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    device.stuck = true;
+    await removeSurah("first", several, 1);
+    expect(surahDownload(useTransfers(several).first, several, 1).kind).toBe("saved");
+    expect(useTransfers(several).first?.removalFailed).toBe(true);
+    device.stuck = false;
+    await removeSurah("first", several, 1);
+    expect(surahDownload(useTransfers(several).first, several, 1).kind).toBe("missing");
+    expect(useTransfers(several).first?.removalFailed).toBe(false);
+  });
+
+  it("keeps what is asked for while a stopped download writes its last clip", async () => {
+    const { cancel, remove, saveSurah, surahDownload, useTransfers } = await import("./saved");
+    const row = (surah: number) => surahDownload(useTransfers(several).first, several, surah).kind;
+    let landed: () => void = () => {};
+    device.lastClip = new Promise((resolve) => (landed = resolve));
+    arrival(1);
+    arrival(2);
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    void cancel("first", several);
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    landed();
+    await settle();
+    expect([1, 2].map(row)).toEqual(["missing", "running"]);
+
+    device.lastClip = new Promise((resolve) => (landed = resolve));
+    void cancel("first", several);
+    void remove("first", several);
+    landed();
+    await settle();
+    expect(useTransfers(several).first?.stage).toBe("removing");
+  });
+
+  it("stops preparing the reader when the only surah is deleted", async () => {
+    const { removeSurah, saveSurah, useTransfers } = await import("./saved");
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    expect(useTransfers(several).first?.stage).toBe("preparing");
+    void removeSurah("first", several, 1);
+    await settle();
+    expect(useTransfers(several).first).toMatchObject({ stage: "idle", saved: new Map() });
+    expect(device.removed).toEqual(["first"]);
+  });
+
+  it("asks for the room of the surahs wanted, not of the whole recitation", async () => {
+    const { save, saveSurah, useTransfers } = await import("./saved");
+    // The recitation is 100 bytes for 10 ayahs.
+    device.room = 50;
+    device.readerReady = true;
+    void save("first", 100, several);
+    await settle();
+    expect(useTransfers(several).first).toMatchObject({ stage: "full", needed: 100, room: 50 });
+    expect(device.started).toEqual([]);
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    expect(device.started).toEqual([2]);
   });
 });

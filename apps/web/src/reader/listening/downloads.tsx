@@ -1,4 +1,4 @@
-import { Download, Trash2 } from "lucide-react";
+import { Download, ListChecks, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -7,14 +7,26 @@ import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { totalAyahs } from "./audio";
 import { ReciterSearch, ReciterTitle } from "./reciter-sheet";
-import { recitationSize, searchReciters } from "./reciters";
-import { cancel, remove, save, type Transfer, useTransfers } from "./saved";
+import { searchReciters } from "./reciters";
+import {
+  ayahsSaved,
+  cancel,
+  downloadPercent,
+  prepare,
+  remove,
+  save,
+  surahsSaved,
+  type Transfer,
+  useTransfers,
+} from "./saved";
+import { useSize } from "./size";
+import { SurahPicker } from "./surah-list";
 import "./reciter-sheet.css";
 
 /**
- * «التلاوات المحفوظة» (native ListeningDownloads.kt): every reciter can be downloaded whole into Cache Storage, all
- * 6,236 ayah clips or the 114 surah files with their timings, counted in ayahs either way. A download can be stopped
- * and resumed, even after the browser restarts, and removing one asks first. The 100 recent clips are kept apart.
+ * «التلاوات المحفوظة» (native ListeningDownloads.kt): every reciter can be downloaded into Cache Storage, whole or the
+ * surahs picked in «اختيار سور». A download can be stopped and resumed, even after the browser restarts, and removing
+ * one asks first. The 100 recent clips are kept apart.
  *
  * The chosen reciter leads, then those downloaded or downloading, then the rest; the order is fixed while the sheet
  * is open, so a row does not move away from the pointer that started its download.
@@ -33,13 +45,14 @@ export function Downloads({
   const [query, setQuery] = useState("");
   const transfers = useTransfers(catalog);
   const known = Object.keys(transfers).length > 0;
+  const [picking, setPicking] = useState<CatalogReciter>();
   // Ordered when the counts arrive and on each search, not on each ayah a download adds.
   // biome-ignore lint/correctness/useExhaustiveDependencies: transfers change with every ayah saved; see above.
   const order = useMemo(() => {
     const rank = (id: string) => {
       const job = transfers[id];
       if (id === reader) return 0;
-      return job && (job.count > 0 || job.stage === "saving") ? 1 : 2;
+      return job && (job.saved.size > 0 || job.stage === "saving") ? 1 : 2;
     };
     return searchReciters(query).sort((a, b) => rank(a.id) - rank(b.id));
   }, [query, reader, known]);
@@ -65,12 +78,21 @@ export function Downloads({
                   reciter={reciter}
                   job={transfers[reciter.id]}
                   catalog={catalog}
+                  onPick={() => setPicking(reciter)}
                 />
               ))}
             </ul>
           </>
         )}
       </div>
+      {picking && (
+        <SurahPicker
+          reciter={picking}
+          catalog={catalog}
+          onBack={() => setPicking(undefined)}
+          onClose={onClose}
+        />
+      )}
     </Sheet>
   );
 }
@@ -79,24 +101,30 @@ function DownloadRow({
   reciter,
   job,
   catalog,
+  onPick,
 }: {
   reciter: CatalogReciter;
   job: Transfer | undefined;
   catalog: Catalog;
+  onPick: () => void;
 }) {
   const t = useTranslations("Audio");
   const [confirm, setConfirm] = useState(false);
   const total = totalAyahs(catalog);
-  const count = job?.count ?? 0;
-  const complete = count >= total && Boolean(job?.ready);
+  const count = ayahsSaved(job);
+  const surahs = surahsSaved(job, catalog);
+  const whole = count >= total;
   const running = job?.stage === "saving" || job?.stage === "preparing";
   const busy = running || job?.stage === "removing";
-  const size = (bytes: number, short = false) => {
-    const { amount, gigabytes } = recitationSize(bytes);
-    const key = short ? (gigabytes ? "gb" : "mb") : gigabytes ? "sizeGb" : "sizeMb";
-    return t(key, { amount: formatNumber(amount) });
+  const size = useSize();
+  const percent = job ? downloadPercent(job, catalog) : 0;
+  // The surahs are what the reader picks, so they are what is counted; a first surah stopped midway has only ayahs.
+  const note = () => {
+    if (whole && job?.ready) return t("offline");
+    if (surahs) return t("savedSurahs", { count: surahs, formatted: formatNumber(surahs) });
+    if (count) return t("progress", { saved: formatNumber(count), total: formatNumber(total) });
+    return size(reciter.bytes);
   };
-  const percent = Math.floor((count * 100) / total);
   return (
     <li className="download-row display-row">
       <ReciterTitle reciter={reciter} />
@@ -105,31 +133,29 @@ function DownloadRow({
           {t("failed")}
         </p>
       )}
+      {job?.removalFailed && (
+        <p role="alert" className="text-sm text-destructive">
+          {t("removeFailed")}
+        </p>
+      )}
       {job?.stage === "full" && (
         <p role="alert" className="text-sm text-destructive">
           {t("full", { needed: size(job.needed ?? 0, true), room: size(job.room ?? 0, true) })}
         </p>
       )}
-      {complete && !busy ? (
-        <span className="text-sm text-primary">{t("offline")}</span>
-      ) : count === 0 && !running ? (
-        <span className="text-sm text-muted-foreground">{size(reciter.bytes)}</span>
-      ) : (
-        <div role="status" className="grid gap-1 text-sm">
-          <progress aria-label={reciter.name} max={total} value={count} />
-          <span className="flex flex-wrap justify-between gap-x-3">
-            <span>
-              {job?.stage === "preparing"
-                ? t("preparing")
-                : t("progress", { saved: formatNumber(count), total: formatNumber(total) })}
-            </span>
-            {running && (
-              <span className="text-primary">
-                {t("percent", { percent: formatNumber(percent) })}
-              </span>
-            )}
+      {running ? (
+        <div role="status" className="grid gap-1 text-primary text-sm">
+          <span>
+            {job?.stage === "preparing"
+              ? t("preparing")
+              : t("downloading", { percent: formatNumber(percent) })}
           </span>
+          <progress aria-label={reciter.name} max={100} value={percent} />
         </div>
+      ) : (
+        <span className={`text-sm ${count ? "text-primary" : "text-muted-foreground"}`}>
+          {note()}
+        </span>
       )}
       {confirm ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +168,7 @@ function DownloadRow({
             className="pill text-destructive"
             onClick={() => {
               setConfirm(false);
-              remove(reciter.id, catalog);
+              void remove(reciter.id, catalog);
             }}
           >
             {t("remove")}
@@ -150,37 +176,50 @@ function DownloadRow({
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          {running ? (
-            <button type="button" className="pill" onClick={() => cancel(reciter.id)}>
+          <button
+            type="button"
+            className="pill download-pick"
+            aria-label={t("pickSurahsName", { name: reciter.name })}
+            onClick={onPick}
+          >
+            <ListChecks />
+            {t("pickSurahs")}
+          </button>
+          {running && (
+            <button type="button" className="pill" onClick={() => void cancel(reciter.id, catalog)}>
               {t("cancel")}
             </button>
-          ) : (
-            !busy && (
-              <>
-                {!complete && (
-                  <button
-                    type="button"
-                    className="pill"
-                    aria-label={count ? undefined : t("downloadName", { name: reciter.name })}
-                    onClick={() => void save(reciter.id, reciter.bytes, catalog)}
-                  >
-                    <Download />
-                    {count ? t("resume") : t("download")}
-                  </button>
-                )}
-                {count > 0 && (
-                  <button
-                    type="button"
-                    className="pill text-destructive"
-                    aria-label={t("removeName", { name: reciter.name })}
-                    onClick={() => setConfirm(true)}
-                  >
-                    <Trash2 />
-                    {t("remove")}
-                  </button>
-                )}
-              </>
-            )
+          )}
+          {!busy && !whole && (
+            <button
+              type="button"
+              className="pill"
+              aria-label={count ? undefined : t("downloadName", { name: reciter.name })}
+              onClick={() => void save(reciter.id, reciter.bytes, catalog)}
+            >
+              <Download />
+              {count ? t("downloadRest") : t("download")}
+            </button>
+          )}
+          {!busy && surahs > 0 && !job?.ready && (
+            <button
+              type="button"
+              className="pill"
+              onClick={() => void prepare(reciter.id, reciter.bytes, catalog)}
+            >
+              {t("prepare")}
+            </button>
+          )}
+          {!busy && count > 0 && (
+            <button
+              type="button"
+              className="icon-btn ms-auto text-destructive"
+              aria-label={t("removeName", { name: reciter.name })}
+              title={t("removeName", { name: reciter.name })}
+              onClick={() => setConfirm(true)}
+            >
+              <Trash2 />
+            </button>
           )}
         </div>
       )}

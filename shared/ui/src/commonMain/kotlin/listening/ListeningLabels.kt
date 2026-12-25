@@ -17,6 +17,10 @@ import com.haithamassoli.aywabayan.ui.resources.listening_left_many
 import com.haithamassoli.aywabayan.ui.resources.listening_left_none
 import com.haithamassoli.aywabayan.ui.resources.listening_left_one
 import com.haithamassoli.aywabayan.ui.resources.listening_left_two
+import com.haithamassoli.aywabayan.ui.resources.listening_saved_few
+import com.haithamassoli.aywabayan.ui.resources.listening_saved_many
+import com.haithamassoli.aywabayan.ui.resources.listening_saved_one
+import com.haithamassoli.aywabayan.ui.resources.listening_saved_two
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_few
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_many
@@ -30,6 +34,10 @@ internal fun ayahCount(n: Int): String = countLabel(n, ayahsWords)
 /** «١٠٠ آية متبقية», «هذه آخر آية». */
 @Composable
 internal fun ayahsLeft(n: Int): String = countLabel(n, leftWords)
+
+/** «سورة واحدة على جهازك», «٣ سور على جهازك». */
+@Composable
+internal fun savedSurahs(n: Int): String = countLabel(n, savedWords)
 
 /** The running sleep timer in full words: «مؤقّت النوم، يتبقى ٢٤ دقيقة», «… يتبقى دقيقتان». */
 @Composable
@@ -57,6 +65,14 @@ private val leftWords =
         few = Res.string.listening_left_few,
         many = Res.string.listening_left_many,
         none = Res.string.listening_left_none,
+    )
+
+private val savedWords =
+    CountForms(
+        one = Res.string.listening_saved_one,
+        two = Res.string.listening_saved_two,
+        few = Res.string.listening_saved_few,
+        many = Res.string.listening_saved_many,
     )
 
 private val minutesWords =
@@ -89,11 +105,9 @@ internal sealed interface VoiceSource {
 internal fun DownloadState.source(): VoiceSource =
     when {
         count >= TOTAL_AYAHS -> VoiceSource.Offline
-        active -> VoiceSource.Downloading((count * PERCENT / TOTAL_AYAHS).coerceIn(0, PERCENT - 1))
+        active -> VoiceSource.Downloading(percent)
         else -> VoiceSource.Streaming
     }
-
-private const val PERCENT = 100
 
 /** What a row of the surah list says under the name. */
 internal sealed interface SurahNote {

@@ -2,8 +2,6 @@ package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
-import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.SurahTiming
@@ -48,19 +46,27 @@ class ListeningLibraryTest {
                 library.save(saved)
                 library.clip("husary", AyahKey(1, 1))
                 assertFailsWith<IOException> {
-                    library.download("husary") { if (it == 10) throw IOException("Disconnected") }
+                    library.download("husary", 2) { if (it.ayahs == 10) throw IOException("Disconnected") }
                 }
                 val restarted = open()
                 assertEquals(saved, restarted.restore())
-                assertEquals(10, restarted.downloaded("husary"))
-                restarted.download("husary") {}
-                assertEquals(TOTAL_AYAHS, fetched.size)
-                assertEquals(TOTAL_AYAHS, restarted.downloaded("husary"))
+                assertEquals(mapOf(2 to 10), restarted.downloaded("husary"))
+                val fractions = mutableListOf<Float>()
+                restarted.download("husary", 2) { fractions += it.fraction }
+                assertEquals(1f, fractions.last())
+                restarted.download("husary", 1) {}
+                restarted.download("husary", 114) {}
+                // The ayah heard before the download came from the recent clips, not from the network again.
+                assertEquals(7 + 286 + 6, fetched.size)
+                assertEquals(mapOf(1 to 7, 2 to 286, 114 to 6), restarted.downloaded("husary"))
                 online = false
                 val path = restarted.clip("husary", AyahKey(114, 6)).source
                 assertTrue(File(path).readText().endsWith("114006.mp3"))
+                restarted.remove("husary", 2)
+                assertEquals(mapOf(1 to 7, 114 to 6), restarted.downloaded("husary"))
+                assertEquals(path, restarted.clip("husary", AyahKey(114, 6)).source)
                 restarted.remove("husary")
-                assertEquals(0, restarted.downloaded("husary"))
+                assertEquals(emptyMap(), restarted.downloaded("husary"))
             } finally {
                 root.deleteRecursively()
             }
@@ -81,12 +87,12 @@ class ListeningLibraryTest {
                 // A streamed clip goes to the recent clips, which are no reciter's folder.
                 library.clip("alafasy", AyahKey(1, 1))
                 assertFailsWith<IOException> {
-                    library.download("husary") { if (it == 3) throw IOException("Disconnected") }
+                    library.download("husary", 2) { if (it.ayahs == 3) throw IOException("Disconnected") }
                 }
                 val folders = library.reciterFolders()
                 assertTrue("husary" in folders)
                 assertFalse("alafasy" in folders)
-                assertEquals(3, library.downloaded("husary"))
+                assertEquals(mapOf(2 to 3), library.downloaded("husary"))
                 // The size is what removing frees: the reciter's own files, never the recent clips of another.
                 val husary = File(root, "husary").listFiles().orEmpty().sumOf { it.length() }
                 assertTrue(husary > 0)
@@ -116,7 +122,7 @@ class ListeningLibraryTest {
                 assertFalse(File(first).exists())
                 assertTrue(File(other).readText().contains("Alafasy"))
                 assertEquals(100, File(root, "recent").list()?.size)
-                assertEquals(0, library.downloaded("husary"))
+                assertEquals(emptyMap(), library.downloaded("husary"))
             } finally {
                 root.deleteRecursively()
             }
@@ -142,10 +148,11 @@ class ListeningLibraryTest {
                             timings += url
                             wahyTiming(Surahs.all[url.substringAfterLast('/').toInt() - 1].ayahCount)
                         },
-                        fetchSurah = { url, target ->
+                        fetchSurah = { url, target, progress ->
                             check(online)
                             surahs += url
-                            if (surahs.size == 3) throw IOException("Disconnected")
+                            progress(0.5f)
+                            if (surahs.size == 2) throw IOException("Disconnected")
                             target.toFile().apply { parentFile.mkdirs() }.writeText(url)
                         },
                     )
@@ -158,25 +165,30 @@ class ListeningLibraryTest {
                 library.clip(reciter.id, AyahKey(2, 4))
                 assertEquals(1, timings.size, "One surah's timings serve all its ayahs")
 
-                assertFailsWith<IOException> { library.download(reciter.id) {} }
+                library.download(reciter.id, 2) {}
+                assertFailsWith<IOException> { library.download(reciter.id, 114) {} }
                 val restarted = open()
-                assertEquals(7 + 286, restarted.downloaded(reciter.id))
-                var progress = 0
-                restarted.download(reciter.id) { progress = it }
-                assertEquals(TOTAL_AYAHS, progress)
-                assertEquals(TOTAL_SURAHS + 1, surahs.size)
-                assertEquals(TOTAL_SURAHS, timings.size, "Timings already on the device are not fetched again")
+                assertEquals(mapOf(2 to 286), restarted.downloaded(reciter.id))
+                val progress = mutableListOf<SurahProgress>()
+                restarted.download(reciter.id, 114) { progress += it }
+                // No ayah of a surah file plays offline before the whole file is there.
+                assertEquals(listOf(SurahProgress(0, 0.5f), SurahProgress(6, 1f)), progress)
+                restarted.download(reciter.id, 2) {}
+                assertEquals(3, surahs.size, "A surah on the device was fetched again")
+                assertEquals(2, timings.size, "Timings already on the device are not fetched again")
 
                 online = false
                 val offline = restarted.stream(reciter.id, AyahKey(114, 6))
                 assertEquals(6_000L to null, offline.start to offline.end)
                 assertTrue(File(offline.source).readText().endsWith("114.mp3"))
+                restarted.remove(reciter.id, 114)
+                assertEquals(mapOf(2 to 286), restarted.downloaded(reciter.id))
                 restarted.remove(reciter.id)
-                assertEquals(0, restarted.downloaded(reciter.id))
+                assertEquals(emptyMap(), restarted.downloaded(reciter.id))
                 // The timings stay: streaming needs them too.
                 online = true
                 assertTrue(restarted.stream(reciter.id, AyahKey(114, 6)).source.startsWith("https://"))
-                assertEquals(TOTAL_SURAHS, timings.size)
+                assertEquals(2, timings.size)
             } finally {
                 root.deleteRecursively()
             }

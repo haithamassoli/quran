@@ -315,6 +315,21 @@ internal class ListeningController(
 
     fun removeDownload(reciter: Reciter) = store.remove(reciter)
 
+    fun download(
+        reciter: Reciter,
+        surah: Int,
+    ) = store.download(reciter, surah)
+
+    fun cancelDownload(
+        reciter: Reciter,
+        surah: Int,
+    ) = store.cancel(reciter, surah)
+
+    fun removeDownload(
+        reciter: Reciter,
+        surah: Int,
+    ) = store.remove(reciter, surah)
+
     private fun position(surah: Int) = AyahKey.of(surah, positions[surah] ?: 1) ?: AyahKey(surah, 1)
 
     private fun save() {

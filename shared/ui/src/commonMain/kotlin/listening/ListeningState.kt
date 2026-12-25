@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
@@ -44,13 +46,56 @@ internal fun steppedSpeed(
  */
 internal enum class ListeningBackground { SURAH, SKY, PATTERN, INK }
 
+/** What a reciter has on the device and what is on its way there, surah by surah. */
 internal data class DownloadState(
-    val count: Int = 0,
-    val active: Boolean = false,
+    /** The ayahs on the device, by surah; a surah with none is left out. */
+    val saved: Map<Int, Int> = emptyMap(),
+    /** The surahs to download, in their order: the first is under way and the others wait for it. */
+    val queue: List<Int> = emptyList(),
+    /** How much of the first surah of [queue] has arrived, from 0 to 1. */
+    val progress: Float = 0f,
+    /**
+     * The surahs asked for by name since the queue was last empty, the finished ones included. The others in [queue]
+     * are there because the whole recitation was asked for.
+     */
+    val picked: Set<Int> = emptySet(),
+    /** The whole recitation was asked for, not only [picked]. */
+    val whole: Boolean = false,
     val failed: Boolean = false,
+    /** The surahs the last failure left undone, for their rows. */
+    val failedSurahs: Set<Int> = emptySet(),
     /** The last removal failed: told apart from [failed], whose advice (connection, space) does not fit a removal. */
     val removalFailed: Boolean = false,
-)
+) {
+    /** Ayahs on the device. */
+    val count: Int = saved.values.sum()
+
+    /** Surahs on the device from their first ayah to their last. */
+    val surahs: Int = saved.keys.count(::has)
+
+    val active: Boolean get() = queue.isNotEmpty()
+
+    /** Every ayah of [surah] is on the device. */
+    fun has(surah: Int): Boolean = saved[surah] == ayahsOf(surah)
+
+    /** How far what was asked for has got: the whole recitation, or the surahs picked. */
+    val percent: Int
+        get() {
+            if (whole) {
+                // A long surah counts as it arrives, and one stopped midway before is not counted down first.
+                val first = queue.firstOrNull()
+                val arriving = first?.let { (progress * ayahsOf(it)).toInt() - (saved[it] ?: 0) } ?: 0
+                return ((count + arriving.coerceAtLeast(0)) * PERCENT / TOTAL_AYAHS).coerceIn(0, PERCENT - 1)
+            }
+            val total = picked.sumOf(::ayahsOf)
+            val left = queue.sumOf(::ayahsOf) - progress * (queue.firstOrNull()?.let(::ayahsOf) ?: 0)
+            return if (total == 0) 0 else ((total - left) * PERCENT / total).toInt().coerceIn(0, PERCENT - 1)
+        }
+}
+
+private fun ayahsOf(surah: Int) = Surahs.all[surah - 1].ayahCount
+
+private const val PERCENT = 100
 
 /** Why the voice could not start or go on: each needs its own words where the listener cannot look into it. */
 internal enum class PlaybackFailure {

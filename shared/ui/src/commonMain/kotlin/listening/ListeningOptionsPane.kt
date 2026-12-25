@@ -36,9 +36,10 @@ internal fun ListeningOptionsPane(
     openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val picker = rememberSurahPicking()
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = dismiss,
+        onBackCompleted = { if (picker.reciter == null) dismiss() else picker.back() },
     )
     val title = stringResource(sheet.title)
     Surface(
@@ -50,6 +51,7 @@ internal fun ListeningOptionsPane(
             sheet,
             state,
             controller,
+            picker,
             dismiss,
             openDownloads,
             Modifier.padding(top = 12.dp, bottom = 16.dp),

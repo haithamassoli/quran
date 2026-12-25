@@ -6,8 +6,6 @@ import com.haithamassoli.aywabayan.core.practice.AyahSpan
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.surahUrl
 import com.haithamassoli.aywabayan.core.practice.timingUrl
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
@@ -22,32 +20,34 @@ internal class SurahRecitations(
     private val disk: Mutex,
     private val root: suspend () -> Path,
     private val fetchTiming: suspend (String) -> String,
-    private val fetchSurah: suspend (String, Path) -> Unit,
+    private val fetchSurah: suspend (String, Path, suspend (Float) -> Unit) -> Unit,
 ) {
     private val files = FileSystem.SYSTEM
     private val timings = mutableMapOf<Pair<String, Int>, List<AyahSpan>>()
 
     /** Counted in ayahs, like a download of a reciter with a file per ayah. */
-    suspend fun downloaded(reciter: String): Int = disk.withLock { saved(reciter).sumOf(::ayahCount) }
+    suspend fun downloaded(reciter: String): Map<Int, Int> = disk.withLock { saved(reciter).associateWith(::ayahCount) }
 
     /** The timings come first: a surah file on the device always has them beside it. */
     suspend fun download(
         reciter: String,
         audio: RecitationAudio.PerSurah,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     ) {
-        val saved = disk.withLock { saved(reciter) }
-        var count = saved.sumOf(::ayahCount)
-        progress(count)
-        for (surah in Surahs.all) {
-            if (surah.number in saved) continue
-            currentCoroutineContext().ensureActive()
-            spans(reciter, audio, surah.number)
-            fetchSurah(surahUrl(audio, surah.number), root() / reciter / "${surah.number}.mp3")
-            count += surah.ayahCount
-            progress(count)
+        val file = file(reciter, surah)
+        spans(reciter, audio, surah)
+        if (!disk.withLock { files.exists(file) }) {
+            fetchSurah(surahUrl(audio, surah), file) { progress(SurahProgress(0, it)) }
         }
+        progress(SurahProgress(ayahCount(surah), 1f))
     }
+
+    /** The timings stay, as they do when the whole recitation is removed. */
+    suspend fun remove(
+        reciter: String,
+        surah: Int,
+    ) = disk.withLock { files.delete(file(reciter, surah)) }
 
     /** The ayah's stretch of its surah: from the downloaded file, or streamed. */
     suspend fun clip(
@@ -56,7 +56,7 @@ internal class SurahRecitations(
         key: AyahKey,
     ): RecitationClip {
         val span = spans(reciter, audio, key.surah)[key.ayah - 1]
-        val file = root() / reciter / "${key.surah}.mp3"
+        val file = file(reciter, key.surah)
         val local = disk.withLock { file.takeIf { files.exists(it) } }
         return RecitationClip(local?.toString() ?: surahUrl(audio, key.surah), span.start, span.end)
     }
@@ -85,6 +85,11 @@ internal class SurahRecitations(
         return spans
     }
 
+    private suspend fun file(
+        reciter: String,
+        surah: Int,
+    ) = root() / reciter / "$surah.mp3"
+
     /** The surahs whose file and timings are both on the device. Call it holding [disk]. */
     private suspend fun saved(reciter: String): Set<Int> {
         val timed = files.listOrNull(root() / TIMING / reciter).orEmpty().mapTo(mutableSetOf()) { it.name }
@@ -103,4 +108,4 @@ internal class SurahRecitations(
     }
 }
 
-private fun ayahCount(surah: Int) = Surahs.all[surah - 1].ayahCount
+internal fun ayahCount(surah: Int) = Surahs.all[surah - 1].ayahCount

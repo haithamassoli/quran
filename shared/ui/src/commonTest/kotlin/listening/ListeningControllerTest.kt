@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import com.haithamassoli.aywabayan.data.listening.SurahProgress
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -537,7 +538,7 @@ internal class TestLibrary : ListeningLibrary {
         saved = preferences
     }
 
-    override suspend fun downloaded(reciter: String) = 0
+    override suspend fun downloaded(reciter: String) = emptyMap<Int, Int>()
 
     override suspend fun reciterFolders() = emptySet<String>()
 
@@ -545,9 +546,15 @@ internal class TestLibrary : ListeningLibrary {
 
     override suspend fun remove(reciter: String) = Unit
 
+    override suspend fun remove(
+        reciter: String,
+        surah: Int,
+    ) = Unit
+
     override suspend fun download(
         reciter: String,
-        progress: suspend (Int) -> Unit,
+        surah: Int,
+        progress: suspend (SurahProgress) -> Unit,
     ) = Unit
 
     override suspend fun clip(

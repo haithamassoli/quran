@@ -272,7 +272,11 @@ progress ring and Arabic percentage show determinate progress.
     moving bars on the one heard (still under reduced motion). Typing scrolls the matches back to the top, and
     with the keyboard open the last match can still be scrolled into view above it. Tap a row to play it, as on
     the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps
-    up when the recitation moves on to the next surah while it is open.
+    up when the recitation moves on to the next surah while it is open. Under the title stands «بصوت محمود خليل
+    الحصري», and the button at the end of each row downloads that surah in that voice without playing it: a wavy ring
+    around ✕ with «جارٍ التنزيل ٦٢٪», then a filled ✓. Press several: one downloads at a time, the others say «في
+    الانتظار», and ✕ stops one and goes on with the next. ✓ asks «حذف سورة الكهف بصوت … من جهازك؟». Without a network the
+    rows asked for say «تعذّر التنزيل. حاول مرة أخرى.», and a downloaded surah still plays.
   - **The sheets wear the scene's colours.** The reciter, surah, timer, download and background sheets (and their
     panes on two-pane windows) are the surah's darkest colour lifted a little, with pearl text, rows of pearl glass,
     the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move
@@ -305,8 +309,13 @@ progress ring and Arabic percentage show determinate progress.
     Choosing the running timer again starts its time over.
   - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. The same search
     field as the reciter sheet, then the chosen reciter, those downloaded or downloading, and the rest, with the same tag for a special recording. A reciter
-    not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». It downloads all 6,236 ayahs of
-    a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
+    not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». «اختيار سور»
+    shows the surahs of that reciter in the same sheet, as «السور» does, without changing the voice being heard: there a
+    press anywhere on a row downloads, stops or deletes it, and the arrow or Back returns to the list where it was, its
+    search included. «تنزيل التلاوة كاملة» downloads all 6,236 ayahs of
+    a reciter (114 surah files with their timings for a surah-file reciter), one surah after the other; a surah picked
+    meanwhile comes next. The card then reads «جارٍ التنزيل ٦٢٪» of what was asked for, «٣ سور على جهازك» with «تنزيل
+    الباقي», or «متاحة دون اتصال». Interrupt, resume,
     test offline, then confirm removal. The 100 recent clips are kept separately. Under the hint, «إدارة التنزيلات»
     opens the downloads screen (not from the reader's «القارئ والسرعة»).
   - **At rest.** Eight seconds after the last touch, while the voice is heard and no sheet is open, the header and the
@@ -782,8 +791,8 @@ progress ring and Arabic percentage show determinate progress.
   server gives other fonts than the app knows, the row says that some pages were left out and keeps the download
   button. Then the tabs «التلاوات» and «التفاسير», a
   search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل», where the tafsirs stand under their categories; their search is the manager's. A special recording has its tag after the name («مجوّد»). A reciter
-  on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، متوقّف عند ٤٪» with resume and
-  delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a
+  on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، ٣ سور على جهازك» with a
+  download of the rest and delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
   «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
   take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
@@ -1261,7 +1270,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     of a special recording («مجوّد», on the card after «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت».
   - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
     «توقّفت عند الآية ٢٣» or «تُتلى الآن · الآية ١٠» with three moving bars. Tapping the surah being heard only closes
-    it.
+    it. «بصوت …» over the search and the download button of each row, as on the phones; ✓ asks under its row before it
+    deletes.
   - «عشوائي» › «الاستماع العشوائي»: «سورة عشوائية», «قارئ عشوائي», «الكل عشوائي» and «بالترتيب», as on the phones; the
     tile turns golden and reads the shuffle. A reload keeps it.
   - «مؤقّت النوم»: a ring with the minutes or ayahs left and «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة», «بدون
@@ -1272,9 +1282,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   - «الخلفية» opens «خلفية الاستماع»: «ألوان السورة» (the default), «السماء», «الزخرفة» and «الحبر»; a saved
     «الشفق القطبي» or «الكثبان» opens as «ألوان السورة».
   - «التنزيلات» opens «التلاوات المحفوظة»: search, the chosen reciter, those saved or saving, then the rest (the same tags) with their
-    size («نحو ٧٣٦ ميغابايت»). A download checks the browser's free storage first, saves the 6,236 clips or the 114
-    surah files and their timings into Cache Storage counted in ayahs, can stop and resume (also after a restart),
-    and «حذف التنزيل» asks first. Downloading a reciter also prepares the reader for offline use in production. Test a
+    size («نحو ٧٣٦ ميغابايت»), and «اختيار سور» for the surahs of any of them, as on the phones. A download checks the
+    browser's free storage for what was asked first, saves the 6,236 clips or the 114
+    surah files and their timings into Cache Storage, can stop and resume (also after a restart),
+    and deleting asks first. A download also prepares the reader for offline use in production; stopped before that
+    ends, the card offers «تجهيز المصحف دون اتصال». Test a
     reload with no connection, and check the 100 recent clips separately from the saved reciter.
   - The sheets of this screen wear the surah's colours as on the phones, in every theme of the site; the reciter
     sheet opened from the reader's dock keeps the site's theme.
