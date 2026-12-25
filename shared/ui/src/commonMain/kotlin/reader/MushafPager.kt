@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,14 +88,13 @@ internal fun MushafPager(
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
-    val textMeasurer = rememberTextMeasurer(cacheSize = TEXT_LAYOUT_CACHE_SIZE)
-    val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
+    val measurer = rememberTextMeasurer(TEXT_LAYOUT_CACHE_SIZE).let { remember(it) { PageTextMeasurer(it) } }
     // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
     // recompose the pager.
     LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        val content: @Composable (Int, FacingSide?) -> Unit = { index, facing ->
+        val content: @Composable (Int, FacingSide?, PaddingValues) -> Unit = { index, facing, covered ->
             val number = index + 1
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 PageContent(
@@ -120,6 +120,7 @@ internal fun MushafPager(
                         },
                     logger = logger,
                     facing = facing,
+                    covered = covered,
                     followed = followed,
                     revealFollowed = { position.shows(index) && !position.moving },
                 )
@@ -134,14 +135,15 @@ internal fun MushafPager(
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->
+                val wide = fitsSpread(LocalWindowShape.current)
                 when {
-                    !position.spread -> SideMargins(margin, onTap) { content(index, null) }
-                    fitsSpread(LocalWindowShape.current) -> FacingPages(margin, onTap) { content(index * 2 + it, null) }
-                    else -> CompactFacingPages(margin) { side, facing -> content(index * 2 + side, facing) }
+                    !position.spread -> SideMargins(margin, onTap) { content(index, null, it) }
+                    wide -> FacingPages(margin, onTap) { side, room -> content(index * 2 + side, null, room) }
+                    else -> CompactFacingPages(margin) { side, half, room -> content(index * 2 + side, half, room) }
                 }
             }
         } else {
-            PageList(list, margin, onTap, modifier) { content(it, null) }
+            PageList(list, margin, onTap, modifier) { index, covered -> content(index, null, covered) }
         }
     }
 }
@@ -169,7 +171,7 @@ private fun PageList(
     margin: Dp,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
-    page: @Composable (index: Int) -> Unit,
+    page: @Composable (index: Int, covered: PaddingValues) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Keep the full page in one list item even in landscape. A shorter viewport would give
@@ -178,7 +180,7 @@ private fun PageList(
         val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
             items(Mushaf.PAGE_COUNT) { index ->
-                SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { page(index) }
+                SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { page(index, it) }
             }
         }
     }
@@ -196,12 +198,12 @@ private fun SideMargins(
     margin: Dp,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
+    content: @Composable (covered: PaddingValues) -> Unit,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
     // The page takes its own taps first; only those in the margins reach this one.
     val taps = if (margin > 0.dp) Modifier.pointerInput(Unit) { detectTapGestures { currentOnTap() } } else Modifier
-    Box(modifier.fillMaxSize().then(taps).padding(horizontal = margin)) { content() }
+    Box(modifier.fillMaxSize().then(taps).padding(horizontal = margin)) { content(railsOver(margin, margin)) }
 }
 
 /**
@@ -217,7 +219,7 @@ private fun SideMargins(
 private fun FacingPages(
     margin: Dp,
     onTap: () -> Unit,
-    page: @Composable (side: Int) -> Unit,
+    page: @Composable (side: Int, covered: PaddingValues) -> Unit,
 ) {
     val shape = LocalWindowShape.current
     val seam = spreadSeam(shape)
@@ -229,8 +231,11 @@ private fun FacingPages(
     ) {
         val spansWindow = abs((maxWidth - shape.size.width).value) < 1f
         val spread = spreadLayout(maxWidth, maxHeight, seam?.takeIf { spansWindow }, margin, railRoom)
+        val width = maxWidth
         listOf(spread.rightPage, spread.leftPage).forEachIndexed { side, x ->
-            Box(Modifier.absoluteOffset(x = x).width(spread.pageWidth).fillMaxHeight()) { page(side) }
+            Box(Modifier.absoluteOffset(x = x).width(spread.pageWidth).fillMaxHeight()) {
+                page(side, railsOver(left = x, right = width - x - spread.pageWidth))
+            }
         }
     }
 }
@@ -243,7 +248,7 @@ private fun FacingPages(
 @Composable
 private fun CompactFacingPages(
     margin: Dp,
-    page: @Composable (side: Int, facing: FacingSide) -> Unit,
+    page: @Composable (side: Int, facing: FacingSide, covered: PaddingValues) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val half = maxWidth / 2
@@ -262,7 +267,9 @@ private fun CompactFacingPages(
             }
         sides.forEachIndexed { side, facing ->
             val x = if (facing.isRight) half else 0.dp
-            Box(Modifier.absoluteOffset(x = x).width(half).fillMaxHeight()) { page(side, facing) }
+            Box(Modifier.absoluteOffset(x = x).width(half).fillMaxHeight()) {
+                page(side, facing, railsOver(left = x, right = half - x))
+            }
         }
     }
 }
@@ -288,6 +295,7 @@ private fun PageContent(
     onTapMarker: ((AyahKey) -> Unit)?,
     logger: Logger,
     facing: FacingSide?,
+    covered: PaddingValues,
     followed: WordRef?,
     revealFollowed: () -> Boolean,
 ) {
@@ -320,7 +328,7 @@ private fun PageContent(
         ReportFullyDrawnWhen(decorated && masks != null && numbersFont != null)
     }
     Box(Modifier.fillMaxSize()) {
-        val colored = tajweed?.let { focus -> page?.let { rememberTajweedPage(it.page, focus, logger) } }
+        val colored = tajweed?.let { focus -> page?.let { rememberTajweedPage(it.page, focus, covered, logger) } }
         MushafPageView(
             tajweed = colored,
             page = page,

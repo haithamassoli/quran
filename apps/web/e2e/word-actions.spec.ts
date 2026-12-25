@@ -671,12 +671,12 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
-  // Nor over «القراءة والعرض», the modes' sheet beside the page.
-  await button(page, "القراءة والعرض: المصحف").click();
-  await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toBeVisible();
+  // Nor beside the open menu of the modes.
+  await button(page, "الوضع: المصحف").click();
+  await expect(page.getByRole("menu")).toBeVisible();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toHaveCount(0);
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(tip).toBeVisible();
   await button(tip, "إغلاق التلميح").click();
   await expect(tip).toHaveCount(0);

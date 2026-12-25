@@ -18,10 +18,9 @@
     <string name="reader_surah_picker">الانتقال إلى سورة أو صفحة</string>
     <string name="reader_previous_surah">السورة السابقة: %1$s</string>
     <string name="reader_next_surah">السورة التالية: %1$s</string>
-    <!-- One button in the side rails for the mode and the display, and the sheet it opens. -->
-    <string name="reader_mode_and_display">القراءة والعرض</string>
-    <string name="reader_mode_and_display_current">القراءة والعرض: %1$s</string>
+    <!-- The mode button of the side rails: what a long press calls it, and what a screen reader says. -->
     <string name="reader_mode">الوضع</string>
+    <string name="reader_mode_current">الوضع: %1$s</string>
     <!-- The page number over the vertical slider of a side rail: «ص ٢٩٣». -->
     <string name="reader_page_short">ص %1$s</string>
     <string name="reader_direction">حركة الصفحات</string>

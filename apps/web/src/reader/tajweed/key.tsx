@@ -24,7 +24,7 @@ const details = {
 /**
  * «مفتاح ألوان التجويد»: what each colour of the tajweed mushaf marks, and the choice of the one the page keeps
  * (native `TajweedKeySheet`). Opened from the palette beside the mode while the tajweed mushaf shows. A row chosen
- * applies and closes the sheet, as a mode does in «القراءة والعرض», so that the page shows it at once. The madds stand
+ * applies and closes the sheet, as a mode does in its menu, so that the page shows it at once. The madds stand
  * beside the other rules on a phone on its side (reader.css `.display-columns`).
  *
  * @param pages the page on screen, or the two facing ones, whose words the rows count.

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,13 +46,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.follow_voice
-import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.ic_index
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
-import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
 import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.search_open
@@ -63,21 +60,22 @@ import com.haithamassoli.aywabayan.ui.resources.search_open
  * from their edge with the motion the bars use, following the same visibility. Each side holds small rails grouped by
  * what they are for, apart, so that a glance tells them apart:
  *
- * - At the right, on the drawer's side: «البحث» and «الإعدادات» on their own at the top, which leave the page; below,
- *   under the right thumb, «القراءة والعرض» ([ModeRailButton], with the tajweed key or the tafsir picker after it)
- *   and «الفهرس» last, filled, because it is used most.
- * - At the left: the page, «ص ١» over a vertical page slider, page 1 at the top; below, under the left thumb, what
- *   runs on the page: «التمرير التلقائي», «تتبّع قراءتي» and «استماع» last, filled as in the toolbar. While the
+ * - At the right, on the drawer's side: «الفهرس» in the corner, where the top bar has it, over «البحث» and
+ *   «الإعدادات», which leave the page; below, under the right thumb, the mode alone ([ModeRailButton], with the tajweed
+ *   key or the tafsir picker after it), the one coloured button of its side.
+ * - At the left: the page, «ص ١» over a vertical page slider, page 1 at the top; below, under the left thumb, the
+ *   tools of the toolbar ([barTools]) and «استماع» last, filled as there. A phone on its side is too low for a button
+ *   each and a slider a finger can aim along, so they wait behind ⋯ ([ToolsMenu]), as in the toolbar. While the
  *   slider is dragged, its preview card shows beside the rails, over the page rather than over them.
  *
  * A cover screen is too narrow for both sides: they stack at its right edge, clear of the rounded corners
- * ([coverBand]), what opens above and what moves through the mushaf below, under the right thumb.
+ * ([coverBand]), what opens above and what moves through the mushaf below, under the right thumb, the tools behind ⋯.
  *
  * Everything here is placed from the window's left edge, as [railBand] and [sessionSpan] count, so the layout is
  * forced left to right and each rail gives the app's direction back to its buttons and the card.
  *
  * @param running a recitation or the automatic scroll runs: listening takes its lighter colours, as in the toolbar.
- * @param modeButton the mode and the display, [ModeRailButton], and the buttons that go with it.
+ * @param modeButton the mode, [ModeRailButton], and the buttons that go with it, each of which closes the tools.
  */
 @Composable
 internal fun ReaderRails(
@@ -90,12 +88,13 @@ internal fun ReaderRails(
     openSearch: () -> Unit,
     openSettings: () -> Unit,
     onNavigateToPage: (Int) -> Unit,
-    modeButton: @Composable () -> Unit,
+    modeButton: @Composable (closeTools: () -> Unit) -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
     val edges = railEdges()
     val height = LocalWindowShape.current.size.height
     var previewPage by remember { mutableStateOf<Int?>(null) }
+    val tools = rememberRailTools(chrome, visible, actions)
     val parts =
         RailParts(
             direction = direction,
@@ -107,7 +106,10 @@ internal fun ReaderRails(
                     currentPage(),
                     guide,
                     { previewPage },
-                    { previewPage = it },
+                    { page ->
+                        tools.close()
+                        previewPage = page
+                    },
                     onNavigateToPage,
                     space,
                     vertical = true,
@@ -120,27 +122,14 @@ internal fun ReaderRails(
                     }
                 }
             },
-            leaves = {
-                ToolbarButton(Res.drawable.ic_search, Res.string.search_open, openSearch, tint = true)
-                ToolbarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, openSettings, tint = true)
-            },
-            mode = modeButton,
-            index = {
-                MainActionButton(
-                    Res.drawable.ic_index,
-                    Res.string.reader_open_index,
-                    running = false,
-                    actions.index,
-                )
-            },
-            runs = {
-                actions.scroll?.let { ToolbarButton(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) }
-                actions.follow?.let { ToolbarButton(Res.drawable.ic_recite, Res.string.follow_voice, it) }
-            },
-            listen = { ListenButton(running, actions.listen) },
+            leaves = { LeavingButtons(tools, actions.index, openSearch, openSettings) },
+            mode = { modeButton(tools::close) },
+            tools = tools,
+            listen = { ListenButton(running, tools.closingBefore(actions.listen)) },
         )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
+            if (tools.open) ClosedByTapOrBack(tools::close)
             if (chrome == ReaderChrome.COVER_RAILS) {
                 CoverRails(visible, coverBand(height, edges.top, edges.bottom), edges.right, parts)
             } else {
@@ -151,18 +140,32 @@ internal fun ReaderRails(
     }
 }
 
+/** What leaves the page: the index, search and the settings. */
+@Composable
+private fun LeavingButtons(
+    tools: RailTools,
+    openIndex: () -> Unit,
+    openSearch: () -> Unit,
+    openSettings: () -> Unit,
+) {
+    val index = tools.closingBefore(openIndex)
+    val search = tools.closingBefore(openSearch)
+    val settings = tools.closingBefore(openSettings)
+    ToolbarButton(Res.drawable.ic_index, Res.string.reader_open_index, index, tint = true)
+    ToolbarButton(Res.drawable.ic_search, Res.string.search_open, search, tint = true)
+    ToolbarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, settings, tint = true)
+}
+
 /** The pieces both arrangements of the rails are made of. */
 private class RailParts(
     val direction: LayoutDirection,
     val pageNumber: @Composable () -> Unit,
     val slider: @Composable (Modifier) -> Unit,
     val preview: @Composable () -> Unit,
-    /** What opens over the page and leaves it: search and settings. */
+    /** What opens over the page and leaves it: the index, search and settings. */
     val leaves: @Composable () -> Unit,
     val mode: @Composable () -> Unit,
-    val index: @Composable () -> Unit,
-    /** What starts moving the page: the automatic scroll and following the voice, where the mode offers them. */
-    val runs: @Composable () -> Unit,
+    val tools: RailTools,
     val listen: @Composable () -> Unit,
 )
 
@@ -193,33 +196,36 @@ private fun SideRails(
                         )
                     }
                     Rail(parts.direction) {
-                        parts.runs()
+                        parts.tools.Buttons()
                         parts.listen()
                     }
                 }
                 parts.preview()
             }
         }
+        parts.tools.Menu(
+            fromRight = false,
+            Modifier
+                .align(Alignment.BottomStart)
+                .absolutePadding(left = edges.left + FloatingBarMargin + RailWidth + RailGap),
+        )
         RailVisibility(visible, fromLeft = false, Modifier.align(Alignment.CenterEnd)) {
             Column(
                 Modifier.padding(end = edges.right + FloatingBarMargin).fillMaxHeight(),
                 horizontalAlignment = Alignment.End,
             ) {
-                // Search and settings leave the page: on their own in the upper corner, away from the thumb.
+                // What leaves the page: on its own in the upper corner, away from the thumb.
                 Rail(parts.direction) { parts.leaves() }
                 Spacer(Modifier.weight(1f).heightIn(min = RailGroupGap))
-                Rail(parts.direction) {
-                    parts.mode()
-                    parts.index()
-                }
+                Rail(parts.direction) { parts.mode() }
             }
         }
     }
 }
 
 /**
- * Both sides at the right edge of a cover screen. The upper rail holds what opens over the page and what changes it;
- * the lower one, under the thumb, the page, the index and listening. The slider takes the height that is left.
+ * Both sides at the right edge of a cover screen: what opens over the page, the mode, and under the thumb the page,
+ * the tools and listening. The slider takes the height that is left.
  */
 @Composable
 private fun CoverRails(
@@ -235,11 +241,8 @@ private fun CoverRails(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(CoverRailSpacing),
             ) {
-                Rail(parts.direction) {
-                    parts.leaves()
-                    parts.mode()
-                    parts.runs()
-                }
+                Rail(parts.direction) { parts.leaves() }
+                Rail(parts.direction) { parts.mode() }
                 Row(
                     Modifier.weight(1f, fill = false),
                     horizontalArrangement = Arrangement.spacedBy(RailGap),
@@ -250,12 +253,18 @@ private fun CoverRails(
                         parts.pageNumber()
                         parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
                         RailDivider()
-                        parts.index()
+                        parts.tools.Buttons()
                         parts.listen()
                     }
                 }
             }
         }
+        parts.tools.Menu(
+            fromRight = true,
+            Modifier
+                .align(Alignment.BottomEnd)
+                .absolutePadding(right = rightInset + FloatingBarMargin + RailWidth + RailGap),
+        )
     }
 }
 
@@ -367,6 +376,22 @@ internal fun railsPadding(): PaddingValues {
     return PaddingValues.Absolute(
         left = if (chrome == ReaderChrome.RAILS) railRoom(edges.left) else edges.left,
         right = railRoom(edges.right),
+    )
+}
+
+/**
+ * What the rails cover of a page that starts [left] from the window's left edge and ends [right] from its right one,
+ * for what must be read and pressed over the page. Zero at the side of a page that no rail stands over.
+ */
+@Composable
+internal fun railsOver(
+    left: Dp,
+    right: Dp,
+): PaddingValues {
+    val rails = railsPadding()
+    return PaddingValues.Absolute(
+        left = (rails.calculateLeftPadding(LayoutDirection.Ltr) - left).coerceAtLeast(0.dp),
+        right = (rails.calculateRightPadding(LayoutDirection.Ltr) - right).coerceAtLeast(0.dp),
     )
 }
 

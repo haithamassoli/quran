@@ -1,11 +1,14 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import co.touchlab.kermit.Logger
@@ -28,6 +32,7 @@ import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fontFromBytes
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -182,10 +187,16 @@ private class TajweedLoad(
     val focus: TajweedFocus,
 )
 
+/**
+ * The coloured page [mushaf], and over the foot of the box it stands in its progress or its failure.
+ *
+ * @param covered what the rails cover of the page's sides ([railsOver]): the message is read and pressed between them.
+ */
 @Composable
 internal fun BoxScope.rememberTajweedPage(
     mushaf: MushafPage,
     focus: TajweedFocus,
+    covered: PaddingValues,
     logger: Logger,
 ): TajweedPage? {
     val number = mushaf.number
@@ -206,7 +217,12 @@ internal fun BoxScope.rememberTajweedPage(
         }
         var dismissed by remember(focus) { mutableStateOf(false) }
         val page = loaded?.page
-        val overlay = Modifier.zIndex(1f).align(Alignment.BottomCenter).padding(bottom = 108.dp)
+        val overlay =
+            Modifier
+                .zIndex(1f)
+                .align(Alignment.BottomCenter)
+                .padding(covered)
+                .padding(bottom = tajweedNoticeFoot())
         // After a failure too: its message is not about the focus chosen since.
         if (page == null && loaded?.focus != focus) {
             LinearProgressIndicator(overlay)
@@ -221,9 +237,20 @@ internal fun BoxScope.rememberTajweedPage(
                         )
                     }
                 },
-                action = { TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.tajweed_retry)) } },
+                action = {
+                    // The snackbar is in the inverse colours, on which the button's own primary cannot be read.
+                    TextButton(
+                        onClick = { retry++ },
+                        colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionContentColor),
+                    ) { Text(stringResource(Res.string.tajweed_retry)) }
+                },
             ) { Text(stringResource(Res.string.tajweed_failed)) }
         }
         page
     }
 }
+
+/** How far the message stands from the page's foot: over the toolbar, or at the foot itself beside rails. */
+@Composable
+private fun tajweedNoticeFoot(): Dp =
+    if (readerChrome(LocalWindowShape.current).rails) railEdges().bottom + FloatingBarMargin else 108.dp

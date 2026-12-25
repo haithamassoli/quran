@@ -312,11 +312,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const preferences = usePreferences();
   const { prefs, setValue } = preferences;
   const shape = useWindowShape();
-  // Beside the rails the modes are in «القراءة والعرض», a sheet with its own code: fetch it with the page, so that
-  // a connection lost later does not take away the way to another mode, which the top bar's menu never needed.
-  useEffect(() => {
-    if (shape.rails) loadDisplaySheet().catch(() => {});
-  }, [shape.rails]);
   const paged = showsPages(mode);
   const vertical = prefs.vertical || auto !== null;
   const zoomable = shape.rails && paged && !vertical;
@@ -865,6 +860,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             <Controls.Bars
               {...slider}
               rails={shape.rails}
+              low={shape.low}
               visible={visible}
               previous={first - step}
               next={first + step}
@@ -877,7 +873,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
                 onTajweedKey: () => open("tajweed-key"),
                 onPickTafsir: () => open("picker"),
                 onMenu: setModeMenu,
-                onSheet: () => open("display"),
               }}
             />
           )}
@@ -1046,10 +1041,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           scrolling={auto !== null}
           endScroll={endAuto}
           onClose={close}
-          // The rails open the display from the mode's button: their sheet lists the modes too.
-          modes={
-            shape.rails && mode !== "practice" ? { current: mode, onChoose: choose } : undefined
-          }
         />
       )}
       {overlay === "hifz" && (

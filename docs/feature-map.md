@@ -134,16 +134,16 @@ progress ring and Arabic percentage show determinate progress.
   screen or a phone on its side, the page starts below the status bar, so the time never lies on the juz and surah
   names, and keeps that room while the bars are hidden; the top bar and the bottom toolbar become two floating rails
   that slide in from the left and right edges, each side in small groups apart, the lower ones ending at about three quarters of the
-  height (at the foot of a phone on its side). Right side: «البحث» over «الإعدادات» on their own in the top corner;
-  below, «القراءة والعرض» (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette
-  and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a vertical page slider with
-  page 1 at the top and a bar of a thumb (preview card beside the rail, a tick at each surah); below, «التمرير
-  التلقائي», «تتبّع قراءتي» and «استماع», filled. «القراءة والعرض» opens one sheet of the same name: «الوضع», the six
-  modes with the current one ticked (choosing one closes the sheet), and «العرض», the rows of the display sheet; on a
-  phone on its side the modes stand on the right and the display on the left, each scrolling on its own. An upright
-  cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
-  rounded corners, and keeps the status bar hidden while they show: search, settings, «القراءة والعرض», auto
-  scroll and «تتبّع قراءتي» above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع قراءتي» keeps one row at the foot,
+  height (at the foot of a phone on its side). Right side: «الفهرس», «البحث» and «الإعدادات» in the top corner; below,
+  «الوضع» alone (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette and in
+  tafsir «اختيار التفاسير» follow it), which opens the menu of the modes beside the rail. Left side: «ص ١» over a
+  vertical page slider with page 1 at the top and a bar of a thumb (preview card beside the rail, a tick at each
+  surah); below, «التمرير التلقائي», «تتبّع قراءتي», «العرض» and «استماع», filled. On a phone on its side ⋯ «الأدوات»
+  stands for the first three and opens them with their names beside the rail (in tafsir «العرض» takes its place); a
+  tap anywhere else or Back closes them. There the menu of the modes shows all six without scrolling and leaves out
+  «حفظي», which is in «الأدوات» of «وضع الحفظ». An upright cover screen (iPhone Duo, 466 × 678) stacks both sides at
+  the right edge, away from the rounded corners, and keeps the status bar hidden while they show: index, search and
+  settings, then the mode, then page, slider, ⋯ and listen. A running recitation, automatic scroll or «تتبّع قراءتي» keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
 - **Every sheet (Android and iOS)** ends below the status bar and follows a finger dragging it down by its header or
   by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
@@ -347,11 +347,13 @@ progress ring and Arabic percentage show determinate progress.
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «المصحف»,
   «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه» under it), «وضع التفسير», «وضع الحفظ», «وضع
   الاستماع», the chosen one ticked and highlighted in the same colours as the mode
-  button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
+  button, and under them «حفظي». The tajweed mushaf is the book with a small palette, the key of its colours the palette
+  alone. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
   Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its swatches match the page in light, dark and
-  black. Its rows are one choice: «كل الأحكام», «كل المدود» or one of the eight rules. Choosing one closes the key,
+  black. When a page's colours cannot load, a message with «إعادة المحاولة» and ✕ stands over the foot of that page, in
+  its own half of two pages and between the rails. Its rows are one choice: «كل الأحكام», «كل المدود» or one of the eight rules. Choosing one closes the key,
   leaves that rule its colour and draws the other letters in the ink of the page, which keeps its colours until the
   new ones are ready. Each row but the first says how many words of the page, or of the two facing pages, have the
   rule («لا يوجد» for none). While one is chosen, a dot in its colour stands on the palette, in the bar and in the
@@ -524,7 +526,7 @@ progress ring and Arabic percentage show determinate progress.
   automatic scroll, the voice follow) floats as its own rounded row above the toolbar. When the recitation starts,
   the play button shrinks out of the row and moves into the recitation's play button between «الآية السابقة» and
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
-- **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
+- **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar, in the left rail or under its ⋯: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the background of the theme in use («خلفية بيضاء» while light, «خلفية سوداء» while dark),
   «التفصيل الموضوعي» and «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
   applied at once and shared with the settings, where «خلفية كريمية للمظهر الفاتح» stays. The tafsir mode and the text
@@ -886,23 +888,23 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
   its surah as a chip, «٣٨٥ · القصص», which opens a card above the bar: the surah before and after by name around
   the surah names over «الصفحة ٥٠ · الجزء ٣», and the slider «الانتقال إلى صفحة» (it fills from page 1 at its right
-  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «التمرير التلقائي», «تتبّع قراءتي» and
-  «العرض» above it; the tafsir mode leaves only «العرض», shown in place of ⋯. The page dims while either is open, and
+  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «حفظي», «التمرير التلقائي», «تتبّع قراءتي»
+  and «العرض» above the bar, at the edge of the screen over «استماع»; the tafsir mode leaves «حفظي» and «العرض». The page dims while either is open, and
   a tap on it or Escape closes it. A running session floats above the toolbar while the bars show; when the
   recitation starts, the play button shrinks away and its shape moves into the player's play button. A window at
   least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
-  side: «البحث» over «الإعدادات» in the top corner; below, «القراءة والعرض» (the mode's icon over a chevron; in
-  tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a
-  vertical page slider with page 1 at the top; below, «التمرير التلقائي», «تتبّع قراءتي» and «استماع», filled.
-  «القراءة والعرض» opens one sheet: «الوضع», the six modes (choosing one closes it), over «العرض», side by side on a
-  phone on its side. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
+  side: «الفهرس», «البحث» and «الإعدادات» in the top corner; below, «الوضع» alone (the mode's icon over a chevron; in
+  tajweed the palette and in tafsir «اختيار التفاسير» follow it), which opens the menu of the six modes beside the
+  rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «التمرير التلقائي», «تتبّع
+  قراءتي», «العرض» and «استماع», filled. In a window lower than 500 px (a phone on its side) «الأدوات» (⋯) stands for
+  all but the last and opens them beside the rail. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
 - **Sheets beside the page (web).** In a landscape window of 900 × 600 CSS pixels or more, the sheets that belong to
   the page stand at the left edge over the whole height, under a light scrim, as wide as leaves a page in the middle
   clear (26rem at the least, 36rem at the most; on a window too narrow for both, such as 1180 × 820 or
-  1024 × 768, they cover the page's nearer edge): the ayah sheet, «تفسير الآية», the word panel, «القراءة والعرض»,
+  1024 × 768, they cover the page's nearer edge): the ayah sheet, «تفسير الآية», the word panel, «العرض»,
   «مفتاح ألوان التجويد» and «اختيار التفاسير», and the editors of a note or a bookmark opened from one of them. With
   two facing pages, the sheet of an ayah on the left page stands at the right edge; turning the window between one page and two chooses the edge again. The ayah keeps the tint of a
   selected one on the page while its sheet is open, on every window, and the tint follows the word panel to another

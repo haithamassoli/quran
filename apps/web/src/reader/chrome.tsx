@@ -65,9 +65,11 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -253,7 +255,7 @@ const PageAppearance = createLucideIcon("page-appearance", [
   ["path", { d: "M12 8a4 4 0 0 1 0 8z", fill: "currentColor", key: "half" }],
 ]);
 
-export function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
+function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
   const { icon: Icon, directional } = modes[mode];
   return (
     <Icon
@@ -265,10 +267,9 @@ export function ModeIcon({ mode, className }: { mode: Mode; className?: string }
 
 /**
  * The mode. As a title in the top bar it shows its name (in the tafsir mode only its icon, the chosen tafsirs beside
- * it say the rest) and opens the menu of the six modes, the chosen one ticked and filled. In a rail it is the mode and
- * the display in one button, its icon over a chevron, opening «القراءة والعرض» ([onSheet]): the modes and the display
- * in one sheet (native `ModeRailButton`). In the tajweed mushaf the key of the colours follows it, in the tafsir mode
- * the choice of tafsirs.
+ * it say the rest) and opens the menu of the six modes, the chosen one ticked and filled. In a rail its icon stands
+ * over a chevron, and the menu opens beside the rail (native `ModeRailButton`). In the tajweed mushaf the key of the
+ * colours follows it, in the tafsir mode the choice of tafsirs.
  */
 function ModeButton({
   mode,
@@ -278,12 +279,9 @@ function ModeButton({
   onTajweedKey,
   onPickTafsir,
   onMenu,
-  onSheet,
 }: {
   mode: Mode;
   rail?: boolean;
-  /** Opens «القراءة والعرض», from the rail. */
-  onSheet?: () => void;
   /** The names of the chosen tafsirs, beside the title in the tafsir mode. */
   tafsirTitle?: string;
   onChoose: (mode: Mode) => void;
@@ -301,48 +299,51 @@ function ModeButton({
     latestOnMenu.current = onMenu;
   });
   useEffect(() => () => latestOnMenu.current?.(false), []);
-  const sheet = t("modeAndDisplayCurrent", { mode: name });
+  // A name alone would not say what the lone icon of a rail is.
+  const label = rail ? t("modeCurrent", { mode: name }) : name;
   return (
     <>
-      {rail ? (
-        <Tip label={sheet}>
-          <button type="button" className="mode-rail" aria-label={sheet} onClick={onSheet}>
-            <ModeIcon mode={mode} />
-            <ChevronDown aria-hidden="true" className="mode-rail-chevron" />
-          </button>
+      <Menu onOpenChange={(open) => onMenu?.(open)}>
+        <Tip label={label}>
+          <MenuTrigger aria-label={label} className={rail ? "mode-rail" : "mode-title"}>
+            <ModeIcon
+              mode={mode}
+              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
+            />
+            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
+            <ChevronDown
+              aria-hidden="true"
+              className={rail ? "mode-rail-chevron" : "mode-chevron"}
+            />
+          </MenuTrigger>
         </Tip>
-      ) : (
-        <Menu onOpenChange={(open) => onMenu?.(open)}>
-          <Tip label={name}>
-            <MenuTrigger aria-label={name} className="mode-title">
-              <ModeIcon mode={mode} className={mode === "tafsir" ? "" : "max-[380px]:hidden"} />
-              {mode !== "tafsir" && <span className="truncate">{name}</span>}
-              <ChevronDown aria-hidden="true" className="mode-chevron" />
-            </MenuTrigger>
-          </Tip>
-          <AppMenuContent side="bottom" align="start" className="w-64 rounded-3xl p-2">
-            {modeList.map((value) => {
-              const { summary } = modes[value];
-              const chosen = mode === value;
-              return (
-                <AppMenuItem
-                  key={value}
-                  data-chosen={chosen ? "" : undefined}
-                  className="mode-item py-1"
-                  onSelect={() => onChoose(value)}
-                >
-                  <ModeIcon mode={value} className="size-5" />
-                  <span className="flex-1">
-                    {t(value)}
-                    {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
-                  </span>
-                  {chosen && <Check aria-hidden="true" className="size-5" />}
-                </AppMenuItem>
-              );
-            })}
-          </AppMenuContent>
-        </Menu>
-      )}
+        <AppMenuContent
+          side={rail ? "inline-end" : "bottom"}
+          align={rail ? "end" : "start"}
+          sideOffset={rail ? 12 : undefined}
+          className="w-64 rounded-3xl p-2"
+        >
+          {modeList.map((value) => {
+            const { summary } = modes[value];
+            const chosen = mode === value;
+            return (
+              <AppMenuItem
+                key={value}
+                data-chosen={chosen ? "" : undefined}
+                className="mode-item py-1"
+                onSelect={() => onChoose(value)}
+              >
+                <ModeIcon mode={value} className="size-5" />
+                <span className="flex-1">
+                  {t(value)}
+                  {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
+                </span>
+                {chosen && <Check aria-hidden="true" className="size-5" />}
+              </AppMenuItem>
+            );
+          })}
+        </AppMenuContent>
+      </Menu>
       {mode === "tajweed" && <TajweedKeyButton onClick={onTajweedKey} />}
       {mode === "tafsir" &&
         (rail ? (
@@ -616,9 +617,9 @@ interface Tool {
 
 /**
  * What runs on the page besides the recitation, in the order the toolbar's «الأدوات» stacks them from the top and the
- * left rail lists them. The rails leave out «العرض», which their mode's button opens with the modes.
+ * left rail lists them.
  */
-function useTools(actions: ReaderActions, rail?: boolean): Tool[] {
+function useTools(actions: ReaderActions): Tool[] {
   const t = useTranslations("Reader");
   const tools: Tool[] = [
     { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
@@ -632,13 +633,12 @@ function useTools(actions: ReaderActions, rail?: boolean): Tool[] {
     });
   if (actions.voice)
     tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), ...actions.voice });
-  if (!rail)
-    tools.push({
-      key: "display",
-      icon: PageAppearance,
-      label: t("display"),
-      onClick: actions.display,
-    });
+  tools.push({
+    key: "display",
+    icon: PageAppearance,
+    label: t("display"),
+    onClick: actions.display,
+  });
   return tools;
 }
 
@@ -700,7 +700,43 @@ function Navigator({
 }
 
 /**
- * The toolbar's «الأدوات»: [tools] as labelled buttons stacked above it, which pop in from the bottom one.
+ * Closes what a bar or a rail opened, [open], on Escape and once the focus lands outside [within]. The scrim keeps the
+ * pointer from what it dims, not the keyboard.
+ */
+function useClosedFromKeys(
+  open: boolean,
+  within: RefObject<HTMLElement | null>,
+  trigger: RefObject<HTMLButtonElement | null>,
+  close: () => void,
+) {
+  const onKey = useEffectEvent((e: globalThis.KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    // Before the reader's own Escape (reader.tsx), which skips a key taken already.
+    e.preventDefault();
+    trigger.current?.focus();
+    close();
+  });
+  // Where the focus lands decides, not where it leaves from: a focus lost to nothing (a button that went disabled
+  // under it) closes nothing, but where it goes from there does, if that is outside.
+  const onFocus = useEffectEvent((e: globalThis.FocusEvent) => {
+    if (e.target instanceof Node && !within.current?.contains(e.target)) close();
+  });
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: globalThis.KeyboardEvent) => onKey(e);
+    const focus = (e: globalThis.FocusEvent) => onFocus(e);
+    document.addEventListener("keydown", key);
+    document.addEventListener("focusin", focus);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("focusin", focus);
+    };
+  }, [open]);
+}
+
+/**
+ * «الأدوات» of the toolbar and of a low rail: [tools] as labelled buttons stacked above the toolbar or beside the rail,
+ * which pop in from the bottom one.
  */
 function ToolsButton({
   id,
@@ -814,29 +850,9 @@ export function BottomToolbar({
     (opened === "navigator" ? chip : toolsButton).current?.focus();
     setOpened(undefined);
   };
-  useEffect(() => {
-    if (!opened) return;
-    const trigger = opened === "navigator" ? chip : toolsButton;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      // Before the reader's own Escape (reader.tsx), which skips a key taken already.
-      e.preventDefault();
-      trigger.current?.focus();
-      setOpened(undefined);
-    };
-    // The scrim keeps the pointer from what it dims, not the keyboard: Tab out of the toolbar closes what is open.
-    // Where the focus lands decides, not where it leaves from: a focus lost to nothing (a button that went disabled
-    // under it) closes nothing, but where it goes from there does, if that is outside the toolbar.
-    const onFocus = (e: globalThis.FocusEvent) => {
-      if (e.target instanceof Node && !row.current?.contains(e.target)) setOpened(undefined);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("focusin", onFocus);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("focusin", onFocus);
-    };
-  }, [opened]);
+  useClosedFromKeys(Boolean(opened), row, opened === "navigator" ? chip : toolsButton, () =>
+    setOpened(undefined),
+  );
   const toggle = (which: Opened) => setOpened((current) => (current === which ? undefined : which));
   return (
     <>
@@ -922,34 +938,52 @@ export function BottomToolbar({
 }
 
 /**
- * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right,
- * on the index's side: «البحث» and «الإعدادات» on their own at the top, which leave the page; below, the mode with the
- * display (the [ModeButton] of a rail, and what follows it) and «الفهرس» filled. At the left: «ص ١» over a vertical
- * slider, page 1 at the top, its card beside the rail; below, what runs on the page, «التمرير التلقائي», «تتبّع
- * التلاوة» and «استماع» filled.
+ * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right:
+ * «الفهرس» in the corner, where the top bar has it, over «البحث» and «الإعدادات», which leave the page; below, the mode
+ * alone (the [ModeButton] of a rail, and what follows it), the one coloured button of its side. At the left: «ص ١» over
+ * a vertical slider, page 1 at the top, its card beside the rail; below, the tools of the toolbar and «استماع» filled.
+ * A [low] window has no room for a button each and a slider a finger can aim along: they wait behind «الأدوات».
  */
 function Rails({
   visible,
+  low,
   actions,
   mode,
   ...slider
-}: SliderProps & { visible: boolean; actions: ReaderActions; mode: ReactNode }) {
+}: SliderProps & { visible: boolean; low: boolean; actions: ReaderActions; mode: ReactNode }) {
   const t = useTranslations("Reader");
-  const tools = useTools(actions, true);
+  const tools = useTools(actions);
+  const id = useId();
+  const [opened, setOpened] = useState(false);
+  const rail = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = () => setOpened(false);
+  // The rails hid under it, or the window grew and shows each tool.
+  if (opened && !(visible && low)) close();
+  useClosedFromKeys(opened, rail, trigger, close);
   return (
     <>
       <div className="reader-side start" inert={!visible}>
         <TipSide value="inline-end">
           <div className="reader-rail">
+            <ChromeButton icon={IndexIcon} label={t("index")} onClick={actions.index} tint />
             <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
             <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
           </div>
-          <div className="reader-rail">
-            {mode}
-            <MainButton icon={IndexIcon} label={t("index")} onClick={actions.index} />
-          </div>
+          <div className="reader-rail">{mode}</div>
         </TipSide>
       </div>
+      {opened && (
+        // As over the toolbar: a tap beside what opened closes it.
+        <div
+          className="toolbar-scrim"
+          aria-hidden="true"
+          onClick={() => {
+            trigger.current?.focus();
+            close();
+          }}
+        />
+      )}
       <TipSide value="inline-start">
         <PageSlider {...slider} vertical>
           {(input, card, shown) => (
@@ -959,7 +993,7 @@ function Rails({
                 <PageNumber page={shown} />
                 {input}
               </div>
-              <div className="reader-rail">
+              <div ref={rail} className="reader-rail">
                 {actions.zoom && (
                   <ChromeButton
                     icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
@@ -967,14 +1001,26 @@ function Rails({
                     onClick={actions.zoom.toggle}
                   />
                 )}
-                {tools.map(({ key, ...tool }) => (
-                  <ChromeButton key={key} {...tool} />
-                ))}
+                {low ? (
+                  <ToolsButton
+                    id={id}
+                    tools={tools}
+                    open={opened}
+                    trigger={trigger}
+                    onToggle={() => setOpened((open) => !open)}
+                    onChoose={close}
+                  />
+                ) : (
+                  tools.map(({ key, ...tool }) => <ChromeButton key={key} {...tool} />)
+                )}
                 <MainButton
                   icon={Play}
                   filled
                   label={t("recite")}
-                  onClick={actions.listen}
+                  onClick={() => {
+                    close();
+                    actions.listen();
+                  }}
                   running={actions.running}
                 />
               </div>
@@ -1039,6 +1085,7 @@ function PageArrows({
  */
 export function Bars({
   rails,
+  low,
   visible,
   previous,
   next,
@@ -1049,6 +1096,8 @@ export function Bars({
 }: SliderProps & {
   /** The controls stand as rails ([useWindowShape]). */
   rails: boolean;
+  /** Too low for every tool in the rails ([useWindowShape]). */
+  low: boolean;
   visible: boolean;
   /** The pages the arrows turn to, where they show. */
   previous: number;
@@ -1066,6 +1115,7 @@ export function Bars({
         <Rails
           {...slider}
           visible={visible}
+          low={low}
           actions={actions}
           mode={<ModeButton {...mode} rail />}
         />

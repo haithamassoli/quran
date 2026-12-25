@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -258,7 +259,7 @@ private val SurahNameWidth = 120.dp
 
 /** ⋯, which opens the tools, and ✕ while they show; a lone tool shows itself instead. */
 @Composable
-private fun ToolsButton(
+internal fun ToolsButton(
     tools: List<BarTool>,
     open: Boolean,
     onClick: () -> Unit,
@@ -303,8 +304,10 @@ private fun ToolsButton(
 }
 
 /**
- * The tools with their names, stacked above the left end of the bar as Material's FAB menu stacks its items. They
- * pop in from the bottom, the nearest first, and choosing one closes the menu.
+ * The tools with their names, stacked above the left end of the bar as Material's FAB menu stacks its items, or beside
+ * the rail that holds ⋯. They pop in from the bottom, the nearest first, and choosing one closes the menu.
+ *
+ * @param fromRight ⋯ is at their right, in the rails of a cover screen; otherwise at their left.
  */
 @Composable
 internal fun ToolsMenu(
@@ -312,8 +315,10 @@ internal fun ToolsMenu(
     tools: List<BarTool>,
     close: () -> Unit,
     modifier: Modifier = Modifier,
+    fromRight: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
+    val origin = if (fromRight) MenuOriginRight else MenuOriginLeft
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -323,7 +328,7 @@ internal fun ToolsMenu(
         Column(
             Modifier.padding(bottom = BarGap),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.End,
+            horizontalAlignment = if (fromRight) AbsoluteAlignment.Right else AbsoluteAlignment.Left,
         ) {
             tools.forEachIndexed { index, tool ->
                 val fromBottom = tools.size - 1 - index
@@ -337,10 +342,10 @@ internal fun ToolsMenu(
                         Modifier.animateEnterExit(
                             enter =
                                 fadeIn(tween(MENU_FADE_MILLIS, delayMillis = fromBottom * MENU_STAGGER_MILLIS)) +
-                                    scaleIn(motion.fastSpatialSpec(), initialScale = 0.7f, MenuOrigin),
+                                    scaleIn(motion.fastSpatialSpec(), initialScale = 0.7f, origin),
                             exit =
                                 fadeOut(motion.fastEffectsSpec()) +
-                                    scaleOut(motion.fastSpatialSpec(), targetScale = 0.85f, MenuOrigin),
+                                    scaleOut(motion.fastSpatialSpec(), targetScale = 0.85f, origin),
                         ),
                 )
             }
@@ -351,8 +356,9 @@ internal fun ToolsMenu(
 private const val MENU_FADE_MILLIS = 160
 private const val MENU_STAGGER_MILLIS = 45
 
-/** The menu grows from its bottom left corner, where ⋯ is. */
-private val MenuOrigin = TransformOrigin(0.1f, 1f)
+/** The menu grows from its bottom corner on the side of ⋯. */
+private val MenuOriginLeft = TransformOrigin(0.1f, 1f)
+private val MenuOriginRight = TransformOrigin(0.9f, 1f)
 
 @Composable
 private fun MenuItem(
@@ -421,7 +427,7 @@ internal fun ListenButton(
  * and in the lighter container colours while [running] something of its own.
  */
 @Composable
-internal fun MainActionButton(
+private fun MainActionButton(
     icon: DrawableResource,
     label: StringResource,
     running: Boolean,

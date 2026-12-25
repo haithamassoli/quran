@@ -19,6 +19,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
@@ -35,12 +36,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -53,16 +56,16 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
-import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
+import com.haithamassoli.aywabayan.ui.resources.ic_tajweed_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_text_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
-import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
-import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display_current
+import com.haithamassoli.aywabayan.ui.resources.reader_mode
+import com.haithamassoli.aywabayan.ui.resources.reader_mode_current
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
@@ -91,7 +94,7 @@ internal enum class ReaderMode(
     val summary: StringResource? = null,
 ) {
     READING(Res.string.reader_reading, Res.drawable.ic_menu_book, saved = PageMode.READING),
-    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette, saved = PageMode.TAJWEED),
+    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_tajweed_mushaf, saved = PageMode.TAJWEED),
     TEXT(
         Res.string.text_mushaf_mode,
         Res.drawable.ic_text_mushaf,
@@ -209,53 +212,93 @@ internal fun ModeTitle(
 }
 
 /**
- * The mode and the display in a side rail ([ReaderRails]), as one button: the icon of the mode over a small chevron,
- * on the tonal colours of [ModeTitle], opening «القراءة والعرض» ([DisplaySheet] with the modes). A rail has no room
- * for a title, and two buttons that both change how the page looks, a mode and «العرض», read as one thing there.
- * What the title adds beside the mode, the key of the tajweed colours or the chosen tafsirs, follows it as a button
- * of its own.
+ * The mode in a side rail ([ReaderRails]): its icon over a small chevron, on the tonal colours of [ModeTitle], opening
+ * the same menu, beside the rail. A rail has no room for a title, so a long press and a screen reader name it. What the
+ * title adds beside the mode, the key of the tajweed colours or the chosen tafsirs, follows it as a button of its own.
  */
 @Composable
 internal fun ModeRailButton(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
+    select: (ReaderMode) -> Unit,
     actions: ReaderActions,
+    onOpenMenu: () -> Unit,
+    closeTools: () -> Unit,
+    popups: ReaderPopups,
 ) {
+    var open by remember { mutableStateOf(false) }
+    popups.Track(open)
     val scheme = MaterialTheme.colorScheme
-    val name = stringResource(Res.string.reader_mode_and_display)
-    val described = stringResource(Res.string.reader_mode_and_display_current, stringResource(mode.label))
+    val described = stringResource(Res.string.reader_mode_current, stringResource(mode.label))
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        LabelledOnLongPress(name) {
-            FilledTonalIconButton(
-                onClick = actions.display,
-                modifier = Modifier.size(width = 48.dp, height = 56.dp).semantics { contentDescription = described },
-                shapes = IconButtonDefaults.shapes(),
-                colors =
-                    IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = scheme.primaryContainer,
-                        contentColor = scheme.onPrimaryContainer,
-                    ),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    ModeIcon(mode, scheme.onPrimaryContainer)
-                    // The chevron says it opens something, which the tonal colours alone read as a pressed state.
-                    Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(14.dp).rotate(DOWN))
+        Box {
+            LabelledOnLongPress(stringResource(Res.string.reader_mode)) {
+                FilledTonalIconButton(
+                    onClick = {
+                        closeTools()
+                        onOpenMenu()
+                        open = true
+                    },
+                    modifier =
+                        Modifier.size(width = 48.dp, height = 56.dp).semantics { contentDescription = described },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors =
+                        IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = scheme.primaryContainer,
+                            contentColor = scheme.onPrimaryContainer,
+                        ),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        ModeIcon(mode, scheme.onPrimaryContainer)
+                        // The chevron says it opens something, which the tonal colours alone read as a pressed state.
+                        Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(14.dp).rotate(DOWN))
+                    }
                 }
             }
+            ModeMenu(
+                open,
+                mode,
+                { open = false },
+                openHifz = {
+                    open = false
+                    actions.hifz()
+                },
+                beside = true,
+            ) { choice ->
+                open = false
+                if (choice != mode) select(choice)
+            }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(actions.tajweedKey)
+        if (mode == ReaderMode.TAJWEED) {
+            val openKey = {
+                closeTools()
+                actions.tajweedKey()
+            }
+            TajweedKeyButton(openKey)
+        }
         if (mode == ReaderMode.TAFSIR) {
-            ToolbarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, openTafsirs, tint = true)
+            val pickTafsirs = {
+                closeTools()
+                openTafsirs()
+            }
+            ToolbarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, pickTafsirs, tint = true)
         }
     }
 }
 
+/**
+ * The six modes, the one in use ticked, under the title of the top bar or [beside] its button in a rail.
+ *
+ * «حفظي» follows them, except on a phone on its side: the six fill its height, and a row below them would only show
+ * by scrolling. There it stands among the tools of the memorization.
+ */
 @Composable
 private fun ModeMenu(
     open: Boolean,
     selected: ReaderMode,
     dismiss: () -> Unit,
     openHifz: () -> Unit,
+    beside: Boolean = false,
     select: (ReaderMode) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -264,6 +307,12 @@ private fun ModeMenu(
         expanded = open,
         onDismissRequest = dismiss,
         modifier = Modifier.verticalScroll(rememberScrollState()),
+        popupPositionProvider =
+            if (beside) {
+                MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Left, BesideRail)
+            } else {
+                MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below)
+            },
     ) {
         DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
             ReaderMode.entries.forEachIndexed { index, mode ->
@@ -280,16 +329,18 @@ private fun ModeMenu(
                 )
             }
         }
-        // Apart from the modes: it is a screen of its own, and nothing of the page changes with it.
-        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-        DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
-            DropdownMenuItem(
-                onClick = openHifz,
-                text = { Text(stringResource(Res.string.hifz_title)) },
-                supportingText = { Text(stringResource(Res.string.hifz_summary)) },
-                shape = MenuDefaults.standaloneItemShape,
-                leadingIcon = { Icon(painterResource(Res.drawable.ic_pages_map), null, tint = colors.text) },
-            )
+        if (!LocalWindowShape.current.sideways) {
+            // Apart from the modes: it is a screen of its own, and nothing of the page changes with it.
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
+                DropdownMenuItem(
+                    onClick = openHifz,
+                    text = { Text(stringResource(Res.string.hifz_title)) },
+                    supportingText = { Text(stringResource(Res.string.hifz_summary)) },
+                    shape = MenuDefaults.standaloneItemShape,
+                    leadingIcon = { Icon(painterResource(Res.drawable.ic_pages_map), null, tint = colors.text) },
+                )
+            }
         }
     }
 }
@@ -307,5 +358,8 @@ internal fun ModeIcon(
         tint = tint,
     )
 }
+
+/** Clears the end of the rail, 4 dp from its button, and a gap. In the RTL layout a positive x goes to the left. */
+private val BesideRail = DpOffset(x = 12.dp, y = 0.dp)
 
 private const val DOWN = 90f

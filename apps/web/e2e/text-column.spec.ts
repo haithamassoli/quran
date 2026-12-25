@@ -251,7 +251,7 @@ test("a text size chosen in the display sheet leaves the line being read in plac
   await expect.poll(() => pagesDrawn(page)).toEqual([50, 51, 52, 53, 54, 55]);
   const line = await top();
   const before = await pageText(page, 51).evaluate((el: HTMLElement) => el.offsetHeight);
-  await button(page, "القراءة والعرض: المصحف النصي").click();
+  await button(page, "العرض").click();
   const sheet = page.getByRole("dialog");
   for (let i = 0; i < 3; i++) await sheet.getByRole("button", { name: "تكبير النص" }).click();
   await expect
