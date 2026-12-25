@@ -65,6 +65,18 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
     user: {
       deleteUser: { enabled: true, beforeDelete: ({ id }) => leave(requireActionCtx(ctx), id) },
     },
+    // What a provider sends and nothing here uses: the address of the reader's picture, also inside Google's identity
+    // token. Of the tokens only Apple's refresh token stays, which takes back its access when the account is deleted.
+    databaseHooks: {
+      user: {
+        create: { before: async () => ({ data: { image: null } }) },
+        update: { before: async () => ({ data: { image: null } }) },
+      },
+      account: {
+        create: { before: async () => ({ data: { idToken: null, accessToken: null } }) },
+        update: { before: async () => ({ data: { idToken: null, accessToken: null } }) },
+      },
+    },
     account: {
       accountLinking: {
         enabled: true,
