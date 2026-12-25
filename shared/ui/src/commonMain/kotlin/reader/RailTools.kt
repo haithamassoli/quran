@@ -12,6 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_history
+import com.haithamassoli.aywabayan.ui.resources.wird_title
+import com.haithamassoli.aywabayan.ui.wird.WirdChip
+import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 
 /** The tools of the rails [chrome] shows. Rails that hide take the open tools with them: they come back closed. */
 @Composable
@@ -23,7 +28,10 @@ internal fun rememberRailTools(
     val folded = chrome == ReaderChrome.COVER_RAILS || LocalWindowShape.current.sideways
     val open = remember(folded) { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) open.value = false }
-    return RailTools(barTools(actions), folded, open, LocalLayoutDirection.current)
+    // Folded rails belong to low windows, whose mode menu leaves «وردي» out too: it joins what ⋯ opens.
+    val wird = actions.wird?.takeIf { folded }?.let { BarTool(Res.drawable.ic_history, Res.string.wird_title, it.open) }
+    val items = listOfNotNull(wird) + barTools(actions)
+    return RailTools(items, actions.wird.takeUnless { folded }, folded, open, LocalLayoutDirection.current)
 }
 
 /**
@@ -33,6 +41,7 @@ internal fun rememberRailTools(
  */
 internal class RailTools(
     private val items: List<BarTool>,
+    private val wird: WirdDoor?,
     private val folded: Boolean,
     opened: MutableState<Boolean>,
     private val direction: LayoutDirection,
@@ -59,6 +68,7 @@ internal class RailTools(
         if (folded) {
             ToolsButton(items, open) { open = !open }
         } else {
+            wird?.let { WirdChip(it) }
             items.forEach { ToolbarButton(it.icon, it.label, it.onClick) }
         }
     }

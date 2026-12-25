@@ -1,13 +1,165 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
+import com.haithamassoli.aywabayan.ui.navigation.AppLink
+import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
+import com.haithamassoli.aywabayan.ui.navigation.Route
+import com.haithamassoli.aywabayan.ui.navigation.WirdPlansRoute
+import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_display
+import com.haithamassoli.aywabayan.ui.resources.ic_pause
+import com.haithamassoli.aywabayan.ui.resources.wird_edit
+import com.haithamassoli.aywabayan.ui.resources.wird_pause
+import com.haithamassoli.aywabayan.ui.resources.wird_progress
 import com.haithamassoli.aywabayan.ui.resources.wird_title
+import com.haithamassoli.aywabayan.ui.resources.wird_today
+import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
-/** «وردي». */
+/** Where the screens of «وردي» lead: to each other, back, to the mushaf and to «حفظي». */
+internal class WirdDoors(
+    val back: () -> Unit,
+    val open: (Route) -> Unit,
+    /** Closes everything over the reader and asks it for this. */
+    val read: (AppLink) -> Unit,
+    val hifz: () -> Unit,
+)
+
+private enum class WirdSection(
+    val label: StringResource,
+) {
+    TODAY(Res.string.wird_today),
+    PROGRESS(Res.string.wird_progress),
+}
+
+/** What is over the screen, one at a time. */
+@Serializable
+internal sealed interface WirdSheet {
+    /** «من مصحفي», on [day], beginning with what [kind] counts. */
+    @Serializable
+    data class Hand(
+        val day: Int,
+        val kind: WirdKind,
+    ) : WirdSheet
+
+    @Serializable
+    data object Pause : WirdSheet
+
+    /** What was read on [day]. */
+    @Serializable
+    data class Day(
+        val day: Int,
+    ) : WirdSheet
+}
+
+/** «وردي»: today's portions and how they went; before there is any, the four to begin with. */
 @Composable
-internal fun WirdScreen(back: () -> Unit) {
-    HifzScaffold(stringResource(Res.string.wird_title), back) {}
+internal fun WirdScreen(
+    doors: WirdDoors,
+    viewModel: WirdViewModel = koinViewModel(),
+) {
+    val now = viewModel.state.collectAsStateWithLifecycle().value
+    when {
+        now == null -> {
+            HifzScaffold(stringResource(Res.string.wird_title), doors.back) {}
+        }
+
+        now.fresh -> {
+            HifzScaffold(stringResource(Res.string.wird_title), doors.back) {
+                WirdStart(now, viewModel::send, doors)
+            }
+        }
+
+        else -> {
+            Hub(now, viewModel::send, doors)
+        }
+    }
+}
+
+@Composable
+private fun Hub(
+    now: WirdShown,
+    send: (WirdCommand, () -> Unit) -> Unit,
+    doors: WirdDoors,
+) {
+    var section by rememberSaveable { mutableStateOf(WirdSection.TODAY) }
+    var sheet by rememberSerializable { mutableStateOf<WirdSheet?>(null) }
+    HifzScaffold(
+        stringResource(Res.string.wird_title),
+        doors.back,
+        actions = {
+            val tint = AyWaBayanThemeTokens.colors.tint
+            if (!now.on.paused && now.kinds.isNotEmpty()) {
+                DockIcon(
+                    Res.drawable.ic_pause,
+                    stringResource(Res.string.wird_pause),
+                    { sheet = WirdSheet.Pause },
+                    tint,
+                )
+            }
+            DockIcon(
+                Res.drawable.ic_display,
+                stringResource(Res.string.wird_edit),
+                { doors.open(WirdPlansRoute) },
+                tint,
+            )
+        },
+        header = {
+            ConnectedChoices(
+                WirdSection.entries.map { stringResource(it.label) },
+                section.ordinal,
+                { section = WirdSection.entries[it] },
+                Modifier.padding(bottom = 12.dp),
+            )
+        },
+        foot =
+            wirdFoot(now, { send(it) {} }, doors) { sheet = it }
+                .takeIf { section == WirdSection.TODAY },
+    ) {
+        Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (section) {
+                WirdSection.TODAY -> WirdToday(now, send, doors) { sheet = it }
+                WirdSection.PROGRESS -> WirdProgressSection(now) { sheet = WirdSheet.Day(it) }
+            }
+        }
+    }
+    WirdSheets(sheet, now, send, { sheet = it }) { sheet = null }
+}
+
+@Composable
+private fun WirdSheets(
+    sheet: WirdSheet?,
+    now: WirdShown,
+    send: (WirdCommand, () -> Unit) -> Unit,
+    open: (WirdSheet) -> Unit,
+    close: () -> Unit,
+) {
+    // A sheet covers where a notification or a widget leads.
+    ClosedByAppShortcut(close)
+    when (sheet) {
+        is WirdSheet.Hand -> HandSheet(now, sheet, { send(it) {} }, close)
+        is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) {} }, close)
+        is WirdSheet.Day -> DaySheet(now, sheet.day, open, close)
+        null -> Unit
+    }
 }

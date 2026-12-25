@@ -252,7 +252,7 @@ internal val WeekdayNames =
         Res.string.hifz_weekday_5,
         Res.string.hifz_weekday_6,
     )
-private val WeekdayLetters =
+internal val WeekdayLetters =
     listOf(
         Res.string.hifz_weekday_short_0,
         Res.string.hifz_weekday_short_1,

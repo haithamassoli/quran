@@ -1,0 +1,82 @@
+package com.haithamassoli.aywabayan.ui.wird
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.hifz.HifzToday
+import com.haithamassoli.aywabayan.core.hifz.hifzView
+import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
+import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.goalOn
+import com.haithamassoli.aywabayan.core.wird.khatmaView
+import com.haithamassoli.aywabayan.core.wird.today
+import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
+import com.haithamassoli.aywabayan.data.wird.WirdRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
+import com.haithamassoli.aywabayan.ui.hifz.localDay
+import com.haithamassoli.aywabayan.ui.hifz.localDays
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** The record on the day [local] of the calendar, with what the screens of «وردي» show of it. */
+internal class WirdShown(
+    val record: WirdRecord,
+    local: Int,
+    /** Today's portion of «حفظي», once there is a plan. */
+    val hifz: HifzToday?,
+) {
+    val today: Int = record.today(local)
+    val on = wirdOn(record, today, today)
+    val khatma = khatmaView(record, today)
+
+    /** The wirds in force, and a khatma that begins on a day to come or has just ended. */
+    val kinds: List<WirdKind> =
+        WirdKind.entries.filter { kind ->
+            if (kind == WirdKind.KHATMA) khatma != null else record.goalOn(kind, today) != null
+        }
+
+    /** Nothing was ever set or read. */
+    val fresh: Boolean get() = record == WirdRecord()
+}
+
+/** The record behind the screens of «وردي», worked out away from the main thread for each change of it. */
+internal class WirdViewModel(
+    private val wird: WirdRepository,
+    hifz: HifzRepository,
+    private val logger: Logger,
+) : ViewModel() {
+    /** `null` until the record has been read. */
+    val state: StateFlow<WirdShown?> =
+        combine(wird.record, hifz.record, localDays()) { record, memorized, day ->
+            val portion = memorized.takeIf { it.started }?.on(day)?.let { hifzView(it, day).today }
+            WirdShown(record, day, portion)
+        }.flowOn(Dispatchers.Default)
+            .catch { e -> logger.w(e) { "Could not read the record of the wird" } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
+
+    /** Applies [command] to the stored record, then runs [then]: a screen that closes waits for it. */
+    fun send(
+        command: WirdCommand,
+        then: () -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            logger.attempt("save the record of the wird") { wird.update { it.after(command, localDay()) } }
+            then()
+        }
+    }
+
+    private companion object {
+        /** Outlives a rotation, so the screen does not blink. */
+        const val KEEP_MILLIS = 5_000L
+    }
+}

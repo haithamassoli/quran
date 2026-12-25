@@ -131,11 +131,22 @@ internal fun NumberRow(
         verticalAlignment = Alignment.CenterVertically,
         trailingContent = { Text(label(value), style = MaterialTheme.typography.titleMedium) },
     ) { Text(title) }
-    if (!asking) return
+    if (asking) NumberDialog(title, value, maximum, { asking = false }, change)
+}
+
+/** Asks for a number up to [maximum], in place of [value]. */
+@Composable
+internal fun NumberDialog(
+    title: String,
+    value: Int,
+    maximum: Int,
+    close: () -> Unit,
+    change: (Int) -> Unit,
+) {
     val field = rememberTextFieldState(value.toArabicIndicDigits())
     val number = practiceNumber(field.text, maximum)
     AppDialog(
-        onDismissRequest = { asking = false },
+        onDismissRequest = close,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -157,13 +168,13 @@ internal fun NumberRow(
             TextButton(
                 enabled = number != null,
                 onClick = {
-                    asking = false
+                    close()
                     number?.let(change)
                 },
             ) { Text(stringResource(Res.string.hifz_save)) }
         },
         dismissButton = {
-            TextButton(onClick = { asking = false }) { Text(stringResource(Res.string.saved_cancel)) }
+            TextButton(onClick = close) { Text(stringResource(Res.string.saved_cancel)) }
         },
     )
 }

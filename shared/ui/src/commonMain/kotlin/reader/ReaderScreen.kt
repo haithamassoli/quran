@@ -47,6 +47,8 @@ import com.haithamassoli.aywabayan.ui.search.coversPage
 import com.haithamassoli.aywabayan.ui.settings.ReviewPromptEffect
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
+import com.haithamassoli.aywabayan.ui.wird.countsTouches
+import com.haithamassoli.aywabayan.ui.wird.rememberWirdDoor
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -73,6 +75,7 @@ fun ReaderScreen(
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     onOpenHifz: () -> Unit,
+    onOpenWird: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ReaderViewModel>()
@@ -91,6 +94,7 @@ fun ReaderScreen(
                 onOpenTafsirPicker,
                 onOpenListening,
                 onOpenHifz,
+                onOpenWird,
             )
         }
     }
@@ -106,6 +110,7 @@ private fun Reader(
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     onOpenHifz: () -> Unit,
+    onOpenWird: () -> Unit,
 ) {
     val panels = rememberReaderPanels(practicing = viewModel.openPractice.reopen)
     // Every way in and out of memorization (the mode menu, «إنهاء», Back) goes through this one state.
@@ -156,6 +161,8 @@ private fun Reader(
     val windowShape = LocalWindowShape.current
     val pageUnderSearch = remember(search, windowShape) { Modifier.fillMaxSize().hiddenUnder(search, windowShape) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
+
+    ReaderWirdEffect(mode, position, voice, covered = overlays.obscured, reciting = listening.playing)
 
     // The drawer's target, so the bars come with it as it slides in and leave as it closes.
     val indexOpen = drawerState.targetValue == DrawerValue.Open
@@ -236,7 +243,7 @@ private fun Reader(
             )
         },
     ) {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().countsTouches()) {
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
                 val room = pagePadding(practice, textPages, docked = practicing || sessions.docked, portion)
@@ -288,6 +295,7 @@ private fun Reader(
                             },
                             follow = { sessions.follow(viewModel::hideBars) }.takeIf { mode.followsVoice },
                             hifz = onOpenHifz,
+                            wird = rememberWirdDoor(onOpenWird),
                         ),
                     openSearch = { panels.searching = true },
                     onOpenSettings,

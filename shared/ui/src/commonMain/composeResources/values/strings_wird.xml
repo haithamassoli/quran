@@ -19,12 +19,16 @@
     <string name="wird_start_later">تستطيع تغيير المقدار بعد ذلك متى شئت.</string>
     <string name="wird_add_more">أضف وردًا آخر</string>
     <!-- Today -->
+    <!-- «من ١٥ دقيقة», under what was read -->
     <string name="wird_of_minutes">من %1$s</string>
     <string name="wird_open_minutes">دقيقة اليوم</string>
     <string name="wird_open_pages">صفحة اليوم</string>
     <string name="wird_done">أتممت وردك</string>
     <string name="wird_done_thanks">أتممت وردك اليوم، تقبّل الله</string>
     <string name="wird_rest">يوم راحة</string>
+    <!-- An amount of none, in the narrow row of a weekday -->
+    <string name="wird_rest_short">راحة</string>
+    <string name="wird_due">لم يتم بعد</string>
     <string name="wird_progress_of">%1$s من %2$s</string>
     <string name="wird_khatma_starts">تبدأ %1$s</string>
     <string name="wird_khatma_done">ختمت المصحف، تقبّل الله</string>
@@ -32,6 +36,7 @@
     <string name="wird_continue">تابع القراءة</string>
     <string name="wird_by_hand">من مصحفي</string>
     <string name="wird_add_to">أضف إلى %1$s</string>
+    <string name="wird_none_now">لا ورد لك الآن</string>
     <string name="wird_edit">تعديل الأوراد</string>
     <string name="wird_paused">وردك متوقف</string>
     <string name="wird_paused_until">يعود %1$s</string>
@@ -45,10 +50,15 @@
     <string name="wird_hand_title">قرأت من مصحفي</string>
     <string name="wird_hand_tafsir">قرأت في التفسير</string>
     <string name="wird_hand_hint">يُضاف إلى وردك اليوم.</string>
-    <string name="wird_hand_already">أضفت اليوم بيدك %1$s</string>
+    <string name="wird_hand_hint_day">يُضاف إلى %1$s.</string>
+    <string name="wird_hand_already">المضاف بيدك: %1$s</string>
     <string name="wird_hand_remove">احذف المضاف</string>
     <string name="wird_hand_juz">جزء</string>
+    <!-- A chip that adds so many at once -->
+    <string name="wird_hand_plus">+%1$s</string>
     <string name="wird_hand_add">أضف</string>
+    <string name="wird_added">أضفت %1$s</string>
+    <string name="wird_removed">حُذف المضاف بيدك</string>
     <string name="wird_hand_complete">أتممت الورد</string>
     <string name="wird_minutes">دقائق</string>
     <string name="wird_pages">صفحات</string>
@@ -75,11 +85,14 @@
     <string name="wird_pages_a_day">صفحة في اليوم</string>
     <string name="wird_by_weekday">مقدار مختلف لبعض الأيام</string>
     <string name="wird_by_weekday_hint">الصفر يوم راحة</string>
+    <string name="wird_a_day">%1$s في اليوم</string>
     <string name="wird_week_sum">%1$s في الأسبوع</string>
     <string name="wird_week_khatma">%1$s في الأسبوع، ختمة كل %2$s تقريبًا</string>
     <string name="wird_save">حفظ</string>
     <string name="wird_end">أوقف هذا الورد</string>
+    <string name="wird_end_yes">أوقفه</string>
     <string name="wird_end_hint">يبقى ما قرأته في تقدّمك.</string>
+    <string name="wird_end_khatma">يُنسى موضعك في هذه الختمة، ويبقى ما قرأته في تقدّمك.</string>
     <!-- The khatma's plan -->
     <string name="wird_khatma_by_date">موعد أختم فيه</string>
     <string name="wird_khatma_by_rate">صفحات في اليوم</string>
@@ -119,7 +132,7 @@
     <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك بـ%2$s.</string>
     <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك بـ%2$s.</string>
     <string name="wird_khatmas_done">ختمت %1$s</string>
-    <string name="wird_year_hours">دقائق القراءة في كل شهر</string>
+    <string name="wird_year_minutes">دقائق القراءة في كل شهر</string>
     <string name="wird_year_pages">الصفحات في كل شهر</string>
     <string name="wird_year_tafsir">دقائق التفسير في كل شهر</string>
     <string name="wird_day_nothing">لا قراءة في هذا اليوم</string>
@@ -131,6 +144,7 @@
     <string name="wird_short_pages">%1$s ص</string>
     <!-- After a preposition -->
     <string name="wird_pages_two_after">صفحتين</string>
+    <string name="wird_days_two_after">يومين</string>
     <string name="wird_tomorrow">غدًا</string>
     <!-- «٣ أسابيع» after «كل» -->
     <string name="wird_weeks_one">أسبوع</string>
@@ -138,8 +152,28 @@
     <string name="wird_weeks_few">%1$s أسابيع</string>
     <string name="wird_weeks_many">%1$s أسبوعًا</string>
     <string name="wird_weeks_other">%1$s أسبوع</string>
+    <string name="wird_khatmas_one">ختمة واحدة</string>
+    <string name="wird_khatmas_two">ختمتين</string>
+    <string name="wird_khatmas_few">%1$s ختمات</string>
+    <string name="wird_khatmas_many">%1$s ختمة</string>
+    <!-- «١٢ يناير», and with its year when that is another -->
+    <string name="wird_date">%1$s %2$s</string>
+    <string name="wird_date_year">%1$s %2$s %3$s</string>
+    <string name="wird_month_1">يناير</string>
+    <string name="wird_month_2">فبراير</string>
+    <string name="wird_month_3">مارس</string>
+    <string name="wird_month_4">أبريل</string>
+    <string name="wird_month_5">مايو</string>
+    <string name="wird_month_6">يونيو</string>
+    <string name="wird_month_7">يوليو</string>
+    <string name="wird_month_8">أغسطس</string>
+    <string name="wird_month_9">سبتمبر</string>
+    <string name="wird_month_10">أكتوبر</string>
+    <string name="wird_month_11">نوفمبر</string>
+    <string name="wird_month_12">ديسمبر</string>
     <!-- The reminder and its answers -->
-    <string name="wird_reminder">تذكير الورد</string>
+    <string name="wird_reminder_title">التذكير</string>
+    <string name="wird_reminder">ذكّرني بوردي</string>
     <string name="wird_reminder_hint">مرة في اليوم، ويسكت إذا أتممته</string>
     <string name="wird_alert_title">حان وردك</string>
     <string name="wird_alert_reading">%1$s من القراءة</string>

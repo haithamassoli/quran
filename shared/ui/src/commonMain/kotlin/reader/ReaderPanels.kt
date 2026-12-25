@@ -19,6 +19,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.hifz.HifzSession
 import com.haithamassoli.aywabayan.ui.hifz.rememberHifzSession
+import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -37,6 +38,8 @@ internal class ReaderActions(
     val follow: (() -> Unit)? = null,
     /** «حفظي», over the reader. */
     val hifz: () -> Unit = {},
+    /** «وردي», over the reader, and how far it is today. */
+    val wird: WirdDoor? = null,
 )
 
 /** What is open over the page or runs on it. Saved: a rotation or a visit to another screen brings it back. */

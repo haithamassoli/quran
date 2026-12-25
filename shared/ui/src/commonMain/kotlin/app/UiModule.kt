@@ -18,6 +18,8 @@ import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.study.studyModule
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgets
 import com.haithamassoli.aywabayan.ui.wird.WirdCenter
+import com.haithamassoli.aywabayan.ui.wird.WirdCounter
+import com.haithamassoli.aywabayan.ui.wird.WirdViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -38,12 +40,14 @@ val uiModule: Module =
         single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
         // The notification's actions and the widget reach it in a process that may have no screen.
         single { WirdCenter(get(), getOrNull(), get()) }
+        single { WirdCounter(get(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         single { SimilarTables(get()) }
         viewModelOf(::AppViewModel)
         // Not viewModelOf either: their clock keeps its default.
         viewModel { HifzViewModel(get(), get(), get()) }
         viewModel { HifzSessionViewModel(get(), get()) }
+        viewModelOf(::WirdViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::DownloadsViewModel)
         // Not viewModelOf: it would look up the time zone, which keeps its default.

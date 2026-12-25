@@ -6,6 +6,9 @@ import androidx.compose.runtime.produceState
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -20,7 +23,16 @@ internal fun localDay() =
         .toEpochDays()
         .toInt()
 
-/** [localDay], turning at midnight on a screen left open. */
+/** [localDay], turning at midnight on a screen left open, and at once when one comes back to the front. */
+internal fun localDays(): Flow<Int> =
+    flow {
+        while (true) {
+            emit(localDay())
+            delay(1.minutes)
+        }
+    }.distinctUntilChanged()
+
+/** [localDays] for a screen without a view model. */
 @Composable
 internal fun rememberLocalDay(): Int {
     val today by produceState(localDay()) {

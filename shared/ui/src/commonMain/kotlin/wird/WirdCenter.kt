@@ -26,8 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatform
@@ -59,7 +61,9 @@ class WirdCenter internal constructor(
         scope.launch { settle() }
         if (started) return
         scope.launch {
-            combine(wird.record, day.filterNotNull()) { record, day -> record to day }
+            // The reminder keeps what the coming days ask for only while it is on.
+            val reminds = Reminders.settings.map { it.wird }.distinctUntilChanged()
+            combine(wird.record, day.filterNotNull(), reminds) { record, day, _ -> record to day }
                 // A reading is written down every half a minute, and the widget need not redraw for each.
                 .debounce(SETTLING)
                 .catch { e -> logger.w(e) { "Could not read the wird for its widget and its reminder" } }

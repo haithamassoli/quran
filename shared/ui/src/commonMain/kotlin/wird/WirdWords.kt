@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -176,7 +177,7 @@ internal class WirdWords(
         when (day - today) {
             1 -> say(Res.string.wird_tomorrow)
             in 2..DAYS_NAMED -> say(WeekdayNames[weekdayOf(day)])
-            else -> dateText(day)
+            else -> DateWords(day, today).run { say(form, date, say(month), year) }
         }
 }
 

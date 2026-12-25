@@ -71,6 +71,8 @@ import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_surah_picker
 import com.haithamassoli.aywabayan.ui.resources.reader_tools
 import com.haithamassoli.aywabayan.ui.resources.reader_tools_close
+import com.haithamassoli.aywabayan.ui.wird.WirdChip
+import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -90,6 +92,7 @@ internal fun SharedTransitionScope.ToolbarRow(
     tools: List<BarTool>,
     open: BarMenu,
     onOpen: (BarMenu) -> Unit,
+    wird: WirdDoor?,
     listen: () -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -114,7 +117,10 @@ internal fun SharedTransitionScope.ToolbarRow(
                     { onOpen(BarMenu.SURAH) },
                     Modifier.weight(1f, fill = false),
                 )
-                ToolsButton(tools, open == BarMenu.TOOLS) { onOpen(BarMenu.TOOLS) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    wird?.let { WirdChip(it) }
+                    ToolsButton(tools, open == BarMenu.TOOLS) { onOpen(BarMenu.TOOLS) }
+                }
             }
         }
         AnimatedVisibility(

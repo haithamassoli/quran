@@ -1,0 +1,140 @@
+package com.haithamassoli.aywabayan.ui.wird
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.hifz.HifzToday
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdStand
+import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.hifz.HifzRow
+import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
+import com.haithamassoli.aywabayan.ui.hifz.counted
+import com.haithamassoli.aywabayan.ui.hifz.joinedShape
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.hifz_title
+import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.wird_add_to
+import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
+import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
+import com.haithamassoli.aywabayan.ui.resources.wird_hifz_open
+import com.haithamassoli.aywabayan.ui.resources.wird_pause
+import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
+import com.haithamassoli.aywabayan.ui.resources.wird_rest
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The other wirds of today, and «حفظي», which keeps its own count. */
+@Composable
+internal fun OtherWirds(
+    now: WirdShown,
+    doors: WirdDoors,
+    open: (WirdSheet) -> Unit,
+) {
+    val others = if (now.on.paused) emptyList() else now.on.stands.drop(1)
+    val hifz = now.hifz
+    val count = others.size + if (hifz == null) 0 else 1
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        others.forEachIndexed { index, stand ->
+            val label = stringResource(stand.kind.label)
+            HifzRow(
+                label,
+                stand.line(),
+                onClick = { doors.read(now.goOn(stand.kind)) },
+                shape = joinedShape(index, count),
+                leading = { RingedIcon(stand.share, stand.kind.icon, mirrored = stand.kind == WirdKind.TAFSIR) },
+                trailing = {
+                    AddButton(stringResource(Res.string.wird_add_to, label)) {
+                        open(WirdSheet.Hand(now.today, stand.kind))
+                    }
+                },
+            )
+        }
+        if (hifz != null) {
+            HifzRow(
+                stringResource(Res.string.hifz_title),
+                hifz.line(now.on.paused),
+                onClick = doors.hifz,
+                shape = joinedShape(count - 1, count),
+                leading = {
+                    val share = if (hifz.total == 0) 0f else hifz.done / hifz.total.toFloat()
+                    RingedIcon(share, Res.drawable.ic_pages_map)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WirdStand.line(): String =
+    when (state) {
+        WirdState.DUE, WirdState.PART, WirdState.MISSED -> {
+            stringResource(
+                Res.string.wird_progress_of,
+                value.toArabicIndicDigits(),
+                counted(target, formsAfter(pages)),
+            )
+        }
+
+        WirdState.OPEN -> {
+            counted(value, formsOf(pages))
+        }
+
+        else -> {
+            detail()
+        }
+    }
+
+@Composable
+private fun HifzToday.line(quiet: Boolean): String =
+    when {
+        paused || quiet -> stringResource(Res.string.wird_pause)
+        total == 0 -> stringResource(Res.string.wird_rest)
+        done == total -> stringResource(Res.string.wird_hifz_done)
+        minutes == 0 -> stringResource(Res.string.wird_hifz_open)
+        else -> stringResource(Res.string.wird_hifz_left, counted(minutes, MinuteForms))
+    }
+
+@Composable
+private fun RingedIcon(
+    share: Float,
+    icon: DrawableResource,
+    mirrored: Boolean = false,
+) {
+    SmallRing(share, 48.dp, 5.dp) {
+        val turned = if (mirrored) Modifier.mirroredInRtl() else Modifier
+        Icon(painterResource(icon), null, Modifier.size(22.dp).then(turned), tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@Composable
+private fun AddButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    FilledTonalIconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = Modifier.size(48.dp),
+        colors =
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+            ),
+    ) { Icon(painterResource(Res.drawable.ic_add), label) }
+}
