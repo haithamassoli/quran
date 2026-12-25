@@ -255,6 +255,8 @@
     <string name="hifz_kind_similar">المتشابهات</string>
     <string name="hifz_ask_similar">أيّهما في سورة %1$s؟</string>
     <string name="hifz_ask_similar_first">أيّهما تأتي أولًا؟</string>
+    <!-- Under the ayah before it, when both are in the surah and its name would not tell which -->
+    <string name="hifz_ask_similar_next">أيّهما الآية التالية؟</string>
     <string name="hifz_ask_similar_same">تتكرر هذه الآية بلفظها. أين الموضع الآخر؟</string>
     <string name="hifz_ask_similar_same_all">تتكرر هذه الآية بلفظها. أين مواضعها الأخرى؟</string>
     <!-- Two ayahs that begin alike: the reader goes on as in one of them -->

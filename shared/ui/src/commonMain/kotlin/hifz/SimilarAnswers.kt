@@ -19,6 +19,7 @@ import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarExcerpt
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.ayahsWith
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
@@ -28,7 +29,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.ExcerptedCard
 import com.haithamassoli.aywabayan.ui.reader.VerseCard
+import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_first
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_next
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_same
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_same_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_similar_hint
 import com.haithamassoli.aywabayan.ui.similar.ExcerptRow
 import com.haithamassoli.aywabayan.ui.similar.SimilarRule
@@ -44,6 +51,7 @@ internal fun SimilarAnswer(
     question: HifzQuestion,
     rows: List<SearchableAyah>,
     similar: SimilarTable?,
+    before: SearchableAyah?,
     chosen: Boolean?,
     choose: (Boolean) -> Unit,
 ) {
@@ -54,6 +62,10 @@ internal fun SimilarAnswer(
     val card = remember(row, other, similar) { similar?.placesOf(asked = other, twin = row) }
     when {
         chosen == null -> {
+            if (before != null) {
+                Quiet(recitationPlace(before.key))
+                QuranCard(before.text)
+            }
             for (option in pair) {
                 val excerpt = card?.excerpts?.first { it.place.ayah == option.key }
                 QuranCard(excerpt?.plain() ?: option.text, onClick = { choose(option.key == answer) })
@@ -85,6 +97,22 @@ private fun ToldApart(card: ExcerptedCard) =
         SimilarSource(Modifier.padding(horizontal = 16.dp))
     }
 
+/** What a question without a cue asks of [asked] beside [twin]; [repeats] and [after] as the page has them. */
+@Composable
+internal fun similarInstruction(
+    asked: AyahKey,
+    twin: AyahKey,
+    repeats: Int,
+    after: Boolean,
+): String =
+    when {
+        repeats > 1 -> stringResource(Res.string.hifz_ask_similar_same_all)
+        repeats == 1 -> stringResource(Res.string.hifz_ask_similar_same)
+        after -> stringResource(Res.string.hifz_ask_similar_next)
+        asked.surah == twin.surah -> stringResource(Res.string.hifz_ask_similar_first)
+        else -> stringResource(Res.string.hifz_ask_similar, surahName(asked.surah))
+    }
+
 /** How two similar ayahs begin alike, for the reader to go on as in one of them: what a recitation asks of them. */
 internal class CueRows(
     val text: String,
@@ -92,6 +120,22 @@ internal class CueRows(
     /** The ayah before the one asked for, where the name of its surah would not say which is meant. */
     val before: SearchableAyah?,
 )
+
+/**
+ * The ayah before the one to choose, for a question that names its surah when the words of the other are there too:
+ * either would be right without it. `null` where the name is enough.
+ */
+internal fun HifzQuestion.before(
+    rows: List<SearchableAyah>,
+    similar: SimilarTable?,
+): SearchableAyah? {
+    val (asked, twin) = rows[first] to rows[ayah]
+    if (kind != HifzQuestionKind.SIMILAR || asked.key.surah == twin.key.surah || asked.key.ayah == 1) return null
+    val excerpt = similar?.placesOf(asked, twin)?.excerpts?.first { it.place.ayah == twin.key }
+    val words = excerpt?.words?.joinToString(" ") { it.text } ?: twin.text
+    val there = ayahsWith(words, asked.key.surah) { rows[ayahIndex(it.surah, it.ayah)].text }
+    return if (there.isEmpty()) null else rows[first - 1]
+}
 
 /**
  * The other places of an ayah the Quran repeats: two that read the same cannot be told apart by looking, and any of

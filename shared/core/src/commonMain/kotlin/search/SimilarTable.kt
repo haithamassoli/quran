@@ -271,8 +271,7 @@ private fun Passage.cue(
 ): SimilarCue? {
     val here = place.ayah
     val words = upTo(shared)
-    val spelled = words.spelled()
-    val rivals = ayahsOf(here.surah).filter { it != here && spelled in text(it)?.split(' ').orEmpty().spelled() }
+    val rivals = ayahsWith(words.joinToString(" "), here.surah, text) - here
     val before = here.previous()
     val cue = (if (startsLate) "… " else "") + words.joinToString(" ")
     return when {
@@ -282,7 +281,17 @@ private fun Passage.cue(
     }
 }
 
-private fun ayahsOf(surah: Int) = generateSequence(AyahKey(surah, 1)) { AyahKey.of(surah, it.ayah + 1) }.toList()
+/** The ayahs of [surah] that have [words] one after the other, however they are marked. */
+fun ayahsWith(
+    words: String,
+    surah: Int,
+    text: (AyahKey) -> String?,
+): List<AyahKey> {
+    val spelled = words.split(' ').spelled()
+    return generateSequence(AyahKey(surah, 1)) { AyahKey.of(surah, it.ayah + 1) }
+        .filter { spelled in text(it)?.split(' ').orEmpty().spelled() }
+        .toList()
+}
 
 private fun AyahKey.previous() = AyahKey.of(surah, ayah - 1)
 

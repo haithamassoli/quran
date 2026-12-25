@@ -497,7 +497,7 @@ progress ring and Arabic percentage show determinate progress.
   - A question of similar passages is between two memorized ayahs. Where they begin alike it gives the beginning: «أكملها
     كما في سورة …», or, where the surah has these words twice, the ayah before it and «أكملها كما في سورة … بعد هذه الآية»;
     then both places, «الضابط», «أصبت» or «خلطت بينهما». Where they differ from the start the reader chooses between the
-    two, as they always did. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»), or
+    two, as they always did; the phones show the ayah before when the surah they name has both. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»), or
     all of them where there are more.
   - «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or a test with the day each comes back (after
     1, 3, 7 and 14 days, then it is settled), and the surahs, each opening its ayahs with a mark on those mixed or
