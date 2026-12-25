@@ -29,6 +29,7 @@ export {
   bookOfBackupSource,
   readBackup,
   ayahSpans,
+  answeredPairs,
   emptyHifz,
   HifzBook,
   HifzUnitInfo,

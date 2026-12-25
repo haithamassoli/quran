@@ -7,9 +7,11 @@ import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.HeardStretch
+import com.haithamassoli.aywabayan.core.practice.SimilarSlip
 import com.haithamassoli.aywabayan.core.practice.similarSlips
 import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
 
 /** «الضابط», «التوجيه» and the book of the second; empty where the table says nothing. */
@@ -51,6 +53,7 @@ class SimilarSlipInfo internal constructor(
     val from: Int,
     val to: Int?,
     val card: SimilarCardInfo,
+    internal val slip: SimilarSlip,
 )
 
 /**
@@ -97,6 +100,16 @@ class SimilarBook(
         return table.pair(here, other) { text(it.index) }?.info(here, text)
     }
 
+    /** What the two share before [first] goes its own way, to go on from; `null` when that is too little to ask with. */
+    fun cue(
+        first: Int,
+        second: Int,
+        text: (Int) -> String?,
+    ): String? {
+        val (here, other) = ayahAt(first) to ayahAt(second)
+        return table.pair(here, other) { text(it.index) }?.cue(here) { text(it.index) }
+    }
+
     /** `similarSlips`: [heard] has the first and last word of each stretch, one after the other. */
     fun slips(
         heard: Array<String>,
@@ -109,10 +122,10 @@ class SimilarBook(
             heard.toList().chunked(2) { (first, last) -> HeardStretch(word(first), word(last)) },
             withdrawn.mapTo(mutableSetOf(), ::word),
             missed.map(::word),
-        ).map { SimilarSlipInfo(it.from.index, it.to?.index, it.card.info(it.from, text)) }.toTypedArray()
+        ).map { SimilarSlipInfo(it.from.index, it.to?.index, it.card.info(it.from, text), it) }.toTypedArray()
 }
 
-private val AyahKey.index get() = ayahIndex(surah, ayah)
+internal val AyahKey.index get() = ayahIndex(surah, ayah)
 
 private fun word(key: String) =
     key.split(':').map(String::toInt).let { (surah, ayah, word) -> WordRef(AyahKey(surah, ayah), word) }
