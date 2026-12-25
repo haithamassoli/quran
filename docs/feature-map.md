@@ -354,19 +354,20 @@ progress ring and Arabic percentage show determinate progress.
     two with a row each, three or four in two columns read from the right. Each opens its own bookmark, on its ayah or
     on the tafsir it marks, wherever it is by then. Place, move, rename and remove one: the widget follows. None
     placed: «ضع فاصلًا على آية لتعود إليها من هنا».
-  - «وردي» (Android; 4×2 by default, 2×2 at the least): the ring with what is read today, «وردي», what is asked
-    («من ١٥ دقيقة», «أتممت وردك») and a +; four cells wide, the days of the week under them from Saturday (a check
-    when done, a ring as far as it went, a dash on a day of rest or pause), today's letter in the accent. The + adds a
-    page or five minutes with the app closed and stays after the wird is done; a tap elsewhere opens «وردي». Without
-    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Check: kill the app and
-    press +; switch night mode and look that the partial rings of the week stay.
+  - «وردي»: a ring with what is read today, what is asked («من ١٥ دقيقة», «أتممت وردك») and a +; when it is wide, the days
+    of the week from Saturday (a check when done, a ring as far as it went, a dash on a day of rest or pause). The + adds
+    a page or five minutes with the app closed and stays after the wird is done; a tap elsewhere opens «وردي». Without
+    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Android: 4×2 by default, 2×2 at
+    the least; kill the app and press +; switch night mode and look that the partial rings of the week stay. iOS
+    (`DailyWirdWidget.swift`, iOS 17): small and medium, and on the Lock Screen a gauge, a line with a bar and a line of
+    text. Its + counts in the App Group, and the app takes the count in the next time it runs.
+  - The reminder «حان وردك» of «وردي» offers «قرأت من مصحفي» (when a part of it is read from a mushaf) and «إيقاف مؤقت».
+    Each answer works with the app closed and puts its reply in the same place without a sound: «سُجّل ورد اليوم» with
+    «تراجع», «وردك متوقف ٣ أيام» with «أسبوع» and «تراجع»; «تراجع» takes the answer back and removes the notification. A
+    tap opens «وردي». On Android it stays until the end of its day.
   - «ورد الحفظ» (until «وردي» came, «ورد اليوم»): the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is
     done or the day free, or «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a
     new day at the phone's midnight without the app, for 40 days, each counted as if the days before it were missed.
-  - The reminder «حان وردك» of «وردي» (Android) stays until the end of its day, with «قرأت من مصحفي» (when part of it is
-    read from a mushaf) and «إيقاف مؤقت». Each answer works with the app closed and puts its reply in the same place
-    without a sound: «سُجّل ورد اليوم» with «تراجع», «وردك متوقف ٣ أيام» with «أسبوع» and «تراجع»; «تراجع» takes the
-    answer back and removes the notification. A tap opens «وردي».
   - «آية اليوم»: one of 60 ayahs (`DailyAyahs.kt`) in the mushaf's font, a new one at the phone's midnight. A tap opens
     its page with the ayah shown as a search hit. Check a long and a short ayah in both sizes, light and dark.
   - Before the app first ran they read «افتح آي وبيان لتحديث الأداة».
