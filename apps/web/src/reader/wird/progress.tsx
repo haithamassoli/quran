@@ -86,7 +86,8 @@ function Calendar({
           <li key={bar.day}>
             <button
               type="button"
-              data-state={bar.state}
+              // Not judged yet, or never: what was read shows as a part all the same.
+              data-state={bar.value > 0 && bar.state !== "done" ? "part" : bar.state}
               data-today={bar.day === today ? "" : undefined}
               aria-pressed={picked === bar.day}
               aria-label={`${words.dayMonth(bar.day)}: ${t(`state.${bar.state}`)}`}

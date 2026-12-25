@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * How much of a wird is read, as a ring that fills from the top towards the right-to-left reading's way, against the
- * clock, the rest a thin track after a gap. [wavy] draws the filled part as a wave, Material 3 Expressive's wavy
+ * How much of a wird is read, as a ring that fills from the top with the clock, as «حفظي»'s does and the rings of the apps and
+ * their widgets, the rest a thin track after a gap. [wavy] draws the filled part as a wave, Material 3 Expressive's wavy
  * progress, for the large ring of the day; small rings stay plain, where a wave would only blur.
  */
 export function Ring({
@@ -31,8 +31,8 @@ export function Ring({
   // The gap at each end of the track, as an angle: the width of the stroke and a little more.
   const gap = filled > 0 && filled < 1 ? (stroke * 1.6) / radius : 0;
   const point = (turn: number, r: number) => {
-    // From the top, against the clock.
-    const angle = -Math.PI / 2 - turn * 2 * Math.PI;
+    // From the top, with the clock.
+    const angle = -Math.PI / 2 + turn * 2 * Math.PI;
     return `${(center + r * Math.cos(angle)).toFixed(2)} ${(center + r * Math.sin(angle)).toFixed(2)}`;
   };
   const arc = (from: number, to: number, waves: number) => {
