@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.StaticConfig
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
@@ -12,9 +14,14 @@ import com.haithamassoli.aywabayan.core.hifz.HifzReason
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
+import com.haithamassoli.aywabayan.ui.testing.TestClock
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -102,6 +109,23 @@ class HifzFlowTest {
         val paused = done.copy(plan = done.plan.copy(paused = true))
         assertTrue(settings.knowing(paused).portionDays.isEmpty())
     }
+
+    @Test
+    fun whatATestMissesIsAskedAboutAmongTheWeakSpotsAgain() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            settings.updateMemorization { it.copy(review = it.review.copy(mastered = setOf("2:1", "2:2"))) }
+            val changes = HifzChanges(FakeHifzRepository(), settings, this, Logger(StaticConfig()), TestClock())
+            for (missed in listOf(emptyList(), listOf("2:1"), listOf("2:1", "3:5"))) {
+                val test =
+                    HifzTest(1, TODAY, HifzTestKind.QUICK, 2, 50, asked = 5, right = 3, score = 60, missed = missed)
+                changes.finish(listOf(HifzCommand.Test(test)))
+            }
+            testScheduler.advanceUntilIdle()
+            val review = settings.memorization.value.review
+            assertEquals(setOf("2:1", "3:5"), review.confirmed)
+            assertEquals(setOf("2:2"), review.mastered)
+        }
 
     private companion object {
         const val TODAY = 20_454

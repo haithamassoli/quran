@@ -49,10 +49,11 @@ internal fun Memorization.retryAyahs(ayahs: Collection<AyahKey>) {
     revise(book.copy(retries = counts, mastered = book.mastered - due))
 }
 
-internal fun Memorization.confirmSpot(key: String) {
-    val book = options.review
-    revise(book.copy(confirmed = book.confirmed + key, mastered = book.mastered - key.ayahId()))
-}
+internal fun Memorization.confirmSpot(key: String) = revise(options.review.withConfirmed(listOf(key)))
+
+/** With each of [keys], an ayah or a word of one, a weak spot until the reader says it is mastered (again). */
+internal fun ReviewBook.withConfirmed(keys: Collection<String>): ReviewBook =
+    copy(confirmed = confirmed + keys, mastered = mastered - keys.map { it.ayahId() }.toSet())
 
 /** Clear old evidence so a mastered ayah only returns after fresh trouble or an explicit mark. */
 internal fun Memorization.master(key: AyahKey) {
