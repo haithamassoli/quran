@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import {
   emptyHifz,
   type HifzBook,
@@ -12,6 +12,7 @@ import {
   seededHifz,
 } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
+import { dayNumber, useToday } from "../days";
 import { notify } from "../notice";
 import type { PageResult } from "../practice/progress";
 import { practicePreferences, track } from "../practice/settings";
@@ -25,10 +26,7 @@ import type { Answer, Command, HifzRecord, Request, Test, TestKind, View } from 
 export const hifzKey = "aywabayan.hifz";
 export const unreadableKey = `${hifzKey}.unreadable`;
 
-/** Days since 1970-01-01 by the reader's own calendar, across daylight saving too. */
-export function dayNumber(date = new Date()) {
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
-}
+export { dayNumber, useToday } from "../days";
 
 /** The first record: what the reader recited whole before there was one. */
 export function seedFrom(pages: Record<number, PageResult> = {}) {
@@ -125,16 +123,6 @@ export function subscribeHifz(notify: () => void) {
     window.removeEventListener("storage", sync);
     window.removeEventListener(hifzKey, notify);
   };
-}
-
-/** Today's number; it follows a page left open past midnight. */
-export function useToday() {
-  const [today, setToday] = useState(dayNumber);
-  useEffect(() => {
-    const id = window.setInterval(() => setToday(dayNumber()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  return today;
 }
 
 /** The record as it is now, for what happens outside a render. */
