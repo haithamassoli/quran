@@ -75,7 +75,7 @@ class SimilarPassages(
     }
 }
 
-/** The exact pack spelling, including vowels. Pause and quarter marks alone are not differences. */
+/** The exact pack spelling, including vowels. What the words around a word change in it is not a difference. */
 data class ComparedWord(
     val text: String,
     val different: Boolean,
@@ -88,7 +88,25 @@ data class PassageComparison(
     val identical: Boolean = (first + second).none { it.different }
 }
 
-private val pauseMarks = Regex("[ۖ-۞۩]")
+/** Pause, quarter and prostration signs, the sukun, the madd and the small letters of a lengthened vowel. */
+private val signs = Regex("[\u06D6-\u06ED\u0652\u0653\u00A0]")
+
+/** Each tanween has a form for the letter after it, and one with a small meem before a baa. */
+private val tanween =
+    listOf(
+        "\u064B" to Regex("\u0657|\u064E\u06E2"),
+        "\u064C" to Regex("\u065E|\u064F\u06E2"),
+        "\u064D" to Regex("\u0656|\u0650\u06ED"),
+    )
+
+/** The shadda that the end of the word before puts on the first letter. */
+private val idgham = Regex("^(.[\u064E-\u0650]?)\u0651")
+
+/** What two readings of [word] are compared by; tools/quran-data/similar.py has the same rule. */
+private fun spelling(word: String): String {
+    val plain = tanween.fold(word) { text, (sign, forms) -> text.replace(forms, sign) }.replace(signs, "").trim()
+    return plain.replace(idgham, "$1")
+}
 
 /** Align the longest common subsequence so an insertion does not shift every subsequent highlight. */
 fun comparePassages(
@@ -97,8 +115,8 @@ fun comparePassages(
 ): PassageComparison {
     val left = first.split(' ')
     val right = second.split(' ')
-    val a = left.map { it.replace(pauseMarks, "").trim() }
-    val b = right.map { it.replace(pauseMarks, "").trim() }
+    val a = left.map(::spelling)
+    val b = right.map(::spelling)
     val lengths = Array(a.size + 1) { IntArray(b.size + 1) }
     for (i in a.indices.reversed()) {
         for (j in b.indices.reversed()) {

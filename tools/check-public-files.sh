@@ -5,9 +5,10 @@
 set -eu
 
 # Files larger than this are refused unless they are listed in ALLOWED_LARGE. The Android baseline profiles are
-# a few MB of generated class and method names (see DEVELOPMENT.md).
+# a few MB of generated class and method names (see DEVELOPMENT.md); similar.tsv is the scholars' table of similar
+# passages, text the apps ship (see tools/quran-data/README.md).
 MAX_BYTES=1048576
-ALLOWED_LARGE='^(gradle/wrapper/gradle-wrapper\.jar|pnpm-lock\.yaml|apps/android/src/release/generated/baselineProfiles/(baseline|startup)-prof\.txt) \('
+ALLOWED_LARGE='^(gradle/wrapper/gradle-wrapper\.jar|pnpm-lock\.yaml|apps/android/src/release/generated/baselineProfiles/(baseline|startup)-prof\.txt|shared/ui/src/commonMain/composeResources/files/search/similar\.tsv) \('
 
 status=0
 

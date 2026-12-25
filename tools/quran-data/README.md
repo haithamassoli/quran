@@ -229,3 +229,20 @@ python3 -I tools/quran-data/tajweed_index.py /path/to/scratch build/quran-pack/q
 A row is the page, then the words with any madd, then those with each rule: normal, permitted, connected and necessary
 madd, ghunnah, qalqalah, heavy, silent (`TajweedFocus`, in its order). A word with two rules counts for both, and a
 pause sign for none.
+
+### Similar passages
+
+`shared/ui/src/commonMain/composeResources/files/search/similar.tsv` is the scholars' table of similar passages
+(«المتشابهات») of [Wahy](https://web.wahy.net), an app of مركز تفسير للدراسات القرآنية, which lets other apps carry it.
+The apps name the source wherever they show it. To refresh it, give a scratch directory outside the repository, which
+keeps every answer of Wahy's API:
+
+```sh
+python3 -I tools/quran-data/similar.py /path/to/scratch build/quran-pack/quran-data/quran-core.db
+git diff --stat shared/ui/src/commonMain/composeResources/files/search/similar.tsv
+```
+
+A row is the id of the entry, its places, «الضابط» (how to tell them apart), «التوجيه» (why they differ) and the book
+that says so. A place is `surah:ayah:first-last/word.word`: the words that resemble, numbered as the page prints them,
+then those that some other place lacks. The script stops at an entry that does not fit the mushaf, and `RealPackTest`
+checks the words that differ against the comparison the apps draw. Slips of the source are corrected in `CORRECTED`.

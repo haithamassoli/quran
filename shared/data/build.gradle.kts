@@ -58,7 +58,7 @@ dependencies {
 // environment variable names the quran-data folder itself and wins over both. When either is given, a missing
 // pack fails the pack tests instead of skipping them.
 val schemaDirectory = rootProject.layout.projectDirectory.dir("tools/quran-data/schema")
-// The dictionary and the topics of the tafsir search, which the apps ship as resources of the UI module.
+// The dictionary and the topics of the tafsir search and the table of similar passages, which the apps ship as resources of the UI module.
 val tafsirSearchDirectory =
     rootProject.layout.projectDirectory.dir("shared/ui/src/commonMain/composeResources/files/search")
 val packDirectory = quranPackDirectory()

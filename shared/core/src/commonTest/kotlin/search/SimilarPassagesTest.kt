@@ -37,6 +37,13 @@ class SimilarPassagesTest {
         assertEquals(flags, diff.second.map { it.different })
     }
 
+    /** The word after «رغدا» picks the form of its tanween, and the one before «نغفر» doubles its first letter. */
+    @Test
+    fun whatTheNextWordChangesInTheSpellingIsNoDifference() {
+        assertTrue(comparePassages("رَغَدٗا نَّغۡفِرۡ سَمِيعَۢا", "رَغَدًا نَغۡفِرۡۖ سَمِيعًا").identical)
+        assertFalse(comparePassages("رَغَدٗا", "رَغَدٞ").identical)
+    }
+
     @Test
     fun insertionDoesNotShiftTheRestOfTheAyah() {
         val diff = comparePassages("أ ب ب ج", "أ ب ج")
