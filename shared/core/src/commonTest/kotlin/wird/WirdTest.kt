@@ -120,6 +120,21 @@ class WirdTest {
         assertEquals(12, record.days.single().pages)
         assertEquals(0, record.stand(WirdKind.KHATMA, SATURDAY).value)
         assertEquals(100, record.khatma?.next)
+        // Reached the same day, it is.
+        assertEquals(
+            305,
+            khatma(at = 280)
+                .pages(SATURDAY, 302..304)
+                .pages(SATURDAY, 280..301)
+                .khatma
+                ?.next,
+        )
+    }
+
+    @Test
+    fun aKhatmaSetBackCountsThePagesReadAgain() {
+        val record = khatma().pages(SATURDAY, 1..10).after(WirdCommand.Plan(WirdKhatmaPlan(), at = 5), SATURDAY)
+        assertEquals(6, record.pages(SATURDAY, 5..5).khatma?.next)
     }
 
     @Test
@@ -131,14 +146,8 @@ class WirdTest {
         val jumped = khatma().pages(SATURDAY, 1..9).pages(SATURDAY, 20..60)
         assertEquals(10, jumped.khatma?.next)
         assertEquals(50, jumped.khatma?.read?.size)
-        assertEquals(
-            604,
-            khatma(at = 603)
-                .pages(SATURDAY, 604..604)
-                .khatma
-                ?.read
-                ?.size,
-        )
+        // The last page alone, which many read by itself, does not finish it.
+        assertNull(khatma(at = 603).pages(SATURDAY, 604..604).khatma?.finished)
     }
 
     @Test
@@ -176,6 +185,10 @@ class WirdTest {
         val sooner = record.after(WirdCommand.Plan(plan, from = SATURDAY), SATURDAY)
         assertEquals(listOf(SATURDAY, 21), sooner.khatma?.run { listOf(from, rate) })
         assertEquals(21, sooner.stand(WirdKind.KHATMA, SATURDAY).target)
+        // And later: the days until then ask for nothing.
+        val later = record.after(WirdCommand.Plan(plan, from = SATURDAY + 20), SATURDAY)
+        assertTrue((SATURDAY..SATURDAY + 19).all { wirdOn(later, it, SATURDAY).stands.isEmpty() })
+        assertEquals(SATURDAY + 20, later.khatma?.from)
         // One that has begun keeps the day it did.
         assertEquals(SATURDAY, sooner.after(WirdCommand.Plan(plan, from = SUNDAY), SUNDAY).khatma?.from)
     }
@@ -201,6 +214,11 @@ class WirdTest {
         assertEquals(SATURDAY, record.khatma?.finished)
         assertEquals(WirdState.DONE, record.stand(WirdKind.KHATMA, SATURDAY).state)
         assertTrue(wirdOn(record, SUNDAY, SUNDAY).stands.isEmpty())
+        val ended = record.after(WirdCommand.End(WirdKind.KHATMA), SATURDAY)
+        assertEquals(WirdState.DONE, ended.stand(WirdKind.KHATMA, SATURDAY).state)
+        // The last pages of it, added to the day before, do not finish it then.
+        val added = khatma(at = 590).pages(SUNDAY, 590..600).add(SATURDAY, pages = 4)
+        assertEquals(SUNDAY, added.khatma?.finished)
         val again = record.after(WirdCommand.Khatma(WirdKhatmaPlan(), SUNDAY + 3), SUNDAY + 3)
         assertEquals(1, again.khatmas.size)
         assertEquals(0, again.khatma?.read?.size)
@@ -244,6 +262,14 @@ class WirdTest {
         // Page 4 was read in the app since.
         assertEquals(setOf(4, 5, 6), undone.khatma?.read)
         assertEquals(0, undone.days.first().handPages)
+        assertEquals(
+            setOf(4, 5, 6, 7),
+            record
+                .pages(SUNDAY + 1, 7..7)
+                .after(more.undone(), SUNDAY + 1)
+                .khatma
+                ?.read,
+        )
     }
 
     @Test

@@ -23,7 +23,9 @@ internal fun WirdRecord.ended(
     today: Int,
 ): WirdRecord {
     if (kind != WirdKind.KHATMA) return withGoal(kind, WirdGoal(today, ended = true))
-    return archived().copy(khatma = null).withGoal(kind, WirdGoal(today, ended = true))
+    // The day a khatma was finished on stays done.
+    val from = maxOf(today, khatma?.finished?.plus(1) ?: today)
+    return archived().copy(khatma = null).withGoal(kind, WirdGoal(from, ended = true))
 }
 
 internal fun WirdRecord.begun(
@@ -33,6 +35,7 @@ internal fun WirdRecord.begun(
     val free = freeFrom(today)
     val from = maxOf(command.from, free)
     val before = khatma?.finished?.let { maxOf(it + 1, khatma.from) }
+    // Without [WirdRecord.now]: a page read earlier today is not of the new one, and read again it is.
     val khatma = WirdKhatma(from, read = (1 until command.at.coerceIn(1, MUSHAF_PAGES)).toSet())
     return archived()
         .run {
@@ -45,7 +48,7 @@ internal fun WirdRecord.begun(
             }
         }.run {
             if (before == null && from > today) ended(WirdKind.KHATMA, free) else this
-        }.copy(khatma = khatma)
+        }.copy(khatma = khatma, now = WirdNow())
         .scheduled(command.plan, from)
 }
 
@@ -61,13 +64,26 @@ internal fun WirdRecord.planned(
         command.at?.coerceIn(khatma.first, khatma.last)?.takeIf { it != khatma.next }?.let { at ->
             khatma.copy(read = (khatma.first until at).toSet(), finished = null)
         } ?: khatma
-    val from = command.from?.takeIf { khatma.from > today }?.coerceAtLeast(freeFrom(today)) ?: khatma.from
-    return copy(
-        khatma = moved.copy(from = from),
-        // The pages read are now those before [WirdCommand.Plan.at]: undoing an earlier day would open holes in them.
-        days = if (moved === khatma) days else days.map { if (it.hand.isEmpty()) it else it.copy(hand = emptySet()) },
-    ).scheduled(command.plan, maxOf(today, from))
+    val placed = if (moved === khatma) this else copy(khatma = moved).replaced()
+    return if (khatma.from <= today) {
+        placed.scheduled(command.plan, today)
+    } else {
+        // Not begun: the day it would have begun on asks for nothing when it begins later.
+        val free = freeFrom(today)
+        val from = maxOf(command.from ?: khatma.from, free)
+        placed
+            .withGoal(WirdKind.KHATMA, WirdGoal(free, ended = true))
+            .copy(khatma = moved.copy(from = from))
+            .scheduled(command.plan, from)
+    }
 }
+
+/**
+ * After the reader said which page they are at: the pages read are those before it. Undoing an earlier day would open
+ * holes in them, and a page read earlier today counts when it is read again.
+ */
+private fun WirdRecord.replaced() =
+    copy(now = WirdNow(), days = days.map { if (it.hand.isEmpty()) it else it.copy(hand = emptySet()) })
 
 private fun WirdRecord.scheduled(
     plan: WirdKhatmaPlan,

@@ -143,7 +143,8 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     // A page marked by hand and then read in the app is one page, and its time is the time it took.
     val read = readOn(day)
     val byHand = pages.filter { it in read.hand }
-    val (khatma, fresh) = khatma.reading(pages, day)
+    // Those read earlier in the day too: a surah read ahead of the khatma is part of it once it gets there.
+    val (khatma, fresh) = khatma.reading(now.seen + pages, day)
     val next =
         read.copy(
             seconds = read.seconds + command.seconds.coerceAtLeast(0),
@@ -153,7 +154,12 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
             hand = read.hand - byHand.toSet(),
             khatma = read.khatma + fresh,
         )
-    return copy(khatma = khatma, now = if (latest) WirdNow(now.seen + pages) else this.now).with(next)
+    return copy(
+        khatma = khatma?.closed(lastOfKhatma(day)),
+        now = if (latest) WirdNow(now.seen + pages) else this.now,
+        // Whichever day they were marked by hand on, undoing that no longer takes them back.
+        days = days.map { if (it.hand.none(pages::contains)) it else it.copy(hand = it.hand - pages.toSet()) },
+    ).with(next)
 }
 
 private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
@@ -163,11 +169,7 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     val open = khatma?.takeIf { day >= it.from }
     val marked = open?.run { (first..last).filter { it !in this.read }.take(pages.coerceAtLeast(0)) }.orEmpty()
     // The last ones marked are the first to go. What was read in the app since is not among them.
-    val unmarked =
-        read.hand
-            .filter { it !in now.seen }
-            .sortedDescending()
-            .take((-pages).coerceAtLeast(0))
+    val unmarked = read.hand.sortedDescending().take((-pages).coerceAtLeast(0))
     val next =
         read.copy(
             handPages = read.handPages + pages,
@@ -178,7 +180,7 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
             khatma = (read.khatma + marked.size - unmarked.size).coerceAtLeast(0),
         )
     return copy(
-        khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(day) } ?: khatma,
+        khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(lastOfKhatma(day)) } ?: khatma,
         now = if (isLatest(day)) nowOn(day) else now,
     ).with(next)
 }
@@ -198,6 +200,9 @@ private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
 
 /** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
 private fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
+
+/** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
+private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)
 
 private fun WirdRecord.isLatest(day: Int) = days.lastOrNull()?.let { it.day <= day } != false
 

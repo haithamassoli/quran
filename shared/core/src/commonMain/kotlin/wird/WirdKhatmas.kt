@@ -34,7 +34,7 @@ internal fun ceilDiv(
  * later than there are to read.
  */
 internal fun WirdKhatma?.reading(
-    pages: List<Int>,
+    pages: Collection<Int>,
     day: Int,
 ): Pair<WirdKhatma?, Int> {
     if (this == null || day < from || finished != null) return this to 0
@@ -42,7 +42,7 @@ internal fun WirdKhatma?.reading(
     for (page in pages.sorted()) {
         if (page in after.next..minOf(after.reached() + PAGES_IN_JUZ + 1, last)) after = after.withPage(page)
     }
-    return after.closed(day) to after.read.size - read.size
+    return after to after.read.size - read.size
 }
 
 /** The furthest page read without a juz missing before it. */
@@ -59,10 +59,10 @@ private fun WirdKhatma.withPage(page: Int): WirdKhatma {
     val read = read + page
     val run = (page downTo next).takeWhile { it in read }
     val hole = (run.last() - 1 downTo next).takeWhile { it !in read }
-    val goesOn = run.size >= GOES_ON || page == last
-    return copy(read = if (goesOn && hole.size <= TURNED_SOON) read + hole else read)
+    return copy(read = if (run.size >= GOES_ON && hole.size <= TURNED_SOON) read + hole else read)
 }
 
+/** Finished on [day] when nothing is left. */
 internal fun WirdKhatma.closed(day: Int) = copy(finished = if (left == 0) finished ?: day else null)
 
 /** Where [WirdRecord.khatma] stands. */
