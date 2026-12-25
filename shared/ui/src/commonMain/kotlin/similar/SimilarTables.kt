@@ -20,7 +20,8 @@ import org.koin.compose.koinInject
 
 /**
  * The scholars' table of similar passages, among the app's resources. A Koin singleton: 1.4 MB of text is read and
- * parsed once, off the main thread, and only when something asks for it. Most readers never do.
+ * parsed once, off the main thread, and only when something asks for it: the lines of a page, the actions of an ayah,
+ * which offer its similar passages only where it has some, or the review of a take.
  */
 internal class SimilarTables(
     private val logger: Logger,

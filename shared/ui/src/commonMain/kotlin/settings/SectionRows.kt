@@ -87,7 +87,7 @@ private fun AppearanceRows(viewModel: SettingsViewModel = koinViewModel()) {
         ThemeSelector(
             selected = themeMode,
             onSelect = viewModel::setThemeMode,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
         )
     }
     PageBackgroundRows(last = ListItemDefaults.segmentedShapes(index = 2, count = 3))
@@ -107,7 +107,7 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
             summary = stringResource(Res.string.settings_vertical_scroll_summary),
             checked = verticalScroll,
             onCheckedChange = viewModel::setVerticalScroll,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
         )
     }
     if (offersCompactSpread(LocalWindowShape.current)) {
@@ -163,7 +163,7 @@ private fun HelpRows(onOpenTour: () -> Unit) {
     Setting(SettingId.TOUR) {
         SettingsRow(
             title = stringResource(Res.string.tour_title),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             onClick = onOpenTour,
         )
     }
