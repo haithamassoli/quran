@@ -1,4 +1,5 @@
 import { listSurahs, SimilarBook, type SimilarCardInfo } from "@/lib/quran";
+import { readData } from "../data";
 import { keptText } from "../kept-text";
 import type { Ayah } from "../types";
 import { type SimilarPart, similarUrl } from "./parts";
@@ -120,11 +121,18 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
     slips: ({ stretches, withdrawn }: Heard, missed: number[]) =>
       book
         .slips(stretches.flat().map(wordId), withdrawn.map(wordId), missed.map(wordId), text)
-        .map(({ from, to, card }) => ({
-          from: keyOf(from),
-          to: to == null ? undefined : keyOf(to),
-          card: cardOf(card),
+        .map((info) => ({
+          from: keyOf(info.from),
+          to: info.to == null ? undefined : keyOf(info.to),
+          card: cardOf(info.card),
+          /** For the record of memorization, which keeps the pair. */
+          info,
         })),
   };
 }
 export const loadTable = () => load("table");
+/** The table with the ayahs, for whoever has neither. */
+export const loadTableOfAyahs = () =>
+  Promise.all([loadTable(), readData<Ayah[]>("lookup")]).then(([book, rows]) =>
+    tableOf(book, rows),
+  );
