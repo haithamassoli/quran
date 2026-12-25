@@ -25,11 +25,43 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways, and the tajweed colour key, which has the row of the tajweed mushaf |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
-| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts and the reading widgets' links, from a running app and from a cold start |
+| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
+| `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
+
+## Links
+
+One address names a place in the mushaf on the web and in the apps (`QuranLink` in `shared/core`). It shows its place
+and never acts: no sound, no microphone, nothing saved but the last page read.
+
+| Address | Opens |
+| --- | --- |
+| `/surah/2` | the page the surah starts on |
+| `/surah/2/255`, `/surah/2/255-257` | the ayah or the ayahs, tinted on their page until a tap or a page turn |
+| `/page/50`, `/juz/30`, `/hizb/59` | the page, or the one the juz or the hizb starts on |
+
+| Query | Adds |
+| --- | --- |
+| `mode=reading`, `tajweed`, `text`, `tafsir`, `practice` or `listening` | the mode for this visit; the next launch opens in the reader's own, and so does closing the memorization or listening on the web. `listening` waits, paused, on the ayah |
+| `tafsir=saadi` (a book's slug, `irab` or `nozool`) | the ayah's tafsir in that book; the apps offer «تحميل» for a book that is not on the device. With `mode=tafsir` the web reads the whole page in that book, and the apps open the ayah's tafsir over their tafsir mode, whose books stay the reader's. Without an ayah the apps leave it out |
+| `word=2` | the word study on that word of the one ayah |
+| `reciter=alafasy` | that voice, with `mode=listening` |
+
+- An unknown query, or one out of range, is left out and the place still opens. `/surah/115`, `/page/605` and
+  `/surah/2/287` answer 404 on the web; the Android app hands them to the browser and so does iOS.
+- The preview of a link (`og:url`) names its place without the query, because the pages are static: a tap on the card
+  that Facebook or LinkedIn draws opens the ayah in the reader's own mode.
+- Older links (`/#ayah-2255`, `/#page-50`, `/surah/2#page-50`) still open, and the web rewrites them to the new form.
+- **In the apps.** Android verifies `/.well-known/assetlinks.json` for the release build alone. To open links in a debug
+  build: `adb shell pm set-app-links --package com.haithamassoli.aywabayan.debug 2 quran.assoli.site`, then
+  `adb shell pm set-app-links-user-selection --user 0 --package com.haithamassoli.aywabayan.debug true quran.assoli.site`.
+  iOS needs a signed build and `/.well-known/apple-app-site-association` on the live site; on a simulator, open
+  `aywabayan://open?link=<the address, percent-encoded>`, which takes the same path from `AppShortcuts` on.
+- A link closes the screens and sheets over the reader, like an icon shortcut. On a first launch it shows the ayah and
+  leaves «جولة في التطبيق» for the next one.
 
 ## Native app (Android and iOS)
 
@@ -80,10 +112,10 @@ progress ring and Arabic percentage show determinate progress.
 - **Study tip (Android and iOS).** Once, over the page of the reading, tajweed or text mushaf mode, a card «تلميح» with a
   still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
   لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet, the
-  auto-scroll or «تتبّع قراءتي» is over the page, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
+  auto-scroll or «تتبّع قراءتي» is over the page, while an ayah a link or a search opened is tinted, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
-- **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
-  page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
+- **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page is a link («Links»
+  above); by hand, tap the page, tap «البحث», type the page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
 - **App icon shortcuts (Android and iOS).** A long press on the app's icon lists «بحث» («ابحث في القرآن»),
   «حفظي» («ورد الحفظ والمراجعة»), «استمع» («تابع الاستماع») and, once a bookmark is placed, the bookmark placed last
@@ -612,8 +644,10 @@ progress ring and Arabic percentage show determinate progress.
   their medallions and, unless hidden, the app's logo and name. «نص» adds «التشكيل» (four scripts, each shown on the
   first words of the ayah) and «التفسير» (a downloaded or bundled book, or «بلا تفسير»); its preview scrolls. At the
   bottom «حفظ» (image only; «حُفظت» for two seconds, in Pictures › «آي وبيان» on Android and in Photos on iOS, which
-  asks for add-only access the first time) and «مشاركة آية واحدة»/«مشاركة ٣ آيات». The choices are remembered;
-  ranges too long for an image or a text show a warning instead.
+  asks for add-only access the first time) and «مشاركة آية واحدة»/«مشاركة ٣ آيات». Under either format, «الرابط»:
+  «إرفاق الرابط» (on at first) sends the address of the ayahs under the text, or with the image as its caption after
+  their reference; «فتح الرابط بالوضع الحالي», in any mode but reading and off each time, adds the mode; «نسخ الرابط»
+  copies it alone. The choices are remembered; ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق» and «التالي» at the foot. It always opens on «الكلمة»; the tabs picked last
   inside each segment are kept until the app closes. «الآية» › «التفسير» has every downloaded tafsir with a text for the
@@ -886,7 +920,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   the text) with a title and two lines, then the theme, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write
   the same preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour.
   Replay it under «الإعدادات» › «المساعدة وعن التطبيق». `/surah/1` through `/surah/114` open the page containing
-  the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
+  the start of that surah; «Links» above has the other addresses. The address bar follows the page: a page turn
+  replaces it, and a place chosen in the index, the search or the memorization map adds a step that Back returns from.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
 - **Status pages.** One layout: the status in the eight-pointed star, a heading, a line and the way out. 404
   «الصفحة غير موجودة» with «افتح فهرس السور». A page that fails to render shows 500 «حدث خطأ غير متوقع» under the
@@ -894,7 +929,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   itself fails, the same page fills the window alone, in the chosen theme.
 - **Install and sharing.** In production every visitor gets the service worker and Chrome offers to install the
   site (`/manifest.webmanifest`: name, Arabic and right to left, any and maskable icons). A shared link shows the
-  1200 × 630 card (the canvas "Ay wa Bayan OG image"), with the surah's own title and description on `/surah/N`.
+  1200 × 630 card (the canvas "Ay wa Bayan OG image"), with the surah's own title and description on `/surah/N`. The
+  link of an ayah, a surah, a page, a juz or a hizb has a card of its own (`/og/surah/2/255.jpg`): the ayah in the Hafs
+  font while it fits, else the surah's title and its number. Without a pack the server answers with the site's card.
 - **Bars and rails.** A compact window (a phone held upright) has a top bar, laid out as on the phones:
   «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
@@ -1078,8 +1115,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   تطبيق آي وبيان». «نص» adds «التشكيل» (four scripts, each shown on the first words of the ayah) and «التفسير» (a
   bundled or downloaded book, or «بلا تفسير»), and its preview scrolls. At the foot «حفظ» (image only: a PNG
   download, then «حُفظت» for two seconds) and «مشاركة آية واحدة»/«مشاركة ٣ آيات» (the browser's share sheet with the
-  PNG file where it can take files; otherwise the clipboard, then the text to copy by hand). The choices are
-  remembered; ranges too long for an image or a text show a warning instead. A phone shows it full screen, a wider
+  PNG file where it can take files; otherwise the clipboard, then the text to copy by hand). «الرابط» has the same rows
+  as in the apps. The choices are remembered; ranges too long for an image or a text show a warning instead. A phone shows it full screen, a wider
   window as a wide dialog with the preview beside the choices. Offline, the image and the Uthmani text still work;
   the other scripts say «يحتاج إلى الاتصال بالإنترنت».
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,

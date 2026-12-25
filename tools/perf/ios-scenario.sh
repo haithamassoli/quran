@@ -8,7 +8,7 @@
 # boots, erases or shuts one down. The scenario:
 #
 #   1. launch the app from scratch, wait for the reader and turn tafsir mode off if the last session left it on;
-#   2. open page 300 through search (there are no deep links: docs/feature-map.md, "Getting around");
+#   2. open page 300 through search, as a reader does and as every earlier measurement did;
 #   3. 20 fast swipes from left to right, the next page each time (page 1 is at the right);
 #   4. 10 s idle; with MEMORY_WARNING=1, a simulated memory warning and another 10 s idle. With AWAY=1 as well,
 #      the settings open before the warning, so the reader's pages are no longer on screen.

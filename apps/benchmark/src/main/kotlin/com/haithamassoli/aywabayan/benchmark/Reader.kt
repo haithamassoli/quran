@@ -8,7 +8,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
-// How the benchmarks drive the app. It has no deep links and no launch arguments, so they get around the way a
+// How the benchmarks drive the app. A link would skip the work they measure on the way, so they get around the way a
 // reader does (docs/feature-map.md, "Getting around"): through the Arabic content descriptions and texts of
 // shared/ui's string resources, and screen coordinates for the page itself. The layout is right to left: page 1
 // is at the right, and the next page is a swipe from left to right.
