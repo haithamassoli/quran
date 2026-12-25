@@ -168,7 +168,7 @@ private fun Reader(
         scope.launch { position.jump(page - 1, found?.hit?.ayah) }
     }
 
-    // From the mode menu of the top bar, and from «القراءة والعرض» in the side rails.
+    // From the mode menu, in the top bar and in the side rails.
     val selectMode: (ReaderMode) -> Unit = { choice ->
         when (choice) {
             ReaderMode.PRACTICE -> {
@@ -316,8 +316,6 @@ private fun Reader(
             mode.takeIf { textPages },
             scroll::end,
             onDismiss = { panels.display = false },
-            // The side rails open the display from the mode's button, so their sheet lists the modes too.
-            modes = ModeChoices(mode, selectMode, onOpenHifz).takeIf { readerChrome(windowShape).rails },
         )
     }
     SelectionSheet(

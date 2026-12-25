@@ -24,33 +24,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
-import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
-import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.hifz_summary
-import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
-import com.haithamassoli.aywabayan.ui.resources.reader_mode
-import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.text_size
@@ -76,15 +66,9 @@ import kotlin.math.roundToInt
  * How the page looks and moves, one tap from the page instead of three. The settings screen has the same choices, with
  * the others that are set once and left («إبقاء الشاشة مضاءة»); both write the same preferences.
  *
- * In the side rails one button stands for the mode and the display ([ModeRailButton]), and the sheet then lists the
- * [modes] too: «القراءة والعرض», the modes on the right and the display on the left on a phone on its side, one above
- * the other elsewhere ([SheetColumns]). A mode chosen there closes the sheet, as the menu of the top bar does, since
- * memorization and listening take the whole screen.
- *
  * @param scrolling the page scrolls by itself, so it is vertical whatever the preference says.
  * @param textPages the tafsir mode or the text mushaf, `null` on the mushaf: their lists have no topic sections, but a
  *   text size, the one a pinch sets. The tafsir mode has no direction either.
- * @param modes the modes to offer above the display, `null` for the display alone (the toolbar's «العرض»).
  */
 @Composable
 internal fun DisplaySheet(
@@ -92,102 +76,22 @@ internal fun DisplaySheet(
     textPages: ReaderMode?,
     endScroll: () -> Unit,
     onDismiss: () -> Unit,
-    modes: ModeChoices? = null,
 ) {
     StudySheet(onDismiss) {
         SheetHeader(
             title = {
                 Text(
-                    stringResource(
-                        if (modes !=
-                            null
-                        ) {
-                            Res.string.reader_mode_and_display
-                        } else {
-                            Res.string.reader_display
-                        },
-                    ),
+                    stringResource(Res.string.reader_display),
                     Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
             },
         )
-        if (modes == null) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                DisplayRows(scrolling, textPages, endScroll)
-            }
-        } else {
-            SheetColumns(
-                gap = SectionGap,
-                columnGap = 16.dp,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                columnPadding = sheetBodyPadding(),
-                first = {
-                    SheetSection(Res.string.reader_mode) {
-                        ModeRows(modes) { choice ->
-                            onDismiss()
-                            if (choice != modes.current) modes.select(choice)
-                        }
-                        SettingsRow(
-                            stringResource(Res.string.hifz_title),
-                            ListItemDefaults.shapes(),
-                            {
-                                onDismiss()
-                                modes.openHifz()
-                            },
-                            stringResource(Res.string.hifz_summary),
-                        )
-                    }
-                },
-                second = {
-                    SheetSection(Res.string.reader_display) { DisplayRows(scrolling, textPages, endScroll) }
-                },
-            )
-        }
-    }
-}
-
-/** The mode in use, and what choosing another does. */
-internal class ModeChoices(
-    val current: ReaderMode,
-    val select: (ReaderMode) -> Unit,
-    val openHifz: () -> Unit,
-)
-
-@Composable
-private fun SheetSection(
-    title: StringResource,
-    rows: @Composable () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        SectionTitle(title)
-        rows()
-    }
-}
-
-/** The six modes as rows of one group, the one in use ticked, as in the mode menu of the top bar ([ModeTitle]). */
-@Composable
-private fun ModeRows(
-    modes: ModeChoices,
-    choose: (ReaderMode) -> Unit,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    ReaderMode.entries.forEachIndexed { index, mode ->
-        val chosen = mode == modes.current
-        SegmentedListItem(
-            selected = chosen,
-            onClick = { choose(mode) },
-            shapes = ListItemDefaults.segmentedShapes(index, ReaderMode.entries.size),
-            colors = settingsItemColors(),
-            leadingContent = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
-            supportingContent = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
-            verticalAlignment = Alignment.CenterVertically,
-            trailingContent = { MenuCheck(chosen) },
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            Text(stringResource(mode.label))
+            DisplayRows(scrolling, textPages, endScroll)
         }
     }
 }
@@ -336,6 +240,3 @@ private fun DirectionRow(
         shapes = shapes,
     )
 }
-
-/** Between the modes and the display when one stands above the other. */
-private val SectionGap = 20.dp

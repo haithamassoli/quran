@@ -1357,8 +1357,7 @@ body:has(.reader) > footer {
   font-weight: 700;
   line-height: 1.4;
 }
-/* «الأدوات»: what else runs on the page, stacked above the left end of the toolbar, the lowest first. */
-/* Not positioned: what the toolbar opens starts at the left end of its row, at the edge of the screen. */
+/* Around «الأدوات». Not positioned: what the toolbar opens starts at the left end of its row, at the edge of the screen. */
 .tools-anchor {
   display: inline-flex;
 }
@@ -1366,6 +1365,7 @@ body:has(.reader) > footer {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
+/* What else runs on the page, stacked above the left end of the toolbar, the lowest first. */
 .tools-menu {
   position: absolute;
   bottom: calc(100% + 0.5rem);
@@ -1374,6 +1374,11 @@ body:has(.reader) > footer {
   flex-direction: column;
   align-items: flex-end;
   gap: 0.5rem;
+}
+/* Beside the left rail, which it leaves in sight. */
+.reader-rail .tools-menu {
+  bottom: 0.25rem;
+  inset-inline-end: calc(100% + 0.5rem);
 }
 .tool-pill {
   display: inline-flex;
@@ -1532,7 +1537,7 @@ body:has(.reader) > footer {
 /*
  * The rails: the bars stood on their ends at the right (.start) and left (.end) edges, in small groups by what they
  * are for (chrome.tsx `Rails`), the lower ones ending at about three quarters of the height, or at the foot of a low
- * window. At the right the first group, search and settings, keeps to the top corner. Each side slides out to its
+ * window. At the right the first group, the index, search and settings, keeps to the top corner. Each side slides out to its
  * own edge.
  */
 .reader-side {
@@ -1692,7 +1697,7 @@ body:has(.reader) > footer {
 .display-row {
   border-radius: 0.375rem;
 }
-/* «القراءة والعرض»: the modes over the display, or beside it on a phone on its side, scrolling together. */
+/* The two groups of the tajweed key, one over the other, or side by side on a phone on its side, scrolling together. */
 .display-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

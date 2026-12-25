@@ -155,9 +155,9 @@ internal fun BoxScope.ReaderBottomBar(
 /** What the toolbar has opened above itself: one at a time. */
 internal enum class BarMenu { NONE, SURAH, TOOLS }
 
-/** A tap anywhere else closes what the toolbar opened, instead of reaching the page and hiding the bars; so does back. */
+/** A tap anywhere else closes what the toolbar or a rail opened, instead of reaching the page and hiding the bars; so does back. */
 @Composable
-private fun BoxScope.ClosedByTapOrBack(close: () -> Unit) {
+internal fun BoxScope.ClosedByTapOrBack(close: () -> Unit) {
     Box(Modifier.matchParentSize().clearAndSetSemantics {}.pointerInput(Unit) { detectTapGestures { close() } })
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -193,14 +193,14 @@ private class LastShown {
     var session: SessionControls? = null
 }
 
-/** One of the tools behind ⋯, in the order the menu lists them from the top. */
+/** One of the tools behind ⋯, in the order the menu and a tall rail list them from the top. */
 internal class BarTool(
     val icon: DrawableResource,
     val label: StringResource,
     val onClick: () -> Unit,
 )
 
-private fun barTools(actions: ReaderActions): List<BarTool> =
+internal fun barTools(actions: ReaderActions): List<BarTool> =
     listOfNotNull(
         actions.scroll?.let { BarTool(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) },
         actions.follow?.let { BarTool(Res.drawable.ic_recite, Res.string.follow_voice, it) },

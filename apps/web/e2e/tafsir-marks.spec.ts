@@ -147,8 +147,8 @@ test.describe("on a touch screen", () => {
   test("a swipe in a tafsir's note editor keeps the page and the draft", async ({ page }) => {
     await reader(page);
     await page.goto("/surah/1");
-    await button(page, "القراءة والعرض: المصحف").click();
-    await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
+    await button(page, "الوضع: المصحف").click();
+    await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
     await expect(page.getByText("تفسير تجريبي")).toBeVisible();
     await button(page, "خيارات كتاب").click();
     await page.getByRole("dialog").last().getByRole("button", { name: "إضافة ملاحظة" }).click();
