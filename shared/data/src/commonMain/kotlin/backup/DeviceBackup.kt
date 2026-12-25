@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.core.backup.TajweedFocusBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.toJson
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.db.AYAH_SOURCE
@@ -107,7 +108,8 @@ internal suspend fun DeviceData.toBackup(
                         .filter { Mushaf.isValidPage(it.startPage) && Mushaf.isValidPage(it.page) && it.updatedAt > 0 }
                         .take(MAX_HISTORY)
                         .map { ReadingSessionBackup(it.startPage, it.page, it.updatedAt) },
-                wird = wirdOf(preferences).toJson(),
+                // Left out when there is none, or none that can be read: a file never empties the record it is opened on.
+                wird = wirdOf(preferences).takeIf { it != WirdRecord() }?.toJson(),
             ),
         memorization = memorization.toBackup(hifzOf(preferences)),
         listening = listeningOf(preferences).toBackup(),

@@ -54,6 +54,7 @@ import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.joinedSelection
 import com.haithamassoli.aywabayan.data.settings.practiceJson
 import com.haithamassoli.aywabayan.data.wird.WIRD
+import com.haithamassoli.aywabayan.data.wird.setAsideUnreadableWird
 import kotlinx.serialization.json.Json
 
 /**
@@ -92,7 +93,10 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     setAsideUnreadable()
     setOrRemove(HIFZ, backup.memorization.hifz?.toString())
     // A file of an app without the wird says nothing of it, so the device keeps its own.
-    reading.wird?.let { this[WIRD] = it.toString() }
+    reading.wird?.let {
+        setAsideUnreadableWird()
+        this[WIRD] = it.toString()
+    }
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())
     // Listening never opened is no entry at all: writing one would choose a surah the reader never chose.
     val listening = backup.listening

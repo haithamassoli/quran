@@ -43,10 +43,14 @@ internal class DataStoreWirdRepository(
 
 internal fun wirdOf(preferences: Preferences): WirdRecord = preferences[WIRD]?.let(::decodeWird) ?: WirdRecord()
 
-/** A text this version cannot read may be years of reading: it is kept before another takes its place. */
 private fun MutablePreferences.write(record: WirdRecord) {
-    this[WIRD]?.takeIf { decodeWird(it) == null }?.let { this[WIRD_UNREADABLE] = it }
+    setAsideUnreadableWird()
     this[WIRD] = encodeWird(record)
+}
+
+/** A text this version cannot read may be years of reading: it is kept before another takes its place. */
+internal fun MutablePreferences.setAsideUnreadableWird() {
+    this[WIRD]?.takeIf { decodeWird(it) == null }?.let { this[WIRD_UNREADABLE] = it }
 }
 
 internal val WIRD = stringPreferencesKey("wird")
