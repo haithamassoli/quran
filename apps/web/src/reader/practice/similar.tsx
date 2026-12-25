@@ -1,14 +1,15 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { PassageIndex, passageDifferences, type SimilarBook } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { readData } from "../data";
+import { useMemorizedBook } from "../hifz/store";
 import { Choice, reference, rowClass } from "../navigation/common";
 import { type Beside, Sheet } from "../sheet";
 import { CardOfTable, FirstFew, PlaceRow, Rules, Source } from "../similar/card";
-import { loadTable, type SimilarTable, tableOf } from "../similar/table";
+import { indexOf, loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { usePracticeSettings } from "./settings";
 
@@ -21,8 +22,12 @@ type Props = {
   start: number;
   /** The word of that ayah it was opened for, whose cards come first. */
   word?: number;
-  /** The places of the card it was opened for, which comes before the others. */
+  /** Places of the card it was opened for, all of them or some, which comes before the others. */
   first?: number[];
+  /** The ayah it opens beside that one, to compare the two at once. */
+  against?: number;
+  /** Opened from a list of its own or a lesson: the way back is out, not to «آيات الصفحة». */
+  alone?: boolean;
   /** Beside the page it was opened from, where it is not the memorization's. */
   beside?: Beside;
   onClose: () => void;
@@ -73,12 +78,14 @@ function resembling(
   const here = data.byKey.get(key);
   const cards = (here && table?.cards(key, word)) ?? [];
   const places = (card: (typeof cards)[number]) => card.places.map((place) => place.key);
-  const wanted = first && [...first].sort().join();
-  const asked = cards.find((card) => places(card).sort().join() === wanted);
+  // The cards of fewer places come first: that with nothing more than these is the one, where there is one.
+  const asked = first && cards.find((card) => first.every((key) => places(card).includes(key)));
   const covered = new Set(cards.flatMap(places));
   const suggested = data.matches(key).filter((row) => !covered.has(row.key));
   return {
     cards: asked ? [asked, ...cards.filter((card) => card !== asked)] : cards,
+    /** The card it was opened for, which must be in sight. */
+    asked: asked ?? (word ? cards[0] : undefined),
     suggested: here ? suggested.map((row): Pair => [here, row]) : [],
   };
 }
@@ -130,18 +137,33 @@ function useSimilar() {
 }
 
 /** What is compared: one of the saved pairs or of the suggestions, or the ayah and a place of its card. */
-type Compared = { of: "saved" | "suggested"; at: number } | { of: "card"; pair: Pair };
+type Compared = { of: "saved" | "suggested"; at: number } | { of: "card"; keys: [number, number] };
 
 /**
  * «المتشابهات»: the scholars' cards of an ayah, then what the wording alone suggests; or the ayahs of a page that have
  * either, and the pairs saved for review. A place opens beside the ayah to be told apart from it by heart.
  */
-export function SimilarSheet({ catalog, page, start, word, first, beside, onClose }: Props) {
+export function SimilarSheet({
+  catalog,
+  page,
+  start,
+  word,
+  first,
+  against,
+  alone,
+  beside,
+  onClose,
+}: Props) {
   const t = useTranslations();
   const { data, table, failed, retry, retryTable } = useSimilar();
   const [saved, setSaved] = useState(false);
   const [source, setSource] = useState(start);
-  const [compared, compare] = useState<Compared>();
+  const [compared, compare] = useState<Compared | undefined>(
+    against ? { of: "card", keys: [start, against] } : undefined,
+  );
+  /** The ayah whose other places the reader unfolded, or folded. */
+  const [unfolded, unfold] = useState<{ source: number; open: boolean }>();
+  const known = useMemorizedBook();
   const { comparisons = {}, items, update } = usePracticeSettings();
   const found = useMemo(() => {
     if (!data || !source) return undefined;
@@ -155,12 +177,34 @@ export function SimilarSheet({ catalog, page, start, word, first, beside, onClos
   const pairs = !shown
     ? []
     : shown.of === "card"
-      ? [shown.pair]
+      ? [shown.keys.flatMap((key) => data?.byKey.get(key) ?? [])].filter(
+          (pair): pair is Pair => pair.length === 2,
+        )
       : shown.of === "saved"
         ? list
         : (found?.suggested ?? []);
   const position = shown && "at" in shown ? shown.at : 0;
   const pair = pairs[position];
+  const cards = found?.cards ?? [];
+  const elsewhere = (card: SimilarCard) => card.places.filter(({ key }) => key !== source);
+  const memorized = (key: number) => known?.memorizes(indexOf(key)) === true;
+  const mine = cards.filter((card) => elsewhere(card).some(({ key }) => memorized(key)));
+  // Without a place the reader memorized there is one list, as for a reader who keeps no record.
+  const others = mine.length ? cards.filter((card) => !mine.includes(card)) : [];
+  const open =
+    unfolded?.source === source
+      ? unfolded.open
+      : others.some((card) => source === start && card === found?.asked);
+  const cardOf = (card: SimilarCard, few?: number) => (
+    <CardOfTable
+      key={card.places.map((place) => place.key).join()}
+      catalog={catalog}
+      card={card}
+      here={source}
+      few={few}
+      onCompare={(key) => show({ of: "card", keys: [source, key] })}
+    />
+  );
   const label = ([a, b]: Pair) =>
     t("Similar.pair", { first: reference(catalog, a.key), second: reference(catalog, b.key) });
   // The cards are where they were left when the reader comes back from a comparison.
@@ -171,11 +215,13 @@ export function SimilarSheet({ catalog, page, start, word, first, beside, onClos
     body.current?.scrollTo(0, place === "cards" ? left.current : 0);
     if (place === "page") left.current = 0;
   }, [place]);
-  function open(next: Compared) {
+  function show(next: Compared) {
     left.current = body.current?.scrollTop ?? 0;
     compare(next);
   }
   function back() {
+    // What it opened on has nothing of the sheet behind it.
+    if (alone && (against ? compared : source === start && !compared)) return onClose();
     if (!compared || !(found?.cards.length || compared.of === "saved")) setSource(0);
     compare(undefined);
   }
@@ -303,18 +349,42 @@ export function SimilarSheet({ catalog, page, start, word, first, beside, onClos
         </>
       ) : found?.cards.length ? (
         <div className="settles space-y-3 p-4 pt-3" key={source}>
-          {found.cards.map((card) => (
-            <CardOfTable
-              key={card.places.map((place) => place.key).join()}
-              catalog={catalog}
-              card={card}
-              here={source}
-              onCompare={(key) => {
-                const [here, other] = [data.byKey.get(source), data.byKey.get(key)];
-                if (here && other) open({ of: "card", pair: [here, other] });
-              }}
-            />
-          ))}
+          {mine.length ? (
+            <>
+              <h3 className="px-1 text-sm font-medium text-muted-foreground">
+                {t("Similar.memorized")}
+              </h3>
+              {/* What the heading says is there is in sight; the card's other places wait behind its button. */}
+              {mine.map((card) => {
+                const here = card.places.filter(({ key }) => key === source);
+                const own = elsewhere(card).filter(({ key }) => memorized(key));
+                const rest = elsewhere(card).filter(({ key }) => !memorized(key));
+                const near = [...here, ...own];
+                return cardOf({ ...card, places: [...near, ...rest] }, near.length);
+              })}
+              {others.length > 0 && (
+                <button
+                  type="button"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-card px-4 text-start font-medium hover:bg-accent"
+                  aria-expanded={open}
+                  onClick={() => unfold({ source, open: !open })}
+                >
+                  {t("Similar.elsewhere", {
+                    count: formatNumber(
+                      new Set(others.flatMap(elsewhere).map(({ key }) => key)).size,
+                    ),
+                  })}
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+                  />
+                </button>
+              )}
+              {open && others.map((card) => cardOf(card))}
+            </>
+          ) : (
+            cards.map((card) => cardOf(card))
+          )}
           {found.suggested.length > 0 && (
             <section className="rounded-2xl bg-card p-1">
               <h3 className="px-3 pt-2.5 pb-1 text-sm text-muted-foreground">
@@ -326,7 +396,7 @@ export function SimilarSheet({ catalog, page, start, word, first, beside, onClos
                     key={item[1].key}
                     catalog={catalog}
                     place={item[1].key}
-                    onClick={() => open({ of: "suggested", at: found.suggested.indexOf(item) })}
+                    onClick={() => show({ of: "suggested", at: found.suggested.indexOf(item) })}
                   >
                     <span className="quran-font line-clamp-2 text-xl leading-[1.9]">
                       {item[1].text}

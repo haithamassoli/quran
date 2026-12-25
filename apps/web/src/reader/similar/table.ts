@@ -12,8 +12,9 @@ import { type SimilarPart, similarUrl } from "./parts";
 /** Where the ayahs of each surah start among those of the whole Quran, which the core counts from zero. */
 const starts = [0];
 for (const { ayahCount } of listSurahs()) starts.push((starts.at(-1) ?? 0) + ayahCount);
-const indexOf = (key: number) => (starts[Math.floor(key / 1000) - 1] ?? 0) + (key % 1000) - 1;
-function keyOf(index: number) {
+export const indexOf = (key: number) =>
+  (starts[Math.floor(key / 1000) - 1] ?? 0) + (key % 1000) - 1;
+export function keyOf(index: number) {
   const surah = starts.findLastIndex((start) => start <= index);
   return (surah + 1) * 1000 + index - (starts[surah] ?? 0) + 1;
 }
