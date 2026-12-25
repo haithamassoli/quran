@@ -73,6 +73,30 @@ class SimilarTableTest {
         )
     }
 
+    /** «ادخلوا هذه القرية» is of no use to one who memorized one of its two places. */
+    @Test
+    fun theMarksOfAReaderAreBetweenPlacesTheyMemorized() {
+        assertEquals(table.marks(baqarah), table.marked { true }[baqarah])
+        assertEquals(setOf(2, 3, 6, 10), table.marked { it.surah in setOf(2, 7) }[baqarah])
+        assertTrue(table.marked { it.surah == 2 }.isEmpty())
+        // Of three alike, two memorized are enough, and the third has no marks.
+        val three = SimilarTable("1\t2:58:1-4/2,7:161:1-4/2,20:1/1").marked { it.surah != 20 }
+        assertEquals(setOf(baqarah, araf), three.keys)
+    }
+
+    @Test
+    fun aQuestionGoesOnFromWhatTwoPlacesShare() {
+        val card = SimilarTable("9\t2:58:2-5,7:161:1-4\tضابط").of(baqarah).single()
+
+        fun cue(
+            here: String,
+            there: String,
+        ) = card.cue(baqarah, mapOf(baqarah to here, araf to there)::get)
+        assertEquals("إن الذين آمنوا", cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والصابئون"))
+        assertNull(cue("ثم إن الله غفور رحيم", "إن ربك عزيز حكيم"), "one shared word asks nothing")
+        assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والنصارى"), "nothing tells them apart")
+    }
+
     @Test
     fun anExcerptKeepsAFewWordsAroundThePassageAndMarksWhatDiffers() {
         val card = SimilarTable("9\t2:58:8-9/9,7:161:3-4/4\tضابط").of(baqarah).single()
