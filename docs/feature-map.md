@@ -979,14 +979,14 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
   its surah as a chip, «٣٨٥ · القصص», which opens a card above the bar: the surah before and after by name around
   the surah names over «الصفحة ٥٠ · الجزء ٣», and the slider «الانتقال إلى صفحة» (it fills from page 1 at its right
-  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «حفظي», «التمرير التلقائي», «تتبّع قراءتي»
+  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «حفظي», «وردي», «التمرير التلقائي», «تتبّع قراءتي»
   and «العرض» above the bar, at the edge of the screen over «استماع»; the tafsir mode leaves «حفظي» and «العرض». The page dims while either is open, and
   a tap on it or Escape closes it. A running session floats above the toolbar while the bars show; when the
   recitation starts, the play button shrinks away and its shape moves into the player's play button. A window at
   least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
   side: «الفهرس», «البحث» and «الإعدادات» in the top corner; below, «الوضع» alone (the mode's icon over a chevron; in
   tajweed the palette and in tafsir «اختيار التفاسير» follow it), which opens the menu of the six modes beside the
-  rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «التمرير التلقائي», «تتبّع
+  rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «وردي», «التمرير التلقائي», «تتبّع
   قراءتي», «العرض» and «استماع», filled. In a window lower than 500 px (a phone on its side) «الأدوات» (⋯) stands for
   all but the last and opens them beside the rail. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
@@ -1205,6 +1205,29 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     with or change; dismissing a note changes it too. A page not memorized asks «ليست في محفوظك. هل تضيفها؟».
   - The sliders button opens «إعدادات الخطة»: the same time fields, «ما أحفظه», «هدفي», «إيقاف الخطة مؤقتًا», «إخفاء الأعداد
     والدرجات» and «ابدأ من جديد». The record is in the backup, and follows another tab.
+- **«وردي», the daily reading.** «الأدوات» › «وردي» (on wide screens a button of the rail, after «حفظي»). Once there is
+  a wird a chip in the toolbar («٢١ ص» or «٥ د» in a small ring, hidden in a window narrower than 352 px) and in the
+  rail (the ring with the number, in place of the button) opens it. A sheet of its own, in light and dark and on the
+  black and white backgrounds.
+  - The first time: four choices, each begun in one tap: «القراءة» (a quarter of an hour), «الختمة» (in a month),
+    «التفسير» (ten minutes) and «الحفظ», which opens «حفظي».
+  - «اليوم»: the wavy ring of the main wird («الختمة»/«القراءة»/«التفسير», the amount, «من ١٥ دقيقة» or «أتممت وردك»),
+    the week under it with a mark for each day, a card for each other wird with «أضف إلى …», the «حفظي» row once
+    memorization started, and «تابع القراءة» and «من مصحفي» at the foot. Also look at a paused wird («استأنف»), a
+    khatma that starts later and a finished khatma («ابدأ ختمة جديدة»).
+  - «من مصحفي»: pages or minutes read away from the app, quick amounts, «أضف», «أتممت الورد», and what was added
+    today with «احذف المضاف».
+  - Pause (the pause button): a day, three days, a week, or until resumed. The sliders button lists the wirds; each
+    opens its settings: pages, minutes or open, the amount or one per weekday (0 is a day of rest), the week's sum;
+    the khatma by a date (a month, two months, Ramadan, a day) or by pages a day, its weekdays, «أنا في صفحة», and
+    «أوقف هذا الورد».
+  - «تقدّمي»: week, month (a calendar from Saturday) or year (twelve bars), earlier and later, a chip for each wird
+    when there was more than one, «التزامك» («٣ من ٤» until there are enough days for a percent), the time or pages,
+    the comparison with the period before and the khatma card. A day opens what was read in it.
+  - The mushaf counts only while the page is visible and nothing covers it (a sheet, a dialog, a menu), never during
+    a recitation or in «وضع الحفظ»; the tafsir counts as tafsir. The automatic scroll alone is no sign of a reader.
+    When the day's wird becomes done while reading, «أتممت وردك اليوم، تقبّل الله» shows once that day. The record is in
+    the backup, and follows another tab.
 - **Listening.** «المصحف» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;

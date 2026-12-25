@@ -36,6 +36,7 @@ import {
 } from "@ui-sdk/react/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
+  BookOpenCheck,
   CalendarCheck,
   Check,
   ChevronDown,
@@ -93,6 +94,12 @@ export interface ReaderActions {
   settings: () => void;
   display: () => void;
   hifz: () => void;
+  wird: () => void;
+  /**
+   * The chip of «وردي» in the toolbar, or for a rail ([rail]), [instead] when there is no wird to show today; none for a
+   * reader without a record of it.
+   */
+  wirdChip?: (rail: boolean, instead?: ReactNode) => ReactNode;
   listen: () => void;
   scroll?: () => void;
   voice?: { onClick: () => void; disabled: boolean };
@@ -608,7 +615,7 @@ function PageNumber({ page }: { page: number }) {
 }
 
 interface Tool {
-  key: "hifz" | "scroll" | "voice" | "display";
+  key: "hifz" | "wird" | "scroll" | "voice" | "display";
   icon: LucideIcon;
   label: string;
   onClick: () => void;
@@ -623,6 +630,7 @@ function useTools(actions: ReaderActions): Tool[] {
   const t = useTranslations("Reader");
   const tools: Tool[] = [
     { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
+    { key: "wird", icon: BookOpenCheck, label: t("wird"), onClick: actions.wird },
   ];
   if (actions.scroll)
     tools.push({
@@ -899,6 +907,7 @@ export function BottomToolbar({
                       <Navigator {...slider} id={`${ids}-navigator`} shown={shown} slider={input} />
                     )}
                     <span className="flex-1" />
+                    {actions.wirdChip?.(false)}
                     <TipSide value="top">
                       <ToolsButton
                         id={`${ids}-tools`}
@@ -1011,7 +1020,16 @@ function Rails({
                     onChoose={close}
                   />
                 ) : (
-                  tools.map(({ key, ...tool }) => <ChromeButton key={key} {...tool} />)
+                  tools.map(({ key, ...tool }) =>
+                    // The chip stands for «وردي» where there is one: it opens it too.
+                    key === "wird" && actions.wirdChip ? (
+                      <span key={key} className="contents">
+                        {actions.wirdChip(true, <ChromeButton {...tool} />)}
+                      </span>
+                    ) : (
+                      <ChromeButton key={key} {...tool} />
+                    ),
+                  )
                 )}
                 <MainButton
                   icon={Play}

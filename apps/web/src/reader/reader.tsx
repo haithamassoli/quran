@@ -42,6 +42,8 @@ import {
   loadTajweedKey,
   loadTextMushaf,
   loadTour,
+  loadWird,
+  loadWirdSheet,
 } from "./features";
 import type { Portion } from "./hifz/portion";
 import { useListenMorph } from "./listen-morph";
@@ -74,12 +76,14 @@ import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
 import { useWindowShape } from "./window-shape";
+import { hasWird, subscribeWird } from "./wird/present";
 import "./reader.css";
 
 const DownloadOffer = dynamic(loadDownloadOffer);
 const Listening = dynamic(loadListening);
 const Practice = dynamic(loadPractice);
 const Hifz = dynamic(loadHifz);
+const WirdSheet = dynamic(loadWirdSheet);
 const StudySheet = dynamic(loadStudySheet);
 const TafsirPicker = dynamic(loadTafsirPicker);
 const TafsirPage = dynamic(loadTafsirPage);
@@ -104,6 +108,8 @@ const Tour = dynamic(loadTour, { loading: () => null });
 // slow connection or a lost one, the reader still shows the page, alone, and what runs over it.
 const chrome = split(loadChrome);
 const pager = split(loadPager);
+// The count of «وردي» and its chip, asked for only once the reader has a record of it.
+const wirdPart = split(loadWird);
 // The words with a line under them, asked for only once a page has them to show.
 const similarMarks = split(() => loadSimilarMarks().then((load) => load()));
 const turnsPages = () =>
@@ -295,6 +301,7 @@ type Overlay =
   | "tour"
   | "display"
   | "hifz"
+  | "wird"
   | "tajweed-key"
   | AyahOverlay
   | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
@@ -419,6 +426,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     nothing,
   );
   const library = useLibrary(page.page);
+  const keepsWird = useSyncExternalStore(subscribeWird, hasWird, () => false);
+  const Wird = useSplit(wirdPart, keepsWird);
   const tafsir = useTafsir(catalog, mode === "tafsir" ? initial.book : undefined);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
   const backup = useTranslations("Backup");
@@ -967,6 +976,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     settings: () => open("settings"),
     display: () => open("display"),
     hifz: () => open("hifz"),
+    wird: () => open("wird"),
+    wirdChip:
+      Wird && keepsWird
+        ? (rail, instead) => (
+            <Wird.WirdChip rail={rail} instead={instead} onOpen={() => open("wird")} />
+          )
+        : undefined,
     listen: () => listen(),
     voice: (paged || mode === "text") && !voice.bar ? voice.entry : undefined,
     scroll:
@@ -1206,6 +1222,28 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         </div>
       )}
       {voice.dialog}
+      {Wird && keepsWird && (
+        <Wird.WirdCount
+          doing={
+            // A recitation that plays is listening, the memorization is recalling: neither is reading.
+            error ||
+            mode === "practice" ||
+            modeMenu ||
+            recitation?.phase === "playing" ||
+            recitation?.phase === "loading"
+              ? null
+              : overlay === undefined
+                ? mode === "tafsir"
+                  ? "tafsir"
+                  : "mushaf"
+                : typeof overlay === "object" && overlay.type === "study"
+                  ? "tafsir"
+                  : null
+          }
+          pages={spread && first < 604 ? [first, first + 1] : [page.page]}
+          moving={auto !== null || !!voice.bar}
+        />
+      )}
       {overlay === "tour" && (
         <Tour
           preferences={preferences}
@@ -1265,6 +1303,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             setAsked((value) => value + 1);
             if (n !== page.page) visit(n);
           }}
+        />
+      )}
+      {overlay === "wird" && (
+        <WirdSheet
+          onClose={close}
+          onRead={(n) => {
+            close();
+            if (n !== undefined && n !== page.page) visit(n);
+          }}
+          onHifz={() => open("hifz")}
         />
       )}
       {overlay === "tajweed-key" && (
