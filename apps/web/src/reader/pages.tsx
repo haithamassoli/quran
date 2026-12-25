@@ -627,8 +627,9 @@ export function Continuous({
     if (!tall) return;
     const { voice, selected, playing } = props;
     if (voice && reveal(n, (word) => word === voice.key)) return;
-    if (reveal(n, ofAyah(selected))) return;
-    reveal(n, ofAyah(playing));
+    // The recited ayah first: the one selected before the recitation keeps its tint, and may be further down.
+    if (reveal(n, ofAyah(playing))) return;
+    reveal(n, ofAyah(selected));
   });
   const followRecited = useEffectEvent(() => {
     if (!auto) reveal(target.current, ofAyah(props.playing), true);
