@@ -277,6 +277,7 @@ internal fun sampleBackup() =
                 "saadi",
                 ShareImageThemeBackup.DARK,
                 showAppName = false,
+                link = false,
             ),
         downloads = DownloadsBackup(tafsirs = listOf("saadi"), reciters = listOf("husary")),
     )

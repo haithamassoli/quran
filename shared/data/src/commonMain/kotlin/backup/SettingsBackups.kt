@@ -142,6 +142,7 @@ internal fun SharePreferences.toBackup() =
         tafsir = tafsir?.takeIf(BackupIds::isBookSlug),
         imageTheme = imageTheme.mappedTo<ShareImageThemeBackup>(),
         showAppName = showAppName,
+        link = link,
     )
 
 private fun SharingBackup.toDevice() =
@@ -151,6 +152,7 @@ private fun SharingBackup.toDevice() =
         tafsir = tafsir,
         imageTheme = imageTheme.mappedTo<ShareImageTheme>(),
         showAppName = showAppName,
+        link = link,
     )
 
 /** Sepia was the web's paper theme, since removed: an older file that names it opens light. */

@@ -460,6 +460,8 @@ data class SharingBackup(
     val tafsir: String?,
     val imageTheme: ShareImageThemeBackup,
     val showAppName: Boolean,
+    /** Missing from the files of versions that always, or never, sent the link. */
+    val link: Boolean = true,
 )
 
 @Serializable

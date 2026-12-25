@@ -16,6 +16,8 @@ data class SharePreferences(
     val imageTheme: ShareImageTheme = ShareImageTheme.LIGHT,
     /** The image ends with the app's icon and name. */
     val showAppName: Boolean = true,
+    /** The link to the ayahs goes with the text or the image. */
+    val link: Boolean = true,
 )
 
 @Serializable
