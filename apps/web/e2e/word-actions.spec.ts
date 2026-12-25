@@ -556,6 +556,37 @@ test.describe("the ayah number", () => {
   });
 });
 
+test("a word panel closed while its next page loads does not come back over another sheet", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route("**/api/mushaf/page/2", async (route) => {
+    await arrived;
+    await route.fallback();
+  });
+  await page.goto("/surah/1");
+  const panel = await openWord(page);
+  await panel.getByRole("button", { name: "الصفحة", exact: true }).click();
+  await button(panel, "التالي").click();
+  await button(panel, "إغلاق").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-page='1'] [data-ayah='1002']").click();
+  await page.getByRole("button", { name: "إضافة ملاحظة" }).click();
+  const note = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
+  await note.fill("مسودة");
+  const answer = page.waitForResponse("**/api/mushaf/page/2");
+  arrive();
+  await answer;
+  // The second page is drawn, so what the panel was waiting for has come and gone.
+  await expect(page.locator("[data-page='2'] [data-word]").first()).toBeAttached();
+  await expect(note).toHaveValue("مسودة");
+});
+
 test("on a wide window the sheets of the page leave it in sight, on the side away from the ayah", async ({
   page,
 }) => {

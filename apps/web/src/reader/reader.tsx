@@ -1103,7 +1103,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
             onStudy: (ayah, source) => open({ type: "study", ayah, source }),
             onListen: mode === "practice" ? undefined : listen,
-            onMove: (word, ayah, source) => setOverlay({ ...study, word, ayah, source }),
+            // The next page may come long after the press. The reader may have closed the panel by then, and be writing
+            // a note in another sheet: the word goes nowhere then.
+            onMove: (word, ayah, source) =>
+              setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
           }}
         />
       )}
