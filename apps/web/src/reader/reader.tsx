@@ -65,6 +65,7 @@ import { Notices, notify } from "./notice";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import { Continuous, loadPage, Retry } from "./pages";
+import { leftPage, rememberPage } from "./place";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
 import { TwoPages } from "./sheet";
@@ -190,13 +191,14 @@ async function start(surah?: number): Promise<Start | null> {
   if (!catalog) return null;
   // Read from the browser rather than given by the page: the offline shell is the home page at every address.
   const entry = entryOf(window.history.state);
+  const left = leftPage();
   const address = parseAddress(location);
   const place = address?.place ?? (surah && ({ kind: "surah", number: surah } as const));
   const [found, book] = await Promise.all([
     place
       ? locate(place, catalog)
       : // Back on the home page's address, from a page that was reloaded meanwhile: the page it was left on.
-        { page: entry?.page ?? Number(recall("reader-page")), key: entry?.key },
+        { page: entry?.page ?? left, key: entry?.key },
     // A link whose tafsir is not known here, or cannot be looked up, still opens its place.
     address?.tafsir ? loadBookOfSlug(address.tafsir).catch(() => undefined) : undefined,
   ]);
@@ -804,7 +806,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     void openPage(n, undefined, "scroll");
   };
   useEffect(() => {
-    const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
+    const timer = setTimeout(() => rememberPage(page.page), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
   // On a touch screen the bars leave the page to the reader soon after it opens. A sheet that closes leaves them be:

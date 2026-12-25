@@ -14,7 +14,8 @@ it("keeps a failed report save retryable while ordinary practice settings still 
   const setItem = vi.fn().mockImplementation(() => {
     throw new Error("storage full");
   });
-  vi.stubGlobal("localStorage", { getItem: () => null, setItem });
+  let stored: string | null = null;
+  vi.stubGlobal("localStorage", { getItem: () => stored, setItem });
   vi.stubGlobal("window", new EventTarget());
   const report = new TakeMetrics().result({ surah: 1, fromAyah: 1, toAyah: 1 }, []);
 
@@ -23,7 +24,9 @@ it("keeps a failed report save retryable while ordinary practice settings still 
   expect(usePracticeSettings().update({ reports: [report] })).toBe(false);
   expect(usePracticeSettings().reports).toBeUndefined();
 
-  setItem.mockReturnValue(undefined);
+  setItem.mockImplementation((_key: string, value: string) => {
+    stored = value;
+  });
   expect(usePracticeSettings().update({ reports: [report] })).toBe(true);
   expect(usePracticeSettings().reports).toEqual([report]);
   expect(JSON.parse(setItem.mock.lastCall?.[1])).toMatchObject({ byWord: true, reports: [report] });

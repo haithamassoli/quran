@@ -15,6 +15,7 @@ import type { Annotation } from "../annotations/store";
 import type { Shuffle } from "../listening/player";
 import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
 import { defaultOrnaments, type Ornaments, toOrnaments } from "../ornaments";
+import { pageTimeKey } from "../place";
 import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
@@ -37,6 +38,52 @@ function place({ key, page, book, at }: Saved) {
   return { ayah: ayahId(key), page, source: book === undefined ? null : source(book), at };
 }
 const named = (row: { book?: number }) => row.book === undefined || source(row.book) !== null;
+
+// The rows of the library and of the annotations one by one, for the sync with the reader's account as well
+// (src/account/spaces.ts): its rows are the backup's.
+export const slotOut = ({ color, name, placed }: Slot) => ({
+  color,
+  name: name || null,
+  placed: placed ? place(placed) : null,
+});
+export const savedOut = (rows: Saved[]) =>
+  rows.filter(named).map((row) => {
+    const { at, ...location } = place(row);
+    return { ...location, updatedAt: at, note: row.note ?? null };
+  });
+export const annotationsOut = (rows: Annotation[]) =>
+  rows.filter(named).map(({ book, key, ...row }) => ({
+    ...row,
+    source: source(book) as string,
+    ayah: ayahId(key),
+  }));
+
+/** The web's number of a book; `null` for one it cannot show, whose rows it leaves out. */
+const bookIn = (id: string) => bookOfBackupSource(id) ?? null;
+/** A place back in the web's numbers, or `null` on a book it cannot show. */
+export function placeIn(
+  { ayah, page, source, at }: ReturnType<typeof place>,
+  bookOf = bookIn,
+): Saved | null {
+  const row = { key: pack(ayah), page, at };
+  if (source === null) return row;
+  const book = bookOf(source);
+  return book === null ? null : { ...row, book };
+}
+export function savedIn(
+  { updatedAt, note, ...location }: ReturnType<typeof savedOut>[number],
+  bookOf = bookIn,
+): Saved | null {
+  const row = placeIn({ ...location, at: updatedAt }, bookOf);
+  return row && { ...row, note: note ?? undefined };
+}
+export function annotationIn(
+  { source, ayah, ...row }: ReturnType<typeof annotationsOut>[number],
+  bookOf = bookIn,
+): Annotation | null {
+  const book = bookOf(source);
+  return book === null ? null : { ...row, key: pack(ayah), book };
+}
 
 /** A record of shared/core as its own reader writes it again, or `null` for none or one it cannot read. */
 function carried(
@@ -193,6 +240,22 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
   };
 }
 
+/** What the exercises left, without their options: the part of the practice store that is synced (`SyncPractice`). */
+export function exercisesOut(p: Preferences) {
+  const { marks, comparisons, pages, reports, review } = memorization(p, null);
+  return { marks, comparisons, pages: pages ?? [], reports, review };
+}
+export function withExercises(
+  p: Preferences,
+  exercises: ReturnType<typeof exercisesOut>,
+): Preferences {
+  const { marks, comparisons, pages, reports, items } = practice({
+    ...memorization(p, null),
+    ...exercises,
+  });
+  return { ...p, marks, comparisons, pages, reports, items };
+}
+
 export interface Downloads {
   tafsirs: string[];
   reciters: string[];
@@ -226,22 +289,9 @@ export function collect(
     version: 1,
     exportedAt: Date.now(),
     source: "web" as "web" | "android" | "ios",
-    bookmarks: json("bookmarks", defaultSlots).map(({ color, name, placed }) => ({
-      color,
-      name: name || null,
-      placed: placed ? place(placed) : null,
-    })),
-    saved: json<Saved[]>("saved", [])
-      .filter(named)
-      .map((row) => {
-        const { at, ...location } = place(row);
-        return { ...location, updatedAt: at, note: row.note ?? null };
-      }),
-    annotations: annotations.filter(named).map(({ book, key, ...row }) => ({
-      ...row,
-      source: source(book) as string,
-      ayah: ayahId(key),
-    })),
+    bookmarks: json("bookmarks", defaultSlots).map(slotOut),
+    saved: savedOut(json<Saved[]>("saved", [])),
+    annotations: annotationsOut(annotations),
     reading: {
       lastPage: number("reader-page"),
       mode: get("reader-mode") ?? "reading",
@@ -306,30 +356,18 @@ export function restore(backup: Backup, undoing = false) {
   const { reading, listening, display, sharing } = backup;
   let skipped = 0;
   function bookOf(id: string) {
-    const book = bookOfBackupSource(id);
-    if (book == null) skipped++;
-    return book ?? null;
-  }
-  function saved(ayah: string, page: number, at: number, source: string | null): Saved | null {
-    const row = { key: pack(ayah), page, at };
-    if (source === null) return row;
-    const book = bookOf(source);
-    return book === null ? null : { ...row, book };
+    const book = bookIn(id);
+    if (book === null) skipped++;
+    return book;
   }
   const slots: Slot[] = backup.bookmarks.flatMap(({ color, name, placed }, id) => {
     const slot = { id, color, name: name ?? "" };
     if (!placed) return [slot];
-    const row = saved(placed.ayah, placed.page, placed.at, placed.source);
+    const row = placeIn(placed, bookOf);
     return row ? [{ ...slot, placed: row }] : [];
   });
-  const rows: Saved[] = backup.saved.flatMap(({ ayah, page, source, updatedAt, note }) => {
-    const row = saved(ayah, page, updatedAt, source);
-    return row ? [{ ...row, note: note ?? undefined }] : [];
-  });
-  const annotations: Annotation[] = backup.annotations.flatMap(({ source, ayah, ...row }) => {
-    const book = bookOf(source);
-    return book === null ? [] : [{ ...row, key: pack(ayah), book }];
-  });
+  const rows = backup.saved.flatMap((row) => savedIn(row, bookOf) ?? []);
+  const annotations = backup.annotations.flatMap((row) => annotationIn(row, bookOf) ?? []);
   const books = display.tafsirSelection?.map(bookOf).filter((n) => n !== null);
   const local: Record<string, string | null> = {
     "aywabayan.bookmarks": JSON.stringify(slots),
@@ -342,6 +380,10 @@ export function restore(backup: Backup, undoing = false) {
       })),
     ),
     "reader-page": reading.lastPage?.toString() ?? null,
+    // When the reader was there, which the sync compares: the file only says it of the sessions.
+    [pageTimeKey]: reading.lastPage
+      ? String(reading.history[0]?.updatedAt ?? backup.exportedAt)
+      : null,
     "reader-mode": reading.mode,
     "reader-session": null,
     "aywabayan.practice": JSON.stringify(practice(backup.memorization)),

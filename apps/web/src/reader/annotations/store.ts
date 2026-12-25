@@ -155,6 +155,12 @@ export interface Channel {
 
 const none: readonly Annotation[] = [];
 
+/** By every field: what the sync joins of two notes may have the time of the later one. */
+const same = (a: Annotation, b: Annotation) =>
+  Object.keys({ ...a, ...b }).every(
+    (key) => a[key as keyof Annotation] === b[key as keyof Annotation],
+  );
+
 export function createAnnotationStore(backend: Backend, channel?: Channel) {
   const rows = new Map<string, Annotation>();
   let all: readonly Annotation[] = none;
@@ -180,9 +186,9 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
     const kept = new Map<string, readonly Annotation[]>();
     for (const [id, list] of next) {
       const before = entries.get(id);
-      const same =
+      const unchanged =
         before && before.length === list.length && before.every((row, i) => row === list[i]);
-      kept.set(id, same ? before : list);
+      kept.set(id, unchanged ? before : list);
     }
     entries = kept;
   }
@@ -197,7 +203,7 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
       for (const row of read) {
         if (!validAnnotation(row)) continue;
         const old = rows.get(row.id);
-        fresh.set(row.id, old && old.updatedAt === row.updatedAt ? old : row);
+        fresh.set(row.id, old && same(old, row) ? old : row);
       }
       rows.clear();
       for (const [id, row] of fresh) rows.set(id, row);
@@ -260,21 +266,33 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
     edit: (id: string, edit: Edit, clashes?: (others: Annotation[]) => boolean) =>
       write(decide(id, edit, clashes)),
     remove: (id: string) => write(() => ({ remove: id })),
+    /** Storage was written past this store, by the sync: the other tabs hear of it, and so does an open screen. */
+    refresh() {
+      channel?.post();
+      if (state !== "idle") void load();
+    },
   };
 }
 
 type AnnotationStore = ReturnType<typeof createAnnotationStore>;
 
 const STORE = "annotations";
+/** What the browser and the reader's account last agreed on, beside the rows so that one transaction writes both. */
+const SYNC = "sync";
+const syncKey = "state";
+
+/** Dispatched on the window after a write in this tab, for the sync. */
+export const annotationsKey = "aywabayan-annotations";
 
 let database: Promise<IDBDatabase> | undefined;
 
 /** The database, opened once per page: a write is then one transaction, not an open and a close around it. */
 function openDatabase() {
   database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("aywabayan-annotations", 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE, { keyPath: "id" });
+    const request = indexedDB.open("aywabayan-annotations", 2);
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion < 1) request.result.createObjectStore(STORE, { keyPath: "id" });
+      request.result.createObjectStore(SYNC);
     };
     request.onsuccess = () => {
       const db = request.result;
@@ -300,10 +318,11 @@ function openDatabase() {
 async function transaction<T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore, done: (value: T) => void) => void,
+  stores: string | string[] = STORE,
 ) {
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
+    const tx = db.transaction(stores, mode);
     let value: T;
     run(tx.objectStore(STORE), (result) => {
       value = result;
@@ -322,8 +341,8 @@ const indexedBackend: Backend = {
     }),
   // Every row is read: an entry's rows are found by their ayah and tafsir, which no index of version 1 holds, and a
   // reader's annotations are a few thousand at most.
-  write: (change) =>
-    transaction<Written>("readwrite", (store, done) => {
+  write: async (change) => {
+    const written = await transaction<Written>("readwrite", (store, done) => {
       const request = store.getAll();
       request.onsuccess = () => {
         if (!currentTab()) {
@@ -335,7 +354,10 @@ const indexedBackend: Backend = {
         else if ("remove" in written) store.delete(written.remove);
         done(written);
       };
-    }),
+    });
+    if ("put" in written || "remove" in written) window.dispatchEvent(new Event(annotationsKey));
+    return written;
+  },
 };
 
 /** Read from disk even if the collection has never been opened. Never snapshot a failed read as empty. */
@@ -358,13 +380,74 @@ export function replaceAnnotations(rows: Annotation[]) {
   });
 }
 
-function broadcastChannel(): Channel | undefined {
-  if (typeof BroadcastChannel === "undefined") return undefined;
-  const channel = new BroadcastChannel("aywabayan-annotations");
+/** What the sync makes of the rows and of its own state, both as stored; `undefined` leaves them as they are. */
+export type SyncStep = (
+  stored: Annotation[],
+  state: string | undefined,
+) => { put?: Annotation[]; remove?: string[]; state: string } | undefined;
+
+/**
+ * Runs [step] in one transaction over the rows and the state of the sync. Rows no version could read are set aside
+ * first, and the state is forgotten with them: they would otherwise count as deleted (docs/sync.md).
+ */
+export async function syncAnnotations(step: SyncStep) {
+  let failure: unknown;
+  await transaction<void>(
+    "readwrite",
+    (store) => {
+      const { transaction: tx } = store;
+      const sync = tx.objectStore(SYNC);
+      const rows = store.getAll();
+      const state = sync.get(syncKey);
+      state.onsuccess = () => {
+        try {
+          if (!currentTab()) throw new Error("Another tab imported");
+          const readable = rows.result.filter(validAnnotation);
+          const damaged = rows.result.filter((row) => !validAnnotation(row));
+          if (damaged.length) {
+            sync.put(damaged, `unreadable.${Date.now()}`);
+            for (const row of damaged) store.delete(row.id);
+          }
+          const next = step(readable, damaged.length ? undefined : state.result);
+          if (next) {
+            for (const row of next.put ?? []) store.put(row);
+            for (const id of next.remove ?? []) store.delete(id);
+            sync.put(next.state, syncKey);
+          } else if (damaged.length) sync.delete(syncKey);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+    },
+    [STORE, SYNC],
+  ).catch((error) => {
+    throw failure ?? error;
+  });
+}
+
+/** Without a state the next account met is a new one. [everything]: the rows go as well, and what was set aside. */
+export function forgetAnnotations(everything = false) {
+  return transaction<void>(
+    "readwrite",
+    (store) => {
+      const sync = store.transaction.objectStore(SYNC);
+      if (everything) {
+        store.clear();
+        sync.clear();
+      } else sync.delete(syncKey);
+    },
+    [STORE, SYNC],
+  );
+}
+
+function broadcastChannel(): Channel {
+  const channel =
+    typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(annotationsKey);
   return {
-    post: () => channel.postMessage("changed"),
+    post: () => channel?.postMessage("changed"),
     listen: (changed) => {
-      channel.onmessage = changed;
+      if (channel) channel.onmessage = changed;
     },
   };
 }
