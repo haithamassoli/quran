@@ -249,7 +249,7 @@ class PrayerPlannerTest {
     }
 
     @Test
-    fun theWirdAndThePortionAreOneNotificationWhenTheyComeTogether() {
+    fun theWirdAndThePortionKeepTheirOwnNotificationsWhenTheyComeTogether() {
         val monday = (midnight / DAY_MILLIS).toInt() + 1
         val settings =
             ReminderSettings(
@@ -260,15 +260,15 @@ class PrayerPlannerTest {
                 wirdDays = listOf(WirdAlert(monday, "ربع ساعة"), WirdAlert(monday + 1, "عشر دقائق", mushaf = false)),
             )
         val events = planner(settings).events(midnight, 3)
-        // The third day asks for nothing of the wird, and keeps the portion.
-        assertEquals(listOf(ReminderKind.WIRD, ReminderKind.WIRD, ReminderKind.PORTION), events.map { it.kind })
-        assertEquals(listOf(monday, monday + 1, 0), events.map { it.wirdDay })
-        assertEquals(listOf(WirdAnswer.READ, WirdAnswer.PAUSE), events.first().answers)
-        assertEquals(listOf(WirdAnswer.PAUSE), events[1].answers)
-        assertTrue(events.first().body.startsWith("ربع ساعة\n") && events.first().link == "wird")
+        assertEquals(1, events.take(2).distinctBy { it.atMillis }.size)
+        assertEquals(3, events.count { it.kind == ReminderKind.PORTION })
+        // The third day asks for nothing of the wird.
+        val wirds = events.filter { it.kind == ReminderKind.WIRD }
+        assertEquals(listOf(monday, monday + 1), wirds.map { it.wirdDay })
+        assertEquals(listOf(WirdAnswer.READ, WirdAnswer.PAUSE), wirds.first().answers)
+        assertEquals(listOf(WirdAnswer.PAUSE), wirds.last().answers)
+        assertTrue(wirds.first().body == "ربع ساعة" && wirds.first().link == "wird")
 
-        val apart = planner(settings.copy(wirdPrayer = 1)).events(midnight, 1)
-        assertEquals(listOf(ReminderKind.WIRD, ReminderKind.PORTION), apart.map { it.kind })
         val paused = settings.copy(wirdDays = emptyList(), quietUntil = monday + 2)
         assertEquals(1, planner(paused).events(midnight, 3).size)
     }

@@ -19,13 +19,8 @@ internal class PortionAlerts(
     private val zone: TimeZone,
     private val text: ReminderText,
 ) {
-    /** The two portions of the day; one notification when they come at the same time. */
-    fun forDay(day: ReminderDay): List<ReminderEvent> {
-        val hifz = portion(day)
-        val wird = wird(day)
-        if (hifz == null || wird == null || hifz.atMillis != wird.atMillis) return listOfNotNull(hifz, wird)
-        return listOf(wird.copy(body = "${wird.body}\n${hifz.body}"))
-    }
+    /** Each has a notification of its own, at the same time too: answering or finishing one leaves the other there. */
+    fun forDay(day: ReminderDay): List<ReminderEvent> = listOfNotNull(portion(day), wird(day))
 
     private fun wird(day: ReminderDay): ReminderEvent? {
         val date = dateOf(day).toEpochDays()
