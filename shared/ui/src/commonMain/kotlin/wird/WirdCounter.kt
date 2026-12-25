@@ -107,7 +107,8 @@ internal class WirdCounter(
                 delay(ASKED)
                 clock.waiting(now())
             }
-            write()
+            // Not cut short by the screen that leaves: what was taken out of the clock is nowhere else.
+            scope.launch { write() }.join()
         }
     }
 
