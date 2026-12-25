@@ -14,16 +14,19 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -68,32 +71,40 @@ internal fun WirdHero(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 WirdRing(main.share, Modifier.size(HeroRing))
-                Column(
-                    Modifier.width(HeroRing * HERO_TEXT).semantics(mergeDescendants = true) {},
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(main.kind.label),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                    )
-                    val style = MaterialTheme.typography.displayLargeEmphasized
-                    Text(
-                        main.value.toArabicIndicDigits(),
-                        style = style,
-                        maxLines = 1,
-                        // The ring does not grow with the text of the system.
-                        autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = style.fontSize),
-                    )
-                    Text(
-                        main.detail(),
-                        color = AyWaBayanThemeTokens.colors.secondaryText,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                HeroText(main)
             }
             Week(now, main.kind, open)
+        }
+    }
+}
+
+/** The ring does not grow with the text of the system, so what is inside it grows only as far as there is room. */
+@Composable
+private fun HeroText(main: WirdStand) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, MOST_SCALE))) {
+        Column(
+            Modifier.width(HeroRing * HERO_TEXT).semantics(mergeDescendants = true) {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                stringResource(main.kind.label),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            val style = MaterialTheme.typography.displayLargeEmphasized
+            Text(
+                main.value.toArabicIndicDigits(),
+                style = style,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = style.fontSize),
+            )
+            Text(
+                main.detail(),
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -176,3 +187,4 @@ internal fun spoken(
 
 private val HeroRing = 220.dp
 private const val HERO_TEXT = 0.62f
+private const val MOST_SCALE = 1.15f
