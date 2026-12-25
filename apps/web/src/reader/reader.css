@@ -1706,6 +1706,7 @@ body:has(.reader) > footer {
 /* «القراءة والعرض»: the modes over the display, or beside it on a phone on its side, scrolling together. */
 .display-columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 @media (orientation: landscape) and (max-height: 499.98px) {
