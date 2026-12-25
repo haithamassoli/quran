@@ -203,7 +203,14 @@ interface SettingsRepository :
     suspend fun setTafsirSelection(ids: List<String>)
 }
 
-/** Replace the full set after an exercise. Individual setting edits use updateMemorization. */
-suspend fun SettingsRepository.setMemorization(value: MemorizationPreferences) {
-    updateMemorization { value }
+/**
+ * Saves the full set after an exercise, [value], which its screen made out of [from]. What the store took in meanwhile
+ * from another device of the reader stays: written over, it would pass for deleted, and be deleted there too.
+ * Individual setting edits use updateMemorization.
+ */
+suspend fun SettingsRepository.setMemorization(
+    value: MemorizationPreferences,
+    from: MemorizationPreferences,
+) {
+    updateMemorization { stored -> if (stored == from) value else value.over(stored, from) }
 }

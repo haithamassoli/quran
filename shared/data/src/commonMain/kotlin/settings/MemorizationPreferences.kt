@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import androidx.datastore.preferences.core.MutablePreferences
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.practice.CheckLevel
 import kotlinx.serialization.Serializable
@@ -73,3 +74,49 @@ internal fun readsAsPractice(text: String): Boolean =
     } catch (_: SerializationException) {
         false
     }
+
+/**
+ * Marks a fixed version could still read are set aside rather than overwritten by the defaults; false when this version
+ * reads them.
+ */
+internal fun MutablePreferences.dropUnreadablePractice(): Boolean {
+    val unread = this[MEMORIZATION]?.takeUnless(::readsAsPractice) ?: return false
+    this[MEMORIZATION_UNREADABLE] = unread
+    remove(MEMORIZATION)
+    return true
+}
+
+/** [this] with what [stored] has and [from] did not know, and without what it no longer has. The options are [this]'s. */
+internal fun MemorizationPreferences.over(
+    stored: MemorizationPreferences,
+    from: MemorizationPreferences,
+): MemorizationPreferences =
+    copy(
+        marks = marks.over(stored.marks, from.marks),
+        comparisons = comparisons.over(stored.comparisons, from.comparisons),
+        pages = pages.over(stored.pages, from.pages),
+        review =
+            ReviewBook(
+                peeks = review.peeks.over(stored.review.peeks, from.review.peeks),
+                retries = review.retries.over(stored.review.retries, from.review.retries),
+                confirmed = review.confirmed.over(stored.review.confirmed, from.review.confirmed),
+                mastered = review.mastered.over(stored.review.mastered, from.review.mastered),
+            ),
+        reports =
+            reports
+                .associateBy { it.timestamp }
+                .over(stored.reports.associateBy { it.timestamp }, from.reports.associateBy { it.timestamp })
+                .values
+                .sortedByDescending { it.timestamp },
+    )
+
+/** [stored], with every entry that [this] changed of [from]. */
+private fun <K, V> Map<K, V>.over(
+    stored: Map<K, V>,
+    from: Map<K, V>,
+): Map<K, V> = (stored - (from.keys - keys)) + filter { (key, value) -> from[key] != value }
+
+private fun <T> Set<T>.over(
+    stored: Set<T>,
+    from: Set<T>,
+): Set<T> = stored - (from - this) + (this - from)

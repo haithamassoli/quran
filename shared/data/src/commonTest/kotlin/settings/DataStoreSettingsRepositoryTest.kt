@@ -130,7 +130,7 @@ class DataStoreSettingsRepositoryTest {
             val value = MemorizationPreferences(9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
             assertEquals(true, repository.keepAwake.first())
             repository.setKeepAwake(false)
-            repository.setMemorization(value)
+            repository.setMemorization(value, MemorizationPreferences())
             assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
             assertEquals(value, DataStoreSettingsRepository(store).memorization.first())
         }
@@ -146,7 +146,7 @@ class DataStoreSettingsRepositoryTest {
             val practice = repository.memorization.first()
             assertEquals(15, practice.tenths)
             assertEquals(false, repository.tourCompleted.first())
-            repository.setMemorization(practice.copy(tenths = 8))
+            repository.setMemorization(practice.copy(tenths = 8), practice)
             assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
         }
 
@@ -156,12 +156,27 @@ class DataStoreSettingsRepositoryTest {
             val store = InMemoryPreferencesDataStore()
             val repository = DataStoreSettingsRepository(store)
             val marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN))
-            repository.setMemorization(MemorizationPreferences(marks = marks))
+            repository.setMemorization(MemorizationPreferences(marks = marks), MemorizationPreferences())
             repository.updateMemorization { it.copy(byWord = true, defaultColor = MarkColor.BLUE) }
             val stored = DataStoreSettingsRepository(store).memorization.first()
             assertEquals(marks, stored.marks)
             assertEquals(true, stored.byWord)
             assertEquals(MarkColor.BLUE, stored.defaultColor)
+        }
+
+    @Test
+    fun savingAnExerciseKeepsWhatASyncBroughtMeanwhile() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+            val mark = WordMark(1, MarkColor.BLUE)
+            val from = MemorizationPreferences(marks = mapOf("1:1:1" to mark, "1:1:2" to mark))
+            repository.setMemorization(from, MemorizationPreferences())
+            repository.updateMemorization { it.copy(marks = it.marks + ("2:1:1" to mark)) }
+
+            repository.setMemorization(from.copy(tenths = 4, marks = mapOf("1:1:2" to mark, "1:1:3" to mark)), from)
+            val stored = repository.memorization.first()
+            assertEquals(setOf("1:1:2", "1:1:3", "2:1:1"), stored.marks.keys)
+            assertEquals(4, stored.tenths)
         }
 
     @Test
@@ -188,7 +203,7 @@ class DataStoreSettingsRepositoryTest {
 
             // An exercise saves all it holds, and may not have heard yet that the reader took the consent back.
             repository.setBackgroundListening(false)
-            repository.setMemorization(stored)
+            repository.setMemorization(stored, stored)
             assertEquals(false, repository.memorization.first().backgroundListening)
         }
 

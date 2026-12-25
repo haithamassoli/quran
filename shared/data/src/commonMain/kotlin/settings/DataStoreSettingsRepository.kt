@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import okio.Path.Companion.toPath
+import kotlin.time.Clock
 
 internal const val SETTINGS_FILE_NAME = "settings.preferences_pb"
 
@@ -36,6 +38,7 @@ internal fun createSettingsDataStore(producePath: () -> String): DataStore<Prefe
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
     device: DataStore<Preferences> = dataStore,
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : SettingsRepository,
     AppearanceSettings by DataStoreAppearanceSettings(dataStore),
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
@@ -80,9 +83,7 @@ internal class DataStoreSettingsRepository(
         dataStore.edit {
             // Move the old flag before the first mark edit drops it from the practice JSON.
             it[KEEP_AWAKE] = keepAwakeOf(it)
-            // Marks a fixed version could still read are set aside rather than overwritten by the defaults.
-            val unread = it[MEMORIZATION]?.takeUnless(::readsAsPractice)
-            if (unread != null) it[MEMORIZATION_UNREADABLE] = unread
+            it.dropUnreadablePractice()
             it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
         }
     }
@@ -114,7 +115,14 @@ internal class DataStoreSettingsRepository(
         preferences.map { it[LAST_PAGE] }.distinctUntilChanged()
 
     override suspend fun setLastPage(page: Int) {
-        dataStore.edit { preferences -> preferences[LAST_PAGE] = page }
+        dataStore.edit { preferences ->
+            // Opening the app settles on the page it was left on, which is not reading it now: with a new time it would
+            // win over the page read since on another device.
+            if (preferences[LAST_PAGE] != page) {
+                preferences[LAST_PAGE] = page
+                preferences[LAST_PAGE_AT] = now()
+            }
+        }
     }
 
     override val pageMode: Flow<PageMode> = preferences.map(::pageModeOf).distinctUntilChanged()
@@ -162,6 +170,9 @@ internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val SIMILAR_MARKS = booleanPreferencesKey("similar_marks")
 internal val SIMILAR_EVERYWHERE = booleanPreferencesKey("similar_everywhere")
 internal val LAST_PAGE = intPreferencesKey("last_page")
+
+/** When [LAST_PAGE] was turned to, in milliseconds since the Unix epoch: of two devices the later page counts. */
+internal val LAST_PAGE_AT = longPreferencesKey("last_page_at")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
 internal val TAJWEED_FOCUS = stringPreferencesKey("tajweed_focus")
 internal val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")

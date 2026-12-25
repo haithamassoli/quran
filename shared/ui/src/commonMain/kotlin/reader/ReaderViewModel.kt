@@ -178,11 +178,12 @@ internal class ReaderViewModel(
     val practiceChanges: SharedFlow<MemorizationPreferences> = mutablePracticeChanges.asSharedFlow()
 
     private fun savePractice(value: MemorizationPreferences) {
+        val before = practiceOptions
         practiceOptions = value
         practiceWrites++
         viewModelScope.launch {
             try {
-                logger.attempt("save memorization preferences") { settings.setMemorization(value) }
+                logger.attempt("save memorization preferences") { settings.setMemorization(value, before) }
             } finally {
                 practiceWrites--
             }
