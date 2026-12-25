@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.study.studyModule
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgets
+import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -35,6 +36,8 @@ val uiModule: Module =
         single { SurahArtworks(get(), get(), get()) }
         // Created only where the platform registered its widgets (ReadingWidgetsEffect).
         single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
+        // The notification's actions and the widget reach it in a process that may have no screen.
+        single { WirdCenter(get(), getOrNull(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         single { SimilarTables(get()) }
         viewModelOf(::AppViewModel)

@@ -129,7 +129,10 @@
     <string name="wird_short_hours">%1$s س</string>
     <string name="wird_short_time">%1$s س و%2$s د</string>
     <string name="wird_short_pages">%1$s ص</string>
-    <!-- «٣ أسابيع» after «كل»; months for a slower one -->
+    <!-- After a preposition -->
+    <string name="wird_pages_two_after">صفحتين</string>
+    <string name="wird_tomorrow">غدًا</string>
+    <!-- «٣ أسابيع» after «كل» -->
     <string name="wird_weeks_one">أسبوع</string>
     <string name="wird_weeks_two">أسبوعين</string>
     <string name="wird_weeks_few">%1$s أسابيع</string>
@@ -151,5 +154,4 @@
     <string name="wird_answered_read">سُجّل ورد اليوم</string>
     <string name="wird_answered_read_body">تقبّل الله منك.</string>
     <string name="wird_answered_pause">وردك متوقف %1$s</string>
-    <string name="wird_answered_undo">عاد وردك كما كان</string>
 </resources>

@@ -96,3 +96,5 @@ internal fun WirdRecord.paused(
 
 internal fun WirdRecord.resumed(today: Int): WirdRecord =
     copy(pauses = pauses.filter { it.from < today }.map { if (today in it) it.copy(until = today) else it })
+
+fun WirdRecord.pauseOn(day: Int): WirdPause? = pauses.lastOrNull { day in it }

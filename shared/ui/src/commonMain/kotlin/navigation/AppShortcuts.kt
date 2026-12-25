@@ -56,6 +56,7 @@ sealed interface AppLink {
                 id == SESSION_LINK -> SessionLink()
                 id.startsWith("$SESSION_LINK:") -> SessionLink(value)
                 id == WeakSpotsLink.id -> WeakSpotsLink
+                id == WirdLink.id -> WirdLink
                 else -> AppShortcut.of(id)
             }
         }
@@ -111,6 +112,11 @@ data object WeakSpotsLink : AppLink {
     override val id: String get() = "weak"
 }
 
+/** «وردي», from its notification and its widget. */
+data object WirdLink : AppLink {
+    override val id: String get() = "wird"
+}
+
 private const val BOOKMARK_LINK = "bookmark"
 private const val AYAH_LINK = "ayah"
 private const val SESSION_LINK = "session"
@@ -158,7 +164,7 @@ class AppShortcutItem(
 
 /**
  * The link the reader chose (an icon shortcut, a widget or an address of the site), from the platform's launch until the
- * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY] and a [WebLink] that
+ * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY], [WirdLink] and a [WebLink] that
  * [listens][WebLink.listens], the reader for the others. Kept until then, so a cold launch
  * that first shows the pack's installation or the tour still opens it after them.
  */

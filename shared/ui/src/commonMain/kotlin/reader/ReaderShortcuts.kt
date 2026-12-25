@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.ui.navigation.CompareLink
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
 import com.haithamassoli.aywabayan.ui.navigation.WebLink
+import com.haithamassoli.aywabayan.ui.navigation.WirdLink
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
@@ -66,7 +67,7 @@ internal class LinkTargets(
             AppShortcut.BOOKMARK -> bookmark { it.lastPlaced() }
             is CompareLink -> target(link.ayah)
             is WebLink -> webTarget(link.link)
-            is AppShortcut, is SessionLink, WeakSpotsLink -> null
+            is AppShortcut, is SessionLink, WeakSpotsLink, WirdLink -> null
         }
 
     /** The page is known without the pack; the word only counts when the ayah has as many. */
@@ -111,7 +112,9 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
 
 /** The navigation opens it, over the reader or in its place (`AppShortcutEffect`). */
 private val AppLink.isNavigations: Boolean
-    get() = this == AppShortcut.LISTEN || this == AppShortcut.DAILY || (this is WebLink && listens)
+    get() =
+        this == AppShortcut.LISTEN || this == AppShortcut.DAILY || this == WirdLink ||
+            (this is WebLink && listens)
 
 /**
  * Opens an icon shortcut, a widget's link or an address of the site on the reader. What the reader had open over the
@@ -175,7 +178,7 @@ internal class ReaderShortcutTarget(
                 if (target != null) viewModel.openWebLink(link.link, target)
             }
 
-            AppShortcut.LISTEN, AppShortcut.DAILY -> {
+            AppShortcut.LISTEN, AppShortcut.DAILY, WirdLink -> {
                 Unit
             }
         }

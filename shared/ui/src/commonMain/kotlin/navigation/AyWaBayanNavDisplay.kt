@@ -53,6 +53,7 @@ import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import com.haithamassoli.aywabayan.ui.wird.WirdScreen
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -169,6 +170,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
         }
         settingsEntries(backStack)
         hifzEntries(backStack)
+        wirdEntries(backStack)
         entry<TourRoute> {
             AppTour(onClose = { backStack.pop() }, replay = true)
         }
@@ -221,9 +223,13 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
     }
 }
 
+private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKey>) {
+    entry<WirdRoute> { WirdScreen(back = { backStack.pop() }) }
+}
+
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
- * the play button of a widget does, and «حفظي» its hub; an address of the site for the listening mode opens that screen
+ * the play button of a widget does, «حفظي» and «وردي» their hubs; an address of the site for the listening mode opens that screen
  * without a sound, on its ayah. The others belong to the reader, so whatever screen is over it closes and
  * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
  */
@@ -257,6 +263,11 @@ private fun AppShortcutEffect(
                 AppShortcuts.consume(chosen)
             }
 
+            WirdLink -> {
+                backStack.openHub(WirdRoute)
+                AppShortcuts.consume(chosen)
+            }
+
             else -> {
                 while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             }
@@ -280,9 +291,11 @@ private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
 }
 
 /** The hub on top: the one already open, without what was opened from it, or a new one. */
-private fun NavBackStack<NavKey>.openHifz() {
-    val at = indexOf(HifzRoute)
-    if (at < 0) add(HifzRoute) else while (lastIndex > at) removeAt(lastIndex)
+private fun NavBackStack<NavKey>.openHifz() = openHub(HifzRoute)
+
+private fun NavBackStack<NavKey>.openHub(hub: Route) {
+    val at = indexOf(hub)
+    if (at < 0) add(hub) else while (lastIndex > at) removeAt(lastIndex)
 }
 
 /** Removes the top entry, but never the start destination. */

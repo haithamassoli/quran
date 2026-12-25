@@ -8,10 +8,10 @@ package com.haithamassoli.aywabayan.core.wird
 internal const val DAYS_IN_WEEK = 7
 
 /** 1970-01-01 was a Thursday; 0 is Sunday. */
-internal fun weekdayOf(day: Int): Int = (day + THURSDAY).mod(DAYS_IN_WEEK)
+fun weekdayOf(day: Int): Int = (day + THURSDAY).mod(DAYS_IN_WEEK)
 
 /** The Saturday on or before [day]: the week starts on it here. */
-internal fun weekStart(day: Int): Int = day - (weekdayOf(day) + 1).mod(DAYS_IN_WEEK)
+fun weekStart(day: Int): Int = day - (weekdayOf(day) + 1).mod(DAYS_IN_WEEK)
 
 /** A month as a count of months since the year 0, so that the ones around it are a sum away. */
 internal fun monthOf(day: Int): Int {

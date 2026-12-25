@@ -79,7 +79,7 @@ fun wirdOn(
     day: Int,
     today: Int,
 ): WirdOn {
-    val pause = record.pauses.lastOrNull { day in it }
+    val pause = record.pauseOn(day)
     val read = record.readOn(day)
     val stands = WirdKind.entries.map { record.stand(it, read, today) }.filter { it.state != WirdState.NONE }
     return WirdOn(day, stands, read, pause != null, pause?.until)

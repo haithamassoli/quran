@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import com.haithamassoli.aywabayan.ui.settings.AppUpdateEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetsEffect
+import com.haithamassoli.aywabayan.ui.wird.WirdCenterEffect
 import kotlinx.coroutines.flow.first
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -57,6 +58,7 @@ fun App() {
     AppShortcutsEffect()
     ReadingWidgetsEffect()
     PortionReminderEffect()
+    WirdCenterEffect()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {

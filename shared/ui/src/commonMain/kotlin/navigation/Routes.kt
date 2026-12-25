@@ -111,6 +111,10 @@ internal data class HifzSimilarRoute(
     val surah: Int? = null,
 ) : Route
 
+/** «وردي», the hub of the daily portions. */
+@Serializable
+internal data object WirdRoute : Route
+
 @Serializable
 internal data object TourRoute : Route
 
@@ -136,6 +140,7 @@ internal val navSavedStateConfiguration =
                     subclass(HifzTestSetupRoute::class, HifzTestSetupRoute.serializer())
                     subclass(HifzTestRoute::class, HifzTestRoute.serializer())
                     subclass(HifzSimilarRoute::class, HifzSimilarRoute.serializer())
+                    subclass(WirdRoute::class, WirdRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }
             }

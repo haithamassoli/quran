@@ -20,6 +20,18 @@ private val wirdJson =
 
 fun encodeWird(record: WirdRecord): String = wirdJson.encodeToString(WirdRecord.serializer(), record)
 
+/** A command as a notification carries it, for the answer that undoes another. */
+fun encodeWirdCommand(command: WirdCommand): String = wirdJson.encodeToString(WirdCommand.serializer(), command)
+
+/** `null` for a text no command was written as. */
+fun decodeWirdCommand(text: String): WirdCommand? =
+    try {
+        wirdJson.decodeFromString(WirdCommand.serializer(), text)
+    } catch (_: IllegalArgumentException) {
+        // SerializationException is one.
+        null
+    }
+
 /** The record as a backup carries it. */
 fun WirdRecord.toJson(): JsonObject = wirdJson.encodeToJsonElement(WirdRecord.serializer(), this).jsonObject
 

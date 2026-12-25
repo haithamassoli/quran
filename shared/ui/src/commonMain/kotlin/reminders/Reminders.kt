@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
+import com.haithamassoli.aywabayan.ui.navigation.WirdLink
+import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -54,12 +56,29 @@ data class ReminderSettings(
     /** What the record of memorization last said ([PortionReminderEffect]), as the planner cannot read it. */
     val portionDays: Set<Int> = (0..SATURDAY).toSet(),
     val portionDoneDay: Int? = null,
+    /** The reminder for «وردي», set as the one above. */
+    val wird: Boolean = false,
+    val wirdPrayer: Int? = ISHA_INDEX,
+    val wirdMinute: Int = DEFAULT_WIRD,
+    /** What each of the coming days asks for: a day that asks for nothing, or has it all, is not among them. */
+    val wirdDays: List<WirdAlert> = emptyList(),
+    /** Both portions are paused before this day, by the reader's own choice. */
+    val quietUntil: Int? = null,
 ) {
     val enabled: Boolean
         get() =
             prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday ||
-                portion
+                portion || wird
 }
+
+/** What the reminder of «وردي» says on [day], days since 1970-01-01. */
+@Serializable
+data class WirdAlert(
+    val day: Int,
+    val body: String,
+    /** Part of it is read from a mushaf, so the reader may have read it from a printed one. */
+    val mushaf: Boolean = true,
+)
 
 interface ReminderHost {
     fun save(json: String)
@@ -90,9 +109,9 @@ enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
 
 /**
  * The adhan is the one event iOS can turn into an alarm. Its companions follow the same switch on Android. The portion
- * never rings on a silenced phone.
+ * never rings on a silenced phone, and neither does the wird.
  */
-enum class ReminderKind { ADHAN, AROUND_PRAYER, DHIKR, PORTION }
+enum class ReminderKind { ADHAN, AROUND_PRAYER, DHIKR, PORTION, WIRD }
 
 /** [overSilent] is the reader's request. How far it goes on a silenced phone depends on the host. */
 data class ReminderEvent(
@@ -102,9 +121,19 @@ data class ReminderEvent(
     val sound: String,
     val kind: ReminderKind = ReminderKind.DHIKR,
     val overSilent: Boolean = false,
+    /** The day a [ReminderKind.WIRD] is about, which an answer given after midnight still means. */
+    val wirdDay: Int = 0,
+    /** What the reader can answer from the notification itself, in the order of its buttons. */
+    val answers: List<WirdAnswer> = emptyList(),
 ) {
     /** The app link a tap opens; `null` for the settings of the reminders. */
-    val link: String? get() = AppShortcut.DAILY.id.takeIf { kind == ReminderKind.PORTION }
+    val link: String?
+        get() =
+            when (kind) {
+                ReminderKind.PORTION -> AppShortcut.DAILY.id
+                ReminderKind.WIRD -> WirdLink.id
+                else -> null
+            }
 }
 
 data class PrayerTime(
@@ -242,6 +271,7 @@ private const val DEFAULT_FAJR_ANGLE = 18.0
 private const val DEFAULT_ISHA_ANGLE = 17.0
 private const val DEFAULT_ELAPSED = 30
 private const val DEFAULT_PORTION = 20 * 60
+private const val DEFAULT_WIRD = 21 * 60
 private const val MINUTES_PER_DAY = 24 * 60
 
 /** The last weekday, counted from Sunday as the plan of «حفظي» counts them. */
@@ -274,12 +304,17 @@ internal fun readSettings(json: String): ReminderSettings =
             saved.adjustments.size == PRAYER_COUNT && saved.adjustments.all { it in -MAX_ADJUSTMENT..MAX_ADJUSTMENT },
         )
         require(saved.iqama.size == PRAYER_COUNT && saved.iqama.all { it in 0..MAX_IQAMA })
-        require(saved.portionPrayer?.let { it in 0..ISHA_INDEX } != false && saved.portionMinute in 0..<MINUTES_PER_DAY)
+        require(isTime(saved.portionPrayer, saved.portionMinute) && isTime(saved.wirdPrayer, saved.wirdMinute))
         saved
     } catch (_: IllegalArgumentException) {
         // A corrupt preference must not schedule alerts for a different city.
         ReminderSettings()
     }
+
+private fun isTime(
+    prayer: Int?,
+    minute: Int,
+) = (prayer == null || prayer in 0..ISHA_INDEX) && minute in 0..<MINUTES_PER_DAY
 
 /** Before each prayer had its own iqama, one number of minutes (0 for off) served all five and the reminder. */
 private fun ReminderSettings.migrated(saved: JsonObject): ReminderSettings {
