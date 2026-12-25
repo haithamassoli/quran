@@ -144,7 +144,7 @@ class TakeReviewTest {
             listen()
             engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 1))
             engine.emit(RecitationEvent.Ended)
-            TakeResults(mushaf, hifz, this, Logger(StaticConfig())).save(take)
+            TakeResults(mushaf, hifz, { null }, this, Logger(StaticConfig())).save(take)
             take.close()
             hifz.update { it.copy(plan = it.plan.copy(minutes = 45)) }
             advanceUntilIdle()
@@ -156,6 +156,29 @@ class TakeReviewTest {
                     .results.size,
             )
             assertEquals(45, record.plan.minutes)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPlaceMixedIsRecordedAndTakenBackWithItsNote() =
+        runTest {
+            val hifz = FakeHifzRepository(knowing(4 to 19..20))
+            val table = SimilarTable("1\t2:19:3-6/4,3:1:3-6/4")
+            listen()
+            engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 1))
+            engine.emit(Check("changed", 2, 19, 4, "wrong_word", confirmed = true))
+            engine.emit(RecitationEvent.Ended)
+            TakeResults(mushaf, hifz, { table }, this, Logger(StaticConfig())).save(take)
+            advanceUntilIdle()
+            assertEquals(
+                listOf("2:19|3:1"),
+                hifz.record.value.pairs
+                    .map { it.id },
+            )
+            val review = checkNotNull(take.review)
+            review.toggle(review.notes.single(), practice)
+            advanceUntilIdle()
+            assertEquals(emptyList(), hifz.record.value.pairs)
         }
 
     @Test
@@ -368,6 +391,7 @@ class TakeReviewTest {
     /** A record that holds ayahs of Al-Baqarah, by their page. */
     private fun knowing(vararg known: Pair<Int, IntRange>) =
         HifzRecord(
+            started = true,
             units =
                 known.map { (page, ayahs) ->
                     HifzUnit(MushafUnits.ofPage(page).single().id, ayahs.first, ayahs.last)

@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
@@ -40,7 +41,17 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
 
     private val saved = FakeSavedAyahRepository()
 
-    private fun viewModel() = ReaderViewModel(mushaf, bookmarks, saved, settings, history, FakeHifzRepository(), logger)
+    private fun viewModel() =
+        ReaderViewModel(
+            mushaf,
+            bookmarks,
+            saved,
+            settings,
+            history,
+            FakeHifzRepository(),
+            SimilarTables(logger),
+            logger,
+        )
 
     @Test
     fun opensTheLastReadPage() =

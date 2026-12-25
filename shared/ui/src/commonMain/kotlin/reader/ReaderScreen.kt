@@ -510,6 +510,7 @@ val readerModule: Module =
                 settings = get(),
                 history = get(),
                 hifz = get(),
+                similar = get(),
                 logger = get(),
             )
         }

@@ -9,7 +9,9 @@ import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.practice.HeardStretch
 import com.haithamassoli.aywabayan.core.practice.SimilarSlip
@@ -89,6 +91,7 @@ internal class TakeReview(
     private var grades by mutableStateOf(emptyMap<Int, HifzStrength>())
     private var added by mutableStateOf(emptySet<Int>())
     private var record: (List<HifzRecitation>, Int?) -> Unit = { _, _ -> }
+    private var changed: () -> Unit = {}
 
     /** How each part went, as the record has it or would have it. */
     val results by derivedStateOf {
@@ -117,6 +120,7 @@ internal class TakeReview(
     private fun send(seconds: Int?) {
         val counted = results.filter { it.counts }.map { it.recitation }
         if (counted.isNotEmpty()) record(counted, seconds)
+        changed()
     }
 
     /** «ليس خطأً», and «تراجع». */
@@ -133,10 +137,14 @@ internal class TakeReview(
         send(seconds = null)
     }
 
-    /** Finds what the take covered and hands it to [save], with how long it took when that is all the take was. */
+    /**
+     * Finds what the take covered and hands it to [save], with how long it took when that is all the take was. [slipped]
+     * is called then and after each change by the reader, as each can change what [slips] finds.
+     */
     suspend fun judge(
         mushaf: MushafRepository,
         hifz: HifzRecord,
+        slipped: () -> Unit = {},
         save: (List<HifzRecitation>, Int?) -> Unit,
     ) {
         // An ayah is filed under the page it starts on, and can run on to the next one.
@@ -148,6 +156,7 @@ internal class TakeReview(
         // A word noted as missed was reached all the same, and stays so when the reader says it was not missed.
         val noted = notes.filter { isMemorizationNote(it.warning.kind) }.mapTo(mutableSetOf()) { it.warning.word }
         record = save
+        changed = slipped
         heard = pages.flatMap { page -> hifz.heardOn(mushaf.page(page)) { it in noted || evidence.read(it) } }
         val ayahs = results.filter { it.counts }.sumOf { it.part.to - it.part.from + 1 }
         send(summary.seconds.takeIf { ayahs >= summary.ayahs })
@@ -171,6 +180,8 @@ internal class TakeResult(
 internal class TakeResults(
     private val mushaf: MushafRepository,
     private val hifz: HifzRepository,
+    /** The table of similar passages, or `null` when it cannot be read: the take is recorded without its slips then. */
+    private val similar: suspend () -> SimilarTable?,
     private val scope: CoroutineScope,
     private val logger: Logger,
 ) {
@@ -178,7 +189,21 @@ internal class TakeResults(
         val review = take.review ?: return
         scope.launch {
             logger.loadOrNull("what a take covered") {
-                review.judge(mushaf, hifz.record.first().on(localDay()), ::record)
+                review.judge(mushaf, hifz.record.first().on(localDay()), { pair(review) }, ::record)
+            }
+        }
+    }
+
+    /** After what the take covered, which may be the first the reader memorized of the two. */
+    private fun pair(review: TakeReview) {
+        scope.launch {
+            logger.attempt("save the similar passages mixed in a take") {
+                val slips = similar()?.let(review::slips) ?: return@attempt
+                val at = review.report.timestamp
+                val record = hifz.record.first()
+                val mixed = slipPairs(slips, record.memorized)
+                // Most takes mix nothing: only one that said otherwise before has something to take back.
+                if (mixed.isNotEmpty() || record.pairs.any { it.at == at }) hifz.apply(HifzCommand.Pairs(at, mixed))
             }
         }
     }
