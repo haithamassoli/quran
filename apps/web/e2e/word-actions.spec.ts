@@ -587,6 +587,27 @@ test("a word panel closed while its next page loads does not come back over anot
   await expect(note).toHaveValue("مسودة");
 });
 
+test("a sheet beside the page chooses its edge again when the window turns to two pages", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/#page-2");
+  await page.locator("[data-page='2'] [data-ayah='1001']").click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Page 2 is now at the left, so its sheet stands at the right.
+  await expect
+    .poll(async () => {
+      const box = await sheet.boundingBox();
+      return box && box.x + box.width;
+    })
+    .toBe(1440);
+});
+
 test("on a wide window the sheets of the page leave it in sight, on the side away from the ayah", async ({
   page,
 }) => {

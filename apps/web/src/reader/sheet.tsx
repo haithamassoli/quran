@@ -50,6 +50,8 @@ interface SheetProps {
 /** The edge of the window a sheet stands at beside the page. */
 export type Beside = "left" | "right";
 const SheetBeside = createContext<Beside | undefined>(undefined);
+/** Whether the reader behind the sheets shows two facing pages, which decides where a page stands in the window. */
+export const TwoPages = createContext(false);
 
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
@@ -89,7 +91,12 @@ export function Sheet({
   const look = useContext(SheetLook);
   const outer = useContext(SheetBeside);
   // The edge it opened at: the word panel goes from word to word, onto the other page too, and must not jump across.
-  const [edge] = useState(beside ?? (side || size ? undefined : outer));
+  // Only when the window turns between one page and two is the page somewhere else, and the edge chosen again.
+  const spread = useContext(TwoPages);
+  const wanted = beside ?? (side || size ? undefined : outer);
+  const [stand, setStand] = useState({ edge: wanted, spread });
+  if (stand.spread !== spread) setStand({ edge: wanted, spread });
+  const { edge } = stand;
   const ref = useRef<HTMLDialogElement>(null);
   const [held, setHeld] = useState(pointerDown);
   useEffect(() => {
@@ -204,7 +211,8 @@ export function Sheet({
           <button
             ref={back.ref}
             // 48px, the touch target of the native back button: the way back is pressed often, at the sheet's corner.
-            className="icon-btn size-12 min-h-12"
+            // Its width gives way to very large text as that of the other buttons does (reader.css).
+            className="icon-btn min-h-12 w-[min(3rem,15vw)]"
             aria-label={back.label}
             title={back.label}
             type="button"

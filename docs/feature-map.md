@@ -149,7 +149,7 @@ progress ring and Arabic percentage show determinate progress.
   by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
   let go at rest, only past half its height. Dragged back up to where it was it stays open, and a list flung to its
   top does not close it. Each has the same ✕ («إغلاق») at the left end of its title, on its inner pages too, and
-  upright a small handle over it. What a sheet changes applies at once, so none has «تم»; only a draft (a note, a
+  upright a small handle over it. What a sheet changes applies at once, or as it closes (the method and the minutes of the prayers), so none has «تم»; only a draft (a note, a
   bookmark's name) ends with «حفظ» or «تم» beside «إلغاء» instead.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
@@ -549,7 +549,8 @@ progress ring and Arabic percentage show determinate progress.
     tint and opens that tafsir. «التاريخ» filters by local day of the last
     change. «الصفحات» lists in mushaf order and filters by page. Tap the dropdown to pick a value or show all.
     «الملاحظات» also holds the notes on passages of the tafsirs, each with its book and the passage; such a row opens
-    the tafsir at the passage, where the note is edited. «التظليلات» lists them too. Tap any other row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
+    the tafsir at the passage, where the note is edited. When the tafsir no longer has the passage, the row says «تغيّر النص» and has
+    a delete button. «التظليلات» lists them too. Tap any other row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
     In the multi-line note field, a blank draft disables «حفظ». Cancelling deletion keeps the draft.
   - «التظليلات»: the tafsir highlights and notes (below), newest first, under the chips «الكل»، «فائدة»، «تدبّر»،
     «سؤال»، «مراجعة» (one at a time). Each row: its colour, reference, the passage on its tint, the book in the tint
@@ -899,9 +900,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   move it. On touch screens they hide by themselves; tap the page to toggle them.
 - **Sheets beside the page (web).** In a landscape window of 900 × 600 CSS pixels or more, the sheets that belong to
   the page stand at the left edge over the whole height, under a light scrim, as wide as leaves a page in the middle
-  clear (26rem at the least, 36rem at the most): the ayah sheet, «تفسير الآية», the word panel, «القراءة والعرض»,
+  clear (26rem at the least, 36rem at the most; on a window too narrow for both, such as 1180 × 820 or
+  1024 × 768, they cover the page's nearer edge): the ayah sheet, «تفسير الآية», the word panel, «القراءة والعرض»,
   «مفتاح ألوان التجويد» and «اختيار التفاسير», and the editors of a note or a bookmark opened from one of them. With
-  two facing pages, the sheet of an ayah on the left page stands at the right edge. The ayah keeps the tint of a
+  two facing pages, the sheet of an ayah on the left page stands at the right edge; turning the window between one page and two chooses the edge again. The ayah keeps the tint of a
   selected one on the page while its sheet is open, on every window, and the tint follows the word panel to another
   ayah. Escape, ✕ and a click on the page close them. The tour, the settings, «مشاركة» and the confirmations stay in
   the middle. Smaller windows have the ordinary sheets.
@@ -994,7 +996,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Index and search.** «الفهرس» opens on the right with its five tabs at the top on a phone, and as a rail at the
   drawer's right edge, icon over label, where the reader has rails. Check surahs, quarters, juz headers, reading
   history, bookmark editing, favorites and notes with date and page filters, and «التظليلات» (below). «الملاحظات» holds the notes on passages of a
-  tafsir too, each with the book's name and the passage; its row opens «تفسير الآية» on that passage. «البحث» or the slash key opens grouped
+  tafsir too, each with the book's name and the passage; its row opens «تفسير الآية» on that passage,
+  and one whose text has changed says «تغيّر النص» and can be deleted. «البحث» or the slash key opens grouped
   results. A favorite, note or bookmark on a tafsir names its book in the tint and opens the study sheet on that
   book. Search by Arabic text, surah name, Latin spelling or a reference like «٢:٢٥٥». Enter a page number and
   press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index

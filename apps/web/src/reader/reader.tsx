@@ -61,6 +61,7 @@ import "./pointers";
 import { Continuous, loadPage, Retry } from "./pages";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
+import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
@@ -1077,63 +1078,65 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {overlay === "tajweed-key" && (
         <TajweedKey pages={spread ? [first, first + 1] : [page.page]} onClose={close} />
       )}
-      {overlay === "index" && <IndexDrawer {...nav} />}
-      {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
-      {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
-      {study && (
-        <StudySheet
-          page={study.source}
-          catalog={catalog}
-          ayah={study.ayah}
-          word={study.word}
-          book={study.book}
-          passage={study.passage}
-          library={library}
-          tafsir={tafsir}
-          choices={studyChoices}
-          onChoices={setStudyChoices}
-          beside={beside(study.source)}
-          onClose={close}
-          onWordAudio={() => {
-            // The word is heard alone: a recitation still waiting for its player never starts over it.
-            request.current++;
-            player?.pause();
-          }}
-          bridge={{
-            onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
-            onStudy: (ayah, source) => open({ type: "study", ayah, source }),
-            onListen: mode === "practice" ? undefined : listen,
-            // The next page may come long after the press. The reader may have closed the panel by then, and be writing
-            // a note in another sheet: the word goes nowhere then.
-            onMove: (word, ayah, source) =>
-              setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
-          }}
-        />
-      )}
-      {typeof overlay === "object" && overlay.type === "ayah" && (
-        <AyahSheet
-          catalog={catalog}
-          library={library}
-          onClose={close}
-          ayah={overlay.ayah}
-          beside={beside(overlay.source)}
-          onStudy={() => open({ ...overlay, type: "study" })}
-          onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
-          onListen={mode === "practice" ? undefined : listen}
-        />
-      )}
-      {typeof overlay === "object" && overlay.type === "share" && (
-        <SharePage
-          catalog={catalog}
-          ayah={overlay.ayah}
-          tafsir={tafsir}
-          ornaments={preferences.ornaments}
-          onClose={close}
-          onBack={() =>
-            open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
-          }
-        />
-      )}
+      <TwoPages value={spread}>
+        {overlay === "index" && <IndexDrawer {...nav} />}
+        {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
+        {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
+        {study && (
+          <StudySheet
+            page={study.source}
+            catalog={catalog}
+            ayah={study.ayah}
+            word={study.word}
+            book={study.book}
+            passage={study.passage}
+            library={library}
+            tafsir={tafsir}
+            choices={studyChoices}
+            onChoices={setStudyChoices}
+            beside={beside(study.source)}
+            onClose={close}
+            onWordAudio={() => {
+              // The word is heard alone: a recitation still waiting for its player never starts over it.
+              request.current++;
+              player?.pause();
+            }}
+            bridge={{
+              onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
+              onStudy: (ayah, source) => open({ type: "study", ayah, source }),
+              onListen: mode === "practice" ? undefined : listen,
+              // The next page may come long after the press. The reader may have closed the panel by then, and be writing
+              // a note in another sheet: the word goes nowhere then.
+              onMove: (word, ayah, source) =>
+                setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
+            }}
+          />
+        )}
+        {typeof overlay === "object" && overlay.type === "ayah" && (
+          <AyahSheet
+            catalog={catalog}
+            library={library}
+            onClose={close}
+            ayah={overlay.ayah}
+            beside={beside(overlay.source)}
+            onStudy={() => open({ ...overlay, type: "study" })}
+            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
+            onListen={mode === "practice" ? undefined : listen}
+          />
+        )}
+        {typeof overlay === "object" && overlay.type === "share" && (
+          <SharePage
+            catalog={catalog}
+            ayah={overlay.ayah}
+            tafsir={tafsir}
+            ornaments={preferences.ornaments}
+            onClose={close}
+            onBack={() =>
+              open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
+            }
+          />
+        )}
+      </TwoPages>
       <Notices />
       {offer && (
         <DownloadOffer
