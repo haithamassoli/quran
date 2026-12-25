@@ -258,6 +258,74 @@
 .sheet-split > .sheet-pane {
   display: contents;
 }
+/*
+ * The pattern on the tour's welcome (tour.tsx), over the whole width of the sheet and up to its header. By night the
+ * accent is too bright for shapes this large: its container takes its place, and it draws the ring of the star.
+ */
+.tour-stars {
+  --cross: var(--primary-container);
+  --tile: var(--sheet);
+  --tint: color-mix(in oklab, var(--gilt) 22%, var(--sheet));
+  --line: var(--gilt);
+  --inner: var(--primary);
+  --inner-tinted: color-mix(in oklab, var(--gilt) 75%, var(--sheet));
+  --star: var(--primary);
+  --ring: #e2c27a;
+  flex: none;
+  width: calc(100% + 2.5rem);
+  height: calc(100% + 1.25rem);
+  margin-block-start: -1.25rem;
+}
+[data-theme="dark"] .tour-stars {
+  --cross: var(--card);
+  --tint: var(--muted);
+  --line: var(--border);
+  --inner: color-mix(in oklab, var(--primary) 42%, var(--sheet));
+  --inner-tinted: color-mix(in oklab, var(--gilt) 50%, var(--sheet));
+  --star: var(--primary-container);
+  --ring: var(--primary);
+}
+.tour-stars .field {
+  animation: appear 0.6s ease-out backwards;
+}
+.tour-stars .cross {
+  fill: var(--cross);
+}
+.tour-stars stop {
+  stop-color: var(--sheet);
+}
+.tour-stars [data-tinted] {
+  --tile: var(--tint);
+  --inner: var(--inner-tinted);
+}
+.tour-stars .bare,
+.tour-stars pattern path {
+  fill: var(--tile);
+  stroke: var(--line);
+  stroke-width: 0.45;
+}
+.tour-stars pattern path + path {
+  fill: var(--inner);
+  stroke: none;
+}
+.tour-stars .star {
+  fill: var(--star);
+  animation: tour-star 0.6s var(--gentle) backwards;
+}
+.tour-stars .star > :first-child {
+  fill: var(--sheet);
+}
+.tour-stars .star > :last-child {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 0.18;
+}
+/* An eighth of a turn: the star ends as it began, over the tiles it covers. */
+@keyframes tour-star {
+  from {
+    transform: rotate(-45deg);
+  }
+}
 /* The tour's words and buttons (tour.tsx), one box only beside its picture. */
 .tour-copy {
   display: contents;
@@ -301,6 +369,16 @@
     grid-row: 1;
     height: auto;
     zoom: 0.75;
+  }
+  /* Beside the words there is no header to run up to: a card of its own. */
+  .tour-stars {
+    width: 100%;
+    height: 18rem;
+    margin: 0;
+    border-radius: 1.65rem;
+  }
+  .tour-stars .fade {
+    display: none;
   }
   .tour-copy {
     display: flex;
