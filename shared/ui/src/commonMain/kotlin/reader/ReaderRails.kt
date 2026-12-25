@@ -370,6 +370,22 @@ internal fun railsPadding(): PaddingValues {
     )
 }
 
+/**
+ * What the rails cover of a page that starts [left] from the window's left edge and ends [right] from its right one,
+ * for what must be read and pressed over the page. Zero at the side of a page that no rail stands over.
+ */
+@Composable
+internal fun railsOver(
+    left: Dp,
+    right: Dp,
+): PaddingValues {
+    val rails = railsPadding()
+    return PaddingValues.Absolute(
+        left = (rails.calculateLeftPadding(LayoutDirection.Ltr) - left).coerceAtLeast(0.dp),
+        right = (rails.calculateRightPadding(LayoutDirection.Ltr) - right).coerceAtLeast(0.dp),
+    )
+}
+
 private class HeldSession {
     var session: SessionControls? = null
 }

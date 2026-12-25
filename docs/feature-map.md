@@ -351,7 +351,8 @@ progress ring and Arabic percentage show determinate progress.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
   Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its swatches match the page in light, dark and
-  black. Its rows are one choice: «كل الأحكام», «كل المدود» or one of the eight rules. Choosing one closes the key,
+  black. When a page's colours cannot load, a message with «إعادة المحاولة» and ✕ stands over the foot of that page, in
+  its own half of two pages and between the rails. Its rows are one choice: «كل الأحكام», «كل المدود» or one of the eight rules. Choosing one closes the key,
   leaves that rule its colour and draws the other letters in the ink of the page, which keeps its colours until the
   new ones are ready. Each row but the first says how many words of the page, or of the two facing pages, have the
   rule («لا يوجد» for none). While one is chosen, a dot in its colour stands on the palette, in the bar and in the
