@@ -21,8 +21,8 @@
     <!-- Today -->
     <!-- «من ١٥ دقيقة», under what was read -->
     <string name="wird_of_minutes">من %1$s</string>
-    <string name="wird_open_minutes">دقيقة اليوم</string>
-    <string name="wird_open_pages">صفحة اليوم</string>
+    <string name="wird_open_minutes">دقائق اليوم</string>
+    <string name="wird_open_pages">صفحات اليوم</string>
     <string name="wird_done">أتممت وردك</string>
     <string name="wird_done_thanks">أتممت وردك اليوم، تقبّل الله</string>
     <string name="wird_rest">يوم راحة</string>

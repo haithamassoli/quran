@@ -23,6 +23,9 @@ export function useWirdWords() {
     n,
     /** «١٥ دقيقة», «٢٠ صفحة». */
     amount: (value: number, pages: boolean) => t(pages ? "pagesCount" : "minutesCount", n(value)),
+    /** The noun alone, under a number drawn apart from it. */
+    unit: (value: number, pages: boolean) =>
+      t(pages ? "pagesUnit" : "minutesUnit", { count: value }),
     /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
     amountAfter: (value: number, pages: boolean) =>
       value === 2

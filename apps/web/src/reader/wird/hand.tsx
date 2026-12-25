@@ -70,7 +70,7 @@ export function ByHand({
       <div className="wird-card">
         <Stepper
           value={value}
-          unit={t(unit)}
+          unit={words.unit(value, pages)}
           label={t(unit)}
           step={pages ? 1 : 5}
           onChange={setValue}

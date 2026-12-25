@@ -1,6 +1,5 @@
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { formatNumber } from "@/lib/format";
 import { nextRamadan } from "@/lib/quran";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
@@ -23,7 +22,7 @@ export function goalSummary(goal: Goal | undefined, words: WirdWords) {
   const pages = goal.unit === "pages";
   const [first = 0] = goal.amounts;
   if (goal.amounts.every((value) => value === first))
-    return `${formatNumber(first)} ${t(pages ? "pagesADay" : "minutesADay")}`;
+    return t("aDay", { amount: amount(first, pages) });
   const sum = goal.amounts.reduce((all, value) => all + value, 0);
   return t("weekSum", { amount: pages ? amount(sum, true) : words.time(sum) });
 }
@@ -52,8 +51,8 @@ function Amounts({
         <div className="wird-card">
           <Stepper
             value={daily}
-            unit={t(pages ? "pagesADay" : "minutesADay")}
-            label={t(pages ? "pagesADay" : "minutesADay")}
+            unit={t("aDay", { amount: words.unit(daily, pages) })}
+            label={t(`unit.${unit}`)}
             step={step}
             min={step}
             onChange={(value) => onChange(Array(7).fill(value))}
@@ -331,8 +330,8 @@ export function KhatmaEdit({
         <div className="wird-card flex flex-col gap-2">
           <Stepper
             value={rate}
-            unit={t("pagesADay")}
-            label={t("pagesADay")}
+            unit={t("aDay", { amount: words.unit(rate, true) })}
+            label={t("unit.pages")}
             min={1}
             max={604}
             onChange={setRate}

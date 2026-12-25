@@ -16,7 +16,7 @@ function detail(stand: Stand, words: WirdWords) {
   if (stand.state === "rest") return t("rest");
   if (stand.state === "paused") return t("paused");
   if (stand.state === "open")
-    return `${formatNumber(stand.value)} ${t(stand.pages ? "openPages" : "openMinutes")}`;
+    return `${t(stand.pages ? "openPages" : "openMinutes")}: ${formatNumber(stand.value)}`;
   return t("pagesRead", {
     pages: t("progressOf", {
       value: formatNumber(stand.value),

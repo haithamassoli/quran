@@ -1,7 +1,6 @@
 import { BookMarked, BookOpen, FileText, Pause, Plus, SlidersHorizontal, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { GoalEdit, goalOf, goalSummary, KhatmaEdit } from "./edit";
@@ -263,7 +262,7 @@ export function WirdSheet({
                       {kind === "khatma"
                         ? wird.khatma?.end
                           ? t("khatmaExpected", { day: words.day(wird.khatma.end) })
-                          : `${formatNumber(record.khatma?.rate ?? 0)} ${t("pagesADay")}`
+                          : t("aDay", { amount: words.amount(record.khatma?.rate ?? 0, true) })
                         : goalSummary(goalOf(record, kind), words)}
                     </span>
                   </span>
