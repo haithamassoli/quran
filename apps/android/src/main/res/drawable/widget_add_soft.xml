@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The + of the small «وردي»: a tonal rounded square, as the tasbih's button. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="16dp" />
-    <solid android:color="@color/widget_button" />
-</shape>

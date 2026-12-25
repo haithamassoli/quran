@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Isha: ic_moon of shared/ui. White, for a tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2a10,10 0,1 0,10 10a1,1 0,0 0,-1.4 -0.9a6,6 0,0 1,-7.7 -7.7A1,1 0,0 0,12 2ZM10.5,4.2a8,8 0,0 0,9.3 9.3a8,8 0,1 1,-9.3 -9.3ZM18,2l1,2.5L21.5,5.5 19,6.5 18,9 17,6.5 14.5,5.5 17,4.5Z" />
+</vector>

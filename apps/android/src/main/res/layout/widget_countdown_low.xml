@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «الصلاة القادمة» one cell high: the prayer beside its time, and what is left under them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel.Primary"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <ImageView
+        android:id="@+id/countdown_icon"
+        style="@style/WidgetBadge"
+        android:importantForAccessibility="no"
+        android:layout_marginHorizontal="4dp"
+        android:src="@drawable/widget_sun_noon" />
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="4dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/countdown_prayer"
+            style="@style/WidgetText.Fitted"
+            android:autoSizeMaxTextSize="24sp"
+            android:includeFontPadding="false"
+            android:maxLines="2"
+            android:textColor="@color/widget_on_primary_container"
+            android:textStyle="bold" />
+        <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
+        <Chronometer
+            android:id="@+id/countdown_timer"
+            style="@style/WidgetCountdown"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            tools:ignore="NestedWeights" />
+    </LinearLayout>
+</LinearLayout>

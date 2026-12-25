@@ -1,25 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- «آية اليوم» in the widget picker of Android 12 to 14, which cannot take a drawn ayah (AndroidWidgetPins). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/WidgetPanel">
-    <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/WidgetPanel"
+    android:orientation="vertical"
+    android:padding="10dp">
+    <!-- Not a drawable of the text: the icon stands on a ground of its own. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        tools:ignore="UseCompoundDrawables">
         <ImageView
+            style="@style/WidgetBadge"
+            android:importantForAccessibility="no"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:importantForAccessibility="no"
+            android:padding="8dp"
             android:src="@drawable/widget_book" />
         <TextView
-            style="@style/WidgetText"
+            style="@style/WidgetText.Title"
+            android:layout_width="0dp"
+            android:layout_marginHorizontal="8dp"
+            android:layout_weight="1"
             android:text="@string/widget_ayah"
-            android:textColor="@color/widget_accent"
-            android:textStyle="bold" />
-        <TextView
-            style="@style/WidgetText.Label"
-            android:text="@string/widget_ayah_description" />
+            android:textSize="15sp" />
     </LinearLayout>
-</FrameLayout>
+    <TextView
+        style="@style/WidgetText.Fitted.Quote"
+        android:text="@string/widget_ayah_description" />
+</LinearLayout>

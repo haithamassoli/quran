@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The room between two tiles, as the divider of the layout that holds them. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <size
+        android:width="@dimen/widget_gap"
+        android:height="@dimen/widget_gap" />
+</shape>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A prayer in the list of «مواقيت الصلاة». Its tile depends on its place (PrayerTimetable). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prayer_cell"
+    style="@style/WidgetPrayerRow"
+    android:background="@drawable/widget_tile_middle">
+    <TextView
+        android:id="@+id/prayer_cell_name"
+        style="@style/WidgetPrayerRowName" />
+    <TextView
+        android:id="@+id/prayer_cell_time"
+        style="@style/WidgetPrayerRowTime" />
+</LinearLayout>

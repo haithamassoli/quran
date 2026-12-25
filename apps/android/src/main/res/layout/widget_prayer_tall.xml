@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «مواقيت الصلاة» from three cells high, or two cells wide: the timetable is a list. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:orientation="vertical">
+    <include
+        layout="@layout/widget_prayer_hero"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2" />
+    <include
+        layout="@layout/widget_prayer_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/widget_gap"
+        android:layout_weight="5" />
+</LinearLayout>

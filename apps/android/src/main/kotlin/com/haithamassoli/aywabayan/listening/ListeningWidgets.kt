@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Bundle
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
@@ -14,6 +15,10 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationRemote
 import com.haithamassoli.aywabayan.ui.listening.RecitationSnapshot
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
+import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
+import com.haithamassoli.aywabayan.widgets.STAGE_CELLS
+import com.haithamassoli.aywabayan.widgets.TWO_CELLS
+import com.haithamassoli.aywabayan.widgets.update
 import org.koin.core.context.GlobalContext
 import java.io.File
 import java.io.IOException
@@ -35,6 +40,15 @@ internal abstract class ListeningWidget : AppWidgetProvider() {
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
+    ) {
+        GlobalContext.get().get<AndroidListeningWidgets>().refresh()
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
     ) {
         GlobalContext.get().get<AndroidListeningWidgets>().refresh()
     }
@@ -148,7 +162,15 @@ internal class AndroidListeningWidgets(
         val snapshot = live ?: restore()
         val cover = snapshot?.let { coverOf(it.surah) }
         val manager = AppWidgetManager.getInstance(context)
-        for ((layout, ids) in placed) manager.updateAppWidget(ids, views.of(layout, snapshot, cover))
+        for ((layout, ids) in placed) {
+            val usual =
+                when (layout) {
+                    R.layout.widget_listening_cover -> TWO_CELLS
+                    R.layout.widget_listening_stage -> STAGE_CELLS
+                    else -> FOUR_CELLS
+                }
+            manager.update(ids, usual) { views.of(layout, it, snapshot, cover) }
+        }
     }
 
     /** The cover in memory, or the one on disk after a process start; none if it shows another surah. */

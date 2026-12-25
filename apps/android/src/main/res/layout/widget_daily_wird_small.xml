@@ -1,48 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» in two cells by two: the ring with what is read and the + above, the name and what is asked under them. -->
+<!-- «وردي» in two cells by two: the ring as large as it fits, and under it what is asked and the +. A widget four cells
+     wide and three high has the days of the week under them too. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_panel"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
     style="@style/WidgetPanel"
-    android:gravity="start"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:orientation="vertical">
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <FrameLayout
+            style="@style/WidgetRingFrame"
+            android:layout_gravity="center_horizontal">
+            <ImageView
+                android:id="@+id/wird_track"
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:maxWidth="220dp"
+                android:tint="@color/widget_track"
+                tools:ignore="UseAppTint" />
+            <ImageView
+                android:id="@+id/wird_ring"
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:maxWidth="220dp"
+                android:tint="@color/widget_accent"
+                tools:ignore="UseAppTint" />
+            <TextView
+                android:id="@+id/wird_number"
+                style="@style/WidgetRingNumber" />
+        </FrameLayout>
+    </FrameLayout>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
         android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetWirdRingFrame">
-            <ProgressBar
-                android:id="@+id/wird_ring"
-                style="@style/WidgetWirdRing" />
-            <TextView
-                android:id="@+id/wird_number"
-                style="@style/WidgetWirdNumber"
-                android:text="@string/widget_daily_wird_sample_count" />
-        </FrameLayout>
-        <!-- The + at the other edge, the left. -->
-        <FrameLayout
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1">
+            android:layout_marginHorizontal="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
             <TextView
-                android:id="@+id/wird_add"
-                style="@style/WidgetWirdAdd"
-                android:layout_gravity="end" />
-        </FrameLayout>
+                android:id="@+id/wird_title"
+                style="@style/WidgetText.Title"
+                android:text="@string/widget_daily_wird" />
+            <TextView
+                android:id="@+id/wird_detail"
+                style="@style/WidgetText.Label"
+                android:text="@string/widget_daily_wird_sample" />
+        </LinearLayout>
+        <ImageView
+            android:id="@+id/wird_add"
+            style="@style/WidgetWirdAdd"
+            android:contentDescription="@string/widget_daily_wird_add_page"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:padding="14dp" />
     </LinearLayout>
+    <!-- The cells are added from the right, Saturday first (WirdWidgetViews). -->
     <LinearLayout
+        android:id="@+id/wird_days"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="bottom"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/wird_title"
-            style="@style/WidgetWirdTitle" />
-        <TextView
-            android:id="@+id/wird_detail"
-            style="@style/WidgetWirdDetail"
-            android:text="@string/widget_daily_wird_sample" />
-    </LinearLayout>
+        android:layout_height="80dp"
+        android:layout_marginTop="8dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone" />
 </LinearLayout>

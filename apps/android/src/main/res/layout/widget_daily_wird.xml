@@ -1,53 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- «وردي» four cells wide: the ring, the name and what is asked, the +, and the days of the week under them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_panel"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
     style="@style/WidgetPanel"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:orientation="vertical">
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="3"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetWirdRingFrame">
-            <ProgressBar
+        <FrameLayout style="@style/WidgetRingFrame">
+            <ImageView
+                android:id="@+id/wird_track"
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:tint="@color/widget_track"
+                tools:ignore="UseAppTint" />
+            <ImageView
                 android:id="@+id/wird_ring"
-                style="@style/WidgetWirdRing" />
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:tint="@color/widget_accent"
+                tools:ignore="UseAppTint" />
             <TextView
                 android:id="@+id/wird_number"
-                style="@style/WidgetWirdNumber"
-                android:text="@string/widget_daily_wird_sample_count" />
+                style="@style/WidgetRingNumber" />
         </FrameLayout>
+        <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            tools:ignore="NestedWeights">
             <TextView
                 android:id="@+id/wird_title"
-                style="@style/WidgetWirdTitle" />
+                style="@style/WidgetText.Title"
+                android:text="@string/widget_daily_wird"
+                android:textSize="22sp" />
             <TextView
                 android:id="@+id/wird_detail"
-                style="@style/WidgetWirdDetail"
-                android:text="@string/widget_daily_wird_sample" />
+                style="@style/WidgetText.Label"
+                android:maxLines="2"
+                android:text="@string/widget_daily_wird_sample"
+                android:textSize="15sp" />
         </LinearLayout>
-        <TextView
+        <ImageView
             android:id="@+id/wird_add"
             style="@style/WidgetWirdAdd"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/widget_add_strong"
-            android:textColor="@color/widget_on_accent" />
+            android:contentDescription="@string/widget_daily_wird_add_page" />
     </LinearLayout>
     <!-- The cells are added from the right, Saturday first (WirdWidgetViews). -->
     <LinearLayout
         android:id="@+id/wird_days"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="2"
+        android:baselineAligned="false"
         android:orientation="horizontal" />
 </LinearLayout>

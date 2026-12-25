@@ -1,20 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    A day in the week of «وردي»: a check when it is done, a ring as far as it went, a dash when it asks for nothing,
-    and its letter beside. Today's letter is the accented one; two views rather than a colour set in code, so that the
-    launcher's night mode recolours both.
+    A day in the week of «وردي»: its letter over a check when it is done, a ring as far as it went, or a dash when it
+    asks for nothing. Today's letter is another view, not a colour set in code, so that the launcher's night mode
+    recolours both.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wird_day"
     android:layout_width="0dp"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
+    android:layout_marginHorizontal="1dp"
     android:layout_weight="1"
+    android:background="@drawable/widget_tile_middle"
     android:focusable="true"
     android:gravity="center"
-    android:orientation="horizontal">
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/wird_day_label"
+        style="@style/WidgetDayLetter"
+        android:importantForAccessibility="no" />
+    <TextView
+        android:id="@+id/wird_day_today"
+        style="@style/WidgetDayLetter"
+        android:importantForAccessibility="no"
+        android:textColor="@color/widget_on_primary_container"
+        android:textStyle="bold"
+        android:visibility="gone" />
     <FrameLayout
-        android:layout_width="20dp"
-        android:layout_height="20dp"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginTop="4dp"
         android:importantForAccessibility="noHideDescendants">
         <!--
             Not saved: the seven cells share this id, and a launcher that restores the views' state after a change of
@@ -22,7 +36,7 @@
         -->
         <ProgressBar
             android:id="@+id/wird_day_ring"
-            style="@style/WidgetWirdRing"
+            style="@style/WidgetDayRing"
             android:saveEnabled="false" />
         <ImageView
             android:id="@+id/wird_day_mark"
@@ -31,15 +45,4 @@
             android:importantForAccessibility="no"
             android:src="@drawable/widget_day_done" />
     </FrameLayout>
-    <TextView
-        android:id="@+id/wird_day_label"
-        style="@style/WidgetWirdDayLabel"
-        android:importantForAccessibility="no" />
-    <TextView
-        android:id="@+id/wird_day_today"
-        style="@style/WidgetWirdDayLabel"
-        android:importantForAccessibility="no"
-        android:textColor="@color/widget_accent"
-        android:textStyle="bold"
-        android:visibility="gone" />
 </LinearLayout>

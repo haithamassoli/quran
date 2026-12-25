@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tile alone, or one with a gap on every side. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_ripple">
+    <item>
+        <shape>
+            <corners android:radius="@dimen/widget_tile_radius" />
+            <solid android:color="@color/widget_tile" />
+        </shape>
+    </item>
+</ripple>

@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="20dp" />
-    <solid android:color="@color/widget_button" />
-</shape>
+<!-- The one action of a widget. Its corners tighten while it is pressed, as the buttons of Material 3 Expressive. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="200">
+    <item android:state_pressed="true">
+        <ripple android:color="@color/widget_ripple_on_accent">
+            <item>
+                <shape>
+                    <corners android:radius="14dp" />
+                    <solid android:color="@color/widget_accent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item>
+        <ripple android:color="@color/widget_ripple_on_accent">
+            <item>
+                <shape>
+                    <corners android:radius="28dp" />
+                    <solid android:color="@color/widget_accent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>

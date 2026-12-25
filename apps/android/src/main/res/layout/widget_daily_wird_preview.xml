@@ -1,41 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» in the widget picker, a sample week. Apart from widget_daily_wird, whose days are the reader's own. -->
+<!-- «وردي» in the widget picker. Apart from widget_daily_wird, whose days are the reader's own. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     style="@style/WidgetPanel"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:orientation="vertical">
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="3"
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetWirdRingFrame">
-            <ProgressBar
-                style="@style/WidgetWirdRing"
-                android:max="15"
-                android:progress="10" />
+        <FrameLayout style="@style/WidgetRingFrame">
+            <ImageView
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_ring_sample" />
             <TextView
-                style="@style/WidgetWirdNumber"
+                style="@style/WidgetRingNumber"
                 android:text="@string/widget_daily_wird_sample_count" />
         </FrameLayout>
+        <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
             android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView style="@style/WidgetWirdTitle" />
+            android:orientation="vertical"
+            tools:ignore="NestedWeights">
             <TextView
-                style="@style/WidgetWirdDetail"
-                android:text="@string/widget_daily_wird_sample" />
+                style="@style/WidgetText.Title"
+                android:text="@string/widget_daily_wird"
+                android:textSize="22sp" />
+            <TextView
+                style="@style/WidgetText.Label"
+                android:maxLines="2"
+                android:text="@string/widget_daily_wird_sample"
+                android:textSize="15sp" />
         </LinearLayout>
-        <TextView
+        <ImageView
             style="@style/WidgetWirdAdd"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:background="@drawable/widget_add_strong"
-            android:textColor="@color/widget_on_accent" />
+            android:contentDescription="@string/widget_daily_wird_add_page" />
     </LinearLayout>
 </LinearLayout>

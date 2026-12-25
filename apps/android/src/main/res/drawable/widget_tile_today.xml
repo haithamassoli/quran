@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Today in the week of «وردي»: full round corners among the tiles. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_ripple">
+    <item>
+        <shape>
+            <corners android:radius="100dp" />
+            <solid android:color="@color/widget_primary_container" />
+        </shape>
+    </item>
+</ripple>

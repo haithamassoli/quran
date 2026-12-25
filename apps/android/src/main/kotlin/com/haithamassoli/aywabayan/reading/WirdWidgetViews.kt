@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.util.Size
 import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -13,11 +12,20 @@ import com.haithamassoli.aywabayan.reminders.ReminderReceiver
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
 import com.haithamassoli.aywabayan.ui.navigation.WirdLink
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
+import com.haithamassoli.aywabayan.widgets.LOW
+import com.haithamassoli.aywabayan.widgets.NARROW
+import com.haithamassoli.aywabayan.widgets.TALL
+import com.haithamassoli.aywabayan.widgets.message
+import com.haithamassoli.aywabayan.widgets.pad
+import com.haithamassoli.aywabayan.widgets.panel
+import com.haithamassoli.aywabayan.widgets.ringText
+import com.haithamassoli.aywabayan.widgets.show
+import kotlin.math.min
 
 /**
- * Draws «وردي» in the panel of the other widgets: two cells wide, the ring and the + over the name; four, the days of
- * the week under them as well. Every colour is a resource the layouts name, so a launcher that turns to night mode
- * recolours it without the app.
+ * Draws «وردي»: today's ring, the name with what is asked, the +, and the days of the week where it is wide enough.
+ * Every colour is a resource the layouts name, so a launcher that turns to night mode or takes the colours of a new
+ * wallpaper recolours it without the app.
  */
 internal class WirdWidgetViews(
     private val context: Context,
@@ -35,42 +43,89 @@ internal class WirdWidgetViews(
         val week = days?.weekOf(today)
         return when {
             days?.isEmpty() == true -> {
-                panel(R.layout.widget_daily_wird_start, open)
+                context
+                    .panel(
+                        R.layout.widget_daily_wird_start,
+                        open,
+                    ).apply { show(R.id.wird_badge, size.height >= LOW) }
             }
 
             // Also past the days delivered, when the app was not opened for weeks.
             week == null -> {
-                message(open)
+                context.message(R.string.widget_open_to_update, open)
             }
 
-            size.width >= NARROW -> {
-                panel(R.layout.widget_daily_wird, open).apply {
-                    show(week.today, size.textScale)
-                    showWeek(week, size.height >= WEEK_HEIGHT)
+            size.height < LOW && size.width < NARROW -> {
+                val side = min(size.height - PANEL, size.width - PANEL - LOW_ADD)
+                context.panel(R.layout.widget_daily_wird_low, open).apply {
+                    show(week.today, side)
+                    pad(context, size)
+                    pad(context, size, LOW_ADD_PADDING, R.id.wird_add, TINY_ADD_PADDING)
                 }
             }
 
+            size.width >= NARROW && size.height < TALL -> {
+                wide(week, size, open)
+            }
+
             else -> {
-                panel(R.layout.widget_daily_wird_small, open).apply { show(week.today, size.textScale) }
+                high(week, size, open)
             }
         }
     }
 
+    /** One cell high it drops the week. */
+    private fun wide(
+        week: WirdWeek,
+        size: Size,
+        open: PendingIntent,
+    ): RemoteViews {
+        val low = size.height < LOW
+        val room = size.height - PANEL
+        return context.panel(R.layout.widget_daily_wird, open).apply {
+            val high = if (low) room else (room - WEEK_GAP) * RING_PART / RING_AND_WEEK
+            show(week.today, min(MAX_RING, min(high, size.width - PANEL - WIDE_ADD - NAME)))
+            named(week.today)
+            showWeek(week, !low)
+            pad(context, size)
+            pad(context, size, WIDE_ADD_PADDING, R.id.wird_add, TINY_ADD_PADDING)
+        }
+    }
+
+    /** Two cells wide it has no room for the week. */
+    private fun high(
+        week: WirdWeek,
+        size: Size,
+        open: PendingIntent,
+    ): RemoteViews {
+        val weekly = size.width >= NARROW
+        val room = size.height - PANEL - BOTTOM_ROW - if (weekly) WEEK_ROW else 0
+        return context.panel(R.layout.widget_daily_wird_small, open).apply {
+            show(week.today, min(MAX_HIGH_RING, min(size.width - PANEL, room)))
+            named(week.today)
+            showWeek(week, weekly)
+        }
+    }
+
+    private fun RemoteViews.named(day: WirdCardDay) = setTextViewText(R.id.wird_detail, day.detail)
+
+    /** [side] is the ring's, in dp. */
     private fun RemoteViews.show(
         day: WirdCardDay,
-        scale: Float,
+        side: Int,
     ) {
         // Without an amount the ring is whole once anything was read, as the day is then done.
-        val max = day.target.coerceAtLeast(1)
-        val progress =
+        showRing(
             when {
-                day.target > 0 -> day.value.coerceAtMost(day.target)
-                day.mark == DayMark.DONE -> max
-                else -> 0
-            }
-        setProgressBar(R.id.wird_ring, max, progress, false)
+                day.target > 0 -> day.value.toFloat() / day.target
+                day.mark == DayMark.DONE -> 1f
+                else -> 0f
+            },
+            (side * context.resources.displayMetrics.density).toInt(),
+        )
         val value = day.value.toArabicIndicDigits()
         setTextViewText(R.id.wird_number, value)
+        setTextViewTextSize(R.id.wird_number, TypedValue.COMPLEX_UNIT_DIP, ringText(side, value))
         setContentDescription(
             R.id.wird_number,
             if (day.target > 0) {
@@ -79,9 +134,6 @@ internal class WirdWidgetViews(
                 value
             },
         )
-        setTextViewText(R.id.wird_detail, day.detail)
-        setTextViewTextSize(R.id.wird_title, TypedValue.COMPLEX_UNIT_SP, TITLE * scale)
-        setTextViewTextSize(R.id.wird_detail, TypedValue.COMPLEX_UNIT_SP, DETAIL * scale)
         setOnClickPendingIntent(R.id.wird_add, add(day))
         setContentDescription(R.id.wird_add, addLabel(day))
     }
@@ -91,7 +143,7 @@ internal class WirdWidgetViews(
         week: WirdWeek,
         shown: Boolean,
     ) {
-        setViewVisibility(R.id.wird_days, if (shown) View.VISIBLE else View.GONE)
+        show(R.id.wird_days, shown)
         // A launcher can reuse the previous views, with the cells added to them.
         removeAllViews(R.id.wird_days)
         if (!shown) return
@@ -108,8 +160,18 @@ internal class WirdWidgetViews(
         RemoteViews(context.packageName, R.layout.widget_daily_wird_day).apply {
             val mark = day?.mark ?: DayMark.REST
             show(day, mark)
-            setViewVisibility(R.id.wird_day_label, if (today) View.GONE else View.VISIBLE)
-            setViewVisibility(R.id.wird_day_today, if (today) View.VISIBLE else View.GONE)
+            setInt(
+                R.id.wird_day,
+                "setBackgroundResource",
+                when {
+                    today -> R.drawable.widget_tile_today
+                    index == 0 -> R.drawable.widget_tile_right
+                    index == weekdays.lastIndex -> R.drawable.widget_tile_left
+                    else -> R.drawable.widget_tile_middle
+                },
+            )
+            show(R.id.wird_day_label, !today)
+            show(R.id.wird_day_today, today)
             setTextViewText(if (today) R.id.wird_day_today else R.id.wird_day_label, letters[index])
             setContentDescription(
                 R.id.wird_day,
@@ -123,8 +185,8 @@ internal class WirdWidgetViews(
         mark: DayMark,
     ) {
         val ring = mark == DayMark.PART || mark == DayMark.EMPTY
-        setViewVisibility(R.id.wird_day_ring, if (ring) View.VISIBLE else View.GONE)
-        setViewVisibility(R.id.wird_day_mark, if (ring) View.GONE else View.VISIBLE)
+        show(R.id.wird_day_ring, ring)
+        show(R.id.wird_day_mark, !ring)
         if (ring && day != null) {
             val max = day.target.coerceAtLeast(1)
             setProgressBar(R.id.wird_day_ring, max, day.value.coerceAtMost(max), false)
@@ -157,16 +219,6 @@ internal class WirdWidgetViews(
         }
     }
 
-    private fun message(tap: PendingIntent): RemoteViews =
-        panel(R.layout.widget_quote, tap).apply {
-            setTextViewText(R.id.quote, context.getString(R.string.widget_open_to_update))
-        }
-
-    private fun panel(
-        layout: Int,
-        tap: PendingIntent,
-    ): RemoteViews = RemoteViews(context.packageName, layout).apply { setOnClickPendingIntent(R.id.widget_panel, tap) }
-
     private val DayMark.spoken: Int
         get() =
             when (this) {
@@ -177,14 +229,27 @@ internal class WirdWidgetViews(
             }
 
     private companion object {
-        /** In dp: below it, the + and the ring take the width and the name goes under them. */
-        const val NARROW = 220
+        /** In dp: the padding of the panels, the row under the ring of the small one, and the gap over the week. */
+        const val PANEL = 16
+        const val BOTTOM_ROW = 64
+        const val WEEK_ROW = 88
+        const val WEEK_GAP = 6
 
-        /** In dp: below it, a widget four cells wide but one high has no room for the week. */
-        const val WEEK_HEIGHT = 100
+        /** In dp: the + of the low one with its gap, and what the ring of the high one grows to. */
+        const val LOW_ADD = 64
+        const val MAX_HIGH_RING = 220
 
-        /** In sp. */
-        const val TITLE = 17f
-        const val DETAIL = 14f
+        /** In dp: the + of the wide one, and the least room for «وردي» between it and the ring with its gaps. */
+        const val WIDE_ADD = 64
+
+        /** In dp: around the icon of the +, as the layouts have it, and one cell high on a phone held sideways. */
+        const val WIDE_ADD_PADDING = 18
+        const val LOW_ADD_PADDING = 14
+        const val TINY_ADD_PADDING = 8
+        const val NAME = 84
+
+        /** The ring's share of the height it has with the week, as `widget_daily_wird` weighs them. */
+        const val RING_PART = 3
+        const val RING_AND_WEEK = 5
     }
 }

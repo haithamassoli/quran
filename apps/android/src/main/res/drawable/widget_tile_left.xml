@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The last tile of a row, at the left. Named by the side of the screen, as a shape's corners are not mirrored. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_ripple">
+    <item>
+        <shape>
+            <corners
+                android:bottomLeftRadius="@dimen/widget_tile_radius"
+                android:bottomRightRadius="@dimen/widget_joint_radius"
+                android:topLeftRadius="@dimen/widget_tile_radius"
+                android:topRightRadius="@dimen/widget_joint_radius" />
+            <solid android:color="@color/widget_tile" />
+        </shape>
+    </item>
+</ripple>

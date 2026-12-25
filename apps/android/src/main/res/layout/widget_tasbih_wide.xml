@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «المسبحة» wider than high: the button takes the half beside the beads. The same ids as widget_tasbih. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1">
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_beads" />
+        <ImageView
+            android:id="@+id/tasbih_beads"
+            style="@style/WidgetBeads"
+            android:importantForAccessibility="no" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical">
+            <TextView
+                android:id="@+id/tasbih_count"
+                style="@style/WidgetText.Title"
+                android:textAlignment="center"
+                android:includeFontPadding="false"
+                android:textSize="36sp" />
+            <TextView
+                android:id="@+id/tasbih_round"
+                style="@style/WidgetText.Label"
+                android:textAlignment="center"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+    <LinearLayout
+        android:id="@+id/tasbih_add"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/widget_increment"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            style="@style/WidgetAddIcon"
+            android:importantForAccessibility="no"
+            android:layout_width="36dp"
+            android:layout_height="36dp" />
+        <TextView
+            android:id="@+id/tasbih_label"
+            style="@style/WidgetText.OnAccent"
+            android:layout_width="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="@string/widget_subhan" />
+    </LinearLayout>
+</LinearLayout>

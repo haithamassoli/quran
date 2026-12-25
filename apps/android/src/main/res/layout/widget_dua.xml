@@ -1,10 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- «الأدعية»: the dua of the day, in the third colour, to be told from the dhikr beside it. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_panel"
-    style="@style/WidgetPanel">
-    <ImageView style="@style/WidgetMotif" android:contentDescription="@null" />
-    <TextView
-        android:id="@+id/quote"
-        style="@style/WidgetText.Quote"
-        android:text="@string/widget_dua_sample" />
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel.Tertiary"
+    android:padding="0dp">
+    <ImageView
+        style="@style/WidgetDecor"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:id="@+id/quote_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="14dp">
+        <!-- Not a drawable of the text: the icon stands on a ground of its own. -->
+        <LinearLayout
+            android:id="@+id/quote_header"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            tools:ignore="UseCompoundDrawables">
+            <ImageView
+                style="@style/WidgetBadge.Tertiary"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_dua" />
+            <TextView
+                style="@style/WidgetText.Title"
+                android:layout_marginStart="10dp"
+                android:text="@string/widget_dua_today"
+                android:textColor="@color/widget_on_tertiary_container"
+                android:textSize="15sp" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/quote"
+            style="@style/WidgetText.Fitted.Quote"
+            android:text="@string/widget_dua_sample"
+            android:textColor="@color/widget_on_tertiary_container" />
+    </LinearLayout>
 </FrameLayout>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The corners of a widget and of what stands in it; from Android 12 the launcher's own (values-v31). -->
+    <dimen name="widget_radius">28dp</dimen>
+    <dimen name="widget_tile_radius">20dp</dimen>
+    <!-- Between two tiles, where the corners that meet are small, as in Material 3's connected groups. -->
+    <dimen name="widget_gap">4dp</dimen>
+    <dimen name="widget_joint_radius">6dp</dimen>
+    <dimen name="widget_padding">8dp</dimen>
+    <!-- Before Android 12 nothing cuts the large cookie at the corner of the panel, so it is not shown (values-v31). -->
+    <item name="widget_decor_alpha" type="dimen" format="float">0</item>
+</resources>

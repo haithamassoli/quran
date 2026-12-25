@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A prayer in the list of «مواقيت الصلاة», when it is the next. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/prayer_cell"
+    style="@style/WidgetPrayerRow"
+    android:background="@drawable/widget_tile_next">
+    <TextView
+        android:id="@+id/prayer_cell_name"
+        style="@style/WidgetPrayerRowName"
+        android:textColor="@color/widget_on_accent" />
+    <TextView
+        android:id="@+id/prayer_cell_time"
+        style="@style/WidgetPrayerRowTime"
+        android:textColor="@color/widget_on_accent" />
+</LinearLayout>
