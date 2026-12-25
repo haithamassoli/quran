@@ -8,11 +8,12 @@ import { readData } from "../data";
 import { Retry } from "../pages";
 import { Guided } from "../practice/guided";
 import { Excerpt, Rules, Source } from "../similar/card";
-import { loadTable, type SimilarTable, tableOf } from "../similar/table";
+import { loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, GoTo } from "../types";
 import type { Answer, Grade, Question, Request, Test } from "./model";
 import { grades } from "./model";
-import { GradeChoice, Row, Rows, Section } from "./parts";
+import { testPairs } from "./pairs";
+import { GradeChoice, Row, Rows, Section, StrengthIcon } from "./parts";
 import {
   juzs,
   pagesOfJuz,
@@ -143,6 +144,19 @@ function cardOf(table: SimilarTable | undefined, first: number, second: number) 
   return a !== undefined && b !== undefined && a !== b ? card : undefined;
 }
 
+const toldClass = "flex items-center justify-center gap-2 [&>svg]:size-5";
+/** The two similar ayahs of a question once it is answered, the one asked about first, with what tells them apart. */
+function Told({ card, name }: { card: SimilarCard; name: (key: number) => string }) {
+  return card.places.map((place) => (
+    <div key={place.key} className="hifz-paper settles">
+      <p className="hifz-where">{name(place.key)}</p>
+      <p className="hifz-ayah">
+        <Excerpt place={place} />
+      </p>
+    </div>
+  ));
+}
+
 /** One question, from what it asks to the answer the reader gives of it. */
 function Ask({
   catalog,
@@ -180,9 +194,20 @@ function Ask({
     () => (kind === "similar" && start && row ? cardOf(table, start.key, row.key) : undefined),
     [kind, table, start, row],
   );
+  // What the two share, to go on from as the one asked about does. Two of one surah are told apart by the ayah before,
+  // which the first of a surah does not have.
+  const together = start?.surah === row?.surah;
+  const cue = useMemo(
+    () =>
+      card && start && row && !(together && start.ayah === 1)
+        ? table?.cue(start.key, row.key)
+        : undefined,
+    [card, table, start, row, together],
+  );
   if (!row || !start || !end) return null;
-  const where = ({ surah, ayah }: Ayah) => `${words.surah(surah)} ${formatNumber(ayah)}`;
-  const choosing = kind === "order" || kind === "place" || kind === "similar";
+  const where = ({ surah, ayah }: Pick<Ayah, "surah" | "ayah">) =>
+    `${words.surah(surah)} ${formatNumber(ayah)}`;
+  const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue);
   const right =
     kind === "order"
       ? picked.every((index, i) => index === first + i)
@@ -198,9 +223,22 @@ function Ask({
       ? t("ask.first", { page: formatNumber(start.page) })
       : kind === "continue"
         ? t("ask.continue", { lines: t("lines", n(lines)) })
-        : t(`ask.${kind}`);
+        : cue
+          ? together
+            ? t("ask.goOnAfter")
+            : t("ask.goOn", { surah: words.surah(start.surah) })
+          : t(`ask.${kind}`);
   let shown: ReactNode;
-  if (kind === "similar")
+  if (cue)
+    shown = (!revealed || together) && (
+      <>
+        {together && before && (
+          <p className="hifz-ayah mb-2 text-xl! text-muted-foreground">{before.text}</p>
+        )}
+        {!revealed && <p className="hifz-ayah">{cue} …</p>}
+      </>
+    );
+  else if (kind === "similar")
     shown = (
       <>
         <p className="hifz-where">
@@ -278,7 +316,7 @@ function Ask({
             ))}
           </div>
         )}
-        {kind === "similar" && (
+        {kind === "similar" && !cue && (
           <div className="space-y-2">
             {pair.map((index) => {
               const option = rows[index];
@@ -311,7 +349,13 @@ function Ask({
             })}
           </div>
         )}
-        {revealed && !choosing && (
+        {revealed && cue && card && (
+          <Told
+            card={card}
+            name={(key) => where({ surah: Math.floor(key / 1000), ayah: key % 1000 })}
+          />
+        )}
+        {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
               {first === last ? where(start) : `${where(start)}–${formatNumber(end.ayah)}`}
@@ -377,8 +421,8 @@ function Ask({
             >
               {t("reveal")}
             </button>
-            {/* A take is of one surah. */}
-            {start.surah === end.surah && (
+            {/* A take is of one surah, and of whole ayahs. */}
+            {start.surah === end.surah && !cue && (
               <button
                 type="button"
                 className="pill tonal hifz-main w-full"
@@ -408,6 +452,28 @@ function Ask({
               </button>
             </div>
           </>
+        ) : cue ? (
+          <fieldset className="hifz-choices grades">
+            <legend className="sr-only">{t("howWasIt")}</legend>
+            <button
+              type="button"
+              className={toldClass}
+              data-strength="strong"
+              onClick={() => finish("strong")}
+            >
+              <StrengthIcon strength="strong" />
+              {t("toldApart")}
+            </button>
+            <button
+              type="button"
+              className={toldClass}
+              data-strength="fair"
+              onClick={() => finish("weak")}
+            >
+              <StrengthIcon strength="fair" />
+              {t("mixedThem")}
+            </button>
+          </fieldset>
         ) : (
           <GradeChoice
             label={t("howWasIt")}
@@ -562,7 +628,7 @@ export function TestRun({
           setAnswers(next);
           if (next.length < deck.length) return;
           const test = scoreTest(kind, request, next, marking);
-          keepTest(test);
+          keepTest(test, ...testPairs(test.at, next));
           setTest(test);
         }}
       />
