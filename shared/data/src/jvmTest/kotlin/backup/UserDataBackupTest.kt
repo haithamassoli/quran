@@ -20,6 +20,8 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
 import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
@@ -41,6 +43,7 @@ import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.WordMark
+import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -142,6 +145,25 @@ class UserDataBackupTest {
             val record = tablet.hifz.record.first()
             assertEquals(0, record.sweep)
             assertEquals(MushafUnits.ofPage(42).map { it.id }, record.units.map { it.id })
+        }
+
+    @Test
+    fun aFileMadeBeforeTheWirdLeavesTheDeviceItsOwn() =
+        runTest {
+            phone.fill()
+            val read = WirdCommand.Read(day = 20_001, seconds = 90)
+            tablet.wird.update { it.after(read, 20_001) }
+
+            val file = phone.exported()
+            tablet.backup.restore(file.copy(reading = file.reading.copy(wird = null)))
+
+            assertEquals(
+                listOf(20_001),
+                tablet.wird.record
+                    .first()
+                    .days
+                    .map { it.day },
+            )
         }
 
     @Test
@@ -320,6 +342,7 @@ class UserDataBackupTest {
         val store = FailingStore()
         val settings = DataStoreSettingsRepository(store)
         val hifz = DataStoreHifzRepository(store)
+        val wird = DataStoreWirdRepository(store)
         val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
         val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
         val annotations = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
@@ -386,6 +409,7 @@ class UserDataBackupTest {
                     today = 20_000,
                 )
             }
+            wird.update { it.after(WirdCommand.Read(day = 20_000, seconds = 600, pages = listOf(1, 2)), 20_000) }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false, link = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }
         }

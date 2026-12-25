@@ -1,0 +1,120 @@
+package com.haithamassoli.aywabayan.core.wird
+
+/** What is on the screen, for [WirdClock]. */
+enum class WirdDoing {
+    MUSHAF,
+    TAFSIR,
+}
+
+/**
+ * Counts the time and the pages of a reading while it goes on.
+ *
+ * It is told what the screen shows ([show]), that the reader touched it or turned a page ([touch]), and from time to
+ * time what has been counted is taken out of it ([take]) and written down. Times are milliseconds of a clock that only
+ * runs forwards; the calendar names the day and nothing else, so changing the device's time adds no reading.
+ *
+ * Reading leaves no trace but a page turned every minute or two, so the clock goes on for [IDLE] after the last sign of
+ * a reader and then stops until the next one. What moves by itself, the page scrolling or following the voice, is no
+ * such sign: a phone left scrolling overnight has read nothing.
+ */
+class WirdClock {
+    private var doing: WirdDoing? = null
+    private var pages: List<Int> = emptyList()
+    private var last = 0L
+    private var seen = 0L
+    private var day = 0
+
+    private var mushaf = 0L
+    private var tafsir = 0L
+    private val dwell = mutableMapOf<Int, Long>()
+    private val fresh = mutableListOf<Int>()
+
+    /** Seconds on a page before it is read. The reader's pace shortens it for one who reviews fast ([needed]). */
+    var needed: Int = LONGEST_NEED
+        private set
+
+    fun paced(secondsPerPage: Int) {
+        needed = (secondsPerPage * SHARE_OF_PACE).toInt().coerceIn(SHORTEST_NEED, LONGEST_NEED)
+    }
+
+    /** The screen shows [doing] with [pages] in view, or nothing that counts when it is `null`. */
+    fun show(
+        doing: WirdDoing?,
+        pages: List<Int>,
+        now: Long,
+    ) {
+        advance(now)
+        // Coming to the page, and turning it, are signs of a reader too.
+        if (doing != null && (doing != this.doing || pages != this.pages)) seen = now
+        this.doing = doing
+        this.pages = pages
+    }
+
+    fun touch(now: Long) {
+        advance(now)
+        seen = now
+    }
+
+    /** What was counted since the last time, on the day [day] is or was; `null` when that is nothing worth writing. */
+    fun take(
+        now: Long,
+        today: Int,
+    ): WirdCommand.Read? {
+        advance(now)
+        val on = if (day == 0) today else day
+        val seconds = (mushaf / MILLIS).toInt()
+        val studied = (tafsir / MILLIS).toInt()
+        val read = WirdCommand.Read(on, seconds, studied, fresh.toList())
+        if (today != on) {
+            dwell.clear()
+            mushaf = 0
+            tafsir = 0
+        } else {
+            mushaf -= seconds * MILLIS
+            tafsir -= studied * MILLIS
+        }
+        day = today
+        fresh.clear()
+        return read.takeIf { it.seconds > 0 || it.tafsir > 0 || it.pages.isNotEmpty() }
+    }
+
+    /** Seconds counted and not taken yet, for a number on the screen that moves between two writes. */
+    fun waiting(now: Long): Int {
+        advance(now)
+        return (mushaf / MILLIS).toInt()
+    }
+
+    private fun advance(now: Long) {
+        val from = last
+        last = maxOf(last, now)
+        val spent = minOf(now, seen + IDLE) - from
+        // The driver asks every few seconds. A longer gap is a device that slept with the page open.
+        if (spent <= 0 || now - from > LONGEST_GAP) return
+        when (doing) {
+            WirdDoing.MUSHAF -> {
+                mushaf += spent
+                for (page in pages) {
+                    val before = dwell[page] ?: 0
+                    val after = before + spent / pages.size
+                    dwell[page] = after
+                    if (before < needed * MILLIS && after >= needed * MILLIS) fresh += page
+                }
+            }
+
+            WirdDoing.TAFSIR -> {
+                tafsir += spent
+            }
+
+            null -> {}
+        }
+    }
+
+    private companion object {
+        const val MILLIS = 1000L
+        const val IDLE = 5 * 60 * MILLIS
+        const val LONGEST_GAP = 90 * MILLIS
+        const val LONGEST_NEED = 20
+        const val SHORTEST_NEED = 8
+        const val SHARE_OF_PACE = 0.5
+    }
+}

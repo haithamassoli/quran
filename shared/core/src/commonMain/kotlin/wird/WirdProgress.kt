@@ -1,0 +1,187 @@
+package com.haithamassoli.aywabayan.core.wird
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
+
+@Serializable
+enum class WirdSpan {
+    /** From Saturday to Friday. */
+    @SerialName("week")
+    WEEK,
+
+    @SerialName("month")
+    MONTH,
+
+    @SerialName("year")
+    YEAR,
+}
+
+/** A day of a week or a month, or a month of a year. */
+@Serializable
+data class WirdBar(
+    /** Its first day. */
+    val day: Int,
+    val value: Int,
+    /** What was asked of the day; 0 for a month. */
+    val target: Int = 0,
+    val state: WirdState = WirdState.NONE,
+)
+
+/** One wird over one week, month or year. */
+@Serializable
+data class WirdProgress(
+    val kind: WirdKind,
+    val first: Int,
+    val last: Int,
+    /** Whether the bars, [total] and [before] are pages, and not minutes. */
+    val pages: Boolean,
+    val bars: List<WirdBar>,
+    val total: Int,
+    /** Minutes and pages read, whatever the wird asks for. */
+    val minutes: Int,
+    val read: Int,
+    /** Days done of the days there was a portion on. Today is one of them only once it is done. */
+    val done: Int,
+    val asked: Int,
+    /** [done] of [asked] out of a hundred; `null` until there are enough of them for one day not to swing it. */
+    val commitment: Int?,
+    /** How much of what was asked was read, out of a hundred: 10 minutes of 15 are 67. `null` when nothing was. */
+    val share: Int?,
+    /** [total] of the period before, up to the same point of it; `null` when there was nothing yet to compare with. */
+    val before: Int?,
+    /** Whether there is an earlier period to look at. */
+    val earlier: Boolean,
+)
+
+/** The [span] that is [ago] of them before the one [today] is in. */
+fun wirdProgress(
+    record: WirdRecord,
+    kind: WirdKind,
+    span: WirdSpan,
+    ago: Int,
+    today: Int,
+): WirdProgress {
+    val period = periodOf(span, ago, today)
+    val pages = kind == WirdKind.KHATMA || record.goals(kind).lastOrNull { !it.ended }?.unit == WirdUnit.PAGES
+    val read = period.map(record::readOn)
+    val stands = read.map { record.stand(kind, it, today) }
+    val values = read.map { valueOf(kind, it, pages) }
+    val judged = stands.filter { it.judged }
+    val done = judged.count { it.state == WirdState.DONE }
+    val seconds = read.sumOf { if (kind == WirdKind.TAFSIR) it.tafsirSeconds else it.readSeconds }
+    val firstDay = record.firstDay()
+    return WirdProgress(
+        kind = kind,
+        first = period.first,
+        last = period.last,
+        pages = pages,
+        bars =
+            if (span == WirdSpan.YEAR) {
+                period.zip(values).groupBy({ monthOf(it.first) }, { it.second }).map { (month, amounts) ->
+                    WirdBar(firstOf(month), amounts.sum())
+                }
+            } else {
+                stands.mapIndexed { at, stand -> WirdBar(period.first + at, values[at], stand.target, stand.state) }
+            },
+        total = values.sum(),
+        minutes = seconds / SECONDS_IN_MINUTE,
+        read = read.sumOf { it.allPages },
+        done = done,
+        asked = judged.size,
+        commitment = (done * PERCENT / judged.size.toDouble()).takeIf { judged.size >= DAYS_IN_WEEK }?.roundToInt(),
+        // A share of each day rather than of the sum: a wird may have changed from minutes to pages in between.
+        share =
+            judged
+                .takeIf { it.isNotEmpty() }
+                ?.let { days ->
+                    (days.sumOf { minOf(1.0, it.value / it.target.toDouble()) } * PERCENT / days.size).roundToInt()
+                },
+        before = before(record, kind, span, ago, today, pages),
+        earlier = firstDay != null && firstDay < period.first,
+    )
+}
+
+private fun before(
+    record: WirdRecord,
+    kind: WirdKind,
+    span: WirdSpan,
+    ago: Int,
+    today: Int,
+    pages: Boolean,
+): Int? {
+    val period = periodOf(span, ago, today)
+    val previous = periodOf(span, ago + 1, today)
+    val firstDay = record.firstDay()
+    if (firstDay == null || firstDay > previous.first) return null
+    val same = if (today in period) previous.first + (today - period.first) else previous.last
+    return (previous.first..minOf(same, previous.last)).sumOf { valueOf(kind, record.readOn(it), pages) }
+}
+
+private fun periodOf(
+    span: WirdSpan,
+    ago: Int,
+    today: Int,
+): IntRange =
+    when (span) {
+        WirdSpan.WEEK -> {
+            (weekStart(today) - ago * DAYS_IN_WEEK).let { it until it + DAYS_IN_WEEK }
+        }
+
+        WirdSpan.MONTH -> {
+            (monthOf(today) - ago).let { firstOf(it) until firstOf(it + 1) }
+        }
+
+        WirdSpan.YEAR -> {
+            (monthOf(today).floorDiv(MONTHS_IN_YEAR) - ago)
+                .times(MONTHS_IN_YEAR)
+                .let { firstOf(it) until firstOf(it + MONTHS_IN_YEAR) }
+        }
+    }
+
+/** The first day the record knows of: a reading, or a goal. */
+private fun WirdRecord.firstDay(): Int? =
+    (listOfNotNull(days.firstOrNull()?.day) + WirdKind.entries.mapNotNull { goals(it).firstOrNull()?.from }).minOrNull()
+
+/** Seconds the reader takes for a page of the mushaf, from the last month of reading. */
+fun WirdRecord.pace(today: Int): Int {
+    val month = days.filter { it.day > today - DAYS_OF_READING && it.day <= today }
+    val pages = month.sumOf { it.pages }
+    if (pages < PAGES_TO_KNOW_PACE) return USUAL_PACE
+    return (month.sumOf { it.seconds } / pages).coerceIn(FASTEST_PACE, SLOWEST_PACE)
+}
+
+/** What a goal comes to: its minutes and pages a week, and the days it takes the whole mushaf. */
+@Serializable
+data class WirdWeek(
+    val minutes: Int,
+    val pages: Int,
+    val khatma: Int?,
+)
+
+fun wirdWeek(
+    record: WirdRecord,
+    unit: WirdUnit,
+    amounts: List<Int>,
+    today: Int,
+): WirdWeek {
+    val pace = record.pace(today)
+    val sum = amounts.sum()
+    val pages = if (unit == WirdUnit.PAGES) sum.toDouble() else sum * SECONDS_IN_MINUTE / pace.toDouble()
+    val minutes = if (unit == WirdUnit.PAGES) sum * pace / SECONDS_IN_MINUTE else sum
+    return WirdWeek(
+        minutes,
+        pages.roundToInt(),
+        pages
+            .takeIf {
+                it > 0
+            }?.let { (MUSHAF_PAGES * DAYS_IN_WEEK / it).roundToInt() },
+    )
+}
+
+private const val PERCENT = 100
+private const val DAYS_OF_READING = 30
+private const val PAGES_TO_KNOW_PACE = 10
+private const val USUAL_PACE = 120
+private const val FASTEST_PACE = 30
+private const val SLOWEST_PACE = 600
