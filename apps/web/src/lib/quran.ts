@@ -37,13 +37,22 @@ export {
   AyahWords,
   backupFileName,
   backupSourceOfBook,
+  bookmarkIds,
   bookOfBackupSource,
+  heldLibrary,
+  heldPassages,
+  heldRecord,
   readBackup,
+  readSyncBook,
   readsLike,
   repeatsOf,
   SimilarBook,
   type SimilarCardInfo,
   type SimilarSlipInfo,
+  type SyncBook,
+  type SyncHeld,
+  type SyncResult,
+  syncVersion,
 } from "@aywabayan/core";
 
 type RevelationPlace = "makkah" | "madinah";

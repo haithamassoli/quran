@@ -9,7 +9,6 @@ import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsEntry
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
-import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.NamedTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirShelves
@@ -83,11 +82,12 @@ private fun CoreSurahInfo.toJs(): JsSurahInfo =
 
 /**
  * The search of Settings (`SettingsSearch`) over what the web app shows. [add] each result the search can give, in the
- * order of the screen; `id` is the name of a `SettingsSection` or a `SettingId`, whose other names are matched too.
+ * order of the screen; `id` is the name of a `SettingsSection`, a `SettingId` or a row of the account, whose other names
+ * are matched too.
  */
 @JsExport
 class SettingsSearch {
-    private val entries = mutableListOf<SettingsEntry<SettingsTarget>>()
+    private val entries = mutableListOf<SettingsEntry<String>>()
     private val search by lazy { CoreSettingsSearch(entries) }
 
     fun add(
@@ -97,14 +97,25 @@ class SettingsSearch {
         summary: String,
         options: Array<String>,
     ) {
-        val target = (SettingsSection.entries + SettingId.entries).first { it.name == id }
-        entries += SettingsEntry(target, title, section, summary, options.toList(), target.keywords)
+        val keywords =
+            (SettingsSection.entries + SettingId.entries).firstOrNull { it.name == id }?.keywords
+                ?: AccountWords.getValue(id)
+        entries += SettingsEntry(id, title, section, summary, options.toList(), keywords)
     }
 
     /** The best match first. */
     fun find(query: String): Array<SettingsResult> =
-        search.find(query).map { SettingsResult(it.target.name, it.option) }.toTypedArray()
+        search.find(query).map { SettingsResult(it.target, it.option) }.toTypedArray()
 }
+
+/** The section of the account and its rows, which the enums of the phones' screens do not name. */
+private val AccountWords =
+    mapOf(
+        "ACCOUNT" to listOf("تسجيل الدخول", "دخول", "حسابي", "سحابة", "أجهزتي", "sync", "login", "google", "apple"),
+        "SYNC_NOW" to listOf("تحديث البيانات", "sync"),
+        "SIGN_OUT" to listOf("خروج", "logout"),
+        "DELETE_ACCOUNT" to listOf("إزالة الحساب", "إلغاء الحساب", "delete account"),
+    )
 
 /** A result of [SettingsSearch], and the option of it that the query named. */
 @JsExport
