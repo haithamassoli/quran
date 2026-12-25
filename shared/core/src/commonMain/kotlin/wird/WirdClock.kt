@@ -83,7 +83,10 @@ class WirdClock {
             mushaf -= seconds * MILLIS
             tafsir -= studied * MILLIS
         }
-        day = today
+        // With nothing on the screen the reading is over, and the next one is of the day it is written on.
+        day = if (doing == null) 0 else today
+        // A page read is told once, and again only when it is read again: that may be on another day.
+        if (doing == null) dwell.entries.removeAll { it.value >= needed * MILLIS }
         fresh.clear()
         return read.takeIf { it.seconds > 0 || it.tafsir > 0 || it.pages.isNotEmpty() }
     }

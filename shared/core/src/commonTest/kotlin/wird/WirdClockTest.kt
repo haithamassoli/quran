@@ -114,4 +114,16 @@ class WirdClockTest {
         assertEquals(listOf(1), take()?.pages)
         assertEquals(12, clock.needed)
     }
+
+    @Test
+    fun aReadingIsOfTheDayItBeganOnAndNotOfTheLastOneWritten() {
+        show(WirdDoing.MUSHAF, 1)
+        pass(30)
+        show(null)
+        assertEquals(TODAY, take()?.day)
+        now += 20 * 60 * 60 * 1_000
+        show(WirdDoing.MUSHAF, 1)
+        pass(30)
+        assertEquals(WirdCommand.Read(TODAY + 1, 30, 0, listOf(1)), take(TODAY + 1))
+    }
 }
