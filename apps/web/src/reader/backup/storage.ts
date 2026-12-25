@@ -1,4 +1,4 @@
-import { backupFileName, backupSourceOfBook } from "@/lib/quran";
+import { backupFileName, backupSourceOfBook, emptyWird } from "@/lib/quran";
 import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
 import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
@@ -7,6 +7,7 @@ import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
 import type { Catalog } from "../types";
+import { wirdKey } from "../wird/present";
 import { keepUnreadableWird } from "../wird/store";
 import { checked, collect, type Downloads, restore } from "./convert";
 import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
@@ -69,8 +70,13 @@ function missing(wanted: Downloads, here: Downloads) {
   return { books, reciters };
 }
 
-function capture(annotations: Annotation[], here: Downloads) {
-  const data = collect((key) => localStorage.getItem(key), annotations, here);
+/** [undo]: the copy an import can be undone with, where a browser without «وردي» says so ([restore]). */
+function capture(annotations: Annotation[], here: Downloads, undo = false) {
+  const data = collect(
+    (key) => localStorage.getItem(key) ?? (undo && key === wirdKey ? emptyWird().stored() : null),
+    annotations,
+    here,
+  );
   return checked(JSON.stringify(data));
 }
 
@@ -103,7 +109,7 @@ function write(values: Record<string, string | null>) {
 export async function applyBackup(catalog: Catalog, file?: string) {
   const previous: string | undefined = await snapshot("readonly", (store) => store.get(undoKey));
   const { backup } = checked(file ?? previous ?? "");
-  const { local, annotations, skipped } = restore(backup);
+  const { local, annotations, skipped } = restore(backup, !file);
   return replaceData(async () => {
     const [before, here] = await Promise.all([readAnnotations(), downloads(catalog)]);
     const raw = Object.fromEntries(
@@ -115,7 +121,7 @@ export async function applyBackup(catalog: Catalog, file?: string) {
       ...missing(backup.downloads, here),
     };
     if (file) {
-      const { json } = capture(before, here);
+      const { json } = capture(before, here, true);
       await snapshot("readwrite", (store) => store.put(json, undoKey));
     }
     let replaced = false;

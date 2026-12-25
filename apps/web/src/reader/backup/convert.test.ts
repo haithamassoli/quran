@@ -243,6 +243,11 @@ it("starts the record again from its pages when an older file has none, or this 
   expect(local["aywabayan.hifz"]).toBeNull();
   // Unlike the record of memorization, «وردي» cannot be rebuilt from anything: this browser's own stays.
   expect(local).not.toHaveProperty("aywabayan.wird");
+  // An empty one says as little, except in the copy that undoes an import: this browser had none.
+  Object.assign(old.reading, { wird: {} });
+  const empty = checked(JSON.stringify(old)).backup;
+  expect(restore(empty).local).not.toHaveProperty("aywabayan.wird");
+  expect(restore(empty, true).local["aywabayan.wird"]).toBeNull();
   const damaged = { ...stores, "aywabayan.hifz": '{"units":' };
   const file = collect((key) => (damaged as typeof stores)[key] ?? null, [], downloads);
   expect(checked(JSON.stringify(file)).backup.memorization.hifz ?? null).toBeNull();

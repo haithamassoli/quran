@@ -21,6 +21,7 @@ import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
 import { ayahId, pack, pairId, savedPairId } from "../similar/ids";
 import { type Focus, toFocus } from "../tajweed/layout";
+import { wirdKey } from "../wird/present";
 
 /** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
 type HifzJson = Record<string, unknown>;
@@ -250,7 +251,7 @@ export function collect(
         updatedAt: at,
       })),
       // Left out when there is none, or none that can be read.
-      wird: carried(get("aywabayan.wird"), readWird) as WirdJson | null,
+      wird: carried(get(wirdKey), readWird) as WirdJson | null,
     },
     memorization: memorization(json("practice", defaults), get("aywabayan.hifz")),
     listening: {
@@ -301,7 +302,7 @@ export function checked(text: string) {
 }
 
 /** Include absent keys in the replacement: a position from the previous reader must not survive. */
-export function restore(backup: Backup) {
+export function restore(backup: Backup, undoing = false) {
   const { reading, listening, display, sharing } = backup;
   let skipped = 0;
   function bookOf(id: string) {
@@ -371,7 +372,10 @@ export function restore(backup: Backup) {
     }),
   };
   // A file without the record (of an app before «وردي», or of a reader without one) leaves this browser's own alone.
-  if (reading.wird) local["aywabayan.wird"] = JSON.stringify(reading.wird);
+  // An empty one says as little, but in the copy an import can be undone with it is a browser that had none.
+  if (reading.wird && Object.keys(reading.wird).length > 0)
+    local[wirdKey] = JSON.stringify(reading.wird);
+  else if (reading.wird && undoing) local[wirdKey] = null;
   for (const s of surahs) local[`listening-ayah-${s}`] = listening.positions[s]?.toString() ?? null;
   return { local, annotations, skipped };
 }

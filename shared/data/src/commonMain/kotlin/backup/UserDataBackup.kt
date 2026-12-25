@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toPath
@@ -172,7 +173,12 @@ internal class LocalUserDataBackup(
         }
 
     /** The data as it is now, as text an import or an undo can put back. */
-    private suspend fun snapshot(): String = checked(deviceData().toBackup(platform, now(), NO_DOWNLOADS, pageOf))
+    private suspend fun snapshot(): String {
+        val data = deviceData().toBackup(platform, now(), NO_DOWNLOADS, pageOf)
+        // A file says nothing of a wird never set, and leaves the device its own. This one has to take an imported one away.
+        val wird = data.reading.wird ?: JsonObject(emptyMap())
+        return checked(data.copy(reading = data.reading.copy(wird = wird)))
+    }
 
     /** Puts [before] back after [error]; `false`, with the reason added to [error], when even that failed. */
     private suspend fun putBack(
