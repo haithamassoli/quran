@@ -78,9 +78,11 @@ export function watchImports() {
   };
 }
 
-export async function replaceData(run: () => Promise<void>) {
+/** [first] may still refuse, by throwing: nothing has changed then, and no import or export runs beside it. */
+export async function replaceData(run: () => Promise<void>, first?: () => Promise<void>) {
   async function replace() {
     if (!currentTab()) throw new Error("Another tab imported");
+    await first?.();
     const previous = localStorage.getItem(revision);
     const next = crypto.randomUUID();
     localStorage.setItem(revision, pending + next);

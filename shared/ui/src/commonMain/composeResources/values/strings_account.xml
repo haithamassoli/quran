@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «الحساب والمزامنة» in Settings (account/). The web app shows the same words (apps/web/messages/ar.json). -->
+<resources>
+    <string name="account_title">الحساب والمزامنة</string>
+    <string name="account_summary">بياناتك على كل أجهزتك</string>
+
+    <string name="account_hero_title">أكمل من حيث توقفت، على أي جهاز</string>
+    <string name="account_hero_text">سجّل الدخول لتجد علاماتك وملاحظاتك وحفظك ووردك على كل أجهزتك.</string>
+    <string name="account_with_apple">المتابعة باستخدام Apple</string>
+    <string name="account_with_google">المتابعة باستخدام Google</string>
+    <string name="account_optional">الحساب اختياري، والتطبيق يعمل كاملًا من دونه.</string>
+
+    <string name="account_synced_data">ما يُزامَن</string>
+    <string name="account_data_marks">العلامات والمفضلة</string>
+    <string name="account_data_place">وآخر موضع قرأته</string>
+    <string name="account_data_notes">الملاحظات والتظليلات</string>
+    <string name="account_data_hifz">الحفظ والمراجعة والورد</string>
+    <string name="account_stays">يبقى المظهر والتنزيلات والموقع على هذا الجهاز. نحفظ بياناتك لمزامنتها فقط.</string>
+    <string name="account_privacy">سياسة الخصوصية</string>
+
+    <string name="account_yours">حسابك</string>
+    <string name="account_merging">نجمع بياناتك</string>
+    <string name="account_merging_text">نضيف ما على هذا الجهاز إلى ما في حسابك، ولا نحذف شيئًا من الجهتين.</string>
+    <string name="account_merging_leave">يمكنك متابعة القراءة. ستكتمل المزامنة في الخلفية.</string>
+    <string name="account_merged">اكتملت المزامنة الأولى</string>
+    <string name="account_merged_text">أصبحت بيانات هذا الجهاز وبيانات حسابك في مكان واحد.</string>
+    <string name="account_to_mushaf">العودة إلى المصحف</string>
+
+    <string name="account_synced">بياناتك متزامنة</string>
+    <!-- %1$s: «٣:١٧ م» today, «١١/٩/٢٠٢٦» before. -->
+    <string name="account_synced_at">آخر مزامنة: %1$s</string>
+    <string name="account_syncing">تجري المزامنة</string>
+    <string name="account_sync_now">المزامنة الآن</string>
+    <string name="account_offline">لا اتصال بالإنترنت</string>
+    <string name="account_offline_text">تغييراتك محفوظة على هذا الجهاز، وستُزامَن عند عودة الاتصال.</string>
+    <string name="account_failed">لم تكتمل المزامنة</string>
+    <string name="account_failed_text">تغييراتك محفوظة على هذا الجهاز، وسنعيد المحاولة بعد قليل.</string>
+    <string name="account_ended">سجّل الدخول من جديد</string>
+    <string name="account_ended_text">انتهت جلستك. بياناتك محفوظة على هذا الجهاز، والمزامنة متوقفة حتى تدخل.</string>
+    <string name="account_outdated">حدّث التطبيق لإكمال المزامنة</string>
+    <string name="account_outdated_text">في حسابك بيانات من إصدار أحدث. لن نغيّرها حتى تحدّث التطبيق.</string>
+    <string name="account_update">تحديث التطبيق</string>
+
+    <string name="account_ways">طرق الدخول</string>
+    <string name="account_linked">مرتبط</string>
+    <string name="account_link">ربط</string>
+    <string name="account_section">الحساب</string>
+
+    <string name="account_sign_out">تسجيل الخروج</string>
+    <string name="account_sign_out_title">تسجيل الخروج؟</string>
+    <string name="account_sign_out_text">تتوقف المزامنة على هذا الجهاز، وتبقى بياناتك في حسابك.</string>
+    <string name="account_sign_out_keep">الخروج مع إبقاء البيانات هنا</string>
+    <string name="account_sign_out_erase">الخروج وحذفها من هذا الجهاز</string>
+    <string name="account_cancel">إلغاء</string>
+
+    <string name="account_delete">حذف الحساب</string>
+    <string name="account_delete_summary">يحذف الحساب وبياناته من الخادم</string>
+    <string name="account_delete_title">حذف الحساب نهائيًا؟</string>
+    <string name="account_delete_text">يُحذف حسابك وكل ما زامنته من الخادم، ولا يمكن التراجع عن ذلك.</string>
+    <string name="account_delete_local">تبقى البيانات على أجهزتك، ويمكنك الاستمرار في استخدام التطبيق من دون حساب.</string>
+    <string name="account_deleted">حُذف حسابك وبياناته من الخادم.</string>
+
+    <string name="account_other_title">هنا بيانات من حساب آخر</string>
+    <string name="account_other_text">يمكنك إضافتها إلى الحساب الذي دخلت به الآن، أو حذفها من هذا الجهاز واستخدام بيانات الحساب وحدها.</string>
+    <string name="account_other_add">إضافتها إلى هذا الحساب</string>
+    <string name="account_other_replace">استخدام بيانات الحساب وحدها</string>
+    <string name="account_other_leave">إلغاء الدخول</string>
+
+    <string name="account_no_connection">لا اتصال بالإنترنت. حاول مرة أخرى بعد عودة الاتصال.</string>
+    <string name="account_error">تعذّر إكمال الطلب. حاول مرة أخرى.</string>
+    <string name="account_taken">هذا الحساب مرتبط بحساب آخر في آي وبيان.</string>
+    <string name="account_unsent">لم تُرسل آخر تغييراتك بعد. اتصل بالإنترنت ثم حاول مرة أخرى.</string>
+    <string name="account_busy">لحظة…</string>
+</resources>

@@ -16,6 +16,21 @@ sealed interface SettingsTarget {
 enum class SettingsSection(
     vararg keywords: String,
 ) : SettingsTarget {
+    ACCOUNT(
+        "تسجيل الدخول",
+        "سجل دخول",
+        "حسابي",
+        "أجهزتي",
+        "سحابة",
+        "كلاود",
+        "sync",
+        "login",
+        "google",
+        "apple",
+        "جوجل",
+        "قوقل",
+        "آبل",
+    ),
     APPEARANCE("الواجهة", "الشكل", "ألوان", "لون", "ثيم"),
     READING("قراءة", "صفحات", "عرض", "مظهر الخط"),
     MEMORIZATION("تحفيظ", "حفظ", "مراجعة", "اختبار"),
@@ -33,6 +48,10 @@ enum class SettingId(
     val section: SettingsSection,
     vararg keywords: String,
 ) : SettingsTarget {
+    SYNC_NOW(SettingsSection.ACCOUNT, "تحديث البيانات", "sync"),
+    SIGN_OUT(SettingsSection.ACCOUNT, "خروج", "logout", "sign out"),
+    DELETE_ACCOUNT(SettingsSection.ACCOUNT, "إلغاء الحساب", "مسح الحساب", "إزالة بياناتي", "delete account"),
+
     THEME(
         SettingsSection.APPEARANCE,
         "الوضع الليلي",

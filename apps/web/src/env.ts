@@ -22,11 +22,20 @@ export const env = createEnv({
       .url()
       .default("http://localhost:3000")
       .transform((url) => url.replace(/\/+$/, "")),
+    /**
+     * The Convex deployment that keeps the readers' accounts (packages/backend), e.g. https://<name>.convex.cloud, and
+     * its address for HTTP, https://<name>.convex.site. Without both the site has no accounts and asks for nothing.
+     * Checked here and read in src/account/present.ts: this module would bring Zod into the reader's first load.
+     */
+    NEXT_PUBLIC_CONVEX_URL: z.url().optional(),
+    NEXT_PUBLIC_CONVEX_SITE_URL: z.url().optional(),
   },
   runtimeEnv: {
     QURAN_ASSETS_URL: process.env.QURAN_ASSETS_URL,
     QURAN_PACK_BUNDLE: process.env.QURAN_PACK_BUNDLE,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
+    NEXT_PUBLIC_CONVEX_SITE_URL: process.env.NEXT_PUBLIC_CONVEX_SITE_URL,
   },
   emptyStringAsUndefined: true,
 });

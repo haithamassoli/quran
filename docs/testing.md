@@ -32,6 +32,7 @@ never the way to make anything faster.
 | `apps/android` | `./gradlew :apps:android:testDebugUnitTest` |
 | Kotlin exported to the web (`@aywabayan/core`) | `./gradlew :shared:core:jsTest` |
 | `apps/web` logic | `pnpm --filter @aywabayan/web exec vitest run src/reader/offline.test.ts` |
+| `packages/backend` | `pnpm --filter @aywabayan/backend test` |
 | `apps/web` pages or flows | `pnpm build`, then from `apps/web`: `pnpm exec playwright test e2e/audio.spec.ts --reporter=line` |
 | `tools/changes.mjs`, `tools/check-changed.mjs` | `node --test tools/changes.test.mjs tools/check-changed.test.mjs` |
 | `tools/quran-data` | `python3 -I tools/quran-data/test_build_data.py` |

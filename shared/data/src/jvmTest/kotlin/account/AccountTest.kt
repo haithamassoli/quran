@@ -1,0 +1,474 @@
+package com.haithamassoli.aywabayan.data.account
+
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.room3.Room
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.core.sync.SyncSpace
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
+import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
+import com.haithamassoli.aywabayan.data.hifz.HIFZ
+import com.haithamassoli.aywabayan.data.hifz.HIFZ_UNREADABLE
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
+import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
+import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
+import com.haithamassoli.aywabayan.data.settings.MarkColor
+import com.haithamassoli.aywabayan.data.settings.WordMark
+import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The sync of whole devices: the real database, the settings' format and the requests, against the server's rules. */
+class AccountTest {
+    private val server = AccountServerDouble()
+    private val devices = mutableListOf<Device>()
+    private val phone = device()
+    private val tablet = device()
+
+    private fun device() = Device(server).also(devices::add)
+
+    @AfterTest
+    fun close() = devices.forEach(Device::close)
+
+    @Test
+    fun whatOneDeviceHasTheOtherGets() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            tablet.signIn()
+
+            assertEquals(phone.seen(), tablet.seen())
+            assertEquals("آية الكرسي", tablet.notes().single())
+            assertEquals(42, tablet.settings.lastPage.first())
+            assertEquals(SyncStatus.SYNCED, tablet.status)
+
+            // And back, with what the first one had taken away meanwhile.
+            tablet.saved.remove(
+                tablet.saved
+                    .entries(notes = true)
+                    .first()
+                    .single(),
+            )
+            tablet.bookmarks.create("وردي", BookmarkColor.GREEN)
+            tablet.settings.setLastPage(43)
+            tablet.account.syncs.run()
+            phone.account.syncs.run()
+            assertEquals(tablet.seen(), phone.seen())
+            assertEquals(emptyList(), phone.notes())
+            assertEquals(
+                5,
+                phone.bookmarks.bookmarks
+                    .first()
+                    .size,
+            )
+        }
+
+    @Test
+    fun minutesReadOnBothDevicesCountOnceThoughAnAnswerIsLost() =
+        runBlocking {
+            phone.signIn()
+            tablet.signIn()
+            phone.read(600)
+            tablet.read(300)
+
+            server.losesAnswer = true
+            phone.account.syncs.run()
+            assertEquals(SyncStatus.OFFLINE, phone.status)
+            repeat(2) { devices.forEach { it.account.syncs.run() } }
+
+            assertEquals(900, phone.minutes())
+            assertEquals(900, tablet.minutes())
+        }
+
+    @Test
+    fun openingTheAppDoesNotTakeThePlaceReadSinceOnAnotherDevice() =
+        runBlocking {
+            phone.settings.setLastPage(50)
+            phone.signIn()
+            tablet.signIn()
+            tablet.settings.setLastPage(100)
+            tablet.account.syncs.run()
+
+            // The reader screen settles on the page it was left on.
+            phone.settings.setLastPage(50)
+            phone.account.syncs.run()
+
+            assertEquals(100, phone.settings.lastPage.first())
+        }
+
+    @Test
+    fun aRecordThatCannotBeReadComesBackFromTheAccount() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            val before = phone.hifz.record.first()
+            phone.store.edit { it[HIFZ] = "{\"units\":" }
+
+            phone.account.syncs.run()
+
+            assertEquals(before, phone.hifz.record.first())
+            assertEquals("{\"units\":", phone.store.data.first()[HIFZ_UNREADABLE])
+            assertTrue(server.held(READER, SyncSpace.RECORD).keys.any { it.startsWith("hifz/unit/") })
+        }
+
+    @Test
+    fun aRecordWrittenOverWhileSignedOutDeletesNothingFromTheAccount() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            tablet.signIn()
+            val before = tablet.hifz.record.first()
+            phone.account.signOut(erase = false)
+            phone.store.edit { it[HIFZ] = "{\"units\":" }
+            // The first write keeps the text and begins a new record in its place.
+            phone.know(9)
+
+            phone.signIn()
+            tablet.account.syncs.run()
+
+            assertEquals(listOf(3, 9), phone.known())
+            assertEquals(
+                before.units + phone.unit(9),
+                tablet.hifz.record
+                    .first()
+                    .units,
+            )
+        }
+
+    @Test
+    fun aSpaceWithoutRoomDoesNotHoldUpTheOthers() =
+        runBlocking {
+            phone.signIn()
+            tablet.signIn()
+            tablet.saved.save(BAQARAH, null)
+            tablet.account.syncs.run()
+            server.full = SyncSpace.LIBRARY
+            phone.fill()
+            phone.account.syncs.run()
+
+            assertEquals(SyncStatus.FAILED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.RECORD).keys.any { it.startsWith("hifz/unit/") })
+            // What is new there still comes.
+            assertEquals(
+                2,
+                phone.saved
+                    .entries(notes = false)
+                    .first()
+                    .size,
+            )
+            assertEquals(AccountResult.UNSENT, phone.account.signOut(erase = true))
+
+            server.full = null
+            phone.account.syncs.run()
+            assertEquals(SyncStatus.SYNCED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun devicesMeetTheAccountAnewAfterItsDataWasDeleted() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            tablet.signIn()
+            server.wipe(READER)
+            repeat(2) { devices.forEach { it.account.syncs.run() } }
+
+            assertEquals(phone.seen(), tablet.seen())
+            assertEquals(600, tablet.minutes())
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun aPhoneSetUpFromTheBackupOfAnotherCountsNothingTwice() =
+        runBlocking {
+            phone.signIn()
+            phone.read(600)
+            phone.account.syncs.run()
+            phone.read(300)
+            val restored = Device(server, phone.store.data.first()).also(devices::add)
+            // The old phone sends its last minutes after the backup was made.
+            phone.account.syncs.run()
+
+            restored.signIn()
+            assertEquals(900, restored.minutes())
+            restored.read(60)
+            phone.read(40)
+            repeat(2) { listOf(restored, phone).forEach { it.account.syncs.run() } }
+            assertEquals(listOf(1000, 1000), listOf(restored.minutes(), phone.minutes()))
+        }
+
+    @Test
+    fun aStoreThatCannotBeReadFailsTheSyncAndNothingElse() =
+        runBlocking {
+            val broken = Device(server, failReads = true).also(devices::add)
+            broken.signIn()
+            assertEquals(SyncStatus.FAILED, broken.status)
+            assertNull(broken.crash)
+        }
+
+    @Test
+    fun aSecondProviderJoinsTheAccountThatAskedForIt() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            assertEquals(AccountResult.DONE, phone.browse("empty"))
+            assertEquals(mapOf("empty" to READER), server.joined)
+            assertEquals(READER, (phone.account.state.value as AccountState.SignedIn).user.id)
+
+            tablet.fill()
+            tablet.signIn("other")
+            assertEquals(AccountResult.TAKEN, phone.browse("other"))
+            // Signed out before the browser came back: it signs nobody in.
+            phone.account.page(AccountProvider.GOOGLE)
+            phone.account.signOut(erase = false)
+            assertEquals(AccountResult.CANCELLED, phone.account.finish("aywabayan://signed-in?code=empty"))
+            assertEquals(AccountState.SignedOut, phone.account.state.value)
+        }
+
+    @Test
+    fun anotherReadersDataIsNotSentBeforeTheReaderChose() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            phone.account.signOut(erase = false)
+
+            phone.signIn("other")
+            assertEquals(SyncStatus.OTHER_ACCOUNT, phone.status)
+            assertEquals(emptyMap(), server.held("other", SyncSpace.LIBRARY))
+
+            phone.account.takeOver(replaces = true)
+            phone.account.syncs.run()
+            assertEquals(emptyList(), phone.notes())
+            assertEquals(
+                listOf(null, null, null, null),
+                phone.bookmarks.bookmarks
+                    .first()
+                    .map { it.placement },
+            )
+            assertEquals(HifzRecord(), phone.hifz.record.first())
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun signingOutErasesOnlyWhatTheAccountHas() =
+        runBlocking {
+            phone.signIn()
+            phone.fill()
+            server.offline = true
+            assertEquals(AccountResult.UNSENT, phone.account.signOut(erase = true))
+            assertEquals(1, phone.notes().size)
+
+            server.offline = false
+            phone.store.edit { it[HIFZ_UNREADABLE] = "{" }
+            assertEquals(AccountResult.DONE, phone.account.signOut(erase = true))
+            assertNull(phone.store.data.first()[HIFZ_UNREADABLE])
+            assertEquals(1, phone.restErased)
+            assertEquals(AccountState.SignedOut, phone.account.state.value)
+            assertEquals(emptyList(), phone.notes())
+            assertNull(phone.settings.lastPage.first())
+
+            phone.signIn()
+            assertEquals(listOf("آية الكرسي"), phone.notes())
+        }
+
+    @Test
+    fun aDeletedAccountLeavesTheDataOnTheDevice() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+
+            assertEquals(AccountResult.DONE, phone.account.delete())
+
+            assertEquals(listOf(READER), server.deleted)
+            assertEquals(AccountState.SignedOut, phone.account.state.value)
+            assertEquals(listOf("آية الكرسي"), phone.notes())
+            // A new account is met anew, with nothing taken for deleted.
+            phone.signIn("other")
+            assertEquals(SyncStatus.SYNCED, phone.status)
+            assertEquals(listOf("آية الكرسي"), phone.notes())
+        }
+
+    @Test
+    fun anEndedSessionOrAnOldAppStopsTheSyncAndNothingElse() =
+        runBlocking {
+            phone.signIn()
+            server.sessionsEnded = true
+            phone.fill()
+            phone.account.syncs.run()
+            assertEquals(SyncStatus.SESSION_ENDED, phone.status)
+
+            server.sessionsEnded = false
+            phone.signIn()
+            assertEquals(SyncStatus.SYNCED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+
+            server.failure = "outdated"
+            phone.account.syncs.run()
+            assertEquals(SyncStatus.OUTDATED, phone.status)
+            assertEquals(listOf("آية الكرسي"), phone.notes())
+        }
+
+    @Test
+    fun anAddressTheAppDidNotAskForSignsNobodyIn() =
+        runBlocking {
+            assertEquals(AccountResult.CANCELLED, phone.account.finish("aywabayan://signed-in?code=stolen"))
+            assertEquals(AccountState.SignedOut, phone.started())
+        }
+
+    private class Device(
+        server: AccountServerDouble,
+        settings: Preferences = emptyPreferences(),
+        failReads: Boolean = false,
+    ) {
+        /** What nothing in the account caught: it would end the app. */
+        var crash: Throwable? = null
+        private val scope =
+            CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> crash = e })
+        private val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
+        private val vault = MemoryVault()
+        val store = InMemoryPreferencesDataStore(settings, failReads)
+        val settings = DataStoreSettingsRepository(store)
+        val hifz = DataStoreHifzRepository(store)
+        val wird = DataStoreWirdRepository(store)
+        val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
+        val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
+        val passages = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
+        val account =
+            LocalAccountRepository(
+                api = server.api(),
+                vault = vault,
+                device = InMemoryPreferencesDataStore(),
+                stores =
+                    listOf(
+                        LibrarySyncStore(database, PageOf::pageOf),
+                        PassageSyncStore(database),
+                        RecordSyncStore(store),
+                    ),
+                scope = scope,
+                eraseRest = { restErased++ },
+            )
+
+        /** How often what is kept besides the stores of the sync was erased. */
+        var restErased = 0
+
+        val status get() = (account.state.value as AccountState.SignedIn).sync
+
+        suspend fun started() = account.state.first { it != AccountState.Loading }
+
+        suspend fun signIn(user: String = READER) {
+            started()
+            assertEquals(AccountResult.DONE, account.signIn(AccountProvider.APPLE, SystemToken(user, "nonce")))
+            account.syncs.run()
+        }
+
+        /** A sign-in in the browser as [user]: its code is their id ([AccountServerDouble]). */
+        suspend fun browse(user: String): AccountResult {
+            account.page(AccountProvider.GOOGLE)
+            return account.finish("aywabayan://signed-in?code=$user")
+        }
+
+        suspend fun know(unit: Int) =
+            hifz.update { it.after(HifzCommand.Know(listOf(HifzKnown(unit, HifzStrength.WEAK))), TODAY) }
+
+        suspend fun known() =
+            hifz.record
+                .first()
+                .units
+                .map { it.id }
+
+        suspend fun unit(id: Int) =
+            hifz.record
+                .first()
+                .units
+                .first { it.id == id }
+
+        suspend fun notes() = saved.entries(notes = true).first().map { it.note }
+
+        suspend fun minutes() =
+            wird.record
+                .first()
+                .days
+                .single()
+                .seconds
+
+        suspend fun read(seconds: Int) {
+            wird.update { it.after(WirdCommand.Read(day = TODAY, seconds = seconds, pages = emptyList()), TODAY) }
+        }
+
+        /** What the screens show of it all. */
+        suspend fun seen(): List<Any?> =
+            listOf(
+                bookmarks.bookmarks.first().map { Triple(it.name, it.color, it.placement) },
+                saved.entries(notes = true).first(),
+                saved.entries(notes = false).first(),
+                passages.all().first(),
+                hifz.record.first(),
+                wird.record.first(),
+                settings.memorization.first().marks,
+                settings.lastPage.first(),
+            )
+
+        suspend fun fill() {
+            bookmarks.place(1, BAQARAH, "saadi")
+            saved.save(BAQARAH, "آية الكرسي")
+            saved.save(BAQARAH, null, source = "@irab")
+            val passage = AnnotationPassage(2, 1, "أي: ننزهك.", "أي:ننزهك.", "", "")
+            passages.save(null, AyahKey(2, 30), "saadi", passage, AnnotationColor.Benefit, "فائدة")
+            hifz.update {
+                it.after(HifzCommand.Begin(HifzPlan(minutes = 35), listOf(HifzKnown(3, HifzStrength.WEAK))), TODAY)
+            }
+            read(600)
+            settings.updateMemorization { it.copy(marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN))) }
+            settings.setLastPage(42)
+        }
+
+        fun close() {
+            scope.cancel()
+            database.close()
+        }
+    }
+
+    private object PageOf : MushafRepository {
+        override suspend fun pageOf(ayah: AyahKey): Int = 42
+
+        override suspend fun page(number: Int) = error("unused")
+
+        override suspend fun surahs() = error("unused")
+
+        override suspend fun juzs() = error("unused")
+
+        override suspend fun quarters() = error("unused")
+    }
+
+    private companion object {
+        const val READER = "reader"
+        const val TODAY = 20_000
+        val BAQARAH = AyahKey(2, 255)
+    }
+}

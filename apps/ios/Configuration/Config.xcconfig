@@ -13,6 +13,11 @@ APP_ICON_NAME = AppIcon
 APP_DISPLAY_NAME[config=Debug] = آي وبيان (تطوير)
 BUNDLE_ID[config=Debug] = com.haithamassoli.aywabayan.debug
 APP_ICON_NAME[config=Debug] = AppIcon-Debug
+
+// The server of the reader's account (docs/sync.md): the development deployment for every build, until there is a
+// production one. Without it the app has no account. Public: it is in every address.
+ACCOUNT_DEPLOYMENT = aromatic-blackbird-787
+
 MARKETING_VERSION = 1.4.0
 CURRENT_PROJECT_VERSION = 6
 IPHONEOS_DEPLOYMENT_TARGET = 16.0

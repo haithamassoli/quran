@@ -33,7 +33,8 @@ it("adds to what another tab wrote meanwhile", async () => {
 });
 
 it("copies a record it cannot read aside, before the first change takes its place", async () => {
-  const { hifzKey, unreadableKey, hifzRecord, sendHifz } = await tab();
+  const { hifzKey, hifzRecord, sendHifz } = await tab();
+  const unreadableKey = `${hifzKey}.unreadable`;
   stored.set(hifzKey, '{"units": broken');
   expect(hifzRecord().units).toEqual([]);
   expect(stored.has(unreadableKey)).toBe(false);

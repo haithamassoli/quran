@@ -136,6 +136,13 @@ data class WirdTaps(
     val tafsir: Int = 0,
 )
 
+/**
+ * What an erased record leaves of the daily portions: what the widget counted and the record already took in. The widget
+ * goes on from its own totals, and without this they would be added to the days once more.
+ */
+fun WirdRecord.erased(): WirdRecord =
+    WirdRecord(days = days.filter { it.taps != WirdTaps() }.map { WirdDay(it.day, taps = it.taps) })
+
 @Serializable
 data class WirdNow(
     /** The pages read in the app. */

@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.ui.account.AccountViewModel
+import com.haithamassoli.aywabayan.ui.account.SignInReturns
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsViewModel
 import com.haithamassoli.aywabayan.ui.hifz.HifzSessionViewModel
@@ -43,12 +45,15 @@ val uiModule: Module =
         single { WirdCounter(get(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         single { SimilarTables(get()) }
+        // Out of the screen that began the sign-in: the browser may come back to a new process.
+        single { SignInReturns(get(), get()) }
         viewModelOf(::AppViewModel)
         // Not viewModelOf either: their clock keeps its default.
         viewModel { HifzViewModel(get(), get(), get()) }
         viewModel { HifzSessionViewModel(get(), get()) }
         viewModelOf(::WirdViewModel)
         viewModelOf(::SettingsViewModel)
+        viewModelOf(::AccountViewModel)
         viewModelOf(::DownloadsViewModel)
         // Not viewModelOf: it would look up the time zone, which keeps its default.
         viewModel { BackupViewModel(get(), get(), get()) }

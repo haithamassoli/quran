@@ -60,7 +60,7 @@ private val json =
 @Suppress("TooManyFunctions")
 @JsExport
 class HifzBook internal constructor(
-    private val record: HifzRecord,
+    internal val record: HifzRecord,
 ) {
     val quiet: Boolean get() = record.plan.quiet
 

@@ -71,6 +71,13 @@ interface UserDataBackup {
      * @throws BackupFailure when it cannot; the kept data stays for another try.
      */
     suspend fun undo()
+
+    /**
+     * Forgets the data the last import replaced: the reader erased theirs from this device.
+     *
+     * @throws BackupFailure when it cannot.
+     */
+    suspend fun forgetUndo()
 }
 
 /** A backup could not be made, imported or undone. */
@@ -172,6 +179,14 @@ internal class LocalUserDataBackup(
             undoKept.value = false
         }
 
+    override suspend fun forgetUndo() =
+        lock.withLock {
+            failing {
+                undoFile.delete()
+                undoKept.value = false
+            }
+        }
+
     /** The data as it is now, as text an import or an undo can put back. */
     private suspend fun snapshot(): String {
         val data = deviceData().toBackup(platform, now(), NO_DOWNLOADS, pageOf)
@@ -226,7 +241,7 @@ internal class LocalUserDataBackup(
             dao.insertAnnotations(rows.annotations)
             dao.insertSessions(rows.sessions)
         }
-        settings.edit { it.applyBackup(backup) }
+        settings.edit { it.applyBackup(backup, now()) }
     }
 
     private companion object {

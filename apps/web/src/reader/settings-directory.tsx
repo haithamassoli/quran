@@ -1,5 +1,14 @@
-import { Archive, BookOpen, CircleHelp, EyeOff, type LucideIcon, Palette } from "lucide-react";
+import {
+  Archive,
+  BookOpen,
+  CircleHelp,
+  Cloud,
+  EyeOff,
+  type LucideIcon,
+  Palette,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
+import { server } from "@/account/present";
 import { Chevron } from "./link-row";
 import { SearchField } from "./search-field";
 import {
@@ -13,12 +22,16 @@ import {
 
 // The icons the same features carry elsewhere: the reading and memorization modes.
 const icons: Record<SectionId, LucideIcon> = {
+  ACCOUNT: Cloud,
   APPEARANCE: Palette,
   READING: BookOpen,
   MEMORIZATION: EyeOff,
   BACKUP: Archive,
   HELP: CircleHelp,
 };
+
+/** Without a server of accounts (src/account/present.ts) there is no section for them. */
+const shownGroups: SectionId[][] = sectionGroups.filter(([first]) => first !== "ACCOUNT" || server);
 
 /** Over the sections and what replaces them while it holds a query. */
 export function SettingsSearchField(props: { query: string; onQuery: (query: string) => void }) {
@@ -40,7 +53,7 @@ export function SettingsDirectory({
   const t = useTranslations();
   return (
     <nav className="settings-sections" aria-label={t("Settings.sections")}>
-      {sectionGroups.map((group) => (
+      {shownGroups.map((group) => (
         <div className="settings-group" key={group[0]}>
           {group.map((section) => {
             const { title, summary } = sections[section];

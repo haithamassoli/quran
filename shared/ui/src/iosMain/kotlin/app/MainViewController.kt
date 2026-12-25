@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import com.haithamassoli.aywabayan.data.account.AccountServer
 import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.IosFold
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
@@ -15,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import org.koin.dsl.module
+import platform.Foundation.NSBundle
 import platform.UIKit.UIDevice
 import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.UIKit.UIViewController
@@ -83,9 +85,18 @@ fun initKoin(
                 single { widgets }
                 single { reading }
                 single { wird }
+                accountServer()?.let { server -> single { server } }
             },
         )
     }
+}
+
+/** The server of the build's configuration (`ACCOUNT_DEPLOYMENT`); `null` without one: the app then has no account. */
+private fun accountServer(): AccountServer? {
+    val bundle = NSBundle.mainBundle
+    val deployment = bundle.objectForInfoDictionaryKey("AccountDeployment")?.toString().orEmpty()
+    // The session of the system's browser takes the address itself, so both builds may share the scheme.
+    return if (deployment.isEmpty()) null else AccountServer(deployment, "aywabayan", bundle.bundleIdentifier)
 }
 
 /**

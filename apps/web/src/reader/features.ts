@@ -42,6 +42,14 @@ export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyah
 export const loadBookOfSlug = (slug: string) =>
   import("@/lib/quran").then((m) => m.bookOfSlug(slug));
 
+// Who is signed in, the sync and its section of Settings, with the Kotlin core: for a reader who has an account, or opens
+// that section.
+export const loadAccount = () =>
+  import("@/account").then(({ startAccount, AccountSection }) => ({
+    startAccount,
+    AccountSection,
+  }));
+
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
   loadChrome,
@@ -73,4 +81,5 @@ export const allFeatures = [
   loadSettingsSheet,
   loadTour,
   loadSearchAyahs,
+  loadAccount,
 ];

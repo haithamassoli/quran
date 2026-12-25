@@ -21,7 +21,15 @@ kotlin {
                 enabled = false
             }
         }
-        nodejs()
+        nodejs {
+            testTask {
+                useMocha {
+                    // Mocha gives a test 2 s. The one that syncs three devices in every order takes half of one here,
+                    // and more than 2 s on a busy runner of CI.
+                    timeout = "30s"
+                }
+            }
+        }
         binaries.library()
         useEsModules()
         generateTypeScriptDefinitions()

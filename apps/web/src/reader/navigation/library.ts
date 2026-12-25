@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Annotation } from "../annotations/store";
+import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage } from "../types";
 import "./bookmarks.css";
@@ -27,6 +28,8 @@ type Location = Pick<Ayah, "page" | "key">;
 export type Saved = Location & { at: number; note?: string; book?: number };
 export interface Slot {
   id: number;
+  /** Its id in the reader's account, the same on every device; absent until the browser synced (src/account). */
+  uid?: string;
   color: (typeof colors)[number];
   name: string;
   placed?: Saved;
@@ -38,6 +41,8 @@ export interface Reading {
   at: number;
 }
 
+export const slotsKey = "aywabayan.bookmarks";
+export const savedKey = "aywabayan.saved";
 export const defaultSlots: Slot[] = colors
   .slice(0, 4)
   .map((color, id) => ({ id, color, name: "" }));
@@ -50,26 +55,29 @@ export const validSaved = (v: Saved) =>
   validTime(v.at) &&
   (v.note === undefined || typeof v.note === "string") &&
   (v.book === undefined || Number.isInteger(v.book));
-const validSlot = (v: Slot) =>
+export const validSlot = (v: Slot) =>
+  (v.uid === undefined || typeof v.uid === "string") &&
   Number.isSafeInteger(v.id) &&
   colors.includes(v.color) &&
   typeof v.name === "string" &&
   (v.placed === undefined || validSaved(v.placed));
 
 /** Separate storage keys keep routine page turns from rewriting every saved note. */
-function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) {
-  function read() {
+/** [local]: rows that no account keeps, nor anything else that is lost with them. */
+function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = [], local = false) {
+  /** `undefined` for what cannot be read. */
+  function stored() {
     try {
-      const stored = localStorage.getItem(key);
-      if (stored) {
-        const rows = JSON.parse(stored);
-        if (Array.isArray(rows) && rows.every(valid)) return rows as T[];
-      }
+      const text = localStorage.getItem(key);
+      if (!text) return initial;
+      const rows = JSON.parse(text);
+      if (Array.isArray(rows) && rows.every((row) => row && valid(row))) return rows as T[];
     } catch {
       // This can be a private window with storage disabled. A failed save is surfaced to the reader.
     }
-    return initial;
+    return undefined;
   }
+  const read = () => stored() ?? initial;
   const [items, setItems] = useState(read);
   const sync = useEffectEvent(() => setItems(read()));
   useEffect(() => {
@@ -81,12 +89,21 @@ function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) 
   }, [key]);
   const [error, setError] = useState(false);
 
-  function save(rows: T[]) {
+  /**
+   * Keeps what [edit] makes of the rows as they are stored now: another tab or the sync may have added some that no
+   * screen shows yet, and the account would take those for deleted if they were missing here.
+   */
+  function save(edit: (rows: T[]) => T[]) {
     try {
       if (!currentTab()) return false;
+      const now = stored();
+      if (!now && !local) setAside(key, "library");
+      const rows = edit(now ?? initial);
       localStorage.setItem(key, JSON.stringify(rows));
       setItems(rows);
       setError(false);
+      // For the sync, which tells the lists by their keys.
+      window.dispatchEvent(new Event(key));
       return true;
     } catch {
       setError(true);
@@ -96,6 +113,9 @@ function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) 
 
   return { items, save, error };
 }
+
+const sameReading = (a: Reading, b: Reading) =>
+  a.start === b.start && a.page === b.page && a.at === b.at;
 
 /** An adjacent turn extends the current session. A jump resumes a known place or starts another. */
 export function recordPage(history: Reading[], previous: number | null, page: number, now: number) {
@@ -204,9 +224,9 @@ export function upsertAyah(items: Saved[], entry: Saved) {
 }
 
 export function useLibrary(page: number) {
-  const slots = useList("aywabayan.bookmarks", validSlot, defaultSlots);
-  const saved = useList("aywabayan.saved", validSaved);
-  const history = useList("aywabayan.history", validReading);
+  const slots = useList(slotsKey, validSlot, defaultSlots);
+  const saved = useList(savedKey, validSaved);
+  const history = useList("aywabayan.history", validReading, [], true);
   const previous = useRef<number | null>(null);
   const glance = useRef<Reading | undefined>(undefined);
 
@@ -215,13 +235,16 @@ export function useLibrary(page: number) {
   const record = useEffectEvent(() => {
     const now = Date.now();
     const jumped = previous.current !== null && Math.abs(previous.current - page) > 1;
-    const rows = history.items.filter(
-      (row) => !(jumped && row === glance.current && now - row.at < 15000),
-    );
-    const next = recordPage(rows, previous.current, page, now);
-    glance.current = jumped && !rows.some((row) => row.page === page) ? next[0] : undefined;
+    const left = glance.current;
+    history.save((all) => {
+      const rows = all.filter(
+        (row) => !(jumped && left && sameReading(row, left) && now - row.at < 15000),
+      );
+      const next = recordPage(rows, previous.current, page, now);
+      glance.current = jumped && !rows.some((row) => row.page === page) ? next[0] : undefined;
+      return next;
+    });
     previous.current = page;
-    history.save(next);
   });
 
   useEffect(() => {
@@ -231,18 +254,19 @@ export function useLibrary(page: number) {
   }, [page]);
 
   function saveAyah(location: Location, note?: string, book?: number) {
-    return saved.save(upsertAyah(saved.items, { ...placeOn(location, book), note }));
+    return saved.save((rows) => upsertAyah(rows, { ...placeOn(location, book), note }));
   }
 
   function removeAyah(entry: Saved) {
-    return saved.save(saved.items.filter((row) => !sameItem(row, entry)));
+    return saved.save((rows) => rows.filter((row) => !sameItem(row, entry)));
   }
 
   function saveSlot(slot: Slot) {
-    return slots.save(
-      slots.items.some((row) => row.id === slot.id)
-        ? slots.items.map((row) => (row.id === slot.id ? slot : row))
-        : [...slots.items, slot],
+    return slots.save((rows) =>
+      rows.some((row) => row.id === slot.id)
+        ? // The first sync may have given it an id of the account since the screen read it.
+          rows.map((row) => (row.id === slot.id ? { uid: row.uid, ...slot } : row))
+        : [...rows, slot],
     );
   }
 
@@ -256,7 +280,8 @@ export function useLibrary(page: number) {
     saveAyah,
     removeAyah,
     saveSlot,
-    removeSlot: (slot: Slot) => slots.save(slots.items.filter((row) => row !== slot)),
-    forget: (reading: Reading) => history.save(history.items.filter((row) => row !== reading)),
+    removeSlot: (slot: Slot) => slots.save((rows) => rows.filter((row) => row.id !== slot.id)),
+    forget: (reading: Reading) =>
+      history.save((rows) => rows.filter((row) => !sameReading(row, reading))),
   };
 }

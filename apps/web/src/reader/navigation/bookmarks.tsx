@@ -38,7 +38,15 @@ export function SlotEditor({
         onSubmit={(event) => {
           event.preventDefault();
           const placed = ayah ? placeOn(ayah, book) : slot?.placed;
-          if (library.saveSlot({ id: slot?.id ?? Date.now(), color, name: name.trim(), placed }))
+          if (
+            library.saveSlot({
+              ...slot,
+              id: slot?.id ?? Date.now(),
+              color,
+              name: name.trim(),
+              placed,
+            })
+          )
             (onPlaced ?? onClose)();
         }}
       >

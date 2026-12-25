@@ -21,4 +21,6 @@ internal data class BookmarkEntity(
     @ColumnInfo(name = "placed_at") val placedAt: Long? = null,
     /** The tafsir it marks, as [SavedAyahEntity.source] names it; `null` when it marks the ayah, or none. */
     val source: String? = null,
+    /** What the bookmark goes by in the reader's account, once it was there (`account/RoomSyncStore.kt`). */
+    val uid: String? = null,
 )

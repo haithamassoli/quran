@@ -45,6 +45,8 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
+import com.haithamassoli.aywabayan.data.account.AccountRepository
+import com.haithamassoli.aywabayan.data.account.AccountState
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -67,6 +69,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -140,7 +143,7 @@ internal fun SettingsScreen(
     val list: @Composable () -> Unit = {
         DirectoryOrResults(query, section.takeIf { panes != null }, panes != null, ::open)
     }
-    val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, onOpenTour, onRestore) }
+    val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, onOpenTour, onRestore, onBack) }
     CompositionLocalProvider(LocalSettingsReveal provides reveal) {
         if (panes != null) {
             SettingsListDetail(
@@ -212,7 +215,7 @@ private fun DirectoryOrResults(
     }
     val typed = query.text.toString()
     if (typed.isBlank()) {
-        SettingsDirectory(if (beside) section ?: DEFAULT_SECTION else null, onOpen)
+        SettingsDirectory(support, if (beside) section ?: DEFAULT_SECTION else null, onOpen)
     } else {
         val results = remember(search, typed) { search?.find(typed) }
         // Null only until the strings are read, for a query restored with the screen.
@@ -224,10 +227,12 @@ private fun DirectoryOrResults(
 private fun rememberSettingsSupport(
     backup: BackupViewModel = koinViewModel(),
     settings: SettingsViewModel = koinViewModel(),
+    accounts: AccountRepository = koinInject(),
 ): SettingsSupport {
     val ornaments by settings.ornamentStyle.collectAsStateWithLifecycle()
     val undo by backup.canUndo.collectAsStateWithLifecycle()
     val activities by Reminders.activities.access.collectAsStateWithLifecycle()
+    val account by accounts.state.collectAsStateWithLifecycle()
     return SettingsSupport(
         ios = Reminders.isIos,
         volumeButtons = volumeButtonsAvailable(),
@@ -238,6 +243,8 @@ private fun rememberSettingsSupport(
         liveActivities = activities != ActivityAccess.UNSUPPORTED,
         colouredPage = ornaments.coloursPage,
         undo = undo,
+        account = account != AccountState.Unavailable,
+        signedIn = account is AccountState.SignedIn,
     )
 }
 

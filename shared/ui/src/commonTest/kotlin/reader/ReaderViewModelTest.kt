@@ -82,6 +82,22 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             assertEquals(5, settings.lastPageState.value)
         }
 
+    /** Otherwise signing in on a new phone would send every other device of the account back to page 1. */
+    @Test
+    fun thePageANewInstallOpensOnIsNoPlaceUntilTheReaderComesBackToIt() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onPageSettled(1)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            assertNull(settings.lastPageState.value)
+
+            viewModel.onPageSettled(2)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onPageSettled(1)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            assertEquals(1, settings.lastPageState.value)
+        }
+
     @Test
     fun recordsTheReadingHistoryWithTheJumps() =
         runTest {

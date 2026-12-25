@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.data.di
 import androidx.datastore.core.IOException
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.haithamassoli.aywabayan.data.account.KeychainVault
+import com.haithamassoli.aywabayan.data.account.Vault
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
@@ -44,6 +46,7 @@ internal actual fun platformDataModule(): Module =
         }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
+        single<Vault> { KeychainVault() }
         single(named(DEVICE_SETTINGS)) {
             val folder = BackupExcludedFolder("device")
             createSettingsDataStore {

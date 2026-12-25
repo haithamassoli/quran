@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
+import com.haithamassoli.aywabayan.data.settings.SYNC_RECORD
 import com.haithamassoli.aywabayan.data.settings.readPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -48,10 +49,21 @@ private fun MutablePreferences.write(record: WirdRecord) {
     this[WIRD] = encodeWird(record)
 }
 
-/** A text this version cannot read may be years of reading: it is kept before another takes its place. */
+/** A text this version cannot read is kept, and the account met anew, as for the record of memorization (`hifz`). */
 internal fun MutablePreferences.setAsideUnreadableWird() {
-    this[WIRD]?.takeIf { decodeWird(it) == null }?.let { this[WIRD_UNREADABLE] = it }
+    this[WIRD]?.takeIf { decodeWird(it) == null }?.let {
+        this[WIRD_UNREADABLE] = it
+        remove(SYNC_RECORD)
+    }
+}
+
+/** Leaves no record in the place of one this version cannot read, which is set aside; false when it can. */
+internal fun MutablePreferences.dropUnreadableWird(): Boolean {
+    if (this[WIRD]?.let(::decodeWird) != null || this[WIRD] == null) return false
+    setAsideUnreadableWird()
+    remove(WIRD)
+    return true
 }
 
 internal val WIRD = stringPreferencesKey("wird")
-private val WIRD_UNREADABLE = stringPreferencesKey("wird_unreadable")
+internal val WIRD_UNREADABLE = stringPreferencesKey("wird_unreadable")

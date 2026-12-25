@@ -11,6 +11,7 @@ import {
   readHifz,
   seededHifz,
 } from "@/lib/quran";
+import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import { dayNumber, useToday } from "../days";
 import { notify } from "../notice";
@@ -24,7 +25,6 @@ import type { Answer, Command, HifzRecord, Request, Test, TestKind, View } from 
  * written in its place.
  */
 export const hifzKey = "aywabayan.hifz";
-export const unreadableKey = `${hifzKey}.unreadable`;
 
 export { dayNumber, useToday } from "../days";
 
@@ -72,10 +72,7 @@ export function memorizedBook(): HifzBook | undefined {
 /** Never over a text no version could read: a later one may. */
 export function keepUnreadable() {
   const text = localStorage.getItem(hifzKey);
-  if (text === null || readHifz(text)) return;
-  const taken = localStorage.getItem(unreadableKey);
-  if (taken === text) return;
-  localStorage.setItem(taken === null ? unreadableKey : `${unreadableKey}.${Date.now()}`, text);
+  if (text !== null && !readHifz(text)) setAside(hifzKey, "record");
 }
 
 /** Applies [commands] to the record as it is stored now, whoever wrote it last. False when it could not be kept. */

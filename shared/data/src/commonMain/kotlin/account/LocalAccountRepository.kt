@@ -1,0 +1,174 @@
+package com.haithamassoli.aywabayan.data.account
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * The account and the sync of a phone (docs/sync.md). Whatever happens to a request, the reader's data is already in its
+ * store, so nothing here is told as a failure but where the reader asked for it.
+ */
+internal class LocalAccountRepository(
+    private val api: AccountApi,
+    vault: Vault,
+    device: DataStore<Preferences>,
+    private val stores: List<SyncStore>,
+    /** Outlives the screens: a sync goes on after the reader left the settings. */
+    private val scope: CoroutineScope,
+    /** Erases what the app keeps of the reader that no store of the sync has. */
+    private val eraseRest: suspend () -> Unit,
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+) : AccountRepository {
+    private val sessions = Sessions(api, vault, device, now)
+    internal val syncs = AccountSync(api, sessions, stores, now)
+    private val signIns = SignIns(api, sessions, syncs, scope)
+    override val state: StateFlow<AccountState> = syncs.state.asStateFlow()
+
+    private val front = MutableStateFlow(false)
+
+    init {
+        scope.launch {
+            syncs.lock.withLock {
+                val kept = quietly { sessions.load() }
+                syncs.state.value = if (kept == null) AccountState.SignedOut else syncs.before(kept.user)
+            }
+            for (store in stores) launch { syncs.follow(store) }
+            launch { syncs.retry(front) }
+            syncs.run()
+        }
+    }
+
+    // Signing in
+
+    override suspend fun signIn(
+        provider: AccountProvider,
+        token: SystemToken,
+    ): AccountResult = signIns.signIn(provider, token)
+
+    override suspend fun page(provider: AccountProvider): String? = signIns.page(provider)
+
+    override suspend fun finish(address: String): AccountResult = signIns.finish(address)
+
+    override suspend fun takeOver(replaces: Boolean) {
+        syncs.lock.withLock {
+            val user = sessions.current?.user ?: return
+            // Whatever could not be done is asked for again: the state is of what the stores say.
+            quietly {
+                for (store in stores) {
+                    if (store.account() != user.id) {
+                        if (replaces) store.erase() else store.forget()
+                    }
+                }
+                if (replaces) eraseRest()
+            }
+            syncs.state.value = syncs.before(user)
+        }
+        sync()
+    }
+
+    // Leaving
+
+    override suspend fun signOut(erase: Boolean): AccountResult =
+        trying {
+            if (erase) syncs.run()
+            // Half of it would leave a reader's data to the next one.
+            withContext(NonCancellable) { syncs.lock.withLock { sessions.current?.let { signOut(it, erase) } } }
+                ?: AccountResult.DONE
+        }
+
+    private suspend fun signOut(
+        leaving: Session,
+        erase: Boolean,
+    ): AccountResult {
+        val synced = syncs.signedIn?.sync == SyncStatus.SYNCED
+        if (erase && !(synced && syncs.eraseSent(leaving.user.id))) {
+            sync()
+            return AccountResult.UNSENT
+        }
+        if (erase) eraseRest()
+        leave()
+        // Here it is over either way.
+        scope.launch { quietly { api.leave(leaving) } }
+        return AccountResult.DONE
+    }
+
+    override suspend fun delete(): AccountResult =
+        trying {
+            withContext(NonCancellable) {
+                syncs.lock.withLock {
+                    sessions.current?.let { leaving ->
+                        api.leave(leaving, account = true)
+                        stores.forEach { it.forget() }
+                        leave()
+                    }
+                }
+            }
+            AccountResult.DONE
+        }
+
+    private suspend fun leave() {
+        sessions.drop()
+        syncs.state.value = AccountState.SignedOut
+    }
+
+    // The sync
+
+    override fun sync() {
+        scope.launch { syncs.run() }
+    }
+
+    override fun opened() {
+        front.value = true
+        scope.launch {
+            val last = syncs.signedIn?.syncedAt ?: 0
+            if (now() - last > OPENED_AGAIN.inWholeMilliseconds) syncs.run()
+        }
+    }
+
+    override fun left() {
+        front.value = false
+        scope.launch { inBackgroundTime { if (syncs.hasNews()) syncs.run() } }
+    }
+
+    private companion object {
+        val OPENED_AGAIN = 1.minutes
+    }
+}
+
+/** For a build without a server: the settings show no account. */
+internal object NoAccountRepository : AccountRepository {
+    override val state: StateFlow<AccountState> = MutableStateFlow(AccountState.Unavailable)
+
+    override suspend fun signIn(
+        provider: AccountProvider,
+        token: SystemToken,
+    ) = AccountResult.FAILED
+
+    override suspend fun page(provider: AccountProvider): String? = null
+
+    override suspend fun finish(address: String) = AccountResult.FAILED
+
+    override suspend fun takeOver(replaces: Boolean) = Unit
+
+    override suspend fun signOut(erase: Boolean) = AccountResult.FAILED
+
+    override suspend fun delete() = AccountResult.FAILED
+
+    override fun sync() = Unit
+
+    override fun opened() = Unit
+
+    override fun left() = Unit
+}
+
+/** Runs [block] though the app went to the back, for as long as the system lets it. */
+internal expect suspend fun inBackgroundTime(block: suspend () -> Unit)

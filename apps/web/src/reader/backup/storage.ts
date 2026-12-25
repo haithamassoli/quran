@@ -1,8 +1,11 @@
 import { backupFileName, backupSourceOfBook, emptyWird } from "@/lib/quran";
 import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
+import { setAside } from "../aside";
 import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
 import { listReciters } from "../listening/reciters";
+import { type Slot, savedKey, slotsKey, validSaved, validSlot } from "../navigation/library";
+import { practiceKey, readPractice } from "../practice/settings";
 import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
@@ -11,14 +14,15 @@ import { wirdKey } from "../wird/present";
 import { keepUnreadableWird } from "../wird/store";
 import { checked, collect, type Downloads, restore } from "./convert";
 import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
+import { writeAll } from "./write";
 
-const undoKey = "before-import";
+export const undoKey = "before-import";
 
 /** The largest file an app opens, on the phones too (BackupFiles.kt): a bigger one is never written. */
 export const maxBackupBytes = 32 * 1024 * 1024;
 
 /** One slot in its own database, separate from the downloaded books and the annotations being replaced. */
-async function snapshot<T>(
+export async function snapshot<T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => IDBRequest<T>,
 ) {
@@ -70,10 +74,55 @@ function missing(wanted: Downloads, here: Downloads) {
   return { books, reciters };
 }
 
+/** The rows of a list that can be read; `whole` when that is all of them. */
+function readable<T>(
+  text: string | null,
+  valid: (row: T) => boolean,
+): { rows: T[]; whole: boolean } {
+  try {
+    const stored = JSON.parse(text ?? "[]");
+    const rows = Array.isArray(stored) ? stored.filter((row) => row && valid(row)) : [];
+    return { rows, whole: Array.isArray(stored) && rows.length === stored.length };
+  } catch {
+    return { rows: [], whole: false };
+  }
+}
+
+interface Mended {
+  text?: string;
+  whole: boolean;
+}
+
+/** Stores an import may be there to repair: each as far as it can be read, and whether that is all of it. */
+function mended(key: string, read: (text: string) => Mended) {
+  return () => {
+    const text = localStorage.getItem(key);
+    return text === null ? undefined : read(text);
+  };
+}
+function mendedList<T>(key: string, valid: (row: T) => boolean) {
+  return mended(key, (text) => {
+    const { rows, whole } = readable(text, valid);
+    // Nothing of it reads: as if there were no list, which leaves the bookmarks every browser begins with.
+    return { text: whole || rows.length ? JSON.stringify(rows) : undefined, whole };
+  });
+}
+const damageable: Record<string, () => Mended | undefined> = {
+  [slotsKey]: mendedList(slotsKey, validSlot),
+  [savedKey]: mendedList(savedKey, validSaved),
+  [practiceKey]: mended(practiceKey, (text) => {
+    const { preferences, whole } = readPractice(text);
+    return { text: JSON.stringify(preferences), whole };
+  }),
+};
+
 /** [undo]: the copy an import can be undone with, where a browser without «وردي» says so ([restore]). */
 function capture(annotations: Annotation[], here: Downloads, undo = false) {
   const data = collect(
-    (key) => localStorage.getItem(key) ?? (undo && key === wirdKey ? emptyWird().stored() : null),
+    (key) => {
+      if (undo && key in damageable) return damageable[key]?.()?.text ?? null;
+      return localStorage.getItem(key) ?? (undo && key === wirdKey ? emptyWird().stored() : null);
+    },
     annotations,
     here,
   );
@@ -89,17 +138,18 @@ export async function downloadBackup(catalog: Catalog) {
   saveFile(file, backupFileName(localDay(new Date(backup.exportedAt))));
 }
 
-// Free space before growing any value, including on rollback after a quota failure.
-function write(values: Record<string, string | null>) {
-  const growing: [string, string][] = [];
-  for (const [key, value] of Object.entries(values)) {
-    const old = localStorage.getItem(key);
-    if (value === old) continue;
-    if (value === null) localStorage.removeItem(key);
-    else if (old === null || value.length > old.length) growing.push([key, value]);
-    else localStorage.setItem(key, value);
+/**
+ * The bookmarks of an import keep the ids those of this browser have in the reader's account, by their colour and
+ * name: the account then moves a bookmark instead of deleting it and adding another like it.
+ */
+function withIds(imported: string, here: string | null) {
+  const known = readable(here, validSlot).rows;
+  const slots: Slot[] = JSON.parse(imported);
+  for (const slot of slots) {
+    const at = known.findIndex(({ color, name }) => color === slot.color && name === slot.name);
+    if (at >= 0) slot.uid = known.splice(at, 1)[0]?.uid;
   }
-  for (const [key, value] of growing) localStorage.setItem(key, value);
+  return JSON.stringify(slots);
 }
 
 /**
@@ -129,12 +179,15 @@ export async function applyBackup(catalog: Catalog, file?: string) {
       sessionStorage.setItem(receiptKey, JSON.stringify(receipt));
       keepUnreadable();
       keepUnreadableWird();
-      write(local);
+      for (const [key, read] of Object.entries(damageable))
+        if (read()?.whole === false) setAside(key, key === practiceKey ? "record" : "library");
+      local[slotsKey] = withIds(local[slotsKey] ?? "[]", raw[slotsKey] ?? null);
+      writeAll(local);
       await replaceAnnotations(annotations);
       replaced = true;
       if (!file) await snapshot("readwrite", (store) => store.delete(undoKey));
     } catch (error) {
-      write(raw);
+      writeAll(raw);
       if (replaced) await replaceAnnotations(before);
       if (file) {
         if (previous === undefined) await snapshot("readwrite", (store) => store.delete(undoKey));

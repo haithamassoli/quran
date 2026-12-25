@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.backup.BackupPlatform
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.account.AccountRepository
+import com.haithamassoli.aywabayan.data.account.AccountState
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
@@ -45,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.backup_import_notes
 import com.haithamassoli.aywabayan.ui.resources.backup_import_replaces
 import com.haithamassoli.aywabayan.ui.resources.backup_import_stars
 import com.haithamassoli.aywabayan.ui.resources.backup_import_summary
+import com.haithamassoli.aywabayan.ui.resources.backup_import_syncs
 import com.haithamassoli.aywabayan.ui.resources.backup_import_title
 import com.haithamassoli.aywabayan.ui.resources.backup_imported
 import com.haithamassoli.aywabayan.ui.resources.backup_newer_version
@@ -64,6 +67,7 @@ import com.haithamassoli.aywabayan.ui.resources.backup_undone
 import com.haithamassoli.aywabayan.ui.settings.Setting
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -196,7 +200,11 @@ private fun BackupDialog(
 }
 
 @Composable
-private fun importSummary(preview: BackupStep.ConfirmImport): String {
+private fun importSummary(
+    preview: BackupStep.ConfirmImport,
+    accounts: AccountRepository = koinInject(),
+): String {
+    val account by accounts.state.collectAsStateWithLifecycle()
     val platform =
         stringResource(
             when (preview.source) {
@@ -205,7 +213,7 @@ private fun importSummary(preview: BackupStep.ConfirmImport): String {
                 BackupPlatform.WEB -> Res.string.backup_platform_web
             },
         )
-    return listOf(
+    return listOfNotNull(
         stringResource(Res.string.backup_import_from, platform, formatDate(preview.date)),
         stringResource(Res.string.backup_import_bookmarks, preview.bookmarks.toArabicIndicDigits()),
         stringResource(Res.string.backup_import_stars, preview.stars.toArabicIndicDigits()),
@@ -213,6 +221,8 @@ private fun importSummary(preview: BackupStep.ConfirmImport): String {
         stringResource(Res.string.backup_import_highlights, preview.highlights.toArabicIndicDigits()),
         "",
         stringResource(Res.string.backup_import_replaces),
+        // What the file does not have passes for deleted, and is deleted on the reader's other devices too.
+        if (account is AccountState.SignedIn) stringResource(Res.string.backup_import_syncs) else null,
     ).joinToString("\n")
 }
 

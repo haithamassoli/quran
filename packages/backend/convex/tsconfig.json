@@ -1,0 +1,6 @@
+{
+  "extends": "@aywabayan/typescript-config/base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["./**/*"],
+  "exclude": ["./_generated"]
+}

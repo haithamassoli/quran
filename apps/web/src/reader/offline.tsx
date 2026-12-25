@@ -25,7 +25,7 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "12";
+const shellVersion = "13";
 const shellMark = "X-Aywabayan-Shell";
 
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than

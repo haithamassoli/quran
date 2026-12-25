@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Its own, for the store copy may be on the same phone. -->
+    <string name="account_scheme" translatable="false">aywabayan-beta</string>
+</resources>

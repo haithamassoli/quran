@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.data.di
 import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.haithamassoli.aywabayan.data.account.KeystoreVault
+import com.haithamassoli.aywabayan.data.account.Vault
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
@@ -41,6 +43,7 @@ internal actual fun platformDataModule(): Module =
             val context: Context = get()
             createSettingsDataStore { context.filesDir.resolve("datastore/$SETTINGS_FILE_NAME").absolutePath }
         }
+        single<Vault> { KeystoreVault(get(named(DEVICE_SETTINGS))) }
         single(named(DEVICE_SETTINGS)) {
             val context: Context = get()
             createSettingsDataStore { context.noBackupFilesDir.resolve(DEVICE_SETTINGS_FILE_NAME).absolutePath }

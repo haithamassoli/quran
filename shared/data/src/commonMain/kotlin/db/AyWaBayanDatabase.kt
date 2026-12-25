@@ -16,8 +16,9 @@ internal const val DATABASE_FILE_NAME = "aywabayan.db"
         ReadingSessionEntity::class,
         SavedAyahEntity::class,
         TafsirAnnotationEntity::class,
+        SyncStateEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @ConstructedBy(AyWaBayanDatabaseConstructor::class)
@@ -31,6 +32,8 @@ internal abstract class AyWaBayanDatabase : RoomDatabase() {
     abstract fun tafsirAnnotationDao(): TafsirAnnotationDao
 
     abstract fun backupDao(): BackupDao
+
+    abstract fun syncDao(): SyncDao
 }
 
 // The Room compiler generates the `actual` object for every target.

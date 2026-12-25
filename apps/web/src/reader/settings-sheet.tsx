@@ -3,13 +3,17 @@
  * the Kotlin core with them, which the reader does not need before Settings opens.
  */
 import { Mail, Share2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { hasAccount, server } from "@/account/present";
+import { subscribeAccount } from "@/account/session";
 import { browserDetails, FEEDBACK_ADDRESS, mailtoLink } from "@/lib/feedback";
 import { APP_LINKS } from "@/lib/links";
 import { hasSearchTerm, settingsSearch } from "@/lib/quran";
 import { BackupRows } from "./backup/rows";
 import { hasUndo } from "./backup/storage";
+import { loadAccount } from "./features";
 import { useMemorizedBook } from "./hifz/store";
 import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
@@ -46,20 +50,34 @@ import { useMedia } from "./window-shape";
  */
 const wideQuery = "(min-width: 840px) and (orientation: landscape), (min-width: 1024px)";
 
+const AccountSection = dynamic(() => loadAccount().then((m) => m.AccountSection), {
+  loading: () => null,
+});
+
 export function SettingsSheet({
   onClose,
   catalog,
   preferences,
   practiceOnly = false,
+  section,
 }: {
   onClose: () => void;
   catalog: Catalog;
   preferences: Preferences;
   practiceOnly?: boolean;
+  /** The section it opens on. */
+  section?: SectionId;
 }) {
   const t = useTranslations("Practice");
   if (!practiceOnly)
-    return <AllSettings catalog={catalog} preferences={preferences} onClose={onClose} />;
+    return (
+      <AllSettings
+        catalog={catalog}
+        preferences={preferences}
+        onClose={onClose}
+        initial={section}
+      />
+    );
   return (
     <Sheet title={t("settings")} onClose={onClose}>
       <div className="settings settings-list">
@@ -73,20 +91,23 @@ function AllSettings({
   onClose,
   catalog,
   preferences,
+  initial,
 }: {
   onClose: () => void;
   catalog: Catalog;
   preferences: Preferences;
+  initial?: SectionId;
 }) {
   const t = useTranslations();
   const wide = useMedia(wideQuery);
-  const [section, setSection] = useState<SectionId>();
+  const [section, setSection] = useState(initial);
   // A new object for each result, so that choosing the same one again shows its row again.
   const [reveal, setReveal] = useState<{ setting: SettingId }>();
   const [query, setQuery] = useState("");
   const [tour, setTour] = useState(false);
   const [undo, setUndo] = useState(false);
   const coloured = coloursPage(preferences.ornaments);
+  const signedIn = useSyncExternalStore(subscribeAccount, hasAccount, () => false);
   useEffect(() => {
     void hasUndo().then(setUndo, () => setUndo(false));
   }, []);
@@ -98,9 +119,11 @@ function AllSettings({
           undo,
           coloured,
           vibrates: canVibrate(),
+          accounts: server !== undefined,
+          signedIn,
         }),
       ),
-    [t, undo, coloured],
+    [t, undo, coloured, signedIn],
   );
   const body = useRef<HTMLDivElement>(null);
   const way = useRef<HTMLButtonElement>(null);
@@ -155,6 +178,7 @@ function AllSettings({
       preferences={preferences}
       undo={undo}
       onTour={() => setTour(true)}
+      onClose={onClose}
     />
   );
   const chosen = section ?? "APPEARANCE";
@@ -212,12 +236,14 @@ function SectionRows({
   preferences,
   undo,
   onTour,
+  onClose,
 }: {
   section: SectionId;
   catalog: Catalog;
   preferences: Preferences;
   undo: boolean;
   onTour: () => void;
+  onClose: () => void;
 }) {
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
@@ -243,6 +269,8 @@ function SectionRows({
     />
   );
   switch (section) {
+    case "ACCOUNT":
+      return <AccountSection onClose={onClose} />;
     case "APPEARANCE":
       return (
         <div className="settings-group">

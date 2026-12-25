@@ -4,9 +4,16 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/docs/privacy.md"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
-      "env": ["NEXT_PUBLIC_SITE_URL", "QURAN_ASSETS_URL", "QURAN_PACK_BUNDLE", "QURAN_PACK_DIR"]
+      "env": [
+        "NEXT_PUBLIC_CONVEX_SITE_URL",
+        "NEXT_PUBLIC_CONVEX_URL",
+        "NEXT_PUBLIC_SITE_URL",
+        "QURAN_ASSETS_URL",
+        "QURAN_PACK_BUNDLE",
+        "QURAN_PACK_DIR"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^build"],

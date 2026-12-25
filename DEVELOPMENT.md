@@ -59,6 +59,7 @@ apps/benchmark/                         Android Macrobenchmarks of the app (Grad
 apps/ios/                               iosApp.xcodeproj, scheme iosApp; Swift unit tests in iosAppTests/
 apps/web/                               Next.js web app
 packages/ui/                            React components (shadcn) for the web app
+packages/backend/                       the server of the accounts and the sync, on Convex (docs/sync.md)
 packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
@@ -147,6 +148,11 @@ with another one, works the same. The server returns only reader resources throu
 message, searchable surah index and surah metadata. Keep the pack out of PRs and out of build artifacts,
 except the Vercel build below, which bundles the two databases.
 
+Readers' accounts are optional: `NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CONVEX_SITE_URL`, read at build time, name their
+server ([docs/sync.md](docs/sync.md)). Without both, the site shows no account and asks nothing of any server for one. In
+development put them in the git-ignored `apps/web/.env.local`, as `apps/web/.env.example` shows, and use port 3000: a
+sign-in only comes back to the `SITE_URL` of the deployment.
+
 The search inside the tafsirs needs an index made from the pack. Write it once after you build or download a pack, and
 again after a change to `tafsirsearch` in `shared/core` or to the dictionary and the topics in
 `shared/ui/src/commonMain/composeResources/files/search`:
@@ -212,6 +218,9 @@ A Vercel function has no pack mount and a size limit, so the pack is split:
   `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites
   `/api/mushaf/{lines,ornaments,fonts}/…` to it, so pages, the stylesheet and the offline copy keep their
   same-origin URLs. Vercel's CDN caches the responses.
+
+`NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CONVEX_SITE_URL`, Vercel environment variables too, name the server of the
+accounts. A preview has another address than the server's `SITE_URL`, so nobody can sign in there.
 
 The workflow needs the secret `VERCEL_TOKEN` and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
 

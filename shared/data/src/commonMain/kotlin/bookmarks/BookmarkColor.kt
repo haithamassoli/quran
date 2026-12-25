@@ -22,3 +22,7 @@ enum class BookmarkColor(
         fun fromStorageId(id: String): BookmarkColor? = entries.firstOrNull { it.storageId == id }
     }
 }
+
+/** What a new install starts with, as the database's own SQL has it (`DefaultBookmarksCallback`). */
+internal val DEFAULT_BOOKMARKS =
+    listOf(BookmarkColor.RED, BookmarkColor.YELLOW, BookmarkColor.GREEN, BookmarkColor.BLUE)

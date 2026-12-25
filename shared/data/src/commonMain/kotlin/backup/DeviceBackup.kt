@@ -144,60 +144,62 @@ internal suspend fun DeviceData.toBackup(
     )
 }
 
-/** The rows that replace the database's on an import of [backup]. */
+/** The rows that replace the database's on an import of [this]. */
 internal fun Backup.toRows(): DeviceRows =
     DeviceRows(
-        bookmarks =
-            bookmarks.map { bookmark ->
-                val placed = bookmark.placed
-                val key = placed?.let { AyahKey.parse(it.ayah) }
-                BookmarkEntity(
-                    name = bookmark.name?.takeIf { it.isNotBlank() },
-                    color = bookmark.color.mappedTo<BookmarkColor>().storageId,
-                    surah = key?.surah,
-                    ayah = key?.ayah,
-                    placedAt = placed?.at,
-                    source = placed?.source,
-                )
-            },
-        saved =
-            saved.map { entry ->
-                val key = AyahKey.parse(entry.ayah)!!
-                SavedAyahEntity(
-                    surah = key.surah,
-                    ayah = key.ayah,
-                    isNote = entry.note != null,
-                    page = entry.page,
-                    updatedAt = entry.updatedAt,
-                    note = entry.note?.trim(),
-                    source = entry.source ?: AYAH_SOURCE,
-                )
-            },
-        annotations =
-            annotations.map {
-                val key = AyahKey.parse(it.ayah)!!
-                TafsirAnnotationEntity(
-                    id = it.id,
-                    surah = key.surah,
-                    ayah = key.ayah,
-                    page = it.page,
-                    source = it.source,
-                    segment = it.segment,
-                    segmentCount = it.count,
-                    quote = it.quote,
-                    quoteKey = it.quoteKey,
-                    beforeKey = it.beforeKey,
-                    afterKey = it.afterKey,
-                    color = it.color,
-                    note = it.note,
-                    createdAt = it.createdAt,
-                    updatedAt = it.updatedAt,
-                )
-            },
+        bookmarks = bookmarks.map { it.toEntity() },
+        saved = saved.map { it.toEntity() },
+        annotations = annotations.map { it.toEntity() },
         sessions = reading.history.reversed().map { ReadingSessionEntity(0, it.startPage, it.page, it.updatedAt) },
     )
 
-private suspend fun BookmarkEntity.toBackup(pageOf: suspend (AyahKey) -> Int): BookmarkBackup? {
+internal fun BookmarkBackup.toEntity(): BookmarkEntity {
+    val key = placed?.let { AyahKey.parse(it.ayah) }
+    return BookmarkEntity(
+        name = name?.takeIf { it.isNotBlank() },
+        color = color.mappedTo<BookmarkColor>().storageId,
+        surah = key?.surah,
+        ayah = key?.ayah,
+        placedAt = placed?.at,
+        source = placed?.source,
+    )
+}
+
+internal fun SavedBackup.toEntity(): SavedAyahEntity {
+    val key = AyahKey.parse(ayah)!!
+    return SavedAyahEntity(
+        surah = key.surah,
+        ayah = key.ayah,
+        isNote = note != null,
+        page = page,
+        updatedAt = updatedAt,
+        note = note?.trim(),
+        source = source ?: AYAH_SOURCE,
+    )
+}
+
+internal fun AnnotationBackup.toEntity(): TafsirAnnotationEntity {
+    val key = AyahKey.parse(ayah)!!
+    return TafsirAnnotationEntity(
+        id = id,
+        surah = key.surah,
+        ayah = key.ayah,
+        page = page,
+        source = source,
+        segment = segment,
+        segmentCount = count,
+        quote = quote,
+        quoteKey = quoteKey,
+        beforeKey = beforeKey,
+        afterKey = afterKey,
+        color = color,
+        note = note,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+    )
+}
+
+internal suspend fun BookmarkEntity.toBackup(pageOf: suspend (AyahKey) -> Int): BookmarkBackup? {
     val color = BookmarkColor.fromStorageId(color) ?: return null
     val key = if (surah != null && ayah != null) AyahKey.of(surah, ayah) else null
     val placement =
@@ -216,7 +218,7 @@ private suspend fun BookmarkEntity.toBackup(pageOf: suspend (AyahKey) -> Int): B
     )
 }
 
-private fun SavedAyahEntity.toBackup(): SavedBackup? {
+internal fun SavedAyahEntity.toBackup(): SavedBackup? {
     val key = AyahKey.of(surah, ayah) ?: return null
     val source = source.takeIf { it != AYAH_SOURCE }
     val text = note?.takeIf { isNote && it.isNotBlank() }
@@ -225,7 +227,7 @@ private fun SavedAyahEntity.toBackup(): SavedBackup? {
     return SavedBackup(key.toString(), source, page, updatedAt, text).takeIf { known && complete }
 }
 
-private fun TafsirAnnotationEntity.toBackup(): AnnotationBackup? {
+internal fun TafsirAnnotationEntity.toBackup(): AnnotationBackup? {
     val key = AyahKey.of(surah, ayah) ?: return null
     val color = AnnotationColor.fromId(color)?.id
     val anchored = Mushaf.isValidPage(page) && BackupIds.isSource(source) && quoteKey.isNotEmpty()
