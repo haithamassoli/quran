@@ -157,6 +157,6 @@ input::placeholder {
   :is(.page-slider-thumb, .page-cell, .reciter-row, .share-script):has(:focus-visible) {
   outline: none;
 }
-:root[data-modality="pointer"] .listen-knob:has(:focus-visible) {
+:root[data-modality="pointer"] .wavy-knob:has(:focus-visible) {
   box-shadow: none;
 }

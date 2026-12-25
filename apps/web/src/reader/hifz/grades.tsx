@@ -68,13 +68,10 @@ export function TakeGrades({
     onChange({ ...graded, chose: { ...chose, [unit]: grade } });
   const [only] = recitations;
   return (
-    <section className="hifz-card" aria-label={t("take.title")}>
+    <div className="hifz-card">
       {only && (
         <>
-          <h3 className="font-semibold">
-            {t("take.title")}
-            {recitations.length === 1 && ` · ${name(only)}`}
-          </h3>
+          {recitations.length === 1 && <h4 className="font-semibold">{name(only)}</h4>}
           <p className="mb-3 text-sm text-muted-foreground">{t("take.hint")}</p>
           {recitations.length === 1 ? (
             <GradeChoice
@@ -139,6 +136,6 @@ export function TakeGrades({
           {t("take.added")}
         </p>
       )}
-    </section>
+    </div>
   );
 }

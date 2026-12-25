@@ -72,6 +72,11 @@
     <string name="recording_save">حفظ التسجيل</string>
     <string name="recording_kept">يُحذف التسجيل عند إغلاق المراجعة ما لم تحفظه.</string>
     <string name="recording_saved">حُفظ التسجيل.</string>
+    <string name="recording_saved_short">حُفظ</string>
+    <string name="recording_delete_title">هل تحذف التسجيل؟</string>
+    <string name="recording_delete_text">لم تحفظ تسجيل هذا التسميع، وإغلاق المراجعة يحذفه.</string>
+    <string name="recording_delete">حذف التسجيل</string>
+    <string name="recording_delete_back">رجوع إلى المراجعة</string>
     <string name="recording_save_failed">تعذّر حفظ التسجيل. حاول مجددًا.</string>
     <string name="note_dismiss">ليس خطأً</string>
     <string name="note_dismissed">استُبعدت الملاحظة</string>

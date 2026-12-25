@@ -13,6 +13,27 @@
     <string name="report_ayahs">الآيات التي سُمّعت</string>
     <string name="report_hints">كلمات كُشفت للمساعدة</string>
     <string name="report_notes">ملاحظات للمراجعة</string>
+    <!-- The head of a review. The count of notes and of similar places is a large number beside these words -->
+    <string name="report_ayahs_from_to">%1$s–%2$s</string>
+    <string name="report_ayahs_across">%1$s – %2$s</string>
+    <string name="report_seconds">%1$s ث</string>
+    <string name="report_notes_one">ملاحظة للمراجعة</string>
+    <string name="report_notes_two">ملاحظتان للمراجعة</string>
+    <string name="report_notes_few">ملاحظات للمراجعة</string>
+    <string name="report_slips_one">موضع متشابه</string>
+    <string name="report_slips_two">موضعان متشابهان</string>
+    <string name="report_slips_few">مواضع متشابهة</string>
+    <string name="report_slips_many">موضعًا متشابهًا</string>
+    <string name="report_pending">نراجع تلاوتك</string>
+    <string name="report_clean">لم نرصد ملاحظات</string>
+    <string name="report_none_left">لم تبقَ ملاحظات</string>
+    <string name="report_unheard">لم نتعرّف على تلاوتك</string>
+    <string name="report_unheard_hint">اقترب من الميكروفون واقرأ بضع كلمات متتابعة.</string>
+    <string name="report_hints_one">كُشفت كلمة</string>
+    <string name="report_hints_two">كُشفت كلمتان</string>
+    <string name="report_hints_few">كُشفت %1$s كلمات</string>
+    <string name="report_hints_many">كُشفت %1$s كلمة</string>
+    <string name="report_notes_title">الملاحظات</string>
     <string name="report_repeat">إعادة المقطع</string>
     <string name="report_review">مراجعة الملاحظات</string>
     <string name="report_save">حفظ النتيجة</string>

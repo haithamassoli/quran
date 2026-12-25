@@ -331,7 +331,7 @@
     <string name="hifz_graded_edit">عدّل النتيجة السابقة</string>
     <string name="hifz_lesson_stays">يبقى الدرس معك اليوم.</string>
     <string name="hifz_session_back">العودة إلى حفظي</string>
-    <string name="hifz_take_title">في حفظي: %1$s</string>
+    <string name="hifz_take_title">في حفظي</string>
     <string name="hifz_take_hint">عدّلها إن كان لك رأي آخر.</string>
     <string name="hifz_take_new">ليست في محفوظك. هل تضيفها؟</string>
     <string name="hifz_take_add">أضفها</string>

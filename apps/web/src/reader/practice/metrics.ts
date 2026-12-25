@@ -22,7 +22,8 @@ export function reportNote(key: number, kind: string): Note {
 }
 
 /** A mistake of memory: what the map of the pages counts, unlike a note on how a word was pronounced. */
-const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warningKinds[reason]);
+export const forgotten = ({ kind, reason }: Note) =>
+  isMemorizationNote(kind ?? warningKinds[reason]);
 
 /** The words with a mistake of memory. */
 export const missedWords = (notes: Note[]) =>
@@ -60,6 +61,11 @@ export function pageResults(covered: Covered[], notes: Note[], at: number) {
     pages[page] = { at, words: keys.length, mistakes, hints };
   }
   return pages;
+}
+/** The ayahs a take went over, as surah * 1000 + ayah. */
+export interface Place {
+  from: number;
+  to: number;
 }
 export interface Covered {
   page: number;
@@ -118,6 +124,11 @@ export class TakeMetrics {
   }
   get heardAyahs() {
     return new Set(Array.from(this.heard, (key) => Math.floor(key / 1000)));
+  }
+  /** The first and the last ayah heard: the reader may have stopped before the end of the passage they chose. */
+  get place(): Place | undefined {
+    const ayahs = [...this.heardAyahs];
+    return ayahs.length ? { from: Math.min(...ayahs), to: Math.max(...ayahs) } : undefined;
   }
   /**
    * The pages the take went over well enough to judge them. A word noted as missed was reached all the same, and

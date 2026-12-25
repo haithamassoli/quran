@@ -56,6 +56,9 @@ internal class TakeReview(
                 TakeNote(key, warning)
             }.sortedWith(compareBy(WarningOrder) { it.warning })
 
+    /** From where to where the reader recited, which can be less than the passage they chose. */
+    val ayahs get() = evidence.ayahs
+
     var dismissed by mutableStateOf(emptySet<String>())
         private set
 

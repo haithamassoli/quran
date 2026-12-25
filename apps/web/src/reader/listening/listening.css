@@ -611,86 +611,16 @@
   color: var(--deep-ink);
 }
 
-/*
- * The ayah slider: the heard part from the start side (the right) to the thumb, in the surah's accent, waving while
- * the voice is heard; the rest a faint line. A 4 px thumb, 6 px clear of either part, as Material's slider.
- */
-.listen-track {
-  position: relative;
-  height: 2.75rem;
-}
-.listen-heard,
-.listen-unheard {
-  position: absolute;
-  top: calc(50% - 0.5rem);
-  height: 1rem;
-  pointer-events: none;
-}
-.listen-heard {
-  inset-inline-start: 0;
-  width: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
-}
-.listen-unheard {
-  inset-inline-end: 0;
-  width: max(0px, calc((1 - var(--fraction)) * (100% - 4px) - 6px));
-}
-.listen-heard::before,
-.listen-unheard::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: calc(50% - 2px);
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surah-accent);
-  transition: opacity 0.5s;
-}
-.listen-unheard::before {
-  background: rgb(255 255 255 / 0.24);
-}
-.listen-heard::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--surah-accent);
-  mask:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Cpath d='M0 8Q6 2 12 8T24 8' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E")
-    0 0 / 1.5rem 1rem repeat-x;
-  opacity: 0;
-  transition: opacity 0.5s;
-  animation: listen-wave 1s linear infinite paused;
-}
-/* Towards the thumb: the heard part grows to the left. */
-@keyframes listen-wave {
-  to {
-    mask-position: -1.5rem 0;
-  }
-}
-.listen-track[data-waving] .listen-heard::before {
-  opacity: 0;
-}
-.listen-track[data-waving] .listen-heard::after {
-  opacity: 1;
-  animation-play-state: running;
+/* The ayah slider (wavy-slider.css), in the surah's accent over its dark ground. */
+.listening .wavy-slider {
+  --heard: var(--surah-accent);
+  --rest: rgb(255 255 255 / 0.24);
+  --knob: var(--pearl);
+  --focus: var(--gold);
 }
 /* Out of sight: nothing in the hidden controls moves. */
-.listening[data-resting] .listen-track .listen-heard::after {
+.listening[data-resting] .wavy-slider[data-waving] .wavy-heard::after {
   animation-play-state: paused;
-}
-/* The library's parts fill the track: presses land anywhere on it, and the thumb travels its width. */
-.listen-control,
-.listen-rail {
-  height: 100%;
-}
-.listen-knob {
-  width: 4px;
-  height: 2.75rem;
-  border-radius: 2px;
-  background: var(--pearl);
-}
-/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
-.listen-knob:has(:focus-visible) {
-  box-shadow: 0 0 0 3px var(--gold);
 }
 .listen-pills {
   display: flex;
@@ -1320,14 +1250,6 @@
   /* The ayah at rest only fades. */
   .listen-rest {
     scale: 1;
-  }
-  /* The heard part lies flat, as while paused. */
-  .listen-track[data-waving] .listen-heard::before {
-    opacity: 1;
-  }
-  .listen-track[data-waving] .listen-heard::after {
-    opacity: 0;
-    animation: none;
   }
   .listening button {
     transition:
