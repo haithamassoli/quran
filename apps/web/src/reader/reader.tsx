@@ -1308,7 +1308,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {overlay === "wird" && (
         <WirdSheet
           onClose={close}
-          onRead={(n) => {
+          onRead={(n, toTafsir) => {
+            // In a view whose time counts for the wird, lent and not kept as the reader’s own.
+            if (toTafsir) {
+              if (mode !== "tafsir") apply("tafsir", false);
+            } else if (mode === "tafsir" || isSession(mode)) apply("reading", false);
             close();
             if (n !== undefined && n !== page.page) visit(n);
           }}

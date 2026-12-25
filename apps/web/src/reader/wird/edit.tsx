@@ -4,7 +4,7 @@ import { nextRamadan } from "@/lib/quran";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
-import type { Command, Goal, KhatmaPlan, Unit, Week, WirdRecord } from "./model";
+import type { Command, Goal, KhatmaPlan, Kind, Unit, Week, WirdRecord } from "./model";
 import { Stepper } from "./parts";
 import type { Wird } from "./store";
 import { type WirdWords, weekOrder } from "./words";
@@ -114,11 +114,14 @@ function Amounts({
   );
 }
 
+/** Of the reading alone, and not once a year or less often: the tafsir takes no reader through the mushaf. */
+const LONGEST_KHATMA = 366;
+
 /** «ثلاث ساعات وربع في الأسبوع، ختمة كل ٦ أسابيع تقريبًا», as shared/core works it out of the reader's pace. */
-function weekLine(week: Week, unit: Unit, words: WirdWords) {
+function weekLine(week: Week, unit: Unit, kind: Kind, words: WirdWords) {
   const { t, amount } = words;
   const sum = unit === "pages" ? amount(week.pages, true) : words.time(week.minutes);
-  return week.khatma
+  return week.khatma && kind === "reading" && week.khatma < LONGEST_KHATMA
     ? t("weekKhatma", { amount: sum, every: words.every(week.khatma) })
     : t("weekSum", { amount: sum });
 }
@@ -195,7 +198,9 @@ export function GoalEdit({
       ) : (
         <Amounts key={unit} unit={unit} amounts={amounts} onChange={setAmounts} words={words} />
       )}
-      {week && <p className="px-1 text-sm text-muted-foreground">{weekLine(week, unit, words)}</p>}
+      {week && (
+        <p className="px-1 text-sm text-muted-foreground">{weekLine(week, unit, kind, words)}</p>
+      )}
       {goal && <End words={words} hint={t("endHint")} end={() => save({ type: "end", kind })} />}
       <div className="wird-foot">
         <button
@@ -374,10 +379,10 @@ export function KhatmaEdit({
       <div className="wird-card">
         <NumberField label={t("khatmaAt")} max={604} value={at} onChange={setAt} />
       </div>
-      {record.khatma && (
+      {going && (
         <End
           words={words}
-          hint={t(khatma?.finished === null ? "endKhatmaHint" : "endHint")}
+          hint={t("endKhatmaHint")}
           end={() => save({ type: "end", kind: "khatma" })}
         />
       )}

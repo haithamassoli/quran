@@ -91,8 +91,8 @@ export function Today({
   /** Adds by hand to [kind]. */
   add: (kind: Kind) => void;
   openHifz: () => void;
-  /** «تابع القراءة»: to the page the khatma goes on from while it is the main wird, else to the page last read. */
-  readOn: (page?: number) => void;
+  /** «تابع القراءة»: to the page the khatma goes on from while it is the main wird, else to where the reader is. */
+  readOn: (page?: number, tafsir?: boolean) => void;
   byHand: () => void;
 }) {
   const { t } = words;
@@ -185,13 +185,17 @@ export function Today({
         </div>
       </div>
       <div className="wird-foot">
-        <button type="button" className="primary-btn wird-main flex-1" onClick={() => readOn(goOn)}>
+        <button
+          type="button"
+          className="primary-btn wird-main flex-1"
+          onClick={() => readOn(goOn, main?.kind === "tafsir")}
+        >
           <BookOpen aria-hidden className="size-5" />
           {t("continue")}
         </button>
         <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
           <Plus aria-hidden className="size-5" />
-          {t("byHand")}
+          {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
         </button>
       </div>
     </>

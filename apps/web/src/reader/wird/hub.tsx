@@ -1,6 +1,7 @@
 import { BookMarked, BookOpen, FileText, Pause, Plus, SlidersHorizontal, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { GoalEdit, goalOf, goalSummary, KhatmaEdit } from "./edit";
@@ -41,8 +42,8 @@ export function WirdSheet({
   onHifz,
 }: {
   onClose: () => void;
-  /** «تابع القراءة»: back to the page, or to [page]. */
-  onRead: (page?: number) => void;
+  /** «تابع القراءة»: back to the page, or to [page]; or to the tafsir, whose time counts for its own wird. */
+  onRead: (page?: number, tafsir?: boolean) => void;
   onHifz: () => void;
 }) {
   const wird = useWird();
@@ -153,7 +154,9 @@ export function WirdSheet({
                 }
                 openHifz={onHifz}
                 readOn={onRead}
-                byHand={() => go({ at: "hand", tafsir: false, pages: pagesFirst })}
+                byHand={() =>
+                  go({ at: "hand", tafsir: main?.kind === "tafsir", pages: pagesFirst })
+                }
               />
             ) : (
               <Progress wird={wird} main={main?.kind} words={words} />
@@ -260,9 +263,11 @@ export function WirdSheet({
                     <span className="block font-semibold">{t(`editKind.${kind}`)}</span>
                     <span className="block text-sm text-muted-foreground">
                       {kind === "khatma"
-                        ? wird.khatma?.end
-                          ? t("khatmaExpected", { day: words.day(wird.khatma.end) })
-                          : t("aDay", { amount: words.amount(record.khatma?.rate ?? 0, true) })
+                        ? wird.khatma &&
+                          t("progressOf", {
+                            value: formatNumber(wird.khatma.read),
+                            target: words.amountAfter(wird.khatma.pages, true),
+                          })
                         : goalSummary(goalOf(record, kind), words)}
                     </span>
                   </span>
