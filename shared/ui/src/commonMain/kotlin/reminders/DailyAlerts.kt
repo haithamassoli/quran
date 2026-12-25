@@ -15,19 +15,16 @@ import com.haithamassoli.aywabayan.ui.resources.alert_portion_body
 import com.haithamassoli.aywabayan.ui.resources.alert_prayer
 import com.haithamassoli.aywabayan.ui.resources.alert_prayers
 import com.haithamassoli.aywabayan.ui.resources.alert_sleep
-import com.haithamassoli.aywabayan.ui.resources.alert_wasilah
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import com.haithamassoli.aywabayan.ui.resources.prayer_jumuah
 import com.haithamassoli.aywabayan.ui.resources.reminders_after_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening
 import com.haithamassoli.aywabayan.ui.resources.reminders_friday
 import com.haithamassoli.aywabayan.ui.resources.reminders_morning
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_night
-import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_title
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
@@ -59,17 +56,14 @@ internal val reminderText by lazy {
                 Res.string.alert_now,
                 Res.string.alert_before,
                 Res.string.alert_iqama,
-                Res.string.alert_wasilah,
                 Res.string.alert_morning,
                 Res.string.alert_evening,
                 Res.string.alert_after,
                 Res.string.alert_sleep,
                 Res.string.alert_friday,
-                Res.string.reminders_wasilah,
                 Res.string.reminders_morning,
                 Res.string.reminders_evening,
                 Res.string.reminders_after_prayer,
-                Res.string.reminders_dua,
                 Res.string.reminders_night,
                 Res.string.reminders_friday,
                 Res.string.reminders_dhikr_widget,
@@ -114,8 +108,6 @@ internal fun adhanSound(
 
 internal const val AFTER_PRAYER_DELAY = 30
 private const val ADHKAR_DELAY = 15
-private const val WASILAH_DELAY = 5
-private const val NOON = 12
 private const val BEDTIME = 22
 private const val FRIDAY_HOUR = 10
 internal const val MINUTES_PER_HOUR = 60
@@ -231,10 +223,6 @@ internal class DailyAlerts(
             if (settings.beforeMinutes > 0) {
                 add(around(-settings.beforeMinutes, title, label(Res.string.alert_before), "before"))
             }
-            if (settings.wasilah) {
-                val wasilah = text.string(Res.string.reminders_wasilah)
-                add(around(WASILAH_DELAY, wasilah, text.string(Res.string.alert_wasilah), "wasilah"))
-            }
             val iqama = settings.iqama[index]
             if (settings.iqamaAlert && iqama > 0) {
                 add(around(iqama, title, label(Res.string.alert_iqama), "iqama"))
@@ -250,9 +238,6 @@ internal class DailyAlerts(
                 hour: Int,
                 minute: Int = 0,
             ) = date.atTime(hour, minute).toInstant(zone).toEpochMilliseconds()
-            if (settings.dua) {
-                add(dhikr(at(NOON), Res.string.reminders_dua, day.dua, "dua"))
-            }
             if (settings.night) add(alert(at(BEDTIME), Res.string.reminders_night, Res.string.alert_sleep, "sleep"))
             if (settings.friday && date.dayOfWeek == DayOfWeek.FRIDAY) {
                 add(alert(at(FRIDAY_HOUR), Res.string.reminders_friday, Res.string.alert_friday, "friday"))

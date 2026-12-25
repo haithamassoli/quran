@@ -172,7 +172,7 @@ internal fun RemindersScreen(
  */
 internal fun SettingId.shownWith(settings: ReminderSettings): SettingId =
     when (this) {
-        SettingId.BEFORE_ADHAN, SettingId.WASILAH, SettingId.IQAMA_ALERT -> {
+        SettingId.BEFORE_ADHAN, SettingId.IQAMA_ALERT -> {
             if (settings.prayers.isEmpty()) SettingId.PRAYER_ALERTS else this
         }
 

@@ -16,8 +16,6 @@
     <string name="channel_salawat">الصلاة على النبي</string>
     <string name="channel_tasbih">التسبيح</string>
     <string name="channel_istighfar">الاستغفار</string>
-    <string name="channel_dua">دعاء اليوم</string>
-    <string name="channel_wasilah">دعاء الوسيلة</string>
     <string name="channel_iqama">الإقامة</string>
     <string name="channel_before">التذكير قبل الأذان</string>
     <string name="channel_friday">تذكير الجمعة</string>

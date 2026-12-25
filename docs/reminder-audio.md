@@ -8,9 +8,9 @@ connection. Android plays the originals from `apps/android/src/main/res/raw`. Th
 
 The adhan recordings, the seven tones and the spoken adhkar come from the Android version of
 [Glassify](https://play.google.com/store/apps/details?id=com.mahmoudzadah.glassifywidgets), version 1.7.2.
-The project owner reported permission to use them in charitable religious projects. That permission is separate
-from the OpenDua licence below. The Android files are Glassify's Ogg files, byte for byte. Glassify ships the
-adhans and tones as plain assets and the spoken clips inside an encrypted archive (`assets/data/sfx.dat`).
+The project owner reported permission to use them in charitable religious projects. The Android files
+are Glassify's Ogg files, byte for byte. Glassify ships the adhans and tones as plain assets and the spoken clips
+inside an encrypted archive (`assets/data/sfx.dat`).
 
 | Resource | Glassify file |
 | --- | --- |
@@ -27,15 +27,3 @@ adhans and tones as plain assets and the spoken clips inside an encrypted archiv
 The numbered takes of one dhikr rotate through the day (`spokenClip` in `DailyAlerts.kt`). «حسب الصلاة» plays
 the `prayer_` clip of each prayer instead of an adhan. Glassify also offers full-length adhans that it downloads
 on demand. They run for minutes, longer than iOS allows a notification sound, and are not bundled.
-
-## OpenDua
-
-Glassify has no clip for the daily dua or the Wasilah, so these two keep a recitation by Muhammad Jumah for
-OpenDua. The [Hisn al-Muslim audio archive, v0.0.3](https://audio.opendua.org/hisn/v0.0.3/opendua-audio-hisn-v0.0.3.zip)
-is distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and
-[OpenDua’s audio licence](https://opendua.org/licence/audio) permits offline use and conversion. The Android MP3s
-were remuxed without metadata. The daily dua text rotates independently of the recorded supplication.
-
-| Resource | Source track |
-| --- | --- |
-| dhikr_dua, dhikr_wasilah | OD-095, OD-025 |

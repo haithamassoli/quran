@@ -67,8 +67,8 @@ class SettingsCatalogTest {
     fun aFoldedAwaySettingLeadsToTheOneThatUnfoldsIt() {
         val off = ReminderSettings(prayers = emptySet())
         val on = ReminderSettings(prayers = setOf(0))
-        assertEquals(SettingId.PRAYER_ALERTS, SettingId.WASILAH.shownWith(off))
-        assertEquals(SettingId.WASILAH, SettingId.WASILAH.shownWith(on))
+        assertEquals(SettingId.PRAYER_ALERTS, SettingId.IQAMA_ALERT.shownWith(off))
+        assertEquals(SettingId.IQAMA_ALERT, SettingId.IQAMA_ALERT.shownWith(on))
         assertEquals(SettingId.ADHAN_SOUND, SettingId.ADHAN_SOUND.shownWith(off))
     }
 }

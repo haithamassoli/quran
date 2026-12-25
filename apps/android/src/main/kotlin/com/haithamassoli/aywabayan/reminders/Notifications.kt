@@ -49,8 +49,6 @@ private val clips =
         "dhikr_tasbih_3" to Clip(R.raw.dhikr_tasbih_3, R.string.channel_tasbih, 3),
         "dhikr_istighfar" to Clip(R.raw.dhikr_istighfar, R.string.channel_istighfar),
         "dhikr_istighfar_2" to Clip(R.raw.dhikr_istighfar_2, R.string.channel_istighfar, 2),
-        "dhikr_dua" to Clip(R.raw.dhikr_dua, R.string.channel_dua),
-        "dhikr_wasilah" to Clip(R.raw.dhikr_wasilah, R.string.channel_wasilah),
         "dhikr_iqama" to Clip(R.raw.dhikr_iqama, R.string.channel_iqama),
         "dhikr_before" to Clip(R.raw.dhikr_before, R.string.channel_before),
         "prayer_fajr" to Clip(R.raw.prayer_fajr, R.string.channel_fajr),
@@ -89,6 +87,9 @@ private const val SILENCED = "silenced_"
 
 /** Earlier versions named the alarm sound in the channel, which Samsung's One UI mutes in silent and vibrate mode. */
 private const val LEGACY_ALARM = "alarm_"
+
+/** The daily dua and the Wasilah had reminders of their own until their recordings were removed. */
+private val removedChannels = listOf("dhikr_dua", "dhikr_wasilah").flatMap { listOf("reminder_$it", SILENCED + it) }
 private var legacyRemoved = false
 
 internal suspend fun Context.showReminder(event: ReminderEvent) {
@@ -115,7 +116,7 @@ internal suspend fun Context.showReminder(event: ReminderEvent) {
             .setContentIntent(event.link?.let(::linkIntent) ?: remindersLink())
             .setCategory(if (event.playsAsAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             // Android 16 bundles notifications without a group and mutes all but the first: the adhan would silence the
-            // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.
+            // iqama reminder that follows within minutes. A group of its own lets each reminder sound.
             .setGroup(tag)
             .setAutoCancel(true)
             // The sound service posts it again when the clip ends. That must not alert a second time.
@@ -144,7 +145,7 @@ private fun removeLegacyChannels(manager: NotificationManager) {
     if (legacyRemoved) return
     legacyRemoved = true
     manager.notificationChannels
-        .filter { it.id.startsWith(LEGACY_ALARM) }
+        .filter { it.id.startsWith(LEGACY_ALARM) || it.id in removedChannels }
         .forEach { manager.deleteNotificationChannel(it.id) }
 }
 
