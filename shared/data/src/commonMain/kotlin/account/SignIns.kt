@@ -74,7 +74,7 @@ internal class SignIns(
                 enter(entered)
                 AccountResult.DONE
             } else if (current?.user?.id == started.joins) {
-                api.join(current, entered)
+                join(current, entered)
                 syncs.learnProviders()
                 AccountResult.DONE
             } else {
@@ -83,6 +83,17 @@ internal class SignIns(
                 AccountResult.CANCELLED
             }
         }
+
+    private suspend fun join(
+        current: Session,
+        entered: Session,
+    ) = try {
+        api.join(current, entered)
+    } catch (error: AccountFailure) {
+        // Nobody would know of the session it leaves.
+        quietly { api.leave(entered) }
+        throw error
+    }
 
     private suspend fun enter(entered: Session) =
         withContext(NonCancellable) {

@@ -33,7 +33,9 @@ the result. The server does not read the values, so an older one cannot lose wha
 
 A push goes by an id and is sent again exactly as it was until it is answered. The server remembers the last one of each
 device (`receipts`) and answers the same, so minutes of reading are never counted twice when an answer is lost, however
-long the device was away and whatever the others sent meanwhile.
+long the device was away and whatever the others sent meanwhile. On the phones a device is an install (`Sessions.install`,
+kept out of the system's backup): one set up from another's backup finds a state that is not its own and meets the account
+anew.
 
 The answer names the data it is of (`epoch`). Once an account's data was deleted, revisions begin anew, and a device that
 still names the old one is told to `restart`: it forgets its state and meets the account again.
@@ -126,7 +128,8 @@ updated).
 Better Auth's own way to add a provider in a browser gives an address that adds whoever signs in at the end of it. Someone
 could send theirs to a reader, whose notes would go to them from then on. So the app signs in with the second provider as
 anyone does, and the server joins the two accounts only for who has the sessions of both, and only when the second has no
-data; otherwise it answers 409 and leaves both as they are.
+data; otherwise it answers 409 and leaves both as they are. The app joins only for the account that asked, which may no
+longer be the one signed in to when the browser comes back.
 
 ## The server
 

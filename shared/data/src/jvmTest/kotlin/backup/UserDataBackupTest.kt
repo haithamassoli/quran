@@ -34,12 +34,15 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
+import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
+import com.haithamassoli.aywabayan.data.settings.MEMORIZATION_UNREADABLE
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
+import com.haithamassoli.aywabayan.data.settings.SYNC_RECORD
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.WordMark
@@ -55,6 +58,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class UserDataBackupTest {
@@ -180,6 +184,20 @@ class UserDataBackupTest {
 
             assertEquals(before.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
             assertFalse(tablet.backup.canUndo.first())
+        }
+
+    @Test
+    fun anImportOverOptionsThatCannotBeReadMeetsTheAccountAnew() =
+        runTest {
+            phone.fill()
+            tablet.store.edit {
+                it[MEMORIZATION] = "{broken"
+                it[SYNC_RECORD] = "{}"
+            }
+            tablet.backup.restore(phone.exported())
+            val stored = tablet.store.data.first()
+            assertEquals("{broken", stored[MEMORIZATION_UNREADABLE])
+            assertNull(stored[SYNC_RECORD])
         }
 
     @Test

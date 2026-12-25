@@ -248,6 +248,27 @@ class SyncEngineTest {
         assertSame(phone, tablet)
         assertEquals(3, phone.today.allPages)
         assertEquals(3, phone.today.khatma)
+        // The third, on both.
+        phone.read(10, 3)
+        tablet.read(10, 3)
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        assertEquals(3, phone.today.allPages)
+        assertEquals(0, phone.today.handPages)
+    }
+
+    @Test
+    fun ofPagesMarkedByHandOneReadOnBothLeavesTheOthers() {
+        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), from = TODAY))
+        phone.wird(WirdCommand.Add(TODAY, pages = 3))
+        meet(phone, tablet)
+        phone.read(10, 1)
+        tablet.read(10, 1)
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        assertEquals(2, phone.today.handPages)
+        assertEquals(3, phone.today.allPages)
+        assertEquals(3, phone.today.khatma)
     }
 
     @Test

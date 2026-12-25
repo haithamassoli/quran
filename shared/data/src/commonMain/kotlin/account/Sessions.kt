@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 
 /** Who is signed in on this device: the secret of the session in the [vault], what is not secret beside it. */
 internal class Sessions(
@@ -73,6 +74,14 @@ internal class Sessions(
         device.edit { it[SYNCED_AT] = at }
     }
 
+    /**
+     * The id of this install, which no backup carries: the server remembers the last push of each, and what another phone
+     * agreed on says nothing of this one ([SyncState.device][com.haithamassoli.aywabayan.core.sync.SyncState.device]).
+     */
+    suspend fun install(): String =
+        device.readPreferences().first()[INSTALL]
+            ?: device.edit { if (INSTALL !in it) it[INSTALL] = Uuid.random().toHexString() }[INSTALL]!!
+
     /** Keeps what a sign-in began with that the browser goes on with, through the end of the process. */
     suspend fun begin(started: Started) {
         device.edit {
@@ -101,6 +110,7 @@ internal class Sessions(
     private companion object {
         val SIGNED_IN = booleanPreferencesKey("signed_in")
         val SYNCED_AT = longPreferencesKey("synced_at")
+        val INSTALL = stringPreferencesKey("install")
         val SIGN_IN_SECRET = stringPreferencesKey("sign_in_secret")
         val SIGN_IN_JOINS = stringPreferencesKey("sign_in_joins")
 

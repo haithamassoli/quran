@@ -72,7 +72,7 @@ internal class AccountSync(
 
     suspend fun hasNews(vararg of: SyncStore = stores.toTypedArray()): Boolean {
         val user = sessions.current?.user ?: return false
-        return quietly { of.any { it.account() == user.id && it.waiting(user.id) } } ?: false
+        return quietly { of.any { it.account() == user.id && it.waiting(user.id, sessions.install()) } } ?: false
     }
 
     /** One sync, whole; what became of it is in [state]. */
@@ -80,9 +80,9 @@ internal class AccountSync(
         lock.withLock {
             val shown = signedIn ?: return@withLock
             if (shown.sync in WAITS_FOR_READER) return@withLock
-            val first = stores.any { it.account() == null } || shown.sync == SyncStatus.MERGING
-            show { it.copy(sync = if (first) SyncStatus.MERGING else SyncStatus.SYNCING) }
             try {
+                val first = stores.any { it.account() == null } || shown.sync == SyncStatus.MERGING
+                show { it.copy(sync = if (first) SyncStatus.MERGING else SyncStatus.SYNCING) }
                 exchange(shown.user.id)
                 val at = now()
                 sessions.synced(at)
@@ -106,7 +106,7 @@ internal class AccountSync(
         var rounds = 0
         // Each round takes a batch off what is left on one side; a bound all the same, against two that never agree.
         while (asking.isNotEmpty() && rounds++ < MAX_ROUNDS) {
-            val requests = asking.map { it.request(account, sends = it !in refused) }
+            val requests = asking.map { it.request(account, sessions.install(), sends = it !in refused) }
             val answers = answersTo(requests).associateBy { it.space }
             asking =
                 asking.filter { store ->
@@ -134,7 +134,9 @@ internal class AccountSync(
      * again as it erases: one that was erased before another refused is filled from the account.
      */
     suspend fun eraseSent(account: String): Boolean =
-        stores.none { it.waiting(account) } && stores.all { it.eraseSent(account) }
+        sessions.install().let { install ->
+            stores.none { it.waiting(account, install) } && stores.all { it.eraseSent(account, install) }
+        }
 
     /** Apple's code is good for five minutes, and without it the deletion of the account cannot end Apple's access. */
     suspend fun keepAppleCode(code: String) {

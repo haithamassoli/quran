@@ -65,6 +65,8 @@ export interface Space {
    * comes back.
    */
   prepare(user: string, listens?: boolean): Promise<Asked>;
+  /** Whether something here is not in the account of [user] yet. Only before the data is erased (actions.ts). */
+  waits(user: string): Promise<boolean>;
   /** Writes what the server's [answer] to [asked] changes. */
   apply(user: string, asked: Asked, answer: string): Promise<Applied>;
 }
@@ -146,6 +148,10 @@ function localSpace<R extends Reading>(
   }
   return {
     name,
+    async waits(user) {
+      const now = read(get);
+      return !now.whole || stateOf(name, user, get(key)).waiting(now.held);
+    },
     prepare: (user, listens) =>
       guarded(user, () => {
         const now = read(get);
@@ -370,6 +376,14 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
   const held = (rows: Annotation[]) => heldPassages(JSON.stringify(annotationsOut(rows)));
   return {
     name: "passages",
+    async waits(user) {
+      let waits = true;
+      await transact((rows, stored) => {
+        waits = stateOf("passages", user, stored).waiting(held(rows));
+        return undefined;
+      });
+      return waits;
+    },
     prepare: (user, listens) =>
       guarded(user, async () => {
         let asked: Asked = { request: "", pending: false };

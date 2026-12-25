@@ -28,11 +28,10 @@ export function hasAccount() {
 
 /** Why the page opens on the section of the account. */
 export type Return =
-  /**
-   * The provider's page gave a token that is good once, for the session: of the account to sign in to, or of the one that
-   * is to go up in the account that asked for it (session.ts `joinAccount`).
-   */
-  | { by: "in" | "link"; token: string }
+  /** The provider's page gave a token that is good once, for the session. */
+  | { by: "in"; token: string }
+  /** The same, for the account that is to go up in the one of the user `to` (session.ts `joinAccount`). */
+  | { by: "link"; token: string; to: string }
   /** The reader turned back at the provider's page, or it refused. */
   | { by: "failed"; what: Refused }
   /** A link to the section, or a reload that has to come back to it. */
@@ -44,10 +43,11 @@ export type Refused = "sign-in" | "linking" | "taken";
 /** How long a sign-in may take at the provider's page: the server forgets it after ten minutes as well. */
 const patience = 10 * 60 * 1000;
 
-function began(): { linking: boolean } | undefined {
-  const { at, linking } = JSON.parse(sessionStorage.getItem(beganKey) ?? "{}");
+/** [to]: the id of the user whose account it was to be added to. */
+function began(): { to?: string } | undefined {
+  const { at, to } = JSON.parse(sessionStorage.getItem(beganKey) ?? "{}");
   sessionStorage.removeItem(beganKey);
-  return Date.now() - at < patience ? { linking: linking === true } : undefined;
+  return Date.now() - at < patience ? { to } : undefined;
 }
 
 let taken: Return | undefined;
@@ -69,8 +69,9 @@ export function takeReturn(): Return | undefined {
       history.replaceState(null, "", address.pathname + address.search + address.hash);
       const mine = began();
       if (why === "open") taken = { by: "open" };
-      else if (mine && token) taken = { by: mine.linking ? "link" : "in", token };
-      else if (mine) taken = { by: "failed", what: mine.linking ? "linking" : "sign-in" };
+      else if (mine && token)
+        taken = mine.to ? { by: "link", token, to: mine.to } : { by: "in", token };
+      else if (mine) taken = { by: "failed", what: mine.to ? "linking" : "sign-in" };
     } else if (sessionStorage.getItem(reopenKey)) {
       sessionStorage.removeItem(reopenKey);
       taken = { by: "open" };

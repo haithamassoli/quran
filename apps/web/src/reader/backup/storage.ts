@@ -1,9 +1,11 @@
 import { backupFileName, backupSourceOfBook, emptyWird } from "@/lib/quran";
 import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
+import { setAside } from "../aside";
 import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
 import { listReciters } from "../listening/reciters";
-import { type Slot, slotsKey, validSlot } from "../navigation/library";
+import { type Slot, savedKey, slotsKey, validSaved, validSlot } from "../navigation/library";
+import { practiceKey, readPractice } from "../practice/settings";
 import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
@@ -72,10 +74,55 @@ function missing(wanted: Downloads, here: Downloads) {
   return { books, reciters };
 }
 
+/** The rows of a list that can be read; `whole` when that is all of them. */
+function readable<T>(
+  text: string | null,
+  valid: (row: T) => boolean,
+): { rows: T[]; whole: boolean } {
+  try {
+    const stored = JSON.parse(text ?? "[]");
+    const rows = Array.isArray(stored) ? stored.filter((row) => row && valid(row)) : [];
+    return { rows, whole: Array.isArray(stored) && rows.length === stored.length };
+  } catch {
+    return { rows: [], whole: false };
+  }
+}
+
+interface Mended {
+  text?: string;
+  whole: boolean;
+}
+
+/** Stores an import may be there to repair: each as far as it can be read, and whether that is all of it. */
+function mended(key: string, read: (text: string) => Mended) {
+  return () => {
+    const text = localStorage.getItem(key);
+    return text === null ? undefined : read(text);
+  };
+}
+function mendedList<T>(key: string, valid: (row: T) => boolean) {
+  return mended(key, (text) => {
+    const { rows, whole } = readable(text, valid);
+    // Nothing of it reads: as if there were no list, which leaves the bookmarks every browser begins with.
+    return { text: whole || rows.length ? JSON.stringify(rows) : undefined, whole };
+  });
+}
+const damageable: Record<string, () => Mended | undefined> = {
+  [slotsKey]: mendedList(slotsKey, validSlot),
+  [savedKey]: mendedList(savedKey, validSaved),
+  [practiceKey]: mended(practiceKey, (text) => {
+    const { preferences, whole } = readPractice(text);
+    return { text: JSON.stringify(preferences), whole };
+  }),
+};
+
 /** [undo]: the copy an import can be undone with, where a browser without «وردي» says so ([restore]). */
 function capture(annotations: Annotation[], here: Downloads, undo = false) {
   const data = collect(
-    (key) => localStorage.getItem(key) ?? (undo && key === wirdKey ? emptyWird().stored() : null),
+    (key) => {
+      if (undo && key in damageable) return damageable[key]?.()?.text ?? null;
+      return localStorage.getItem(key) ?? (undo && key === wirdKey ? emptyWird().stored() : null);
+    },
     annotations,
     here,
   );
@@ -91,22 +138,12 @@ export async function downloadBackup(catalog: Catalog) {
   saveFile(file, backupFileName(localDay(new Date(backup.exportedAt))));
 }
 
-/** Those that can be read: the ones here may be what the import is there to repair. */
-function slotsIn(text: string | null): Slot[] {
-  try {
-    const rows = JSON.parse(text ?? "[]");
-    return Array.isArray(rows) ? rows.filter((row) => row && validSlot(row)) : [];
-  } catch {
-    return [];
-  }
-}
-
 /**
  * The bookmarks of an import keep the ids those of this browser have in the reader's account, by their colour and
  * name: the account then moves a bookmark instead of deleting it and adding another like it.
  */
 function withIds(imported: string, here: string | null) {
-  const known = slotsIn(here);
+  const known = readable(here, validSlot).rows;
   const slots: Slot[] = JSON.parse(imported);
   for (const slot of slots) {
     const at = known.findIndex(({ color, name }) => color === slot.color && name === slot.name);
@@ -142,6 +179,8 @@ export async function applyBackup(catalog: Catalog, file?: string) {
       sessionStorage.setItem(receiptKey, JSON.stringify(receipt));
       keepUnreadable();
       keepUnreadableWird();
+      for (const [key, read] of Object.entries(damageable))
+        if (read()?.whole === false) setAside(key, key === practiceKey ? "record" : "library");
       local[slotsKey] = withIds(local[slotsKey] ?? "[]", raw[slotsKey] ?? null);
       writeAll(local);
       await replaceAnnotations(annotations);

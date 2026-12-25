@@ -44,6 +44,8 @@ export async function exchange(
     }
     left = again;
   }
+  // Two that never agree: what is here may not be there, and signing out must not take it for sent.
+  if (left.length) throw new AccountError("failed");
   const [limit] = refused.values();
   if (limit) throw new AccountError(limit === "full" ? "full" : "failed");
   return true;

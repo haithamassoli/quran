@@ -97,6 +97,14 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
     val hand = threeWay(before.hand, mine.hand, theirs.hand)
     // Marked by hand on one and read in the app on the other: as on one device, it is the page read that counts.
     val confirmed = (hand intersect seen).size
+    // Read or taken back on both since, a page went off the count of each.
+    val offTwice = ((before.hand - mine.hand) intersect (before.hand - theirs.hand)).size
+    val byHand =
+        if (met) {
+            theirs.handPages + mine.handPages - before.handPages + offTwice
+        } else {
+            maxOf(mine.handPages, theirs.handPages)
+        }
 
     fun count(of: (WirdDay) -> Int): Int =
         if (met) (of(theirs) + of(mine) - of(before)).coerceAtLeast(0) else maxOf(of(mine), of(theirs))
@@ -116,7 +124,7 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
             seconds = count { it.seconds },
             tafsir = count { it.tafsir },
             pages = maxOf(pages(twice) { it.pages }, seen.size),
-            handPages = (count { it.handPages } - confirmed).coerceAtLeast(0),
+            handPages = (byHand - confirmed).coerceAtLeast(0),
             handMinutes = count { it.handMinutes }.coerceAtMost(MINUTES_IN_DAY),
             handTafsir = count { it.handTafsir }.coerceAtMost(MINUTES_IN_DAY),
             pace = if (theirs.pace == before.pace) mine.pace else theirs.pace,

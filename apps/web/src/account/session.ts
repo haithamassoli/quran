@@ -127,7 +127,8 @@ export async function goToProvider(provider: Provider, linking = false) {
     callbackURL: `${location.origin}/?account=in`,
     errorCallbackURL: `${location.origin}/?account=failed`,
   });
-  sessionStorage.setItem(beganKey, JSON.stringify({ at: Date.now(), linking }));
+  const to = linking ? currentAccount()?.user.id : undefined;
+  sessionStorage.setItem(beganKey, JSON.stringify({ at: Date.now(), to }));
   location.assign(url);
 }
 
@@ -139,12 +140,21 @@ const claim = (token: string) =>
   );
 
 /**
- * Adds the provider whose page came back with [token] to the account signed in to. It fails as `taken` when that one
+ * Adds the provider whose page came back with [token] to the account of the user [to]. It fails as `taken` when that one
  * leads into another account with data of its own, which stays as it is.
  */
-export async function joinAccount(token: string) {
+export async function joinAccount(token: string, to: string) {
   const { session } = await claim(token);
-  await auth("join-account", { token: session.token }, currentAccount()?.token);
+  try {
+    // Another tab may have signed in as someone else meanwhile.
+    const account = currentAccount();
+    if (account?.user.id !== to || !account.token) throw new AccountError("signed-out");
+    await auth("join-account", { token: session.token }, account.token);
+  } catch (error) {
+    // Nobody would know of the session it leaves.
+    await closeSession(session.token);
+    throw error;
+  }
 }
 
 export async function openSession(token: string) {

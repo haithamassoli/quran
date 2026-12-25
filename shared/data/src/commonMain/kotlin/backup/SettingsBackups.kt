@@ -52,6 +52,7 @@ import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.VERTICAL_SCROLL
 import com.haithamassoli.aywabayan.data.settings.WHITE_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.decodePractice
+import com.haithamassoli.aywabayan.data.settings.dropUnreadablePractice
 import com.haithamassoli.aywabayan.data.settings.joinedSelection
 import com.haithamassoli.aywabayan.data.settings.practiceJson
 import com.haithamassoli.aywabayan.data.wird.WIRD
@@ -93,6 +94,7 @@ internal fun MutablePreferences.applyBackup(
 
     // What the file does not carry stays as the device had it: the recitation's introduction was read here.
     val current = decodePractice(this[MEMORIZATION])
+    dropUnreadablePractice()
     this[MEMORIZATION] = Json.encodeToString(backup.memorization.toDevice(current))
     // A file made before the record leaves none, and the record starts again from the pages the file has.
     setAsideUnreadable()

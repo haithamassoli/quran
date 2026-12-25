@@ -23,7 +23,6 @@ import type { SettingId } from "@/reader/settings-catalog";
 import { Sheet } from "@/reader/sheet";
 import {
   adoptData,
-  allSent,
   fillFromAccount,
   leaveForGood,
   signOut,
@@ -491,7 +490,7 @@ function Ways({ token }: { token: string }) {
 function useAnswer(failed: string) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  async function answer(run: () => Promise<void>) {
+  async function answer(run: () => Promise<unknown>) {
     setBusy(true);
     setProblem(undefined);
     try {
@@ -511,8 +510,7 @@ function SignOut({ onClose }: { onClose: () => void }) {
   const [unsent, setUnsent] = useState(false);
   async function erase() {
     // What the account does not have yet would be lost with this copy of it: the reader is told, and asked again.
-    if (!unsent && !(await allSent())) return setUnsent(true);
-    await signOut({ erase: true });
+    if (!(await signOut(unsent ? "anyway" : "sent"))) setUnsent(true);
   }
   return (
     <Sheet title={t("leaveTitle")} onClose={() => !busy && onClose()}>

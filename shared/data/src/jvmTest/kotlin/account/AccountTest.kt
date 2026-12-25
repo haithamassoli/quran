@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.data.account
 
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.Room
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
@@ -29,6 +31,7 @@ import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -202,6 +205,34 @@ class AccountTest {
         }
 
     @Test
+    fun aPhoneSetUpFromTheBackupOfAnotherCountsNothingTwice() =
+        runBlocking {
+            phone.signIn()
+            phone.read(600)
+            phone.account.syncs.run()
+            phone.read(300)
+            val restored = Device(server, phone.store.data.first()).also(devices::add)
+            // The old phone sends its last minutes after the backup was made.
+            phone.account.syncs.run()
+
+            restored.signIn()
+            assertEquals(900, restored.minutes())
+            restored.read(60)
+            phone.read(40)
+            repeat(2) { listOf(restored, phone).forEach { it.account.syncs.run() } }
+            assertEquals(listOf(1000, 1000), listOf(restored.minutes(), phone.minutes()))
+        }
+
+    @Test
+    fun aStoreThatCannotBeReadFailsTheSyncAndNothingElse() =
+        runBlocking {
+            val broken = Device(server, failReads = true).also(devices::add)
+            broken.signIn()
+            assertEquals(SyncStatus.FAILED, broken.status)
+            assertNull(broken.crash)
+        }
+
+    @Test
     fun aSecondProviderJoinsTheAccountThatAskedForIt() =
         runBlocking {
             phone.fill()
@@ -312,11 +343,16 @@ class AccountTest {
 
     private class Device(
         server: AccountServerDouble,
+        settings: Preferences = emptyPreferences(),
+        failReads: Boolean = false,
     ) {
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        /** What nothing in the account caught: it would end the app. */
+        var crash: Throwable? = null
+        private val scope =
+            CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> crash = e })
         private val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
         private val vault = MemoryVault()
-        val store = InMemoryPreferencesDataStore()
+        val store = InMemoryPreferencesDataStore(settings, failReads)
         val settings = DataStoreSettingsRepository(store)
         val hifz = DataStoreHifzRepository(store)
         val wird = DataStoreWirdRepository(store)

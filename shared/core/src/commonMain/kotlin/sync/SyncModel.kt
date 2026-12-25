@@ -46,7 +46,7 @@ data class SyncState(
     val cursor: Long = 0,
     /** Which data of the account [cursor] and the revisions are of: [SyncAnswer.epoch]. */
     val epoch: String? = null,
-    /** What the server remembers this device's last push by; the first push gives it. */
+    /** What the server remembers this device's last push by: given by the app, or else the id of the first push. */
     val device: String? = null,
     val rows: Map<String, SyncBase> = emptyMap(),
     /**

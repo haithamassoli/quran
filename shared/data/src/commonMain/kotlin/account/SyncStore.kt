@@ -50,15 +50,23 @@ internal interface SyncTransaction {
     suspend fun erase()
 }
 
+/**
+ * The state as this [install] may go on from it. A phone set up from another one's backup finds that one's, whose minutes
+ * may have been sent after the backup was made: it meets the account anew, or they would count twice.
+ */
+private suspend fun SyncTransaction.stateOf(install: String): SyncState =
+    state().let { if (it.device == install) it else SyncState(device = install) }
+
 /** What to ask the server for this space, with what changed here when it [sends] too. */
 internal suspend fun SyncStore.request(
     account: String,
+    install: String,
     sends: Boolean,
 ): SyncRequest =
     transaction(account) {
-        val before = state()
+        val before = stateOf(install)
         val state = if (sends) before.preparing(held()) { Uuid.random().toHexString() } else before
-        if (state != before) write(state)
+        if (state != state()) write(state)
         SyncRequest(space, state.cursor, state.epoch, state.pending)
     }
 
@@ -78,12 +86,18 @@ internal suspend fun SyncStore.receive(
         state.waiting(now)
     }
 
-internal suspend fun SyncStore.waiting(account: String): Boolean = transaction(account) { state().waiting(held()) }
+internal suspend fun SyncStore.waiting(
+    account: String,
+    install: String,
+): Boolean = transaction(account) { stateOf(install).waiting(held()) }
 
 /** Erases the space if the account has all of it, in one step: what the reader writes at that moment is kept. */
-internal suspend fun SyncStore.eraseSent(account: String): Boolean =
+internal suspend fun SyncStore.eraseSent(
+    account: String,
+    install: String,
+): Boolean =
     transaction(account) {
-        val sent = !state().waiting(held())
+        val sent = !stateOf(install).waiting(held())
         if (sent) erase()
         sent
     }

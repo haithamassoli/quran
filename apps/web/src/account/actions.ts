@@ -173,13 +173,13 @@ export function startAccount(back?: Return) {
   }
   if (back?.by === "failed") setStatus({ refused: back.what });
   if (back?.by === "in") void enter(back.token);
-  if (back?.by === "link") void join(back.token);
+  if (back?.by === "link") void join(back);
 }
 
-async function join(token: string) {
+async function join({ token, to }: { token: string; to: string }) {
   setStatus({ joining: true });
   try {
-    await joinAccount(token);
+    await joinAccount(token, to);
   } catch (error) {
     setStatus({ refused: troubleOf(error) === "taken" ? "taken" : "linking" });
   }
@@ -218,7 +218,7 @@ async function forgetStates() {
  * memory. The options stay, and so do the downloads: they are the device's. The copy an import can be undone with goes,
  * and so does what could not be read: both hold the same reader's notes.
  */
-function eraseData(then?: () => void) {
+function eraseData(then?: () => void, first?: () => Promise<void>) {
   return replaceData(async () => {
     await forgetAnnotations(true);
     await snapshot("readwrite", (store) => store.delete(undoKey));
@@ -234,7 +234,7 @@ function eraseData(then?: () => void) {
     for (const key of Object.keys(localStorage))
       if (key.startsWith("aywabayan.") && key.includes(".unreadable")) localStorage.removeItem(key);
     then?.();
-  });
+  }, first);
 }
 
 /** «استخدام بيانات الحساب وحدها»: the account then fills the browser as it fills a new device. */
@@ -243,18 +243,31 @@ export async function fillFromAccount() {
   await eraseData();
 }
 
-/**
- * Sends what is not in the account yet, before the data here goes. False when that could not be done: it would then be
- * lost.
- */
-export async function allSent() {
+/** Sends what is not in the account yet, before the data here goes. False when that could not be done. */
+async function allSent() {
   if (!reader()) return false;
   await syncNow();
   return !changed && status.snapshot().trouble === undefined;
 }
 
-/** Leaves the account. Its data stays here, and is still that account's when the same reader comes back. */
-export async function signOut({ erase = false } = {}) {
+class Unsent extends Error {}
+
+/** Another tab may have written since the last sync. The annotations first: the rest is read at once, and then erased. */
+async function nothingWaits() {
+  const user = currentAccount()?.user.id ?? "";
+  for (const space of spaces.toSorted(
+    (a, b) => +(b.name === "passages") - +(a.name === "passages"),
+  ))
+    if (await space.waits(user)) throw new Unsent();
+}
+
+/**
+ * Leaves the account. Its data stays here, and is still that account's when the same reader comes back; or it goes with
+ * [erase]. False when it would be lost with that, for the account does not have all of it: nothing has happened then,
+ * unless the reader said to lose it (`anyway`).
+ */
+export async function signOut(erase?: "sent" | "anyway") {
+  if (erase === "sent" && !(await allSent())) return false;
   const token = currentAccount()?.token;
   function leave() {
     keepAccount(undefined);
@@ -262,8 +275,16 @@ export async function signOut({ erase = false } = {}) {
     void closeSession(token);
   }
   // Before the page reloads, and only once the data is gone.
-  if (erase) await eraseData(leave);
-  else leave();
+  if (!erase) leave();
+  else {
+    try {
+      await eraseData(leave, erase === "sent" ? nothingWaits : undefined);
+    } catch (error) {
+      if (error instanceof Unsent) return false;
+      throw error;
+    }
+  }
+  return true;
 }
 
 /** Deletes the account and its data on the server; what is here stays, as the data of a reader without an account. */

@@ -27,7 +27,11 @@ test("a downloaded file restores a bookmark and note on a clean reader and can b
   await button("تصدير").click();
   const download = await downloading;
   expect(download.suggestedFilename()).toMatch(/^aywabayan-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    // What an import may be there to repair.
+    localStorage.setItem("aywabayan.bookmarks", "[{broken");
+  });
   await page.reload();
   await settings();
   const selecting = page.waitForEvent("filechooser");
@@ -42,6 +46,9 @@ test("a downloaded file restores a bookmark and note on a clean reader and can b
       () => JSON.parse(localStorage.getItem("aywabayan.bookmarks") ?? "[]")[0]?.placed?.key,
     ),
   ).toBe(1001);
+  expect(await page.evaluate(() => localStorage.getItem("aywabayan.bookmarks.unreadable"))).toBe(
+    "[{broken",
+  );
   await button("الفهرس").click();
   await button("الملاحظات").click();
   await expect(page.getByText("ملاحظة من جهاز آخر")).toBeVisible();

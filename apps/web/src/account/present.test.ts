@@ -20,10 +20,9 @@ afterEach(() => {
 });
 
 /** The page opens at [address]; this tab began a sign-in [ago] minutes before, or none. */
-async function opened(address: string, ago?: number, linking = false) {
+async function opened(address: string, ago?: number, to?: string) {
   const { beganKey, takeReturn } = await import("./present");
-  if (ago !== undefined)
-    kept.set(beganKey, JSON.stringify({ at: Date.now() - ago * 60_000, linking }));
+  if (ago !== undefined) kept.set(beganKey, JSON.stringify({ at: Date.now() - ago * 60_000, to }));
   vi.stubGlobal("location", { href: `https://quran.test${address}` });
   return takeReturn();
 }
@@ -38,7 +37,11 @@ it("takes a session's token only in the tab that asked for it, and out of the ad
   vi.resetModules();
   expect(await opened("/?account=in&ott=abc", 30)).toBeUndefined();
   vi.resetModules();
-  expect(await opened("/?account=in&ott=abc", 1, true)).toEqual({ by: "link", token: "abc" });
+  expect(await opened("/?account=in&ott=abc", 1, "reader")).toEqual({
+    by: "link",
+    token: "abc",
+    to: "reader",
+  });
 });
 
 it("says what came to nothing at the provider's page", async () => {
@@ -47,7 +50,7 @@ it("says what came to nothing at the provider's page", async () => {
     what: "sign-in",
   });
   vi.resetModules();
-  expect(await opened("/?account=failed&error=access_denied", 1, true)).toEqual({
+  expect(await opened("/?account=failed&error=access_denied", 1, "reader")).toEqual({
     by: "failed",
     what: "linking",
   });
