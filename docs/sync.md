@@ -65,7 +65,8 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - Every install begins with the same four bookmarks, and a backup may have carried others, so a bookmark's id comes from
   its colour and name (`bookmarkIds`). Placed on two devices before they met, the second place becomes a bookmark of its
   own.
-- The later place in the mushaf counts. Opening the app is not reading: the time changes only with the page.
+- The later place in the mushaf counts. Opening the app is not reading: neither the page it opens on nor, in a new
+  install, the first page becomes a place until the reader turns to another.
 - A record this version cannot read is set aside, and the `SyncState` of its space is forgotten with it. The device then
   meets the account as a new one does. Keeping the state would delete the record from the account. **Every write that takes
   the place of such a record does this**, signed in or not: the sync may come to it only months later.

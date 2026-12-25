@@ -356,14 +356,21 @@ internal class ReaderViewModel(
         mutableSelection.value = null
     }
 
+    /**
+     * The page the reader opened by itself, the last one or the first in a new install, is not a new place: saved with
+     * the time of now, it would outdo the place read since on another device of the account.
+     */
     @OptIn(FlowPreview::class)
     private suspend fun recordPages() {
+        var here: Int? = null
         settledPage
             .filterNotNull()
             .debounce(LAST_PAGE_SAVE_DELAY)
             .distinctUntilChanged()
             .collect { page ->
-                logger.attempt("save the last page") { settings.setLastPage(page) }
+                val opened = here == null && page == startPage.value
+                here = page
+                if (!opened) logger.attempt("save the last page") { settings.setLastPage(page) }
                 logger.attempt("record page $page in the reading history") { sessions.onPage(page) }
             }
     }
