@@ -1340,8 +1340,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Sharing the app.** «الإعدادات» › «المساعدة وعن التطبيق» › «شارك التطبيق» opens the browser's share sheet with the site, App
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
-- **Settings.** «الإعدادات» as on the phones: a directory with a search field over five sections (no prayer and no
-  downloads), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
+- **Settings.** «الإعدادات» as on the phones: a directory with a search field over six sections, the account first (no
+  prayer and no downloads; five in a build that names no server for accounts), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
   النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; «خلفية بيضاء», «خلفية سوداء» and,
   while light in one of the last five but the blue with gold, which is cream already, «خلفية كريمية»),
   «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي», «المتشابهات» and, in production, the offline download),
@@ -1353,6 +1353,19 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   («المظهر والألوان» at first). In memorization «الإعدادات» shows the memorization rows alone. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
   system and the browser by name and major version in place of the device) and shows under the row «إن لم يُفتح تطبيق
   البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان».
+- **«الحساب والمزامنة».** The first section of «الإعدادات», in a build with the two `NEXT_PUBLIC_CONVEX_…` variables
+  ([sync.md](sync.md)); without them there is no trace of accounts and no request. Signed out: «المتابعة باستخدام Apple» (black, white in dark),
+  «المتابعة باستخدام Google» and what is synced. Back from the provider the reader opens on the section: «نجمع بياناتك» with a
+  moving bar, then «اكتملت المزامنة الأولى» and «العودة إلى المصحف»; from then on «بياناتك متزامنة», «آخر مزامنة: …» and «المزامنة
+  الآن». A change made here reaches another browser within seconds of it asking (opening the page, coming back to it, the
+  button); the time read and the memorization follow within minutes. Offline: «لا اتصال بالإنترنت», and what was written
+  goes once the connection is back. An ended session asks to sign in again, a newer version's data to reload. «طرق الدخول»
+  links the second provider with «ربط». «تسجيل الخروج» asks whether the data stays here or goes, and warns when some of it
+  may not be in the account yet; «حذف الحساب» deletes the account and its data on the server, and leaves the data here.
+  Signing in where the data of another account is asks first («هنا بيانات من حساب آخر»). «استيراد نسخة احتياطية» says it reaches every
+  device while signed in.
+- **`/account/delete`.** How to delete an account, for the stores and for a reader without the app; its button opens the
+  section above (`/?account=open`). It answers 404 in a build without accounts.
 - **«النسخ الاحتياطي والنقل».** A section of «الإعدادات»: «تصدير بياناتي» saves a JSON file after a privacy
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.

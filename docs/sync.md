@@ -57,6 +57,19 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - A record this version cannot read is set aside, and the `SyncState` of its space is forgotten with it. The device then
   meets the account as a new one does. Keeping the state would delete the record from the account.
 
+## What differs on the web
+
+- `localStorage` has no transaction. A step of `library` or `record` is one synchronous block, which nothing else in the
+  tab can come between, and only one tab syncs at a time (`navigator.locks`). A write the browser refuses for lack of
+  room takes back the others of its step.
+- The session token is in `localStorage` and goes as a Bearer token: the server is on another site, whose cookies browsers
+  refuse. Only the tab that began a sign-in takes the token it comes back with, or a link could put a reader into someone
+  else's account.
+- Nothing runs while the page is closed. It syncs when it opens, comes back into view or online, some seconds after a mark
+  or a note, some minutes after what is read or memorized, and as it is hidden with something still to send.
+- The place in the mushaf is written for the next visit: the open page does not turn by itself.
+- A highlight on a book the web does not have, and a bookmark's place there, stay in the account and do not show.
+
 ## Adding something to what is synced
 
 Raise `SYNC_VERSION` with every field or kind of row. The server remembers the newest version that wrote to an account

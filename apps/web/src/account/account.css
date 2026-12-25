@@ -1,0 +1,230 @@
+/* The section of the account (section.tsx): cards rounder than the rows of Settings, over groups of them. */
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.settings .account h3 {
+  margin: 0.5rem 1rem -0.375rem;
+  padding: 0;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--card);
+}
+.account-card.person {
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+}
+.account-headline {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.account-text {
+  margin-top: 0.5rem;
+  color: var(--muted-foreground);
+  line-height: 1.625;
+}
+.account-note {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.account-badge,
+.account-initial {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 36%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.account-badge svg {
+  width: 50%;
+  height: 50%;
+}
+.account-badge[data-tone="warn"] {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.account-standing {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.account-standing .account-badge {
+  width: 3rem;
+  height: 3rem;
+}
+.account-initial {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.account-name,
+.account-email {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-name {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.account-email {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.account-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.text-destructive > .account-icon {
+  color: inherit;
+}
+.account-linked {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.account-linked svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.account-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.account-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 1.625rem;
+  color: var(--primary);
+  font-weight: 500;
+  transition:
+    background-color 0.18s,
+    border-radius 0.15s;
+}
+.account-btn:active {
+  border-radius: 1rem;
+}
+.account-btn:hover {
+  background: var(--accent);
+}
+.account-btn.fill,
+.account-btn.fill:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.account-btn.tonal,
+.account-btn.tonal:hover {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.account-btn.red,
+.account-btn.red:hover {
+  background: var(--destructive);
+  color: var(--card);
+}
+/* Black or white and nothing between, and Google's own greys: both providers fix the look of their button. */
+.account-btn.apple,
+.account-btn.apple:hover {
+  background: #000;
+  color: #fff;
+}
+.account-btn.google,
+.account-btn.google:hover {
+  border-color: #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+[data-theme="dark"] .account-btn.apple,
+[data-theme="dark"] .account-btn.apple:hover {
+  background: #fff;
+  color: #000;
+}
+[data-theme="dark"] .account-btn.google,
+[data-theme="dark"] .account-btn.google:hover {
+  border-color: #8e918f;
+  background: #131314;
+  color: #e3e3e3;
+}
+.account-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  font-size: 0.925rem;
+  line-height: 1.6;
+}
+.account-dialog {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+.account-dialog p {
+  margin-bottom: 0.5rem;
+  line-height: 1.625;
+}
+.account-progress {
+  position: relative;
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--primary-container);
+}
+.account-progress::after {
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--primary);
+  content: "";
+  animation: account-progress 1.6s ease-in-out infinite;
+}
+@keyframes account-progress {
+  from {
+    inset-inline-start: -40%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+/* Still, and still a bar at work: it breathes in place. */
+@media (prefers-reduced-motion: reduce) {
+  .account-progress::after {
+    width: 100%;
+    animation: account-breath 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes account-breath {
+  from {
+    opacity: 0.4;
+  }
+}

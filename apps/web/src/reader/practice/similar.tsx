@@ -11,7 +11,7 @@ import { type Beside, Sheet } from "../sheet";
 import { CardOfTable, FirstFew, PlaceRow, Rules, Source } from "../similar/card";
 import { indexOf, loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, ReaderPage } from "../types";
-import { usePracticeSettings } from "./settings";
+import { practicePreferences, usePracticeSettings } from "./settings";
 
 type Pair = [Ayah, Ayah];
 type Props = {
@@ -164,7 +164,7 @@ export function SimilarSheet({
   /** The ayah whose other places the reader unfolded, or folded. */
   const [unfolded, unfold] = useState<{ source: number; open: boolean }>();
   const known = useMemorizedBook();
-  const { comparisons = {}, items, update } = usePracticeSettings();
+  const { comparisons = {}, update } = usePracticeSettings();
   const found = useMemo(() => {
     if (!data || !source) return undefined;
     return source === start
@@ -341,6 +341,8 @@ export function SimilarSheet({
             label={label(pair)}
             note={comparisons[pairId(pair)]}
             onSave={(note) => {
+              // As stored now: a sync may have brought notes this screen does not show yet.
+              const { comparisons = {}, items } = practicePreferences();
               const next = { ...comparisons };
               if (note === undefined) {
                 delete next[pairId(pair)];

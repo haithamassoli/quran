@@ -36,7 +36,7 @@ private val json =
 /** The record of the daily portions, in memory between calls. Days are days since 1970-01-01, local. */
 @JsExport
 class WirdBook internal constructor(
-    private val record: WirdRecord,
+    internal val record: WirdRecord,
 ) {
     /** The text to store. */
     fun stored(): String = encodeWird(record)

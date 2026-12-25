@@ -13,7 +13,7 @@ import type { Catalog, ReaderPage, Word } from "../types";
 import { TakeHero } from "./hero";
 import { forgotten, mistakenWords, type Place } from "./metrics";
 import type { Note, Result } from "./progress";
-import { usePracticeSettings } from "./settings";
+import { practicePreferences, usePracticeSettings } from "./settings";
 import { SimilarSheet } from "./similar";
 import "./review.css";
 
@@ -381,7 +381,11 @@ export function Review({
           noted={take.notes.length > 0}
           slips={slips?.length}
           saved={saved && !failed}
-          onSave={() => setFailed(!update({ reports: [result, ...reports].slice(0, 50) }))}
+          onSave={() => {
+            // As stored now: a sync may have brought reports this screen does not show yet.
+            const { reports = [] } = practicePreferences();
+            setFailed(!update({ reports: [result, ...reports].slice(0, 50) }));
+          }}
         />
         {failed && <StorageError />}
         {take.player}

@@ -88,7 +88,7 @@ describe("the offline reader", () => {
     // One that opens an address of a page, an ayah, a juz or a hizb where the reader left off.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "11" } });
     expect(await hasOfflineReader()).toBe(false);
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "12" } });
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "13" } });
     expect(await hasOfflineReader()).toBe(true);
   });
 

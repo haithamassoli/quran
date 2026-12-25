@@ -39,14 +39,19 @@ export type Preferences = Training & {
   vibration?: boolean;
 };
 
-const storageKey = "aywabayan.practice";
+export const practiceKey = "aywabayan.practice";
 export const defaults: Preferences = { color: "orange", byWord: false, seconds: 1, marks: {} };
 
-function load(): Preferences {
+const size = (value: unknown) => Object.keys(value ?? {}).length;
+
+/**
+ * What the stored text [raw] holds. A part of it that cannot be read is left out, and it is not `whole` then: the sync
+ * must not take what is missing for deleted.
+ */
+export function readPractice(raw: string): { preferences: Preferences; whole: boolean } {
   try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return defaults;
     const p: Preferences = JSON.parse(raw);
+    const { reports, pages, comparisons } = p;
     const parsed = training.safeParse(p);
     delete p.items;
     delete p.reports;
@@ -80,51 +85,71 @@ function load(): Preferences {
           colors.includes(mark.color),
       )
     )
-      return p;
+      return {
+        preferences: p,
+        whole:
+          parsed.success &&
+          size(p.reports) === size(reports) &&
+          size(p.pages) === size(pages) &&
+          size(p.comparisons) === size(comparisons),
+      };
   } catch {
-    // An unavailable store should still allow practice in memory.
+    // No JSON, or not of this store.
   }
-  return defaults;
+  return { preferences: defaults, whole: false };
 }
 
-// Settings can open over the exercise. Keep the revealed words in place while preferences change.
-let preferences: Preferences | undefined;
+/**
+ * The preferences in hand and the text they were read from: another text in the store means another tab or the sync
+ * wrote since, whether or not a screen was listening. The same text gives the same object, so the revealed words stay
+ * in place when Settings opens over the exercise.
+ */
+let held: { preferences: Preferences; text: string | null } | undefined;
 /** The options as they are now, for what happens outside a render. */
 export function practicePreferences() {
   return snapshot();
 }
 function snapshot() {
-  preferences ??= load();
-  return preferences;
+  let text: string | null;
+  try {
+    text = localStorage.getItem(practiceKey);
+  } catch {
+    // An unavailable store should still allow practice in memory.
+    held ??= { preferences: defaults, text: null };
+    return held.preferences;
+  }
+  if (!held || held.text !== text)
+    held = { preferences: text ? readPractice(text).preferences : defaults, text };
+  return held.preferences;
 }
 function subscribe(notify: () => void) {
   function sync(event: StorageEvent) {
-    if (event.key === null || event.key === storageKey) {
-      preferences = load();
-      notify();
-    }
+    if (event.key === null || event.key === practiceKey) notify();
   }
   window.addEventListener("storage", sync);
-  window.addEventListener(storageKey, notify);
+  window.addEventListener(practiceKey, notify);
   return () => {
     window.removeEventListener("storage", sync);
-    window.removeEventListener(storageKey, notify);
+    window.removeEventListener(practiceKey, notify);
   };
 }
 
 function update(changes: Partial<Preferences>) {
   const next = { ...snapshot(), ...changes };
   let saved = true;
+  let text = held?.text ?? null;
   try {
     if (!currentTab()) return false;
-    localStorage.setItem(storageKey, JSON.stringify(next));
+    const written = JSON.stringify(next);
+    localStorage.setItem(practiceKey, written);
+    text = written;
   } catch {
     // Report history drives the Save button. Keep a failed save retryable while other settings work in memory.
     if (changes.reports) return false;
     saved = false;
   }
-  preferences = next;
-  window.dispatchEvent(new Event(storageKey));
+  held = { preferences: next, text };
+  window.dispatchEvent(new Event(practiceKey));
   return saved;
 }
 

@@ -16,18 +16,31 @@ const search = (support: Parameters<typeof settingsEntries>[1]) =>
 
 it("finds every section and setting of the web by its own title", () => {
   // The Kotlin search refuses an id it does not know, so this also keeps the names of both sides the same.
-  const find = search({ offline: true, undo: true, coloured: true, vibrates: true });
+  const find = search({
+    offline: true,
+    undo: true,
+    coloured: true,
+    vibrates: true,
+    accounts: true,
+    signedIn: true,
+  });
   for (const [id, { title }] of Object.entries({ ...sections, ...settings }))
     expect(find(text(title))[0]?.id, id).toBe(id);
 });
 
 it("leads to no row this browser does not show", () => {
-  const find = search({ offline: false, undo: false, coloured: false, vibrates: false });
-  const found = ["دون اتصال", "التراجع عن الاستيراد", "كريمية", "الاهتزاز"]
+  const none = { offline: false, undo: false, coloured: false, vibrates: false, signedIn: false };
+  const find = search({ ...none, accounts: false });
+  const found = ["دون اتصال", "التراجع عن الاستيراد", "كريمية", "الاهتزاز", "الحساب والمزامنة"]
     .flatMap(find)
     .map(({ id }) => id);
   expect(found).not.toContain("OFFLINE");
   expect(found).not.toContain("BACKUP_UNDO");
   expect(found).not.toContain("CREAM_BACKGROUND");
   expect(found).not.toContain("VIBRATION");
+  expect(found).not.toContain("ACCOUNT");
+  // Before signing in the section is there, and its rows are not.
+  const signedOut = search({ ...none, accounts: true });
+  expect(signedOut("الحساب والمزامنة")[0]?.id).toBe("ACCOUNT");
+  expect(signedOut("حذف الحساب").map(({ id }) => id)).not.toContain("DELETE_ACCOUNT");
 });
