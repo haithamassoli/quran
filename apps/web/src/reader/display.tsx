@@ -7,6 +7,7 @@ import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { SimilarScope } from "./similar/scope";
 import { nearestStep, textSteps } from "./study/text-zoom";
 import { ReaderSwitch } from "./switch";
 import { ThemeChoice } from "./theme-choice";
@@ -18,6 +19,8 @@ interface Props {
    * have no topics, but a size, and the tafsir mode has neither the direction nor the lines under similar passages.
    */
   scale?: "textScale" | "tafsirScale";
+  /** The reader memorized something, which the lines under similar passages can be among. */
+  memorized: boolean;
   /** The automatic scroll runs: the pages are vertical whatever the preference says. */
   scrolling: boolean;
   /** Choosing a direction ends the automatic scroll first. */
@@ -32,7 +35,14 @@ interface Props {
  * does not change the look («إبقاء الشاشة مضاءة») or needs a word of explanation (the cream background) in Settings
  * alone.
  */
-export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose }: Props) {
+export function DisplaySheet({
+  preferences,
+  scale,
+  memorized,
+  scrolling,
+  endScroll,
+  onClose,
+}: Props) {
   const t = useTranslations("Reader");
   return (
     <Sheet title={t("display")} beside="left" onClose={onClose}>
@@ -40,6 +50,7 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
         <DisplayRows
           preferences={preferences}
           scale={scale}
+          memorized={memorized}
           scrolling={scrolling}
           endScroll={endScroll}
         />
@@ -48,7 +59,13 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
   );
 }
 
-function DisplayRows({ preferences, scale, scrolling, endScroll }: Omit<Props, "onClose">) {
+function DisplayRows({
+  preferences,
+  scale,
+  memorized,
+  scrolling,
+  endScroll,
+}: Omit<Props, "onClose">) {
   const t = useTranslations("Reader");
   const h = useTranslations("Header");
   const s = useTranslations("ScrollNav");
@@ -133,7 +150,9 @@ function DisplayRows({ preferences, scale, scrolling, endScroll }: Omit<Props, "
           summary={s("similarMarksSummary")}
           checked={prefs.similarMarks}
           onChange={() => toggle("similarMarks")}
-        />
+        >
+          {prefs.similarMarks && memorized && <SimilarScope preferences={preferences} />}
+        </Switch>
       )}
     </>
   );
@@ -168,20 +187,26 @@ function Switch({
   summary,
   checked,
   onChange,
+  children,
 }: {
   label: string;
   /** For a name that does not say what the switch does. */
   summary?: string;
   checked: boolean;
   onChange: () => void;
+  /** What there is to choose while it is on. */
+  children?: ReactNode;
 }) {
   return (
-    <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4">
-      <span className="py-2">
-        {label}
-        {summary && <small className="block text-muted-foreground">{summary}</small>}
-      </span>
-      <ReaderSwitch checked={checked} onChange={onChange} />
-    </label>
+    <div className="display-row bg-card px-4">
+      <label className="flex min-h-16 cursor-pointer items-center justify-between gap-4">
+        <span className="py-2">
+          {label}
+          {summary && <small className="block text-muted-foreground">{summary}</small>}
+        </span>
+        <ReaderSwitch checked={checked} onChange={onChange} />
+      </label>
+      {children && <div className="settles pt-1 pb-3">{children}</div>}
+    </div>
   );
 }

@@ -132,3 +132,27 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
   await expect(hub(page).getByRole("button", { name: /^مواضع ضعفي/ })).not.toContainText("آية");
   expect(await record()).toBe(before);
 });
+
+test("the lines under similar words are among what is memorized until the whole Quran is chosen", async ({
+  page,
+}) => {
+  await begin(page);
+  await page.route("**/api/similar/*", (route) =>
+    route.fulfill({ contentType: "text/plain", body: "1\t1:1:1/1,2:58:1/1\tضابط\n" }),
+  );
+  await page.goto("/#page-1");
+  await page.getByRole("button", { name: "العرض", exact: true }).click();
+  const scope = hub(page).getByRole("radiogroup", { name: "نطاق المتشابهات" });
+  await expect(scope).toHaveCount(0);
+  await hub(page)
+    .getByRole("switch", { name: /المتشابهات/ })
+    .click();
+  // The other place of the word is in al-Baqarah, which the reader did not memorize.
+  await expect(scope.getByRole("radio", { name: "في محفوظي" })).toBeChecked();
+  const line = page.locator("[data-page='1'] .similar-line");
+  await expect(line).toHaveCount(0);
+  await scope.getByText("في القرآن كله").click();
+  await expect(line).toHaveCount(1);
+  await page.reload();
+  await expect(line).toHaveCount(1);
+});

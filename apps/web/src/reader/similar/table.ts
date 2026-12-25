@@ -55,6 +55,8 @@ const hasCard = (book: SimilarBook, key: number) =>
 
 /** What a page has to know of the table, from its small copy. */
 export interface SimilarPlaces {
+  /** For what shared/core asks of it with the record of memorization. */
+  book: SimilarBook;
   /** The printed words that tell the ayah [key] apart from a few others. */
   marks: (key: number) => number[];
   /** Whether the ayah [key] has a card. */
@@ -63,6 +65,7 @@ export interface SimilarPlaces {
 export async function loadPlaces(): Promise<SimilarPlaces> {
   const book = await load("places");
   return {
+    book,
     marks: (key) => book.marks(Math.floor(key / 1000), key % 1000).map((word) => key * 1000 + word),
     has: (key) => hasCard(book, key),
   };

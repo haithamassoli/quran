@@ -1000,7 +1000,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
   brown, blue, blue with gold, purple, pink and red; the last five colour the whole site) in one row that scrolls sideways and opens at the
-  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark), «التفصيل الموضوعي» and «المتشابهات» (both off until chosen), applied
+  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark), «التفصيل الموضوعي» and «المتشابهات» (both off until chosen; once
+  something is memorized, the second asks «في محفوظي» | «في القرآن كله» under it, here and in the settings), applied
   at once and shared with the settings, which alone have the cream background and «إبقاء الشاشة مضاءة». The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other

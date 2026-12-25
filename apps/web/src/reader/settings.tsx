@@ -58,6 +58,8 @@ export function usePreferences() {
     vertical: recall("reader-vertical") !== "0",
     topics: recall("reader-topics") === "1",
     similarMarks: recall("reader-similarMarks") === "1",
+    // Of a reader who memorized something the lines are among that alone, unless they asked for the whole Quran.
+    similarEverywhere: recall("reader-similarEverywhere") === "1",
     textScale: recallNumber("textScale"),
     tafsirScale: recallNumber("tafsirScale"),
     autoSpeed: recallNumber("autoSpeed"),
@@ -124,4 +126,5 @@ export type BooleanKey =
   | "wake"
   | "vertical"
   | "topics"
-  | "similarMarks";
+  | "similarMarks"
+  | "similarEverywhere";
