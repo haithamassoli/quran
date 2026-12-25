@@ -63,7 +63,8 @@ enum AppStart {
         MainViewControllerKt.doInitKoin(
             recitation: TilawaReciter(),
             widgets: RecitationWidgets.shared,
-            reading: ReadingWidgets.shared
+            reading: ReadingWidgets.shared,
+            wird: WirdWidgets.shared
         )
         RecitationWidgets.shared.start()
         LocalReminders.shared.start()

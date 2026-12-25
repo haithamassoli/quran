@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
+import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import org.koin.dsl.module
 import platform.UIKit.UIDevice
 import platform.UIKit.UIUserInterfaceIdiomPad
@@ -57,7 +58,7 @@ private fun trackFlingsOnScreen() {
 
 /**
  * Starts dependency injection on iOS. Call it once from the initialiser of the SwiftUI `App`; Swift sees it as
- * `MainViewControllerKt.doInitKoin(recitation:widgets:reading:)`.
+ * `MainViewControllerKt.doInitKoin(recitation:widgets:reading:wird:)`.
  *
  * It also registers Compose's text and graphics engine, which Compose does by itself only when it creates a view
  * controller. CarPlay and the widgets can start the app without its window, and the surah's cover is drawn with
@@ -65,12 +66,14 @@ private fun trackFlingsOnScreen() {
  *
  * @param widgets the home-screen player widgets, which the shared listening code keeps up to date.
  * @param reading the widgets of the bookmarks, the daily plan and the ayah of the day.
+ * @param wird the widget «وردي».
  */
 @OptIn(InternalComposeUiApi::class)
 fun initKoin(
     recitation: RecitationHost,
     widgets: RecitationWidgetHost,
     reading: ReadingWidgetHost,
+    wird: WirdWidgetHost,
 ) {
     registerSkikoComposeImplementation()
     initKoin {
@@ -79,6 +82,7 @@ fun initKoin(
                 single { recitation }
                 single { widgets }
                 single { reading }
+                single { wird }
             },
         )
     }
