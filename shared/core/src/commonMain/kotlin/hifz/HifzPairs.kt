@@ -163,6 +163,9 @@ private fun HifzPair?.toldApart(
         else -> copy(step = step + 1, last = day)
     }
 
+/** The reader mixed the two and has not settled them since. */
+internal val HifzPair.unsettled get() = step < PAIR_STEPS && !kept
+
 /** Settled by the first question about it: it never had to come back. */
 private val HifzPair.foundKnown get() = step >= PAIR_STEPS && asked == 0
 

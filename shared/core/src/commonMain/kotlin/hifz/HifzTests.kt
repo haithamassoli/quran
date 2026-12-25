@@ -107,7 +107,7 @@ private class Asker(
     private val twins = Twins(texts, similar, record, memorized)
     private val mixed =
         record.pairs
-            .filter { it.step < PAIR_STEPS }
+            .filter { it.unsettled }
             .flatMap { pairOf(it.id)?.toList().orEmpty() }
             .toSet()
 
@@ -285,7 +285,7 @@ private class Twins(
     private val memorized: MemorizedAyahs,
 ) {
     private val partners by lazy { QuizPartners(texts) }
-    private val steps = record.pairs.associate { it.id to it.step }
+    private val asked = record.pairs.associateBy { it.id }
 
     fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah).takeIf { it >= 0 && asks(AllAyahs[it]) }
 
@@ -296,8 +296,12 @@ private class Twins(
         ayah: AyahKey,
         other: AyahKey,
     ): Int {
-        val step = steps[pairId(ayah, other)] ?: return 1
-        return if (step < PAIR_STEPS) 0 else 2
+        val pair = asked[pairId(ayah, other)]
+        return when {
+            pair == null -> 1
+            pair.unsettled -> 0
+            else -> 2
+        }
     }
 
     /**
