@@ -8,15 +8,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -31,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -96,7 +102,7 @@ internal fun AppTour(
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
     val verses = rememberFatiha()
-    val welcomeShown by remember { derivedStateOf { pager.currentPage + pager.currentPageOffsetFraction < 1f } }
+    var welcomeWords by remember { mutableIntStateOf(0) }
     // The page the pager rests on. Leaving, going back and finishing wait for it, so a second tap on «التالي» while
     // the setup is still sliding in cannot close the tour before the reader has seen the settings.
     val page = pager.settledPage
@@ -110,32 +116,35 @@ internal fun AppTour(
         isBackEnabled = !isFirst || !replay,
         onBackCompleted = { if (!isFirst) go(page - 1) },
     )
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
-        contentAlignment = Alignment.TopCenter,
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 20.dp)) {
-            TourTop(
-                page = page,
-                replay = replay,
-                onBack = { if (isFirst) onClose() else go(page - 1) },
-                onSkip = { go(TourStep.SETUP.ordinal) },
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            // Behind the pager and not in it, which would cut the pattern at its margins and under the status bar.
+            WelcomePattern(
+                scroll = { pager.currentPage + pager.currentPageOffsetFraction },
+                wordsHeight = { welcomeWords },
+                reduced = reduced,
+                modifier = Modifier.matchParentSize(),
             )
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                beyondViewportPageCount = rememberPagesAhead(steps.lastIndex),
-                pageSpacing = 20.dp,
-            ) { index ->
-                when (val step = steps[index]) {
-                    TourStep.SETUP -> SetupStep(verses, shown = isLast)
-
-                    // Only the welcome reads whether it is shown, so leaving it does not recompose the other pages.
-                    TourStep.WELCOME -> FeaturePage(step, verses, reduced, turning = welcomeShown && !reduced)
-
-                    else -> FeaturePage(step, verses, reduced)
-                }
+            Column(Modifier.tourColumn(WindowInsetsSides.Top).fillMaxHeight()) {
+                TourTop(
+                    page = page,
+                    replay = replay,
+                    onBack = { if (isFirst) onClose() else go(page - 1) },
+                    onSkip = { go(TourStep.SETUP.ordinal) },
+                )
+                TourPager(
+                    pager = pager,
+                    verses = verses,
+                    reduced = reduced,
+                    onWelcomeWords = { welcomeWords = it },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
             }
+        }
+        Column(Modifier.tourColumn(WindowInsetsSides.Bottom)) {
             PageDots(page, steps)
             TourButton(
                 label = buttonLabel(page, steps.lastIndex, replay),
@@ -152,10 +161,52 @@ internal fun AppTour(
     }
 }
 
+/** The pages of the tour. The welcome's picture lies behind the pager: [onWelcomeWords] tells it their height. */
+@Composable
+private fun TourPager(
+    pager: PagerState,
+    verses: Map<Int, String>,
+    reduced: Boolean,
+    onWelcomeWords: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val steps = TourStep.entries
+    HorizontalPager(
+        state = pager,
+        modifier = modifier,
+        beyondViewportPageCount = rememberPagesAhead(steps.lastIndex),
+        pageSpacing = 20.dp,
+    ) { index ->
+        when (val step = steps[index]) {
+            TourStep.WELCOME -> {
+                StepColumn(arrangement = Arrangement.Bottom) {
+                    StepWords(step, Modifier.onSizeChanged { onWelcomeWords(it.height) })
+                }
+            }
+
+            TourStep.SETUP -> {
+                SetupStep(verses, shown = pager.settledPage == steps.lastIndex)
+            }
+
+            else -> {
+                FeaturePage(step, verses, reduced)
+            }
+        }
+    }
+}
+
+/** The column the tour is set in, clear of the system bars at the sides and at its own [edge] of the screen. */
+@Composable
+private fun Modifier.tourColumn(edge: WindowInsetsSides): Modifier =
+    windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + edge))
+        .widthIn(max = 520.dp)
+        .fillMaxWidth()
+        .padding(horizontal = 20.dp)
+
 /**
  * How many pages to keep composed on each side of the one shown: none in the first frame, then one more with each
  * frame up to [all]. A page composed when it is first needed is composed in the middle of its own slide, which an
- * iPhone 11 cannot do within a frame. The welcome is on screen meanwhile, with only its slow turn to hold up.
+ * iPhone 11 cannot do within a frame. The welcome is on screen meanwhile, with only its pattern arriving to hold up.
  */
 @Composable
 private fun rememberPagesAhead(all: Int): Int {
@@ -184,7 +235,6 @@ private fun FeaturePage(
     step: TourStep,
     verses: Map<Int, String>,
     reduced: Boolean,
-    turning: Boolean = false,
 ) {
     StepColumn(
         arrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
@@ -192,41 +242,49 @@ private fun FeaturePage(
     ) {
         Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             when (step) {
-                TourStep.WELCOME -> WelcomeArt(turning)
                 TourStep.READ -> ReadScene(verses)
                 TourStep.STUDY -> StudyScene(verses)
                 TourStep.MEMORIZE -> MemorizeScene(verses)
                 TourStep.LISTEN -> ListenScene(verses, reduced)
-                TourStep.SETUP -> Unit
+                TourStep.WELCOME, TourStep.SETUP -> Unit
             }
         }
-        Column(
-            Modifier.padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            step.title?.let {
-                Text(
-                    stringResource(it),
-                    Modifier.semantics { heading() },
-                    style =
-                        if (step == TourStep.WELCOME) {
-                            MaterialTheme.typography.headlineLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.headlineMediumEmphasized
-                        },
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            step.body?.let {
-                Text(
-                    stringResource(it),
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
+        StepWords(step)
+    }
+}
+
+/** The title of a step and the two lines under it. */
+@Composable
+private fun StepWords(
+    step: TourStep,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        step.title?.let {
+            Text(
+                stringResource(it),
+                Modifier.semantics { heading() },
+                style =
+                    if (step == TourStep.WELCOME) {
+                        MaterialTheme.typography.headlineLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.headlineMediumEmphasized
+                    },
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+        }
+        step.body?.let {
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -278,7 +336,15 @@ private fun TourTop(
         }
         Spacer(Modifier.weight(1f))
         if (page < TourStep.SETUP.ordinal) {
-            TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
+            TextButton(
+                onClick = onSkip,
+                modifier = Modifier.heightIn(min = 48.dp),
+                // The welcome's pattern runs under it.
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        containerColor = if (page == 0) MaterialTheme.colorScheme.background else Color.Transparent,
+                    ),
+            ) {
                 Text(
                     stringResource(Res.string.tour_skip),
                     style = MaterialTheme.typography.titleMedium,

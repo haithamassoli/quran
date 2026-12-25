@@ -9,7 +9,7 @@
  */
 import { Bookmark, BookOpen, BookOpenText, Eye, Hand, Mic, Pause, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
@@ -229,33 +229,81 @@ function Note({
   );
 }
 
-// The welcome's two scalloped shapes, the app's own (shared/ui tour/TourWelcome.kt), drawn once at 300 units.
-const COOKIE_12 =
-  "M150 22L158 25L166 31L172 38L179 42L187 42L196 39L206 37L214 39L220 46L223 55L225 64L229 71L236 75L245 77L254 80L261 86L263 94L261 104L258 113L258 121L262 128L269 134L275 142L278 150L275 158L269 166L262 172L258 179L258 187L261 196L263 206L261 214L254 220L245 223L236 225L229 229L225 236L223 245L220 254L214 261L206 263L196 261L187 258L179 258L172 262L166 269L158 275L150 278L142 275L134 269L128 262L121 258L113 258L104 261L94 263L86 261L80 254L77 245L75 236L71 229L64 225L55 223L46 220L39 214L37 206L39 196L42 187L42 179L38 172L31 166L25 158L22 150L25 142L31 134L38 128L42 121L42 113L39 104L37 94L39 86L46 80L55 77L64 75L71 71L75 64L77 55L80 46L86 39L94 37L104 39L113 42L121 42L128 38L134 31L142 25Z";
-const COOKIE_6 =
-  "M150 82L154 83L159 84L163 87L166 90L169 93L172 97L175 99L178 102L181 103L185 104L189 105L194 106L198 108L203 110L206 112L209 116L211 120L211 125L211 129L210 134L209 138L207 142L206 146L206 150L206 154L207 158L209 162L210 166L211 171L211 175L211 180L209 184L206 188L203 190L198 192L194 194L189 195L185 196L181 197L178 198L175 201L172 203L169 207L166 210L163 213L159 216L154 217L150 218L146 217L141 216L137 213L134 210L131 207L128 203L125 201L122 198L119 197L115 196L111 195L106 194L102 192L97 190L94 188L91 184L89 180L89 175L89 171L90 166L91 162L93 158L94 154L94 150L94 146L93 142L91 138L90 134L89 129L89 125L89 120L91 116L94 112L97 110L102 108L106 106L111 105L115 104L119 103L122 102L125 99L128 97L131 93L134 90L137 87L141 84L146 83Z";
+/** The eight-pointed star of two crossed squares, its points 10 from the middle. */
+const STAR =
+  "M10 0L7.07 2.93L7.07 7.07L2.93 7.07L0 10L-2.93 7.07L-7.07 7.07L-7.07 2.93L-10 0L-7.07 -2.93L-7.07 -7.07L-2.93 -7.07L-0 -10L2.93 -7.07L7.07 -7.07L7.07 -2.93Z";
+/** The «آي» of the app icon and its gold dots (docs/store/icon.svg). */
+const LETTERS =
+  "M58.25 42.04C58.83 40.3 59.51 37.93 59.51 35.87C59.51 32.5 57.46 31.02 54.45 31.02C47.76 31.02 39.48 38.24 39.48 46.94C39.48 51.05 41.33 53.58 45.7 54.53L56.51 56.85C51.71 58.86 42.96 60.65 37.01 60.65C31.26 60.65 26.36 58.49 26.36 51.53C26.36 49.26 27.1 45.99 27.89 43.04H26.83C24.93 48.26 24.09 53.48 24.09 57.12C24.09 66.76 30.05 70.61 37.27 70.61C43.33 70.61 51.24 67.87 55.67 64.5L57.67 55.59C58.25 53 57.35 48.95 51.19 47.52L40.33 45.04L40.59 44.73C41.75 43.41 47.29 39.62 51.98 39.62C53.82 39.62 55.88 40.2 57.51 42.04ZM70.85 25.38H69.79L65 31.29L66.79 63.13H67.84L70.64 54.48C71.27 52.48 71.59 50.42 71.59 48.31V38.4L73.69 35.93Z";
+const DOTS =
+  "M45.55 79.57C45.6 79.52 45.6 78.83 45.55 78.78L41.12 74.35L37.16 78.31L33.21 74.35L28.73 78.83V79.52L33.21 84L37.16 80.05L41.12 84ZM60.99 21.53 61.57 22.11 64.21 20.85C65.79 20.85 68.69 23.12 70.8 23.12C73.27 23.12 74.43 21.06 75.91 16.47L75.17 16C74.12 17.9 73.17 19.06 71.8 19.06C69.85 19.06 67.63 16.69 65.63 16.69C64.84 16.69 64.1 17.05 63.42 18.06Z";
 
+/** The radius of a star of the pattern, and the middles of the ones that show in a tile of two by two. */
+const RADIUS = 22;
+const MIDDLES = [0, RADIUS * 2, RADIUS * 4];
+
+/**
+ * The star and cross of tiled walls and mushaf covers around a large star with the «آي» of the app icon, as in the app
+ * (shared/ui tour/TourWelcome.kt). The pattern is laid from the middle of the picture, whatever its width, so the
+ * large star always takes the place of three by three stars.
+ */
 function Welcome() {
-  const t = useTranslations("Reader");
-  const label = "absolute rounded-full px-4 py-1 font-bold";
+  const id = useId();
   return (
-    <div className="relative size-72">
-      <svg viewBox="0 0 300 300" className="absolute inset-0 size-full" aria-hidden="true">
-        <path d={COOKIE_12} className="fill-primary-container" />
-        <path d={COOKIE_6} className="fill-primary" />
+    <svg className="tour-stars" aria-hidden="true">
+      <pattern
+        id={`${id}tiles`}
+        x="50%"
+        y="50%"
+        width={RADIUS * 4}
+        height={RADIUS * 4}
+        patternUnits="userSpaceOnUse"
+      >
+        <rect className="cross" width="100%" height="100%" />
+        {MIDDLES.flatMap((x, column) =>
+          MIDDLES.map((y, row) => (
+            <g
+              key={`${x} ${y}`}
+              transform={`translate(${x} ${y}) scale(${RADIUS / 10})`}
+              data-tinted={(column + row) % 2 ? "" : undefined}
+            >
+              <path d={STAR} />
+              <path d={STAR} transform="scale(.5)" />
+            </g>
+          )),
+        )}
+      </pattern>
+      <linearGradient id={`${id}fade`} x2="0" y2="1">
+        <stop offset="0" stopOpacity=".85" />
+        <stop offset=".22" stopOpacity="0" />
+        <stop offset=".66" stopOpacity="0" />
+        <stop offset="1" />
+      </linearGradient>
+      <rect className="field" width="100%" height="100%" fill={`url(#${id}tiles)`} />
+      <rect className="fade" width="100%" height="100%" fill={`url(#${id}fade)`} />
+      <svg x="50%" y="50%" overflow="visible" aria-hidden="true">
+        {/* The four stars it half covers, drawn again without the small ones that would look out from behind it. */}
+        {[-1, 1].flatMap((x) =>
+          [-1, 1].map((y) => (
+            <path
+              key={`${x} ${y}`}
+              className="bare"
+              d={STAR}
+              transform={`translate(${x * RADIUS * 2} ${y * RADIUS * 2}) scale(${RADIUS / 10})`}
+            />
+          )),
+        )}
+        <g className="star">
+          <path d={STAR} transform={`scale(${RADIUS * 0.315})`} />
+          <path d={STAR} transform={`scale(${RADIUS * 0.3})`} />
+          <path d={STAR} transform={`scale(${RADIUS * 0.264})`} />
+        </g>
+        <g transform="scale(.84) translate(-50 -50)">
+          <path d={LETTERS} fill="#fff8e7" />
+          <path d={DOTS} fill="#e2c27a" />
+        </g>
       </svg>
-      <BookOpen className="absolute inset-0 m-auto size-12 text-primary-foreground" />
-      <span className={`${label} top-3 start-1 border border-border bg-card`}>
-        {t("welcomeRead")}
-      </span>
-      <span className={`${label} top-12 end-0 rounded-xl bg-secondary`}>{t("welcomeStudy")}</span>
-      <span className={`${label} bottom-10 start-0 bg-primary text-primary-foreground`}>
-        {t("welcomeMemorize")}
-      </span>
-      <span className={`${label} bottom-2 end-6 border border-border bg-card`}>
-        {t("welcomeListen")}
-      </span>
-    </div>
+    </svg>
   );
 }
 

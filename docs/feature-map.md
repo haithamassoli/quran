@@ -59,8 +59,9 @@ progress ring and Arabic percentage show determinate progress.
   that swipes like the mushaf (the next page comes in from the left), with a dot per page (the current one wider)
   that screen readers hear as «الخطوة N من ٦». The first five picture what the app does and react to nothing but
   the swipe: a still copy of a reader surface in the current theme, a title and two lines.
-  1. «أهلًا بك في آي وبيان»: the turning cookie shape (still under reduced motion) with «اقرأ، تدبّر، احفظ، استمع»;
-     its button reads «لنبدأ».
+  1. «أهلًا بك في آي وبيان»: a pattern of eight-pointed stars from the top of the screen down to the title, around a
+     large star with the «آي» of the app icon, which turns an eighth into place once (still under reduced motion;
+     no large star on a phone on its side). It leaves with the page. Its button reads «لنبدأ».
   2. «صفحة صافية، والأدوات بلمسة»: a page with its bar and the result of a search for page 50.
   3. «تدبّر ما تقرأ»: an ayah with the bookmark colours, a tafsir card, and «اضغط مطوّلًا على كلمة».
   4. «احفظ بإخفاء الكلمات»: hidden words with one peeked and one marked, and «أظهر الآية التالية».
@@ -882,9 +883,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 (1440 × 900) and a phone on its side (844 × 390). Use a production server for the offline checks.
 
 - **Launch and links.** `/` opens «جولة في التطبيق» once, then the last page (initially 1). The tour is a
-  sheet of six pages, swiped or stepped with «التالي» and «السابق»: five pictures of the reader (abstract lines for
-  the text) with a title and two lines, then the theme, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write
-  the same preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour.
+  sheet of six pages, swiped or stepped with «التالي» and «السابق»: the welcome with the native tour's stars, four
+  pictures of the reader (abstract lines for the text), each with a title and two lines, then the theme, «التمرير
+  العمودي» and «إبقاء الشاشة مضاءة», which write the same preferences as Settings. «تخطَّ» on the welcome jumps to
+  them; «افتح المصحف» or ✕ ends the tour.
   Replay it under «الإعدادات» › «المساعدة وعن التطبيق». `/surah/1` through `/surah/114` open the page containing
   the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.

@@ -11,10 +11,6 @@
 
     <string name="tour_welcome">أهلًا بك في آي وبيان</string>
     <string name="tour_welcome_body">مصحفك للقراءة والتدبّر والحفظ والاستماع، في صفحة هادئة لا يشغلك فيها شيء.</string>
-    <string name="tour_welcome_read">اقرأ</string>
-    <string name="tour_welcome_study">تدبّر</string>
-    <string name="tour_welcome_memorize">احفظ</string>
-    <string name="tour_welcome_listen">استمع</string>
 
     <string name="tour_read">صفحة صافية، والأدوات بلمسة</string>
     <string name="tour_read_body">تختفي الأدوات لتبقى الصفحة وحدها. ابحث باسم السورة أو بكلمات من الآية أو برقم الصفحة، ويفتح المصحف حيث توقّفت.</string>
