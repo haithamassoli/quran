@@ -27,7 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,14 +90,16 @@ internal fun SimilarPages(
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
     val similar = rememberHifzSimilar(now)
-    var opened by remember { mutableStateOf<OpenedPlace?>(null) }
+    var opened by rememberSaveable(stateSaver = OpenedPlaceSaver) { mutableStateOf(null) }
     val places = similar?.surahs.orEmpty()
     val empty = similar != null && places.isEmpty() && similar.mixing.isEmpty()
+    // A pair the wording alone suggested can be due without the table having a place to list.
+    val asks = places.isNotEmpty() || (surah == null && now?.due.orEmpty().isNotEmpty())
     HifzFrame(
         if (surah == null) stringResource(Res.string.hifz_similar) else surahName(surah),
         doors.back,
         foot =
-            if (similar == null || places.isEmpty()) {
+            if (similar == null || !asks) {
                 null
             } else {
                 {
@@ -133,14 +136,26 @@ internal fun SimilarPages(
             }
         }
     }
-    opened?.let { place -> HifzSimilarSheet(place.ayah, place.others, viewModel.changes.comparisons) { opened = null } }
+    opened?.let { place ->
+        HifzSimilarSheet(place.ayah, place.others, place.pair, viewModel.changes.comparisons) { opened = null }
+    }
 }
 
-/** An ayah to show beside those like it. */
+/** An ayah to show beside those like it; as a [pair], beside the one it is mixed with alone. */
 private class OpenedPlace(
     val ayah: AyahKey,
     val others: List<AyahKey>,
+    val pair: Boolean = false,
 )
+
+private val OpenedPlaceSaver =
+    listSaver<OpenedPlace?, String>(
+        { place -> place?.run { listOf(pair.toString(), ayah.toString()) + others.map { it.toString() } }.orEmpty() },
+        { saved ->
+            val ayahs = saved.drop(1).mapNotNull(AyahKey::parse)
+            ayahs.firstOrNull()?.let { OpenedPlace(it, ayahs.drop(1), pair = saved.first().toBoolean()) }
+        },
+    )
 
 private fun testOf(
     surah: Int?,
@@ -193,7 +208,7 @@ private fun LazyListScope.mixing(
             stringResource(Res.string.hifz_history_line, recitationPlace(first), recitationPlace(second)),
             index,
             pairs.size,
-            { open(OpenedPlace(first, listOf(second))) },
+            { open(OpenedPlace(first, listOf(second), pair = true)) },
         ) { DayChip(pair.days) }
     }
     item { Spacer(Modifier.height(8.dp)) }

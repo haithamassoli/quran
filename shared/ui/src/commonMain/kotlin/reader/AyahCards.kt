@@ -64,7 +64,7 @@ internal fun AyahCards(
     }
     val shown = cards ?: return
     // What the reader asked to see is never behind a fold.
-    var unfolded by rememberSaveable { mutableStateOf(shown.elsewhere.any { it.card == asked.card }) }
+    var unfolded by rememberSaveable { mutableStateOf(shown.hides(ayah, asked)) }
     val card: @Composable (ExcerptedCard) -> Unit = { card ->
         SimilarCardView(card, ayah, { other ->
             val pairs = data.pairs(card.card, ayah)
@@ -76,7 +76,7 @@ internal fun AyahCards(
             item { CardsHeading(Res.string.similar_mine) }
             items(shown.mine) { card(it) }
             if (shown.elsewhere.isNotEmpty()) {
-                item { ElsewhereRow(shown.elsewhere.size, unfolded) { unfolded = !unfolded } }
+                item { ElsewhereRow(shown.places, unfolded) { unfolded = !unfolded } }
             }
         }
         if (shown.mine.isEmpty() || unfolded) items(shown.elsewhere) { card(it) }
@@ -104,6 +104,8 @@ internal fun AyahCards(
 internal class DividedCards(
     val mine: List<ExcerptedCard>,
     val elsewhere: List<ExcerptedCard>,
+    /** How many places [elsewhere] sets beside the ayah; two cards may have one of them. */
+    val places: Int,
 )
 
 internal fun List<ExcerptedCard>.divided(
@@ -111,7 +113,8 @@ internal fun List<ExcerptedCard>.divided(
     memorized: MemorizedAyahs,
 ): DividedCards {
     val (mine, elsewhere) = partition { it.card.others(ayah, memorized::contains).isNotEmpty() }
-    return DividedCards(mine.map { it.memorizedFirst(ayah, memorized) }, elsewhere)
+    val others = elsewhere.flatMap { it.card.places }.map { it.ayah }.toSet() - ayah
+    return DividedCards(mine.map { it.memorizedFirst(ayah, memorized) }, elsewhere, places = others.size)
 }
 
 private fun ExcerptedCard.memorizedFirst(
@@ -120,6 +123,19 @@ private fun ExcerptedCard.memorizedFirst(
 ): ExcerptedCard {
     val (mine, others) = excerpts.partition { it.place.ayah == ayah || it.place.ayah in memorized }
     return ExcerptedCard(card, mine + others, minOf(mine.size, FIRST_PLACES))
+}
+
+/** Whether what the reader [asked] to see of [ayah] is among the folded cards alone: its card, or its word's. */
+internal fun DividedCards.hides(
+    ayah: AyahKey,
+    asked: ComparisonRequest,
+): Boolean {
+    val word = asked.word?.takeIf { it.ayah == ayah }
+
+    // Without a word the two are as far.
+    fun List<ExcerptedCard>.closest() =
+        word?.let { minOfOrNull { card -> card.card.distanceTo(word) } } ?: Int.MAX_VALUE
+    return elsewhere.any { it.card == asked.card } || elsewhere.closest() < mine.closest()
 }
 
 /** «مواضع أخرى»: what the reader has not memorized waits behind it. */

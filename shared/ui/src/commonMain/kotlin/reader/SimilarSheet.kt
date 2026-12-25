@@ -63,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * What «المتشابهات» opens on: the ayahs of [page], or what the table has on [start], what it says of [word] first.
  *
  * @param card one of its cards to show before the others: the one a slip in a recitation is about.
+ * @param with the ayah to set beside [start] at once, in place of its cards.
  * @param alone whether [start] is all there is: back closes the sheet instead of leading to the ayahs of [page].
  */
 internal class ComparisonRequest(
@@ -70,6 +71,7 @@ internal class ComparisonRequest(
     val start: AyahKey? = null,
     val word: WordRef? = null,
     val card: SimilarCard? = null,
+    val with: AyahKey? = null,
     val alone: Boolean = false,
 )
 
@@ -126,20 +128,30 @@ internal fun ReadingSimilarSheet(
     )
 }
 
-/** «المتشابهات» of [ayah] over a screen of «حفظي», what the scholars say of it and [others] first. */
+/**
+ * «المتشابهات» of [ayah] over a screen of «حفظي», what the scholars say of it and [others] first; of a [pair] the
+ * reader mixes, the two alone, whether the scholars or only the wording set them side by side.
+ */
 @Composable
 internal fun HifzSimilarSheet(
     ayah: AyahKey,
     others: List<AyahKey>,
+    pair: Boolean,
     comparisons: SavedComparisons,
     close: () -> Unit,
 ) {
     val notes by comparisons.notes.collectAsStateWithLifecycle(emptyMap())
     val table = rememberSimilarTable() ?: return
     val request =
-        remember(ayah, others, table) {
+        remember(ayah, others, pair, table) {
             val card = table.of(ayah).firstOrNull { card -> others.all { card.placeOf(it) != null } }
-            ComparisonRequest(MushafUnits.ofAyah(ayah).page, ayah, card = card, alone = true)
+            ComparisonRequest(
+                MushafUnits.ofAyah(ayah).page,
+                ayah,
+                card = card,
+                with = others.first().takeIf { pair },
+                alone = true,
+            )
         }
     SimilarSheet(
         request,
@@ -228,7 +240,14 @@ private class Browsing(
             }
 
     fun start(data: PageComparisons) {
-        if (!started) request.start?.let { show(it, data) }
+        val pair = data.pair(request.start, request.with)
+        if (!started) {
+            if (pair != null) {
+                open = OpenPairs(listOf(pair), 0, suggested = !data.hasCard(pair))
+            } else {
+                request.start?.let { show(it, data) }
+            }
+        }
         started = true
     }
 
