@@ -20,6 +20,7 @@ enum class SettingsSection(
         "تسجيل الدخول",
         "سجل دخول",
         "حسابي",
+        "أجهزتي",
         "سحابة",
         "كلاود",
         "sync",
@@ -47,6 +48,7 @@ enum class SettingId(
     val section: SettingsSection,
     vararg keywords: String,
 ) : SettingsTarget {
+    SYNC_NOW(SettingsSection.ACCOUNT, "تحديث البيانات", "sync"),
     SIGN_OUT(SettingsSection.ACCOUNT, "خروج", "logout", "sign out"),
     DELETE_ACCOUNT(SettingsSection.ACCOUNT, "إلغاء الحساب", "مسح الحساب", "إزالة بياناتي", "delete account"),
 

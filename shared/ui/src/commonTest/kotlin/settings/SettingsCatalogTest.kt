@@ -45,6 +45,7 @@ class SettingsCatalogTest {
                 SettingId.LIVE_ACTIVITIES,
                 SettingId.CREAM_BACKGROUND,
                 SettingId.BACKUP_UNDO,
+                SettingId.SYNC_NOW,
                 SettingId.SIGN_OUT,
                 SettingId.DELETE_ACCOUNT,
             ),

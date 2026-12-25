@@ -57,8 +57,10 @@ internal fun AccountRows(
         is AccountState.SignedIn -> {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PersonCard(account.user)
-                SyncCard(account, merged, viewModel::sync, onLeave) {
-                    SignInButtons(system.providers, task, signIn)
+                Setting(SettingId.SYNC_NOW) {
+                    SyncCard(account, merged, viewModel::sync, onLeave) {
+                        SignInButtons(system.providers, task, signIn)
+                    }
                 }
             }
             val ended = account.sync == SyncStatus.SESSION_ENDED

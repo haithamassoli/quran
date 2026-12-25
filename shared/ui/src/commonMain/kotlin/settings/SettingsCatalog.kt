@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_delete
 import com.haithamassoli.aywabayan.ui.resources.account_delete_summary
 import com.haithamassoli.aywabayan.ui.resources.account_sign_out
+import com.haithamassoli.aywabayan.ui.resources.account_sync_now
 import com.haithamassoli.aywabayan.ui.resources.activities_prayer
 import com.haithamassoli.aywabayan.ui.resources.activities_tasbih
 import com.haithamassoli.aywabayan.ui.resources.activities_title
@@ -205,7 +206,7 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
 
         SettingId.BACKUP_UNDO -> support.undo
 
-        SettingId.SIGN_OUT, SettingId.DELETE_ACCOUNT -> support.signedIn
+        SettingId.SYNC_NOW, SettingId.SIGN_OUT, SettingId.DELETE_ACCOUNT -> support.signedIn
 
         else -> true
     }
@@ -247,6 +248,7 @@ internal fun SettingId.texts(ios: Boolean): SettingTexts? =
 
 private val appTexts: Map<SettingId, SettingTexts> =
     mapOf(
+        SettingId.SYNC_NOW to texts(Res.string.account_sync_now),
         SettingId.SIGN_OUT to texts(Res.string.account_sign_out),
         SettingId.DELETE_ACCOUNT to texts(Res.string.account_delete, Res.string.account_delete_summary),
         SettingId.THEME to
