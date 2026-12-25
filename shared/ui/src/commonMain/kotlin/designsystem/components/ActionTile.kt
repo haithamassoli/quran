@@ -45,7 +45,7 @@ internal class ActionTile(
  */
 @Composable
 internal fun ActionTiles(tiles: List<ActionTile>) {
-    if (LocalDensity.current.fontScale > MAX_TILE_FONT_SCALE) {
+    if (largeText) {
         GroupedCard {
             tiles.forEachIndexed { index, tile ->
                 if (index > 0) CardDivider()
@@ -90,5 +90,8 @@ private fun Tile(
     }
 }
 
-/** The largest text three names still fit beside each other in, on a phone 360 dp wide. */
-private const val MAX_TILE_FONT_SCALE = 1.35f
+/** Whether the text is too large for names beside each other: three no longer fit on a phone 360 dp wide. */
+internal val largeText: Boolean
+    @Composable get() = LocalDensity.current.fontScale > MAX_NAMES_FONT_SCALE
+
+private const val MAX_NAMES_FONT_SCALE = 1.35f

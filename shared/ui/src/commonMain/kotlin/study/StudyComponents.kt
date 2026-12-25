@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -25,11 +27,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
@@ -43,7 +48,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetCloseButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
@@ -84,7 +91,7 @@ internal fun StudySheet(
 /**
  * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] and the ✕ of the
  * [StudySheet] at the end. 52 dp on a phone on its side, where the sheet's body has a third of the height
- * it has upright; its buttons keep their 48 dp.
+ * it has upright; its buttons keep their 48 dp. Higher only for a title on two lines ([SheetHeaderTitle]).
  */
 @Composable
 internal fun SheetHeader(
@@ -102,7 +109,7 @@ internal fun SheetHeader(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(if (sideways) 52.dp else 64.dp)
+                    .heightIn(min = if (sideways) 52.dp else 64.dp)
                     .padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -114,6 +121,28 @@ internal fun SheetHeader(
             if (close != null) SheetCloseButton(close)
         }
     }
+}
+
+/**
+ * The title of a [SheetHeader], at most [size]: smaller where the buttons leave it too little room, and on two lines
+ * with large text. It ends with the ayah's number, which an ellipsis would take first.
+ */
+@Composable
+internal fun SheetHeaderTitle(
+    text: String,
+    size: TextUnit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = size),
+        style = LocalTextStyle.current.asHeading(),
+        fontWeight = FontWeight.SemiBold,
+        color = AyWaBayanThemeTokens.colors.text,
+        maxLines = if (largeText) 2 else 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.semantics { heading() },
+    )
 }
 
 /**

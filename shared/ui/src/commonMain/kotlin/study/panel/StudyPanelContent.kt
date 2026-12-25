@@ -17,18 +17,13 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -39,7 +34,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.study_back
@@ -52,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_segment_word
 import com.haithamassoli.aywabayan.ui.resources.study_surah_caption
 import com.haithamassoli.aywabayan.ui.resources.study_unavailable
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
+import com.haithamassoli.aywabayan.ui.study.SheetHeaderTitle
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
@@ -101,18 +96,7 @@ internal fun ColumnScope.StudyPanelContent(
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
         val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
         SheetHeader(
-            title = {
-                Text(
-                    text = caption(state),
-                    fontSize = 20.sp,
-                    style = LocalTextStyle.current.asHeading(),
-                    fontWeight = FontWeight.SemiBold,
-                    color = AyWaBayanThemeTokens.colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
-            },
+            title = { SheetHeaderTitle(caption(state), 20.sp) },
             actions = { if (aboutTheAyah && ayahActions != null) PanelAyahButtons(ayahActions) },
         )
         ConnectedChoices(

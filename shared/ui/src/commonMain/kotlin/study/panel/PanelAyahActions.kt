@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.panel
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,12 +12,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.theme.legibleOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
+import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
 import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_place
 import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_remove
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
@@ -46,7 +49,7 @@ internal class PanelAyahActions(
  * A reader studying a word could reach none of the ayah's own actions before: they had to close the panel and find
  * the ayah's small number on the page. The bookmark stands on its own because it is the action used most, and it keeps
  * the panel open (unlike the ayah sheet, the reader is in the middle of studying). The other button names itself in
- * words, as an icon alone would not say what it opens.
+ * words, as an icon alone would not say what it opens; only with large text is it ⋯, which leaves the title its room.
  *
  * The toggle shows the bookmark's own colour in both states, so the reader knows which bookmark a tap moves:
  * outlined while it is elsewhere, filled on its tonal swatch once it marks this ayah. Its shape morphs between the
@@ -55,13 +58,20 @@ internal class PanelAyahActions(
 @Composable
 internal fun PanelAyahButtons(actions: PanelAyahActions) {
     actions.bookmark?.let { BookmarkToggle(it, actions.bookmarked, actions.canToggle, actions.onToggleBookmark) }
+    val label = stringResource(Res.string.study_tafsir_mode_ayah_actions)
+    if (largeText) {
+        IconButton(onClick = actions.onOpen, shapes = IconButtonDefaults.shapes()) {
+            Icon(painterResource(Res.drawable.ic_more_horiz), label, tint = AyWaBayanThemeTokens.colors.tint)
+        }
+        return
+    }
     TextButton(
         onClick = actions.onOpen,
         shapes = ButtonDefaults.shapes(),
         colors = ButtonDefaults.textButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
     ) {
         Text(
-            stringResource(Res.string.study_tafsir_mode_ayah_actions),
+            label,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
