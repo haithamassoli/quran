@@ -11,6 +11,7 @@ struct BookmarksWidget: Widget {
         .configurationDisplayName("الفواصل")
         .description("عُد إلى آيات فواصلك من الشاشة الرئيسية")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -24,6 +25,7 @@ struct WirdWidget: Widget {
         .configurationDisplayName("ورد الحفظ")
         .description("تقدّمك في ورد الحفظ والمراجعة وما يليه")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -36,6 +38,7 @@ struct AyahWidget: Widget {
         .configurationDisplayName("آية اليوم")
         .description("آية تتجدّد كل يوم، واضغط لتفتحها في المصحف")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -134,90 +137,71 @@ private struct BookmarksCard: View {
 
     var body: some View {
         Group {
-            if let cards { placed(cards) } else { OpenAppCard() }
-        }
-        // The small widget is one target; in the medium one each bookmark's own link goes before this one.
-        .reminderCard(opens: cards?.first.flatMap { ReadingRoute.url($0.link) })
-    }
-
-    private func placed(_ cards: [SavedBookmark]) -> some View {
-        VStack(spacing: 8) {
-            WidgetLabel(title: "الفواصل", symbol: "bookmark")
-            if let last = cards.first {
-                if family == .systemSmall { LastBookmark(card: last) } else { grid(cards) }
+            if let cards {
+                if let last = cards.first {
+                    if family == .systemSmall {
+                        BookmarkTile(card: last, large: true).padding(Metric.padding)
+                    } else {
+                        rows(Array(cards.prefix(4))).padding(Metric.padding)
+                    }
+                } else {
+                    Message(text: "ضع فاصلًا على آية لتعود إليها من هنا", symbol: "bookmark.fill")
+                }
             } else {
-                Text("ضع فاصلًا على آية لتعود إليها من هنا")
-                    .font(.headline)
-                    .minimumScaleFactor(0.7)
-                    .multilineTextAlignment(.center)
-                    .frame(maxHeight: .infinity)
+                OpenAppCard()
             }
         }
+        // The small widget is one target; in the medium one each bookmark's own link goes before this one.
+        .panel(opens: cards?.first.flatMap { ReadingRoute.url($0.link) })
     }
 
-    /// One or two have a row each; three or four share two rows, read from the right.
-    private func grid(_ cards: [SavedBookmark]) -> some View {
-        let shown = Array(cards.prefix(4))
-        let columns = shown.count > 2 ? 2 : 1
-        return VStack(spacing: 8) {
-            ForEach(0..<(shown.count + columns - 1) / columns, id: \.self) { row in
-                HStack(spacing: 12) {
-                    ForEach(0..<columns, id: \.self) { column in
-                        let index = row * columns + column
-                        if index < shown.count {
-                            BookmarkRow(card: shown[index])
-                        } else {
-                            Color.clear
+    /// One or two have a row each; three or four share two rows, read from the right, an odd one alone in the last.
+    private func rows(_ cards: [SavedBookmark]) -> some View {
+        let columns = cards.count > 2 ? 2 : 1
+        return VStack(spacing: Metric.gap) {
+            ForEach(Array(stride(from: 0, to: cards.count, by: columns)), id: \.self) { start in
+                HStack(spacing: Metric.gap) {
+                    ForEach(start..<min(start + columns, cards.count), id: \.self) { index in
+                        if let url = ReadingRoute.url(cards[index].link) {
+                            Link(destination: url) { BookmarkTile(card: cards[index], large: cards.count == 1) }
                         }
                     }
                 }
             }
         }
-        .frame(maxHeight: .infinity)
     }
 }
 
-private struct LastBookmark: View {
+/// The bookmark on a cookie in its own colour, over its name and its ayah where it has the widget to itself, or
+/// beside them.
+private struct BookmarkTile: View {
     let card: SavedBookmark
+    let large: Bool
 
     var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: "bookmark.fill")
-                .font(.title)
-                .foregroundStyle(card.tint)
-                .accessibilityHidden(true)
-            Text(card.title).font(.headline)
-            Text(card.reference).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .frame(maxHeight: .infinity)
-    }
-}
-
-private struct BookmarkRow: View {
-    let card: SavedBookmark
-
-    var body: some View {
-        if let url = ReadingRoute.url(card.link) {
-            Link(destination: url) {
-                HStack(spacing: 8) {
-                    Image(systemName: "bookmark.fill")
-                        .font(.title3)
-                        .foregroundStyle(card.tint)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(card.title).font(.subheadline.weight(.semibold))
-                        Text(card.reference).font(.caption).foregroundStyle(.secondary)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+        let layout = large
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Badge(
+                icon: Image(systemName: "bookmark.fill"), size: large ? 52 : 38, color: card.swatch.soft,
+                onColor: card.swatch.tint
+            )
+            if large { Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(card.title).font(large ? .headline : .subheadline.weight(.semibold))
+                Text(card.reference)
+                    .font(large ? .subheadline : .caption)
+                    .foregroundStyle(Tone.secondaryText)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
         }
+        .padding(large ? 12 : 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .foregroundStyle(Tone.text)
+        .ground(Tone.tile, in: tileShape)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -229,81 +213,65 @@ private struct WirdCard: View {
         Group {
             switch plan {
             case .unknown: OpenAppCard()
-            case .none: words("افتح «حفظي» ليُحسب لك ورد كل يوم", ring: nil)
-            case .day(let day): words(day.detail, ring: day.total > 0 ? day : nil)
+            case .none: Message(text: "افتح «حفظي» ليُحسب لك ورد كل يوم", symbol: "book.fill")
+            case .day(let day): portion(day)
             }
         }
-        .reminderCard(opens: ReadingRoute.url("daily"))
+        .panel(opens: ReadingRoute.url("daily"))
     }
 
-    @ViewBuilder
-    private func words(_ detail: String, ring: SavedWird?) -> some View {
-        if family == .systemSmall {
-            VStack(spacing: 4) {
-                label
-                VStack(spacing: 6) {
-                    mark(ring, line: 6).frame(maxWidth: 64, maxHeight: 64)
-                    Text(detail).font(.caption).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
+    /// The ring with the pages done, or the book on a day with nothing to count, and what is next in a tile of its own.
+    private func portion(_ day: SavedWird) -> some View {
+        let counted = day.total > 0
+        let spoken = "\(day.done.arabicDigits) من \(day.total.arabicDigits)"
+        let small = family == .systemSmall
+        let head = small ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(spacing: Metric.gap) {
+            head {
+                if counted {
+                    WavyRing(
+                        progress: Double(day.done) / Double(day.total),
+                        number: "\(day.done.arabicDigits)/\(day.total.arabicDigits)",
+                        spoken: "ورد الحفظ، أتممت \(spoken)"
+                    )
+                } else {
+                    Badge(icon: Image(systemName: "book.fill"), size: small ? 48 : 56)
                 }
-                .frame(maxHeight: .infinity)
-            }
-        } else {
-            HStack(spacing: 16) {
-                mark(ring, line: 8).frame(maxWidth: 88, maxHeight: 88)
-                VStack(alignment: .leading, spacing: 4) {
-                    label
-                    Text(detail).font(.headline).lineLimit(3).minimumScaleFactor(0.75)
+                // A small ring has no room for the name and says it to a screen reader; the book alone names nothing.
+                if !small || !counted {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("ورد الحفظ").font(.title3.bold())
+                        if counted { Text(spoken).font(.subheadline).foregroundStyle(Tone.secondaryText) }
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: small ? nil : .infinity, alignment: .leading)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-    }
-
-    private var label: some View { WidgetLabel(title: "ورد الحفظ", symbol: "calendar") }
-
-    @ViewBuilder
-    private func mark(_ ring: SavedWird?, line: CGFloat) -> some View {
-        if let ring {
-            Ring(day: ring, line: line)
-        } else {
-            Image(systemName: "book.closed").font(.title).foregroundStyle(.tint).accessibilityHidden(true)
-        }
-    }
-}
-
-/// Fills clockwise from the top, as the app's own ring does.
-private struct Ring: View {
-    let day: SavedWird
-    let line: CGFloat
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.tint.opacity(0.16), lineWidth: line)
-            Circle()
-                .trim(from: 0, to: CGFloat(day.done) / CGFloat(max(day.total, 1)))
-                .stroke(.tint, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .widgetAccentable()
-            Text("\(day.done.arabicDigits)/\(day.total.arabicDigits)")
-                .font(.headline)
+            .padding(4)
+            .frame(maxHeight: .infinity)
+            Text(day.detail)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(2)
                 .minimumScaleFactor(0.6)
-                .padding(line * 1.5)
+                .foregroundStyle(Tone.onPrimary)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40, alignment: .leading)
+                .ground(Tone.primary, in: tileShape)
         }
-        .padding(line / 2)
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityElement()
-        .accessibilityLabel("أتممت \(day.done.arabicDigits) من \(day.total.arabicDigits)")
+        .padding(Metric.padding)
     }
 }
 
 private struct AyahCard: View {
+    @Environment(\.widgetFamily) private var family
     let entry: AyahProvider.Entry
 
     var body: some View {
         Group {
             if let ayah = entry.ayah, let picture = entry.picture {
-                VStack(spacing: 4) {
-                    WidgetLabel(title: "آية اليوم", symbol: "book")
+                VStack(spacing: 2) {
+                    header(ayah.reference)
                     // A template, so that the text takes the colour of the theme and of a tinted home screen.
                     Image(uiImage: picture)
                         .renderingMode(.template)
@@ -311,38 +279,51 @@ private struct AyahCard: View {
                         .scaledToFit()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .accessibilityLabel(ayah.text)
-                    Text(ayah.reference).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
+                .padding(10)
             } else {
                 OpenAppCard()
             }
         }
-        .reminderCard(opens: entry.ayah.flatMap { ReadingRoute.url($0.link) })
+        .panel(opens: entry.ayah.flatMap { ReadingRoute.url($0.link) })
+    }
+
+    /// The small widget has no room for the name and the ayah's place beside each other.
+    private func header(_ reference: String) -> some View {
+        HStack(spacing: 8) {
+            Badge(icon: Image(systemName: "book.fill"), size: 32)
+            if family == .systemSmall {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("آية اليوم").font(.caption.bold())
+                    Text(reference).font(.caption2).foregroundStyle(Tone.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text("آية اليوم").font(.subheadline.bold()).frame(maxWidth: .infinity, alignment: .leading)
+                Text(reference)
+                    .font(.caption)
+                    .foregroundStyle(Tone.onSecondary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .ground(Tone.secondary, in: Capsule())
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(height: 32)
     }
 }
 
 private extension SavedBookmark {
-    /// The app's own swatches (Colors.kt), light and dark.
-    var tint: Color {
-        let (light, dark) = switch color {
-        case "yellow": (0xD6A219, 0xFFC600)
-        case "green": (0x439E26, 0x62BA46)
-        case "blue": (0x0085CC, 0x09A8FF)
-        case "orange": (0xDB6913, 0xF7821B)
-        case "purple": (0x942297, 0xA550A6)
-        default: (0xC5262A, 0xFF5257)
+    /// The app's own swatches (Colors.kt), and the grounds the Android widget gives them.
+    var swatch: (tint: Color, soft: Color) {
+        switch color {
+        case "yellow": (Color(light: 0xD6A219, dark: 0xFFC600), Color(light: 0xFFF1B8, dark: 0x433C22))
+        case "green": (Color(light: 0x439E26, dark: 0x62BA46), Color(light: 0xDBEBD3, dark: 0x203B1E))
+        case "blue": (Color(light: 0x0085CC, dark: 0x09A8FF), Color(light: 0xD5EAF5, dark: 0x213845))
+        case "orange": (Color(light: 0xDB6913, dark: 0xF7821B), Color(light: 0xFFE1BF, dark: 0x423220))
+        case "purple": (Color(light: 0x942297, dark: 0xA550A6), Color(light: 0xF7DFEE, dark: 0x422E3E))
+        default: (Color(light: 0xC5262A, dark: 0xFF5257), Color(light: 0xFEDFD8, dark: 0x452F2A))
         }
-        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
-    }
-}
-
-private extension UIColor {
-    convenience init(rgb: Int) {
-        self.init(
-            red: CGFloat(rgb >> 16 & 0xFF) / 255,
-            green: CGFloat(rgb >> 8 & 0xFF) / 255,
-            blue: CGFloat(rgb & 0xFF) / 255,
-            alpha: 1
-        )
     }
 }

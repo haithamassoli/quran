@@ -344,27 +344,33 @@ progress ring and Arabic percentage show determinate progress.
   page stays, and «عُد إلى موضع التلاوة» returns. In the tafsir mode the ayah is highlighted but pages never turn
   by themselves. Starting the automatic scroll or a word's audio pauses the recitation, and memorization ends it.
   Without a network: «تعذّر تشغيل الصوت», and play tries again.
-- **Player widgets (Android and iOS).** Three home-screen sizes of the recitation, white over the surah's colours:
-  «غلاف التلاوة» (Android 2×2, iOS small: the cover fills it, «الآية ٤» and the reciter over its lower edge, and
-  play or pause), «شريط التلاوة» (4×2, iOS medium: the rounded cover beside «الفلق · الآية ٤», the reciter, the
-  surah's progress filling from the right, and previous surah, play or pause, next surah) and «مسرح التلاوة» (4×4,
-  iOS large: the cover large, the surah's name, the reciter, the progress with «الآية ٤» and «من ٥» under it, and
-  the three buttons). On iOS they are the three sizes of «مشغّل التلاوة». Behind the bar and the stage the cover
-  is blurred into a glass of its colours (Android 12 and later; a plain card before). Before any recitation they
-  read «استمع إلى القرآن الكريم» over the app icon's green (on Android from 12, over the wallpaper's colour). On Android
-  the progress is a wave that lies flat while paused, play is round and pause square, and a low bar keeps everything
-  beside the cover. The buttons work with the app closed: play starts the
-  voice in the background where the reader left off, previous and next skip whole surahs (dimmed and inert at
-  «الفاتحة» and «الناس», unless the listening is shuffled), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
-  close the app from the recent apps and press play; end the app while it plays (the widget may still show
-  pause) and press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط
-  للمحاولة مجددًا».
+- **Player widgets (Android and iOS).** Three home-screen sizes of the recitation, white over the surah's colours: «غلاف
+  التلاوة» (Android 2×2, iOS small: the cover fills it, «الآية ٤» and the reciter over its lower edge, and play or
+  pause), «شريط التلاوة» (4×2, iOS medium: the rounded cover beside «الفلق · الآية ٤», the reciter, the surah's progress
+  filling from the right, and previous surah, play or pause, next surah) and «مسرح التلاوة» (4×4, iOS large: the cover
+  large, the surah's name, the reciter, the progress with «الآية ٤» and «من ٥» under it, and the three buttons). On iOS
+  they are the three sizes of «مشغّل التلاوة». Behind the bar and the stage the cover is blurred into a glass of its
+  colours (Android 12 and later; a plain card before). Before any recitation they read «استمع إلى القرآن الكريم» over
+  the app's green (on Android from 12, over the wallpaper's colour), with headphones on a cookie. The progress is a wave
+  that lies flat while paused, play is round (a cookie on the cover) and pause square. The iOS bar, as a low one on
+  Android, keeps everything beside the cover. The buttons work with the app closed: play starts the voice in the
+  background where the reader left off, previous and next skip whole surahs (dimmed and inert at «الفاتحة» and «الناس»,
+  unless the listening is shuffled), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
+  close the app from the recent apps and press play; end the app while it plays (the widget may still show pause) and
+  press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
 - **Android widgets, all but the players.** They take the colours of the wallpaper from Android 12 (the app's green
   before) and lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
   phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
   and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
   «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
+- **iOS home-screen widgets, all but the player.** The design of the Android ones in the app's green, light and dark
+  (`WidgetDesign.swift`, `WidgetProgress.swift`): tiles on a panel, the next prayer and today in a pill, icons on
+  cookies, a wavy ring and the 33 beads of the tasbih. «مواقيت الصلاة» is the next prayer alone when small and has the
+  five of the day under it when medium; after Isha the first of them is tomorrow's Fajr. Check light, dark, a tinted and
+  a clear Home Screen (iOS 18 and 26: every tile is see-through, all words still show, what is done stands out from what
+  remains, and the cover keeps its colours as a tile), and the largest text. The Lock Screen's widgets and the Live
+  Activity keep the system's look.
 - **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. They keep Arabic-Indic digits.
   - «الفواصل»: the bookmark placed last (iOS small), or up to four, the newest first: one or two with a row each, three
     or four in two columns read from the right. On Android up to six, as many as the size holds: a row each while they

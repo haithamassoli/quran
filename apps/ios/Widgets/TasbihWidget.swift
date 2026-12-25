@@ -20,11 +20,12 @@ struct AddTasbih: AppIntent {
 struct TasbihWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: TasbihStore.kind, provider: TasbihProvider()) { entry in
-            TasbihCard(total: entry.total).reminderCard()
+            TasbihCard(total: entry.total).panel()
         }
         .configurationDisplayName("المسبحة")
         .description("سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -48,32 +49,58 @@ private struct TasbihProvider: TimelineProvider {
     }
 }
 
+/// The beads and the button under each other, or beside each other in the wide widget.
 @available(iOSApplicationExtension 17.0, *)
 private struct TasbihCard: View {
     @Environment(\.widgetFamily) private var family
     let total: Int
 
     var body: some View {
-        let count = total == 0 ? 0 : (total - 1) % 33 + 1
-        let round = max(0, total - 1) / 33 + 1
-        let layout = family == .systemSmall ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        let small = family == .systemSmall
+        let layout = small ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            VStack(spacing: 3) {
-                Text("سبحان الله").font(.headline)
-                Text("الجولة \(round)").font(.caption).foregroundStyle(.secondary)
-                Text("\(count) من \(33)").font(.title3.bold())
-                ProgressView(value: Double(count), total: 33)
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            CountedBeads(total: total)
             Button(intent: AddTasbih()) {
-                Image(systemName: "plus")
-                    .font(.title3.bold())
-                    .frame(maxWidth: .infinity, minHeight: 32)
+                let label = small ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(spacing: 6))
+                label {
+                    Image(systemName: "plus").font(.system(size: small ? 17 : 24, weight: .bold))
+                    Text("سبحان الله").font(small ? .subheadline.bold() : .title3.bold())
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(Tone.onAccent)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, maxHeight: small ? 40 : .infinity)
+                .ground(Tone.accent, in: RoundedRectangle(cornerRadius: 36, style: .continuous), standsOut: true)
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
+            .buttonStyle(.plain)
             .accessibilityLabel("إضافة تسبيحة")
         }
+        .padding(Metric.padding)
+    }
+}
+
+private struct CountedBeads: View {
+    @Environment(\.locale) private var locale
+    let total: Int
+
+    var body: some View {
+        let count = total == 0 ? 0 : (total - 1) % Beads.round + 1
+        let round = max(0, total - 1) / Beads.round + 1
+        GeometryReader { space in
+            let side = min(space.size.width, space.size.height)
+            ZStack {
+                Beads(done: count)
+                VStack(spacing: 0) {
+                    RingNumber(text: count.formatted(.number.locale(locale)), side: side)
+                    Text("الجولة \(round)").font(.system(size: side * 0.1)).foregroundStyle(Tone.secondaryText)
+                }
+            }
+            .frame(width: side, height: side)
+            .position(x: space.size.width / 2, y: space.size.height / 2)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityElement()
+        .accessibilityLabel("سبحان الله، \(count) من \(Beads.round)، الجولة \(round)")
     }
 }
