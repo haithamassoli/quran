@@ -77,9 +77,9 @@ export function Today({
   const { mode, paused, done, total, minutes, runs } = view.today;
   const [placing, setPlacing] = useState(() => recall(placementKey) === "1");
   const kept = useKeptPairs();
-  // Beside the portion, never of it, and not on a day the reader asked to be let be.
-  const pairs =
-    !paused && mode === "normal" && view.away === null ? book.duePairs(today, kept) : [];
+  // Beside the portion, never of it, and not on a day the reader asked to be let be or is only coming back.
+  const usual = !paused && mode === "normal" && (view.away === null || done > 0);
+  const pairs = usual ? book.duePairs(today, kept) : [];
   const left = runs.filter((run) => !run.done);
   const [next] = left;
   const resting = mode === "rest" && !left.length;

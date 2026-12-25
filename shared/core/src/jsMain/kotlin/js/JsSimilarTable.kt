@@ -3,6 +3,7 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.MemorizedAyahs
 import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
@@ -74,6 +75,12 @@ class SimilarBook(
     text: String,
 ) {
     internal val table = SimilarTable(text)
+    private var within: Pair<MemorizedAyahs, SimilarMarks>? = null
+
+    /** Kept until other ayahs are memorized: each grade makes a new record, and this goes over the whole table. */
+    internal fun marksWithin(memorized: MemorizedAyahs): SimilarMarks =
+        within?.takeIf { it.first == memorized }?.second
+            ?: SimilarMarks(table.marked(memorized::contains)).also { within = memorized to it }
 
     /** The words of the ayah that a page underlines. */
     fun marks(

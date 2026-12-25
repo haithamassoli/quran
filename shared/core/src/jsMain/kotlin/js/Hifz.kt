@@ -111,7 +111,7 @@ class HifzBook internal constructor(
     fun memorizes(ayah: Int): Boolean = ayahAt(ayah) in memorized
 
     /** The words to underline between places the reader memorized. */
-    fun marks(similar: SimilarBook): SimilarMarks = SimilarMarks(similar.table.marked(memorized::contains))
+    fun marks(similar: SimilarBook): SimilarMarks = similar.marksWithin(memorized)
 
     /** Ids (`surah:ayah|surah:ayah`) of the similar ayahs to look at today; [kept] are the comparisons saved. */
     fun duePairs(

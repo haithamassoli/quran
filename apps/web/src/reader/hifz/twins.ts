@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keyOf, loadPlaces, type SimilarPlaces } from "../similar/table";
 import type { Item } from "./model";
 import { useMemorizedBook } from "./store";
@@ -22,10 +22,13 @@ export function useTwins(lesson: Item | undefined) {
       current = false;
     };
   }, [asks]);
-  if (!lesson || !book || !places) return undefined;
-  const twins = book.lessonTwins(places.book, JSON.stringify([lesson]));
-  const [ayah] = twins[0] ?? [];
-  if (ayah === undefined) return undefined;
-  const others = new Set(twins.flatMap(([, ...others]) => others));
-  return { ayah: keyOf(ayah), others: Array.from(others, keyOf) };
+  const items = lesson && JSON.stringify([lesson]);
+  return useMemo(() => {
+    if (!items || !book || !places) return undefined;
+    const twins = book.lessonTwins(places.book, items);
+    const [ayah] = twins[0] ?? [];
+    if (ayah === undefined) return undefined;
+    const others = new Set(twins.flatMap(([, ...others]) => others));
+    return { ayah: keyOf(ayah), others: Array.from(others, keyOf) };
+  }, [items, book, places]);
 }
