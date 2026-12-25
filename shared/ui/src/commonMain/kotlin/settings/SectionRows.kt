@@ -93,7 +93,7 @@ private fun AppearanceRows(viewModel: SettingsViewModel = koinViewModel()) {
         )
     }
     PageBackgroundRows(last = ListItemDefaults.segmentedShapes(index = 2, count = 3))
-    Setting(SettingId.ORNAMENTS) { OrnamentStyleRows() }
+    Setting(SettingId.ORNAMENTS) { OrnamentStyleGrid() }
 }
 
 /** «القراءة والصفحات»: how the pages move, then what helps while reading them. */

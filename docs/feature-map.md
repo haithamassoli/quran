@@ -837,9 +837,9 @@ progress ring and Arabic percentage show determinate progress.
   with an icon and a line on what each holds, in groups, the account first (a build that names no server for accounts
   has seven and no trace of it). A section opens as a page of its own; Back returns to
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
-  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven rows that each show the end of a
-  surah frame, green (at first), brown, blue, blue with gold, purple, pink or red, the chosen one ticked (screen readers
-  hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
+  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven tiles side by side (three across on a phone, four on a tablet, two with a large text size) that each
+  show the end of a surah frame over a short name («الخضراء»), green (at first), brown, blue, blue with gold, purple,
+  pink or red, the chosen one framed and ticked (screen readers hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
   الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
