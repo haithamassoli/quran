@@ -113,7 +113,7 @@ export type Command =
   | { type: "goal"; kind: Kind; unit: Unit; amounts: number[] }
   | { type: "end"; kind: Kind }
   | { type: "khatma"; plan: KhatmaPlan; from: number; at?: number }
-  | { type: "plan"; plan: KhatmaPlan; at?: number | null }
+  | { type: "plan"; plan: KhatmaPlan; at?: number | null; from?: number }
   | { type: "pause"; days?: number | null }
   | { type: "resume" };
 

@@ -124,6 +124,30 @@ function weekLine(week: Week, unit: Unit, words: WirdWords) {
     : t("weekSum", { amount: sum });
 }
 
+/** «أوقف هذا الورد», asked once more: a khatma given up forgets its place. */
+function End({ words: { t }, hint, end }: { words: WirdWords; hint: string; end: () => void }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="mt-2 px-1">
+      {asking ? (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="pill text-destructive" onClick={end}>
+            {t("endYes")}
+          </button>
+          <button type="button" className="pill" onClick={() => setAsking(false)}>
+            {t("cancel")}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="pill text-destructive" onClick={() => setAsking(true)}>
+          {t("end")}
+        </button>
+      )}
+      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
 /** «ورد القراءة» and «ورد التفسير»: the unit, the amount by weekday, or open. */
 export function GoalEdit({
   kind,
@@ -139,6 +163,8 @@ export function GoalEdit({
   const { t } = words;
   const goal = goalOf(record, kind);
   const [unit, setUnit] = useState<Unit>(goal?.unit ?? "minutes");
+  /** What the amounts are of, also while «مفتوح» hides them. */
+  const [counted, setCounted] = useState<Unit>(unit === "open" ? "minutes" : unit);
   const [amounts, setAmounts] = useState<number[]>(
     goal?.amounts.some((value) => value > 0) ? goal.amounts : Array(7).fill(15),
   );
@@ -156,8 +182,10 @@ export function GoalEdit({
         choices={units.map((value) => ({ value, label: t(`unit.${value}`) }))}
         onChange={(next) => {
           // Minutes and pages are different amounts: a quarter of an hour is not fifteen pages.
-          if (next !== "open" && unit !== "open" && next !== unit)
+          if (next !== "open" && next !== counted) {
             setAmounts(Array(7).fill(next === "pages" ? 5 : 15));
+            setCounted(next);
+          }
           setUnit(next);
         }}
       />
@@ -169,18 +197,7 @@ export function GoalEdit({
         <Amounts key={unit} unit={unit} amounts={amounts} onChange={setAmounts} words={words} />
       )}
       {week && <p className="px-1 text-sm text-muted-foreground">{weekLine(week, unit, words)}</p>}
-      {goal && (
-        <div className="mt-2 px-1">
-          <button
-            type="button"
-            className="pill text-destructive"
-            onClick={() => save({ type: "end", kind })}
-          >
-            {t("end")}
-          </button>
-          <p className="mt-1 text-sm text-muted-foreground">{t("endHint")}</p>
-        </div>
-      )}
+      {goal && <End words={words} hint={t("endHint")} end={() => save({ type: "end", kind })} />}
       <div className="wird-foot">
         <button
           type="button"
@@ -220,7 +237,9 @@ export function KhatmaEdit({
   const days = record.khatmaDays.at(-1);
   const [by, setBy] = useState<"date" | "rate">(going && !going.end ? "rate" : "date");
   const [end, setEnd] = useState(going?.end ?? today + 29);
-  const [within, setWithin] = useState<Within>(going?.end ? "date" : "month");
+  const [within, setWithin] = useState<Within>(() =>
+    !going?.end ? "month" : going.end === nextRamadan(today)[1] ? "ramadan" : "date",
+  );
   const [rate, setRate] = useState(record.khatma?.rate ?? 20);
   const [weekdays, setWeekdays] = useState<number[]>(() => {
     const on = (days?.amounts ?? []).flatMap((value, day) => (value > 0 ? [day] : []));
@@ -228,13 +247,16 @@ export function KhatmaEdit({
   });
   const [at, setAt] = useState(going?.next ?? 1);
   const [first, last] = nextRamadan(today) as [number, number];
+  const begun = going !== null && going.from <= today;
   const ramadan = by === "date" && within === "ramadan";
+  // One under way goes on until the end of Ramadan rather than stopping until it comes.
+  const starts = ramadan && !begun ? first : today;
   const plan: KhatmaPlan =
     by === "date" ? { end: ramadan ? last : end, weekdays } : { rate, weekdays };
   const command: Command =
-    going && !ramadan
-      ? { type: "plan", plan, at: at === going.next ? null : at }
-      : { type: "khatma", plan, from: ramadan ? first : today, at };
+    going !== null
+      ? { type: "plan", plan, at: at === going.next ? null : at, from: starts }
+      : { type: "khatma", plan, from: starts, at };
   // What the plan comes to, from the record it would make: shared/core spreads the pages over the days.
   const after = book.after(JSON.stringify(command), today);
   const planned = JSON.parse(after.record()) as WirdRecord;
@@ -291,7 +313,7 @@ export function KhatmaEdit({
               }}
             />
           </div>
-          {ramadan && (
+          {ramadan && !begun && (
             <p className="text-sm text-muted-foreground">
               {t("khatmaRamadanHint", { first: words.dayMonth(first), last: words.dayMonth(last) })}
             </p>
@@ -300,7 +322,7 @@ export function KhatmaEdit({
             <p className="text-sm font-medium">
               {t("khatmaBy", {
                 day: words.day(planned.khatma.end ?? end),
-                pages: words.amount(planned.khatma.rate, true),
+                pages: words.amountAfter(planned.khatma.rate, true),
               })}
             </p>
           )}
@@ -354,16 +376,11 @@ export function KhatmaEdit({
         <NumberField label={t("khatmaAt")} max={604} value={at} onChange={setAt} />
       </div>
       {record.khatma && (
-        <div className="mt-2 px-1">
-          <button
-            type="button"
-            className="pill text-destructive"
-            onClick={() => save({ type: "end", kind: "khatma" })}
-          >
-            {t("end")}
-          </button>
-          <p className="mt-1 text-sm text-muted-foreground">{t("endHint")}</p>
-        </div>
+        <End
+          words={words}
+          hint={t(khatma?.finished === null ? "endKhatmaHint" : "endHint")}
+          end={() => save({ type: "end", kind: "khatma" })}
+        />
       )}
       <div className="wird-foot">
         <button

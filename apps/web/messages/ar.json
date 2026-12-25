@@ -1436,7 +1436,6 @@
   },
   "Wird": {
     "title": "وردي",
-    "summary": "قراءتك وختمتك وتقدّمك",
     "tab": {
       "today": "اليوم",
       "progress": "تقدّمي"
@@ -1488,8 +1487,6 @@
     "handComplete": "أتممت الورد",
     "minutes": "دقائق",
     "pages": "صفحات",
-    "less": "أقل",
-    "more": "أكثر",
     "pause": "إيقاف مؤقت",
     "pauseHint": "لا تُحسب هذه الأيام عليك.",
     "pauseFor": {
@@ -1522,6 +1519,9 @@
     "save": "حفظ",
     "end": "أوقف هذا الورد",
     "endHint": "يبقى ما قرأته في تقدّمك.",
+    "endKhatmaHint": "يُنسى موضعك في هذه الختمة، ويبقى ما قرأته في تقدّمك.",
+    "endYes": "أوقفه",
+    "cancel": "إلغاء",
     "khatmaByDate": "موعد أختم فيه",
     "khatmaByRate": "صفحات في اليوم",
     "khatmaIn": "أختم في",
@@ -1544,10 +1544,8 @@
     "range": "{first} إلى {last}",
     "earlier": "الفترة السابقة",
     "later": "الفترة التالية",
-    "commitment": "التزامك",
     "commitmentDays": "التزامك: {done} من {asked}",
     "share": "أنجزت {percent} من المقدار المطلوب",
-    "timeRead": "وقت القراءة",
     "timeTafsir": "وقت التفسير",
     "pagesRead": "قرأت {pages}",
     "noDays": "لا أيام مطلوبة بعد",
@@ -1577,6 +1575,8 @@
     "shortHours": "{value} س",
     "shortTime": "{hours} س و{minutes} د",
     "shortPages": "{value} ص",
+    "twoMinutes": "دقيقتين",
+    "twoPages": "صفحتين",
     "minutesCount": "{count, plural, one {دقيقة واحدة} two {دقيقتان} few {{formatted} دقائق} many {{formatted} دقيقة} other {{formatted} دقيقة}}",
     "pagesCount": "{count, plural, one {صفحة واحدة} two {صفحتان} few {{formatted} صفحات} many {{formatted} صفحة} other {{formatted} صفحة}}",
     "daysCount": "{count, plural, one {يوم} two {يومين} few {{formatted} أيام} many {{formatted} يومًا} other {{formatted} يوم}}",

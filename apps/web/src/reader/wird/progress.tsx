@@ -136,7 +136,7 @@ function YearBars({ period, kind, words }: { period: Period; kind: Kind; words: 
 
 /** What a day held, when it is tapped. */
 function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdWords }) {
-  const { t, amount } = words;
+  const { t, amount, amountAfter } = words;
   const on = onDay(wird.book, day, wird.today);
   const { handPages, handMinutes, handTafsir } = on.read;
   const read = on.stands.filter((stand) => stand.value > 0);
@@ -158,7 +158,7 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
                 stand.target
                   ? t("progressOf", {
                       value: formatNumber(stand.value),
-                      target: amount(stand.target, stand.pages),
+                      target: amountAfter(stand.target, stand.pages),
                     })
                   : amount(stand.value, stand.pages)
               }`}
@@ -185,7 +185,7 @@ export function Progress({
   words: WirdWords;
 }) {
   const { book, record, khatma, today } = wird;
-  const { t, amount } = words;
+  const { t, amount, amountAfter } = words;
   const past = pastWirdsOf(record);
   const [kind, setKind] = useState<Kind>(main ?? past[0] ?? "reading");
   const [span, setSpan] = useState<Span>("week");
@@ -218,7 +218,7 @@ export function Progress({
       : span === "month"
         ? words.year(period.first)
         : undefined;
-  const measure = (value: number) => (period.pages ? amount(value, true) : words.time(value));
+  const measure = (value: number) => (period.pages ? amountAfter(value, true) : words.time(value));
   const difference = period.before === null ? null : period.total - period.before;
   const finished = record.khatmas.length + (khatma?.finished != null ? 1 : 0);
   return (
@@ -330,7 +330,7 @@ export function Progress({
             label={
               kind === "tafsir"
                 ? t("timeTafsir")
-                : t("pagesRead", { pages: amount(period.read, true) })
+                : t("pagesRead", { pages: amountAfter(period.read, true) })
             }
           />
         </div>
@@ -383,12 +383,13 @@ export function Progress({
                         days: t("daysCount", words.n(khatma.expected - khatma.end)),
                       }))}
             </p>
-            {finished > 0 && (
-              <p className="mt-1 text-sm">
-                {t("khatmasDone", { count: t("khatmasCount", words.n(finished)) })}
-              </p>
-            )}
           </section>
+        )}
+        {/* Apart from the khatma under way: they stay once it is given up. */}
+        {kind === "khatma" && finished > 0 && (
+          <p className="wird-card text-sm">
+            {t("khatmasDone", { count: t("khatmasCount", words.n(finished)) })}
+          </p>
         )}
       </div>
     </div>

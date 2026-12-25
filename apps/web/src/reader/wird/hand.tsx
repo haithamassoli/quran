@@ -31,7 +31,7 @@ export function ByHand({
   words: WirdWords;
   done: () => void;
 }) {
-  const { t, amount } = words;
+  const { t, amountAfter } = words;
   const [pages, setPages] = useState(startWithPages && !tafsir);
   const [value, setValue] = useState<number>(
     first[startWithPages && !tafsir ? "pages" : "minutes"],
@@ -41,9 +41,9 @@ export function ByHand({
   const { handPages, handMinutes, handTafsir } = on.read;
   const added = tafsir
     ? handTafsir
-      ? amount(handTafsir, false)
+      ? amountAfter(handTafsir, false)
       : ""
-    : [handPages && amount(handPages, true), handMinutes && amount(handMinutes, false)]
+    : [handPages && amountAfter(handPages, true), handMinutes && amountAfter(handMinutes, false)]
         .filter(Boolean)
         .join(" و");
   const sendAndClose = (...commands: Command[]) => {

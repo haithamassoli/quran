@@ -11,7 +11,7 @@ const icons = { khatma: BookMarked, reading: BookOpen, tafsir: FileText } as con
 
 /** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», done, a day of rest, or what an open one counted. */
 function detail(stand: Stand, words: WirdWords) {
-  const { t, amount } = words;
+  const { t, amountAfter } = words;
   if (stand.state === "done") return t("done");
   if (stand.state === "rest") return t("rest");
   if (stand.state === "paused") return t("paused");
@@ -20,14 +20,14 @@ function detail(stand: Stand, words: WirdWords) {
   return t("pagesRead", {
     pages: t("progressOf", {
       value: formatNumber(stand.value),
-      target: amount(stand.target, stand.pages),
+      target: amountAfter(stand.target, stand.pages),
     }),
   });
 }
 
 /** The large ring of the main wird, with what it counts in the middle. */
 function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
-  const { t, amount } = words;
+  const { t, amountAfter } = words;
   const under =
     stand.state === "done"
       ? t("done")
@@ -35,7 +35,7 @@ function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
         ? t("rest")
         : stand.state === "open"
           ? t(stand.pages ? "openPages" : "openMinutes")
-          : t("of", { amount: amount(stand.target, stand.pages) });
+          : t("of", { amount: amountAfter(stand.target, stand.pages) });
   return (
     <Ring share={shareOf(stand)} size={208} stroke={9} wavy className="wird-hero-ring">
       <span className="text-sm font-semibold text-primary">{t(`kind.${stand.kind}`)}</span>
@@ -91,7 +91,7 @@ export function Today({
   /** Adds by hand to [kind]. */
   add: (kind: Kind) => void;
   openHifz: () => void;
-  /** «تابع القراءة»: to the page the khatma goes on from, when it has a portion today. */
+  /** «تابع القراءة»: to the page the khatma goes on from while it is the main wird, else to the page last read. */
   readOn: (page?: number) => void;
   byHand: () => void;
 }) {
@@ -99,7 +99,7 @@ export function Today({
   const [main, ...others] = on.stands;
   const waiting = khatma && khatma.finished === null && khatma.from > today;
   const finished = khatma?.finished != null && !on.stands.some((s) => s.kind === "khatma");
-  const khatmaToday = on.stands.find((s) => s.kind === "khatma" && s.state === "due");
+  const goOn = main?.kind === "khatma" && khatma?.finished === null ? khatma.next : undefined;
   return (
     <>
       <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
@@ -185,11 +185,7 @@ export function Today({
         </div>
       </div>
       <div className="wird-foot">
-        <button
-          type="button"
-          className="primary-btn wird-main flex-1"
-          onClick={() => readOn(khatmaToday ? khatma?.next : undefined)}
-        >
+        <button type="button" className="primary-btn wird-main flex-1" onClick={() => readOn(goOn)}>
           <BookOpen aria-hidden className="size-5" />
           {t("continue")}
         </button>

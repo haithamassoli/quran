@@ -23,6 +23,11 @@ export function useWirdWords() {
     n,
     /** «١٥ دقيقة», «٢٠ صفحة». */
     amount: (value: number, pages: boolean) => t(pages ? "pagesCount" : "minutesCount", n(value)),
+    /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
+    amountAfter: (value: number, pages: boolean) =>
+      value === 2
+        ? t(pages ? "twoPages" : "twoMinutes")
+        : t(pages ? "pagesCount" : "minutesCount", n(value)),
     /** «١٠ د», «١٢ ص»: where the full words do not fit. */
     short: (value: number, pages: boolean) =>
       pages ? t("shortPages", { value: formatNumber(value) }) : time(value),
