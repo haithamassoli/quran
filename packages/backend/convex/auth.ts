@@ -1,8 +1,10 @@
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex, crossDomain } from "@convex-dev/better-auth/plugins";
+import { requireActionCtx } from "@convex-dev/better-auth/utils";
 import { betterAuth } from "better-auth/minimal";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
+import { leave } from "./account";
 import authConfig from "./auth.config";
 
 /**
@@ -22,6 +24,9 @@ function required(name: string): string {
   return value;
 }
 
+const hour = 60 * 60;
+const day = 24 * hour;
+
 /** Comma-separated: one entry for each app (web, Android, iOS) and build that may sign in. */
 const list = (name: string) => required(name).split(",");
 
@@ -31,8 +36,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
   return betterAuth({
     baseURL: required("CONVEX_SITE_URL"),
     secret: required("BETTER_AUTH_SECRET"),
-    // Apple posts its answer from its own origin.
-    trustedOrigins: [siteUrl, "https://appleid.apple.com"],
+    // Apple posts its answer from its own origin; a phone's sign-in in the browser ends on a page here (phone.ts).
+    trustedOrigins: [siteUrl, "https://appleid.apple.com", required("CONVEX_SITE_URL")],
     database: authComponent.adapter(ctx),
     socialProviders: {
       google: {
@@ -49,7 +54,15 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
         audience: [appleServiceId, ...list("APPLE_BUNDLE_IDS")],
       },
     },
+    // A phone that is opened twice a year stays signed in, and a deletion is confirmed in the app rather than by a
+    // sign-in of the same day, which `freshAge` would ask for.
+    session: { expiresIn: 365 * day, updateAge: day, freshAge: 0 },
+    // In the database: a function has no memory of the request before. Synced data has its own limits (sync.ts).
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 100 },
+    user: {
+      deleteUser: { enabled: true, beforeDelete: ({ id }) => leave(requireActionCtx(ctx), id) },
+    },
     account: { accountLinking: { enabled: true, trustedProviders: ["google", "apple"] } },
-    plugins: [crossDomain({ siteUrl }), convex({ authConfig })],
+    plugins: [crossDomain({ siteUrl }), convex({ authConfig, jwt: { expirationSeconds: hour } })],
   });
 };

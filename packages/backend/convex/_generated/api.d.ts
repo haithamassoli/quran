@@ -8,9 +8,12 @@
  * @module
  */
 
+import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
-import type * as signInTest from "../signInTest.js";
+import type * as phone from "../phone.js";
+import type * as sync from "../sync.js";
+import type * as testing from "../testing.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +22,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
   auth: typeof auth;
   http: typeof http;
-  signInTest: typeof signInTest;
+  phone: typeof phone;
+  sync: typeof sync;
+  testing: typeof testing;
 }>;
 
 /**
