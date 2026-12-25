@@ -4,7 +4,6 @@
     <string name="recite_range">تسميع مقطع</string>
     <string name="recite_free_intro">ابدأ من أي آية وسنفتح صفحتها ونتابع تلاوتك كلمةً كلمة. إذا تشابهت الآيات، واصل القراءة حتى يتّضح الموضع.</string>
     <string name="recite_similar">مواضع متشابهة · واصل القراءة</string>
-    <string name="recite_similar_review">مواضع تشابهت أثناء التلاوة</string>
     <string name="recite_place">%1$s %2$s</string>
     <string name="recite_due">ربما تجاوزت هذا الموضع</string>
     <string name="recite_live">%1$s · الكلمة %2$s</string>

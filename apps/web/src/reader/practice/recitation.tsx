@@ -10,6 +10,7 @@ import { hifzRecord, unitsOfPages } from "../hifz/store";
 import { takenUnits } from "../hifz/take";
 import { notify } from "../notice";
 import { Sheet } from "../sheet";
+import type { Heard } from "../similar/table";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
@@ -43,6 +44,7 @@ interface Ended {
   notes: TakeNote[];
   covered: Covered[];
   recording?: Recording;
+  heard: Heard;
   /** What it says of the pages in «حفظي», once the reader has one. */
   graded?: Graded;
   hints: ReadonlySet<number>;
@@ -364,7 +366,7 @@ export function Recitation({
         const hints = new Set(log.hints);
         settle(result, pageResults(covered, all, result.date));
         setStopped(undefined);
-        setEnded({ result, notes: found, covered, recording, graded, hints });
+        setEnded({ result, notes: found, covered, recording, heard: log.read, graded, hints });
         keep(graded, all, hints, result.seconds);
         setPhase("review");
       },
@@ -449,6 +451,7 @@ export function Recitation({
                   take={{
                     notes: ended.notes,
                     recording: ended.recording,
+                    heard: ended.heard,
                     dismissed,
                     toggle,
                     retry: () => {

@@ -76,12 +76,14 @@ class HifzBook internal constructor(
     /** The `HifzPlan` with half as much to memorize, or `null` when that would be no lesson. */
     fun halvedPlan(): String? = record.plan.halved?.let { json.encodeToString(HifzPlan.serializer(), it) }
 
-    /** `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs. */
+    /** `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs, [similar] the table when it is at hand. */
     fun deck(
         request: String,
         texts: Array<String>,
+        similar: SimilarBook?,
     ): String {
-        val questions = deck(record, json.decodeFromString(HifzRequest.serializer(), request), texts.toList())
+        val asked = json.decodeFromString(HifzRequest.serializer(), request)
+        val questions = deck(record, asked, texts.toList(), similar = similar?.table)
         return json.encodeToString(ListSerializer(HifzQuestion.serializer()), questions)
     }
 }

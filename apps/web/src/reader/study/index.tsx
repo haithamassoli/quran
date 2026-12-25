@@ -81,6 +81,8 @@ interface Bridge {
   onStudy: (ayah: Ayah, source: ReaderPage) => void;
   /** «استمع من هنا». */
   onListen?: (ayah: Ayah) => void;
+  /** «المتشابهات»: the similar passages of the ayah. */
+  onSimilar?: (ayah: Ayah, source: ReaderPage) => void;
   /** The panel went to another word: the page tints the ayah it shows. */
   onMove: (word: Word, ayah: Ayah, source: ReaderPage) => void;
 }
@@ -339,6 +341,7 @@ function StudyPanel({
       setBusy(false);
     }
   }
+  const similar = bridge.onSimilar;
   const actionProps = actions && {
     catalog,
     ayah: actions.ayah,
@@ -347,6 +350,7 @@ function StudyPanel({
     onStudy: () => bridge.onStudy(actions.ayah, actions.page),
     onShare: (shared: Ayah) => bridge.onShare(shared, actions.page),
     onListen: bridge.onListen,
+    onSimilar: similar && (() => similar(actions.ayah, actions.page)),
   };
   return (
     <Sheet

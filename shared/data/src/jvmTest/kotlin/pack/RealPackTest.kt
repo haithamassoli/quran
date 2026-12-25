@@ -12,6 +12,8 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.mushaf.paintFrame
 import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
+import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.excerpts
 import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
 import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
@@ -454,6 +456,32 @@ class RealPackTest {
             fun closest(key: AyahKey) = rows[index.matches(rows.indexOfFirst { it.key == key }).first()].key
             assertEquals(AyahKey(7, 161), closest(AyahKey(2, 58)))
             assertEquals(AyahKey(2, 58), closest(AyahKey(7, 161)))
+        }
+
+    /** The importer (tools/quran-data/similar.py) says which words differ by the same rule as the comparison does. */
+    @Test
+    fun theTableOfSimilarPassagesFitsTheMushaf() =
+        runBlocking {
+            val rows = SqliteSearchRepository(databases.core, databases.coreSearch).searchableAyahs()
+            val texts = rows.associate { it.key to it.text }
+            val lines =
+                File(
+                    System.getProperty("aywabayan.tafsirSearchDir"),
+                    "similar.tsv",
+                ).readLines().filterNot { it.startsWith("#") }
+            assertTrue(lines.size > 1900)
+            // An entry of its own: a card can join several.
+            val cards =
+                lines.map { line ->
+                    SimilarTable(line).let { table -> rows.firstNotNullOf { table.of(it.key).firstOrNull() } }
+                }
+            val pairs = cards.filter { it.places.size == 2 }
+            for (card in pairs) {
+                for (excerpt in card.excerpts(null, texts::get)) {
+                    val shown = excerpt.words.filter { it.inside }
+                    assertEquals(excerpt.place.different.size, shown.count { it.different }, "${excerpt.place}")
+                }
+            }
         }
 
     @Test

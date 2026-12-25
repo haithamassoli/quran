@@ -209,7 +209,7 @@ private fun WordButtons(
         FilledTonalButton(
             onClick = {
                 close()
-                practice.compare(word.ayah)
+                practice.compare(word.ayah, word)
             },
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.weight(1f).heightIn(min = 52.dp),

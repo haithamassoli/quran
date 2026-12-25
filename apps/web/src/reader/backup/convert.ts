@@ -273,6 +273,8 @@ export function collect(
       // `null` in a file made before the choice, which leaves every rule in colour.
       tajweedFocus: toFocus(get("reader-tajweed-focus")) as Focus | null,
       topicSections: get("reader-topics") === "1",
+      // `null` in a file made before the choice, which had no such lines.
+      similarMarks: (get("reader-similarMarks") === "1") as boolean | null,
       textMushafScale: number("reader-textScale") ?? 1,
       tafsirTextScale: number("reader-tafsirScale") ?? 1,
       verticalScroll: get("reader-vertical") !== "0",
@@ -351,6 +353,7 @@ export function restore(backup: Backup) {
     "reader-ornaments": display.ornaments ?? defaultOrnaments,
     "reader-tajweed-focus": display.tajweedFocus ?? "all",
     "reader-topics": display.topicSections ? "1" : "0",
+    "reader-similarMarks": display.similarMarks ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),
     "reader-tafsirScale": String(display.tafsirTextScale),
     "reader-vertical": display.verticalScroll ? "1" : "0",

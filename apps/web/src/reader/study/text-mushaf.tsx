@@ -14,6 +14,9 @@ export interface TextMushafProps extends TextPageProps {
   /** The column's scroll settled on another page. */
   onScrollTo: (page: number) => void;
   onWord: (word: Word, ayah: Ayah, page: ReaderPage) => void;
+  /** The words with a line under them, and a tap on one of them, as on the drawn page. */
+  marks?: (key: number) => number[];
+  onSimilar: (word: Word, ayah: Ayah, page: ReaderPage) => void;
 }
 
 /**
@@ -28,7 +31,7 @@ export interface TextMushafProps extends TextPageProps {
 export function TextMushaf(props: TextMushafProps) {
   const { page, catalog, voice, column } = props;
   const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
-  const text = { catalog, playing, voice };
+  const text = { catalog, playing, voice, marks: props.marks };
   return (
     <TextPage mode="text" stays={column} {...props}>
       {(selected, panes) => (
@@ -57,11 +60,14 @@ function Presses({
   page,
   onAyah,
   onWord,
+  onSimilar,
   onToggle,
   children,
-}: Pick<TextMushafProps, "page" | "onAyah" | "onWord" | "onToggle"> & { children: ReactNode }) {
+}: Pick<TextMushafProps, "page" | "onAyah" | "onWord" | "onSimilar" | "onToggle"> & {
+  children: ReactNode;
+}) {
   const press = useWordPress();
-  function open(target: Element) {
+  function open(target: Element, study = onWord) {
     const number = Number(target.closest<HTMLElement>("[data-page]")?.dataset.page);
     const source = page.page === number ? page : pageText(number);
     const row = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
@@ -69,11 +75,19 @@ function Presses({
     if (!source || !ayah) return;
     const key = Number(target.closest<HTMLElement>("[data-word]")?.dataset.word);
     const word = source.words.find((item) => item.key === key);
-    if (word) onWord(word, ayah, source);
+    if (word) study(word, ayah, source);
     else onAyah(ayah, source);
   }
-  const handlers = press(open, onToggle, (target) =>
-    target.closest("[data-ayah]") ? true : target.closest("[data-word]") ? undefined : false,
+  const handlers = press(
+    (target) => open(target),
+    onToggle,
+    (target) =>
+      target.closest("[data-ayah]") ? true : target.closest("[data-word]") ? undefined : false,
+    (target) => {
+      const marked = target.closest("[data-similar]") !== null;
+      if (marked) open(target, onSimilar);
+      return marked;
+    },
   );
   const pressed = (event: MouseEvent) => {
     // A button of its own, such as the one that asks for a page again, is not a tap on the text.
@@ -94,6 +108,7 @@ function OnePage({
   selected,
   playing,
   voice,
+  marks,
   panes,
   auto,
 }: Omit<PageTextProps, "article"> & { panes: boolean; auto?: AutomaticScroll }) {
@@ -110,6 +125,7 @@ function OnePage({
       onSelected={revealRow}
       playing={playing}
       voice={voice}
+      marks={marks}
     />
   );
 }

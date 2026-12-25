@@ -2,8 +2,15 @@
     <string name="similar_title">المتشابهات ومعينات الحفظ</string>
     <string name="similar_page">آيات الصفحة</string>
     <string name="similar_saved">للمراجعة</string>
-    <string name="similar_hint">اقتراحات حسب تشابه الألفاظ. اضغط مطوّلًا على رقم الآية في المصحف للمقارنة مباشرة.</string>
-    <string name="similar_empty">لم نجد تشابهًا لفظيًا قريبًا هنا.</string>
+    <string name="similar_hint">آيات الصفحة التي لها ما يشبهها في القرآن.</string>
+    <string name="similar_hint_hold">آيات الصفحة التي لها ما يشبهها في القرآن. اضغط مطوّلًا على رقم الآية في المصحف لفتح متشابهاتها مباشرة.</string>
+    <string name="similar_empty">لم نجد متشابهات هنا.</string>
+    <string name="similar_rule">الضابط</string>
+    <string name="similar_reason">التوجيه</string>
+    <string name="similar_compare">قارن بين الموضعين</string>
+    <string name="similar_all_places">عرض كل المواضع (%1$s)</string>
+    <string name="similar_suggested">اقتراح آلي حسب تشابه الألفاظ</string>
+    <string name="similar_source">المصدر: تطبيق وحي، مركز تفسير للدراسات القرآنية</string>
     <string name="similar_none_saved">احفظ مقارنة لتختبر نفسك فيها لاحقًا.</string>
     <string name="similar_pair">%1$s · %2$s</string>
     <string name="similar_count">%1$s من %2$s</string>
@@ -16,4 +23,9 @@
     <string name="similar_note">رابط يساعدك على التذكّر (اختياري)</string>
     <string name="similar_remove">إزالة من المراجعة</string>
     <string name="similar_confirm">إزالة المقارنة وملاحظتها من المراجعة؟</string>
+    <!-- After a recitation: the voice went on in a place like the one it was in, or a word that tells them apart was missed -->
+    <string name="similar_slips">المتشابهات في تلاوتك</string>
+    <string name="similar_slip_move">انتقلت من %1$s إلى %2$s</string>
+    <string name="similar_slip_word">كلمة تميّز %1$s من %2$s</string>
+    <string name="similar_slip_word_many">كلمة تميّز %1$s مما يشبهها</string>
 </resources>

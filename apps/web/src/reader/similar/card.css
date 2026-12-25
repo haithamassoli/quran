@@ -1,0 +1,16 @@
+/* What tells a place apart (card.tsx): a tint and a line, so that it does not rest on the colour alone. */
+.similar-different {
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: inherit;
+  box-shadow: 0 2px var(--primary);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.similar-reason > summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 500;
+  color: var(--primary);
+  cursor: pointer;
+}

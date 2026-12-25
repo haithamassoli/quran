@@ -7,6 +7,7 @@ import { offlineCache as cacheName, clearIndex } from "./data";
 import { allFeatures } from "./features";
 import { frameFiles, paintedStyles } from "./ornaments";
 import type { SettingId } from "./settings-catalog";
+import { similarParts, similarUrl } from "./similar/parts";
 import { createStore } from "./store";
 import { workerFiles } from "./tafsir-search/client";
 
@@ -24,7 +25,7 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "10";
+const shellVersion = "11";
 const shellMark = "X-Aywabayan-Shell";
 
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
@@ -108,6 +109,7 @@ async function installReader() {
       `${path}fonts/Hafs_18.ttf`,
       // The surah titles of a shared image and of the listening artwork.
       `${path}fonts/quran_titles.ttf`,
+      ...similarParts.map(similarUrl),
     ]);
     // The files reader.css draws with: the surah frame is the pack's WebP copy of it.
     for (const name of ["verse_marker.png", "page_marker.png", "chapter_header.webp"]) {

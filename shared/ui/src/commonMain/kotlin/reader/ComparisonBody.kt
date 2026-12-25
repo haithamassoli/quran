@@ -46,6 +46,8 @@ import com.haithamassoli.aywabayan.ui.resources.similar_remove
 import com.haithamassoli.aywabayan.ui.resources.similar_reveal
 import com.haithamassoli.aywabayan.ui.resources.similar_save
 import com.haithamassoli.aywabayan.ui.resources.similar_test
+import com.haithamassoli.aywabayan.ui.similar.SimilarNotes
+import com.haithamassoli.aywabayan.ui.similar.SimilarSource
 import org.jetbrains.compose.resources.stringResource
 
 /** Never render an answer in a hidden span: the accessibility tree must also omit it. */
@@ -61,12 +63,18 @@ internal fun ComparisonBody(
     val diff = remember(pair) { comparePassages(pair.first.text, pair.second.text) }
     var testing by remember { mutableStateOf(reviewing || diff.identical) }
     var editing by remember { mutableStateOf(false) }
+    val notes = remember(pair, data) { data.notes(pair) }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (diff.identical) Text(stringResource(Res.string.similar_identical), Modifier.padding(horizontal = 20.dp))
         val continuation = diff.identical && !testing
         VerseCard(pair.first, diff.first, testing, continuation, data)
         VerseCard(pair.second, diff.second, testing, continuation, data)
         if (!testing && !note.isNullOrEmpty()) Text(note, Modifier.padding(horizontal = 20.dp))
+        // «الضابط» names the very words a test hides.
+        if (!testing && notes.isNotEmpty()) {
+            GroupedCard { SimilarNotes(notes) }
+            SimilarSource(Modifier.padding(horizontal = 20.dp))
+        }
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { testing = !testing }) {
                 Text(stringResource(if (testing) Res.string.similar_reveal else Res.string.similar_test))

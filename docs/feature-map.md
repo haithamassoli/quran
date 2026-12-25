@@ -108,7 +108,10 @@ progress ring and Arabic percentage show determinate progress.
   sheet and whose action «دراسة الكلمات» the word study on its first word (not while memorizing or beside the
   tafsir or the text). Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
   A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
-  wins over both, and a note over a star. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
+  wins over both, and a note over a star. With «المتشابهات» on (off by default), a thin
+  line runs under the words that tell an ayah from up to three others like it (البقرة ٥٨: «قلنا ادخلوا»), in every
+  reading layout and in the text mushaf; a touch on one opens its similar passages, and a long press the word as ever.
+  It never shows in «وضع الحفظ» or while a voice is followed. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.
   Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
@@ -433,9 +436,13 @@ progress ring and Arabic percentage show determinate progress.
     Check pauses for repetition, progressive hiding, pause and resume, network failure and retry.
     Dismissal stops playback. Finishing offers microphone recitation of the same passage.
   - «النتائج المحفوظة» lists the latest 50 reports saved explicitly on this device. End a microphone
-    session and check duration, distinct ayahs, hints, notes and ambiguous locations. Try «إعادة المقطع»,
-    «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. An ambiguous
-    recognition alone must not count as a mistake. A saved result holds no audio.
+    session and check duration, distinct ayahs, hints and notes. Try «إعادة المقطع»,
+    «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. The places
+    the tracker hesitated between are listed nowhere: they say nothing of the reader. «المتشابهات في تلاوتك»
+    names a place left for its twin («انتقلت من البقرة ٥٨ إلى الأعراف ١٦١») or a missed word that tells two places
+    apart, with «الضابط», and a tap opens the card. It is in the review of the take only, not in a saved result.
+    Reciting two similar ayahs whole, one after the other, should not show it: the tracker still names the wrong
+    place in a few such takes, and misses some real moves. A saved result holds no audio.
 - **«حفظي», the record of memorization (Android and iOS).** From the menu of the modes, «الأدوات» in «وضع الحفظ», the app
   icon's shortcut and the widget. A screen of its own: swipe back, turn the phone, and end the process in the middle of
   a step. Look at it in light, dark and black, with large text, sideways and on a tablet.
@@ -449,7 +456,7 @@ progress ring and Arabic percentage show determinate progress.
   - «تقدّمي»: the pages by strength, the map of the ajza' (a juz opens its pages, a page its strength, last recitation and
     actions) and «أكثر ما تتعثّر فيه». A strength has a shape or a sign besides its colour; the pages not recited for
     long are pale.
-  - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية», «مواضع ضعفي», «تدريب محدّد» (joins, similar passages, order) and the
+  - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية», «مواضع ضعفي», «تدريب محدّد» (joins, similar passages: the pairs of the scholars' table by their excerpts, with «الضابط» after the answer, order) and the
     last results. The answer is recited first, then shown and graded. Leaving a test asks first.
   - A finished take of a memorized page proposes its grade in the review, to agree with or change. A page that is not
     memorized is offered to be added.
@@ -457,7 +464,12 @@ progress ring and Arabic percentage show determinate progress.
     the portion: off by default, after a prayer or at a time, silent on days off and once the portion is done. A tap on
     it opens «حفظي».
 - **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, choose
-  «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. «آيات الصفحة» offers lexical matches from the pack without revealing
+  «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. While reading, choose «المتشابهات» among the
+  options of an ayah (only where the scholars' table has it), or touch a word underlined by «المتشابهات» of «العرض».
+  An ayah opens on the cards of the table, those of the touched word first: the places with the words that differ
+  tinted and underlined, «الضابط», and «التوجيه» folded with its reference. A card of more than four places has
+  «عرض كل المواضع». Pairs found by the wording alone follow under «اقتراح آلي حسب تشابه الألفاظ», and the last line
+  names the source (Wahy, مركز تفسير). A touch on another place compares the two. «آيات الصفحة» lists the ayahs without revealing
   the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
   masks differences, «أظهر الإجابة» reveals them. Identical texts (e.g. الرحمن ١٣ and ١٦) ask what comes
   next, stopping at the end of the surah. Page through alternatives with «السابق» and «التالي».
@@ -528,7 +540,7 @@ progress ring and Arabic percentage show determinate progress.
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar, in the left rail or under its ⋯: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the background of the theme in use («خلفية بيضاء» while light, «خلفية سوداء» while dark),
-  «التفصيل الموضوعي» and «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
+  «التفصيل الموضوعي», «المتشابهات» and «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
   applied at once and shared with the settings, where «خلفية كريمية للمظهر الفاتح» stays. The tafsir mode and the text
   mushaf omit the two pages and the topic sections, which do not reach their lists, the tafsir mode the direction too,
   and both start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step the size the pinch sets (٨٠٪ to ٢٥٠٪, shown
@@ -697,7 +709,7 @@ progress ring and Arabic percentage show determinate progress.
   hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
   الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
-  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة» and «التفصيل الموضوعي». «الحفظ والتسميع»: «اللون
+  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
   first). «الصلاة والأذكار» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
@@ -949,7 +961,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
   brown, blue, blue with gold, purple, pink and red; the last five colour the whole site) in one row that scrolls sideways and opens at the
-  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark) and «التفصيل الموضوعي» (off until chosen), applied
+  chosen one, one background switch («خلفية بيضاء» while light, «خلفية سوداء» while dark), «التفصيل الموضوعي» and «المتشابهات» (both off until chosen), applied
   at once and shared with the settings, which alone have the cream background and «إبقاء الشاشة مضاءة». The tafsir mode and the text mushaf start with «حجم النص» (the tafsir mode without the direction): ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -1161,7 +1173,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   downloads), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
   النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; «خلفية بيضاء», «خلفية سوداء» and,
   while light in one of the last five but the blue with gold, which is cream already, «خلفية كريمية»),
-  «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and, in production, the offline download),
+  «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي», «المتشابهات» and, in production, the offline download),
   «الحفظ والتسميع», «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
   the icon «آي», the description and the credits). The search is the phones' (same Kotlin code): a result opens the
   section, brings the row into view, lights it and moves the focus to its control, and changes nothing. Escape in the

@@ -23,6 +23,8 @@ export interface PageTextProps {
   onSelected?: (row: HTMLElement | null) => void;
   playing?: number;
   voice?: VoiceMark;
+  /** The words with a line under them, as on the drawn page (mushaf.tsx `marks`). */
+  marks?: (key: number) => number[];
   article?: RefObject<HTMLElement | null>;
   /** The next page takes this one's place at the end of the automatic scroll. */
   advance?: boolean;
@@ -38,6 +40,7 @@ export const PageText = memo(function PageText({
   onSelected,
   playing,
   voice,
+  marks,
   article,
   advance,
   numbered,
@@ -61,53 +64,63 @@ export const PageText = memo(function PageText({
           {label}
         </p>
       )}
-      {page.ayahs.map((ayah) => (
-        <Fragment key={ayah.key}>
-          {ayah.ayah === 1 && (
-            <h2 className="surah-title" data-zoom-anchor="">
-              {m("surah", { name: name(ayah.surah) })}
-            </h2>
-          )}
-          {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
-            <p className="basmala" data-zoom-anchor="">
-              {basmala}
-            </p>
-          )}
-          <p
-            className="text-ayah"
-            data-zoom-anchor=""
-            data-row={ayah.key}
-            ref={selected === ayah.key ? onSelected : undefined}
-            aria-current={selected === ayah.key ? "location" : undefined}
-            data-playing={playing === ayah.key ? "" : undefined}
-          >
-            {printedWords(ayah.key, ayah.text).map((word) => (
-              <Fragment key={word.key}>
-                {/* Named by its own text alone: a screen reader goes through the ayah word by word. */}
-                <button
-                  type="button"
-                  className="text-word"
-                  data-word={word.key}
-                  data-heard={heard === word.key ? "" : undefined}
-                >
-                  {word.text}
-                </button>{" "}
-              </Fragment>
-            ))}
-            <button
-              type="button"
-              className="ayah-end"
-              data-ayah={ayah.key}
-              aria-label={t("ayahActions", {
-                surah: name(ayah.surah),
-                ayah: formatNumber(ayah.ayah),
-              })}
+      {page.ayahs.map((ayah) => {
+        const similar = new Set(marks?.(ayah.key).map(textWord));
+        return (
+          <Fragment key={ayah.key}>
+            {ayah.ayah === 1 && (
+              <h2 className="surah-title" data-zoom-anchor="">
+                {m("surah", { name: name(ayah.surah) })}
+              </h2>
+            )}
+            {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
+              <p className="basmala" data-zoom-anchor="">
+                {basmala}
+              </p>
+            )}
+            <p
+              className="text-ayah"
+              data-zoom-anchor=""
+              data-row={ayah.key}
+              ref={selected === ayah.key ? onSelected : undefined}
+              aria-current={selected === ayah.key ? "location" : undefined}
+              data-playing={playing === ayah.key ? "" : undefined}
             >
-              {formatNumber(ayah.ayah)}
-            </button>
-          </p>
-        </Fragment>
-      ))}
+              {printedWords(ayah.key, ayah.text).map((word, i, all) => (
+                <Fragment key={word.key}>
+                  {/* Named by its own text alone: a screen reader goes through the ayah word by word. */}
+                  <button
+                    type="button"
+                    className="text-word"
+                    data-word={word.key}
+                    data-heard={heard === word.key ? "" : undefined}
+                    data-similar={
+                      !similar.has(word.key)
+                        ? undefined
+                        : similar.has(all[i + 1]?.key ?? 0)
+                          ? "joined"
+                          : ""
+                    }
+                  >
+                    {word.text}
+                  </button>{" "}
+                </Fragment>
+              ))}
+              <button
+                type="button"
+                className="ayah-end"
+                data-ayah={ayah.key}
+                aria-label={t("ayahActions", {
+                  surah: name(ayah.surah),
+                  ayah: formatNumber(ayah.ayah),
+                })}
+              >
+                {formatNumber(ayah.ayah)}
+              </button>
+            </p>
+          </Fragment>
+        );
+      })}
     </article>
   );
 });

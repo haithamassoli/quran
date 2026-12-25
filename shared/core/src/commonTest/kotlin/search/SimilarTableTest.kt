@@ -1,0 +1,105 @@
+package com.haithamassoli.aywabayan.core.search
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SimilarTableTest {
+    private val table =
+        SimilarTable(
+            """
+            # المصدر
+            1	2:58:1-5/2.3,7:161:1-6/2.3.4	ضابط الأمر	توجيه الأمر	كشف المعاني
+            2	7:161:7-10/7,2:58:6-10/6.10	ضابط الأكل
+            3	2:58:1-2,2:34:1-2,2:35:1-2,7:11:1-2,17:61:1-2	عبارة تتكرر
+            4	21:7,16:43/4	ضابط الآية كلها
+            """.trimIndent(),
+        )
+    private val baqarah = AyahKey(2, 58)
+    private val araf = AyahKey(7, 161)
+
+    @Test
+    fun entriesOfTheSameAyahsAreOneCardThatComesBeforeWiderOnes() {
+        val (pair, phrase) = table.of(baqarah)
+        assertEquals(listOf("ضابط الأمر", "ضابط الأكل"), pair.notes.map { it.rule })
+        assertEquals(SimilarPlace(baqarah, 1..10, setOf(2, 3, 6, 10)), pair.placeOf(baqarah))
+        assertEquals(5, phrase.places.size)
+        assertEquals(pair.pair(araf, baqarah), table.pair(araf, baqarah) { null })
+    }
+
+    @Test
+    fun aRuleThatEntriesOfOneCardShareIsSaidOnce() {
+        val card = SimilarTable("1	2:58,7:161	ضابط	أول\n2	7:161,2:58	ضابط	ثان\n3	2:58,7:161	ضابط").of(araf).single()
+        assertEquals(listOf("ضابط" to "أول", "" to "ثان"), card.notes.map { it.rule to it.reason })
+    }
+
+    @Test
+    fun aPairComesFromTheCardThatTellsItApart() {
+        val table = SimilarTable("1	2:58:1-2,7:161:1-2	يتفقان\n2	2:58:3-4/4,7:161:3-4/4,2:34:1-2	يختلفان")
+        val texts = mapOf(baqarah to "وإذ قلنا هذه القرية", araf to "وإذ قلنا هذه المدينة", AyahKey(2, 34) to "أ ب")
+        assertEquals(
+            "يختلفان",
+            table
+                .pair(baqarah, araf, texts::get)
+                ?.notes
+                ?.single()
+                ?.rule,
+        )
+        assertEquals(
+            "يتفقان",
+            table
+                .pair(baqarah, araf) { null }
+                ?.notes
+                ?.single()
+                ?.rule,
+        )
+    }
+
+    @Test
+    fun onlyWhatTellsAFewPlacesApartIsMarked() {
+        assertEquals(setOf(2, 3, 6, 10), table.marks(baqarah))
+        assertTrue(table.marks(AyahKey(2, 34)).isEmpty())
+        assertNull(table.confused(WordRef(baqarah, 1)))
+        assertEquals(
+            araf,
+            table
+                .confused(WordRef(baqarah, 6))
+                ?.places
+                ?.last()
+                ?.ayah,
+        )
+    }
+
+    @Test
+    fun anExcerptKeepsAFewWordsAroundThePassageAndMarksWhatDiffers() {
+        val card = SimilarTable("9\t2:58:8-9/9,7:161:3-4/4\tضابط").of(baqarah).single()
+        val texts = mapOf(baqarah to "١ ٢ ٣ ٤ ٥ ٦ ٧ قل هنا ١٠ ١١ ١٢ ١٣ ١٤ ١٥ ١٦", araf to "١ ٢ قل هناك ٥")
+        val (first, second) = card.excerpts(araf, texts::get)
+        assertEquals("١ ٢ قل هناك ٥", first.words.joinToString(" ") { it.text })
+        assertEquals("٤ ٥ ٦ ٧ قل هنا ١٠ ١١ ١٢ ١٣", second.words.joinToString(" ") { it.text })
+        assertEquals(listOf("هناك"), first.words.filter { it.different }.map { it.text })
+        assertEquals(listOf("قل", "هنا"), second.words.filter { it.inside }.map { it.text })
+        assertTrue(second.cutBefore && second.cutAfter && !first.cutBefore && !first.cutAfter)
+    }
+
+    /** The page counts the basmala in the first ayah of البقرة, and prints «ومالي» of يس 22 as two words. */
+    @Test
+    fun wordsOfThePageFindTheirWordsInTheText() {
+        fun inside(
+            entry: String,
+            text: String,
+        ) = SimilarTable("1\t$entry").of(AyahKey.parse(entry.substringBeforeLast(':'))!!).single().let { card ->
+            card
+                .excerpts(null) { text }
+                .single()
+                .words
+                .filter { it.inside }
+                .map { it.text }
+        }
+        assertEquals(listOf("الٓمٓ"), inside("2:1:5-5", "الٓمٓ"))
+        assertEquals(listOf("لا", "أعبد"), inside("36:22:3-4", "ومالي لا أعبد الذي"))
+    }
+}

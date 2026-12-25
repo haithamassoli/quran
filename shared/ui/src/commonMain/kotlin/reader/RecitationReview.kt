@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -35,7 +34,6 @@ import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
-import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asQuranWord
@@ -52,10 +50,8 @@ import com.haithamassoli.aywabayan.ui.resources.recite_load_error
 import com.haithamassoli.aywabayan.ui.resources.recite_mic_error
 import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
 import com.haithamassoli.aywabayan.ui.resources.recite_notes
-import com.haithamassoli.aywabayan.ui.resources.recite_similar_review
 import com.haithamassoli.aywabayan.ui.resources.report_confirm
 import com.haithamassoli.aywabayan.ui.resources.report_confirmed
-import com.haithamassoli.aywabayan.ui.study.AyahCard
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -97,7 +93,6 @@ internal fun SavedReview(
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         notesHeading(notes.size, report.ayahs > 0)
         items(notes) { NoteCard(practice, it, texts[it.word]) }
-        similarPlaces(practice, report)
     }
 }
 
@@ -117,25 +112,6 @@ internal fun LazyListScope.notesHeading(
         } else {
             Text(stringResource(if (recognized) Res.string.recite_no_notes else Res.string.recite_empty))
         }
-    }
-}
-
-/** Possible matches are deliberately reviewed apart from the notes: they are no mistakes. */
-internal fun LazyListScope.similarPlaces(
-    practice: Memorization,
-    report: PracticeReport,
-) {
-    if (report.ambiguous.isEmpty()) return
-    item {
-        Text(
-            stringResource(Res.string.recite_similar_review),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium.asHeading(),
-        )
-    }
-    items(report.ambiguous.mapNotNull(AyahKey::parse)) {
-        SimilarAyah(it)
-        ConfirmSpot(practice, it.toString())
     }
 }
 
@@ -237,17 +213,6 @@ private fun ReportWarning.asWarning(): Warning? {
 internal val WarningOrder = compareBy<Warning>({ it.word.ayah }, { it.word.word })
 
 private const val DISMISSED_ALPHA = 0.5f
-
-@Composable
-private fun SimilarAyah(key: AyahKey) {
-    val study = koinInject<StudyRepository>()
-    val logger = koinInject<Logger>()
-    val text by produceState<String?>(null, key) {
-        value = logger.loadOrNull("text of $key") { study.ayah(key)?.textUthmani }
-    }
-    Text(recitationPlace(key), color = AyWaBayanThemeTokens.colors.tint)
-    text?.let { AyahCard(it, key) }
-}
 
 internal fun failureMessage(failure: Failure?) =
     when (failure) {

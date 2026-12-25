@@ -126,6 +126,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
 import com.haithamassoli.aywabayan.ui.resources.settings_rate_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
@@ -256,6 +258,8 @@ private val appTexts: Map<SettingId, SettingTexts> =
         SettingId.KEEP_AWAKE to texts(Res.string.settings_keep_awake, Res.string.settings_keep_awake_summary),
         SettingId.TOPIC_SECTIONS to
             texts(Res.string.settings_topic_sections, Res.string.settings_topic_sections_summary),
+        SettingId.SIMILAR_MARKS to
+            texts(Res.string.settings_similar_marks, Res.string.settings_similar_marks_summary),
         SettingId.RECITATION_DOWNLOADS to texts(Res.string.downloads_recitations, Res.string.downloads_summary),
         SettingId.TAFSIR_DOWNLOADS to texts(Res.string.downloads_tafsirs, Res.string.downloads_summary),
         SettingId.TAJWEED_DOWNLOAD to texts(Res.string.tajweed_mode, Res.string.downloads_summary),

@@ -361,6 +361,70 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await expect(page.getByText(/احفظ مقارنة/)).toBeVisible();
 });
 
+test("a tap on an underlined word opens the scholars' card, whose places compare with the ayah", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/similar/*", (route) =>
+    route.fulfill({
+      contentType: "text/plain",
+      body: "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
+    }),
+  );
+  await page.route("**/api/mushaf/lookup", (route) =>
+    route.fulfill({
+      json: ["نص تجريبي أول", "نص تجريبي ثان", "كلام ثالث"].map((text, i) => ({
+        key: 1001 + i,
+        surah: 1,
+        ayah: i + 1,
+        text,
+      })),
+    }),
+  );
+  await page.goto("/#page-1");
+  const word = page.locator("[data-page='1'] [data-word]");
+  await expect(word).toBeVisible();
+  await expect(page.locator(".similar-line")).toHaveCount(0);
+  await button(page, "العرض").click();
+  await page.getByRole("switch", { name: /المتشابهات/ }).click();
+  await button(page, "إغلاق").click();
+  await expect(page.locator("[data-page='1'] .similar-line")).toHaveCount(1);
+  await word.click();
+  const sheet = page.getByRole("dialog", { name: "المتشابهات ومعينات الحفظ" });
+  // The card of the pressed word comes before the closer one of its ayah.
+  const card = sheet.getByRole("article");
+  await expect(card.first()).toContainText("ضابط آخر");
+  await expect(card.nth(1)).toContainText("ضابط تجريبي");
+  await expect(card.nth(1).locator("mark")).toHaveText(["أول", "ثان"]);
+  await expect(sheet.getByText("توجيه تجريبي")).toBeHidden();
+  await sheet.getByText("التوجيه").click();
+  await expect(sheet.getByText("مرجع تجريبي")).toBeVisible();
+  await card
+    .nth(1)
+    .getByRole("button", { name: /نموذج ٢/ })
+    .click();
+  await expect(sheet.getByText("ضابط تجريبي")).toBeVisible();
+  // The rule would say the words a test hides.
+  await button(page, "اختبر نفسك").click();
+  await expect(sheet.getByText("ضابط تجريبي")).toHaveCount(0);
+  await expect(sheet.getByText("أول")).toHaveCount(0);
+  await button(page, "رجوع").click();
+  await expect(card).toHaveCount(2);
+  await button(page, "إغلاق").click();
+
+  // The other button still studies the word, and the ayah's actions lead to the cards without the lines.
+  await word.click({ button: "right" });
+  await expect(page.getByText("معنى تجريبي")).toBeVisible();
+  await button(page, "إغلاق").click();
+  await page.locator("[data-page='1'] .verse").click();
+  await button(page, "المتشابهات").click();
+  await expect(card).toHaveCount(2);
+  await button(page, "إغلاق").click();
+  await enterPractice(page);
+  await expect(page.locator(".practice-stage .word")).toBeVisible();
+  await expect(page.locator(".similar-line")).toHaveCount(0);
+});
+
 test("landscape pairs pages in RTL order and keeps the linked page on rotation", async ({
   page,
 }) => {
@@ -796,7 +860,7 @@ test("a saved recording plays offline and can be removed", async ({ page }) => {
   // Simulate an already installed reader. This catalog deliberately has just one recording.
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "10" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "11" } }));
   });
   await button(page, "التنزيلات").click();
   await button(page, "تنزيل تلاوة محمود خليل الحصري").click();

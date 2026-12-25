@@ -85,6 +85,7 @@ enum class SettingId(
     VOLUME_BUTTONS(SettingsSection.READING, "مفاتيح الصوت", "زر", "تقليب", "volume"),
     KEEP_AWAKE(SettingsSection.READING, "قفل الشاشة", "انطفاء", "إطفاء", "إغلاق الشاشة", "سكون", "إضاءة"),
     TOPIC_SECTIONS(SettingsSection.READING, "موضوعات", "مواضيع", "تلوين", "تقسيم", "مظهر الخط"),
+    SIMILAR_MARKS(SettingsSection.READING, "متشابه", "تشابه", "ضابط", "ضوابط", "خط تحت الكلمات", "تسطير"),
     OFFLINE(SettingsSection.READING, "تحميل", "تنزيل", "بدون إنترنت", "أوفلاين", "نت", "offline"),
 
     MARK_COLOR(SettingsSection.MEMORIZATION, "ألوان", "لون العلامة", "تعليم الكلمات"),

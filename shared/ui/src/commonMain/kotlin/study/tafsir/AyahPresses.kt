@@ -26,18 +26,23 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_study_words
 import com.haithamassoli.aywabayan.ui.resources.reader_toggle_bars
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
+import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
+import com.haithamassoli.aywabayan.ui.similar.boxesOf
+import com.haithamassoli.aywabayan.ui.similar.rangesIn
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * What a press on the text of an ayah does, given its page. The tafsir mode has [actions] alone, on a long press
  * anywhere on the ayah. The text mushaf answers as the drawn page does: a long press on a word studies it ([study]), a
- * tap on the ayah's number opens its actions, and any other tap shows or hides the bars ([tap]).
+ * tap on the ayah's number opens its actions, one on an underlined word its similar passages ([similar]), and any other
+ * tap shows or hides the bars ([tap]).
  */
 @Immutable
 internal class AyahPresses(
     val actions: (page: Int, ayah: AyahKey, byTap: Boolean) -> Unit,
     val study: ((page: Int, word: WordRef) -> Unit)? = null,
     val tap: (() -> Unit)? = null,
+    val similar: SimilarMarks? = null,
 )
 
 /**
@@ -79,8 +84,9 @@ internal fun Modifier.ayahPresses(
             // Without a tap of its own the tafsir's list hears it: a tap there clears a selection.
             onTap =
                 { at: Offset ->
-                    val onNumber = text != null && laidOut()?.numberAt(text, at - inset, reach) == true
-                    if (onNumber) current.actions(page, key, true) else current.tap?.invoke() ?: Unit
+                    val opens = text != null && laidOut()?.opensAt(at - inset, reach, page, key, text, current) == true
+                    if (!opens) current.tap?.invoke()
+                    Unit
                 }.takeIf { presses.tap != null },
         )
     }.semantics {
@@ -102,6 +108,30 @@ private fun TextLayoutResult.wordAt(
     val offset = getOffsetForPosition(at).coerceIn(getLineStart(line), last)
     return if (offset > text.length) null else WordRef(key, printedWordAt(key, text, offset))
 }
+
+/** Opens what a tap at [at] is for, the ayah's number or an underlined word, and says whether there was any. */
+private fun TextLayoutResult.opensAt(
+    at: Offset,
+    reach: Float,
+    page: Int,
+    key: AyahKey,
+    text: String,
+    presses: AyahPresses,
+): Boolean {
+    val onNumber = numberAt(text, at, reach)
+    if (onNumber) presses.actions(page, key, true)
+    return onNumber || presses.similar?.let { marks ->
+        markedWordAt(key, text, at, marks)?.let { marks.tap(page, it) }
+    } == true
+}
+
+/** The underlined word under [at]. Unlike [wordAt], the empty room after the last word of a line belongs to none. */
+private fun TextLayoutResult.markedWordAt(
+    key: AyahKey,
+    text: String,
+    at: Offset,
+    similar: SimilarMarks,
+): WordRef? = if (boxesOf(similar.rangesIn(key, text)).any { at in it }) wordAt(key, text, at) else null
 
 /** Whether [at] is on the ayah's number, which follows [text] and a space, or within [reach] around its middle. */
 private fun TextLayoutResult.numberAt(

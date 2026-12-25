@@ -20,6 +20,9 @@ export const loadPlayer = () => import("./listening/player").then((m) => m.Playe
 export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
   import("./listening/media").then((m) => m.connectMediaSession);
+// The scholars' table brings the Kotlin core: for a reader who turned on the lines under the words, or opened an ayah.
+export const loadSimilarPlaces = () => import("./similar/table").then((m) => m.loadPlaces);
+export const loadSimilarSheet = () => import("./practice/similar").then((m) => m.SimilarSheet);
 export const loadTajweedPage = () => import("./tajweed/page").then((m) => m.TajweedPage);
 // The turning pages, for a reader who chose them over the vertical scroll (settings.tsx `vertical`).
 export const loadPager = () => import("./pager").then((m) => m.Pager);
@@ -50,6 +53,8 @@ export const allFeatures = [
   loadPlayer,
   loadSharePage,
   loadMediaSession,
+  loadSimilarPlaces,
+  loadSimilarSheet,
   loadTajweedPage,
   loadPager,
   loadSettingsSheet,

@@ -47,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
+import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsUiState
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
@@ -94,6 +95,7 @@ import org.koin.dsl.module
  * Placing or removing a bookmark closes the sheet, so the reader sees the ayah take the bookmark's colour.
  *
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
+ * @param onSimilar «المتشابهات», offered when the scholars' table has the ayah; null while memorizing, which has its own.
  */
 @Composable
 fun AyahActionsSheet(
@@ -101,6 +103,7 @@ fun AyahActionsSheet(
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
+    onSimilar: ((AyahKey) -> Unit)? = null,
 ) {
     val owner = rememberSheetViewModelStoreOwner(ayah)
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
@@ -119,6 +122,7 @@ fun AyahActionsSheet(
             onDismiss = onDismiss,
             onOpenTafsir = onOpenTafsir,
             onListen = onListen,
+            onSimilar = onSimilar,
             onShare = { sharing = true },
         )
     }
@@ -137,11 +141,13 @@ private fun AyahActionsBody(
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)?,
+    onSimilar: ((AyahKey) -> Unit)?,
     onShare: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
     val copy = rememberCopier()
     val copied = stringResource(Res.string.study_copied_ayah)
+    val hasSimilar = rememberSimilarTable(wanted = onSimilar != null)?.of(ayah).orEmpty().isNotEmpty()
     AyahActionsContent(
         state = state,
         onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
@@ -159,6 +165,7 @@ private fun AyahActionsBody(
                     listen(ayah)
                 }
             },
+        onSimilar = onSimilar?.takeIf { hasSimilar }?.let { open -> { open(ayah) } },
         onOpenLibrary = {
             onDismiss()
             onOpenTafsir(ayah)
@@ -214,6 +221,7 @@ internal fun TafsirActionsSheet(
  *
  * @param onOpenTafsir «تفسير الآية» of the actions; the sheet closes first.
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
+ * @param onSimilar «المتشابهات», offered when the scholars' table has the ayah; null while memorizing, which has its own.
  */
 @Composable
 internal fun StudyPanelSheet(
@@ -222,6 +230,7 @@ internal fun StudyPanelSheet(
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
+    onSimilar: ((AyahKey) -> Unit)? = null,
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
@@ -279,6 +288,7 @@ internal fun StudyPanelSheet(
                     onDismiss = onDismiss,
                     onOpenTafsir = onOpenTafsir,
                     onListen = onListen,
+                    onSimilar = onSimilar,
                     onShow = { shown = it },
                 )
             }
@@ -298,6 +308,7 @@ private fun PanelAyahPages(
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)?,
+    onSimilar: ((AyahKey) -> Unit)?,
     onShow: (PanelPage) -> Unit,
 ) {
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
@@ -319,6 +330,7 @@ private fun PanelAyahPages(
                 onDismiss = onDismiss,
                 onOpenTafsir = onOpenTafsir,
                 onListen = onListen,
+                onSimilar = onSimilar,
                 onShare = { onShow(PanelPage.SHARE) },
                 onBack = { onShow(PanelPage.STUDY) },
             )

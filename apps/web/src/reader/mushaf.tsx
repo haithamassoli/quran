@@ -57,6 +57,10 @@ interface Props {
   page: ReaderPage;
   catalog: Catalog;
   topics?: boolean;
+  /** The words of an ayah with a line under them, which tell it from those like it (similar/table.ts); none hidden. */
+  marks?: (key: number) => number[];
+  /** A tap on such a word. */
+  onSimilar?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
   selected?: number;
   /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
   playing?: number;
@@ -89,6 +93,23 @@ interface Props {
 // Source coordinates are measured from the physical left edge, even in an RTL document.
 function span(left: number, right: number): CSSProperties {
   return { insetInlineEnd: `${left * 100}%`, width: `${(right - left) * 100}%` };
+}
+
+/** The stretches of [words], a line's from right to left, that [marks] names: neighbours of one ayah share a line. */
+function markedRuns(words: Word[], marks: NonNullable<Props["marks"]>) {
+  const marked = new Set(
+    [...new Set(words.map((word) => Math.floor(word.key / 1000)))].flatMap(marks),
+  );
+  const runs: Word[][] = [];
+  let before: Word | undefined;
+  for (const word of words) {
+    if (marked.has(word.key)) {
+      if (before && marked.has(before.key) && before.ayah === word.ayah) runs.at(-1)?.push(word);
+      else runs.push([word]);
+    }
+    before = word;
+  }
+  return { marked, runs };
 }
 
 export function Mushaf(props: Props) {
@@ -135,6 +156,8 @@ function MushafPage({
   page,
   catalog,
   topics,
+  marks,
+  onSimilar,
   selected,
   playing,
   voice,
@@ -185,6 +208,7 @@ function MushafPage({
           const runs = plain && plainLines?.[line - 1];
           const frame = page.headers.find((h) => h.line === line);
           const markers = page.markers.filter((m) => m.line === line);
+          const similar = practice || !marks ? undefined : markedRuns(words, marks);
           return (
             <div className="mushaf-row" key={line}>
               {!practice &&
@@ -232,6 +256,13 @@ function MushafPage({
                 ) : (
                   !empty && (!practice || !words.length) && <span className="ink" style={mask} />
                 ))}
+              {similar?.runs.map((run) => (
+                <span
+                  key={run[0]?.key}
+                  className="similar-line"
+                  style={span(run.at(-1)?.left ?? 0, run[0]?.right ?? 0)}
+                />
+              ))}
               {reaching &&
                 markers.map((m) => {
                   const ayah = ayahs.get(m.key);
@@ -269,6 +300,11 @@ function MushafPage({
                 const study = () => {
                   if (ayah) onWord?.(word, ayah, page);
                 };
+                const compare = () => {
+                  if (!ayah || !onSimilar || !similar?.marked.has(word.key)) return false;
+                  onSimilar(word, ayah, page);
+                  return true;
+                };
                 return (
                   <div key={word.key}>
                     {look && (
@@ -296,7 +332,7 @@ function MushafPage({
                             ? t("word", { word: word.text })
                             : word.text
                       }
-                      {...(practice ? noPress : press(study, onToggle))}
+                      {...(practice ? noPress : press(study, onToggle, undefined, compare))}
                     >
                       {look && (
                         <span

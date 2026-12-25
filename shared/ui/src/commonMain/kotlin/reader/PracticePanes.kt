@@ -210,7 +210,7 @@ private fun PracticeSheets(
     besidePanel: Boolean,
     lesson: Passage?,
 ) {
-    practice.comparison?.let { SimilarSheet(practice) }
+    practice.comparison?.let { PracticeSimilarSheet(practice, it) }
     if (sheets.marks) {
         MarksSheet(practice, navigate, review = { sheets.tool = PracticeTool.REVIEW }) { sheets.marks = false }
     }

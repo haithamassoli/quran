@@ -66,6 +66,11 @@ export const settings = {
     title: "Reader.topics",
     summary: "ScrollNav.topicsSummary",
   },
+  SIMILAR_MARKS: {
+    section: "READING",
+    title: "Reader.similarMarks",
+    summary: "ScrollNav.similarMarksSummary",
+  },
   OFFLINE: { section: "READING", title: "Reader.offline", summary: "Reader.offlineInfo" },
   MARK_COLOR: { section: "MEMORIZATION", title: "Practice.defaultColor" },
   WORD_BY_WORD: {

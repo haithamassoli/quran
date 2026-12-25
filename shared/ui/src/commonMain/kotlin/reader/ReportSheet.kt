@@ -36,7 +36,6 @@ import com.haithamassoli.aywabayan.ui.resources.report_repeat
 import com.haithamassoli.aywabayan.ui.resources.report_review
 import com.haithamassoli.aywabayan.ui.resources.report_save
 import com.haithamassoli.aywabayan.ui.resources.report_saved
-import com.haithamassoli.aywabayan.ui.resources.report_similar
 import com.haithamassoli.aywabayan.ui.resources.report_time
 import com.haithamassoli.aywabayan.ui.resources.study_back
 import com.haithamassoli.aywabayan.ui.resources.tools_no_reports
@@ -58,6 +57,7 @@ internal fun ReportSheet(
     val review = state.review ?: return
     val practice = state.practice
     val report = review.report
+    val slips = rememberSlips(review)
     val texts = rememberWordTexts(remember(review) { review.notes.map { it.warning } })
     PracticeSheet(Res.string.recite_review, state::close) {
         val playback = review.recording?.let { rememberTakePlayback(it) }?.takeIf { it.length > 0 }
@@ -66,13 +66,16 @@ internal fun ReportSheet(
             item { Summary(report) }
             if (review.results.isNotEmpty()) item { TakeGrades(review) }
             // By what the engine noted: dismissing the last note must not say that there was none.
-            notesHeading(report.notes, state.recognized, noted = review.notes.isNotEmpty())
+            // Nor does a review that names a slip say that all went well.
+            if (review.notes.isNotEmpty() || slips.isEmpty()) {
+                notesHeading(report.notes, state.recognized, noted = review.notes.isNotEmpty())
+            }
             items(review.notes, key = { it.key }) { note ->
                 NoteCard(practice, note.warning, texts[note.warning.word], note.key in review.dismissed) {
                     review.toggle(note, practice)
                 }
             }
-            similarPlaces(practice, report)
+            slipSection(slips) { practice.compare(it.from, card = it.card) }
         }
         val saved = practice.options.reports.holds(report)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -110,7 +113,7 @@ internal fun SavedReports(
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Summary(report)
-                if (report.notes + report.similar > 0) {
+                if (report.notes > 0) {
                     TextButton(onClick = { details = report }) { Text(stringResource(Res.string.report_review)) }
                 }
                 HorizontalDivider()
@@ -134,7 +137,6 @@ private fun Summary(report: PracticeReport) {
         Metric(Res.string.report_ayahs, report.ayahs.toArabicIndicDigits())
         Metric(Res.string.report_hints, report.hints.toArabicIndicDigits())
         Metric(Res.string.report_notes, report.notes.toArabicIndicDigits())
-        Metric(Res.string.report_similar, report.similar.toArabicIndicDigits())
     }
 }
 

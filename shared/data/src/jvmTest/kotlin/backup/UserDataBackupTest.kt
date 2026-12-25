@@ -244,6 +244,14 @@ class UserDataBackupTest {
             assertFalse(tablet.settings.creamBackground.first())
         }
 
+    @Test
+    fun theLinesUnderSimilarPassagesReachTheOtherDevice() =
+        runTest {
+            phone.settings.setSimilarMarks(true)
+            tablet.backup.restore(phone.exported())
+            assertTrue(tablet.settings.similarMarks.first())
+        }
+
     /** The file has a list of the themes of its own, and a theme missing from it would stop every export. */
     @Test
     fun everyThemeReachesTheOtherDevice() =

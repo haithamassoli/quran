@@ -15,7 +15,7 @@ interface Props {
   preferences: Preferences;
   /**
    * The preference of the text size on text pages, `undefined` on the mushaf: the tafsir mode and the text mushaf
-   * have neither the direction nor the topics, but a size.
+   * have no topics, but a size, and the tafsir mode has neither the direction nor the lines under similar passages.
    */
   scale?: "textScale" | "tafsirScale";
   /** The automatic scroll runs: the pages are vertical whatever the preference says. */
@@ -51,6 +51,7 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
 function DisplayRows({ preferences, scale, scrolling, endScroll }: Omit<Props, "onClose">) {
   const t = useTranslations("Reader");
   const h = useTranslations("Header");
+  const s = useTranslations("ScrollNav");
   const { resolvedTheme } = useTheme();
   const { prefs, toggle, setValue } = preferences;
   const size = scale && nearestStep(prefs[scale]);
@@ -126,6 +127,14 @@ function DisplayRows({ preferences, scale, scrolling, endScroll }: Omit<Props, "
       {!scale && (
         <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
       )}
+      {scale !== "tafsirScale" && (
+        <Switch
+          label={t("similarMarks")}
+          summary={s("similarMarksSummary")}
+          checked={prefs.similarMarks}
+          onChange={() => toggle("similarMarks")}
+        />
+      )}
     </>
   );
 }
@@ -156,16 +165,22 @@ function Legend({ children }: { children: string }) {
 
 function Switch({
   label,
+  summary,
   checked,
   onChange,
 }: {
   label: string;
+  /** For a name that does not say what the switch does. */
+  summary?: string;
   checked: boolean;
   onChange: () => void;
 }) {
   return (
     <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4">
-      {label}
+      <span className="py-2">
+        {label}
+        {summary && <small className="block text-muted-foreground">{summary}</small>}
+      </span>
       <ReaderSwitch checked={checked} onChange={onChange} />
     </label>
   );

@@ -8,208 +8,317 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import co.touchlab.kermit.Logger
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.search.SearchableAyah
-import com.haithamassoli.aywabayan.core.search.SimilarPassages
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
-import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.similar_count
 import com.haithamassoli.aywabayan.ui.resources.similar_empty
 import com.haithamassoli.aywabayan.ui.resources.similar_hint
+import com.haithamassoli.aywabayan.ui.resources.similar_hint_hold
 import com.haithamassoli.aywabayan.ui.resources.similar_none_saved
 import com.haithamassoli.aywabayan.ui.resources.similar_page
-import com.haithamassoli.aywabayan.ui.resources.similar_pair
 import com.haithamassoli.aywabayan.ui.resources.similar_saved
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.study_back
 import com.haithamassoli.aywabayan.ui.resources.study_forward
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * What «المتشابهات» opens on: the ayahs of [page], or what the table has on [start], what it says of [word] first.
+ *
+ * @param card one of its cards to show before the others: the one a slip in a recitation is about.
+ */
 internal class ComparisonRequest(
-    val start: AyahKey?,
+    val page: Int,
+    val start: AyahKey? = null,
+    val word: WordRef? = null,
+    val card: SimilarCard? = null,
 )
 
-internal fun Memorization.compare(ayah: AyahKey? = null) {
-    if (recitation.phase != Recitation.Phase.IDLE) return
-    comparison = ComparisonRequest(ayah)
-}
-
-/** Only references and the mnemonic are persisted. Opening either ayah finds the same saved comparison. */
-internal data class VersePair(
-    val first: SearchableAyah,
-    val second: SearchableAyah,
+internal fun Memorization.compare(
+    ayah: AyahKey? = null,
+    word: WordRef? = null,
+    card: SimilarCard? = null,
 ) {
-    val id = listOf(first.key, second.key).sorted().joinToString("|")
-
-    @Composable
-    fun label() = stringResource(Res.string.similar_pair, recitationPlace(first.key), recitationPlace(second.key))
+    // Over a take the words would be before the reader; its review is over the page already, and opens cards itself.
+    if (recitation.phase != Recitation.Phase.IDLE && recitation.phase != Recitation.Phase.REVIEW) return
+    comparison = ComparisonRequest(page, ayah, word, card)
 }
 
-internal class PageComparisons(
-    rows: List<SearchableAyah>,
-    page: Set<AyahKey>,
+/** The comparisons kept for review, by [VersePair.id] with their notes, and how one is kept or, with null, dropped. */
+internal class KeptComparisons(
+    val notes: Map<String, String>,
+    val save: (id: String, note: String?) -> Unit,
+)
+
+/** The [KeptComparisons] of the settings, for who opens them outside the memorization. */
+internal class SavedComparisons(
+    val notes: Flow<Map<String, String>>,
+    val save: (id: String, note: String?) -> Unit,
+)
+
+/** «المتشابهات» over the exercise. */
+@Composable
+internal fun PracticeSimilarSheet(
+    practice: Memorization,
+    request: ComparisonRequest,
+) = SimilarSheet(
+    request,
+    KeptComparisons(practice.options.comparisons, practice::saveComparison),
+    hint = Res.string.similar_hint_hold,
+    place = practiceSheetPlace(),
+    close = { practice.comparison = null },
+)
+
+/** «المتشابهات» over the page being read while [panels] has it open, with the comparisons of the memorization. */
+@Composable
+internal fun ReadingSimilarSheet(
+    panels: ReaderPanels,
+    // The reader's own: both are kept by the screen's entry.
+    viewModel: ReaderViewModel = koinViewModel(),
 ) {
-    private val byKey = rows.associateBy { it.key }
-    val groups =
-        buildMap {
-            val index = SimilarPassages(rows.map { it.text })
-            rows.forEachIndexed { i, row ->
-                if (row.key in page) {
-                    val pairs = index.matches(i).map { VersePair(row, rows[it]) }
-                    if (pairs.isNotEmpty()) put(row.key, pairs)
-                }
-            }
-        }
-
-    fun following(key: AyahKey) = byKey[AyahKey.of(key.surah, key.ayah + 1)]
-
-    fun saved(ids: Set<String>) =
-        ids.mapNotNull { id ->
-            val a = byKey[AyahKey.parse(id.substringBefore('|'))]
-            val b = byKey[AyahKey.parse(id.substringAfter('|'))]
-            if (a != null && b != null && a != b) VersePair(a, b) else null
-        }
-}
-
-@Composable
-internal fun SimilarSheet(practice: Memorization) {
-    val search = koinInject<SearchRepository>()
-    val logger = koinInject<Logger>()
-    var retry by remember { mutableIntStateOf(0) }
-    var failed by remember { mutableStateOf(false) }
-    val data by produceState<PageComparisons?>(null, practice, retry) {
-        failed = false
-        val keys = practice.words.map { it.ayah }.toSet()
-        value =
-            logger.loadOrNull("similar passages") {
-                val rows = search.searchableAyahs()
-                withContext(Dispatchers.Default) { PageComparisons(rows, keys) }
-            }
-        failed = value == null
-    }
-    val place = practiceSheetPlace()
-    ModalSheet(
-        onDismiss = { practice.comparison = null },
-        modifier = place.modifier,
-        maxWidth = place.maxWidth,
-        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
-        contentColor = AyWaBayanThemeTokens.colors.text,
-    ) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (data == null) SimilarTitle(back = null)
-            when {
-                failed -> TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.pack_retry)) }
-                data == null -> CircularProgressIndicator()
-                else -> data?.let { ComparisonBrowser(practice, it) }
-            }
-        }
-    }
-}
-
-/** The sheet's title, over the list, one comparison ([back] leaves it) and the wait for them alike. */
-@Composable
-private fun SimilarTitle(back: (() -> Unit)?) {
-    SheetTitle(
-        stringResource(Res.string.similar_title),
-        modifier = Modifier.padding(start = if (back == null) 20.dp else 8.dp, end = 20.dp),
-        start = { if (back != null) BackButton(back) },
+    val request = panels.similar ?: return
+    val notes by viewModel.comparisons.notes.collectAsStateWithLifecycle(emptyMap())
+    SimilarSheet(
+        request,
+        KeptComparisons(notes, viewModel.comparisons.save),
+        hint = Res.string.similar_hint,
+        place = SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth),
+        close = { panels.similar = null },
     )
 }
 
 @Composable
-private fun ComparisonBrowser(
-    practice: Memorization,
-    data: PageComparisons,
+private fun SimilarSheet(
+    request: ComparisonRequest,
+    kept: KeptComparisons,
+    hint: StringResource,
+    place: SheetPlace,
+    close: () -> Unit,
 ) {
-    var saved by remember { mutableStateOf(false) }
-    var source by remember { mutableStateOf(practice.comparison?.start) }
-    var position by remember { mutableStateOf(if (source == null) null else 0) }
-    val savedPairs = remember(practice.options.comparisons) { data.saved(practice.options.comparisons.keys) }
-    val items = if (saved) savedPairs else data.groups[source].orEmpty()
-    val current = position
-    Column {
-        SimilarTitle(back = if (current == null) null else ({ position = null }))
-        val arriving = Modifier.fadesInOn(listOf(source, position, saved))
-        if (current == null) {
+    var retry by remember { mutableIntStateOf(0) }
+    val load = rememberComparisons(request, retry)
+    val data = load.data
+    val browsing = remember(request) { Browsing(request) }
+    LaunchedEffect(browsing, data) { if (data != null) browsing.start(data) }
+    val back = browsing.back
+    ModalSheet(
+        onDismiss = close,
+        modifier = place.modifier,
+        maxWidth = place.maxWidth,
+        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
+        contentColor = AyWaBayanThemeTokens.colors.text,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = back == null),
+    ) {
+        // The system's back goes where the arrow does.
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = back != null,
+            onBackCompleted = { back?.invoke() },
+        )
+        Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            SheetTitle(
+                stringResource(Res.string.similar_title),
+                modifier = Modifier.padding(start = if (back == null) 20.dp else 8.dp, end = 20.dp),
+                start = { if (back != null) BackButton(back) },
+            )
+            when {
+                load.failed -> TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.pack_retry)) }
+                data == null || !browsing.started -> CircularProgressIndicator()
+                else -> ComparisonBrowser(browsing, data, kept, hint)
+            }
+        }
+    }
+}
+
+/** One ayah beside another, among the [pairs] the reader steps through. */
+internal class OpenPairs(
+    val pairs: List<VersePair>,
+    val at: Int,
+    /** Found by the wording alone. */
+    val suggested: Boolean = false,
+    /** From «للمراجعة»: the words that differ start hidden. */
+    val reviewing: Boolean = false,
+) {
+    fun at(index: Int) = OpenPairs(pairs, index, suggested, reviewing)
+}
+
+/** Where the reader is in the sheet: a list, the cards of an ayah, or a comparison. */
+@Stable
+private class Browsing(
+    val request: ComparisonRequest,
+) {
+    var started by mutableStateOf(false)
+        private set
+    var reviewing by mutableStateOf(false)
+
+    /** The ayah whose cards show. */
+    var source by mutableStateOf<AyahKey?>(null)
+        private set
+    var open by mutableStateOf<OpenPairs?>(null)
+
+    val back: (() -> Unit)?
+        get() =
+            when {
+                open != null -> ({ open = null })
+                source != null -> ({ source = null })
+                else -> null
+            }
+
+    fun start(data: PageComparisons) {
+        if (!started) request.start?.let { show(it, data) }
+        started = true
+    }
+
+    /** The cards of [ayah]. Where only the wording suggests something, its comparisons are all there is to see. */
+    fun show(
+        ayah: AyahKey,
+        data: PageComparisons,
+    ) {
+        val group = data.groups[ayah]
+        if (group != null && group.cards.isEmpty()) {
+            open = OpenPairs(group.suggestions, 0, suggested = true)
+        } else {
+            source = ayah
+        }
+    }
+}
+
+@Composable
+private fun ComparisonBrowser(
+    browsing: Browsing,
+    data: PageComparisons,
+    kept: KeptComparisons,
+    hint: StringResource,
+) {
+    val open = browsing.open
+    val source = browsing.source
+    val cards = rememberSaveableStateHolder()
+    val arriving = Modifier.fadesInOn(listOf(source, open?.pairs, open?.at, browsing.reviewing))
+    when {
+        open != null -> {
+            OpenComparison(open, data, kept, arriving) { browsing.open = it }
+        }
+
+        source != null -> {
+            // Back from a comparison the reader finds the cards as they left them.
+            cards.SaveableStateProvider(source.toString()) {
+                AyahCards(source, data, browsing.request, arriving) { browsing.open = it }
+            }
+        }
+
+        else -> {
             StudyTabRow(
                 listOf(stringResource(Res.string.similar_page), stringResource(Res.string.similar_saved)),
-                if (saved) 1 else 0,
-                { saved = it == 1 },
+                if (browsing.reviewing) 1 else 0,
+                { browsing.reviewing = it == 1 },
             )
-            ComparisonList(data, if (saved) savedPairs else null, arriving) { ayah, index ->
-                source = ayah
-                position = index
-            }
-        } else {
-            val pair = items.getOrNull(current)
-            if (pair == null) {
-                Text(stringResource(Res.string.similar_empty), Modifier.padding(20.dp))
+            if (browsing.reviewing) {
+                SavedPairs(data, kept, arriving) { browsing.open = it }
             } else {
-                if (items.size > 1) ComparisonPager(current, items.size) { position = it }
-                key(pair.id) {
-                    ComparisonBody(pair, data, saved, practice.options.comparisons[pair.id], arriving) { note ->
-                        practice.saveComparison(pair.id, note)
-                        if (saved && note == null) position = null
-                    }
-                }
+                PageAyahs(data, hint, arriving) { browsing.show(it, data) }
             }
         }
     }
 }
 
 @Composable
-private fun ComparisonList(
+private fun OpenComparison(
+    open: OpenPairs,
     data: PageComparisons,
-    saved: List<VersePair>?,
+    kept: KeptComparisons,
     modifier: Modifier = Modifier,
-    open: (AyahKey?, Int) -> Unit,
+    show: (OpenPairs?) -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
+    val pair = open.pairs.getOrNull(open.at)
+    if (pair == null) {
+        Text(stringResource(Res.string.similar_empty), Modifier.padding(20.dp))
+        return
+    }
+    if (open.pairs.size > 1) ComparisonPager(open.at, open.pairs.size) { show(open.at(it)) }
+    if (open.suggested) SuggestedHeading()
+    key(pair.id) {
+        ComparisonBody(pair, data, open.reviewing, kept.notes[pair.id], modifier) { note ->
+            kept.save(pair.id, note)
+            if (open.reviewing && note == null) show(null)
+        }
+    }
+}
+
+@Composable
+private fun PageAyahs(
+    data: PageComparisons,
+    hint: StringResource,
+    modifier: Modifier = Modifier,
+    open: (AyahKey) -> Unit,
+) {
     LazyColumn(modifier.fillMaxWidth()) {
-        if (saved == null) {
-            item {
-                Text(
-                    stringResource(Res.string.similar_hint),
-                    Modifier.padding(20.dp),
-                    color = colors.secondaryText,
-                )
-            }
-            if (data.groups.isEmpty()) item { Text(stringResource(Res.string.similar_empty), Modifier.padding(20.dp)) }
-            items(data.groups.keys.toList()) { ayah ->
-                Text(recitationPlace(ayah), Modifier.fillMaxWidth().clickable { open(ayah, 0) }.padding(20.dp, 14.dp))
-            }
-        } else {
-            if (saved.isEmpty()) item { Text(stringResource(Res.string.similar_none_saved), Modifier.padding(20.dp)) }
-            items(saved.size) { i ->
-                Text(saved[i].label(), Modifier.fillMaxWidth().clickable { open(null, i) }.padding(20.dp, 14.dp))
-            }
+        item {
+            Text(
+                stringResource(hint),
+                Modifier.padding(20.dp),
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+            )
+        }
+        if (data.groups.isEmpty()) item { Text(stringResource(Res.string.similar_empty), Modifier.padding(20.dp)) }
+        items(data.groups.keys.toList()) { ayah ->
+            Text(recitationPlace(ayah), Modifier.fillMaxWidth().clickable { open(ayah) }.padding(20.dp, 14.dp))
+        }
+    }
+}
+
+@Composable
+private fun SavedPairs(
+    data: PageComparisons,
+    kept: KeptComparisons,
+    modifier: Modifier = Modifier,
+    open: (OpenPairs) -> Unit,
+) {
+    val pairs = remember(data, kept.notes) { data.saved(kept.notes.keys) }
+    LazyColumn(modifier.fillMaxWidth()) {
+        if (pairs.isEmpty()) item { Text(stringResource(Res.string.similar_none_saved), Modifier.padding(20.dp)) }
+        items(pairs.size) { i ->
+            Text(
+                pairs[i].label(),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { open(OpenPairs(pairs, i, reviewing = true)) }
+                    .padding(20.dp, 14.dp),
+            )
         }
     }
 }

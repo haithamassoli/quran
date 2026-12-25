@@ -43,7 +43,7 @@ const event: PositionEvent = {
   state: "locked",
 };
 
-it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audio", () => {
+it("counts distinct ayahs, withdrawals and hints, and saves nothing of what the tracker hesitated between", () => {
   const log = new TakeMetrics();
   log.start();
   log.observe(event, [1001001, 1002002]);
@@ -64,12 +64,35 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
     fromAyah: 1,
     toAyah: 3,
     verses: 1,
-    similar: [1001],
+    similar: [],
     notes: [{ key: 1002002, reason: "missing" }],
     date: expect.any(Number),
     seconds: expect.any(Number),
     hints: 1,
   });
+});
+
+it("follows the voice in order, without what was taken back unless it is read again", () => {
+  const log = new TakeMetrics();
+  const at = (surah: number, ayah: number, word: number) => ({ surah, ayah, word });
+  const read = (from: ReturnType<typeof at>, to: ReturnType<typeof at>, rest = {}) => {
+    const best = { ...candidate, word: to, span: { start: from, end: to } };
+    log.observe({ ...event, observed: [best], ...rest }, []);
+  };
+  read(at(2, 58, 1), at(2, 58, 3));
+  read(at(2, 58, 1), at(2, 58, 5));
+  read(at(7, 161, 5), at(7, 161, 6));
+  read(at(2, 58, 6), at(2, 58, 8), { withdrawn: [at(7, 161, 5), at(7, 161, 6)] });
+  expect(log.read).toEqual({
+    stretches: [
+      [2058001, 2058005],
+      [2058006, 2058008],
+    ],
+    withdrawn: [7161005, 7161006],
+  });
+  read(at(7, 161, 6), at(7, 161, 14));
+  expect(log.read.stretches.at(-1)).toEqual([7161006, 7161014]);
+  expect(log.read.withdrawn).toEqual([7161005]);
 });
 
 it("asks again only for the ayahs that went wrong when a passage is repeated", () => {

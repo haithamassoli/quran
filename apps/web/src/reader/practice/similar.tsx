@@ -1,35 +1,51 @@
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { PassageIndex, passageDifferences } from "@/lib/quran";
+import { PassageIndex, passageDifferences, type SimilarBook } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { readData } from "../data";
 import { Choice, reference, rowClass } from "../navigation/common";
-import { Sheet } from "../sheet";
+import { type Beside, Sheet } from "../sheet";
+import { CardOfTable, FirstFew, PlaceRow, Rules, Source } from "../similar/card";
+import { loadTable, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { usePracticeSettings } from "./settings";
 
 type Pair = [Ayah, Ayah];
-type Props = { catalog: Catalog; page: ReaderPage; start: number; onClose: () => void };
+type Props = {
+  catalog: Catalog;
+  /** The page whose ayahs «آيات الصفحة» lists. */
+  page: Pick<ReaderPage, "words">;
+  /** The ayah it opens on, 0 for the page. */
+  start: number;
+  /** The word of that ayah it was opened for, whose cards come first. */
+  word?: number;
+  /** The places of the card it was opened for, which comes before the others. */
+  first?: number[];
+  /** Beside the page it was opened from, where it is not the memorization's. */
+  beside?: Beside;
+  onClose: () => void;
+};
 
-// Use the same lookup downloaded for offline search. Save only two references and an optional note.
-function groupMatches(rows: Ayah[], page: ReaderPage) {
+/** The ayahs of the search index, the same lookup that is downloaded for offline search, and what they resemble. */
+function lookupOf(rows: Ayah[]) {
   const index = new PassageIndex(rows.map((row) => row.text));
-  const here = new Set(page.words.map(({ key }) => Math.floor(key / 1000)));
-  const groups = new Map<number, Pair[]>();
-  rows.forEach((row, i) => {
-    if (!here.has(row.key)) return;
-    const pairs: Pair[] = [];
-    for (const position of index.matches(i)) {
-      const other = rows[position];
-      if (other) pairs.push([row, other]);
-    }
-    if (pairs.length) groups.set(row.key, pairs);
-  });
-  return { groups, byKey: new Map(rows.map((row) => [row.key, row])) };
+  const at = new Map(rows.map((row, i) => [row.key, i]));
+  return {
+    rows,
+    byKey: new Map(rows.map((row) => [row.key, row])),
+    /** The ayahs whose wording is close to that of [key], the closest first. */
+    matches: (key: number): Ayah[] => {
+      const position = at.get(key);
+      if (position === undefined) return [];
+      return index.matches(position).flatMap((other) => rows[other] ?? []);
+    },
+  };
 }
+type Lookup = ReturnType<typeof lookupOf>;
 
+// Save only two references and an optional note.
 function pairId([first, second]: Pair) {
   return [first.key, second.key].sort((a, b) => a - b).join("|");
 }
@@ -46,63 +62,160 @@ function savedPairs(byKey: Map<number, Ayah>, notes: Record<string, string>) {
   return pairs;
 }
 
-export function SimilarSheet({ catalog, page, start, onClose }: Props) {
-  const t = useTranslations();
-  const [data, setData] = useState<ReturnType<typeof groupMatches>>();
+/** The cards of an ayah, and what the wording alone suggests besides the places they name. */
+function resembling(
+  data: Lookup,
+  table: SimilarTable | undefined,
+  key: number,
+  word?: number,
+  first?: number[],
+) {
+  const here = data.byKey.get(key);
+  const cards = (here && table?.cards(key, word)) ?? [];
+  const places = (card: (typeof cards)[number]) => card.places.map((place) => place.key);
+  const wanted = first && [...first].sort().join();
+  const asked = cards.find((card) => places(card).sort().join() === wanted);
+  const covered = new Set(cards.flatMap(places));
+  const suggested = data.matches(key).filter((row) => !covered.has(row.key));
+  return {
+    cards: asked ? [asked, ...cards.filter((card) => card !== asked)] : cards,
+    suggested: here ? suggested.map((row): Pair => [here, row]) : [],
+  };
+}
+
+/** The whole table and the ayahs. The table may be missing (an older download, offline): the wording still answers. */
+function useSimilar() {
+  const [data, setData] = useState<Lookup>();
   const [failed, setFailed] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [source, setSource] = useState(start);
-  const [position, setPosition] = useState<number | undefined>(start ? 0 : undefined);
-  const { comparisons = {}, items, update } = usePracticeSettings();
+  const [book, setBook] = useState<SimilarBook | null>();
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
     readData<Ayah[]>("lookup", controller.signal)
       .then((rows) => {
-        if (!controller.signal.aborted) setData(groupMatches(rows, page));
+        if (!controller.signal.aborted) setData(lookupOf(rows));
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [page, failed]);
+  }, [failed]);
+  const asking = book === undefined;
+  useEffect(() => {
+    if (!asking) return;
+    let current = true;
+    loadTable().then(
+      (book) => current && setBook(book),
+      () => current && setBook(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [asking]);
+  const table = useMemo(() => (book && data ? tableOf(book, data.rows) : undefined), [book, data]);
+  return {
+    data: asking ? undefined : data,
+    table,
+    failed,
+    retry: () => setFailed(false),
+    // Asked for again, it keeps what is on screen until it is here.
+    retryTable:
+      book === null
+        ? () =>
+            loadTable().then(setBook, () => {
+              // Still none: the message stays.
+            })
+        : undefined,
+  };
+}
+
+/** What is compared: one of the saved pairs or of the suggestions, or the ayah and a place of its card. */
+type Compared = { of: "saved" | "suggested"; at: number } | { of: "card"; pair: Pair };
+
+/**
+ * «المتشابهات»: the scholars' cards of an ayah, then what the wording alone suggests; or the ayahs of a page that have
+ * either, and the pairs saved for review. A place opens beside the ayah to be told apart from it by heart.
+ */
+export function SimilarSheet({ catalog, page, start, word, first, beside, onClose }: Props) {
+  const t = useTranslations();
+  const { data, table, failed, retry, retryTable } = useSimilar();
+  const [saved, setSaved] = useState(false);
+  const [source, setSource] = useState(start);
+  const [compared, compare] = useState<Compared>();
+  const { comparisons = {}, items, update } = usePracticeSettings();
+  const found = useMemo(() => {
+    if (!data || !source) return undefined;
+    return source === start
+      ? resembling(data, table, source, word, first)
+      : resembling(data, table, source);
+  }, [data, table, source, start, word, first]);
   const list = data ? savedPairs(data.byKey, comparisons) : [];
-  const pairs = saved ? list : (data?.groups.get(source) ?? []);
-  const pair = position === undefined ? undefined : pairs[position];
+  // Without a card the suggestions are all there is: the first one opens by itself.
+  const shown = compared ?? (found && !found.cards.length ? { of: "suggested", at: 0 } : undefined);
+  const pairs = !shown
+    ? []
+    : shown.of === "card"
+      ? [shown.pair]
+      : shown.of === "saved"
+        ? list
+        : (found?.suggested ?? []);
+  const position = shown && "at" in shown ? shown.at : 0;
+  const pair = pairs[position];
   const label = ([a, b]: Pair) =>
     t("Similar.pair", { first: reference(catalog, a.key), second: reference(catalog, b.key) });
+  // The cards are where they were left when the reader comes back from a comparison.
+  const body = useRef<HTMLDivElement>(null);
+  const left = useRef(0);
+  const place = shown ? "pair" : source ? "cards" : "page";
+  useLayoutEffect(() => {
+    body.current?.scrollTo(0, place === "cards" ? left.current : 0);
+    if (place === "page") left.current = 0;
+  }, [place]);
+  function open(next: Compared) {
+    left.current = body.current?.scrollTop ?? 0;
+    compare(next);
+  }
+  function back() {
+    if (!compared || !(found?.cards.length || compared.of === "saved")) setSource(0);
+    compare(undefined);
+  }
   return (
     <Sheet
       title={t("Similar.title")}
       onClose={onClose}
+      beside={beside}
+      bodyRef={body}
       actions={
-        position !== undefined && (
+        data &&
+        place !== "page" && (
           <button
             type="button"
             className="icon-btn"
             aria-label={t("Navigation.back")}
-            onClick={() => setPosition(undefined)}
+            onClick={back}
           >
             <ArrowLeft className="rtl:rotate-180" />
           </button>
         )
       }
     >
+      {retryTable && !failed && !saved && (
+        <div className="flex flex-wrap items-center gap-2 px-6 pt-3">
+          <p role="status">{t("Similar.noTable")}</p>
+          <button type="button" className="pill" onClick={retryTable}>
+            {t("Reader.retry")}
+          </button>
+        </div>
+      )}
       {failed ? (
-        <button
-          type="button"
-          className="pill m-4"
-          onClick={() => {
-            setFailed(false);
-          }}
-        >
+        <button type="button" className="pill m-4" onClick={retry}>
           {t("Reader.retry")}
         </button>
       ) : !data ? (
         <p role="status" className="p-5">
           {t("Study.loading")}
         </p>
-      ) : position === undefined ? (
+      ) : !source && !shown ? (
         <>
           <Choice
             labels={[t("Similar.page"), t("Similar.saved")]}
@@ -110,49 +223,40 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
             onChange={setSaved}
           />
           <div className="settles px-3 pb-4" key={String(saved)}>
-            {!saved && (
-              <p className="px-3 py-2 text-sm leading-relaxed text-muted-foreground">
-                {t("Similar.hint")}
-              </p>
-            )}
-            {saved
-              ? list.map((item, i) => (
+            {saved ? (
+              <>
+                {list.map((item, i) => (
                   <button
                     key={pairId(item)}
                     type="button"
                     className={rowClass}
-                    onClick={() => setPosition(i)}
+                    onClick={() => compare({ of: "saved", at: i })}
                   >
                     {label(item)}
                   </button>
-                ))
-              : Array.from(data.groups.keys(), (key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={rowClass}
-                    onClick={() => {
-                      setSource(key);
-                      setPosition(0);
-                    }}
-                  >
-                    {reference(catalog, key)}
-                  </button>
                 ))}
-            {!(saved ? list.length : data.groups.size) && (
-              <p className="p-3">{t(saved ? "Similar.none_saved" : "Similar.empty")}</p>
+                {!list.length && <p className="p-3">{t("Similar.none_saved")}</p>}
+              </>
+            ) : (
+              <PageAyahs
+                catalog={catalog}
+                page={page}
+                data={data}
+                table={table}
+                onOpen={setSource}
+              />
             )}
           </div>
         </>
       ) : pair ? (
         <>
-          {pairs.length > 1 && (
+          {pairs.length > 1 && shown && "at" in shown && (
             <div className="flex items-center justify-between px-4 py-1">
               <button
                 className="min-h-11 px-2 text-primary"
                 type="button"
                 disabled={position === 0}
-                onClick={() => setPosition(position - 1)}
+                onClick={() => compare({ of: shown.of, at: position - 1 })}
               >
                 {t("Study.previous")}
               </button>
@@ -166,7 +270,7 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
                 className="min-h-11 px-2 text-primary"
                 type="button"
                 disabled={position === pairs.length - 1}
-                onClick={() => setPosition(position + 1)}
+                onClick={() => compare({ of: shown.of, at: position + 1 })}
               >
                 {t("Study.next")}
               </button>
@@ -176,6 +280,7 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
             key={pairId(pair)}
             pair={pair}
             byKey={data.byKey}
+            table={table}
             catalog={catalog}
             reviewing={saved}
             label={label(pair)}
@@ -184,7 +289,7 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
               const next = { ...comparisons };
               if (note === undefined) {
                 delete next[pairId(pair)];
-                if (saved) setPosition(undefined);
+                if (saved) compare(undefined);
               } else next[pairId(pair)] = note;
               const progress = { ...items };
               if (note !== undefined && comparisons[pairId(pair)] === undefined) {
@@ -196,6 +301,43 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
             }}
           />
         </>
+      ) : found?.cards.length ? (
+        <div className="settles space-y-3 p-4 pt-3" key={source}>
+          {found.cards.map((card) => (
+            <CardOfTable
+              key={card.places.map((place) => place.key).join()}
+              catalog={catalog}
+              card={card}
+              here={source}
+              onCompare={(key) => {
+                const [here, other] = [data.byKey.get(source), data.byKey.get(key)];
+                if (here && other) open({ of: "card", pair: [here, other] });
+              }}
+            />
+          ))}
+          {found.suggested.length > 0 && (
+            <section className="rounded-2xl bg-card p-1">
+              <h3 className="px-3 pt-2.5 pb-1 text-sm text-muted-foreground">
+                {t("Similar.suggested")}
+              </h3>
+              <FirstFew items={found.suggested}>
+                {(item) => (
+                  <PlaceRow
+                    key={item[1].key}
+                    catalog={catalog}
+                    place={item[1].key}
+                    onClick={() => open({ of: "suggested", at: found.suggested.indexOf(item) })}
+                  >
+                    <span className="quran-font line-clamp-2 text-xl leading-[1.9]">
+                      {item[1].text}
+                    </span>
+                  </PlaceRow>
+                )}
+              </FirstFew>
+            </section>
+          )}
+          <Source />
+        </div>
       ) : (
         <p className="p-5">{t("Similar.empty")}</p>
       )}
@@ -203,9 +345,40 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
   );
 }
 
+/** The ayahs of the page that have a card or a suggestion. */
+function PageAyahs({
+  catalog,
+  page,
+  data,
+  table,
+  onOpen,
+}: Pick<Props, "catalog" | "page"> & {
+  data: Lookup;
+  table?: SimilarTable;
+  onOpen: (key: number) => void;
+}) {
+  const t = useTranslations("Similar");
+  const keys = useMemo(() => {
+    const here = new Set(page.words.map(({ key }) => Math.floor(key / 1000)));
+    return Array.from(here).filter((key) => table?.has(key) || data.matches(key).length);
+  }, [page, data, table]);
+  return (
+    <>
+      <p className="px-3 py-2 text-sm leading-relaxed text-muted-foreground">{t("hint")}</p>
+      {keys.map((key) => (
+        <button key={key} type="button" className={rowClass} onClick={() => onOpen(key)}>
+          {reference(catalog, key)}
+        </button>
+      ))}
+      {!keys.length && <p className="p-3">{t("empty")}</p>}
+    </>
+  );
+}
+
 type ComparisonProps = {
   pair: Pair;
   byKey: Map<number, Ayah>;
+  table?: SimilarTable;
   catalog: Catalog;
   reviewing: boolean;
   label: string;
@@ -213,11 +386,22 @@ type ComparisonProps = {
   onSave: (note?: string) => void;
 };
 
-function Comparison({ pair, byKey, catalog, reviewing, label, note, onSave }: ComparisonProps) {
+function Comparison({
+  pair,
+  byKey,
+  table,
+  catalog,
+  reviewing,
+  label,
+  note,
+  onSave,
+}: ComparisonProps) {
   const t = useTranslations("Similar");
   const [a, b] = pair;
   const diff = useMemo(() => passageDifferences(a.text, b.text), [a.text, b.text]);
   const identical = !diff.some((row) => row.some(Boolean));
+  const notes = useMemo(() => table?.pair(a.key, b.key)?.notes ?? [], [table, a.key, b.key]);
+  const rules = notes.map(({ rule }) => rule).filter(Boolean);
   const [testing, setTesting] = useState(reviewing || identical);
   const [editing, setEditing] = useState(false);
   return (
@@ -255,6 +439,15 @@ function Comparison({ pair, byKey, catalog, reviewing, label, note, onSave }: Co
           </div>
         );
       })}
+      {/* The rule says the words that a test hides. */}
+      {!testing && rules.length > 0 && (
+        <div className="settles space-y-3">
+          <div className="rounded-2xl bg-card p-4">
+            <Rules rules={rules} />
+          </div>
+          <Source />
+        </div>
+      )}
       {!testing && note && (
         <p dir="auto" className="whitespace-pre-wrap wrap-anywhere">
           {note}

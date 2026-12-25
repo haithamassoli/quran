@@ -115,7 +115,7 @@ Tap the ayah number to keep it visible or hide it again.
 [Tilawa](https://github.com/yazinsai/tilawa) 2.5.1 with v3 Lite and the v5 word verifier downloads
 about 36 MB on first use. It runs on device with telemetry and recording disabled. Turn on
 «التحقّق من النطق والتجويد» in the memorization settings to also get notes on harakat, shadda,
-makharij, madd and tajweed. Review flagged words and similar ayahs at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
+makharij, madd and tajweed. Review flagged words at the end, with any slip into a similar ayah and how scholars tell the two apart. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
 
 ## Building from source
 

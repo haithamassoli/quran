@@ -35,6 +35,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
 import com.haithamassoli.aywabayan.ui.resources.settings_rate_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks
+import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
@@ -98,13 +100,14 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
     val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val similarMarks by viewModel.similarMarks.collectAsStateWithLifecycle()
     Setting(SettingId.VERTICAL_SCROLL) {
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_vertical_scroll),
             summary = stringResource(Res.string.settings_vertical_scroll_summary),
             checked = verticalScroll,
             onCheckedChange = viewModel::setVerticalScroll,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
         )
     }
     if (offersCompactSpread(LocalWindowShape.current)) {
@@ -138,7 +141,15 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
             summary = stringResource(Res.string.settings_topic_sections_summary),
             checked = topicSections,
             onCheckedChange = viewModel::setTopicSections,
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        )
+    }
+    Setting(SettingId.SIMILAR_MARKS) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_similar_marks),
+            summary = stringResource(Res.string.settings_similar_marks_summary),
+            checked = similarMarks,
+            onCheckedChange = viewModel::setSimilarMarks,
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
         )
     }
 }

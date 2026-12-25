@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  GitCompareArrows,
   Headphones,
   Library,
   Share2,
@@ -11,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Styled } from "../annotations/text";
 import { readData } from "../data";
+import { loadSimilarPlaces } from "../features";
 import { useCopy } from "../notice";
 import { type Beside, Sheet } from "../sheet";
 import { ayahCopyText } from "../study/copy";
@@ -35,6 +37,8 @@ export interface AyahActionsProps {
   onShare: (ayah: Ayah) => void;
   /** «استمع من هنا»: the reader recites from this ayah. Left out while memorizing. */
   onListen?: (ayah: Ayah) => void;
+  /** «المتشابهات»: the reader opens the scholars' cards of this ayah, when it has any. Left out while memorizing. */
+  onSimilar?: () => void;
 }
 
 /** The ayah sheet opened from the page: the ayah's reference over its actions. */
@@ -97,8 +101,11 @@ export function AyahActions({
   onClose,
   onStudy,
   onListen,
+  onSimilar,
 }: AyahActionsProps) {
   const t = useTranslations("Navigation");
+  const similar = useTranslations("Similar");
+  const resembles = useResembles(ayah.key);
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
   // «فاصل آخر…» and the list's «رجوع» replace each other: a press that had the focus on one leaves it on the other,
@@ -203,6 +210,22 @@ export function AyahActions({
               </span>
               <Preview ayah={ayah} title={catalog.books[0]?.name} />
             </button>
+            {/* Last, because it comes once the table is here. The lines under the words have no name: this is also how
+                a screen reader gets to the cards. */}
+            {resembles && onSimilar && (
+              <button
+                type="button"
+                className={`${rowClass} settles rounded-2xl bg-card`}
+                onClick={onSimilar}
+              >
+                <GitCompareArrows aria-hidden="true" className="text-primary" />
+                <span className="flex-1 font-medium">{similar("short")}</span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-5 text-muted-foreground rtl:rotate-180"
+                />
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -225,6 +248,27 @@ export function AyahActions({
       )}
     </>
   );
+}
+
+/** Whether the scholars' table has a card of the ayah [key]. */
+function useResembles(key: number) {
+  const [found, setFound] = useState<number>();
+  useEffect(() => {
+    let current = true;
+    loadSimilarPlaces()
+      .then((load) => load())
+      .then(
+        ({ has }) => {
+          if (current && has(key)) setFound(key);
+        },
+        // The row is one way to the cards; without the table there is nothing for it to open.
+        () => {},
+      );
+    return () => {
+      current = false;
+    };
+  }, [key]);
+  return found === key;
 }
 
 /** An unavailable preview must never prevent saving an ayah or choosing another book. */

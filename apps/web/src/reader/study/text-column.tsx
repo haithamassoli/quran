@@ -59,6 +59,7 @@ export function TextColumn({
   selected,
   playing,
   voice,
+  marks,
   panes,
   scale,
   auto,
@@ -69,6 +70,8 @@ export function TextColumn({
   selected?: number;
   playing?: number;
   voice?: VoiceMark;
+  /** The words with a line under them (text-rows.tsx). */
+  marks?: (key: number) => number[];
   /** It scrolls in the pane beside the drawn page. */
   panes: boolean;
   scale: number;
@@ -353,6 +356,7 @@ export function TextColumn({
           catalog={catalog}
           selected={own(selected, shown)}
           playing={own(playing, shown)}
+          marks={marks}
           voice={voice && own(Math.floor(voice.key / 1000), shown) ? voice : undefined}
         />
       ))}

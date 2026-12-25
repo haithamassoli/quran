@@ -36,6 +36,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.PLACEMENT_ROUND
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
+import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
@@ -69,6 +70,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One question. Most are recited from memory and graded by the reader after the answer shows; an order, a surah or
  * one of two ayahs is chosen, and the app knows whether it is right.
+ *
+ * @param similar the scholars' table, which sets two ayahs beside each other by the words they are known for.
  */
 @Composable
 internal fun QuestionPage(
@@ -76,6 +79,7 @@ internal fun QuestionPage(
     run: HifzTestRun,
     question: HifzQuestion,
     rows: List<SearchableAyah>,
+    similar: SimilarTable?,
     back: () -> Unit,
     answer: (HifzAnswer) -> Unit,
 ) {
@@ -108,7 +112,7 @@ internal fun QuestionPage(
         when {
             question.kind == HifzQuestionKind.ORDER -> OrderAnswer(question, rows, chosen) { chosen = it }
             question.kind == HifzQuestionKind.PLACE -> PlaceAnswer(question, row, chosen) { chosen = it }
-            choosing -> SimilarAnswer(question, rows, chosen) { chosen = it }
+            choosing -> SimilarAnswer(question, rows, similar, chosen) { chosen = it }
             else -> RecalledAnswer(question, rows, revealed)
         }
     }

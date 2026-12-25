@@ -2,6 +2,10 @@ import type { Page } from "@playwright/test";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 export async function reader(page: Page) {
+  // The table of similar passages, without any of the synthetic page's ayahs.
+  await page.route("**/api/similar/*", (route) =>
+    route.fulfill({ contentType: "text/plain", body: "1\t2:58:1-5/2.3,7:161:1-6/2.3.4\tضابط\n" }),
+  );
   await page.route("**/api/mushaf/**", async (route) => {
     const url = new URL(route.request().url());
     const [, , , name, id] = url.pathname.split("/");

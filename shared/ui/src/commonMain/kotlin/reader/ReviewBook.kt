@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.weaknessDue
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.ReviewBook
 
 /** Keep a single question per ayah even if several words in it require attention. */
@@ -73,21 +74,20 @@ private fun Memorization.revise(book: ReviewBook) {
     if (options.review != book) configure(options.copy(review = book))
 }
 
-/** Adding a pair explicitly requests a fresh review, even when both ayahs were once mastered. */
 internal fun Memorization.saveComparison(
     id: String,
     note: String?,
-) {
-    val notes = options.comparisons
-    val next = if (note == null) notes - id else notes + (id to note)
-    val review = options.review
-    val updated =
-        if (note != null &&
-            id !in notes
-        ) {
-            review.copy(mastered = review.mastered - id.split("|").toSet())
-        } else {
-            review
-        }
-    configure(options.copy(comparisons = next, review = updated))
+) = configure(options.withComparison(id, note))
+
+/**
+ * With the comparison [id] and its [note], or without it when that is null. Adding a pair explicitly requests a fresh
+ * review, even when both ayahs were once mastered.
+ */
+internal fun MemorizationPreferences.withComparison(
+    id: String,
+    note: String?,
+): MemorizationPreferences {
+    if (note == null) return copy(comparisons = comparisons - id)
+    val fresh = if (id in comparisons) review else review.copy(mastered = review.mastered - id.split("|").toSet())
+    return copy(comparisons = comparisons + (id to note), review = fresh)
 }
