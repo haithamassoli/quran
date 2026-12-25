@@ -1,37 +1,22 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.theme.legibleOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
-import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
 import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_place
 import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_remove
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
@@ -56,57 +41,31 @@ internal class PanelAyahActions(
 )
 
 /**
- * The caption of الكلمة and الآية: the reference of [ayah] at the start, then the bookmark toggle and «خيارات الآية».
+ * The ayah's buttons in the panel's header, in الكلمة and الآية: the bookmark toggle and «خيارات الآية».
  *
  * A reader studying a word could reach none of the ayah's own actions before: they had to close the panel and find
- * the ayah's small number on the page. The bookmark sits beside the reference because it is the action used most,
- * and it keeps the panel open (unlike the ayah sheet, the reader is in the middle of studying). The button names
- * itself in words, as an icon alone would not say what it opens.
+ * the ayah's small number on the page. The bookmark stands on its own because it is the action used most, and it keeps
+ * the panel open (unlike the ayah sheet, the reader is in the middle of studying). The other button names itself in
+ * words, as an icon alone would not say what it opens.
  *
  * The toggle shows the bookmark's own colour in both states, so the reader knows which bookmark a tap moves:
  * outlined while it is elsewhere, filled on its tonal swatch once it marks this ayah. Its shape morphs between the
  * two (Material 3 Expressive toggle shapes).
  */
 @Composable
-internal fun PanelAyahBar(
-    ayah: AyahKey,
-    actions: PanelAyahActions,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 20.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+internal fun PanelAyahButtons(actions: PanelAyahActions) {
+    actions.bookmark?.let { BookmarkToggle(it, actions.bookmarked, actions.canToggle, actions.onToggleBookmark) }
+    TextButton(
+        onClick = actions.onOpen,
+        shapes = ButtonDefaults.shapes(),
+        colors = ButtonDefaults.textButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
     ) {
         Text(
-            text = ayah.arabicReference(),
-            fontSize = 16.sp,
+            stringResource(Res.string.study_tafsir_mode_ayah_actions),
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = colors.tint,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
         )
-        actions.bookmark?.let { BookmarkToggle(it, actions.bookmarked, actions.canToggle, actions.onToggleBookmark) }
-        FilledTonalButton(
-            onClick = actions.onOpen,
-            shapes = ButtonDefaults.shapes(),
-            colors =
-                ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.tintHighlight,
-                    contentColor = colors.tint,
-                ),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            Icon(painterResource(Res.drawable.ic_more_horiz), contentDescription = null, Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(Res.string.study_tafsir_mode_ayah_actions),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
     }
 }
 

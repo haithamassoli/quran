@@ -206,7 +206,7 @@ internal fun TafsirActionsSheet(
  * Modal bottom sheet shown on long-press of a word: the study panel (الكلمة، الآية، الصفحة، علوم السورة) opened
  * on [word], which lies on [page]. The word's audio stops when the sheet closes.
  *
- * The panel reaches the ayah it shows without leaving the sheet: its bar places the bookmark used last in one tap,
+ * The panel reaches the ayah it shows without leaving the sheet: its header places the bookmark used last in one tap,
  * and «خيارات الآية» turns the sheet into the actions a long press on the ayah's number opens ([AyahActionsContent]),
  * then the share page, each with a back arrow (and the system back) to the page before. The panel keeps its
  * segment, tab and scroll position meanwhile. The actions follow the ayah the panel shows, which the arrows move:
@@ -262,7 +262,6 @@ internal fun StudyPanelSheet(
                         state = state,
                         playback = playback,
                         actions = viewModel,
-                        onClose = onDismiss,
                         ayahActions =
                             rememberPanelAyahActions(ayah, actionsState, ayahActions) {
                                 viewModel.leavePanel()

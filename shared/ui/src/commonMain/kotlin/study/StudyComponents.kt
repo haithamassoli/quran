@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -38,13 +41,19 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetCloseButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetHandle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
+/** Closes the [StudySheet] around the content, for the ✕ of its [SheetHeader]; `null` outside of one. */
+internal val LocalSheetClose = staticCompositionLocalOf<(() -> Unit)?> { null }
+
 /**
- * A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background, without a drag handle.
+ * A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background. Its [SheetHeader] draws the handle and
+ * the ✕ that closes it, on whichever of its pages the reader is.
  *
  * @param onBack the page before, while the sheet shows one of its inner pages (the share page, the actions opened
  *   from the word study panel): the system back then goes there instead of closing the sheet, as the arrow does.
@@ -67,13 +76,14 @@ internal fun StudySheet(
             isBackEnabled = onBack != null,
             onBackCompleted = { onBack?.invoke() },
         )
-        content()
+        val sheet = this
+        CompositionLocalProvider(LocalSheetClose provides onDismiss) { sheet.content() }
     }
 }
 
 /**
- * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] at the end, as in
- * the Ayah app's long-press sheet. 52 dp on a phone on its side, where the sheet's body has a third of the height
+ * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] and the ✕ of the
+ * [StudySheet] at the end. 52 dp on a phone on its side, where the sheet's body has a third of the height
  * it has upright; its buttons keep their 48 dp.
  */
 @Composable
@@ -81,12 +91,18 @@ internal fun SheetHeader(
     title: @Composable RowScope.() -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val sideways = LocalWindowShape.current.sideways
+    val close = LocalSheetClose.current
     Surface(color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground) {
+        // Over the title's line, in the room above it: a handle of its own height would push every sheet down.
+        if (!sideways) {
+            Box(Modifier.fillMaxWidth(), Alignment.TopCenter) { SheetHandle(Modifier.padding(top = 6.dp)) }
+        }
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(if (LocalWindowShape.current.sideways) 52.dp else 64.dp)
+                    .height(if (sideways) 52.dp else 64.dp)
                     .padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -95,6 +111,7 @@ internal fun SheetHeader(
             // would sit in the middle of a wide sheet instead of at its end.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, content = title)
             actions()
+            if (close != null) SheetCloseButton(close)
         }
     }
 }

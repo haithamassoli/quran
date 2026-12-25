@@ -92,7 +92,7 @@ internal fun MinutesSheet(
             Modifier.padding(start = 4.dp, bottom = 8.dp),
             style = MaterialTheme.typography.bodyMedium,
         )
-        // Five rows and the button do not fit a phone held sideways or very large text: the rows scroll.
+        // Five rows do not fit a phone held sideways or very large text: the rows scroll.
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -103,7 +103,6 @@ internal fun MinutesSheet(
                 }
             }
         }
-        DoneButton(finish)
     }
 }
 

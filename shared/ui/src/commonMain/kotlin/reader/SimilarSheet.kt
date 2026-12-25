@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,10 +30,11 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetTopRoom
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.similar_count
@@ -46,7 +46,6 @@ import com.haithamassoli.aywabayan.ui.resources.similar_pair
 import com.haithamassoli.aywabayan.ui.resources.similar_saved
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.study_back
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import com.haithamassoli.aywabayan.ui.resources.study_forward
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import kotlinx.coroutines.Dispatchers
@@ -146,15 +145,12 @@ private fun ComparisonBrowser(
     val items = if (saved) savedPairs else data.groups[source].orEmpty()
     val current = position
     Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (current != null) BackButton({ position = null })
-            Text(
-                stringResource(Res.string.similar_title),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium.asHeading(),
-            )
-            TextButton(onClick = { practice.comparison = null }) { Text(stringResource(Res.string.study_close)) }
-        }
+        SheetTitle(
+            stringResource(Res.string.similar_title),
+            close = { practice.comparison = null },
+            modifier = Modifier.padding(start = if (current == null) 20.dp else 8.dp, top = sheetTopRoom, end = 20.dp),
+            start = { if (current != null) BackButton({ position = null }) },
+        )
         val arriving = Modifier.fadesInOn(listOf(source, position, saved))
         if (current == null) {
             StudyTabRow(

@@ -64,7 +64,7 @@ internal fun ModalSheet(
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentColor: Color = contentColorFor(containerColor),
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
-    dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    dragHandle: (@Composable () -> Unit)? = sheetDragHandle,
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
     toBottomEdge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
