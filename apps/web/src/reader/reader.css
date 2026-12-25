@@ -257,23 +257,6 @@
   display: contents;
 }
 /*
- * Two cards of a split that read as one in a single column, the second under the first's last row (the ayah
- * actions' «استمع من هنا» over the star and the note); side by side, each is a card of its own. The pull is the
- * split's gap, 0.75rem.
- */
-@media not ((max-height: 479.98px) and (min-width: 560.02px)) {
-  .sheet-split .joins-next {
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-  .sheet-split .joins-previous {
-    margin-top: -0.75rem;
-    border-start-start-radius: 0;
-    border-start-end-radius: 0;
-    border-top: 1px solid var(--border);
-  }
-}
-/*
  * A phone on its side, or any window as short (the same query as the listening screen's, listening.css, and the
  * annotation toolbar's and the index rail's): a sheet takes the whole height with a tighter header, and a split body
  * puts its halves side by side, each scrolling on its own, so nothing waits below the fold.

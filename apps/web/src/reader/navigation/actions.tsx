@@ -5,9 +5,7 @@ import {
   Copy,
   Headphones,
   Library,
-  NotebookPen,
   Share2,
-  Star,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -22,6 +20,7 @@ import { NewSlot, SlotButton, SlotEditor } from "./bookmarks";
 import { reference, rowClass, StorageError } from "./common";
 import { lastUsedSlot, marksOf, type NavigationProps, type Slot, toggledOn } from "./library";
 import { NoteEditor } from "./saved";
+import { MarkTiles, NoteText, Tile, Tiles } from "./tiles";
 
 /** What the ayah actions need: the sheet over the page and the word panel's «خيارات الآية» both show them. */
 export interface AyahActionsProps {
@@ -90,7 +89,7 @@ export function AyahHeaderActions({
   );
 }
 
-/** The ayah's cards: its last used bookmark and the others, listening, the star, the note and its tafsir. */
+/** Its last used bookmark and the others, then listening, the star and the note as tiles, and the ayah's tafsir. */
 export function AyahActions({
   catalog,
   ayah,
@@ -125,8 +124,8 @@ export function AyahActions({
 
   return (
     <>
-      {/* On a phone on its side the bookmarks and listening take one half, the ayah's own marks and its tafsir the
-          other (reader.css `.sheet-split`); the full list of bookmarks has the sheet to itself. */}
+      {/* On a phone on its side the ayah's tafsir takes the other half (reader.css `.sheet-split`); the full list of
+          bookmarks has the sheet to itself. */}
       <div className="sheet-split min-w-0 gap-3 p-3" data-single={all ? "" : undefined}>
         <div className="sheet-pane">
           {library.error && <StorageError />}
@@ -165,37 +164,30 @@ export function AyahActions({
               </button>
             )}
           </div>
-          {!all && onListen && (
-            <div className="joins-next rounded-2xl bg-card">
-              <button type="button" className={rowClass} onClick={() => onListen(ayah)}>
-                <Headphones aria-hidden="true" className="text-primary" />
-                {t("listenHere")}
-              </button>
-            </div>
+          {!all && (
+            <>
+              <Tiles>
+                {onListen && (
+                  <Tile
+                    icon={Headphones}
+                    label={t("listenShort")}
+                    name={t("listenHere")}
+                    onClick={() => onListen(ayah)}
+                  />
+                )}
+                <MarkTiles
+                  starred={!!favorite}
+                  noted={!!note}
+                  onStar={() => (favorite ? library.removeAyah(favorite) : library.saveAyah(ayah))}
+                  onNote={() => setEditor("note")}
+                />
+              </Tiles>
+              <NoteText note={note?.note} onClick={() => setEditor("note")} />
+            </>
           )}
         </div>
         {!all && (
           <div className="sheet-pane">
-            {/* One card with «استمع من هنا» above it in a single column. */}
-            <div className={`divide-y rounded-2xl bg-card ${onListen ? "joins-previous" : ""}`}>
-              <button
-                type="button"
-                className={rowClass}
-                aria-pressed={!!favorite}
-                onClick={() => (favorite ? library.removeAyah(favorite) : library.saveAyah(ayah))}
-              >
-                <Star
-                  aria-hidden="true"
-                  className="text-primary"
-                  fill={favorite ? "currentColor" : "none"}
-                />
-                {t(favorite ? "unstar" : "star")}
-              </button>
-              <button type="button" className={rowClass} onClick={() => setEditor("note")}>
-                <NotebookPen aria-hidden="true" className="text-primary" />
-                {t(note ? "editNote" : "addNote")}
-              </button>
-            </div>
             <button
               type="button"
               className={`${rowClass} flex-col items-stretch rounded-2xl bg-card`}
