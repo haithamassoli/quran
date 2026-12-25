@@ -170,6 +170,10 @@ class HifzPairsTest {
         // The one mixed is asked about before the one the table puts first.
         val other = HifzCommand.Pairs(1, listOf(HifzPairResult(pairId(baqarah, yusuf), mixed = true)))
         assertEquals(ayahIndex(12, 109), deck(knowing(2, 7, 12).after(other, TODAY)).single().ayah)
+        // One only saved to compare was never mixed, and goes before nothing.
+        val saved = HifzPairResult(pairId(baqarah, yusuf), mixed = false, kept = true)
+        val told = knowing(2, 7, 12).after(HifzCommand.Pairs(1, listOf(saved)), TODAY)
+        assertEquals(ayahIndex(7, 161), deck(told).single().ayah)
     }
 
     @Test

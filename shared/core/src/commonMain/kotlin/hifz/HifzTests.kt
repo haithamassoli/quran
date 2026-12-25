@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.QuizPartners
 import com.haithamassoli.aywabayan.core.search.SimilarTable
+import com.haithamassoli.aywabayan.core.search.repeatsOf
 import com.haithamassoli.aywabayan.core.search.tellsApart
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -261,7 +262,8 @@ private class Asker(
     private fun place(ayah: Int): HifzQuestion? {
         val surah = AllAyahs[ayah].surah
         val telling = copies[texts[ayah]] == 1 && texts[ayah].trim().count { it == ' ' } >= TELLING_WORDS
-        if (!telling) return null
+        // Two can read the same and be marked otherwise: either surah would be right.
+        if (!telling || repeatsOf(ayah, texts).isNotEmpty()) return null
         // The surahs the reader knows are the ones to tell apart; its neighbours when there are too few.
         val known = ayahs.mapTo(mutableSetOf()) { AllAyahs[it].surah }.minus(surah).shuffled(random)
         val near =
@@ -298,7 +300,7 @@ private class Twins(
     ): Int {
         val pair = asked[pairId(ayah, other)]
         return when {
-            pair == null -> 1
+            pair == null || (pair.kept && pair.step < PAIR_STEPS) -> 1
             pair.unsettled -> 0
             else -> 2
         }
