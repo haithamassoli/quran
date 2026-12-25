@@ -111,12 +111,16 @@ class WirdClock {
 
     fun paced(secondsPerPage: Int) = clock.paced(secondsPerPage)
 
-    /** [doing] is `mushaf`, `tafsir`, or `null` when nothing that counts is on the screen. */
+    /**
+     * [doing] is `mushaf`, `tafsir`, or `null` when nothing that counts is on the screen; [byReader] is false for pages
+     * the screen turned by itself (the automatic scroll, the voice).
+     */
     fun show(
         doing: String?,
         pages: Array<Int>,
         now: Double,
-    ) = clock.show(doing?.let { WirdDoing.valueOf(it.uppercase()) }, pages.toList(), now.toLong())
+        byReader: Boolean,
+    ) = clock.show(doing?.let { WirdDoing.valueOf(it.uppercase()) }, pages.toList(), now.toLong(), byReader)
 
     fun touch(now: Double) = clock.touch(now.toLong())
 
