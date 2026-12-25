@@ -25,12 +25,14 @@ import com.haithamassoli.aywabayan.core.hifz.HifzDayMode
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
+import com.haithamassoli.aywabayan.core.hifz.pairOf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
+import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_light
@@ -49,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_goal_late
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
+import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_light
@@ -57,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_light_rest
 import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_next_run
 import com.haithamassoli.aywabayan.ui.resources.hifz_normal
+import com.haithamassoli.aywabayan.ui.resources.hifz_optional
 import com.haithamassoli.aywabayan.ui.resources.hifz_paused_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_paused_resume
 import com.haithamassoli.aywabayan.ui.resources.hifz_paused_title
@@ -64,6 +68,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_rest_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_rest_recite
 import com.haithamassoli.aywabayan.ui.resources.hifz_rest_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_resume
+import com.haithamassoli.aywabayan.ui.resources.hifz_similar_due
 import com.haithamassoli.aywabayan.ui.resources.hifz_tonight
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.StringResource
@@ -80,22 +85,46 @@ internal fun ColumnScope.TodaySection(
     val view = now.view
     val today = view.today
     val quiet = now.record.plan.quiet
-    if (view.away != null && today.done == 0 && !today.paused) {
-        Suggestion(Res.string.hifz_away_title, stringResource(Res.string.hifz_away_hint)) {
-            if (today.mode != HifzDayMode.LIGHT) {
-                TextButton(onClick = { changes.send(HifzCommand.Day(HifzDayMode.LIGHT)) }) {
-                    Text(stringResource(Res.string.hifz_away_light))
-                }
+    if (view.away != null && today.done == 0 && !today.paused) WelcomeBack(now, changes, doors)
+    Standing(today, quiet)
+    view.goal?.let { GoalLine(it, quiet) }
+    if (today.mode == HifzDayMode.LIGHT && today.total > 0) Quiet(stringResource(Res.string.hifz_light_now))
+    Runs(today, doors)
+    // The same days that have a usual portion: a lighter one, or a welcome back, asks for less and not for more.
+    val usual = today.mode == HifzDayMode.NORMAL && !today.paused && (view.away == null || today.done > 0)
+    if (usual) DuePairs(now.due, doors)
+    Suggestions(now, changes, doors)
+}
+
+/** After some days away: less for today, or a look at what is left of the memorization. */
+@Composable
+private fun WelcomeBack(
+    now: HifzNow,
+    changes: HifzChanges,
+    doors: HifzDoors,
+) {
+    Suggestion(Res.string.hifz_away_title, stringResource(Res.string.hifz_away_hint)) {
+        if (now.view.today.mode != HifzDayMode.LIGHT) {
+            TextButton(onClick = { changes.send(HifzCommand.Day(HifzDayMode.LIGHT)) }) {
+                Text(stringResource(Res.string.hifz_away_light))
             }
-            val unsure = remember(now) { now.record.untestedJuzs().firstOrNull() }
-            if (unsure != null) {
-                val name = stringResource(Res.string.hifz_juz, unsure.toArabicIndicDigits())
-                TextButton(onClick = { doors.open(HifzTestRoute(placementOf(unsure))) }) {
-                    Text(stringResource(Res.string.hifz_check_start, name))
-                }
+        }
+        val unsure = remember(now) { now.record.untestedJuzs().firstOrNull() }
+        if (unsure != null) {
+            val name = stringResource(Res.string.hifz_juz, unsure.toArabicIndicDigits())
+            TextButton(onClick = { doors.open(HifzTestRoute(placementOf(unsure))) }) {
+                Text(stringResource(Res.string.hifz_check_start, name))
             }
         }
     }
+}
+
+/** Where the day stands: how far its portion is, or why it has none. */
+@Composable
+private fun Standing(
+    today: HifzToday,
+    quiet: Boolean,
+) {
     when {
         today.paused -> {
             Standstill(Res.string.hifz_paused_title, Res.string.hifz_paused_hint)
@@ -113,10 +142,6 @@ internal fun ColumnScope.TodaySection(
             Hero(today, quiet)
         }
     }
-    view.goal?.let { GoalLine(it, quiet) }
-    if (today.mode == HifzDayMode.LIGHT && today.total > 0) Quiet(stringResource(Res.string.hifz_light_now))
-    Runs(today, doors)
-    Suggestions(now, changes, doors)
 }
 
 /** The one thing to do now, under the thumb. */
@@ -267,6 +292,21 @@ private fun ColumnScope.Runs(
             }
         }
     }
+}
+
+/** The similar ayahs the reader mixes, for who has a minute more: no part of the portion, nor of its ring. */
+@Composable
+private fun DuePairs(
+    due: List<String>,
+    doors: HifzDoors,
+) {
+    val (first, second) = due.firstOrNull()?.let(::pairOf) ?: return
+    SectionTitle(Res.string.hifz_optional)
+    HifzRow(
+        stringResource(Res.string.hifz_similar_due),
+        stringResource(Res.string.hifz_history_line, recitationPlace(first), recitationPlace(second)),
+        onClick = { doors.open(HifzTestRoute(pairsTest(due))) },
+    )
 }
 
 @Composable

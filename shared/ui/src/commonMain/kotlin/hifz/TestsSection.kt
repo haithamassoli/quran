@@ -40,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
+import com.haithamassoli.aywabayan.ui.navigation.HifzSimilarRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestSetupRoute
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
@@ -61,11 +62,14 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_practice
 import com.haithamassoli.aywabayan.ui.resources.hifz_practice_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_quick
 import com.haithamassoli.aywabayan.ui.resources.hifz_quick_hint
+import com.haithamassoli.aywabayan.ui.resources.hifz_similar
+import com.haithamassoli.aywabayan.ui.resources.hifz_similar_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_tests_need
 import com.haithamassoli.aywabayan.ui.resources.hifz_weak_spots
 import com.haithamassoli.aywabayan.ui.resources.hifz_weak_spots_hint
 import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_shuffle
+import com.haithamassoli.aywabayan.ui.resources.ic_similar
 import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
 import org.jetbrains.compose.resources.DrawableResource
@@ -111,6 +115,12 @@ internal fun ColumnScope.TestsSection(
                 doors.open(HifzTestSetupRoute(HifzTestKind.PRACTICE))
             }
         }
+        HifzRow(
+            stringResource(Res.string.hifz_similar),
+            stringResource(Res.string.hifz_similar_line),
+            onClick = { doors.open(HifzSimilarRoute()) },
+            leading = { IconTile(Res.drawable.ic_similar) },
+        )
     } else {
         HifzCard {
             Text(stringResource(Res.string.hifz_tests_need), style = MaterialTheme.typography.titleMedium)
