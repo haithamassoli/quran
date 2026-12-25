@@ -19,6 +19,7 @@ import { advanced, type Portion } from "../hifz/portion";
 import { answerTo, PortionBar, PortionDone, PortionPanel } from "../hifz/session";
 import { useQuiet, useSendHifz } from "../hifz/store";
 import { faultsIn } from "../hifz/take";
+import { useTwins } from "../hifz/twins";
 import { Mushaf } from "../mushaf";
 import { loadPage, Retry, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage, Word } from "../types";
@@ -213,6 +214,7 @@ function Page({
   const own = wordsOf(portion, page);
   // Not graded yet, a lesson is read first.
   const [learning, setLearning] = useState(item?.part === "new" && !portion?.given[portion.index]);
+  const twins = useTwins(learning ? item : undefined);
   // What stays in sight whatever is hidden: the rest of the page, for a step that is not all of it.
   const around = own ? words.filter((w) => !own.includes(w)).map((w) => w.key) : [];
   const start = learning && own ? words.map((w) => w.key) : around;
@@ -515,6 +517,8 @@ function Page({
                 learning={learning}
                 whole={whole}
                 ready={!!own && images.ready}
+                similar={twins?.others ?? []}
+                onSimilar={() => setComparison(twins?.ayah)}
                 onLearned={learned}
                 onListen={() => setTools("listen")}
                 onRecite={() => recite("passage")}
@@ -566,6 +570,7 @@ function Page({
           catalog={catalog}
           page={page}
           start={comparison}
+          alone={learning}
           onClose={() => setComparison(undefined)}
         />
       )}
