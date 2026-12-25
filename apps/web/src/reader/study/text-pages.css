@@ -187,6 +187,10 @@
   border-radius: 1.5rem;
   background: color-mix(in srgb, var(--muted) 45%, transparent);
 }
+/* The header green of the default frames is 4.4:1 on this pane, short of the 4.5:1 it has on the page. */
+:root[data-theme="light"]:not([data-ornaments]) .text-panes .surah-title {
+  color: var(--muted-foreground);
+}
 .text-panes .text-mushaf {
   max-width: none;
   padding-inline: 0.5rem;

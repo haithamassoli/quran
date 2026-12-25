@@ -795,10 +795,13 @@
   border-radius: 2rem;
   padding: 0.2rem;
   background: var(--border);
+  /* The track alone is 1.5:1 to 1.7:1 against its card: off, this edge says where the switch is, at 3:1 or more. */
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted-foreground) 80%, var(--card));
   transition: background-color 0.18s;
 }
 .reader-switch[data-checked] {
   background: var(--primary);
+  box-shadow: none;
 }
 .reader-switch-thumb {
   display: block;
