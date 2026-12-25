@@ -148,18 +148,20 @@ progress ring and Arabic percentage show determinate progress.
 - **Every sheet (Android and iOS)** ends below the status bar and follows a finger dragging it down by its header or
   by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
   let go at rest, only past half its height. Dragged back up to where it was it stays open, and a list flung to its
-  top does not close it.
+  top does not close it. Each has the same ✕ («إغلاق») at the left end of its title, on its inner pages too, and
+  upright a small handle over it. What a sheet changes applies at once, so none has «تم»; only a draft (a note, a
+  bookmark's name) ends with «حفظ» or «تم» beside «إلغاء» instead.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
-  each scrolling on its own, with no drag handle and a lower header: the ayah sheet (bookmarks and «استمع من هنا» on
-  the right; the star, the note and «تفسير الآية» on the left; «فاصل آخر…» keeps the whole width), the tafsir's
+  each scrolling on its own, with no drag handle and a lower header: the ayah sheet (the bookmarks on the
+  right; the row of tiles and «تفسير الآية» on the left; «فاصل آخر…» keeps the whole width), the tafsir's
   «…» sheet, «القارئ والسرعة» (a smaller speed control on the right, the reciters on the left) and «أدوات الحفظ»
   («حفظي» and «تدرّب» as low cards with the icon beside the name on the right; «راجع» and the foot on the
   left). Memorization puts its panel in the left half and the page, full height, in the right half with ＋
   «التالية» over − «أخفِ» in a rail at the edge; the panel keeps the top row, «خطوة الإظهار» and the bar with
   «سمّع», and the tools stay in «الأدوات». In «وضع التفسير» and «تفسير الآية» the highlight toolbar shows icons
   only (long press or a screen reader names them), is narrower, and the text ends above it: a selected passage
-  scrolls up clear of it. The «حاشية» sheet scrolls and the quote keeps to a shorter height.
+  scrolls up clear of it. The «ملاحظة» sheet scrolls and the quote keeps to a shorter height.
 - **Tabletop (Android and iOS).** A folding phone half-open on a horizontal fold (iPhone Duo held sideways and bent
   like a laptop) shows the page above the fold and the toolbar centred below it, with «الإعدادات», «البحث», the
   mode and «الفهرس» in a row above the toolbar's own.
@@ -220,7 +222,7 @@ progress ring and Arabic percentage show determinate progress.
     part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
     the 57 reciters, the one chosen when the sheet opened first, each with a radio, a tag
     after the name of a special recording («مجوّد», «المصحف المعلّم»; on the card the tag follows «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
-    «تُبثّ من الإنترنت». «تم» closes it. Eleven reciters play one file per ayah; the others play whole-surah
+    «تُبثّ من الإنترنت». ✕ closes it. Eleven reciters play one file per ayah; the others play whole-surah
     files that the app cuts at each ayah's time (Wahy's timings): check that a surah-file reciter such as «ماهر
     المعيقلي» starts on the chosen ayah, runs into the next ayah without a gap and follows it with the glow, and
     that speed, previous, next and the slider jump to the exact ayah.
@@ -230,7 +232,7 @@ progress ring and Arabic percentage show determinate progress.
     moving bars on the one heard (still under reduced motion). Typing scrolls the matches back to the top, and
     with the keyboard open the last match can still be scrolled into view above it. Tap a row to play it, as on
     the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps
-    up when the recitation moves on to the next surah while it is open. «إغلاق» closes it.
+    up when the recitation moves on to the next surah while it is open. ✕ closes it.
   - **The sheets wear the scene's colours.** The reciter, surah, timer, download and background sheets (and their
     panes on two-pane windows) are the surah's darkest colour lifted a little, with pearl text, rows of pearl glass,
     the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move
@@ -243,7 +245,7 @@ progress ring and Arabic percentage show determinate progress.
     surah and «قائمة السور», the reciter card, the slider, larger previous, play and next buttons, «عشوائي»,
     «مؤقّت النوم», «التنزيلات» and «الخلفية», and the dial when the height allows; that column scrolls when it does not fit.
     Nothing touches the fold. The reciter, surah, timer, download and background choices open in the right half in
-    place of the controls, not across the fold; «تم», «إغلاق» or Back returns to the controls. Bent like a laptop
+    place of the controls, not across the fold; ✕ or Back returns to the controls. Bent like a laptop
     on a table (iPhone Duo held sideways), or across any horizontal fold: the surah and the ayah above the fold,
     the controls below it, with the dial if it fits. Folding, unfolding or turning the phone keeps the recitation,
     the ayah and an open sheet.
@@ -391,7 +393,7 @@ progress ring and Arabic percentage show determinate progress.
     whole page, or covers it all when it is already whole, and the controls stay; then «الفهرس» opens the index
     drawer. Over the slim bar: «الأدوات», and «الصفحة ٣٠٠» between the arrows «الصفحة السابقة» and «الصفحة التالية»,
     which keep the controls.
-  - **Tools sheet «أدوات الحفظ»** (from «الأدوات», with «إغلاق»): a «حفظي» card with a ring of today's portion
+  - **Tools sheet «أدوات الحفظ»** (from «الأدوات»): a «حفظي» card with a ring of today's portion
     («٢/٥») and what is next, that it is done, or what «حفظي» is for before the first use (a smaller ring than the
     panel's); it opens «حفظي». «تدرّب», as low tiles: «راجع مواضع ضعفي» (tinted, with a badge «١٠ للمراجعة» counting the
     weak ayahs), «استمع وردّد», «تسميع مقطع». «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
@@ -418,7 +420,8 @@ progress ring and Arabic percentage show determinate progress.
     on a phone on its side»). A phone held upright and the cover screen have the slim bar.
     Folding, unfolding or turning keeps the page, the revealed words, a take and the open sheet.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «أدوات الحفظ»).
-  - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
+  - «راجع مواضع ضعفي» offers one prompt per ayah. An ayah missed in a test of «حفظي» joins them, one mastered before
+    too. Peek at the same hidden word twice, allowing it
     to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
     suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
     to retire it. Reopen after a restart. Coloured marks remain on the page.
@@ -521,10 +524,12 @@ progress ring and Arabic percentage show determinate progress.
   the play button shrinks out of the row and moves into the recitation's play button between «الآية السابقة» and
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
-  «صفحتان في الوضع الأفقي», the theme, the white and the black background, «التفصيل الموضوعي», «إبقاء الشاشة مضاءة» and «السمة», applied
-  at once and shared with the settings. The tafsir mode and the text mushaf omit the two pages and the topic sections, which do
-  not reach their lists, the tafsir mode the direction too, and both start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
-  the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
+  «صفحتان في الوضع الأفقي», the theme, the background of the theme in use («خلفية بيضاء» while light, «خلفية سوداء» while dark),
+  «التفصيل الموضوعي» and «السمة», the seven frames in one line that scrolls sideways and opens on the chosen one:
+  applied at once and shared with the settings, where «خلفية كريمية للمظهر الفاتح» stays. The tafsir mode and the text
+  mushaf omit the two pages and the topic sections, which do not reach their lists, the tafsir mode the direction too,
+  and both start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step the size the pinch sets (٨٠٪ to ٢٥٠٪, shown
+  under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim, takes taps and scrolls as soon as it stands, and closes once a row is chosen.
   The status bar shows while it is open, over memorization too (not on iPhone Duo's cover screen, where the bar would
@@ -543,7 +548,8 @@ progress ring and Arabic percentage show determinate progress.
   - «المفضلة» and «الملاحظات» list saved ayahs and tafsirs, newest first; a tafsir's row names its book in the
     tint and opens that tafsir. «التاريخ» filters by local day of the last
     change. «الصفحات» lists in mushaf order and filters by page. Tap the dropdown to pick a value or show all.
-    Tap a row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
+    «الملاحظات» also holds the notes on passages of the tafsirs, each with its book and the passage; such a row opens
+    the tafsir at the passage, where the note is edited. «التظليلات» lists them too. Tap any other row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
     In the multi-line note field, a blank draft disables «حفظ». Cancelling deletion keeps the draft.
   - «التظليلات»: the tafsir highlights and notes (below), newest first, under the chips «الكل»، «فائدة»، «تدبّر»،
     «سؤال»، «مراجعة» (one at a time). Each row: its colour, reference, the passage on its tint, the book in the tint
@@ -580,7 +586,9 @@ progress ring and Arabic percentage show determinate progress.
   memorizing) and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
   still takes its own tap. The title
   («البقرة: ٦٧») with «نسخ الآية» (the ayah in ﴿﴾ and its reference; «نُسخت الآية» below Android 13, where the
-  system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «تفسير الآية» with the first lines of المختصر. The star and note actions save independently, with one editable note per ayah; the star is outlined
+  system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), three equal tiles in a row, «استمع» (not while
+  memorizing), «المفضلة» and «ملاحظة» (tinted once the ayah has a star or a note; rows with their full names, «استمع من
+  هنا», with large text), and «تفسير الآية» with the first lines of المختصر. The star and note actions save independently, with one editable note per ayah; the star is outlined
   until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
 - **Share page.** Ayah sheet › «مشاركة». A back arrow, a preview, «مشاركة كـ» (صورة | نص) and «الآيات» with
   «من» and «إلى» steppers held within the surah (hold − or ＋ to step on). «صورة» adds «المظهر» (فاتحة | داكنة) and
@@ -591,15 +599,15 @@ progress ring and Arabic percentage show determinate progress.
   asks for add-only access the first time) and «مشاركة آية واحدة»/«مشاركة ٣ آيات». The choices are remembered;
   ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
-  sections that have content, and «السابق»، «التالي»، «إغلاق». It always opens on «الكلمة»; the tabs picked last
+  sections that have content, and «السابق» and «التالي» at the foot. It always opens on «الكلمة»; the tabs picked last
   inside each segment are kept until the app closes. «الآية» › «التفسير» has every downloaded tafsir with a text for the
   ayah, on a row of names that scrolls sideways; it is absent without one, as «المختصر» has its own tab. Word audio («استماع إلى الكلمة») needs the network. In
-  «الكلمة» and «الآية» a bar under the segments names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
+  «الكلمة» and «الآية» the header names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
   bookmark used last, in its colour: outlined, or filled on its swatch with a rounder-square shape once it marks the
   ayah; a tap places it there or takes it off, and the panel stays open) and «خيارات الآية», which turns the sheet
   into the ayah sheet's actions with a back arrow («العودة إلى دراسة الكلمة»; «مشاركة» goes one page further). The
-  arrow, or the system back, returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
-  plain caption.
+  arrow, or the system back, returns to the panel as it was. The header follows the ayah the arrows move to; on «الصفحة» and «علوم السورة» it names
+  the page or the surah, without the ayah's buttons.
 - **Tafsir screen.** Ayah sheet › «تفسير الآية». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   in the order of the tafsir manager's categories, and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
   note dialog titled «المختصر في التفسير · البقرة: ٦٧»), the bookmark (a sheet of every bookmark; once placed it is
@@ -637,12 +645,12 @@ progress ring and Arabic percentage show determinate progress.
   screen.
 - **Tafsir highlights and notes (Android and iOS).** In «وضع التفسير» and on «تفسير الآية», a tap on a passage of a
   tafsir (a segment, about a clause) selects it: a tint with an outline, and a toolbar floating at the bottom with
-  «فائدة» (yellow), «تدبّر» (green), «سؤال» (blue), «مراجعة» (rose), «حاشية», «اقتباس» and «إغلاق». A tap on another
+  «فائدة» (yellow), «تدبّر» (green), «سؤال» (blue), «مراجعة» (rose), «ملاحظة», «اقتباس» and «إغلاق». A tap on another
   passage of the same tafsir extends the selection, never across a highlight; a tap on a highlight selects all of
   it, and a tap inside the selection closes it. A colour saves at once (its swatch ticked) and the current one,
   tapped again, takes it off. A highlight is a rounded tint behind each of its lines, in each theme's colours (light,
-  dark, black); one with a note ends in a small note circle («حاشيتك على هذه الجملة») that opens it. «حاشية» opens a
-  sheet with the passage on its tint, «حاشيتك», «حذف» (then «حُذفت الحاشية» with «تراجع»), «إلغاء» and «حفظ».
+  dark, black); one with a note ends in a small note circle («ملاحظتك على هذه الجملة») that opens it. «ملاحظة» opens a
+  sheet with the passage on its tint, «ملاحظتك», «حذف» (then «حُذفت الملاحظة» with «تراجع»), «إلغاء» and «حفظ».
   «اقتباس» shows ««…» — المختصر في التفسير [الفاتحة: ١]» with «نسخ» and «مشاركة». «إغلاق», a page turn, another tab
   or a tap elsewhere in the list lets go. A drag scrolls, a swipe turns the page, two fingers size the text and a
   long press still selects text to copy; the tap that ends that text selection selects nothing. A screen reader
@@ -733,6 +741,8 @@ progress ring and Arabic percentage show determinate progress.
   The card goes by time across midnight: at 00:05 it still counts down to the iqama of an Isha at 23:55.
   The place button on the card opens the location sheet. The default is Amman. Times are estimates in the
   place’s time zone; compare them with local timetables. Every setting below survives relaunch.
+  - The alerts come first, right under the card: «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
+    «تذكير بالإقامة» alerts at each prayer’s own iqama time.
   - «الموقع والحساب»:
     - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
       first). Search folds hamza, taa marbuta and alif maqsura, and matches the English name and the country
@@ -747,7 +757,7 @@ progress ring and Arabic percentage show determinate progress.
     - «طريقة الحساب» opens a sheet with the place’s five times on top, which follow the method being tried.
       «تلقائي» (the default) picks the method of the place’s country and says which («حسب الموقع: …»). Below it,
       19 methods with their region, and «مخصص», which unfolds steppers for the Fajr and Isha angles (10°–20°,
-      half a degree each). «تم» saves; dismissing the sheet saves too. Each sheet saves only what it edits.
+      half a degree each). Closing the sheet saves. Each sheet saves only what it edits.
     - «العصر حسب المذهب الحنفي» switches the Asr rule.
     - «ضبط المواقيت» opens a sheet with − and ＋ for each prayer (±30 minutes), the adjusted time under each name
       and «إعادة تعيين». The row then lists the changes, «الفجر +٣، المغرب −١».
@@ -757,11 +767,9 @@ progress ring and Arabic percentage show determinate progress.
   - «العرض»: «إظهار الوقت المنقضي» with «مدة العرض» (10–60 minutes), «صلاة الجمعة» (on by default: Dhuhr is
     named «الجمعة» on Fridays, in the card and in alerts) and «الثواني في العدّ التنازلي» (off by default: the
     card counts every second instead of every minute).
-  - «شكل الأرقام» below the tabs selects ١٢٣ (default) or 123 for this section and its widgets only.
+  - «شكل الأرقام», last on each of the three tabs, selects ١٢٣ (default) or 123 for this section and its widgets only.
     Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
-  - «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
-    «تذكير بالإقامة» alerts at each prayer’s own iqama time.
-    «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
+  - «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
     Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
