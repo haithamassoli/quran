@@ -843,7 +843,7 @@ progress ring and Arabic percentage show determinate progress.
   The card goes by time across midnight: at 00:05 it still counts down to the iqama of an Isha at 23:55.
   The place button on the card opens the location sheet. The default is Amman. Times are estimates in the
   place’s time zone; compare them with local timetables. Every setting below survives relaunch.
-  - The alerts come first, right under the card: «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
+  - The alerts come first, right under the card: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
     «تذكير بالإقامة» alerts at each prayer’s own iqama time.
   - «الموقع والحساب»:
     - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
@@ -871,8 +871,8 @@ progress ring and Arabic percentage show determinate progress.
     card counts every second instead of every minute).
   - «شكل الأرقام», last on each of the three tabs, selects ١٢٣ (default) or 123 for this section and its widgets only.
     Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
-  - «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
-    Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.
+  - «الأذكار» independently enables morning, evening, after all five prayers, bedtime, Friday
+    and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
@@ -882,8 +882,8 @@ progress ring and Arabic percentage show determinate progress.
     spoken clip per dhikr, which alternates between several takes for the salawat, tasbih and istighfar) and
     the same adhans, tones, device sound and silence.
   - Two switches below the sound pickers, both off by default and independent, decide what a silenced phone does.
-    «صوت الأذان» covers the adhan and its before, Wasilah and Iqama reminders. «صوت التذكير» covers the adhkar and
-    duas. «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
+    «صوت الأذان» covers the adhan and its before and Iqama reminders. «صوت التذكير» covers the adhkar.
+    «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
     - **Android:** «التنبيه في الوضع الصامت» moves the reminders to silent channels, named
       «… (في الوضع الصامت أيضًا)» in system settings, and the app plays their clip itself at alarm volume, from a
       short foreground service. Samsung's One UI mutes a channel's own alarm sound in silent and vibrate mode,

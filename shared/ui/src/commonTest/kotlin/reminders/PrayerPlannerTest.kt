@@ -24,7 +24,7 @@ class PrayerPlannerTest {
 
     @Test
     fun corruptOrObsoleteSettingsCannotSilentlyScheduleAlerts() {
-        for (json in listOf("{", """{"city":"unknown","dua":true}""", """{"dailyCount":32,"dailyKinds":[]}""")) {
+        for (json in listOf("{", """{"city":"unknown","night":true}""", """{"dailyCount":32,"dailyKinds":[]}""")) {
             assertEquals(ReminderSettings(), readSettings(json))
         }
         assertEquals(emptyList(), planner(ReminderSettings()).events(midnight, 7))
@@ -32,9 +32,9 @@ class PrayerPlannerTest {
 
     @Test
     fun liveDisplayOnlyChangesTheWidgetAndUsesTheSelectedZone() {
-        val previous = readSettings("""{"city":"London","dua":true}""")
+        val previous = readSettings("""{"city":"London","night":true}""")
         assertEquals(isAppleHost, previous.liveWidget)
-        val live = readSettings("""{"city":"London","dua":true,"liveWidget":true}""")
+        val live = readSettings("""{"city":"London","night":true,"liveWidget":true}""")
         val still = live.copy(liveWidget = false)
         val day = planner(live).days(midnight, 1).single()
         assertTrue(day.liveWidget)
@@ -73,7 +73,7 @@ class PrayerPlannerTest {
 
     @Test
     fun scheduledAlertsHaveStableOrderAndAreNotReplayed() {
-        val plan = planner(ReminderSettings(prayers = setOf(0), beforeMinutes = 10, wasilah = true, iqamaAlert = true))
+        val plan = planner(ReminderSettings(prayers = setOf(0), beforeMinutes = 10, iqamaAlert = true))
         val fajr =
             plan
                 .days(midnight, 1)
@@ -82,10 +82,10 @@ class PrayerPlannerTest {
                 .first()
                 .atMillis
         val events = plan.events(midnight, 1)
-        assertEquals(listOf(-10L, 0L, 5L, 20L), events.map { (it.atMillis - fajr) / 60_000 })
-        assertEquals(listOf("dhikr_before", "prayer_fajr", "dhikr_wasilah", "dhikr_iqama"), events.map { it.sound })
+        assertEquals(listOf(-10L, 0L, 20L), events.map { (it.atMillis - fajr) / 60_000 })
+        assertEquals(listOf("dhikr_before", "prayer_fajr", "dhikr_iqama"), events.map { it.sound })
         assertEquals("label Fajr", events.first().title)
-        assertEquals(events.takeLast(2), plan.events(fajr, 1))
+        assertEquals(events.takeLast(1), plan.events(fajr, 1))
     }
 
     @Test
@@ -109,15 +109,15 @@ class PrayerPlannerTest {
             listOf("dhikr_tasbih", "dhikr_tasbih_2", "dhikr_tasbih_3", "dhikr_istighfar", "dhikr_istighfar_2") +
                 listOf("dhikr_salawat") + (2..8).map { "dhikr_salawat_$it" }
         assertEquals(takes.toSet(), sounds.toSet())
-        assertEquals("dhikr_dua", spokenClip("dua", 5))
+        assertEquals("dhikr_sleep", spokenClip("sleep", 5))
     }
 
     @Test
-    fun localNoonTracksDaylightSavingEvenWhenTheDeviceIsElsewhere() {
-        val london = planner(ReminderSettings(city = "London", dua = true))
+    fun localBedtimeTracksDaylightSavingEvenWhenTheDeviceIsElsewhere() {
+        val london = planner(ReminderSettings(city = "London", night = true))
         val events = london.events(millis("2026-03-28T00:00:00Z"), 2)
-        assertEquals(millis("2026-03-28T12:00:00Z"), events.first().atMillis)
-        assertEquals(millis("2026-03-29T11:00:00Z"), events.last().atMillis)
+        assertEquals(millis("2026-03-28T22:00:00Z"), events.first().atMillis)
+        assertEquals(millis("2026-03-29T21:00:00Z"), events.last().atMillis)
     }
 
     @Test
@@ -166,6 +166,15 @@ class PrayerPlannerTest {
     }
 
     @Test
+    fun theRemovedDuaRemindersStaySilentAndCostNoOtherSetting() {
+        val settings = readSettings("""{"city":"London","prayers":[0],"wasilah":true,"dua":true}""")
+        assertEquals("London" to setOf(0), settings.city to settings.prayers)
+        // Still the evening before in London, so the first Fajr is on the second day.
+        assertEquals(listOf("prayer_fajr"), planner(settings).events(midnight, 2).map { it.sound })
+        assertTrue(!readSettings("""{"wasilah":true,"dua":true}""").enabled)
+    }
+
+    @Test
     fun eachSilentSwitchOnlyReachesItsOwnReminders() {
         val all =
             ReminderSettings(
@@ -173,18 +182,16 @@ class PrayerPlannerTest {
                 prayerSound = "adhan_mishary",
                 beforeMinutes = 10,
                 iqamaAlert = true,
-                wasilah = true,
                 morning = true,
                 evening = true,
                 afterPrayer = true,
                 dailyCount = 3,
-                dua = true,
                 night = true,
                 friday = true,
             )
-        val prayer = setOf("adhan_mishary", "dhikr_before", "dhikr_wasilah", "dhikr_iqama")
+        val prayer = setOf("adhan_mishary", "dhikr_before", "dhikr_iqama")
         val adhkar =
-            setOf("morning", "evening", "after", "tasbih", "istighfar", "salawat", "dua", "sleep", "friday")
+            setOf("morning", "evening", "after", "tasbih", "istighfar", "salawat", "sleep", "friday")
                 .map { "dhikr_$it" }
                 .toSet()
 

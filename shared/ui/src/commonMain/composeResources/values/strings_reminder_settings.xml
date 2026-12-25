@@ -5,7 +5,7 @@
     <string name="digits_indic">١٢٣</string>
     <string name="digits_western">123</string>
     <string name="reminders_prayer">الصلاة</string>
-    <string name="reminders_dhikr">الأذكار والأدعية</string>
+    <string name="reminders_dhikr">الأذكار</string>
     <string name="reminders_widgets">الأدوات</string>
     <string name="reminders_today">مواقيت اليوم في %1$s</string>
     <string name="reminders_next">الصلاة القادمة</string>
@@ -85,8 +85,6 @@
     <string name="reminders_all_hint">اختر الصلوات التي تريد التنبيه عند دخول وقتها.</string>
     <string name="reminders_timing">للصلوات المختارة</string>
     <string name="reminders_before">تذكير قبل الأذان</string>
-    <string name="reminders_wasilah">دعاء الوسيلة</string>
-    <string name="reminders_wasilah_hint">بعد الأذان بخمس دقائق.</string>
     <string name="reminders_iqama_alert">تذكير بالإقامة</string>
     <string name="reminders_iqama_alert_hint">في وقت الإقامة الذي ضبطته لكل صلاة.</string>
     <string name="reminders_off">متوقف</string>
@@ -106,7 +104,6 @@
     <string name="reminders_salawat">الصلاة على النبي</string>
     <string name="reminders_battery">قد يزيد تكرار التنبيهات من استهلاك البطارية.</string>
     <string name="reminders_dua">دعاء اليوم</string>
-    <string name="reminders_dua_hint">الساعة ١٢ ظهرًا.</string>
     <string name="reminders_night">أذكار النوم</string>
     <string name="reminders_night_hint">الساعة ١٠ مساءً.</string>
     <string name="reminders_friday">يوم الجمعة</string>
@@ -115,9 +112,9 @@
     <string name="reminders_dhikr_sound">صوت التذكير</string>
     <string name="reminders_over_silent">التنبيه في الوضع الصامت</string>
     <string name="reminders_prayer_over_silent_android">تُسمع تنبيهات الصلاة بمستوى صوت المنبّه ولو كان الهاتف صامتًا. قد يمنعها وضع «عدم الإزعاج».</string>
-    <string name="reminders_dhikr_over_silent_android">تُسمع الأذكار والأدعية بمستوى صوت المنبّه ولو كان الهاتف صامتًا. قد يمنعها وضع «عدم الإزعاج».</string>
+    <string name="reminders_dhikr_over_silent_android">تُسمع الأذكار بمستوى صوت المنبّه ولو كان الهاتف صامتًا. قد يمنعها وضع «عدم الإزعاج».</string>
     <string name="reminders_adhan_over_silent">الأذان في الوضع الصامت</string>
-    <string name="reminders_prayer_over_silent_ios">يُسمع الأذان ولو كان الهاتف صامتًا، ويتكرّر كالمنبّه حتى توقفه. أما التذكير قبل الأذان ودعاء الوسيلة والإقامة فتبقى إشعارات عادية.</string>
+    <string name="reminders_prayer_over_silent_ios">يُسمع الأذان ولو كان الهاتف صامتًا، ويتكرّر كالمنبّه حتى توقفه. أما التذكير قبل الأذان والإقامة فتبقى إشعارات عادية.</string>
     <string name="reminders_prayer_over_silent_unsupported">يتطلّب iOS ٢٦ أو أحدث. على هذا الجهاز يبقى الأذان إشعارًا عاديًا لا يُسمع في الوضع الصامت.</string>
     <string name="reminders_prayer_over_silent_denied">لم يُسمح للتطبيق بإنشاء المنبّهات، فالأذان إشعار عادي. اضغط هنا للسماح بها من الإعدادات.</string>
     <string name="reminders_dhikr_focus">إظهار الأذكار أثناء التركيز</string>

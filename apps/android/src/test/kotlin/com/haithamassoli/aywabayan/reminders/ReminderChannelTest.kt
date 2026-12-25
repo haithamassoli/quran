@@ -13,14 +13,14 @@ class ReminderChannelTest {
 
     @Test
     fun remindersKeepTheirChannelWhileTheSwitchIsOff() {
-        for (sound in listOf("adhan_mishary", "dhikr_dua", "tone_01", "default", "silent")) {
+        for (sound in listOf("adhan_mishary", "dhikr_morning", "tone_01", "default", "silent")) {
             assertEquals("reminder_$sound", channel(sound, overSilent = false))
         }
     }
 
     @Test
     fun onlyAnAudibleReminderMovesToTheAlarmChannel() {
-        for (sound in listOf("adhan_mishary", "dhikr_dua", "tone_01", "default")) {
+        for (sound in listOf("adhan_mishary", "dhikr_morning", "tone_01", "default")) {
             assertEquals("silenced_$sound", channel(sound, overSilent = true))
         }
         assertEquals("reminder_silent", channel("silent", overSilent = true))

@@ -99,7 +99,6 @@ enum class SettingId(
 
     PRAYER_ALERTS(SettingsSection.PRAYER, "إشعارات", "إشعار", "تنبيه", "تذكير", "أذان"),
     BEFORE_ADHAN(SettingsSection.PRAYER, "تنبيه", "إشعار", "مبكر"),
-    WASILAH(SettingsSection.PRAYER, "دعاء بعد الأذان"),
     IQAMA_ALERT(SettingsSection.PRAYER, "تنبيه", "إشعار"),
     ADHAN_SOUND(SettingsSection.PRAYER, "مؤذن", "نغمة", "رنة"),
     ADHAN_OVER_SILENT(SettingsSection.PRAYER, "أذان", "صامت", "عدم الإزعاج", "منبه"),
@@ -119,7 +118,6 @@ enum class SettingId(
     EVENING(SettingsSection.PRAYER, "ذكر", "تذكير", "تنبيه"),
     AFTER_PRAYER(SettingsSection.PRAYER, "ذكر", "دبر الصلاة"),
     THROUGH_DAY(SettingsSection.PRAYER, "ذكر", "تسبيح", "تكرار", "صل على محمد"),
-    DUA(SettingsSection.PRAYER, "أدعية"),
     NIGHT(SettingsSection.PRAYER, "ذكر", "قبل النوم", "ليل"),
     FRIDAY(SettingsSection.PRAYER, "سورة الكهف", "تذكير"),
     DHIKR_SOUND(SettingsSection.PRAYER, "نغمة", "رنة", "أذكار"),

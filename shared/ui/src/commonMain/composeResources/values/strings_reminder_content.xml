@@ -48,7 +48,6 @@
     <string name="alert_now">حان وقت صلاة %1$s</string>
     <string name="alert_before">اقترب وقت صلاة %1$s</string>
     <string name="alert_iqama">تذكير بإقامة صلاة %1$s</string>
-    <string name="alert_wasilah">اللهم رب هذه الدعوة التامة، والصلاة القائمة، آت محمدًا الوسيلة والفضيلة، وابعثه مقامًا محمودًا الذي وعدته.</string>
     <string name="alert_morning">اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت، وإليك النشور.</string>
     <string name="alert_evening">اللهم بك أمسينا وبك أصبحنا، وبك نحيا وبك نموت، وإليك المصير.</string>
     <string name="alert_after">أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.</string>
@@ -82,5 +81,5 @@
         <item>رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَتَوَفَّنَا مُسْلِمِينَ</item>
     </string-array>
     <string name="about_cities">إحداثيات المدن ومناطقها الزمنية من GeoNames ‏(geonames.org) بترخيص CC BY 4.0.</string>
-    <string name="about_reminder_audio">تسجيلا دعاء اليوم ودعاء الوسيلة بصوت محمد جمعة لصالح OpenDua، حُوّلا ليعملا في الإشعارات بترخيص CC BY 4.0. https://creativecommons.org/licenses/by/4.0/\nمقاطع الأذان والنغمات والأذكار المسموعة من تطبيق جلاسيفاي.</string>
+    <string name="about_reminder_audio">مقاطع الأذان والنغمات والأذكار المسموعة من تطبيق جلاسيفاي.</string>
 </resources>

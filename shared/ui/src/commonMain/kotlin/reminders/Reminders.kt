@@ -35,13 +35,11 @@ data class ReminderSettings(
     val prayers: Set<Int> = emptySet(),
     val beforeMinutes: Int = 0,
     val iqamaAlert: Boolean = false,
-    val wasilah: Boolean = false,
     val morning: Boolean = false,
     val evening: Boolean = false,
     val afterPrayer: Boolean = false,
     val dailyCount: Int = 0,
     val dailyKinds: Set<String> = dailyClips.toSet(),
-    val dua: Boolean = false,
     val night: Boolean = false,
     val friday: Boolean = false,
     val prayerSound: String = BY_PRAYER,
@@ -67,7 +65,7 @@ data class ReminderSettings(
 ) {
     val enabled: Boolean
         get() =
-            prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday ||
+            prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || night || friday ||
                 portion || wird
 }
 

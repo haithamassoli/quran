@@ -58,8 +58,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_focus
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_focus_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_over_silent_android
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_sound
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_frequency
@@ -93,8 +91,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_tasbih
 import com.haithamassoli.aywabayan.ui.resources.reminders_through_day
 import com.haithamassoli.aywabayan.ui.resources.reminders_timing
 import com.haithamassoli.aywabayan.ui.resources.reminders_tone
-import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah
-import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah_hint
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -152,21 +148,13 @@ private fun PrayerTiming(settings: ReminderSettings) {
             Reminders.save(settings.copy(beforeMinutes = it))
         }
     }
-    Setting(SettingId.WASILAH) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.reminders_wasilah),
-            summary = stringResource(Res.string.reminders_wasilah_hint),
-            checked = settings.wasilah,
-            onCheckedChange = { Reminders.save(settings.copy(wasilah = it)) },
-        )
-    }
     Setting(SettingId.IQAMA_ALERT) {
         SettingsSwitchRow(
             title = stringResource(Res.string.reminders_iqama_alert),
             summary = stringResource(Res.string.reminders_iqama_alert_hint),
             checked = settings.iqamaAlert,
             onCheckedChange = { Reminders.save(settings.copy(iqamaAlert = it)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
         )
     }
 }
@@ -188,7 +176,7 @@ private fun MinuteSetting(
     update: (Int) -> Unit,
 ) {
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
         colors = settingsItemColors(),
         trailingContent = {
             Choice(value, 0..MAX_MINUTES, { minutes ->
@@ -247,14 +235,6 @@ private fun DailyDhikr(settings: ReminderSettings) {
     }
     Setting(SettingId.THROUGH_DAY) {
         DailyCount(settings)
-    }
-    Setting(SettingId.DUA) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.reminders_dua),
-            summary = stringResource(Res.string.reminders_dua_hint).displayDigits(),
-            checked = settings.dua,
-            onCheckedChange = { Reminders.save(settings.copy(dua = it)) },
-        )
     }
     Setting(SettingId.NIGHT) {
         SettingsSwitchRow(

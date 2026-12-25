@@ -65,7 +65,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_digits
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed
 import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_duration
 import com.haithamassoli.aywabayan.ui.resources.reminders_elapsed_hint
@@ -108,8 +107,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_suraihi
 import com.haithamassoli.aywabayan.ui.resources.reminders_tasbih
 import com.haithamassoli.aywabayan.ui.resources.reminders_through_day
 import com.haithamassoli.aywabayan.ui.resources.reminders_tone
-import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah
-import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah_hint
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
@@ -324,7 +321,6 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
         SettingId.PRAYER_ALERTS to
             texts(Res.string.reminders_at_prayer, Res.string.reminders_all_hint, Res.string.reminders_all),
         SettingId.BEFORE_ADHAN to texts(Res.string.reminders_before),
-        SettingId.WASILAH to texts(Res.string.reminders_wasilah, Res.string.reminders_wasilah_hint),
         SettingId.IQAMA_ALERT to texts(Res.string.reminders_iqama_alert, Res.string.reminders_iqama_alert_hint),
         SettingId.ADHAN_SOUND to
             SettingTexts(
@@ -351,7 +347,6 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
                 Res.string.reminders_istighfar,
                 Res.string.reminders_salawat,
             ),
-        SettingId.DUA to texts(Res.string.reminders_dua, Res.string.reminders_dua_hint),
         SettingId.NIGHT to texts(Res.string.reminders_night, Res.string.reminders_night_hint),
         SettingId.FRIDAY to texts(Res.string.reminders_friday, Res.string.reminders_friday_hint),
         SettingId.DHIKR_SOUND to

@@ -20,7 +20,7 @@ import java.io.IOException
  * Everything runs on the main thread. One clip plays at a time; a newer reminder replaces it, as the system would.
  */
 internal object AlarmSound {
-    /** Longer than every bundled clip (the Wasilah, 29 s) and well inside the minute a broadcast receiver may take. */
+    /** Longer than every bundled clip (an adhan, 16 s) and well inside the minute a broadcast receiver may take. */
     private const val LIMIT_MS = 40_000L
     private const val TAG = "AlarmSound"
 
