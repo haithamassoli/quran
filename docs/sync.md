@@ -50,8 +50,10 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - Two texts of one note are joined, one after the other.
 - A day read on two devices is the sum of what each added. **On the first meeting** of a device and an account
   (`SyncState.met` is false) it is the larger of the two: both may come from one backup file.
-- Every install begins with the same four bookmarks, so the first unnamed one of each colour has its colour as its id.
-  Placed on two devices before they met, the second place becomes a bookmark of its own.
+- Every install begins with the same four bookmarks, and a backup may have carried others, so a bookmark's id comes from
+  its colour and name (`bookmarkIds`). Placed on two devices before they met, the second place becomes a bookmark of its
+  own.
+- The later place in the mushaf counts. Opening the app is not reading: the time changes only with the page.
 - A record this version cannot read is set aside, and the `SyncState` of its space is forgotten with it. The device then
   meets the account as a new one does. Keeping the state would delete the record from the account.
 
@@ -74,6 +76,8 @@ All go to the deployment named in the build; without one, the apps show no accou
 | `GET {site}/phone/return`, `POST {site}/phone/session` | A phone, back from it (`phone.ts` says why it differs) |
 | `GET {site}/api/auth/convex/token` | An hour's JWT for the session token |
 | `POST {cloud}/api/mutation`, path `sync:exchange` | The sync, all spaces at once |
+| `POST {site}/api/auth/link-social`, `GET {site}/api/auth/list-accounts` | The second provider of one account |
+| `POST {site}/phone/apple-code` | An iPhone's code from Apple, kept to revoke Apple's access with the account |
 | `POST {site}/api/auth/sign-out`, `/delete-user` | Leaving |
 
 `sync:exchange` answers with JSON as text, or fails with `errorData`: `signed-out`, `outdated` (the app has to be

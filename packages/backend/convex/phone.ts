@@ -69,7 +69,9 @@ export const returnPage = httpAction(async (ctx, request) => {
   if (!schemes.includes(scheme) || !/^[\w-]{43}$/.test(challenge)) {
     return new Response("Not found", { status: 404 });
   }
-  let answer = "error=refused";
+  // Adding a provider to the account signed in to starts no session, so there is no token to bring back.
+  let answer = query.has("linking") && !query.has("error") ? "linked=1" : "error=refused";
+  if (query.get("error") === "account_already_linked_to_different_user") answer = "error=taken";
   if (token) {
     const code = encoded(crypto.getRandomValues(new Uint8Array(32)));
     await ctx.runMutation(internal.phone.keep, { code, challenge, token });

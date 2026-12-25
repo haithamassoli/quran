@@ -62,7 +62,14 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
     user: {
       deleteUser: { enabled: true, beforeDelete: ({ id }) => leave(requireActionCtx(ctx), id) },
     },
-    account: { accountLinking: { enabled: true, trustedProviders: ["google", "apple"] } },
+    account: {
+      accountLinking: {
+        enabled: true,
+        trustedProviders: ["google", "apple"],
+        // «ربط» is asked for while signed in, and Apple's hidden address never is the one of Google.
+        allowDifferentEmails: true,
+      },
+    },
     plugins: [crossDomain({ siteUrl }), convex({ authConfig, jwt: { expirationSeconds: hour } })],
   });
 };
