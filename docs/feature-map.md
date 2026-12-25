@@ -1224,14 +1224,15 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     «التفسير» (ten minutes) and «الحفظ», which opens «حفظي».
   - «اليوم»: the wavy ring of the main wird («الختمة»/«القراءة»/«التفسير», the amount, «من ١٥ دقيقة» or «أتممت وردك»),
     the week under it with a mark for each day, a card for each other wird with «أضف إلى …», the «حفظي» row once
-    memorization started, and «تابع القراءة» and «من مصحفي» at the foot. Also look at a paused wird («استأنف»), a
+    memorization started, and «تابع القراءة» and «من مصحفي» at the foot (for a wird of tafsir alone, the tafsir mode and
+    «أضف»). Also look at a paused wird («استأنف»), a
     khatma that starts later and a finished khatma («ابدأ ختمة جديدة»).
   - «من مصحفي»: pages or minutes read away from the app, quick amounts, «أضف», «أتممت الورد», and what was added
     today with «احذف المضاف».
   - Pause (the pause button): a day, three days, a week, or until resumed. The sliders button lists the wirds; each
     opens its settings: pages, minutes or open, the amount or one per weekday (0 is a day of rest), the week's sum;
     the khatma by a date (a month, two months, Ramadan, a day) or by pages a day, its weekdays, «أنا في صفحة», and
-    «أوقف هذا الورد».
+    «أوقف هذا الورد», which asks first.
   - «تقدّمي»: week, month (a calendar from Saturday) or year (twelve bars), earlier and later, a chip for each wird
     when there was more than one, «التزامك» («٣ من ٤» until there are enough days for a percent), the time or pages,
     the comparison with the period before and the khatma card. A day opens what was read in it.
