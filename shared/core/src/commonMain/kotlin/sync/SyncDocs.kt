@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdPause
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 // The reader's data as rows, and rows back into the data. The values are the backup's own: portable, and checked there.
 
@@ -181,8 +182,9 @@ data class SyncRecord(
 
 /**
  * The id of each of a device's bookmarks, given their colours and names in the order of its list and the ids they have.
- * The first of each colour nobody named is that colour's own, `red`, on every device: it is the one the app came with.
- * Two phones would otherwise put eight bookmarks in an account whose reader has four.
+ *
+ * A new id comes from the bookmark itself. Two phones that never met hold the same four the app came with, and after a
+ * backup carried from one to the other the same named ones too: the account would otherwise get each of them twice.
  */
 fun bookmarkIds(
     bookmarks: List<Pair<String, String?>>,
@@ -191,9 +193,7 @@ fun bookmarkIds(
 ): List<String> {
     val taken = known.filterNotNull().toMutableSet()
     return bookmarks.mapIndexed { index, (color, name) ->
-        known.getOrNull(index) ?: (color.takeIf { name == null && it in DefaultColors && it !in taken } ?: newId())
-            .also(taken::add)
+        val own = if (name == null) color else "$color-${fingerprint(JsonPrimitive(name))}"
+        known.getOrNull(index) ?: (own.takeIf { it !in taken } ?: newId()).also(taken::add)
     }
 }
-
-private val DefaultColors = setOf("red", "yellow", "green", "blue")

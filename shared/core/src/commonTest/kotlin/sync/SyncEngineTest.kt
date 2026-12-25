@@ -432,7 +432,10 @@ class SyncMergeTest {
         var next = 0
         val ids = { "new-${next++}" }
         val list = listOf("red" to null, "blue" to "وردي", "red" to null, "blue" to null, "orange" to null)
-        assertEquals(listOf("red", "new-0", "new-1", "blue", "new-2"), bookmarkIds(list, emptyList(), ids))
+        val first = bookmarkIds(list, emptyList(), ids)
+        assertEquals(listOf("red", "new-0", "blue", "orange"), first - first[1])
+        // Named alike on two phones, after a backup went from one to the other: one bookmark, not two.
+        assertEquals(first[1], bookmarkIds(listOf("blue" to "وردي"), emptyList(), ids).single())
         assertEquals("kept", bookmarkIds(listOf("red" to null), listOf("kept"), ids).single())
     }
 }
