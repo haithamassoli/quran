@@ -884,14 +884,14 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
   its surah as a chip, «٣٨٥ · القصص», which opens a card above the bar: the surah before and after by name around
   the surah names over «الصفحة ٥٠ · الجزء ٣», and the slider «الانتقال إلى صفحة» (it fills from page 1 at its right
-  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «التمرير التلقائي», «تتبّع التلاوة» and
+  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «التمرير التلقائي», «تتبّع قراءتي» and
   «العرض» above it; the tafsir mode leaves only «العرض», shown in place of ⋯. The page dims while either is open, and
   a tap on it or Escape closes it. A running session floats above the toolbar while the bars show; when the
   recitation starts, the play button shrinks away and its shape moves into the player's play button. A window at
   least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
   side: «البحث» over «الإعدادات» in the top corner; below, «القراءة والعرض» (the mode's icon over a chevron; in
   tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a
-  vertical page slider with page 1 at the top; below, «التمرير التلقائي», «تتبّع التلاوة» and «استماع», filled.
+  vertical page slider with page 1 at the top; below, «التمرير التلقائي», «تتبّع قراءتي» and «استماع», filled.
   «القراءة والعرض» opens one sheet: «الوضع», the six modes (choosing one closes it), over «العرض», side by side on a
   phone on its side. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
@@ -919,11 +919,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   finger moves off the track (a finger's width away half as fast, then a quarter, then a tenth), to land on one
   page. A mouse presses where it wants. Focused, the arrows step one page, «Page Down» goes to the next juz and
   «Page Up» back to the start of the juz, then to the one before; «Home» and «End» go to the first and last page.
-- **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
+- **Modes.** The mode opens a menu: «المصحف», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
   under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
   mushaf and tafsir survive a reload (the last two only online). So do memorization and listening, after a reload or
   a new visit to the home page, also once a page was turned; a link to a surah, a page or an ayah opens it to read
-  instead, and ends them. Leaving either returns to «وضع القراءة».
+  instead, and ends them. Leaving either returns to «المصحف».
 - **Reading.** A first visit scrolls the pages in one column («عمودية»; «التمرير العمودي» in the settings), each page
   as high as itself with a thin margin to the next: the wheel, a finger, PageDown, Space and the arrows up and down
   scroll (PageDown and Space a window at a time), and the left arrow goes to the next page. Tab reaches the words of
@@ -958,9 +958,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   Starting it pauses a recitation, and starting a recitation ends it. The text mushaf offers it too: its text scrolls
   one page's text a minute at ١×, whatever its size, and continues at the top of the next page, or without a stop in
   «عمودية»; the final page stops at its end.
-- **Following the voice.** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي») in reading, tajweed and the text
-  mushaf. The first time a sheet «تتبّع التلاوة» explains it with «بدء التتبّع» and «إلغاء»; the browser asks for the
-  microphone only on start. One row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the microphone's level and the state
+- **Following the voice.** «تتبّع قراءتي» (a microphone, after «التمرير التلقائي») in reading, tajweed and the text
+  mushaf. The first time a sheet «تتبّع قراءتي» explains it with «بدء التتبّع» and «إلغاء»; the browser asks for the
+  microphone only on start. One row stays at the foot: ✕ «إنهاء تتبّع قراءتي», the microphone's level and the state
   («تنزيل ملفات التسميع ٣٥٪», «واصل القراءة لتحديد الموضع…» while similar places fit, then «البقرة · الآية ٤»). The
   recited ayah is highlighted and its current word tinted darker, and the page turns or scrolls with the reader; the
   last word of a page opens the next one (the next pair of facing pages; page 604 stays), before its first word is read;
@@ -1098,7 +1098,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     with or change; dismissing a note changes it too. A page not memorized asks «ليست في محفوظك. هل تضيفها؟».
   - The sliders button opens «إعدادات الخطة»: the same time fields, «ما أحفظه», «هدفي», «إيقاف الخطة مؤقتًا», «إخفاء الأعداد
     والدرجات» and «ابدأ من جديد». The record is in the backup, and follows another tab.
-- **Listening.** «وضع القراءة» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
+- **Listening.** «المصحف» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;
   the reciter card (a voice icon in a golden tile, «القارئ», name, the speed golden when not ١×) opening «القارئ والسرعة»; the ayah slider

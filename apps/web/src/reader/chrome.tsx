@@ -9,7 +9,7 @@
  *   at the left; and at the foot a rounded toolbar with «استماع» beside it as a button of its own, at the left
  *   ([BottomToolbar]). The toolbar holds the page and its first surah at the right, which open the way to another
  *   surah or page above it ([Navigator]), and «الأدوات» at the left, which stacks what else runs on the page above
- *   it: «التمرير التلقائي», «تتبّع التلاوة» and «العرض».
+ *   it: «التمرير التلقائي», «تتبّع قراءتي» and «العرض».
  * - A window at least 600 px wide, or a phone on its side (window-shape.ts `rails`): the bars stand up as rails at
  *   the right and left edges, in small groups by what they are for, their lower ends at about three quarters of the
  *   height ([Rails]).

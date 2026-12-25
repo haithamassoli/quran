@@ -53,7 +53,7 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
   await button(page, "الملاحظات").click();
   await expect(page.getByText("ملاحظة للاختبار")).toBeVisible();
   await page.keyboard.press("Escape");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
   await button(page, "القراءة والعرض: وضع التفسير").click();
@@ -62,7 +62,7 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
   await button(page, "إظهار الآية التالية").click();
   await expect(page.locator(".ink")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 });
 
 test("the continuous reader positions the current page inside the viewport", async ({ page }) => {
@@ -172,7 +172,7 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   // focus goes next, outside the toolbar, does.
   await expect(navigator.getByRole("button", { name: "السورة السابقة" })).toBeDisabled();
   await expect(navigator).toBeVisible();
-  await button(page, "وضع القراءة").focus();
+  await button(page, "المصحف").focus();
   await expect(navigator).toHaveCount(0);
   await chip.click();
   // Escape closes the navigator without reaching the reader's own Escape, and the chip has the focus again.
@@ -295,7 +295,7 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   );
   async function practice() {
     await page.goto("/surah/1");
-    await button(page, "القراءة والعرض: وضع القراءة").click();
+    await button(page, "القراءة والعرض: المصحف").click();
     await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   }
   await practice();
@@ -395,7 +395,7 @@ async function trainingPage(page: Page) {
 
 async function enterPractice(page: Page) {
   await page.goto("/surah/1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
 }
 
@@ -476,7 +476,7 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await page.keyboard.press("Escape");
   await button(page, "أدوات الحفظ").click();
   await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 });
 
 test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
@@ -673,7 +673,7 @@ test("listen and repeat still says it needs the network for an interrupted downl
 
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع الاستماع", exact: true }).click();
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
 }
@@ -754,7 +754,7 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(page.locator('.listening[data-scene="pattern"]')).toBeVisible();
   await expect(page.getByRole("button", { name: /^القارئ مشاري راشد العفاسي،/ })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 });
 
 test("a saved recording plays offline and can be removed", async ({ page }) => {
@@ -848,7 +848,7 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
     }),
   );
   await page.goto("/#page-1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await expect(page.getByRole("region", { name: "الوضع" }).getByRole("button")).toHaveCount(6);
   await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
   await expect(page.getByText("نص تجريبي").first()).toBeVisible();
@@ -882,7 +882,7 @@ test("without the code of the turning pages the page stays, alone, and still tur
 }) => {
   await reader(page);
   await page.goto("/#page-1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   // The connection is lost, or a deployment has taken the old files away, before they were ever needed.
   await page.route("**/_next/static/**", (route) => route.abort());
   await page.getByRole("radio", { name: "أفقية" }).click();

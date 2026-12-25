@@ -81,7 +81,7 @@ const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.ge
 
 async function openText(page: Page) {
   await page.goto("/#page-1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
   await expect(page.getByText("سورة نموذج")).toBeVisible();
 }
@@ -143,7 +143,7 @@ test("a wide window shows the page beside the text, and the page points at its a
 test("the tafsir picker leaves the Quran text alone to the text mushaf", async ({ page }) => {
   await reader(page);
   await page.goto("/#page-1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
   await button(page, "اختيار التفاسير").click();
@@ -156,7 +156,7 @@ test("the tafsir manager finds a book by its author and shows one category alone
 }) => {
   await reader(page);
   await page.goto("/#page-1");
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await button(page, "اختيار التفاسير").click();
   await button(page, "تحميل المزيد من التفاسير").click();

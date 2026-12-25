@@ -263,10 +263,10 @@ test("voice follow requests the mic only on start, retries and ends when hidden"
   });
   await page.goto("/#page-1");
   const requests = () => page.evaluate(() => sessionStorage.getItem("requests"));
-  const entry = button(page, "تتبّع التلاوة");
-  const end = button(page, "إنهاء تتبّع التلاوة");
+  const entry = button(page, "تتبّع قراءتي");
+  const end = button(page, "إنهاء تتبّع قراءتي");
   await entry.click();
-  await expect(page.getByRole("dialog", { name: "تتبّع التلاوة" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "تتبّع قراءتي" })).toBeVisible();
   expect(await requests()).toBeNull();
   await button(page, "بدء التتبّع").click();
   await expect(page.getByText(/اسمح للموقع باستخدام الميكروفون/)).toBeVisible();

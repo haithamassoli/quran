@@ -620,7 +620,7 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
   // Nor over «القراءة والعرض», the modes' sheet beside the page.
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toBeVisible();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -642,7 +642,7 @@ test("the study tip comes back when the menu of the modes goes with its bar", as
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
   await expect(tip).toBeVisible();
-  await button(page, "وضع القراءة").click();
+  await button(page, "المصحف").click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(tip).toHaveCount(0);
   // Wide enough for the rails: the mode moves to them, and the open menu goes with the bar.

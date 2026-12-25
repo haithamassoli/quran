@@ -79,8 +79,8 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 
 /** Leaves the reading mode for another: from «القراءة والعرض» on the rails, from the top bar's menu on a phone held upright. */
 async function chooseMode(page: Page, mode: string) {
-  const rail = button(page, "القراءة والعرض: وضع القراءة");
-  const bar = button(page, "وضع القراءة");
+  const rail = button(page, "القراءة والعرض: المصحف");
+  const bar = button(page, "المصحف");
   await expect(rail.or(bar)).toBeVisible();
   if (await rail.isVisible()) {
     await rail.click();
@@ -173,8 +173,8 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await button(page, "الزخرفة").click();
   await expect(backdrop).toHaveAttribute("data-scene", "pattern");
   await page.keyboard.press("Escape");
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع الاستماع", exact: true }).click();
   await expect(backdrop).toHaveAttribute("data-scene", "pattern");
   await page.evaluate(() => localStorage.setItem("listening-scene", "aurora"));
@@ -300,31 +300,31 @@ test("a visit opens the listening screen or the memorization the last one left o
   await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
   // Back returns to the reader, and the visit after that opens in it.
   await page.keyboard.press("Escape");
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
   await page.reload();
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 
   // A turned page puts its number in the address: reloading it is the same visit, not a link.
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/#page-2$/);
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.reload();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 
   // A link to a surah opens that surah to read, not the memorization over it, and ends the memorization: reading on
   // from it and reloading stays in the reader.
-  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await button(page, "القراءة والعرض: المصحف").click();
   await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.goto("/surah/2");
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/#page-3$/);
   await page.reload();
-  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف")).toBeVisible();
 });
