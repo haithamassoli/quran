@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown by the system: the name of the mode in its settings and shade, and when the mode turns on. -->
+    <string name="do_not_disturb_rule">قراءة القرآن</string>
+    <string name="do_not_disturb_trigger">عند فتح المصحف</string>
+</resources>

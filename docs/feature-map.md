@@ -392,6 +392,19 @@ progress ring and Arabic percentage show determinate progress.
   normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
   during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
+- **Do Not Disturb while reading (Android 10 and later).** «الإعدادات» › «القراءة والصفحات» › «عدم الإزعاج أثناء القراءة»
+  is off at first, kept on the device and out of the backup. Turning it on asks for the system's access: a dialog says
+  what for, «فتح الإعدادات» opens Android's list of apps, and back in the app the switch is on. Without the access, or
+  once it is taken back, the switch shows off; the choice is kept, so giving the access again turns it on. While the
+  mushaf is on screen, in any mode but «وضع الاستماع», which is a screen of its own, the phone is in the mode
+  «قراءة القرآن», which Android lists among its own: notifications wait in the shade without a sound or a banner;
+  every call, alarms and the recitation are heard, and so is an app the reader lets override Do Not Disturb in Android's
+  settings. It ends when another screen or app covers the mushaf and when the
+  phone is locked, and it never ends a Do Not Disturb the reader turned on themselves. Turned off from the shade while
+  reading, it stays off until the mushaf is opened again. The app's own reminders are silenced too, the adhan among
+  them, except those with «التنبيه في الوضع الصامت». If the app crashes over the mushaf, the mode ends within half an
+  hour or when the app starts again. Turning the setting off takes the mode out of Android's list. iOS and the web
+  do not offer it: neither lets an app silence the phone.
 - **Top bar.** On a phone held upright; wide windows have side rails, the tabletop pose a row in the toolbar. Laid
   out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «المصحف»,
@@ -795,7 +808,7 @@ progress ring and Arabic percentage show determinate progress.
   hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
   الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
-  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
+  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
   first). «الصلاة والأذكار» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:

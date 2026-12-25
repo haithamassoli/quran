@@ -17,6 +17,8 @@ import com.haithamassoli.aywabayan.ui.navigation.AppLink
  * Not a filter of [MainActivity]: the app that holds the link would start a second reader inside its own task, and Back
  * would return from it into that app while the first reader waits behind the launcher's icon.
  *
+ * The system's page of the mode «قراءة القرآن» (AndroidDoNotDisturb) opens the app through here for the same reason.
+ *
  * An address this version cannot place, from a newer version of the site or a mistyped one, goes to the browser, which
  * shows the page or says it does not exist.
  */
@@ -25,7 +27,14 @@ class LinkActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Another app can start this one with any address: what is not the site's is not passed on in this app's name.
         intent.data?.takeIf { it.scheme == "https" && it.host == QuranLink.HOST }?.let(::open)
+        // The page of the mode names this activity alone, with neither an address nor an action.
+        if (intent.data == null) bringForward()
         finish()
+    }
+
+    /** As the launcher's icon does: to the task the app has, on the screen it was left on. */
+    private fun bringForward() {
+        packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
     }
 
     private fun open(address: Uri) {

@@ -82,6 +82,13 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setKeepAwake(enabled) }
     }
 
+    /** «عدم الإزعاج أثناء القراءة», which works only while the system allows it too. */
+    val doNotDisturb = settingsRepository.doNotDisturb.asState(false)
+
+    fun setDoNotDisturb(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDoNotDisturb(enabled) }
+    }
+
     /** The memorization preferences the reader changes once, not during an exercise. */
     val memorization: StateFlow<MemorizationPreferences> =
         settingsRepository.memorization.asState(MemorizationPreferences())

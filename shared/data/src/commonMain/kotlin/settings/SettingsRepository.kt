@@ -82,6 +82,14 @@ interface OpenSessions {
 interface DeviceConsents {
     /** [MemorizationPreferences.backgroundListening], which [SettingsRepository.updateMemorization] does not change. */
     suspend fun setBackgroundListening(allowed: Boolean)
+
+    /**
+     * Silence the phone's notifications while the mushaf is on screen (Android only). Off at first. The system's
+     * permission for it stays behind on this device too, so the choice does not move without it.
+     */
+    val doNotDisturb: Flow<Boolean>
+
+    suspend fun setDoNotDisturb(enabled: Boolean)
 }
 
 /** How the app and the mushaf's page look. */

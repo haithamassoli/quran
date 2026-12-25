@@ -1,15 +1,19 @@
 package com.haithamassoli.aywabayan
 
 import android.app.Application
+import android.os.Build
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
+import com.haithamassoli.aywabayan.reading.AndroidDoNotDisturb
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
+import com.haithamassoli.aywabayan.reading.checkDoNotDisturb
 import com.haithamassoli.aywabayan.reminders.AndroidReminders
 import com.haithamassoli.aywabayan.reminders.reminderWork
 import com.haithamassoli.aywabayan.shortcuts.AndroidAppShortcuts
 import com.haithamassoli.aywabayan.ui.app.initKoin
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
+import com.haithamassoli.aywabayan.ui.reader.DoNotDisturbHost
 import com.haithamassoli.aywabayan.ui.reader.deleteLeftRecordings
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
@@ -39,11 +43,18 @@ class AyWaBayanApplication : Application() {
                     single { AndroidWirdWidgets(get()) } bind WirdWidgetHost::class
                     single { AndroidReadingWidgets(get(), get()) } bind ReadingWidgetHost::class
                     single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
+                    // Before Android 10 an app could only change the whole phone's mode, with no way to tell its own
+                    // change from the owner's when taking it back. Without a host the setting is not offered.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        single { AndroidDoNotDisturb(get()) } bind DoNotDisturbHost::class
+                    }
                 },
             )
         }
         // A new process recites nothing yet: a player widget left showing «إيقاف مؤقت» by the last one shows play.
         GlobalContext.get().get<AndroidListeningWidgets>().refresh()
+        // No page is open yet, so silence that is still on was left by a process that ended while reading.
+        reminderWork { checkDoNotDisturb() }
         thread(name = "left-recordings") { deleteLeftRecordings(this) }
         val pins = GlobalContext.get().get<AndroidWidgetPins>()
         reminderWork { pins.publishPreviews() }

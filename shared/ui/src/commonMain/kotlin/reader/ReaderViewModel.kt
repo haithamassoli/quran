@@ -121,6 +121,8 @@ internal class ReaderViewModel(
 
     val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    val doNotDisturb = settings.doNotDisturb.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
     private val mutableBarsVisible = MutableStateFlow(true)
 
     /** Whether the top and bottom bars (and the system bars) are shown. */

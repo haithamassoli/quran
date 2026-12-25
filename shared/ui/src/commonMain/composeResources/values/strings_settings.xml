@@ -98,4 +98,10 @@
     <string name="about_topics">موضوعات القرآن في البحث: الفهرس الموضوعي من الموسوعة القرآنية (quranpedia.net).</string>
     <string name="settings_keep_awake">إبقاء الشاشة مضاءة</string>
     <string name="settings_keep_awake_summary">منع انطفاء الشاشة أثناء القراءة والحفظ والتفسير.</string>
+    <string name="settings_do_not_disturb">عدم الإزعاج أثناء القراءة</string>
+    <string name="settings_do_not_disturb_summary">كتم الإشعارات ما دام المصحف أمامك. تصلك المكالمات والمنبّهات كالمعتاد.</string>
+    <string name="settings_do_not_disturb_access_title">السماح بـ«عدم الإزعاج»</string>
+    <string name="settings_do_not_disturb_access_text">يحتاج التطبيق إلى إذن من أندرويد ليشغّل «عدم الإزعاج» حين تفتح المصحف ويوقفه حين تخرج منه. اختر «آي وبيان» من القائمة التالية واسمح له.\n\nيشمل الكتم تذكيرات التطبيق نفسه، ومنها الأذان، إلا ما فعّلت له «التنبيه في الوضع الصامت».</string>
+    <string name="settings_do_not_disturb_access_open">فتح الإعدادات</string>
+    <string name="settings_do_not_disturb_access_later">ليس الآن</string>
 </resources>
