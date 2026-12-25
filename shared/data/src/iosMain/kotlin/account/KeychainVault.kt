@@ -9,11 +9,15 @@ import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import platform.CoreFoundation.CFDictionaryAddValue
+import platform.CoreFoundation.CFDictionaryCreateMutable
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFRelease
-import platform.CoreFoundation.CFRetain
-import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
@@ -47,8 +51,7 @@ internal class KeychainVault : Vault {
         withContext(Dispatchers.IO) {
             memScoped {
                 val found = alloc<CFTypeRefVar>()
-                val query = entry() + (kSecReturnData.key() to true)
-                val status = query.asDictionary { SecItemCopyMatching(it, found.ptr) }
+                val status = onEntry(kSecReturnData to kCFBooleanTrue) { SecItemCopyMatching(it, found.ptr) }
                 val data = if (status == errSecSuccess) CFBridgingRelease(found.value) as? NSData else null
                 data?.let { NSString.create(it, NSUTF8StringEncoding)?.toString() }
             }
@@ -56,32 +59,37 @@ internal class KeychainVault : Vault {
 
     override suspend fun write(secret: String?) =
         withContext(Dispatchers.IO) {
-            val removed = entry().asDictionary { SecItemDelete(it) }
+            val removed = onEntry { SecItemDelete(it) }
             check(removed == errSecSuccess || removed == errSecItemNotFound) { "The Keychain refused: $removed" }
             if (secret == null) return@withContext
-            val data = NSString.create(string = secret).dataUsingEncoding(NSUTF8StringEncoding)
+            val data = CFBridgingRetain(NSString.create(string = secret).dataUsingEncoding(NSUTF8StringEncoding))
             val added =
-                (
-                    entry() +
-                        mapOf(
-                            kSecValueData.key() to data,
-                            kSecAttrAccessible.key() to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly.key(),
-                        )
-                ).asDictionary { SecItemAdd(it, null) }
+                onEntry(
+                    kSecValueData to data,
+                    kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+                ) { SecItemAdd(it, null) }
+            CFRelease(data)
             check(added == errSecSuccess) { "The Keychain refused: $added" }
         }
 
-    private fun entry(): Map<Any?, Any?> =
-        mapOf(kSecClass.key() to kSecClassGenericPassword.key(), kSecAttrService.key() to "account")
-
-    /** The constant as an object, still owned by the framework: releasing it here needs one more hold on it first. */
-    private fun CFStringRef?.key(): Any? = CFBridgingRelease(CFRetain(this))
-
-    private fun Map<Any?, Any?>.asDictionary(block: (CFDictionaryRef?) -> OSStatus): OSStatus {
-        val dictionary = CFBridgingRetain(this)
-
-        @Suppress("UNCHECKED_CAST") // A Kotlin map crosses over as an NSDictionary, which is a CFDictionary.
-        return block(dictionary as CFDictionaryRef?).also { dictionary?.let(::CFRelease) }
+    /**
+     * Runs [block] with the entry and what is [asked] of it. A Kotlin map would do for all but the `true` of
+     * [kSecReturnData]: it crosses over as a number of Kotlin's own, which the Keychain refuses (-50).
+     */
+    private fun onEntry(
+        vararg asked: Pair<CFTypeRef?, CFTypeRef?>,
+        block: (CFDictionaryRef?) -> OSStatus,
+    ): OSStatus {
+        val service = CFBridgingRetain("account")
+        val query =
+            CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
+        CFDictionaryAddValue(query, kSecClass, kSecClassGenericPassword)
+        CFDictionaryAddValue(query, kSecAttrService, service)
+        for ((key, value) in asked) CFDictionaryAddValue(query, key, value)
+        return block(query).also {
+            CFRelease(query)
+            CFRelease(service)
+        }
     }
 }
 
