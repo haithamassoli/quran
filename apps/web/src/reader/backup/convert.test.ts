@@ -104,6 +104,7 @@ const stores: Record<string, string> = {
     tafsir: 49,
     imageTheme: "dark",
     showAppName: false,
+    link: false,
   }),
 };
 const exportWeb = () => collect((key) => stores[key] ?? null, [annotation], downloads);

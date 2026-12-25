@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import kotlinx.coroutines.coroutineScope
@@ -50,7 +51,7 @@ import kotlin.math.abs
  * ([ReaderPosition.column]) holds the reader's place and the page beside it keeps in step ([PagerInStep]).
  *
  * @param beside where the page and the tafsir stand, `null` on one pane.
- * @param selectedAyah the long-pressed ayah, highlighted on the page and in the tafsir.
+ * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted on the page and in the tafsir.
  * @param foundAyah the ayah a search result opened; the tafsir scrolls to it.
  * @param page the mushaf pager, placed by [Modifier] and calling back with what was long-pressed on it.
  * @param followed the word the reader is reciting ([VoiceFollow]), in the text mushaf.
@@ -62,7 +63,7 @@ internal fun TafsirMode(
     position: ReaderPosition,
     quranText: Boolean,
     beside: TafsirBesidePage?,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     presses: AyahPresses,
     onLongPressPage: (PageSelection) -> Unit,
@@ -79,7 +80,7 @@ internal fun TafsirMode(
         TafsirReading(
             pagerState = position.pager,
             quranText = quranText,
-            selectedAyah = selectedAyah,
+            selectedAyahs = selectedAyahs,
             // The column goes to it with the jump to its page ([TextColumn.jump]).
             foundAyah = foundAyah.takeIf { column == null },
             contentPadding = tafsirListPadding(),
@@ -107,7 +108,7 @@ internal fun TafsirMode(
         TafsirReading(
             pagerState = tafsirPager,
             quranText = quranText,
-            selectedAyah = selectedAyah,
+            selectedAyahs = selectedAyahs,
             foundAyah = scrollTo,
             contentPadding = PaddingValues(top = room.top, bottom = room.bottom),
             presses = presses,

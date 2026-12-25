@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -22,7 +21,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.ui.app.LentSession
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
@@ -56,18 +57,19 @@ import org.koin.compose.koinInject
 
 /**
  * The app's screens over the reader. A launch after the app went away on the listening screen opens it again
- * ([reopenListening]), over the reader that its back returns to; [onListeningChange] hears each time the screen
+ * ([reopenListening]), over the reader that its back returns to; [listeningScreen] hears each time the screen
  * joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
  */
 @Composable
 internal fun AyWaBayanNavDisplay(
     reopenListening: Boolean,
-    onListeningChange: (Boolean) -> Unit,
+    listeningScreen: LentSession,
 ) {
     val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute) else arrayOf(ReaderRoute())
     val backStack = rememberNavBackStack(navSavedStateConfiguration, *start)
-    val listeningChange by rememberUpdatedState(onListeningChange)
-    LaunchedEffect(backStack) { snapshotFlow { ListeningRoute in backStack }.collect { listeningChange(it) } }
+    LaunchedEffect(backStack, listeningScreen) {
+        snapshotFlow { ListeningRoute in backStack }.collect(listeningScreen::onChange)
+    }
 
     val openReminders by Reminders.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openReminders) {
@@ -85,7 +87,7 @@ internal fun AyWaBayanNavDisplay(
         }
     }
 
-    AppShortcutEffect(backStack)
+    AppShortcutEffect(backStack, listeningScreen)
 
     // Keep predictive back under platform control. For ordinary pushes and pops only the new
     // destination scales, so the printed page underneath stays still.
@@ -219,17 +221,28 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
 
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
- * the play button of a widget does, and «حفظي» its hub; the others belong to the reader, so whatever screen is over it closes and
+ * the play button of a widget does, and «حفظي» its hub; an address of the site for the listening mode opens that screen
+ * without a sound, on its ayah. The others belong to the reader, so whatever screen is over it closes and
  * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
  */
 @Composable
-private fun AppShortcutEffect(backStack: NavBackStack<NavKey>) {
+private fun AppShortcutEffect(
+    backStack: NavBackStack<NavKey>,
+    listeningScreen: LentSession,
+) {
     val shortcut by AppShortcuts.request.collectAsStateWithLifecycle()
     val listening = koinInject<ListeningController>()
     // Not the effect's own scope: consuming the request restarts the effect, which must not cancel the play.
     val scope = rememberCoroutineScope()
     LaunchedEffect(shortcut) {
         val chosen = shortcut ?: return@LaunchedEffect
+        if (chosen is WebLink && chosen.listens) {
+            if (ListeningRoute !in backStack) listeningScreen.lend()
+            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+            scope.launch { listening.cue(chosen.link.place.start, chosen.link.reciter?.let(Reciters::find)) }
+            AppShortcuts.consume(chosen)
+            return@LaunchedEffect
+        }
         when (chosen) {
             AppShortcut.LISTEN -> {
                 if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)

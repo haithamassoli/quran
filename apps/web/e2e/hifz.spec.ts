@@ -67,6 +67,22 @@ test("a portion recited page by page is graded, corrected and kept", async ({ pa
   await expect(hub(page).getByRole("button", { name: "بدء التسميع" })).toBeVisible();
 });
 
+test("a portion begun in the mode of a link does not make it the reader's own", async ({
+  page,
+}) => {
+  await begin(page);
+  await page.goto("/page/1?mode=tajweed");
+  await page.getByRole("button", { name: "حفظي", exact: true }).click();
+  await press(page, "ابدأ الورد");
+  await expect(page.getByRole("button", { name: "أظهر الصفحة" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hub(page).getByRole("button", { name: "ابدأ الورد" })).toBeVisible();
+  await expect(page).toHaveURL(/\?mode=tajweed$/);
+  const saved = (key: string) => page.evaluate((k) => localStorage.getItem(k) ?? "", key);
+  expect(await saved("reader-mode")).not.toBe("tajweed");
+  expect(await saved("reader-session")).toBe("");
+});
+
 test("a question keeps its answer until it is asked for, and the test is kept", async ({
   page,
 }) => {

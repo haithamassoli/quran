@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.study.share
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.data.settings.ShareFormat
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
@@ -41,8 +42,10 @@ internal class AyahShareViewModelTest : MainDispatcherTest() {
     private fun viewModel(
         ayah: AyahKey = AyahKey(3, 2),
         study: FakeStudyRepository = study(),
+        mode: LinkMode? = null,
     ) = AyahShareViewModel(
         ayah = ayah,
+        mode = mode,
         studyRepository = study,
         mushafRepository = FakeMushafRepository(),
         downloadedTafsirRepository = downloaded,
@@ -60,6 +63,31 @@ internal class AyahShareViewModelTest : MainDispatcherTest() {
             assertEquals(listOf("آية 2"), state.loaded?.map { it.uthmani })
             assertEquals(0xE000 + 3, state.titleCodePoint)
             assertEquals("﴿آية 2﴾ [آل عمران: ٢]", state.text)
+        }
+
+    @Test
+    fun theLinkGoesWithTheTextAndTheImageUntilItIsTurnedOff() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.setLast(4)
+            val state = viewModel.state.value
+            assertEquals("${state.text}\nhttps://quran.assoli.site/surah/3/2-4", state.message)
+            assertEquals("آل عمران: ٢-٤\nhttps://quran.assoli.site/surah/3/2-4", state.caption)
+
+            viewModel.update { it.copy(link = false) }
+            assertEquals(state.text, viewModel.state.value.message)
+            assertNull(viewModel.state.value.caption)
+        }
+
+    @Test
+    fun theLinkOpensTheReadersModeOnlyWhenAsked() =
+        runTest {
+            settings.setTafsirSelection(listOf("@irab"))
+            val viewModel = viewModel(mode = LinkMode.TAFSIR)
+            assertEquals("https://quran.assoli.site/surah/3/2", viewModel.state.value.url)
+
+            viewModel.openSameMode(true)
+            assertEquals("https://quran.assoli.site/surah/3/2?mode=tafsir&tafsir=irab", viewModel.state.value.url)
         }
 
     @Test

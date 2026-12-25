@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
@@ -44,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
@@ -96,6 +98,7 @@ import org.koin.dsl.module
  *
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
  * @param onSimilar «المتشابهات», offered when the scholars' table has the ayah; null while memorizing, which has its own.
+ * @param mode the reader's, which a link shared from here may open too.
  */
 @Composable
 fun AyahActionsSheet(
@@ -104,6 +107,7 @@ fun AyahActionsSheet(
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
+    mode: LinkMode? = null,
 ) {
     val owner = rememberSheetViewModelStoreOwner(ayah)
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
@@ -112,7 +116,7 @@ fun AyahActionsSheet(
     var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
     StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null) {
         if (sharing) {
-            AyahSharePage(ayah = ayah, owner = owner, shareText = shareText, onBack = { sharing = false })
+            AyahSharePage(ayah, owner, mode, shareText, onBack = { sharing = false })
             return@StudySheet
         }
         AyahActionsBody(
@@ -222,6 +226,7 @@ internal fun TafsirActionsSheet(
  * @param onOpenTafsir «تفسير الآية» of the actions; the sheet closes first.
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
  * @param onSimilar «المتشابهات», offered when the scholars' table has the ayah; null while memorizing, which has its own.
+ * @param mode the reader's, which a link shared from here may open too.
  */
 @Composable
 internal fun StudyPanelSheet(
@@ -231,6 +236,7 @@ internal fun StudyPanelSheet(
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
+    mode: LinkMode? = null,
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
@@ -289,6 +295,7 @@ internal fun StudyPanelSheet(
                     onOpenTafsir = onOpenTafsir,
                     onListen = onListen,
                     onSimilar = onSimilar,
+                    mode = mode,
                     onShow = { shown = it },
                 )
             }
@@ -309,6 +316,7 @@ private fun PanelAyahPages(
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)?,
     onSimilar: ((AyahKey) -> Unit)?,
+    mode: LinkMode?,
     onShow: (PanelPage) -> Unit,
 ) {
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
@@ -319,6 +327,7 @@ private fun PanelAyahPages(
             AyahSharePage(
                 ayah = ayah,
                 owner = owner,
+                mode = mode,
                 shareText = rememberTextSharer(),
                 onBack = { onShow(PanelPage.ACTIONS) },
             )
@@ -450,7 +459,7 @@ fun TafsirPickerScreen(
  * by the chosen tafsirs, or alone. Each mode keeps the text size the reader pinched, and shows once a tip that
  * teaches the pinch. Its view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
  *
- * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
+ * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
  * @param contentPadding room for the reader's bars.
  * @param followed the word the reader is reciting, tinted and kept in view (the text mushaf).
@@ -462,7 +471,7 @@ fun TafsirPickerScreen(
 internal fun TafsirReading(
     pagerState: PagerState,
     quranText: Boolean,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
@@ -499,7 +508,7 @@ internal fun TafsirReading(
                 read = { viewModel.columnRows },
                 load = viewModel::loadColumn,
                 zoom = zoom,
-                selectedAyah = selectedAyah,
+                selectedAyahs = selectedAyahs,
                 scrollTo = foundAyah,
                 contentPadding = contentPadding,
                 presses = presses,
@@ -513,7 +522,7 @@ internal fun TafsirReading(
                 choice = if (quranText) TafsirModeChoice.QuranText else selection,
                 loadPage = viewModel::loadPage,
                 zoom = zoom,
-                selectedAyah = selectedAyah,
+                selectedAyahs = selectedAyahs,
                 foundAyah = foundAyah,
                 contentPadding = contentPadding,
                 presses = presses,
@@ -586,9 +595,10 @@ val studyModule: Module =
                 logger = get(),
             )
         }
-        viewModel { (ayah: AyahKey) ->
+        viewModel { (ayah: AyahKey, mode: LinkMode?) ->
             AyahShareViewModel(
                 ayah = ayah,
+                mode = mode,
                 studyRepository = get(),
                 mushafRepository = get(),
                 downloadedTafsirRepository = get(),

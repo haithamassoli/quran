@@ -37,6 +37,12 @@
     <string name="share_save_failed">تعذّر حفظ الصورة.</string>
     <string name="share_image_too_long">تتسع الصورة لنحو صفحتين من المصحف. اختر آيات أقل أو شاركها نصًا.</string>
     <string name="share_text_too_long">النص أطول من أن يُشارك. اختر آيات أقل أو تفسيرًا أقصر.</string>
+    <string name="share_link">الرابط</string>
+    <string name="share_link_attach">إرفاق الرابط</string>
+    <string name="share_link_attach_summary">يفتح الآيات في التطبيق إن كان مثبّتًا، وإلا في الموقع</string>
+    <string name="share_link_same_mode">فتح الرابط بالوضع الحالي</string>
+    <string name="share_link_copy">نسخ الرابط</string>
+    <string name="share_link_copied">نُسخ الرابط</string>
     <string name="share_image_by_app">بواسطة تطبيق آي وبيان</string>
 
     <!-- Study panel -->

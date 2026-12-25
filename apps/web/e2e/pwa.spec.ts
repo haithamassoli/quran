@@ -70,7 +70,7 @@ test("a surah page keeps the site's Open Graph fields next to its own", async ({
   await expect(meta("og:url")).toHaveAttribute("content", /\/surah\/36$/);
   // A page's openGraph replaces the layout's whole: these come from the shared helper.
   await expect(meta("og:site_name")).toHaveAttribute("content", "آي وبيان");
-  await expect(meta("og:image")).toHaveAttribute("content", /og-image\.[\w-]+\.jpg$/);
+  await expect(meta("og:image")).toHaveAttribute("content", /\/og\/surah\/36\.jpg$/);
 
   const trail = JSON.parse(
     (await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}",

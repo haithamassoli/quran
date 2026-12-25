@@ -42,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
@@ -139,6 +140,20 @@ internal enum class ReaderMode(
         }
     }
 }
+
+/** The mode as a link names it. */
+internal val ReaderMode.linkMode: LinkMode
+    get() =
+        when (this) {
+            ReaderMode.READING -> LinkMode.READING
+            ReaderMode.TAJWEED -> LinkMode.TAJWEED
+            ReaderMode.TEXT -> LinkMode.TEXT
+            ReaderMode.TAFSIR -> LinkMode.TAFSIR
+            ReaderMode.PRACTICE -> LinkMode.PRACTICE
+            ReaderMode.LISTENING -> LinkMode.LISTENING
+        }
+
+internal val LinkMode.readerMode: ReaderMode get() = ReaderMode.entries.first { it.linkMode == this }
 
 @Composable
 internal fun ReaderAwake(setting: StateFlow<Boolean>) {

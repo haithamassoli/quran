@@ -1,0 +1,155 @@
+import { expect, type Page, test } from "@playwright/test";
+import { reader as stub } from "./reader";
+
+// What the site's addresses open, and what the reader writes into its own.
+
+async function reader(page: Page) {
+  await stub(page);
+  await page.route("**/api/mushaf/search?*", (route) =>
+    route.fulfill({
+      json: {
+        ayahs: [{ key: 1001, surah: 1, ayah: 1, page: 50, text: "نص تجريبي", section: 1 }],
+        topics: [],
+      },
+    }),
+  );
+}
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const saved = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+
+test("a link's mode is for this visit alone, and the reader's own mode comes back", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1/1?mode=text");
+  await expect(page.locator("[data-page='50'] [data-row='1001']")).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+  await expect(page).toHaveURL(/\/surah\/1\/1\?mode=text$/);
+  expect(await saved(page, "reader-mode")).toBeNull();
+  // The first visit's tour waits for a visit that did not come for something else.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/page/50");
+  await expect(button(page, "الوضع: المصحف")).toBeVisible();
+});
+
+test("an address of an older version opens its place and becomes one of today's", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/#ayah-1001");
+  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page).toHaveURL(/\/surah\/1\/1$/);
+  await page.goto("/surah/1#page-600");
+  await expect(page.locator("[data-page='600']")).toBeInViewport();
+  await expect(page).toHaveURL(/\/page\/600$/);
+});
+
+test("Back returns from a place chosen in the search, and a reload stays on it", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/page/20");
+  await expect(page.locator("[data-page='20']")).toBeInViewport();
+  // Turning pages leaves nothing behind for Back.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/\/page\/21$/);
+  await button(page, "البحث").click();
+  await page.getByRole("textbox").fill("٦٠٠");
+  await page.getByRole("textbox").press("Enter");
+  await expect(page).toHaveURL(/\/page\/600$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/page\/21$/);
+  await expect(page.locator("[data-page='21']")).toBeInViewport();
+  await page.goForward();
+  await expect(page).toHaveURL(/\/page\/600$/);
+  await expect(page.locator("[data-page='600']")).toBeInViewport();
+  await page.reload();
+  await expect(page.locator("[data-page='600']")).toBeInViewport();
+  // The entry before it was written by the page that is gone: Next.js opens it as another route, and keeps the reader
+  // that was here hidden.
+  await page.goBack();
+  await expect(page.locator("[data-page='21']:visible")).toBeInViewport();
+});
+
+test("a link into memorization or listening opens it, silent, and leaves no session behind", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1/1?mode=practice");
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  expect(await saved(page, "reader-session")).toBe("");
+  await page.goto("/page/3?mode=listening&reciter=minshawi");
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  await expect(button(page, "القارئ محمد صدّيق المنشاوي، السرعة ١×")).toBeVisible();
+  expect(await saved(page, "reader-session")).toBe("");
+  expect(await saved(page, "listening-reader")).toBeNull();
+});
+
+test("closing what a link opened leads back to the reader's own mode", async ({ page }) => {
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-mode", "tajweed"));
+  await page.goto("/page/3?mode=listening");
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  // Reloaded, it is still what the link opened.
+  await page.reload();
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/page\/3\?mode=tajweed$/);
+  await page.goto("/surah/1/1?mode=practice");
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/surah\/1\/1\?mode=tajweed$/);
+  expect(await saved(page, "reader-mode")).toBe("tajweed");
+});
+
+test("a link names a tafsir or a word of its ayah", async ({ page }) => {
+  await reader(page);
+  await page.goto("/surah/1/1?word=1");
+  await expect(page.getByRole("dialog")).toContainText("نموذج");
+  await page.goto("/surah/1/1?tafsir=mokhtasar");
+  await expect(page.getByRole("dialog")).toContainText("تفسير تجريبي");
+  // One nobody knows still opens the ayah.
+  await page.goto("/surah/1/1?tafsir=nobody");
+  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a place has a preview of its own and only the mushaf's places have a page", async ({
+  request,
+}) => {
+  const html = await (await request.get("/surah/2/255")).text();
+  const content = (property: string) =>
+    new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(html)?.[1];
+  expect(content("og:title")).toBe("البقرة: ٢٥٥");
+  // A chat reads the preview from og:url: the surah's address would show the surah's.
+  expect(content("og:url")).toMatch(/\/surah\/2\/255$/);
+  expect(content("og:image")).toMatch(/\/og\/surah\/2\/255\.jpg$/);
+  expect(html).toMatch(/<link rel="canonical" href="[^"]*\/surah\/2"/);
+  expect(html).toContain("app-argument=https://quran.assoli.site/surah/2/255");
+
+  for (const path of ["/surah/2/255-257", "/page/604", "/juz/30", "/hizb/60"])
+    expect((await request.get(path)).status(), path).toBe(200);
+  for (const path of ["/surah/2/287", "/surah/2/5-3", "/page/605", "/juz/31", "/hizb/0"])
+    expect((await request.get(path)).status(), path).toBe(404);
+  // With the pack it is drawn, without it the site's own picture takes its place.
+  const card = await request.get("/og/surah/2/255.jpg");
+  expect(card.headers()["content-type"]).toBe("image/jpeg");
+  // Nor does another spelling of a place have a copy of its picture.
+  for (const path of ["/og/surah/2/287.jpg", "/og/surah%2F2.jpg", "/og/surah/2%3Fmode%3Dtext.jpg"])
+    expect((await request.get(path)).status(), path).toBe(404);
+  const asked = await request.get("/og/surah/2/255.jpg?x=1", { maxRedirects: 0 });
+  expect(asked.headers().location).toMatch(/\/og\/surah\/2\/255\.jpg$/);
+});
+
+test("the site tells Android and Apple which app opens its links", async ({ request }) => {
+  const files = ["/.well-known/assetlinks.json", "/.well-known/apple-app-site-association"];
+  for (const path of files) {
+    // Neither system follows a redirect.
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    expect(response.headers()["content-type"], path).toContain("application/json");
+    expect(JSON.stringify(await response.json())).toContain("com.haithamassoli.aywabayan");
+  }
+});

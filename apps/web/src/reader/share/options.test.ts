@@ -9,6 +9,7 @@ describe("parseOptions", () => {
       tafsir: 3,
       imageTheme: "dark",
       showAppName: false,
+      link: false,
     } as const;
     expect(parseOptions(JSON.stringify(saved))).toEqual(saved);
   });

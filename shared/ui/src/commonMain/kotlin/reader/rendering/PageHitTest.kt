@@ -7,11 +7,23 @@ import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 
+/** Neighbouring ayahs of one surah highlighted together: from [first] to its ayah [last], the same for one ayah. */
+@Immutable
+internal data class AyahSpan(
+    val first: AyahKey,
+    val last: Int = first.ayah,
+) {
+    operator fun contains(ayah: AyahKey): Boolean = ayah.surah == first.surah && ayah.ayah in first.ayah..last
+}
+
 /** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */
 @Immutable
 internal sealed interface PageHit {
     /** The ayah to highlight while the sheet is open. */
     val ayah: AyahKey
+
+    /** What to highlight: [ayah], and the ones after it when a link points at several. */
+    val span: AyahSpan get() = AyahSpan(ayah)
 
     /** A word: opens the word study sheet. */
     data class Word(
@@ -23,7 +35,11 @@ internal sealed interface PageHit {
     /** An ayah marker, or a part of an ayah that is not a word: opens the ayah actions sheet. */
     data class Ayah(
         override val ayah: AyahKey,
-    ) : PageHit
+        /** The last ayah of the ones a link points at, which only the highlight follows. */
+        val last: Int = ayah.ayah,
+    ) : PageHit {
+        override val span: AyahSpan get() = AyahSpan(ayah, last)
+    }
 }
 
 /**

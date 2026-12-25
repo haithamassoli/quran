@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -68,8 +69,10 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.reader.readerMode
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
+import com.haithamassoli.aywabayan.ui.resources.ic_copy
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.share_as
@@ -79,6 +82,11 @@ import com.haithamassoli.aywabayan.ui.resources.share_format_text
 import com.haithamassoli.aywabayan.ui.resources.share_from
 import com.haithamassoli.aywabayan.ui.resources.share_image
 import com.haithamassoli.aywabayan.ui.resources.share_image_too_long
+import com.haithamassoli.aywabayan.ui.resources.share_link
+import com.haithamassoli.aywabayan.ui.resources.share_link_attach
+import com.haithamassoli.aywabayan.ui.resources.share_link_attach_summary
+import com.haithamassoli.aywabayan.ui.resources.share_link_copy
+import com.haithamassoli.aywabayan.ui.resources.share_link_same_mode
 import com.haithamassoli.aywabayan.ui.resources.share_many
 import com.haithamassoli.aywabayan.ui.resources.share_one
 import com.haithamassoli.aywabayan.ui.resources.share_range
@@ -116,6 +124,11 @@ internal interface AyahShareActions {
     fun setLast(ayah: Int)
 
     fun update(transform: (SharePreferences) -> SharePreferences)
+
+    /** Whether the link opens the mode the reader is in. */
+    fun openSameMode(same: Boolean)
+
+    fun copyLink()
 
     fun share()
 
@@ -182,6 +195,7 @@ internal fun ColumnScope.AyahShareContent(
             AyahStepper(Res.string.share_to, state.range.last, state.surah.ayahCount, index = 1, actions::setLast)
         }
         if (image) ImageOptions(preferences, actions) else TextOptions(state, actions)
+        LinkOptions(state, actions)
         Warning(state)
     }
     ShareButtons(
@@ -236,7 +250,7 @@ private fun Preview(
                 modifier = Modifier.fillMaxWidth().height(TextPreviewHeight),
             ) {
                 Text(
-                    text = (state.text ?: ayahShareText(ayahs, preferences.script)).take(PREVIEW_CHARACTERS),
+                    text = (state.message ?: ayahShareText(ayahs, preferences.script)).take(PREVIEW_CHARACTERS),
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
                     // The ayahs as the other app will write them: in the system's font, not in the interface font.
                     fontFamily = FontFamily.Default,
@@ -323,6 +337,52 @@ private fun TextOptions(
         },
     ) {
         Text(stringResource(Res.string.share_tafsir_book))
+    }
+}
+
+/** The link that goes with the image or the text, or alone. */
+@Composable
+private fun LinkOptions(
+    state: AyahShareUiState,
+    actions: AyahShareActions,
+) {
+    // The reading mode is what a link opens in anyway.
+    val mode = state.mode?.takeIf { it != LinkMode.READING }
+    val rows = if (mode == null) 2 else 3
+    SettingsCategory(stringResource(Res.string.share_link))
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.share_link_attach),
+            summary = stringResource(Res.string.share_link_attach_summary),
+            checked = state.preferences.link,
+            onCheckedChange = { attach -> actions.update { it.copy(link = attach) } },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = rows),
+        )
+        if (mode != null) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.share_link_same_mode),
+                summary = stringResource(mode.readerMode.label),
+                checked = state.sameMode,
+                onCheckedChange = actions::openSameMode,
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = rows),
+            )
+        }
+        SegmentedListItem(
+            onClick = actions::copyLink,
+            shapes = ListItemDefaults.segmentedShapes(index = rows - 1, count = rows),
+            colors = settingsItemColors(),
+            verticalAlignment = Alignment.CenterVertically,
+            leadingContent = {
+                Icon(
+                    painterResource(Res.drawable.ic_copy),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = AyWaBayanThemeTokens.colors.tint,
+                )
+            },
+        ) {
+            Text(stringResource(Res.string.share_link_copy))
+        }
     }
 }
 

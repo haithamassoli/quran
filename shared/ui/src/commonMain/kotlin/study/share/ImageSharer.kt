@@ -19,12 +19,14 @@ internal enum class SaveResult {
  */
 internal interface ImageSharer {
     /**
-     * Opens the share UI for [png], named [name] (without extension) where the receiving app shows a file name.
+     * Opens the share UI for [png], named [name] (without extension) where the receiving app shows a file name, with
+     * [caption] as the text that goes with it. An app that takes one of the two leaves the other out.
      * Suspends while the image is written where the receiving app can read it.
      */
     suspend fun share(
         png: ByteArray,
         name: String,
+        caption: String?,
     )
 
     /** Saves [png] to the photos, asking for access first where the platform needs it. */

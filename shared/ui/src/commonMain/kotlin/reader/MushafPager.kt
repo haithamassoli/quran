@@ -47,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
@@ -111,7 +112,7 @@ internal fun MushafPager(
                     tajweed = tajweed,
                     bookmarkColors = bookmarkColors,
                     savedMarks = savedMarks,
-                    selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
+                    selectedAyahs = selection?.takeIf { it.page == number }?.hit?.span,
                     reportsFirstDraw = number == firstPage,
                     isCurrent = { position.shows(index) },
                     practice = practice,
@@ -290,7 +291,7 @@ private fun PageContent(
     tajweed: TajweedFocus?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     reportsFirstDraw: Boolean,
     isCurrent: () -> Boolean,
     practice: Memorization?,
@@ -344,7 +345,7 @@ private fun PageContent(
             showSections = showSections,
             bookmarkColors = bookmarksHere,
             savedMarks = savedHere,
-            selectedAyah = selectedAyah,
+            selectedAyahs = selectedAyahs,
             practice = practice,
             onTap = onTap,
             onLongPress = onLongPress,

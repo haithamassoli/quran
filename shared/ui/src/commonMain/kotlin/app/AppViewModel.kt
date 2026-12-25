@@ -67,12 +67,13 @@ class AppViewModel(
         }
     }
 
-    /** The listening screen opened or closed: the next launch opens the app the way it is now. */
-    fun onListeningChange(open: Boolean) {
-        viewModelScope.launch {
-            Logger.attempt("remember the listening screen") { settingsRepository.setListeningOpen(open) }
+    /** The listening screen opened or closed: the next launch opens the app the way it is now, unless a link did it. */
+    internal val listeningScreen =
+        LentSession { open ->
+            viewModelScope.launch {
+                Logger.attempt("remember the listening screen") { settingsRepository.setListeningOpen(open) }
+            }
         }
-    }
 
     fun completeTour() {
         completed.value = true

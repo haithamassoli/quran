@@ -64,9 +64,11 @@ export function useBookName(catalog: Catalog) {
   };
 }
 
-export function useTafsir(catalog: Catalog) {
+/** @param lent the one book a link asked to read by, shown in place of the reader's own until they choose. */
+export function useTafsir(catalog: Catalog, lent?: number) {
   const t = useTranslations("Study");
   const [selection, setSelection] = useState([1]);
+  const [borrowed, borrow] = useState(lent);
   const [installed, setInstalled] = useState<number[]>([]);
   // Whether the downloaded books are known yet: until IndexedDB answers, `installed` is empty, which does not mean
   // that a book a mark asks for is gone. A later refresh (a download, a deletion) keeps the books known meanwhile.
@@ -90,6 +92,7 @@ export function useTafsir(catalog: Catalog) {
     return () => window.removeEventListener("tafsir-change", refresh);
   }, []);
   function choose(books: number[]) {
+    borrow(undefined);
     setSelection(books);
     try {
       if (!currentTab()) return;
@@ -110,7 +113,11 @@ export function useTafsir(catalog: Catalog) {
     { book: 0, name: t("irabAyah") },
     { book: -1, name: t("nozool") },
   ]);
-  const selected = selection.flatMap((id) => available.filter(({ book }) => book === id));
+  const pick = (books: number[]) =>
+    books.flatMap((id) => available.filter(({ book }) => book === id));
+  // A borrowed book that is not on this device leaves the reader's own.
+  const lentBooks = borrowed === undefined ? [] : pick([borrowed]);
+  const selected = lentBooks.length ? lentBooks : pick(selection);
   const name = selected[0]?.name ?? t("picker");
   return {
     available,

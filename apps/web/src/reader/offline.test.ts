@@ -82,10 +82,13 @@ describe("the offline reader", () => {
     // One without the worker that searches the downloaded tafsirs.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "9" } });
     expect(await hasOfflineReader()).toBe(false);
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "10" } });
     // One without the table of similar passages.
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "10" } });
     expect(await hasOfflineReader()).toBe(false);
+    // One that opens an address of a page, an ayah, a juz or a hizb where the reader left off.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "11" } });
+    expect(await hasOfflineReader()).toBe(false);
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "12" } });
     expect(await hasOfflineReader()).toBe(true);
   });
 

@@ -31,6 +31,8 @@ import kotlin.math.abs
  * @param textPages the pages are lists of text (the text mushaf, the tafsir mode): the automatic scroll moves the
  *   list of the page on screen ([textPage]) and turns to the next page at its end. With [vertical] they are one list,
  *   the text mushaf's [column], and the pager holds the mushaf page beside it on a wide window.
+ * @param onJump told where a [jump] leads before the page is there. A link changes the mode and jumps at once, and the
+ *   position that replaces this one for the new mode must open there, not where this one last settled.
  */
 internal class ReaderPosition(
     initial: ReadingAnchor,
@@ -38,6 +40,7 @@ internal class ReaderPosition(
     pace: MutableIntState = mutableIntStateOf(AutoScroll.NORMAL),
     val spread: Boolean = false,
     textPages: Boolean = false,
+    private val onJump: (ReadingAnchor) -> Unit = {},
 ) {
     private val step = if (spread) 2 else 1
     val pager = PagerState(currentPage = initial.page / step) { Mushaf.PAGE_COUNT / step }
@@ -57,7 +60,7 @@ internal class ReaderPosition(
     val column =
         if (vertical && textPages) {
             val exactly = initial.takeIf { it.inText }
-            TextColumn(ColumnPlace(initial.page + 1, exactly?.first, exactly?.offset ?: 0))
+            TextColumn(ColumnPlace(initial.page + 1, exactly?.first, exactly?.offset ?: 0, initial.ayah))
         } else {
             null
         }
@@ -127,11 +130,21 @@ internal class ReaderPosition(
         }
     }
 
+    /**
+     * Tells where a [jump] is about to lead. Before the jump itself, which runs in a coroutine: the position for a mode
+     * that changes together with it may be made first.
+     */
+    fun aim(
+        index: Int,
+        ayah: AyahKey? = null,
+    ) = onJump(ReadingAnchor(index, ayah = ayah))
+
     /** @param ayah one on the page that the reader looks for: the text [column] opens at it. */
     suspend fun jump(
         index: Int,
         ayah: AyahKey? = null,
     ) {
+        aim(index, ayah)
         autoScroll?.stop()
         exact = index
         when {
@@ -174,7 +187,12 @@ internal data class ReadingAnchor(
     val first: Int = page,
     val offset: Int = 0,
     val inText: Boolean = false,
-)
+    /** The one on [page] that a jump looked for, which the text mushaf opens at. Not saved: it only has to outlive it. */
+    val ayah: AyahKey? = null,
+) {
+    /** This place, once the reader came to rest at [stopped]. The ayah is still looked for while its page is open. */
+    fun settledAt(stopped: ReadingAnchor) = stopped.copy(ayah = ayah.takeIf { page == stopped.page && !stopped.inText })
+}
 
 private val anchorSaver =
     listSaver<ReadingAnchor, Int>(
@@ -211,12 +229,15 @@ internal fun rememberReaderPosition(
     val shape = LocalWindowShape.current
     val facing = fitsSpread(shape) || (compactSpread && fitsCompactSpread(shape))
     val spread = facing && !vertical && !textPages && !practicing
-    val position = remember(vertical, spread, textPages) { ReaderPosition(anchor, vertical, pace, spread, textPages) }
+    val position =
+        remember(vertical, spread, textPages) {
+            ReaderPosition(anchor, vertical, pace, spread, textPages, onJump = { anchor = it })
+        }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
             if (position.moving) null else position.anchor()
         }.filterNotNull().collect { stopped ->
-            anchor = stopped
+            anchor = anchor.settledAt(stopped)
             position.settledPage = stopped.page
             onSettle(stopped.page + 1)
         }

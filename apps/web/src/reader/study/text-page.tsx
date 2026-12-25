@@ -14,6 +14,8 @@ export interface TextPageProps {
   catalog: Catalog;
   /** The ayah a link or a search result opened. */
   selected?: number;
+  /** The last ayah of a range a link names, from `selected`. */
+  last?: number;
   /** The ayah whose sheet is open, tinted on the page beside the text: the sheet may stand over the text itself. */
   studied?: number;
   /** The ayah being recited, `surah * 1000 + ayah`. */
@@ -31,6 +33,10 @@ export interface TextPageProps {
   highlight?: (key: number) => string | undefined;
 }
 
+/** Whether [key] is highlighted: the [selected] ayah, or one of the range from it to [last]. */
+export const tinted = (key: number, selected?: number, last = selected) =>
+  selected !== undefined && last !== undefined && key >= selected && key <= last;
+
 /**
  * What the text mushaf and the tafsir mode share (native `reader/TafsirPanes.kt` and `study/StudySheets.kt`
  * `TafsirReading`): the text at the size the reader sets with two fingers, Ctrl/⌘ and the wheel, or + and − while
@@ -40,8 +46,9 @@ export interface TextPageProps {
  * On two panes a click on a word or an ayah's number on the page selects that ayah, on the page and in the text,
  * and scrolls the text to it; the number still opens the ayah's sheet, as on the mushaf.
  *
- * @param children the rows, given the ayah to highlight, which scroll to it themselves ([revealRow]), and whether
- *   they scroll in a pane: asking the window themselves, they could hear of a rotation before the pane is there.
+ * @param children the rows, given the ayah to highlight, which scroll to it themselves ([revealRow]), whether
+ *   they scroll in a pane (asking the window themselves, they could hear of a rotation before the pane is there), and
+ *   the last ayah of the range a link names ([tinted]).
  *   Each row the line under the fingers may be on is marked `data-zoom-anchor`.
  * @param stays the rows put themselves back when a rotation gives them another scroller. Others are drawn anew in
  *   it, which takes them to their highlighted ayah.
@@ -51,6 +58,7 @@ export function TextPage({
   page,
   catalog,
   selected,
+  last,
   studied,
   playing,
   voice,
@@ -65,7 +73,7 @@ export function TextPage({
 }: TextPageProps & {
   mode: "text" | "tafsir";
   stays?: boolean;
-  children: (selected: number | undefined, panes: boolean) => ReactNode;
+  children: (selected: number | undefined, panes: boolean, last?: number) => ReactNode;
 }) {
   const t = useTranslations("TextMushaf");
   const panes = useWindowShape().spread;
@@ -84,6 +92,7 @@ export function TextPage({
   const pressed = chosen && chosen.over === selected ? chosen.key : undefined;
   const press = (key: number) => setChosen({ key, over: selected });
   const shown = pressed ?? selected;
+  const until = pressed ? undefined : last;
 
   /** A word or a number on the page beside the text selects its ayah; a number goes on to open its sheet. */
   function choose(event: MouseEvent) {
@@ -115,7 +124,7 @@ export function TextPage({
       </fieldset>
       <div className="text-zoom-clip">
         <div ref={content} style={{ "--text-scale": scale } as CSSProperties}>
-          {children(shown, panes)}
+          {children(shown, panes, until)}
         </div>
       </div>
     </div>
@@ -129,6 +138,7 @@ export function TextPage({
             page={page}
             catalog={catalog}
             selected={studied ?? shown}
+            last={studied ? undefined : until}
             playing={playing}
             voice={voice}
             highlight={highlight}

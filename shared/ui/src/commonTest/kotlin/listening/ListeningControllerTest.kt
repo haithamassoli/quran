@@ -60,6 +60,28 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun aLinkWaitsAtItsAyahAndKeepsThePlaceTheReaderLeft() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            val heard = player.path
+            controller.cue(AyahKey(2, 10), Reciters.require("alafasy"))
+            runCurrent()
+            assertFalse(controller.state.value.playing)
+            assertEquals(AyahKey(2, 10), controller.state.value.key)
+            assertEquals(heard, player.path)
+            // Nothing of the link is saved until it is played.
+            assertEquals(255, library.restore().positions[2])
+
+            controller.play()
+            runCurrent()
+            assertEquals("alafasy/2:10", player.path)
+        }
+
+    @Test
     fun aCarStartsASurahInAnotherVoiceAsOneStep() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }

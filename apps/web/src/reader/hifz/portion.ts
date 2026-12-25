@@ -18,6 +18,8 @@ export interface Portion {
   finished: boolean;
   /** The reader's mode to go back to. */
   mode: Mode;
+  /** That mode came with a link: going back to it does not make it the reader's own. */
+  lent?: boolean;
 }
 
 /** The items left in [runs], from those of [first] on and then the ones before it. */

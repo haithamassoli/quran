@@ -16,10 +16,10 @@ internal actual fun rememberTextSharer(): (text: String) -> Unit {
     return remember(viewController) { { text -> viewController.presentShareSheet(text) } }
 }
 
-/** Opens the system share sheet with [item]: a text, a file's URL or an image. */
+/** Opens the system share sheet with [items]: a text, a file's URL, an image, or a source of one of them. */
 @OptIn(ExperimentalForeignApi::class)
-internal fun UIViewController.presentShareSheet(item: Any) {
-    val activity = UIActivityViewController(activityItems = listOf(item), applicationActivities = null)
+internal fun UIViewController.presentShareSheet(vararg items: Any) {
+    val activity = UIActivityViewController(activityItems = items.toList(), applicationActivities = null)
     // On iPad the share sheet is a popover and needs an anchor, or UIKit throws. The button that shares (the ayah
     // sheet's share row, the Settings row) is Compose, which UIKit cannot see, so the popover sits arrowless in the
     // middle of the screen rather than pointing at the view's top-left corner.

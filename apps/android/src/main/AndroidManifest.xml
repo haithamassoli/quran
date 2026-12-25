@@ -234,6 +234,29 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!--
+            The site's addresses of a place in the mushaf (QuranLink in shared/core) open in the app. The home page and
+            the others stay with the browser. The site's assetlinks.json names the certificates that may take them.
+        -->
+        <activity
+            android:name=".shortcuts.LinkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="quran.assoli.site" />
+                <data android:pathPrefix="/surah/" />
+                <data android:pathPrefix="/page/" />
+                <data android:pathPrefix="/juz/" />
+                <data android:pathPrefix="/hizb/" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

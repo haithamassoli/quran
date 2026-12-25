@@ -7,8 +7,8 @@ description: Build and run the Ay wa Bayan iOS app on a simulator to confirm tha
 
 Unit tests do not show a layout. Run the app and look at what changed.
 [docs/feature-map.md](../../../docs/feature-map.md) lists the screens a change reaches, how to get to each one and
-what it must show: it is the list your PASS is measured against. Read its "Getting around" part first: the app has
-no deep links, its bars hide after a second, and it remembers tafsir mode between launches.
+what it must show: it is the list your PASS is measured against. Read its "Links" and "Getting around" parts first: a link
+opens any page, ayah or mode, the bars hide after a second, and the app remembers tafsir mode between launches.
 
 This needs macOS with Xcode; on any other OS report BLOCKED.
 

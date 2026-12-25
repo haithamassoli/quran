@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "@/lib/address";
 import { formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import type { ReaderActions } from "./chrome";
@@ -18,6 +19,7 @@ import { readData } from "./data";
 import {
   loadAutoScrollBar,
   loadAyahSheet,
+  loadBookOfSlug,
   loadChrome,
   loadDisplaySheet,
   loadDownloadOffer,
@@ -111,52 +113,113 @@ const PAGER_WAIT_MS = 2000;
 if (typeof window !== "undefined")
   (turnsPages() ? pager.ask() : Promise.resolve()).then(chrome.ask, chrome.ask).catch(() => {});
 
+/** The page and the ayah of a history entry the reader wrote, which Back returns to. */
+interface Entry {
+  reader: true;
+  page: number;
+  key?: number;
+}
 /**
  * Marks the history entries whose address the reader wrote itself ([reopenedSession]). A new object each time: Next.js
  * copies its router state into the one it is given, and skips its own bookkeeping for an object that already has it.
  */
-const ownAddress = () => ({ reader: true });
+const ownEntry = (page: number, key?: number): Entry => ({ reader: true, page, key });
+const entryOf = (state: unknown): Entry | undefined => {
+  const entry = state as Partial<Entry> | null;
+  return entry?.reader === true && entry.page ? (entry as Entry) : undefined;
+};
+
+/** The page [place] starts on and the ayah to select there; no page for an ayah the mushaf does not have. */
+async function locate(
+  place: Place,
+  catalog: Catalog,
+): Promise<{ page?: number; key?: number; last?: number }> {
+  switch (place.kind) {
+    case "page":
+      return { page: place.number };
+    case "surah":
+      return { page: catalog.surahs[place.number - 1]?.page };
+    case "juz":
+      return { page: catalog.juz[place.number - 1]?.page };
+    case "hizb":
+      // The catalog has the four quarters of each hizb.
+      return { page: catalog.quarters[(place.number - 1) * 4]?.page };
+    case "ayahs": {
+      const { ayahs } = await readData<{ ayahs: Ayah[] }>(
+        `search?q=${place.number}:${place.first}`,
+      );
+      const ayah = ayahs[0];
+      return ayah
+        ? {
+            page: ayah.page,
+            key: ayah.key,
+            last: place.last > place.first ? place.number * 1000 + place.last : undefined,
+          }
+        : {};
+    }
+  }
+}
 
 interface Start {
   catalog: Catalog;
   page: ReaderPage;
   selected?: number;
-  /** Memorization or listening, left open by the last visit. */
+  /** The last ayah of the range a link names, from `selected`. */
+  last?: number;
+  /** Memorization or listening, left open by the last visit or asked for by a link. */
   reopen?: SessionMode;
+  /** The mode it opens in came with a link, and is not the one the last visit left. */
+  lent: boolean;
+  /** What the address asks for beside its place. */
+  address?: Address;
+  /** The address is a link that was opened, not the reader's own that was reloaded. */
+  linked: boolean;
+  /** The web's number of the tafsir a link names. */
+  book?: number;
 }
 async function start(surah?: number): Promise<Start | null> {
   const turning = turnsPages() ? pager.ask() : undefined;
   turning?.catch(() => {});
   const catalog = await readData<Catalog | null>("catalog");
   if (!catalog) return null;
-  // The offline shell is the home page, even on a direct surah URL.
-  surah ??= Number(/^\/surah\/(\d{1,3})$/.exec(location.pathname)?.[1]);
-  const linkedPage = Number(/^#page-(\d{1,3})$/.exec(location.hash)?.[1]);
-  let number =
-    linkedPage || (surah ? catalog.surahs[surah - 1]?.page : Number(recall("reader-page")));
-  let selected: number | undefined;
-  const key = Number(/^#ayah-(\d{4,6})$/.exec(location.hash)?.[1]);
-  if (key) {
-    const { ayahs } = await readData<{ ayahs: Ayah[] }>(
-      `search?q=${Math.floor(key / 1000)}:${key % 1000}`,
-    );
-    if (ayahs[0]) {
-      number = ayahs[0].page;
-      selected = ayahs[0].key;
-    }
-  }
+  // Read from the browser rather than given by the page: the offline shell is the home page at every address.
+  const entry = entryOf(window.history.state);
+  const address = parseAddress(location);
+  const place = address?.place ?? (surah && ({ kind: "surah", number: surah } as const));
+  const [found, book] = await Promise.all([
+    place
+      ? locate(place, catalog)
+      : // Back on the home page's address, from a page that was reloaded meanwhile: the page it was left on.
+        { page: entry?.page ?? Number(recall("reader-page")), key: entry?.key },
+    // A link whose tafsir is not known here, or cannot be looked up, still opens its place.
+    address?.tafsir ? loadBookOfSlug(address.tafsir).catch(() => undefined) : undefined,
+  ]);
+  const number = found.page;
   const page = await loadPage(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
   // The reader writes its page into the address as it turns them: a reload of that address is the same visit going
   // on, not a link.
-  const own = (window.history.state as { reader?: unknown } | null)?.reader === true;
-  const linked = location.pathname !== "/" || (location.hash !== "" && !own);
-  const reopen = reopenedSession(recall("reader-session"), linked);
+  const linked = place !== undefined && !entry;
+  const session = address?.mode && isSession(address.mode) ? address.mode : undefined;
+  const reopen =
+    session ?? reopenedSession(recall("reader-session"), linked || address?.mode !== undefined);
   // A link ends the session it did not open: reading on from it and reloading must not bring memorization back.
   if (linked) remember("reader-session", "");
   if (turning && !reopen) await within(turning, PAGER_WAIT_MS).catch(() => {});
-  return { catalog, page, selected, reopen };
+  return {
+    catalog,
+    page,
+    selected: found.key,
+    last: "last" in found ? found.last : undefined,
+    reopen,
+    lent: reopen
+      ? recall("reader-session") !== reopen
+      : address?.mode !== undefined && address.mode !== (recall("reader-mode") || "reading"),
+    address,
+    linked,
+    book,
+  };
 }
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
@@ -264,8 +327,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // What failed to open, kept whole for «إعادة المحاولة»: the page, its ayah, and the tafsir a mark asked for.
   const [error, setError] =
     useState<[page: number, key?: number, book?: number, passage?: Passage]>();
-  const [selected, select] = useState(initial.selected);
+  const [selected, mark] = useState(initial.selected);
+  // A link may name several ayahs: they are tinted together until anything else is selected.
+  const [last, extend] = useState(initial.last);
+  const select = (key?: number) => {
+    mark(key);
+    extend(undefined);
+  };
   const [bars, show] = useState(true);
+  // The mode came with a link: closing its session leads back to the mode the reader chose, which stays saved.
+  const lent = useRef(initial.lent);
   // A take of the memorization owns the keyboard: a turned page would throw it away.
   const [taking, setTaking] = useState(false);
   // The page the map of «حفظي» was asked to recite, until it opens; `asked` starts the mode again on a page it is on.
@@ -278,6 +349,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   );
   const [mode, change] = useState<Mode>(() => {
     if (initial.reopen === "practice") return "practice";
+    // For this visit alone: the reader's own mode stays the one they chose.
+    const asked = initial.address?.mode;
+    if (asked && asked !== "listening") return savedMode(asked);
     const stored = recall("reader-mode");
     // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
     if (stored === "tafsir" && takeQuranOnly()) {
@@ -338,7 +412,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const marking = prefs.similarMarks && (paged || mode === "text");
   const places = useSplit(similarPlaces, marking);
   const library = useLibrary(page.page);
-  const tafsir = useTafsir(catalog);
+  const tafsir = useTafsir(catalog, mode === "tafsir" ? initial.book : undefined);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
   const backup = useTranslations("Backup");
   useEffect(() => {
@@ -361,6 +435,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // The word panel's tabs outlive the panel: the next one opens on the tabs chosen in this one (study/tabs.ts).
   const [studyChoices, setStudyChoices] = useState<StudyChoices>({ tabs: {} });
   const pending = useRef<Parameters<GoTo>>([page.page]);
+  // What the address names: the place of the link that was opened, until the reader turns the page.
+  const place = useRef<Place | undefined>(initial.address?.place);
+  // A portion of «حفظي» is not written into the address: what was graded is in the record, and a reload goes back to
+  // reading.
+  const reciting = useRef(false);
   // What the latest request came from, while its page is loading (openPage).
   const coming = useRef<"jump" | "follow" | "scroll">(undefined);
   // The jumps that arrived, which the continuous view follows even to the page the reader already has.
@@ -479,8 +558,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     // does not load (offline, a new deployment) leaves the reader in its view.
     makePlayer()
       .then(
-        () => {
-          if (live.current) apply("listening");
+        (made) => {
+          if (!live.current) return;
+          const first = page.ayahs.find(({ key }) => key === selected) ?? page.ayahs[0];
+          // A link's recitation waits at its place: only the reader starts the sound.
+          if (initial.linked && first)
+            made.cue(first.surah, first.ayah, initial.address?.reciter, first.page);
+          apply("listening", !lent.current);
         },
         () => {},
       )
@@ -504,8 +588,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       morph(true, () => dock(true));
     });
   }
-  function apply(value: Mode) {
+  /** [keep] opens the next visit in this mode too, unless a link asked for it. */
+  function apply(value: Mode, keep = true) {
     request.current++;
+    if (value !== "practice") reciting.current = false;
     // Memorization ends the recitation, its timer included.
     if (value === "practice") {
       player?.end();
@@ -517,8 +603,34 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
-    if (modes[value].saved) remember("reader-mode", value);
-    remember("reader-session", isSession(value) ? value : "");
+    lent.current = !keep;
+    if (keep) {
+      if (modes[value].saved) remember("reader-mode", value);
+      remember("reader-session", isSession(value) ? value : "");
+    }
+    write("replace", value);
+  }
+  /**
+   * Writes where the reader is into the address, so that it can be copied, reloaded and returned to: the place a link
+   * opened, else the page or the ayah that was asked for, and the mode when it is not plain reading. A `push` leaves
+   * the place before it to the browser's Back.
+   */
+  function write(how: "push" | "replace", value = mode) {
+    const [n, key] = pending.current;
+    const saved = recall("reader-mode");
+    // Plain reading is what an address without a mode opens, but for someone who reads otherwise.
+    const plain = value === "reading" && (!saved || saved === "reading");
+    const path = addressPath({
+      place: place.current ?? (key ? ayahPlace(key) : { kind: "page", number: n }),
+      mode: plain || reciting.current ? undefined : value,
+    });
+    if (how === "push") window.history.pushState(ownEntry(n, key), "", path);
+    // Browsers stop a page that writes its address too often.
+    else if (
+      path !== location.pathname + location.search + location.hash ||
+      !entryOf(window.history.state)
+    )
+      window.history.replaceState(ownEntry(n, key), "", path);
   }
   /** The portion as it is now: begun, a step further, or back at one to correct it. */
   function followPortion(next: Portion) {
@@ -529,7 +641,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   function endPortion() {
     if (!portion) return;
     setPortion(undefined);
-    apply(portion.mode);
+    apply(portion.mode, !portion.lent);
     open("hifz");
   }
   function choose(value: Mode) {
@@ -540,7 +652,12 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   function leaveListening() {
     const phase = player?.snapshot().phase;
     if (phase === "playing" || phase === "loading") dock(true);
-    apply("reading");
+    leaveSession();
+  }
+  /** Out of memorization or listening: to plain reading, or to the reader's own mode when a link opened the session. */
+  function leaveSession() {
+    if (lent.current) apply(savedMode(recall("reader-mode")), false);
+    else apply("reading");
   }
   /**
    * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.
@@ -549,13 +666,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
    * leaves the reader where it is, the dock offering the way back. The continuous view reports the page its scroll
    * settled on (`scroll`): that page failing is the view's own to show and retry (pages.tsx `Slot`), where the reader
    * may already have scrolled on, so it never takes the whole reader over. Resolves false when this request failed.
+   * A `visit` is a jump to a place chosen from a list or a search, which Back returns from.
    */
   function openPage(
     n: number,
     key: number | undefined,
-    how: "jump" | "follow" | "scroll",
+    by: "visit" | "jump" | "follow" | "scroll",
     signal?: AbortSignal,
   ): Promise<boolean> {
+    const how = by === "visit" ? "jump" : by;
     if (n < 1 || n > 604) return Promise.resolve(true);
     const target: Parameters<GoTo> = [n, key];
     const before = pending.current;
@@ -580,8 +699,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         loading = false;
         if (signal?.aborted || pending.current !== target) return true;
         coming.current = undefined;
-        const hash = key ? `#ayah-${key}` : `#page-${n}`;
-        if (location.hash !== hash) window.history.replaceState(ownAddress(), "", `/${hash}`);
+        if (by === "visit" && (n !== page.page || key !== selected)) {
+          // The entry left behind may be the home page's, whose address does not say which page was open.
+          window.history.replaceState(ownEntry(page.page, selected), "", location.href);
+          place.current = undefined;
+          write("push");
+        } else {
+          place.current = undefined;
+          write("replace");
+        }
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
@@ -605,10 +731,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     );
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
+  const visit: GoTo = (n, key) => void openPage(n, key, "visit");
   // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
   // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in.
   const openTafsir = (n: number, key: number, book: number, passage?: Passage) =>
-    void openPage(n, key, "jump").then(async (opened) => {
+    void openPage(n, key, "visit").then(async (opened) => {
       // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
       if (!opened) setError([n, key, book, passage]);
       if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
@@ -617,6 +744,42 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       if (ayah) open({ type: "study", ayah, source, book, passage });
     });
   const turn = (n: number) => openPage(n, undefined, "follow");
+  // Back and Forward, and a place typed over the address of the open page.
+  const returnTo = useEffectEvent(async (state: unknown) => {
+    const entry = entryOf(state);
+    const address = parseAddress(location);
+    const token = pending.current;
+    const found =
+      entry ?? (address && (await locate(address.place, catalog).catch(() => undefined)));
+    if (!found?.page || token !== pending.current) return;
+    if (mode === "listening") leaveListening();
+    void openPage(found.page, found.key, "jump").then((opened) => {
+      const asked = entry ? undefined : address?.mode;
+      if (!opened || !asked || asked === mode) return;
+      if (asked === "listening") withPlayer(() => apply(asked, false));
+      else apply(asked, false);
+    });
+  });
+  useEffect(() => {
+    const listener = (event: PopStateEvent) => void returnTo(event.state);
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
+  }, []);
+  // What a link asks for beside its place and its mode: a word's panel, or an ayah's tafsir.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the link the reader was opened with.
+  useEffect(() => {
+    const { address, linked, book } = initial;
+    if (!address || !linked) return;
+    // The forms of older versions become today's, so that what is copied from here on is one form.
+    if (location.hash && !reopening) write("replace");
+    const ayah = page.ayahs.find(({ key }) => key === initial.selected);
+    if (!ayah || isSession(mode) || reopening) return;
+    const word =
+      address.word &&
+      page.words.find((item) => item.key === ayah.key * 1000 + (address.word as number));
+    if (word || (book !== undefined && mode !== "tafsir"))
+      open({ type: "study", ayah, source: page, word: word || undefined, book });
+  }, []);
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
   // on: the scroller goes to that page once it arrives.
   const scrolledTo = (n: number) => {
@@ -669,7 +832,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         else if (voice.bar) voice.end();
         else if (mode === "listening") leaveListening();
         else if (portion) endPortion();
-        else if (mode === "practice") choose("reading");
+        else if (mode === "practice") leaveSession();
         else show(true);
       }
       if (mode === "listening" || auto || portion) return;
@@ -739,7 +902,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
   // at the left, and the sheet of an ayah on it goes to the right.
   const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
-  const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
+  const nav = { catalog, page, library, goTo: visit, openTafsir, onClose: close };
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study =
     typeof overlay !== "object"
@@ -770,6 +933,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     page,
     topics: prefs.topics,
     selected: studied ?? selected,
+    last: studied ? undefined : last,
     playing,
     voice: voice.mark,
     tajweed: mode === "tajweed",
@@ -923,7 +1087,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           page={page}
           catalog={catalog}
           goTo={goTo}
-          onExit={() => choose("reading")}
+          onExit={leaveSession}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
           onHifz={() => open("hifz")}
@@ -965,6 +1129,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           {mode === "tafsir" ? (
             <TafsirPage
               selected={selected}
+              last={last}
               studied={studied}
               playing={playing}
               scale={prefs.tafsirScale}
@@ -981,6 +1146,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               page={page}
               catalog={catalog}
               selected={selected}
+              last={last}
               studied={studied}
               playing={playing}
               auto={scrolling}
@@ -1061,21 +1227,32 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           catalog={catalog}
           onClose={close}
           onRead={(n, key) => {
-            if (mode === "practice") apply("reading");
-            goTo(n, key);
+            if (mode === "practice") leaveSession();
+            visit(n, key);
           }}
           onPortion={(steps, before) => {
             if (!steps.length) return;
+            reciting.current = true;
+            const wasLent = lent.current;
             apply("practice");
             // A reload goes back to reading: what was graded is in the record, and the rest begins from the hub.
             remember("reader-session", "");
-            followPortion({ steps, index: 0, before, given: {}, finished: false, mode });
+            followPortion({
+              steps,
+              index: 0,
+              before,
+              given: {},
+              finished: false,
+              mode,
+              lent: wasLent,
+            });
           }}
           onRecite={(n) => {
+            reciting.current = false;
             apply("practice");
             setTesting(n);
             setAsked((value) => value + 1);
-            if (n !== page.page) goTo(n);
+            if (n !== page.page) visit(n);
           }}
         />
       )}
@@ -1153,6 +1330,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             catalog={catalog}
             ayah={overlay.ayah}
             tafsir={tafsir}
+            mode={mode}
             ornaments={preferences.ornaments}
             onClose={close}
             onBack={() =>

@@ -306,7 +306,7 @@ test("a visit opens the listening screen or the memorization the last one left o
 
   // A turned page puts its number in the address: reloading it is the same visit, not a link.
   await page.keyboard.press("ArrowLeft");
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await button(page, "الوضع: المصحف").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
@@ -324,7 +324,7 @@ test("a visit opens the listening screen or the memorization the last one left o
   await page.goto("/surah/2");
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
-  await expect(page).toHaveURL(/#page-3$/);
+  await expect(page).toHaveURL(/\/page\/3(\?|$)/);
   await page.reload();
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });

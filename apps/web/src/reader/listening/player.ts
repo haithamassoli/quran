@@ -355,6 +355,22 @@ export class Player {
   }
 
   /**
+   * Waits at [surah]:[ayah], for a link into the listening screen: nothing sounds, and neither the voice nor the
+   * place the reader left each surah at is written over until they play it.
+   */
+  cue(surah: number, ayah: number, reader?: string, page?: number) {
+    this.continuous = true;
+    this.update({
+      surah,
+      ayah,
+      reader: reciterCatalog().some(({ id }) => id === reader)
+        ? (reader as string)
+        : this.state.reader,
+      page: this.locate(surah, ayah, page),
+    });
+  }
+
+  /**
    * Ends the recitation, as «إنهاء التلاوة» and the memorization do (native close): the voice stops and its file is
    * released, the sleep timer goes, and the next start follows whatever starts it. The ayah stays where it was.
    */

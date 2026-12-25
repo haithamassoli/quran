@@ -62,6 +62,8 @@ interface Props {
   /** A tap on such a word. */
   onSimilar?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
   selected?: number;
+  /** The last ayah of a range a link names, from `selected`, which is tinted whole. */
+  last?: number;
   /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
   playing?: number;
   voice?: VoiceMark;
@@ -159,6 +161,7 @@ function MushafPage({
   marks,
   onSimilar,
   selected,
+  last,
   playing,
   voice,
   highlight,
@@ -218,7 +221,7 @@ function MushafPage({
                     const ayah = ayahs.get(rect.key);
                     if (!ayah) return null;
                     const color =
-                      selected === rect.key
+                      selected && rect.key >= selected && rect.key <= (last ?? selected)
                         ? "var(--selection)"
                         : recited === rect.key
                           ? "var(--playing)"

@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.SurahInfo
+import com.haithamassoli.aywabayan.core.links.LinkMode
+import com.haithamassoli.aywabayan.core.links.LinkPlace
+import com.haithamassoli.aywabayan.core.links.QuranLink
 import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
@@ -14,6 +17,7 @@ import com.haithamassoli.aywabayan.data.settings.SharePreferences
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicRangeReference
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.basmala
 import com.haithamassoli.aywabayan.ui.study.opensWithBasmala
@@ -55,6 +59,12 @@ internal data class AyahShareUiState(
     val tafsirBooks: List<TafsirBook> = emptyList(),
     /** The chosen tafsir's texts of [range]; `null` while they load, or when no tafsir is chosen. */
     val tafsir: ShareTafsir? = null,
+    /** The mode the reader is in, which the link may open too. */
+    val mode: LinkMode? = null,
+    /** The link opens [mode]. Asked for each share, as it is about what is on the page now. */
+    val sameMode: Boolean = false,
+    /** The id of the first tafsir under each ayah in the tafsir mode ([TafsirSource.id]), which that link names. */
+    val reading: String? = null,
 ) {
     val count: Int get() = range.last - range.first + 1
 
@@ -78,6 +88,28 @@ internal data class AyahShareUiState(
         ayahShareText(ayahs, preferences.script, tafsir)
     }
 
+    /** The address of the ayahs on the site, which opens the app where it is installed ([QuranLink]). */
+    val url: String
+        get() {
+            val opened = mode?.takeIf { sameMode }
+            return QuranLink(
+                place = LinkPlace.Ayahs(AyahKey(surah.number, range.first), range.last),
+                mode = opened,
+                tafsir = reading.takeIf { opened == LinkMode.TAFSIR },
+            ).url
+        }
+
+    /** [text] with the link under it, as it is sent. */
+    val message: String? get() = text?.let { if (preferences.link) "$it\n$url" else it }
+
+    /** What goes with the image: which ayahs it holds and their link. */
+    val caption: String?
+        get() {
+            if (!preferences.link) return null
+            val reference = arabicRangeReference(AyahKey(surah.number, range.first), AyahKey(surah.number, range.last))
+            return "$reference\n$url"
+        }
+
     /** Long tafsirs (الطبري) over many ayahs would make a message no app accepts, and Android refuses to pass on. */
     val textTooLong: Boolean get() = (text?.length ?: 0) > TEXT_LIMIT
 
@@ -98,12 +130,13 @@ internal data class AyahShareUiState(
 }
 
 /**
- * State of the share page opened from the sheet of [ayah]: the ayahs to share, from [ayah] onwards in its surah, and
- * how to share them. The choices of how ([SharePreferences]) are saved for the next share; the range is not.
+ * State of the share page opened from the sheet of [ayah] in the reader's [mode]: the ayahs to share, from [ayah]
+ * onwards in its surah, and how to share them. The choices of how ([SharePreferences]) are saved for the next share; the range is not.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AyahShareViewModel(
     ayah: AyahKey,
+    mode: LinkMode?,
     private val studyRepository: StudyRepository,
     private val mushafRepository: MushafRepository,
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
@@ -114,7 +147,7 @@ internal class AyahShareViewModel(
     private val log = logger.withTag("AyahShare")
     private val surah = ayah.surahInfo
     private val range = MutableStateFlow(ayah.ayah..ayah.ayah)
-    private val fixed = MutableStateFlow(AyahShareUiState(surah, range.value))
+    private val fixed = MutableStateFlow(AyahShareUiState(surah, range.value, mode = mode))
 
     private val ayahs =
         range
@@ -161,6 +194,11 @@ internal class AyahShareViewModel(
             val code = log.loadOrNull("surahs") { mushafRepository.surahs() }?.firstOrNull { it.number == surah.number }
             fixed.update { it.copy(titleCodePoint = code?.titleCodePoint) }
         }
+        viewModelScope.launch {
+            tafsirChoices.choices.collect { choices ->
+                fixed.update { it.copy(reading = choices.selected.firstOrNull()?.id) }
+            }
+        }
         if (opensWithBasmala(surah.number)) {
             viewModelScope.launch {
                 val basmala = log.loadOrNull("basmala") { studyRepository.basmala() }
@@ -179,6 +217,10 @@ internal class AyahShareViewModel(
     fun setLast(ayah: Int) {
         val last = ayah.coerceIn(1, surah.ayahCount)
         range.update { minOf(it.first, last)..last }
+    }
+
+    fun openSameMode(same: Boolean) {
+        fixed.update { it.copy(sameMode = same) }
     }
 
     fun update(transform: (SharePreferences) -> SharePreferences) {

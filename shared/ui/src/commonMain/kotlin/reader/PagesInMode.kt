@@ -111,7 +111,7 @@ internal fun PagesInMode(
             position = position,
             quranText = inText,
             beside = besidePage,
-            selectedAyah = selection?.hit?.ayah,
+            selectedAyahs = selection?.hit?.span,
             foundAyah = foundAyah?.hit?.ayah,
             presses = viewModel.ayahPresses(haptics, inText, onTap, similar),
             onLongPressPage = pageLongPress,

@@ -384,7 +384,7 @@ class UserDataBackupTest {
                     today = 20_000,
                 )
             }
-            settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
+            settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false, link = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }
         }
 

@@ -34,20 +34,28 @@ export function TextMushaf(props: TextMushafProps) {
   const text = { catalog, playing, voice, marks: props.marks };
   return (
     <TextPage mode="text" stays={column} {...props}>
-      {(selected, panes) => (
+      {(selected, panes, last) => (
         <Presses {...props}>
           {column ? (
             <TextColumn
               {...text}
               page={page}
               selected={selected}
+              last={last}
               panes={panes}
               scale={props.scale}
               auto={props.auto}
               onScrollTo={props.onScrollTo}
             />
           ) : (
-            <OnePage {...text} page={page} selected={selected} panes={panes} auto={props.auto} />
+            <OnePage
+              {...text}
+              page={page}
+              selected={selected}
+              last={last}
+              panes={panes}
+              auto={props.auto}
+            />
           )}
         </Presses>
       )}
@@ -106,6 +114,7 @@ function OnePage({
   page,
   catalog,
   selected,
+  last,
   playing,
   voice,
   marks,
@@ -122,6 +131,7 @@ function OnePage({
       page={page}
       catalog={catalog}
       selected={selected}
+      last={last}
       onSelected={revealRow}
       playing={playing}
       voice={voice}

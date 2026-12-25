@@ -61,7 +61,11 @@ internal data class PageSelection(
  *
  * The reader is only shown once the data pack is ready (the app-level `PackGate` waits for it), so the pages
  * can be read right away.
+ *
+ * TooManyFunctions is suppressed: the reader's one screen calls each of them, over state they share (what is
+ * highlighted or selected, the bars, the mode).
  */
+@Suppress("TooManyFunctions")
 internal class ReaderViewModel(
     private val mushaf: MushafRepository,
     bookmarks: BookmarkRepository,
@@ -122,8 +126,8 @@ internal class ReaderViewModel(
     private val mutableFoundAyah = MutableStateFlow<PageSelection?>(null)
 
     /**
-     * The ayah a search result opened, highlighted on its page so the eye finds it among fifteen lines, until the
-     * reader taps the page, long-presses or turns to another page.
+     * The ayah a search result opened, or the ayahs of a link, highlighted on its page so the eye finds it among
+     * fifteen lines, until the reader taps the page, long-presses or turns to another page.
      */
     val foundAyah: StateFlow<PageSelection?> = mutableFoundAyah.asStateFlow()
 
@@ -266,8 +270,23 @@ internal class ReaderViewModel(
         if (Mushaf.isValidPage(page)) sessions.onJump(page)
     }
 
+    /** The mode the reader chose, while the one on screen came with a link ([lendPageMode]). */
+    private var ownMode: PageMode? = null
+
+    /**
+     * Shows [mode] because a link asks for it, for this visit only: who shared the link does not choose how the reader
+     * opens the app next time. A link that asks for none (`null`) opens in the mode the reader chose.
+     */
+    fun lendPageMode(mode: PageMode?) {
+        val own = ownMode ?: mutablePageMode.value
+        val shown = mode ?: own
+        ownMode = own.takeIf { it != shown }
+        mutablePageMode.value = shown
+    }
+
     fun setPageMode(mode: PageMode) {
-        if (mutablePageMode.value == mode) return
+        if (mutablePageMode.value == mode && ownMode == null) return
+        ownMode = null
         mutablePageMode.value = mode
         autoHide?.cancel()
         mutableBarsVisible.value = true
@@ -296,17 +315,18 @@ internal class ReaderViewModel(
     }
 
     /**
-     * Points out [ayah] on [page], which the reader is jumping to from a search result. The bars hide, so that they
-     * cover no line of the page: a tap to hide them would clear the highlight.
+     * Points out [ayah] on [page], or the ayahs from it to [last], which the reader is jumping to from a search result
+     * or a link. The bars hide, so that they cover no line of the page: a tap to hide them would clear the highlight.
      */
     fun showFoundAyah(
         page: Int,
         ayah: AyahKey,
+        last: Int = ayah.ayah,
     ) {
         if (!Mushaf.isValidPage(page)) return
         autoHide?.cancel()
         mutableBarsVisible.value = false
-        mutableFoundAyah.value = PageSelection(page, PageHit.Ayah(ayah))
+        mutableFoundAyah.value = PageSelection(page, PageHit.Ayah(ayah, last))
     }
 
     /**

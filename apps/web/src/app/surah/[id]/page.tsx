@@ -1,13 +1,11 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
-import { Star } from "@/components/star";
+import { SurahArticle } from "@/components/surah-article";
 import { formatNumber } from "@/lib/format";
-import { openGraph } from "@/lib/metadata";
-import { adjacentSurahs, findSurahByParam, listSurahs, type Surah } from "@/lib/quran";
+import { appBanner, openGraph } from "@/lib/metadata";
+import { findSurahByParam, listSurahs } from "@/lib/quran";
 import { absoluteUrl, surahPath } from "@/lib/site";
 import { Reader } from "@/reader/reader";
 
@@ -45,7 +43,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: pathname },
-    openGraph: await openGraph({ title, description, url: pathname }),
+    openGraph: await openGraph({ title, description, url: pathname, card: pathname }),
+    ...appBanner(pathname),
   };
 }
 
@@ -57,8 +56,6 @@ export default async function SurahPage({ params }: Props) {
   }
 
   const t = await getTranslations();
-  const { previous, next } = adjacentSurahs(surah.number);
-
   const title = t("Surah.name", { name: surah.nameArabic });
 
   return (
@@ -79,94 +76,8 @@ export default async function SurahPage({ params }: Props) {
         }}
       />
       <Reader key={surah.number} surah={surah.number}>
-        <article className="mx-auto max-w-3xl px-6 sm:px-8">
-          <p className="pt-6">
-            <Link
-              href="/"
-              className="-ms-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
-            >
-              <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
-              {t("SurahPage.backToIndex")}
-            </Link>
-          </p>
-
-          <header className="pt-8 pb-10 text-center sm:pt-12">
-            <h1>
-              <span className="surah-frame mx-auto block max-w-md text-3xl leading-[1.6] font-bold sm:text-4xl sm:leading-[1.6]">
-                <span className="surah-frame-star surah-frame-star-start">
-                  <Star size="size-9" />
-                </span>
-                {title}
-                <span className="surah-frame-star surah-frame-star-end">
-                  <Star size="size-9" />
-                </span>
-              </span>
-            </h1>
-          </header>
-
-          <section aria-labelledby="surah-details">
-            <h2 id="surah-details" className="sr-only">
-              {t("SurahPage.details")}
-            </h2>
-            <dl className="grid grid-cols-3 divide-x border-y text-center">
-              <Detail term={t("SurahPage.order")}>{formatNumber(surah.number)}</Detail>
-              <Detail term={t("SurahPage.ayahCount")}>{formatNumber(surah.ayahCount)}</Detail>
-              <Detail term={t("SurahPage.revelation")}>
-                {t(`Surah.revelation.${surah.revelationPlace}`)}
-              </Detail>
-            </dl>
-          </section>
-
-          <nav aria-label={t("SurahPage.pager")} className="mt-10 grid grid-cols-2 gap-4">
-            {previous ? (
-              <PagerLink surah={previous} label={t("SurahPage.previous")} direction="previous" />
-            ) : (
-              <span />
-            )}
-            {next ? <PagerLink surah={next} label={t("SurahPage.next")} direction="next" /> : null}
-          </nav>
-        </article>
+        <SurahArticle surah={surah} />
       </Reader>
     </>
-  );
-}
-
-function Detail({ term, children }: { term: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col-reverse justify-end gap-1 px-2 py-5">
-      <dt className="text-sm text-muted-foreground">{term}</dt>
-      <dd className="text-2xl font-medium">{children}</dd>
-    </div>
-  );
-}
-
-function PagerLink({
-  surah,
-  label,
-  direction,
-}: {
-  surah: Surah;
-  label: string;
-  direction: "previous" | "next";
-}) {
-  const Chevron = direction === "previous" ? ChevronLeft : ChevronRight;
-
-  return (
-    <Link
-      href={surahPath(surah.number)}
-      rel={direction === "previous" ? "prev" : "next"}
-      className={`group flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors hover:bg-muted ${
-        direction === "next" ? "flex-row-reverse text-end" : ""
-      }`}
-    >
-      <Chevron
-        aria-hidden="true"
-        className="size-5 shrink-0 text-muted-foreground rtl:rotate-180"
-      />
-      <span className="min-w-0">
-        <span className="block text-sm text-muted-foreground">{label}</span>
-        <span className="block text-xl leading-[1.5] font-medium">{surah.nameArabic}</span>
-      </span>
-    </Link>
   );
 }

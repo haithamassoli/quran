@@ -4,7 +4,7 @@ import { type AutomaticScroll, Retry, useAutoScroll } from "../pages";
 import type { Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
 import { loadText, pageText } from "./page-text";
-import { revealRow } from "./text-page";
+import { revealRow, tinted } from "./text-page";
 import { PageText, useHeardInView } from "./text-rows";
 
 const LAST = 604;
@@ -57,6 +57,7 @@ export function TextColumn({
   page,
   catalog,
   selected,
+  last: until,
   playing,
   voice,
   marks,
@@ -68,6 +69,8 @@ export function TextColumn({
   page: ReaderPage;
   catalog: Catalog;
   selected?: number;
+  /** The last ayah of a range a link names, from `selected`; it may be on a later page. */
+  last?: number;
   playing?: number;
   voice?: VoiceMark;
   /** The words with a line under them (text-rows.tsx). */
@@ -354,7 +357,10 @@ export function TextColumn({
           numbered
           page={shown}
           catalog={catalog}
-          selected={own(selected, shown)}
+          {...(shown.ayahs.some((ayah) => tinted(ayah.key, selected, until)) && {
+            selected,
+            last: until,
+          })}
           playing={own(playing, shown)}
           marks={marks}
           voice={voice && own(Math.floor(voice.key / 1000), shown) ? voice : undefined}

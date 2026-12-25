@@ -58,6 +58,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_none_chosen
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
@@ -79,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param loadPage reads a page with the texts of the given sources; `null` when it cannot be read.
  * @param zoom the size of the text, which a pinch changes.
  * @param onPinch once a pinch ends.
- * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
+ * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; the page that holds it scrolls to it.
  * @param contentPadding room for the reader's bars, which stay over the list.
  * @param followed the word the reader is reciting, tinted where it is and kept in view on the page on screen.
@@ -91,7 +92,7 @@ internal fun TafsirReadingPager(
     choice: TafsirModeChoice?,
     loadPage: suspend (number: Int, sources: List<TafsirSource>) -> TafsirPage?,
     zoom: TextZoom,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
@@ -150,7 +151,7 @@ internal fun TafsirReadingPager(
                         loadPage = loadPage,
                         zoom = zoom,
                         current = current,
-                        selectedAyah = selectedAyah,
+                        selectedAyahs = selectedAyahs,
                         foundAyah = foundAyah,
                         contentPadding = contentPadding,
                         reportsFirstDraw = number == firstPage,
@@ -189,7 +190,7 @@ private fun TafsirPageContent(
     loadPage: suspend (number: Int, sources: List<TafsirSource>) -> TafsirPage?,
     zoom: TextZoom,
     current: Boolean,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     reportsFirstDraw: Boolean,
@@ -225,7 +226,7 @@ private fun TafsirPageContent(
                 loaded = loaded,
                 zoom = zoom,
                 current = current,
-                selectedAyah = selectedAyah,
+                selectedAyahs = selectedAyahs,
                 foundAyah = foundAyah,
                 contentPadding = contentPadding,
                 presses = presses,
@@ -258,7 +259,7 @@ private fun TafsirRows(
     loaded: PageLoad.Loaded,
     zoom: TextZoom,
     current: Boolean,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
@@ -316,7 +317,7 @@ private fun TafsirRows(
                             row.ayah.key,
                             row.ayah.text,
                             hafs,
-                            row.ayah.key == selectedAyah,
+                            selectedAyahs != null && row.ayah.key in selectedAyahs,
                             loaded.largeAyahs,
                             zoom,
                             presses,

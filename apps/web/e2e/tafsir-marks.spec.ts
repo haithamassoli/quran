@@ -157,7 +157,7 @@ test.describe("on a touch screen", () => {
     // The editor is a portal of the tafsir card: React would hand its touches to the reader's swipe.
     await swipe(draft);
     await expect(draft).toHaveValue("مسودة");
-    await expect(page).not.toHaveURL(/#page-2$/);
+    await expect(page).not.toHaveURL(/\/page\/2(\?|$)/);
 
     // The same swipe on the page turns it, so the one above did reach the reader.
     await page.keyboard.press("Escape");
@@ -165,7 +165,7 @@ test.describe("on a touch screen", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await swipe(page.getByText("تفسير تجريبي"));
-    await expect(page).toHaveURL(/#page-2$/);
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   });
 });
 
@@ -183,7 +183,7 @@ test("retrying a tafsir mark whose page failed to load opens that tafsir", async
   await button(page, "المفضلة").click();
   await page.getByRole("button", { name: /إعراب الآية/ }).click();
   await button(page, "إعادة المحاولة").click();
-  await expect(page).toHaveURL(/#ayah-1001$/);
+  await expect(page).toHaveURL(/\/surah\/1\/1(\?|$)/);
   await expect(
     page.getByRole("dialog").last().getByRole("button", { name: "إعراب الآية", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");

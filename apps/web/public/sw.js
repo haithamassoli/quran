@@ -89,11 +89,14 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-/** A reader address that the downloaded shell opens: the index and the 114 surahs. */
+/** A reader address that the downloaded shell opens (src/lib/address.ts): the index and the places of the mushaf. */
+const places = { surah: 114, page: 604, juz: 30, hizb: 60 };
 function readerPath(pathname) {
-  return (
-    /^\/(?:surah\/[1-9]\d{0,2})?$/.test(pathname) && Number(pathname.split("/")[2] ?? 1) <= 114
-  );
+  const [, kind, number, ayahs] =
+    /^\/(surah|page|juz|hizb)\/([1-9]\d{0,2})(\/[1-9]\d{0,2}(?:-[1-9]\d{0,2})?)?$/.exec(pathname) ??
+    [];
+  if (!kind) return pathname === "/";
+  return Number(number) <= places[kind] && (!ayahs || kind === "surah");
 }
 
 async function navigate(event, url) {

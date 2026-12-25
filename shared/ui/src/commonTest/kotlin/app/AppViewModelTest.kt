@@ -73,9 +73,24 @@ internal class AppViewModelTest : MainDispatcherTest() {
     fun theNextLaunchOpensOnTheListeningScreenUntilItCloses() {
         val settings = FakeSettingsRepository()
         assertEquals(false, AppViewModel(settings, FakeDataPack()).reopenListening)
-        AppViewModel(settings, FakeDataPack()).onListeningChange(true)
+        AppViewModel(settings, FakeDataPack()).listeningScreen.onChange(true)
         assertEquals(true, AppViewModel(settings, FakeDataPack()).reopenListening)
-        AppViewModel(settings, FakeDataPack()).onListeningChange(false)
+        AppViewModel(settings, FakeDataPack()).listeningScreen.onChange(false)
         assertEquals(false, AppViewModel(settings, FakeDataPack()).reopenListening)
+    }
+
+    @Test
+    fun theNextLaunchOpensNoSessionThatALinkOpened() {
+        val saved = mutableListOf<Boolean>()
+        val session = LentSession { saved += it }
+        session.lend()
+        session.onChange(true)
+        // The reader came back from another screen, which reports the session again.
+        session.onChange(true)
+        assertEquals(emptyList(), saved)
+        session.onChange(false)
+        // Now the reader opens it.
+        session.onChange(true)
+        assertEquals(listOf(false, true), saved)
     }
 }

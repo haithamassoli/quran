@@ -32,6 +32,10 @@ export const loadTour = () => import("./tour").then((m) => m.Tour);
 // The search of an installed mushaf normalizes with the Kotlin core, which only a search needs (data.ts).
 export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyahs);
 
+// The books of the tafsirs by the names links give them: the Kotlin core's table, which only such a link needs.
+export const loadBookOfSlug = (slug: string) =>
+  import("@/lib/quran").then((m) => m.bookOfSlug(slug));
+
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
   loadChrome,

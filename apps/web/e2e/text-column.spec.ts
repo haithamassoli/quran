@@ -106,21 +106,21 @@ test("the column goes on from page to page both ways, and a page asked for opens
     await page.mouse.wheel(0, 600);
     await expect(pageText(page, 56)).toBeInViewport({ timeout: 50 });
   }).toPass();
-  await expect(page).toHaveURL(/#page-5[56]$/);
+  await expect(page).toHaveURL(/\/page\/5[56](\?|$)/);
   await expect(async () => {
     await page.mouse.wheel(0, -600);
     await expect(pageText(page, 45)).toBeInViewport({ timeout: 50 });
   }).toPass();
-  await expect(page).toHaveURL(/#page-4[56]$/);
+  await expect(page).toHaveURL(/\/page\/4[56](\?|$)/);
   // Only the pages around the one being read are kept, and leaving takes no line from under the reader's eyes.
   await expect.poll(async () => (await pagesDrawn(page)).length).toBeLessThanOrEqual(6);
   await expect(pageText(page, 45)).toBeInViewport();
 
   await page.keyboard.press("Home");
-  await expect(page).toHaveURL(/#page-1$/);
+  await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   await expect.poll(() => pagesDrawn(page)).toEqual([1, 2, 3, 4]);
   await page.keyboard.press("ArrowLeft");
-  await expect(page).toHaveURL(/#page-2$/);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect.poll(() => pagesDrawn(page)).toEqual([1, 2, 3, 4, 5]);
   expect(await start(page, 2)).toBe(56);
 });
@@ -183,7 +183,7 @@ test("a page that comes late does not take the address from the one gone back to
   late.release();
   await (await answer).finished();
   await drawnFrame(page);
-  await expect(page).toHaveURL(/#page-50$/);
+  await expect(page).toHaveURL(/\/page\/50(\?|$)/);
 });
 
 test("pages that come in above do not stop a key's glide", async ({ page }) => {
@@ -228,7 +228,7 @@ test("beside the drawn page the text goes to the ayah pointed at, and a rotation
   await page
     .locator(".text-column [data-row='1104']")
     .evaluate((el) => el.scrollIntoView({ block: "start" }));
-  await expect(page).toHaveURL(/#page-5[23]$/);
+  await expect(page).toHaveURL(/\/page\/5[23](\?|$)/);
   await expect.poll(() => below(page, 1104)).toBeLessThan(40);
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.locator(".page-pane")).toHaveCount(0);
@@ -276,7 +276,7 @@ test("the automatic scroll goes on through the pages of the column", async ({ pa
   expect(Math.abs(before - (await start(page, 602)) - height / 4)).toBeLessThan(4);
   await page.clock.runFor(60_000);
   await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
-  await expect(page).toHaveURL(/#page-604$/);
+  await expect(page).toHaveURL(/\/page\/604(\?|$)/);
 });
 
 for (const vertical of ["1", "0"]) {
@@ -335,4 +335,22 @@ test.describe("on a touch screen", () => {
     // The lifted finger's click is over with the press.
     await expect(page.getByRole("dialog")).toHaveCount(1);
   });
+});
+
+test("the ayahs of a link are tinted together, over two pages too", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/search?*", (route) =>
+    route.fulfill({
+      json: {
+        ayahs: [{ key: 1006, surah: 1, ayah: 6, page: 3, text: "", section: 1 }],
+        topics: [],
+      },
+    }),
+  );
+  await page.goto("/surah/1/6-7");
+  const tinted = page.locator(".text-ayah[aria-current]");
+  await expect
+    .poll(() => tinted.evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.row)))
+    .toEqual(["1006", "1007"]);
+  await expect(tinted.first()).toBeInViewport();
 });

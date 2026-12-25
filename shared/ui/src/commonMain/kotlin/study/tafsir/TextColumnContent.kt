@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import kotlinx.coroutines.flow.first
 
 /**
@@ -45,7 +46,7 @@ internal fun TextColumnContent(
     read: () -> ColumnRows?,
     load: suspend () -> ColumnRows?,
     zoom: TextZoom,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     scrollTo: AyahKey?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
@@ -80,7 +81,7 @@ internal fun TextColumnContent(
     ) {
         when {
             rows != null && list != null -> {
-                ColumnList(column, rows, list, zoom, selectedAyah, contentPadding, presses, followed)
+                ColumnList(column, rows, list, zoom, selectedAyahs, contentPadding, presses, followed)
                 LaunchedEffect(column, rows, scrollTo) { scrollTo?.let { column.reveal(it) } }
             }
 
@@ -101,7 +102,7 @@ private fun ColumnList(
     rows: ColumnRows,
     list: LazyListState,
     zoom: TextZoom,
-    selectedAyah: AyahKey?,
+    selectedAyahs: AyahSpan?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
     followed: WordRef?,
@@ -145,7 +146,7 @@ private fun ColumnList(
                         key = ayah,
                         text = row.ayah.text,
                         hafs = hafs,
-                        selected = ayah == selectedAyah,
+                        selected = selectedAyahs != null && ayah in selectedAyahs,
                         large = true,
                         zoom = zoom,
                         presses = presses,

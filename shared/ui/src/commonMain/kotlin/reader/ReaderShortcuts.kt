@@ -9,6 +9,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
+import com.haithamassoli.aywabayan.core.links.LinkPlace
+import com.haithamassoli.aywabayan.core.links.QuranLink
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
@@ -22,6 +26,8 @@ import com.haithamassoli.aywabayan.ui.navigation.BookmarkLink
 import com.haithamassoli.aywabayan.ui.navigation.CompareLink
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
+import com.haithamassoli.aywabayan.ui.navigation.WebLink
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
@@ -35,11 +41,12 @@ internal class PracticeSheetRequest(
     val compare: AyahKey? = null,
 )
 
-/** Where a link leads in the mushaf: the [page], and the ayah [key] on it or its tafsir [source]. */
+/** Where a link leads in the mushaf: the [page], and the ayah [key] on it, its tafsir [source] or its [word]. */
 internal class LinkTarget(
     val page: Int,
     val key: AyahKey,
     val source: String? = null,
+    val word: WordRef? = null,
 )
 
 /**
@@ -58,8 +65,21 @@ internal class LinkTargets(
             is BookmarkLink -> bookmark { list -> list.firstOrNull { it.id == link.bookmark } }
             AppShortcut.BOOKMARK -> bookmark { it.lastPlaced() }
             is CompareLink -> target(link.ayah)
+            is WebLink -> webTarget(link.link)
             is AppShortcut, is SessionLink, WeakSpotsLink -> null
         }
+
+    /** The page is known without the pack; the word only counts when the ayah has as many. */
+    private suspend fun webTarget(link: QuranLink): LinkTarget {
+        val page = link.place.page
+        val word =
+            link.word?.let { WordRef(link.place.start, it) }?.takeIf { asked ->
+                val printed = logger.loadOrNull("the words of page $page") { mushaf.page(page) }
+                printed?.lines.orEmpty().any { line -> line.words.any { it.word == asked } }
+            }
+        // Of a page or a whole surah it would be the tafsir of an ayah the link does not name.
+        return LinkTarget(page, link.place.start, link.tafsir.takeIf { link.place is LinkPlace.Ayahs }, word)
+    }
 
     private suspend fun bookmark(choose: (List<Bookmark>) -> Bookmark?): LinkTarget? =
         logger
@@ -83,16 +103,20 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
     val targets = koinInject<LinkTargets>()
     val currentOpen by rememberUpdatedState(open)
     LaunchedEffect(link) {
-        val chosen = link?.takeUnless { it == AppShortcut.LISTEN || it == AppShortcut.DAILY } ?: return@LaunchedEffect
+        val chosen = link?.takeUnless { it.isNavigations } ?: return@LaunchedEffect
         currentOpen(chosen, targets.find(chosen))
         AppShortcuts.consume(chosen)
     }
 }
 
+/** The navigation opens it, over the reader or in its place (`AppShortcutEffect`). */
+private val AppLink.isNavigations: Boolean
+    get() = this == AppShortcut.LISTEN || this == AppShortcut.DAILY || (this is WebLink && listens)
+
 /**
- * Opens an icon shortcut or a widget's link on the reader. What the reader had open over the page (the drawer, the
- * display sheet, a sheet of the memorization; the reader clears a long press's sheet itself) closes first: it would
- * cover where the link leads.
+ * Opens an icon shortcut, a widget's link or an address of the site on the reader. What the reader had open over the
+ * page (the drawer, the display sheet, a sheet of the memorization; the reader clears a long press's sheet itself)
+ * closes first: it would cover where the link leads.
  *
  * - «بحث» opens the search, over the memorization too, as its own button does.
  * - What «حفظي» asks for (today's portion, the weak spots, two ayahs side by side) enters memorization, ending a
@@ -100,6 +124,9 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
  * - A bookmark opens its page, showing its ayah as a search hit does, or the tafsir it marks.
  * - The ayah of the day opens its page, showing the ayah the same way. It ends the memorization, which would hide the
  *   words the reader has just read on the widget.
+ * - An address of the site opens its page in the mode it names, for this visit, or in the reader's own. Its ayahs show
+ *   the same way; a word opens its study, and a tafsir its screen, which offers to download a book that is not here.
+ *   It ends the memorization too, unless that is the mode it names.
  */
 internal class ReaderShortcutTarget(
     private val panels: ReaderPanels,
@@ -108,11 +135,10 @@ internal class ReaderShortcutTarget(
     private val navigateToPage: (Int) -> Unit,
     private val onOpenTafsir: (AyahKey, String?, String?) -> Unit,
 ) {
-    /** @param showFoundAyah shows an ayah as a search hit does, on its page. */
     suspend fun open(
         link: AppLink,
         target: LinkTarget?,
-        showFoundAyah: (page: Int, ayah: AyahKey) -> Unit,
+        viewModel: ReaderViewModel,
     ) {
         panels.display = false
         panels.tajweedKey = false
@@ -142,7 +168,11 @@ internal class ReaderShortcutTarget(
 
             AppShortcut.BOOKMARK, is BookmarkLink, is AyahLink -> {
                 if (link is AyahLink) panels.practicing = false
-                if (target != null) openAyah(target, showFoundAyah)
+                if (target != null) viewModel.openAyah(target)
+            }
+
+            is WebLink -> {
+                if (target != null) viewModel.openWebLink(link.link, target)
             }
 
             AppShortcut.LISTEN, AppShortcut.DAILY -> {
@@ -158,15 +188,51 @@ internal class ReaderShortcutTarget(
         panels.sheetRequest = request
     }
 
-    private fun openAyah(
+    private fun ReaderViewModel.openWebLink(
+        link: QuranLink,
         target: LinkTarget,
-        showFoundAyah: (page: Int, ayah: AyahKey) -> Unit,
+    ) {
+        if (link.mode == LinkMode.PRACTICE) {
+            if (!panels.practicing) openPractice.session.lend()
+            // The mode of an earlier link does not wait behind the memorization.
+            lendPageMode(null)
+            navigateToPage(target.page)
+            enterPractice(PracticeSheetRequest(tool = null))
+            return
+        }
+        panels.practicing = false
+        // As the mode menu does: a scroll or the reader's voice belongs to the view it started in.
+        sessions.yieldToRecitation()
+        lendPageMode(link.mode?.readerMode?.saved)
+        val place = link.place
+        val word = target.word
+        when {
+            word != null -> {
+                panels.searching = false
+                navigateToPage(target.page)
+                select(PageSelection(target.page, PageHit.Word(word)))
+            }
+
+            place is LinkPlace.Ayahs -> {
+                openAyah(target, place.last)
+            }
+
+            else -> {
+                panels.searching = false
+                navigateToPage(target.page)
+            }
+        }
+    }
+
+    private fun ReaderViewModel.openAyah(
+        target: LinkTarget,
+        last: Int = target.key.ayah,
     ) {
         closePracticeSheets()
         panels.searching = false
         val source = target.source
         // As a search hit: the ayah shows first, then the page turns to it.
-        if (source == null) showFoundAyah(target.page, target.key)
+        if (source == null) showFoundAyah(target.page, target.key, last)
         navigateToPage(target.page)
         if (source != null) onOpenTafsir(target.key, source, null)
     }
