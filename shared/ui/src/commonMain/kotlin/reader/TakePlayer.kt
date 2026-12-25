@@ -1,20 +1,21 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -35,11 +36,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
+import com.haithamassoli.aywabayan.ui.designsystem.components.ButtonLabel
+import com.haithamassoli.aywabayan.ui.designsystem.components.WavySliderTrack
+import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
+import com.haithamassoli.aywabayan.ui.designsystem.components.morphingShapes
+import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
+import com.haithamassoli.aywabayan.ui.resources.recording_delete
+import com.haithamassoli.aywabayan.ui.resources.recording_delete_back
+import com.haithamassoli.aywabayan.ui.resources.recording_delete_text
+import com.haithamassoli.aywabayan.ui.resources.recording_delete_title
 import com.haithamassoli.aywabayan.ui.resources.recording_kept
 import com.haithamassoli.aywabayan.ui.resources.recording_pause
 import com.haithamassoli.aywabayan.ui.resources.recording_play
@@ -48,6 +61,7 @@ import com.haithamassoli.aywabayan.ui.resources.recording_progress
 import com.haithamassoli.aywabayan.ui.resources.recording_save
 import com.haithamassoli.aywabayan.ui.resources.recording_save_failed
 import com.haithamassoli.aywabayan.ui.resources.recording_saved
+import com.haithamassoli.aywabayan.ui.resources.recording_saved_short
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,7 +112,8 @@ internal class TakePlayback(
 ) {
     val length = player.duration
     val slider = SliderState(0f, 0, 0f..length.coerceAtLeast(1).toFloat())
-    private var dragging = false
+    var dragging by mutableStateOf(false)
+        private set
     var playing by mutableStateOf(false)
         private set
     var saving by mutableStateOf(false)
@@ -161,35 +176,25 @@ internal fun rememberTakePlayback(recording: TakeRecording): TakePlayback {
 
 /** The reader's own voice in the review: heard here, and gone with it unless they save it. */
 @Composable
-internal fun TakePlayerCard(playback: TakePlayback) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FilledIconButton(onClick = playback::toggle, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        painterResource(if (playback.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
-                        stringResource(if (playback.playing) Res.string.recording_pause else Res.string.recording_play),
-                    )
-                }
-                TakePosition(playback, Modifier.weight(1f))
-                IconButton(
-                    onClick = playback::save,
-                    enabled = !playback.saving,
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        painterResource(Res.drawable.ic_download_recitation),
-                        stringResource(Res.string.recording_save),
-                    )
-                }
-            }
+internal fun TakePlayerCard(
+    playback: TakePlayback,
+    modifier: Modifier = Modifier,
+) {
+    HifzCard(modifier) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayTake(playback)
+            TakePosition(playback, Modifier.weight(1f))
+        }
+        // The button goes under the words where the text is too large for both.
+        val beside = !largeText
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(
                     when (playback.saved) {
@@ -198,12 +203,69 @@ internal fun TakePlayerCard(playback: TakePlayback) {
                         false -> Res.string.recording_save_failed
                     },
                 ),
-                Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                (if (beside) Modifier.weight(1f) else Modifier.fillMaxWidth())
+                    .semantics { liveRegion = LiveRegionMode.Polite },
                 color = AyWaBayanThemeTokens.colors.secondaryText,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
             )
+            val saved = playback.saved == true
+            FilledTonalButton(
+                onClick = playback::save,
+                enabled = !playback.saving && !saved,
+                shapes = ButtonDefaults.shapes(),
+                colors = tonalColors(),
+            ) {
+                ButtonLabel(
+                    if (saved) Res.drawable.ic_check else Res.drawable.ic_download_recitation,
+                    stringResource(if (saved) Res.string.recording_saved_short else Res.string.recording_save),
+                )
+            }
         }
     }
+}
+
+/** Round while it rests and squarer while it plays, as the play button of the listening screen. */
+@Composable
+private fun PlayTake(playback: TakePlayback) {
+    val presses = remember { MutableInteractionSource() }
+    FilledIconButton(
+        onClick = playback::toggle,
+        shapes = morphingShapes(playback.playing, PlaySize, presses),
+        modifier = Modifier.size(PlaySize),
+        interactionSource = presses,
+    ) {
+        Icon(
+            painterResource(if (playback.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
+            stringResource(if (playback.playing) Res.string.recording_pause else Res.string.recording_play),
+            Modifier.size(28.dp),
+        )
+    }
+}
+
+/** Closing the review deletes the voice, and a sheet is easily pulled down by accident: asked before the first is lost. */
+@Composable
+internal fun DeleteRecordingDialog(
+    back: () -> Unit,
+    delete: () -> Unit,
+) {
+    AppDialog(
+        textContentColor = MaterialTheme.colorScheme.onSurface,
+        onDismissRequest = back,
+        title = { Text(stringResource(Res.string.recording_delete_title)) },
+        text = { Text(stringResource(Res.string.recording_delete_text)) },
+        confirmButton = {
+            TextButton(
+                onClick = delete,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(Res.string.recording_delete)) }
+        },
+        dismissButton = {
+            TextButton(onClick = back, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.recording_delete_back))
+            }
+        },
+    )
 }
 
 @Composable
@@ -224,6 +286,14 @@ private fun TakePosition(
                     contentDescription = label
                     stateDescription = progress
                 },
+            track = {
+                WavySliderTrack(
+                    it,
+                    MaterialTheme.colorScheme.primary,
+                    AyWaBayanThemeTokens.colors.sliderTrack,
+                    waving = playback.playing && !playback.dragging,
+                )
+            },
         )
         // The slider says both times already.
         Row(
@@ -241,6 +311,7 @@ private fun clock(millis: Long): String {
     return "${seconds / MINUTE}:${(seconds % MINUTE).toString().padStart(2, '0')}".withArabicIndicDigits()
 }
 
+private val PlaySize = 60.dp
 private const val TICK_MILLIS = 200L
 private const val SECOND_MILLIS = 1000
 private const val MINUTE = 60

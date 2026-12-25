@@ -62,6 +62,7 @@ class TakeReviewTest {
         engine.emit(Check("b", 2, 19, 5, "consonant_qaf_kaf", confirmed = true, slip = Slip("ق", "ك")))
         engine.emit(RecitationEvent.Ended)
         val review = checkNotNull(take.review)
+        assertEquals(AyahKey(2, 19)..AyahKey(2, 19), review.ayahs)
         practice.saveResult(review.report)
         assertEquals(
             Slip("ق", "ك"),
@@ -95,6 +96,18 @@ class TakeReviewTest {
         )
         practice.saveResult(review.report)
         assertEquals(1, saved.reports.size)
+    }
+
+    @Test
+    fun onlyATakeWithNothingNotedIsCalledClean() {
+        assertEquals(TakeOutcome.NOTES, takeOutcome(notes = 1, noted = true, slips = 1, heard = true))
+        assertEquals(TakeOutcome.SLIPS, takeOutcome(notes = 0, noted = true, slips = 1, heard = true))
+        assertEquals(TakeOutcome.NONE_LEFT, takeOutcome(notes = 0, noted = true, slips = 0, heard = true))
+        assertEquals(TakeOutcome.UNHEARD, takeOutcome(notes = 0, noted = false, slips = 0, heard = false))
+        assertEquals(TakeOutcome.CLEAN, takeOutcome(notes = 0, noted = false, slips = 0, heard = true))
+        // The similar places are looked up after the notes are there.
+        assertEquals(TakeOutcome.PENDING, takeOutcome(notes = 0, noted = false, slips = null, heard = true))
+        assertEquals(TakeOutcome.UNHEARD, takeOutcome(notes = 0, noted = false, slips = null, heard = false))
     }
 
     @Test

@@ -6,8 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,12 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.SimilarSlip
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.hifz.Quiet
+import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_move
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_word
@@ -28,17 +27,18 @@ import com.haithamassoli.aywabayan.ui.resources.similar_slip_word_many
 import com.haithamassoli.aywabayan.ui.resources.similar_slips
 import com.haithamassoli.aywabayan.ui.resources.similar_slips_back
 import com.haithamassoli.aywabayan.ui.resources.similar_title
-import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
+import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
-/** The slips of the take under review; empty until the table is read, and for good when it cannot be. */
+/** The slips of the take under review; `null` until the table is read, and none when it cannot be. */
 @Composable
-internal fun rememberSlips(review: TakeReview): List<SimilarSlip> {
-    val table = rememberSimilarTable()
-    val slips by produceState(emptyList(), review, table, review.dismissed) {
-        value = table?.let { withContext(Dispatchers.Default) { review.slips(it) } }.orEmpty()
+internal fun rememberSlips(review: TakeReview): List<SimilarSlip>? {
+    val tables = koinInject<SimilarTables>()
+    val slips by produceState<List<SimilarSlip>?>(null, review, review.dismissed) {
+        value = tables.load()?.let { withContext(Dispatchers.Default) { review.slips(it) } }.orEmpty()
     }
     return slips
 }
@@ -51,35 +51,28 @@ internal fun LazyListScope.slipSection(
 ) {
     if (slips.isEmpty()) return
     item {
-        Text(
-            stringResource(Res.string.similar_slips),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium.asHeading(),
-        )
-        if (back) {
-            Text(
-                stringResource(Res.string.similar_slips_back),
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+        Column(Modifier.padding(top = SectionGap, bottom = 6.dp)) {
+            ReviewHeading(stringResource(Res.string.similar_slips))
+            if (back) Quiet(stringResource(Res.string.similar_slips_back))
         }
     }
-    items(slips) { slip -> SlipCard(slip) { open(slip) } }
+    itemsIndexed(slips) { index, slip -> SlipCard(slip, joinedShape(index, slips.size)) { open(slip) } }
 }
 
 @Composable
 private fun SlipCard(
     slip: SimilarSlip,
+    shape: Shape,
     onClick: () -> Unit,
 ) {
     val opens = stringResource(Res.string.similar_title)
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            Modifier.clickable(onClickLabel = opens, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.clickable(onClickLabel = opens, onClick = onClick).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(slip.text(), style = MaterialTheme.typography.titleSmall)

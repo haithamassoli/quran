@@ -29,7 +29,15 @@ internal class TakeMetrics(
     private val withdrawn = mutableSetOf<WordRef>()
 
     /** What the take can say of the pages it went over, once it is over. */
-    val evidence get() = TakeEvidence(stretches.toList(), hints.toSet(), withdrawn.toSet(), path.toList())
+    val evidence
+        get() =
+            TakeEvidence(
+                stretches.toList(),
+                hints.toSet(),
+                withdrawn.toSet(),
+                path.toList(),
+                heard.minOrNull()?.let { it..heard.max() },
+            )
 
     fun begin() {
         heard.clear()
@@ -166,6 +174,8 @@ internal class TakeEvidence(
     val hints: Set<WordRef>,
     val withdrawn: Set<WordRef>,
     val path: List<ClosedWords>,
+    /** The first and the last ayah of them, or `null` when nothing was recognized. */
+    val ayahs: ClosedRange<AyahKey>?,
 ) {
     fun read(word: WordRef) = word !in withdrawn && stretches.any { word in it }
 }
