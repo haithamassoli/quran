@@ -115,6 +115,9 @@ data class WirdDay(
     val pace: Int = 0,
     /** Pages that were new to the khatma. */
     val khatma: Int = 0,
+    /** The pages of the khatma among [handPages] that no reading in the app has confirmed: undoing takes these back. */
+    @Serializable(PagesSerializer::class)
+    val hand: Set<Int> = emptySet(),
     /** What the khatma asked of the day. */
     val asked: Int = 0,
     /** What the widget counted and this record already has. */
@@ -138,9 +141,6 @@ data class WirdNow(
     /** The pages read in the app. */
     @Serializable(PagesSerializer::class)
     val seen: Set<Int> = emptySet(),
-    /** The pages of the khatma marked by hand and not read in the app since. */
-    @Serializable(PagesSerializer::class)
-    val hand: Set<Int> = emptySet(),
 )
 
 /** No portion from the day [from] until the day [until], or until the reader comes back when that is `null`. */

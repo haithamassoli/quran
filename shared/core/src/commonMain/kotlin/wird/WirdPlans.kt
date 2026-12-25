@@ -30,9 +30,8 @@ internal fun WirdRecord.begun(
     command: WirdCommand.Khatma,
     today: Int,
 ): WirdRecord {
-    // Pages read today belong to the khatma they were read in, so one that follows on the same day starts tomorrow.
-    val busy = khatma != null && readOn(today).khatma > 0
-    val from = maxOf(command.from, if (busy) today + 1 else today)
+    val free = freeFrom(today)
+    val from = maxOf(command.from, free)
     val before = khatma?.finished?.let { maxOf(it + 1, khatma.from) }
     val khatma = WirdKhatma(from, read = (1 until command.at.coerceIn(1, MUSHAF_PAGES)).toSet())
     return archived()
@@ -45,10 +44,13 @@ internal fun WirdRecord.begun(
                 this
             }
         }.run {
-            if (before == null && from > today) ended(WirdKind.KHATMA, if (busy) today + 1 else today) else this
+            if (before == null && from > today) ended(WirdKind.KHATMA, free) else this
         }.copy(khatma = khatma)
         .scheduled(command.plan, from)
 }
+
+/** Pages read today belong to the khatma they were read in, so one that follows on the same day starts tomorrow. */
+private fun WirdRecord.freeFrom(today: Int) = if (readOn(today).khatma > 0) today + 1 else today
 
 internal fun WirdRecord.planned(
     command: WirdCommand.Plan,
@@ -59,7 +61,12 @@ internal fun WirdRecord.planned(
         command.at?.coerceIn(khatma.first, khatma.last)?.takeIf { it != khatma.next }?.let { at ->
             khatma.copy(read = (khatma.first until at).toSet(), finished = null)
         } ?: khatma
-    return copy(khatma = moved).scheduled(command.plan, maxOf(today, khatma.from))
+    val from = command.from?.takeIf { khatma.from > today }?.coerceAtLeast(freeFrom(today)) ?: khatma.from
+    return copy(
+        khatma = moved.copy(from = from),
+        // The pages read are now those before [WirdCommand.Plan.at]: undoing an earlier day would open holes in them.
+        days = if (moved === khatma) days else days.map { if (it.hand.isEmpty()) it else it.copy(hand = emptySet()) },
+    ).scheduled(command.plan, maxOf(today, from))
 }
 
 private fun WirdRecord.scheduled(

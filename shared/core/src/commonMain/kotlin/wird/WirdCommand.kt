@@ -66,6 +66,8 @@ sealed interface WirdCommand {
         val plan: WirdKhatmaPlan,
         /** The page the reader is at, when it is not where the app thinks. */
         val at: Int? = null,
+        /** The day it begins on, for one that has not begun yet; `null` leaves the day it has. */
+        val from: Int? = null,
     ) : WirdCommand
 
     /** No portions for [days] days, today among them, or until [Resume]. */
@@ -139,8 +141,8 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     val now = if (latest) nowOn(day) else WirdNow()
     val pages = command.pages.filter { it in 1..MUSHAF_PAGES && it !in now.seen }.distinct()
     // A page marked by hand and then read in the app is one page, and its time is the time it took.
-    val byHand = pages.filter { it in now.hand }
     val read = readOn(day)
+    val byHand = pages.filter { it in read.hand }
     val (khatma, fresh) = khatma.reading(pages, day)
     val next =
         read.copy(
@@ -148,33 +150,36 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
             tafsir = read.tafsir + command.tafsir.coerceAtLeast(0),
             pages = read.pages + pages.size,
             handPages = (read.handPages - byHand.size).coerceAtLeast(0),
+            hand = read.hand - byHand.toSet(),
             khatma = read.khatma + fresh,
         )
-    return copy(khatma = khatma, now = if (latest) WirdNow(now.seen + pages, now.hand - byHand.toSet()) else this.now)
-        .with(next)
+    return copy(khatma = khatma, now = if (latest) WirdNow(now.seen + pages) else this.now).with(next)
 }
 
 private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     val day = command.day
-    val latest = isLatest(day)
-    val now = if (latest) nowOn(day) else WirdNow()
     val read = readOn(day)
     val pages = command.pages.coerceAtLeast(-read.handPages)
     val open = khatma?.takeIf { day >= it.from }
     val marked = open?.run { (first..last).filter { it !in this.read }.take(pages.coerceAtLeast(0)) }.orEmpty()
     // The last ones marked are the first to go. What was read in the app since is not among them.
-    val unmarked = now.hand.sortedDescending().take((-pages).coerceAtLeast(0))
+    val unmarked =
+        read.hand
+            .filter { it !in now.seen }
+            .sortedDescending()
+            .take((-pages).coerceAtLeast(0))
     val next =
         read.copy(
             handPages = read.handPages + pages,
             handMinutes = (read.handMinutes + command.minutes).coerceIn(0, MINUTES_IN_DAY),
             handTafsir = (read.handTafsir + command.tafsir).coerceIn(0, MINUTES_IN_DAY),
             pace = handPace(read),
+            hand = read.hand + marked - unmarked.toSet(),
             khatma = (read.khatma + marked.size - unmarked.size).coerceAtLeast(0),
         )
     return copy(
         khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(day) } ?: khatma,
-        now = if (latest) now.copy(hand = now.hand + marked - unmarked.toSet()) else this.now,
+        now = if (isLatest(day)) nowOn(day) else now,
     ).with(next)
 }
 

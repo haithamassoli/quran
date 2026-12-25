@@ -123,6 +123,25 @@ class WirdTest {
     }
 
     @Test
+    fun aPageTurnedTooSoonDoesNotStopTheKhatma() {
+        val once = khatma().pages(SATURDAY, 1..9).pages(SATURDAY, 11..11)
+        assertEquals(10, once.khatma?.next)
+        assertEquals(13, once.pages(SATURDAY, 12..12).khatma?.next)
+        // Pages left out on purpose stay to be read, and the khatma goes on after them.
+        val jumped = khatma().pages(SATURDAY, 1..9).pages(SATURDAY, 20..60)
+        assertEquals(10, jumped.khatma?.next)
+        assertEquals(50, jumped.khatma?.read?.size)
+        assertEquals(
+            604,
+            khatma(at = 603)
+                .pages(SATURDAY, 604..604)
+                .khatma
+                ?.read
+                ?.size,
+        )
+    }
+
+    @Test
     fun missedDaysAreSpreadOverTheDaysLeftButNeverToMoreThanTwiceThePlan() {
         val plan = WirdKhatmaPlan(end = SATURDAY + 29)
         val record = khatma(plan)
@@ -148,6 +167,32 @@ class WirdTest {
         assertTrue(wirdOn(record, SATURDAY, SATURDAY).stands.isEmpty())
         assertEquals(1, record.khatma?.next)
         assertEquals(20, record.stand(WirdKind.KHATMA, SATURDAY + 10, SATURDAY).target)
+    }
+
+    @Test
+    fun aKhatmaToComeCanBeginSooner() {
+        val record = khatma(WirdKhatmaPlan(end = SATURDAY + 40), from = SATURDAY + 10, today = SATURDAY)
+        val plan = WirdKhatmaPlan(end = SATURDAY + 29)
+        val sooner = record.after(WirdCommand.Plan(plan, from = SATURDAY), SATURDAY)
+        assertEquals(listOf(SATURDAY, 21), sooner.khatma?.run { listOf(from, rate) })
+        assertEquals(21, sooner.stand(WirdKind.KHATMA, SATURDAY).target)
+        // One that has begun keeps the day it did.
+        assertEquals(SATURDAY, sooner.after(WirdCommand.Plan(plan, from = SUNDAY), SUNDAY).khatma?.from)
+    }
+
+    @Test
+    fun aKhatmaAfterOneGivenUpTheSameDayTakesNoneOfItsPages() {
+        val record = khatma().pages(SATURDAY, 1..5).after(WirdCommand.End(WirdKind.KHATMA), SATURDAY)
+        val again = record.after(WirdCommand.Khatma(WirdKhatmaPlan(), SATURDAY), SATURDAY)
+        assertEquals(SUNDAY, again.khatma?.from)
+        assertEquals(
+            setOf(1),
+            again
+                .pages(SATURDAY, 6..6)
+                .pages(SUNDAY, 1..1)
+                .khatma
+                ?.read,
+        )
     }
 
     @Test
@@ -189,6 +234,33 @@ class WirdTest {
         val undone = done.after(more.undone(), SUNDAY)
         assertEquals(0, undone.khatma?.read?.size)
         assertEquals(0, undone.days.single().readSeconds)
+    }
+
+    @Test
+    fun pagesByHandOfAnEarlierDayCanStillBeUndone() {
+        val more = WirdCommand.Add(SATURDAY, pages = 4)
+        val record = khatma().after(more, SATURDAY).pages(SUNDAY, 4..6)
+        val undone = record.after(more.undone(), SUNDAY)
+        // Page 4 was read in the app since.
+        assertEquals(setOf(4, 5, 6), undone.khatma?.read)
+        assertEquals(0, undone.days.first().handPages)
+    }
+
+    @Test
+    fun aChangeOfUnitLeavesNoLineOfTheOtherOverTheBars() {
+        val record =
+            reading().minutes(SATURDAY, 15).after(
+                WirdCommand.Goal(WirdKind.READING, WirdUnit.PAGES, List(7) { 5 }),
+                SUNDAY,
+            )
+        assertEquals(
+            listOf(0, 5),
+            record
+                .week(WirdKind.READING, SUNDAY)
+                .bars
+                .take(2)
+                .map { it.target },
+        )
     }
 
     @Test
