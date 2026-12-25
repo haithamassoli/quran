@@ -54,6 +54,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_after
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_first
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_go_on
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_same
+import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_same_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_surahs
 import com.haithamassoli.aywabayan.ui.resources.hifz_gave_up
 import com.haithamassoli.aywabayan.ui.resources.hifz_how_answer
@@ -92,7 +93,8 @@ internal fun QuestionPage(
     var chosen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val row = rows[question.ayah]
     val cue = remember(question, rows, similar) { similar?.let { question.cue(rows, it) } }
-    val choosing = cue == null && question.choosing(rows)
+    val repeats = remember(question, rows) { question.repeats(rows) }
+    val choosing = cue == null && repeats.isEmpty() && question.choosing
     HifzScaffold(
         testTitle(spec),
         back,
@@ -116,11 +118,7 @@ internal fun QuestionPage(
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            when {
-                cue == null -> instruction(question, spec, rows)
-                cue.before == null -> stringResource(Res.string.hifz_ask_similar_go_on, surahName(cue.surah))
-                else -> stringResource(Res.string.hifz_ask_similar_after)
-            },
+            if (cue != null) instruction(cue) else instruction(question, spec, rows, repeats.size),
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.headlineSmallEmphasized,
         )
@@ -129,6 +127,7 @@ internal fun QuestionPage(
             question.kind == HifzQuestionKind.PLACE -> PlaceAnswer(question, row, chosen) { chosen = it }
             choosing -> SimilarAnswer(question, rows, similar, chosen) { chosen = it }
             cue != null -> CueAnswer(cue, question, rows, similar, revealed)
+            repeats.isNotEmpty() -> RepeatedAnswer(row, repeats, revealed)
             else -> RecalledAnswer(question, rows, revealed)
         }
     }
@@ -189,13 +188,12 @@ private fun PairGrades(answer: (HifzStrength) -> Unit) =
         radio = false,
     )
 
-/** Two ayahs that read the same cannot be told apart by looking: that one is answered from memory. */
-private fun HifzQuestion.choosing(rows: List<SearchableAyah>): Boolean =
-    when (kind) {
-        HifzQuestionKind.ORDER, HifzQuestionKind.PLACE -> true
-        HifzQuestionKind.SIMILAR -> rows[ayah].text != rows[first].text
-        else -> false
-    }
+private val HifzQuestion.choosing: Boolean
+    get() =
+        when (kind) {
+            HifzQuestionKind.ORDER, HifzQuestionKind.PLACE, HifzQuestionKind.SIMILAR -> true
+            else -> false
+        }
 
 /** A placement stops as soon as it knows, so it shows its round and not all the questions it may ask. */
 private fun asked(
@@ -230,10 +228,18 @@ private fun Segments(
 }
 
 @Composable
+private fun instruction(cue: CueRows): String {
+    val asks = if (cue.before == null) Res.string.hifz_ask_similar_go_on else Res.string.hifz_ask_similar_after
+    return stringResource(asks, surahName(cue.surah))
+}
+
+/** @param repeats in how many other places the ayah asked about reads the same. */
+@Composable
 private fun instruction(
     question: HifzQuestion,
     spec: HifzTestSpec,
     rows: List<SearchableAyah>,
+    repeats: Int,
 ): String {
     val row = rows[question.ayah]
     return when (question.kind) {
@@ -272,7 +278,8 @@ private fun instruction(
         HifzQuestionKind.SIMILAR -> {
             val other = rows[question.first]
             when {
-                other.text == row.text -> stringResource(Res.string.hifz_ask_similar_same)
+                repeats > 1 -> stringResource(Res.string.hifz_ask_similar_same_all)
+                repeats == 1 -> stringResource(Res.string.hifz_ask_similar_same)
                 other.key.surah == row.key.surah -> stringResource(Res.string.hifz_ask_similar_first)
                 else -> stringResource(Res.string.hifz_ask_similar, surahName(other.key.surah))
             }

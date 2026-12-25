@@ -104,8 +104,24 @@ class SimilarTableTest {
         val twice = arrayOf(57 to "وظللنا", 90 to "كلا ثم إن الذين آمنوا")
         assertEquals(AyahKey(2, 57), cue(here, there, *twice)?.before)
         assertNull(cue(here, there, *twice, 89 to "وظللنا"))
+        // Far into a long ayah it is not begun from its start, and says so.
+        val far = SimilarTable("9\t2:58:14-17,7:161:1-4").of(baqarah).single()
+        val long = (1..13).joinToString(" ") { "كلمة$it" } + " إن الذين آمنوا والنصارى"
+        assertEquals(
+            "… كلمة10 كلمة11 كلمة12 كلمة13 إن الذين آمنوا",
+            far.cue(baqarah, mapOf(baqarah to long, araf to there)::get)?.text,
+        )
         assertNull(cue("ثم إن الله غفور رحيم", "إن ربك عزيز حكيم"), "one shared word asks nothing")
         assertNull(cue("ثم إن الذين آمنوا والنصارى", "إن الذين آمنوا والنصارى"), "nothing tells them apart")
+    }
+
+    /** سبيلا with either form of its tanween, and an ayah a hizb begins with, are the same to a reader. */
+    @Test
+    fun whatReadsTheSameIsFoundWhateverItsMarks() {
+        val texts = listOf("إلى ربه سَبِيلًا", "۞ إلى ربه سَبِيلٗا", "إلى ربه دليلا", "إلى ربه سَبِيلٌ")
+        assertTrue(readsLike(texts[0], texts[1]))
+        assertEquals(listOf(1), repeatsOf(0, texts))
+        assertTrue(repeatsOf(2, texts).isEmpty())
     }
 
     @Test

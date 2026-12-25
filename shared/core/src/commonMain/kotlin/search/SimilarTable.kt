@@ -282,9 +282,6 @@ private fun Passage.cue(
     }
 }
 
-/** With a space on both sides, so that one is only found in another as whole words; a mark of its own is no word. */
-private fun List<String>.spelled() = map(::spelling).filter { it.isNotEmpty() }.joinToString(" ", " ", " ")
-
 private fun ayahsOf(surah: Int) = generateSequence(AyahKey(surah, 1)) { AyahKey.of(surah, it.ayah + 1) }.toList()
 
 private fun AyahKey.previous() = AyahKey.of(surah, ayah - 1)

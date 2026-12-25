@@ -22,6 +22,8 @@ import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
+import com.haithamassoli.aywabayan.core.search.readsLike
+import com.haithamassoli.aywabayan.core.search.repeatsOf
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.ExcerptedCard
@@ -91,6 +93,17 @@ internal class CueRows(
     val before: SearchableAyah?,
 )
 
+/**
+ * The other places of an ayah the Quran repeats: two that read the same cannot be told apart by looking, and any of
+ * the others is a right answer. Empty for a question of two that differ.
+ */
+internal fun HifzQuestion.repeats(rows: List<SearchableAyah>): List<SearchableAyah> =
+    if (kind == HifzQuestionKind.SIMILAR && readsLike(rows[ayah].text, rows[first].text)) {
+        repeatsOf(ayah, rows.map { it.text }).map(rows::get)
+    } else {
+        emptyList()
+    }
+
 /** `null` where there is no going on from what they share, and one of them can only be chosen. */
 internal fun HifzQuestion.cue(
     rows: List<SearchableAyah>,
@@ -147,7 +160,7 @@ private fun SimilarTable.placesOf(
     // The card the question was made from: the first that sets the ayah it asks for apart.
     val card = pair(asked.key, twin.key, text) ?: return null
     val excerpts = card.excerpts(first.key, text)
-    return ExcerptedCard(card, excerpts).takeIf { excerpts.map { it.plain() }.distinct().size == 2 }
+    return ExcerptedCard(card, excerpts).takeUnless { readsLike(excerpts.first().plain(), excerpts.last().plain()) }
 }
 
 private fun SimilarExcerpt.plain(): String {

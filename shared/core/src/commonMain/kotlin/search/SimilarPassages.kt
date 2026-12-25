@@ -108,6 +108,26 @@ internal fun spelling(word: String): String {
     return plain.replace(idgham, "$1")
 }
 
+/** With a space on both sides, so that one is only found in another as whole words; a mark of its own is no word. */
+internal fun List<String>.spelled() = map(::spelling).filter { it.isNotEmpty() }.joinToString(" ", " ", " ")
+
+/** Whether the two are the same to a reader, whatever pause or hizb mark one of them has. */
+fun readsLike(
+    first: String,
+    second: String,
+): Boolean = first == second || first.split(' ').spelled() == second.split(' ').spelled()
+
+/** Every other place of [texts] that [readsLike] the one at [index]. */
+fun repeatsOf(
+    index: Int,
+    texts: List<String>,
+): List<Int> {
+    // Most are told by their letters alone, which spares spelling out the whole Quran.
+    fun letters(text: String) = text.filter { it in '\u0621'..'\u064A' && it != '\u0640' }
+    val own = letters(texts[index])
+    return texts.indices.filter { it != index && letters(texts[it]) == own && readsLike(texts[it], texts[index]) }
+}
+
 /** Align the longest common subsequence so an insertion does not shift every subsequent highlight. */
 fun comparePassages(
     first: String,

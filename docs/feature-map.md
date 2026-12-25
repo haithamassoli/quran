@@ -495,9 +495,10 @@ progress ring and Arabic percentage show determinate progress.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية», «مواضع ضعفي», «تدريب محدّد» (joins, similar passages: the pairs of the scholars' table by their excerpts, with «الضابط» after the answer, order) and the
     last results. The answer is recited first, then shown and graded. Leaving a test asks first.
   - A question of similar passages is between two memorized ayahs. Where they begin alike it gives the beginning: «أكملها
-    كما في سورة …», or, where the surah has these words twice, the ayah before it and «أكملها كما جاءت بعد هذه الآية»;
+    كما في سورة …», or, where the surah has these words twice, the ayah before it and «أكملها كما في سورة … بعد هذه الآية»;
     then both places, «الضابط», «أصبت» or «خلطت بينهما». Where they differ from the start the reader chooses between the
-    two, as they always did. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»).
+    two, as they always did. Of an ayah repeated word for word the other place is asked for («أين الموضع الآخر؟»), or
+    all of them where there are more.
   - «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or a test with the day each comes back (after
     1, 3, 7 and 14 days, then it is settled), and the surahs, each opening its ayahs with a mark on those mixed or
     settled. A tap opens the cards, or of a mixed pair the two alone, and back closes them. «اختبر نفسك» asks about what

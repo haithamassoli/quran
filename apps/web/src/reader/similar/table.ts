@@ -82,8 +82,10 @@ export interface SimilarPlace {
 export interface SimilarCard {
   places: SimilarPlace[];
   notes: { rule: string; reason: string; reference: string }[];
+  /** No other card is closer to the word that was asked about. */
+  closest: boolean;
 }
-const cardOf = ({ places, notes }: SimilarCardInfo): SimilarCard => ({
+const cardOf = ({ places, notes, closest }: SimilarCardInfo): SimilarCard => ({
   places: places.map(({ surah, ayah, words, cutBefore, cutAfter }) => ({
     key: surah * 1000 + ayah,
     words,
@@ -91,6 +93,7 @@ const cardOf = ({ places, notes }: SimilarCardInfo): SimilarCard => ({
     cutAfter,
   })),
   notes,
+  closest,
 });
 
 /** What a take heard, for the places it mixed: words by their keys, the stretches in the order they were read. */

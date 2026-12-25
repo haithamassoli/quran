@@ -24,6 +24,8 @@ export {
   backupSourceOfBook,
   bookOfBackupSource,
   readBackup,
+  readsLike,
+  repeatsOf,
   ayahSpans,
   answeredPairs,
   emptyHifz,

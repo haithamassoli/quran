@@ -76,8 +76,6 @@ internal fun RecalledAnswer(
         }
 
         else -> {
-            // «الموضع الآخر» is other than this one.
-            if (question.kind == HifzQuestionKind.SIMILAR) Quiet(recitationPlace(row.key))
             QuranCard(row.text)
         }
     }
@@ -91,6 +89,25 @@ internal fun RecalledAnswer(
             Quiet(recitationPlace(answer.key))
             QuranCard(answer.text)
         }
+    }
+}
+
+/** [row] with where it is, as the question is where else; then every other place, under the text they share. */
+@Composable
+internal fun RepeatedAnswer(
+    row: SearchableAyah,
+    repeats: List<SearchableAyah>,
+    revealed: Boolean,
+) {
+    Quiet(recitationPlace(row.key))
+    QuranCard(row.text)
+    if (!revealed) {
+        Quiet(stringResource(Res.string.hifz_question_hint))
+        return
+    }
+    Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Quiet(repeats.map { recitationPlace(it.key) }.joinToString("، "))
+        QuranCard(repeats.first().text)
     }
 }
 

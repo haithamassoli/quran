@@ -14,6 +14,8 @@ import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
+import com.haithamassoli.aywabayan.core.search.readsLike as readsAlike
+import com.haithamassoli.aywabayan.core.search.repeatsOf as repeats
 
 /** «الضابط», «التوجيه» and the book of the second; empty where the table says nothing. */
 @JsExport
@@ -46,6 +48,8 @@ class SimilarExcerptInfo internal constructor(
 class SimilarCardInfo internal constructor(
     val places: Array<SimilarExcerptInfo>,
     val notes: Array<SimilarNoteInfo>,
+    /** No other card is closer to the word that was asked about. */
+    val closest: Boolean,
 )
 
 /** An ayah up to where it parts from the one like it; [before] is shown first where the surah would not tell which. */
@@ -101,7 +105,10 @@ class SimilarBook(
     ): Array<SimilarCardInfo> {
         val key = ayahAt(ayah)
         val cards = if (word == null) table.of(key) else table.of(WordRef(key, word))
-        return cards.map { it.info(key, text) }.toTypedArray()
+        val near = word?.let { cards.firstOrNull()?.distanceTo(WordRef(key, it)) }
+        return cards
+            .map { it.info(key, text, closest = word != null && it.distanceTo(WordRef(key, word)) == near) }
+            .toTypedArray()
     }
 
     /** The two ayahs alone, [first] first, from the closest card that tells them apart, or `null` without one of both. */
@@ -140,6 +147,20 @@ class SimilarBook(
         ).map { SimilarSlipInfo(it.from.index, it.to?.index, it.card.info(it.from, text), it) }.toTypedArray()
 }
 
+/** Whether two ayahs are the same to a reader, whatever pause or hizb mark one of them has. */
+@JsExport
+fun readsLike(
+    first: String,
+    second: String,
+): Boolean = readsAlike(first, second)
+
+/** The other places of [texts] that read like the one at [index]. */
+@JsExport
+fun repeatsOf(
+    index: Int,
+    texts: Array<String>,
+): Array<Int> = repeats(index, texts.asList()).toTypedArray()
+
 internal val AyahKey.index get() = ayahIndex(surah, ayah)
 
 private fun word(key: String) =
@@ -148,6 +169,7 @@ private fun word(key: String) =
 private fun SimilarCard.info(
     here: AyahKey,
     text: (Int) -> String?,
+    closest: Boolean = false,
 ) = SimilarCardInfo(
     excerpts(here) { text(it.index) }
         .map { excerpt ->
@@ -160,4 +182,5 @@ private fun SimilarCard.info(
             )
         }.toTypedArray(),
     notes.map { SimilarNoteInfo(it.rule, it.reason, it.reference) }.toTypedArray(),
+    closest,
 )

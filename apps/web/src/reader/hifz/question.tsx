@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Mic, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { hifzPlacement } from "@/lib/quran";
+import { hifzPlacement, readsLike, repeatsOf } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
 import { Guided } from "../practice/guided";
@@ -141,7 +141,7 @@ function Counter({
 function cardOf(table: SimilarTable | undefined, first: number, second: number) {
   const card = table?.pair(first, second);
   const [a, b] = card?.places.map(({ words }) => words.map(({ text }) => text).join(" ")) ?? [];
-  return a !== undefined && b !== undefined && a !== b ? card : undefined;
+  return a !== undefined && b !== undefined && !readsLike(a, b) ? card : undefined;
 }
 
 const toldClass = "flex items-center justify-center gap-2 [&>svg]:size-5";
@@ -199,8 +199,19 @@ function Ask({
     () => (card && start && row ? table?.cue(start.key, row.key) : undefined),
     [card, table, start, row],
   );
-  // Two ayahs that read the same cannot be told apart by looking: the other place is answered from memory.
-  const same = kind === "similar" && start?.text === row?.text;
+  // Two ayahs that read the same cannot be told apart by looking: the other places are answered from memory, and any
+  // of them is right.
+  const repeats = useMemo(
+    () =>
+      kind === "similar" && start && row && readsLike(start.text, row.text)
+        ? repeatsOf(
+            ayah,
+            rows.map(({ text }) => text),
+          ).flatMap((index) => rows[index] ?? [])
+        : [],
+    [kind, start, row, ayah, rows],
+  );
+  const same = repeats.length > 0;
   if (!row || !start || !end) return null;
   const where = ({ surah, ayah }: Pick<Ayah, "surah" | "ayah">) =>
     `${words.surah(surah)} ${formatNumber(ayah)}`;
@@ -228,10 +239,10 @@ function Ask({
         ? t("ask.continue", { lines: t("lines", n(lines)) })
         : cue
           ? before
-            ? t("ask.goOnAfter")
+            ? t("ask.goOnAfter", { surah: words.surah(start.surah) })
             : t("ask.goOn", { surah: words.surah(start.surah) })
           : same
-            ? t("ask.same")
+            ? t(repeats.length > 1 ? "ask.sameAll" : "ask.same")
             : t(`ask.${kind}`);
   let shown: ReactNode;
   if (cue)
@@ -361,14 +372,22 @@ function Ask({
         {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
-              {first === last ? where(start) : `${where(start)}–${formatNumber(end.ayah)}`}
+              {same
+                ? repeats.map(where).join("، ")
+                : first === last
+                  ? where(start)
+                  : `${where(start)}–${formatNumber(end.ayah)}`}
             </p>
             <p className="hifz-ayah">
               {rows.slice(first, last + 1).map((item) => (
                 <span key={item.key}>
                   {item.text}
-                  {"\u00a0"}
-                  <bdi className="hifz-number">({formatNumber(item.ayah)})</bdi>{" "}
+                  {!same && (
+                    <>
+                      {"\u00a0"}
+                      <bdi className="hifz-number">({formatNumber(item.ayah)})</bdi>{" "}
+                    </>
+                  )}
                 </span>
               ))}
             </p>

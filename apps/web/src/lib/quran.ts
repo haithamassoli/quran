@@ -39,6 +39,8 @@ export {
   backupSourceOfBook,
   bookOfBackupSource,
   readBackup,
+  readsLike,
+  repeatsOf,
   SimilarBook,
   type SimilarCardInfo,
   type SimilarSlipInfo,

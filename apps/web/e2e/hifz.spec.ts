@@ -183,7 +183,10 @@ test("the other place of an ayah the Quran repeats word for word is answered fro
   page,
 }) => {
   await begin(page);
-  const twice = lookup.map((row) => (row.key === 1005 ? { ...row, text: lookup[1]?.text } : row));
+  // A hizb mark before it changes nothing of how it reads.
+  const twice = lookup.map((row) =>
+    row.key === 1005 ? { ...row, text: `۞ ${lookup[1]?.text}` } : row,
+  );
   await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: twice }));
   await page.route("**/api/similar/*", (route) =>
     route.fulfill({ contentType: "text/plain", body: "1\t1:2:1-7,1:5:1-7\tضابط\n" }),

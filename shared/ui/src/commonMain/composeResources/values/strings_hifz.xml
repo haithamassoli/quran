@@ -256,9 +256,10 @@
     <string name="hifz_ask_similar">أيّهما في سورة %1$s؟</string>
     <string name="hifz_ask_similar_first">أيّهما تأتي أولًا؟</string>
     <string name="hifz_ask_similar_same">تتكرر هذه الآية بلفظها. أين الموضع الآخر؟</string>
+    <string name="hifz_ask_similar_same_all">تتكرر هذه الآية بلفظها. أين مواضعها الأخرى؟</string>
     <!-- Two ayahs that begin alike: the reader goes on as in one of them -->
     <string name="hifz_ask_similar_go_on">أكملها كما في سورة %1$s</string>
-    <string name="hifz_ask_similar_after">أكملها كما جاءت بعد هذه الآية</string>
+    <string name="hifz_ask_similar_after">أكملها كما في سورة %1$s بعد هذه الآية</string>
     <string name="hifz_similar_hint">سمّع غيبًا، ثم أظهر الجواب.</string>
     <string name="hifz_pair_right">أصبت</string>
     <string name="hifz_pair_mixed">خلطت بينهما</string>
