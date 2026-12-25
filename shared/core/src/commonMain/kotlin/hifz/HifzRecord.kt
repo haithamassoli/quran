@@ -25,6 +25,8 @@ data class HifzRecord(
     val tests: List<HifzTest> = emptyList(),
     /** The reader has said where they stand; until then recitations alone fill the record. */
     val started: Boolean = false,
+    /** The similar ayahs the reader mixed or told apart, by [HifzPair.id]. */
+    val pairs: List<HifzPair> = emptyList(),
 )
 
 /** How firmly something is memorized, and equally how one recitation of it went. In rising order. */

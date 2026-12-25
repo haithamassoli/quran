@@ -1,0 +1,189 @@
+package com.haithamassoli.aywabayan.core.hifz
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import com.haithamassoli.aywabayan.core.practice.SimilarSlip
+import kotlinx.serialization.Serializable
+
+/**
+ * Two similar ayahs the reader mixed, or was asked to tell apart. A pair they mixed comes back at widening gaps
+ * ([PairGaps]) until they told it apart each time; one they never mixed is only remembered as known. The pairs nobody
+ * asked about are not here: a reader of the whole Quran has more than a thousand, and a list of them would be a debt.
+ */
+@Serializable
+data class HifzPair(
+    /** [pairId] of the two. */
+    val id: String,
+    /** The gaps behind it, [PAIR_STEPS] when it is settled. */
+    val step: Int = 0,
+    /** The day it was last mixed, or last told apart when it was due. */
+    val last: Int = 0,
+    /** Unix milliseconds of the take or the test that says so: sent again, it corrects what it said. */
+    val at: Long = 0,
+    /** What it was before [at]. */
+    val before: HifzPair? = null,
+)
+
+/** What a take or a test says of a pair. */
+@Serializable
+data class HifzPairResult(
+    /** [pairId] of the two. */
+    val id: String,
+    val mixed: Boolean,
+    /** The reader keeps this comparison to review: told apart once does not settle it. */
+    val kept: Boolean = false,
+)
+
+/** Days between one look at a mixed pair and the next. */
+internal val PairGaps = listOf(1, 3, 7, 14)
+
+/** [HifzPair.step] of a pair the reader no longer mixes. */
+const val PAIR_STEPS = 4
+
+/** As many as are asked of a reader in a day: a minute, whatever they mixed. */
+const val PAIRS_A_DAY = 3
+
+private const val KEPT_PAIRS = 500
+
+/** The two ayahs as `surah:ayah|surah:ayah`, the earlier first: what a saved comparison is kept by, too. */
+fun pairId(
+    a: AyahKey,
+    b: AyahKey,
+): String = if (a < b) "$a|$b" else "$b|$a"
+
+/** The ayahs of a [pairId], or `null` when [id] is none. */
+fun pairOf(id: String): Pair<AyahKey, AyahKey>? {
+    val ayahs = id.split('|').mapNotNull(AyahKey::parse).distinct()
+    return if (ayahs.size == 2 && pairId(ayahs[0], ayahs[1]) == id) ayahs[0] to ayahs[1] else null
+}
+
+/** The ayahs a reader memorized. Two of the same ayahs are equal, so that what is worked out from one can be kept. */
+class MemorizedAyahs internal constructor(
+    units: List<HifzUnit>,
+) {
+    private val ayahs = BooleanArray(TOTAL_AYAHS)
+
+    init {
+        for (unit in units) {
+            val surah = MushafUnits.of(unit.id)?.surah ?: continue
+            for (ayah in unit.from..unit.to) ayahs[ayahIndex(surah, ayah)] = true
+        }
+    }
+
+    val isEmpty: Boolean = ayahs.none { it }
+
+    operator fun contains(ayah: AyahKey): Boolean = ayahs[ayahIndex(ayah.surah, ayah.ayah)]
+
+    override fun equals(other: Any?) = other is MemorizedAyahs && ayahs.contentEquals(other.ayahs)
+
+    override fun hashCode() = ayahs.contentHashCode()
+}
+
+/**
+ * Nothing until the reader said where they stand: the few pages a recitation left in the record are not what they
+ * memorized, and comparing within them alone would hide the rest.
+ */
+val HifzRecord.memorized: MemorizedAyahs get() = MemorizedAyahs(if (started) units else emptyList())
+
+/** The pairs of [slips] with a place the reader memorized. One without a second place counts when it can only be one. */
+fun slipPairs(
+    slips: List<SimilarSlip>,
+    memorized: MemorizedAyahs,
+): List<HifzPairResult> =
+    slips
+        .mapNotNull { slip ->
+            val others = slip.card.places.map { it.ayah } - slip.from
+            val other =
+                slip.to ?: others.singleOrNull() ?: slip.card.others(slip.from, memorized::contains).singleOrNull()
+            other?.takeIf { slip.from in memorized || it in memorized }?.let { pairId(slip.from, it) }
+        }.distinct()
+        .map { HifzPairResult(it, mixed = true) }
+
+/** What the [HifzQuestionKind.SIMILAR] questions of a test say; [kept] are the comparisons the reader saved. */
+fun answeredPairs(
+    answers: List<HifzAnswer>,
+    kept: Set<String> = emptySet(),
+): List<HifzPairResult> =
+    answers
+        .filter { it.question.kind == HifzQuestionKind.SIMILAR }
+        .groupBy { pairId(ayahAt(it.question.ayah), ayahAt(it.question.first)) }
+        .map { (id, same) -> HifzPairResult(id, same.any { it.grade <= HifzStrength.WEAK }, id in kept) }
+
+/** [results] of the take or test [at]; sent again without a pair, it takes back what it said of it. */
+internal fun HifzRecord.paired(
+    at: Long,
+    results: List<HifzPairResult>,
+    today: Int,
+): HifzRecord {
+    val said = results.filter { pairOf(it.id) != null }.associateBy { it.id }
+    val untouched = pairs.filter { it.id !in said }.mapNotNull { if (it.at == at) it.before else it }
+    val known = pairs.associateBy { it.id }
+    val changed = said.values.map { known[it.id].after(it, at, today) }
+    // The settled ones that were looked at longest ago make room.
+    val kept =
+        (untouched + changed)
+            .sortedWith(compareByDescending<HifzPair> { it.step < PAIR_STEPS }.thenByDescending { it.last })
+            .take(KEPT_PAIRS)
+    return copy(pairs = kept.sortedBy { it.id })
+}
+
+private fun HifzPair?.after(
+    result: HifzPairResult,
+    at: Long,
+    today: Int,
+): HifzPair {
+    // A take corrected after a later one was heard no longer has a say.
+    if (this != null && at < this.at) return this
+    val corrected = this?.at == at
+    val past = if (corrected) this?.before else this
+    // Correcting it another day must not make it of that day.
+    val day = if (corrected) this?.last ?: today else today
+    val told =
+        when {
+            result.mixed -> HifzPair(result.id, step = 0, last = day)
+
+            past == null -> HifzPair(result.id, step = if (result.kept) 1 else PAIR_STEPS, last = day)
+
+            // Told apart again too soon says nothing of what will be left of it later.
+            !past.due(day) -> past
+
+            else -> past.copy(step = past.step + 1, last = day)
+        }
+    return told.copy(at = at, before = past?.copy(before = null))
+}
+
+/** Whether it is time to look at the pair again. */
+fun HifzPair.due(today: Int): Boolean = daysLeft(today) == 0
+
+/** Days until it is time to look at it again, 0 from that day on; `null` when it is settled. */
+internal fun HifzPair.daysLeft(today: Int): Int? =
+    PairGaps.getOrNull(step)?.let { (last + it - today).coerceAtLeast(0) }
+
+/** The pairs the reader mixes, with the comparisons they [kept] to review; those of nothing memorized are left out. */
+internal fun HifzRecord.mixing(kept: Set<String>): List<HifzPair> {
+    val memorized = memorized
+    val known = pairs.mapTo(mutableSetOf()) { it.id }
+    return (pairs.filter { it.step < PAIR_STEPS } + (kept - known).map { HifzPair(it) })
+        .filter { pair -> pairOf(pair.id)?.let { (a, b) -> a in memorized || b in memorized } == true }
+}
+
+/**
+ * The pairs to look at [today], [PAIRS_A_DAY] at the most with those already told apart today: the ones mixed last
+ * first, as they are the least firm. What is left waits, without adding up.
+ */
+fun HifzRecord.duePairs(
+    today: Int,
+    kept: Set<String> = emptySet(),
+): List<String> {
+    val told =
+        pairs.count { pair ->
+            // One settled by the first question about it was in no list to look at.
+            val asked = pair.before != null || pair.step < PAIR_STEPS
+            pair.last == today && asked && pair.step > (pair.before?.step ?: 0)
+        }
+    return mixing(kept)
+        .filter { it.due(today) }
+        .sortedWith(compareBy<HifzPair> { it.step }.thenByDescending { it.last })
+        .take((PAIRS_A_DAY - told).coerceAtLeast(0))
+        .map { it.id }
+}
