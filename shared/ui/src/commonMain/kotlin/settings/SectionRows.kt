@@ -163,7 +163,7 @@ private fun HelpRows(onOpenTour: () -> Unit) {
     Setting(SettingId.TOUR) {
         SettingsRow(
             title = stringResource(Res.string.tour_title),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             onClick = onOpenTour,
         )
     }
