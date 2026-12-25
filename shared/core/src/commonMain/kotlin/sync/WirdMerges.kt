@@ -1,0 +1,125 @@
+package com.haithamassoli.aywabayan.core.sync
+
+import com.haithamassoli.aywabayan.core.wird.WirdDay
+import com.haithamassoli.aywabayan.core.wird.WirdFinished
+import com.haithamassoli.aywabayan.core.wird.WirdGoal
+import com.haithamassoli.aywabayan.core.wird.WirdKhatma
+import com.haithamassoli.aywabayan.core.wird.WirdNow
+
+// What is left of the daily portions when two devices changed them (SyncMerges.kt has the rule).
+
+internal fun SyncKind.Both<WirdGoalsRow>.mergedGoals(): WirdGoalsRow {
+    fun <T> later(
+        of: (WirdGoalsRow) -> List<T>,
+        from: (T) -> Int,
+    ): List<T> {
+        val before = base?.let(of)
+        val mine = of(local)
+        val theirs = of(remote)
+        return when (before) {
+            mine -> theirs
+
+            theirs -> mine
+
+            // Two versions of one day: the one of the account on the first meeting, the one in the reader's hand after.
+            else -> (if (met) theirs + mine else mine + theirs).associateBy(from).values.sortedBy(from)
+        }
+    }
+
+    val goalDay: (WirdGoal) -> Int = { it.from }
+    return WirdGoalsRow(
+        reading = later({ it.reading }, goalDay),
+        tafsir = later({ it.tafsir }, goalDay),
+        khatmaDays = later({ it.khatmaDays }, goalDay),
+        pauses = later({ it.pauses }) { it.from },
+    )
+}
+
+private fun WirdKhatma.same(other: WirdKhatma?) =
+    other != null && from == other.from && first == other.first && last == other.last
+
+internal fun SyncKind.Both<WirdKhatma>.mergedKhatma(): WirdKhatma {
+    if (!local.same(remote)) {
+        val (kept, left) = if (keepsLocalKhatma()) local to remote else remote to local
+        left.finished?.let { day ->
+            val key = Kinds.wirdFinished.prefix
+            val before = here[key]?.let(Kinds.wirdFinished::decode).orEmpty()
+            others[key] = Kinds.wirdFinished.encode(finished(before + WirdFinished(left.from, day, left.pages)))
+        }
+        return kept
+    }
+    val base = base?.takeIf { local.same(it) }
+    val planned = if (base != null && (local.end != base.end || local.rate != base.rate)) local else remote
+    val whole = planned.copy(read = threeWay(base?.read.orEmpty(), local.read, remote.read), finished = null)
+    return whole.copy(finished = if (whole.left == 0) lastDayOfReading() else null)
+}
+
+/** Of two khatmas: the one begun since both had the same; of two before that, the one under way, then the longer read. */
+private fun SyncKind.Both<WirdKhatma>.keepsLocalKhatma(): Boolean =
+    when {
+        base != null && local.same(base) -> false
+        base != null && remote.same(base) -> true
+        base != null -> local.from > remote.from
+        (local.finished == null) != (remote.finished == null) -> local.finished == null
+        else -> local.read.size > remote.read.size
+    }
+
+private fun SyncKind.Both<WirdKhatma>.lastDayOfReading(): Int =
+    listOfNotNull(local.finished, remote.finished).minOrNull()
+        ?: here.keys
+            .mapNotNull { it.substringAfter(Kinds.wirdDay.prefix, "").toIntOrNull() }
+            .fold(local.from, ::maxOf)
+
+internal fun finished(all: List<WirdFinished>): List<WirdFinished> =
+    all.distinctBy { it.from to it.day }.sortedBy { it.day }
+
+/** A set each side added to and took from. */
+internal fun <T> threeWay(
+    base: Set<T>,
+    local: Set<T>,
+    remote: Set<T>,
+): Set<T> = remote + (local - base) - (base - local)
+
+/**
+ * A day read on two devices is the sum of what each added since they last agreed. On the first meeting there is nothing
+ * to tell apart what each read from what one of them carried over in a backup, so the larger count stands: less than
+ * was read, never twice.
+ */
+internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
+    val mine = local.read
+    val theirs = remote.read
+    val before = base?.read ?: WirdDay(mine.day)
+    val seenMine = local.now?.seen.orEmpty()
+    val seenTheirs = remote.now?.seen.orEmpty()
+    val seenBefore = base?.now?.seen.orEmpty()
+    val twice = ((seenMine - seenBefore) intersect (seenTheirs - seenBefore)).size
+
+    fun count(of: (WirdDay) -> Int): Int =
+        if (met) (of(theirs) + of(mine) - of(before)).coerceAtLeast(0) else maxOf(of(mine), of(theirs))
+
+    // A page read on both is one page.
+    fun pages(of: (WirdDay) -> Int): Int {
+        if (!met) return count(of)
+        val added = minOf(of(mine) - of(before), of(theirs) - of(before)).coerceAtLeast(0)
+        return (count(of) - minOf(twice, added)).coerceAtLeast(0)
+    }
+    val seen = seenMine + seenTheirs
+    val read =
+        WirdDay(
+            day = mine.day,
+            seconds = count { it.seconds },
+            tafsir = count { it.tafsir },
+            pages = maxOf(pages { it.pages }, seen.size),
+            handPages = count { it.handPages },
+            handMinutes = count { it.handMinutes }.coerceAtMost(MINUTES_IN_DAY),
+            handTafsir = count { it.handTafsir }.coerceAtMost(MINUTES_IN_DAY),
+            pace = if (theirs.pace == before.pace) mine.pace else theirs.pace,
+            khatma = pages { it.khatma },
+            hand = threeWay(before.hand, mine.hand, theirs.hand) - seen,
+            asked = maxOf(mine.asked, theirs.asked),
+        )
+    val ahead = local.now?.ahead.orEmpty() + remote.now?.ahead.orEmpty()
+    return WirdDayRow(read, WirdNow(seen, ahead).takeUnless { local.now == null && remote.now == null })
+}
+
+private const val MINUTES_IN_DAY = 24 * 60
