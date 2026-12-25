@@ -135,6 +135,92 @@ class AccountTest {
         }
 
     @Test
+    fun aRecordWrittenOverWhileSignedOutDeletesNothingFromTheAccount() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            tablet.signIn()
+            val before = tablet.hifz.record.first()
+            phone.account.signOut(erase = false)
+            phone.store.edit { it[HIFZ] = "{\"units\":" }
+            // The first write keeps the text and begins a new record in its place.
+            phone.know(9)
+
+            phone.signIn()
+            tablet.account.syncs.run()
+
+            assertEquals(listOf(3, 9), phone.known())
+            assertEquals(
+                before.units + phone.unit(9),
+                tablet.hifz.record
+                    .first()
+                    .units,
+            )
+        }
+
+    @Test
+    fun aSpaceWithoutRoomDoesNotHoldUpTheOthers() =
+        runBlocking {
+            phone.signIn()
+            tablet.signIn()
+            tablet.saved.save(BAQARAH, null)
+            tablet.account.syncs.run()
+            server.full = SyncSpace.LIBRARY
+            phone.fill()
+            phone.account.syncs.run()
+
+            assertEquals(SyncStatus.FAILED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.RECORD).keys.any { it.startsWith("hifz/unit/") })
+            // What is new there still comes.
+            assertEquals(
+                2,
+                phone.saved
+                    .entries(notes = false)
+                    .first()
+                    .size,
+            )
+            assertEquals(AccountResult.UNSENT, phone.account.signOut(erase = true))
+
+            server.full = null
+            phone.account.syncs.run()
+            assertEquals(SyncStatus.SYNCED, phone.status)
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun devicesMeetTheAccountAnewAfterItsDataWasDeleted() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            tablet.signIn()
+            server.wipe(READER)
+            repeat(2) { devices.forEach { it.account.syncs.run() } }
+
+            assertEquals(phone.seen(), tablet.seen())
+            assertEquals(600, tablet.minutes())
+            assertTrue(server.held(READER, SyncSpace.LIBRARY).keys.any { it.startsWith("note/") })
+        }
+
+    @Test
+    fun aSecondProviderJoinsTheAccountThatAskedForIt() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            assertEquals(AccountResult.DONE, phone.browse("empty"))
+            assertEquals(mapOf("empty" to READER), server.joined)
+            assertEquals(READER, (phone.account.state.value as AccountState.SignedIn).user.id)
+
+            tablet.fill()
+            tablet.signIn("other")
+            assertEquals(AccountResult.TAKEN, phone.browse("other"))
+            // Signed out before the browser came back: it signs nobody in.
+            phone.account.page(AccountProvider.GOOGLE)
+            phone.account.signOut(erase = false)
+            assertEquals(AccountResult.CANCELLED, phone.account.finish("aywabayan://signed-in?code=empty"))
+            assertEquals(AccountState.SignedOut, phone.account.state.value)
+        }
+
+    @Test
     fun anotherReadersDataIsNotSentBeforeTheReaderChose() =
         runBlocking {
             phone.fill()
@@ -168,7 +254,10 @@ class AccountTest {
             assertEquals(1, phone.notes().size)
 
             server.offline = false
+            phone.store.edit { it[HIFZ_UNREADABLE] = "{" }
             assertEquals(AccountResult.DONE, phone.account.signOut(erase = true))
+            assertNull(phone.store.data.first()[HIFZ_UNREADABLE])
+            assertEquals(1, phone.restErased)
             assertEquals(AccountState.SignedOut, phone.account.state.value)
             assertEquals(emptyList(), phone.notes())
             assertNull(phone.settings.lastPage.first())
@@ -246,7 +335,11 @@ class AccountTest {
                         RecordSyncStore(store),
                     ),
                 scope = scope,
+                eraseRest = { restErased++ },
             )
+
+        /** How often what is kept besides the stores of the sync was erased. */
+        var restErased = 0
 
         val status get() = (account.state.value as AccountState.SignedIn).sync
 
@@ -257,6 +350,27 @@ class AccountTest {
             assertEquals(AccountResult.DONE, account.signIn(AccountProvider.APPLE, SystemToken(user, "nonce")))
             account.syncs.run()
         }
+
+        /** A sign-in in the browser as [user]: its code is their id ([AccountServerDouble]). */
+        suspend fun browse(user: String): AccountResult {
+            account.page(AccountProvider.GOOGLE)
+            return account.finish("aywabayan://signed-in?code=$user")
+        }
+
+        suspend fun know(unit: Int) =
+            hifz.update { it.after(HifzCommand.Know(listOf(HifzKnown(unit, HifzStrength.WEAK))), TODAY) }
+
+        suspend fun known() =
+            hifz.record
+                .first()
+                .units
+                .map { it.id }
+
+        suspend fun unit(id: Int) =
+            hifz.record
+                .first()
+                .units
+                .first { it.id == id }
 
         suspend fun notes() = saved.entries(notes = true).first().map { it.note }
 

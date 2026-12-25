@@ -16,7 +16,9 @@ import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.erased
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,30 +28,52 @@ import kotlin.test.assertTrue
 /** The rules of `packages/backend/convex/sync.ts`, in memory. */
 private class Server {
     private var rev = 0L
+    private var epoch: String? = null
     private val rows = mutableMapOf<String, SyncRemote>()
-    private val receipts = mutableMapOf<String, Map<String, Long>>()
+
+    /** The last push of each device, and what it was answered. */
+    private val receipts = mutableMapOf<String, Pair<String, Map<String, Long>>>()
 
     val values get() = rows.values.filter { it.value != null }.associate { it.key to it.value }
 
     fun exchange(request: SyncRequest): SyncAnswer {
-        val refused = mutableListOf<SyncRemote>()
+        if (epoch != request.epoch && (request.epoch != null || request.cursor > 0)) {
+            return SyncAnswer(request.space, cursor = 0, epoch = epoch, more = true, restart = true)
+        }
+        val accepted = request.push?.let(::take).orEmpty()
+        val refused =
+            request.push
+                ?.rows
+                .orEmpty()
+                .filter { it.key !in accepted }
+                .mapNotNull { rows[it.key] }
+        val news = rows.values.filter { it.rev > request.cursor && accepted[it.key] != it.rev }
+        val told = (news + refused).distinct().sortedBy { it.rev }
+        return SyncAnswer(request.space, accepted, told, rev, epoch = epoch)
+    }
+
+    private fun take(push: SyncPush): Map<String, Long> {
+        receipts[push.device]?.let { (id, accepted) -> if (id == push.id) return accepted }
+        if (epoch == null) epoch = "epoch-${epochs++}"
         val accepted =
-            request.push?.let { push ->
-                receipts.getOrPut(push.id) {
-                    push.rows
-                        .filter { change ->
-                            val row = rows[change.key]
-                            val fits = (row?.rev ?: 0L) == change.base
-                            if (!fits) refused += row!!
-                            fits
-                        }.associate { change ->
-                            rows[change.key] = SyncRemote(change.key, ++rev, change.value)
-                            change.key to rev
-                        }
-                }
+            push.rows.filter { (rows[it.key]?.rev ?: 0L) == it.base }.associate { change ->
+                rows[change.key] = SyncRemote(change.key, ++rev, change.value)
+                change.key to rev
             }
-        val news = rows.values.filter { it.rev > request.cursor && accepted?.get(it.key) != it.rev }
-        return SyncAnswer(request.space, accepted.orEmpty(), (news + refused).distinct().sortedBy { it.rev }, rev)
+        receipts[push.device] = push.id to accepted
+        return accepted
+    }
+
+    /** As the deletion of an account does that never came to its end. */
+    fun wipe() {
+        rows.clear()
+        receipts.clear()
+        rev = 0
+        epoch = null
+    }
+
+    private companion object {
+        var epochs = 0
     }
 }
 
@@ -65,7 +89,7 @@ private class Device(
         meanwhile: Device.() -> Unit = {},
     ) {
         state = state.preparing(record.rows()) { "push-${ids++}" }
-        val answer = server.exchange(SyncRequest(SyncSpace.RECORD, state.cursor, state.pending))
+        val answer = server.exchange(SyncRequest(SyncSpace.RECORD, state.cursor, state.epoch, state.pending))
         meanwhile()
         if (answerLost) return
         val received = state.received(record.rows(), answer)
@@ -145,6 +169,85 @@ class SyncEngineTest {
         tablet.settle()
         assertEquals(100, phone.today.seconds)
         assertSame(phone, tablet)
+    }
+
+    @Test
+    fun aLostAnswerIsStillKnownAfterAnyNumberOfPushesOfAnotherDevice() {
+        meet(phone, tablet)
+        phone.read(60)
+        phone.sync(answerLost = true)
+        repeat(50) {
+            tablet.read(1)
+            tablet.sync()
+        }
+        meet(phone, tablet)
+        assertEquals(110, phone.today.seconds)
+        assertSame(phone, tablet)
+    }
+
+    @Test
+    fun oneBackupOnTwoDevicesCountsOnceThoughBothSendItAtTheSameTime() {
+        // More days than go in one push.
+        for (day in 1..SYNC_BATCH + 50) phone.wird(WirdCommand.Read(day, 60, pages = emptyList()), TODAY)
+        tablet.record = phone.record
+        val before = phone.record
+        repeat(4) {
+            phone.sync()
+            tablet.sync()
+        }
+        assertSame(phone, tablet)
+        assertEquals(before, phone.record)
+        // They have met since: from here on it is what each adds.
+        phone.read(10)
+        tablet.read(20)
+        meet(phone, tablet)
+        assertEquals(30, phone.today.seconds)
+    }
+
+    @Test
+    fun devicesMeetAnewOnceTheDataOfTheAccountIsGone() {
+        phone.read(60)
+        meet(phone, tablet)
+        server.wipe()
+        tablet.read(40)
+        repeat(2) { meet(phone, tablet) }
+        assertSame(phone, tablet)
+        assertEquals(100, phone.today.seconds)
+    }
+
+    @Test
+    fun whatTheServerHasNoRoomForWaitsAndIsNotTakenForSent() {
+        phone.read(60)
+        phone.state = phone.state.preparing(phone.record.rows()) { "push" }
+        val refusal = SyncAnswer(SyncSpace.RECORD, cursor = 0, limit = "full")
+        val received = phone.state.received(phone.record.rows(), refusal)
+        val state = received.settled(phone.record.rows())
+        assertTrue(received.changes.isEmpty())
+        assertNull(state.pending)
+        assertTrue(state.waiting(phone.record.rows()))
+    }
+
+    @Test
+    fun aRowTheServerMayRefuseForItsLengthGoesAloneAndLast() {
+        fun of(length: Int) = JsonPrimitive("x".repeat(length))
+        val held = mapOf("star/1:1" to of(400_000)) + (1..5).associate { "star/2:$it" to of(200_000) }
+        val first = SyncState().preparing(held) { "a" }
+        assertEquals(listOf("star/2:1", "star/2:2"), first.pending?.rows?.map { it.key })
+        val rows = held.keys.drop(1).associateWith { SyncBase(1, fingerprint(held.getValue(it))) }
+        val last = SyncState(rows = rows).preparing(held) { "b" }
+        assertEquals(listOf("star/1:1"), last.pending?.rows?.map { it.key })
+    }
+
+    @Test
+    fun aPageMarkedByHandOnOneAndReadOnTheOtherIsOnePage() {
+        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), from = TODAY))
+        meet(phone, tablet)
+        phone.wird(WirdCommand.Add(TODAY, pages = 3))
+        tablet.read(100, 1, 2)
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        assertEquals(3, phone.today.allPages)
+        assertEquals(3, phone.today.khatma)
     }
 
     @Test
@@ -235,6 +338,12 @@ class SyncEngineTest {
         meet(phone, tablet)
         assertEquals(5, phone.today.handPages)
         // The widget says its total again, as it does whenever the app opens.
+        tablet.wird(WirdCommand.Widget(TODAY, WirdTaps(pages = 2)))
+        assertEquals(5, tablet.today.handPages)
+        // Erased, and filled from the account again: the widget still says the total it had.
+        tablet.record = SyncRecord(wird = tablet.record.wird.erased())
+        tablet.state = SyncState()
+        meet(tablet, phone)
         tablet.wird(WirdCommand.Widget(TODAY, WirdTaps(pages = 2)))
         assertEquals(5, tablet.today.handPages)
     }

@@ -19,7 +19,7 @@ const mostRounds = 400;
 /**
  * Keeps [user]'s [spaces] and their account the same. With [onlyWaiting] nothing is asked unless something here is not
  * there yet, and the answer is false. Throws [AccountError] for what the server refuses; what was not answered is sent
- * again the next time.
+ * again the next time. A space it has no room for still gets what is new there, and does not hold up the others.
  */
 export async function exchange(
   spaces: Space[],
@@ -28,26 +28,30 @@ export async function exchange(
   onlyWaiting = false,
 ): Promise<boolean> {
   let left = spaces;
+  const refused = new Map<Space, string>();
   for (let round = 0; left.length && round < mostRounds; round++) {
     const asked: [Space, Asked][] = [];
-    for (const space of left) asked.push([space, await space.prepare(user)]);
+    for (const space of left) asked.push([space, await space.prepare(user, refused.has(space))]);
     if (onlyWaiting && round === 0 && !asked.some(([, { pending }]) => pending)) return false;
     const answers = await send(asked.map(([, { request }]) => request));
     const again: Space[] = [];
     for (const [i, [space, request]] of asked.entries()) {
       const answer = answers[i];
       if (answer === undefined) throw new AccountError("failed");
-      if (await space.apply(user, request, answer)) again.push(space);
+      const { more, waits, limit } = await space.apply(user, request, answer);
+      if (limit) refused.set(space, limit);
+      if (more || (waits && !refused.has(space))) again.push(space);
     }
     left = again;
   }
+  const [limit] = refused.values();
+  if (limit) throw new AccountError(limit === "full" ? "full" : "failed");
   return true;
 }
 
 const refusals: Partial<Record<string, Trouble>> = {
   "signed-out": "signed-out",
   outdated: "outdated",
-  full: "full",
 };
 
 /** [Send] over Convex's HTTP API, for the session [session]. */

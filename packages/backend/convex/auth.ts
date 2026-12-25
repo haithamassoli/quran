@@ -2,10 +2,11 @@ import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex, crossDomain } from "@convex-dev/better-auth/plugins";
 import { requireActionCtx } from "@convex-dev/better-auth/utils";
 import { betterAuth } from "better-auth/minimal";
-import { components } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { leave } from "./account";
 import authConfig from "./auth.config";
+import { join } from "./join";
 
 /**
  * Sign-in with Apple and Google for the three apps.
@@ -66,10 +67,14 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
       accountLinking: {
         enabled: true,
         trustedProviders: ["google", "apple"],
-        // «ربط» is asked for while signed in, and Apple's hidden address never is the one of Google.
+        // «ربط» is asked for while signed in, and Apple's hidden address never is the one of Google (join.ts).
         allowDifferentEmails: true,
       },
     },
-    plugins: [crossDomain({ siteUrl }), convex({ authConfig, jwt: { expirationSeconds: hour } })],
+    plugins: [
+      crossDomain({ siteUrl }),
+      convex({ authConfig, jwt: { expirationSeconds: hour } }),
+      join((from, to) => requireActionCtx(ctx).runMutation(internal.account.absorb, { from, to })),
+    ],
   });
 };

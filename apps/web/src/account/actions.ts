@@ -7,6 +7,7 @@
  * more rarely; the section says so, and nothing else does.
  */
 import { annotationsKey, forgetAnnotations } from "@/reader/annotations/store";
+import { stateKey } from "@/reader/aside";
 import { snapshot, undoKey } from "@/reader/backup/storage";
 import { currentTab, replaceData } from "@/reader/backup/tabs";
 import { hifzKey } from "@/reader/hifz/store";
@@ -20,12 +21,13 @@ import {
   closeSession,
   currentAccount,
   deleteAccount,
+  joinAccount,
   keepAccount,
   openSession,
   subscribeAccount,
   troubleOf,
 } from "./session";
-import { Overtaken, owner, spaceNames, spaces, stateKey } from "./spaces";
+import { Overtaken, owner, spaceNames, spaces } from "./spaces";
 import { lastSync, noteSync, setStatus, status, syncedKey } from "./status";
 import { exchange, sender } from "./sync";
 
@@ -171,6 +173,17 @@ export function startAccount(back?: Return) {
   }
   if (back?.by === "failed") setStatus({ refused: back.what });
   if (back?.by === "in") void enter(back.token);
+  if (back?.by === "link") void join(back.token);
+}
+
+async function join(token: string) {
+  setStatus({ joining: true });
+  try {
+    await joinAccount(token);
+  } catch (error) {
+    setStatus({ refused: troubleOf(error) === "taken" ? "taken" : "linking" });
+  }
+  setStatus({ joining: false });
 }
 
 async function enter(token: string) {

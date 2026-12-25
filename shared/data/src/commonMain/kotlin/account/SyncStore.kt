@@ -45,18 +45,24 @@ internal interface SyncTransaction {
 
     /** `null` deletes the row. */
     suspend fun write(changes: Map<String, JsonElement?>)
+
+    /** [SyncStore.erase]. */
+    suspend fun erase()
 }
 
-/** What to ask the server for this space, with what changed here. */
-internal suspend fun SyncStore.request(account: String): SyncRequest =
+/** What to ask the server for this space, with what changed here when it [sends] too. */
+internal suspend fun SyncStore.request(
+    account: String,
+    sends: Boolean,
+): SyncRequest =
     transaction(account) {
         val before = state()
-        val state = before.preparing(held()) { Uuid.random().toHexString() }
+        val state = if (sends) before.preparing(held()) { Uuid.random().toHexString() } else before
         if (state != before) write(state)
-        SyncRequest(space, state.cursor, state.pending)
+        SyncRequest(space, state.cursor, state.epoch, state.pending)
     }
 
-/** Takes the [answer]; true when the server has more, or this device has. */
+/** Takes the [answer]; true when this device has more to send. */
 internal suspend fun SyncStore.receive(
     account: String,
     answer: SyncAnswer,
@@ -69,7 +75,15 @@ internal suspend fun SyncStore.receive(
         val now = if (received.changes.isEmpty()) before else held()
         val state = received.settled(now)
         write(state)
-        answer.more || state.waiting(now)
+        state.waiting(now)
     }
 
 internal suspend fun SyncStore.waiting(account: String): Boolean = transaction(account) { state().waiting(held()) }
+
+/** Erases the space if the account has all of it, in one step: what the reader writes at that moment is kept. */
+internal suspend fun SyncStore.eraseSent(account: String): Boolean =
+    transaction(account) {
+        val sent = !state().waiting(held())
+        if (sent) erase()
+        sent
+    }

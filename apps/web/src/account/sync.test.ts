@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Annotation, SyncStep } from "@/reader/annotations/store";
+import { stateKey } from "@/reader/aside";
 import type { HifzRecord } from "@/reader/hifz/model";
 import { hifzKey, hifzRecord, sendHifz } from "@/reader/hifz/store";
 import { type Saved, type Slot, savedKey, slotsKey } from "@/reader/navigation/library";
@@ -8,7 +9,7 @@ import type { WirdRecord } from "@/reader/wird/model";
 import { sendWird, wirdBook } from "@/reader/wird/store";
 import { fakeServer } from "./fake-server";
 import { accountKey } from "./present";
-import { Overtaken, passagesSpace, spaces, stateKey } from "./spaces";
+import { Overtaken, passagesSpace, spaces } from "./spaces";
 import { exchange, type Send } from "./sync";
 
 // Two browsers of one reader over one server. The merges themselves are tested in shared/core; here it is that no store
@@ -237,6 +238,56 @@ it("sets a record it cannot read aside and gets it back from the account, which 
   await fresh.sync(account.answer);
   expect(fresh.hifz()).toEqual([3]);
   expect(fresh.saved()).toHaveLength(2);
+});
+
+it("deletes nothing from the account when a record it could not read is written over", async () => {
+  const account = fakeServer();
+  const [device, other] = [browser(), browser()];
+  device.use();
+  know(3);
+  await device.sync(account.answer);
+  await other.sync(account.answer);
+  // Signed out, or the sync did not come to it yet: the first change keeps the text and begins a new record.
+  device.local.set(hifzKey, '{"units": broken');
+  device.use();
+  know(5);
+  await device.sync(account.answer);
+  await other.sync(account.answer);
+  expect(device.hifz()).toEqual([3, 5]);
+  expect(other.hifz()).toEqual([3, 5]);
+});
+
+it("goes on with the other spaces when the account has no more room for one", async () => {
+  const account = fakeServer();
+  const [device, other] = [browser(), browser()];
+  other.saved(() => [star(1001)]);
+  await other.sync(account.answer);
+  device.use();
+  know(3);
+  device.saved(() => [star(2255)]);
+  account.full.add("library");
+  await expect(device.sync(account.answer)).rejects.toMatchObject({ trouble: "full" });
+  expect(account.live("record")).toContain("hifz/unit/3");
+  expect(device.saved()).toHaveLength(2);
+  account.full.clear();
+  await device.sync(account.answer);
+  expect(account.live("library")).toContain("star/2:255");
+});
+
+it("meets the account anew when its data was deleted meanwhile", async () => {
+  const account = fakeServer();
+  const [device, other] = [browser(), browser()];
+  device.use();
+  read(4);
+  device.saved(() => [star(1001)]);
+  await device.sync(account.answer);
+  await other.sync(account.answer);
+  account.wipe();
+  await other.sync(account.answer);
+  await device.sync(account.answer);
+  expect([device.pagesRead(), other.pagesRead()]).toEqual([4, 4]);
+  expect(device.saved()).toEqual([star(1001)]);
+  expect(account.live("library")).toContain("star/1:1");
 });
 
 it("writes neither the data nor its state when the browser has no room, and all of it once it has", async () => {

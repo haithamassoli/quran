@@ -17,7 +17,7 @@ export interface Account {
 }
 
 /** Why a request came to nothing. `offline` for one that never reached the server. */
-export type Trouble = "offline" | "signed-out" | "outdated" | "full" | "failed";
+export type Trouble = "offline" | "signed-out" | "outdated" | "full" | "taken" | "failed";
 
 export class AccountError extends Error {
   constructor(readonly trouble: Trouble) {
@@ -106,7 +106,7 @@ async function auth<T>(path: string, body?: object, token?: string): Promise<T> 
     endSession(token);
     throw new AccountError("signed-out");
   }
-  if (!response.ok) throw new AccountError("failed");
+  if (!response.ok) throw new AccountError(response.status === 409 ? "taken" : "failed");
   return response.json();
 }
 
@@ -118,29 +118,37 @@ export function endSession(token: string) {
 
 /**
  * Goes to the provider's page, which comes back to this site (present.ts `takeReturn`). The origin has to be the one
- * the server knows as its `SITE_URL`: it gives the token of the session to no other.
+ * the server knows as its `SITE_URL`: it gives the token of the session to no other. [linking] is a sign-in as well,
+ * whose account [joinAccount] then adds: only this tab knows the difference.
  */
 export async function goToProvider(provider: Provider, linking = false) {
-  const token = linking ? currentAccount()?.token : undefined;
-  const { url } = await auth<{ url: string }>(
-    linking ? "link-social" : "sign-in/social",
-    {
-      provider,
-      callbackURL: `${location.origin}/?account=${linking ? "linked" : "in"}`,
-      errorCallbackURL: `${location.origin}/?account=failed`,
-    },
-    token,
-  );
+  const { url } = await auth<{ url: string }>("sign-in/social", {
+    provider,
+    callbackURL: `${location.origin}/?account=in`,
+    errorCallbackURL: `${location.origin}/?account=failed`,
+  });
   sessionStorage.setItem(beganKey, JSON.stringify({ at: Date.now(), linking }));
   location.assign(url);
 }
 
 /** Trades the token the provider's page came back with for the session. */
-export async function openSession(token: string) {
-  const { session, user } = await auth<{ session: { token: string }; user: Account["user"] }>(
+const claim = (token: string) =>
+  auth<{ session: { token: string }; user: Account["user"] }>(
     "cross-domain/one-time-token/verify",
     { token },
   );
+
+/**
+ * Adds the provider whose page came back with [token] to the account signed in to. It fails as `taken` when that one
+ * leads into another account with data of its own, which stays as it is.
+ */
+export async function joinAccount(token: string) {
+  const { session } = await claim(token);
+  await auth("join-account", { token: session.token }, currentAccount()?.token);
+}
+
+export async function openSession(token: string) {
+  const { session, user } = await claim(token);
   const { id, name, email } = user;
   keepAccount({ token: session.token, user: { id, name, email } });
 }

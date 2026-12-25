@@ -27,6 +27,7 @@ import {
   type WirdBook,
 } from "@/lib/quran";
 import { type Annotation, annotationStore, syncAnnotations } from "@/reader/annotations/store";
+import { stateKey } from "@/reader/aside";
 import {
   annotationIn,
   annotationsOut,
@@ -59,13 +60,21 @@ export const spaceNames: SpaceName[] = ["library", "passages", "record"];
 
 export interface Space {
   name: SpaceName;
-  /** Puts what changed here in the state as its push, and stores it. What to ask the server with comes back. */
-  prepare(user: string): Promise<Asked>;
   /**
-   * Writes what the server's [answer] to [asked] changes. True when there is more to exchange: more rows there, or
-   * something here that is not there yet.
+   * Puts what changed here in the state as its push, unless it only [listens], and stores it. What to ask the server with
+   * comes back.
    */
-  apply(user: string, asked: Asked, answer: string): Promise<boolean>;
+  prepare(user: string, listens?: boolean): Promise<Asked>;
+  /** Writes what the server's [answer] to [asked] changes. */
+  apply(user: string, asked: Asked, answer: string): Promise<Applied>;
+}
+interface Applied {
+  /** There are more rows there. */
+  more: boolean;
+  /** Something here is not there yet. */
+  waits: boolean;
+  /** Why the server took nothing of what was sent: the same would be refused again. */
+  limit?: string;
 }
 export interface Asked {
   /** The space's part of the request, as JSON. */
@@ -75,8 +84,6 @@ export interface Asked {
 
 type Values = Record<string, string | null>;
 type Get = (key: string) => string | null;
-
-export const stateKey = (space: SpaceName) => `aywabayan.sync.${space}`;
 
 /** The state as stored: of one account, so that another one that signs in here is met as a new one. */
 const stateFor = (user: string, state: SyncBook) =>
@@ -139,11 +146,11 @@ function localSpace<R extends Reading>(
   }
   return {
     name,
-    prepare: (user) =>
+    prepare: (user, listens) =>
       guarded(user, () => {
         const now = read(get);
         const before = stateOf(name, user, now.whole ? get(key) : null);
-        const next = before.preparing(now.held, crypto.randomUUID());
+        const next = listens ? before : before.preparing(now.held, crypto.randomUUID());
         commit({ ...now.fixes, [key]: stateFor(user, next) });
         return { request: next.request(), pending: next.pending };
       }),
@@ -152,14 +159,14 @@ function localSpace<R extends Reading>(
         const now = read(get);
         const state = stateOf(name, user, get(key));
         // Answered for a state that is no longer here, or beside data that is not: ask again with what there is.
-        if (!now.whole || state.request() !== asked.request) return true;
+        if (!now.whole || state.request() !== asked.request) return { more: true, waits: true };
         const result = state.received(now.held, answer);
         const values: Values = { ...now.fixes, ...changed(now, result) };
         // Read as it will be, before any of it is written: the state goes in with it.
         const { held } = read((key) => (key in values ? (values[key] ?? null) : get(key)));
         const next = result.settled(held);
         commit({ ...values, [key]: stateFor(user, next) });
-        return result.more || next.waiting(held);
+        return { more: result.more, waits: next.waiting(held), limit: result.limit ?? undefined };
       }),
   };
 }
@@ -363,12 +370,12 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
   const held = (rows: Annotation[]) => heldPassages(JSON.stringify(annotationsOut(rows)));
   return {
     name: "passages",
-    prepare: (user) =>
+    prepare: (user, listens) =>
       guarded(user, async () => {
         let asked: Asked = { request: "", pending: false };
         await transact((rows, stored) => {
           const before = stateOf("passages", user, stored);
-          const next = before.preparing(held(rows), crypto.randomUUID());
+          const next = listens ? before : before.preparing(held(rows), crypto.randomUUID());
           asked = { request: next.request(), pending: next.pending };
           return { state: stateFor(user, next) };
         });
@@ -376,7 +383,7 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
       }),
     apply: (user, asked, answer) =>
       guarded(user, async () => {
-        let again = true;
+        let applied: Applied = { more: true, waits: true };
         let changed = false;
         await transact((rows, stored) => {
           const state = stateOf("passages", user, stored);
@@ -393,12 +400,16 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
           const gone = new Set([...remove, ...put.map(({ id }) => id)]);
           const after = held([...rows.filter(({ id }) => !gone.has(id)), ...put]);
           const next = result.settled(after);
-          again = result.more || next.waiting(after);
+          applied = {
+            more: result.more,
+            waits: next.waiting(after),
+            limit: result.limit ?? undefined,
+          };
           changed = gone.size > 0;
           return { put, remove, state: stateFor(user, next) };
         });
         if (changed) wrote();
-        return again;
+        return applied;
       }),
   };
 }

@@ -28,9 +28,11 @@ export function hasAccount() {
 
 /** Why the page opens on the section of the account. */
 export type Return =
-  /** The provider's page gave a token that is good once, for the session. */
-  | { by: "in"; token: string }
-  | { by: "linked" }
+  /**
+   * The provider's page gave a token that is good once, for the session: of the account to sign in to, or of the one that
+   * is to go up in the account that asked for it (session.ts `joinAccount`).
+   */
+  | { by: "in" | "link"; token: string }
   /** The reader turned back at the provider's page, or it refused. */
   | { by: "failed"; what: Refused }
   /** A link to the section, or a reload that has to come back to it. */
@@ -48,9 +50,6 @@ function began(): { linking: boolean } | undefined {
   return Date.now() - at < patience ? { linking: linking === true } : undefined;
 }
 
-const refused = (linking: boolean, error: string | null): Refused =>
-  error === "account_already_linked_to_different_user" ? "taken" : linking ? "linking" : "sign-in";
-
 let taken: Return | undefined;
 
 /**
@@ -66,14 +65,12 @@ export function takeReturn(): Return | undefined {
     const why = query.get("account");
     const token = query.get("ott");
     if (why !== null || token !== null) {
-      const error = query.get("error");
       for (const name of ["account", "ott", "error", "error_description"]) query.delete(name);
       history.replaceState(null, "", address.pathname + address.search + address.hash);
       const mine = began();
       if (why === "open") taken = { by: "open" };
-      else if (mine && token) taken = { by: "in", token };
-      else if (mine && why === "linked") taken = { by: "linked" };
-      else if (mine) taken = { by: "failed", what: refused(mine.linking, error) };
+      else if (mine && token) taken = { by: mine.linking ? "link" : "in", token };
+      else if (mine) taken = { by: "failed", what: mine.linking ? "linking" : "sign-in" };
     } else if (sessionStorage.getItem(reopenKey)) {
       sessionStorage.removeItem(reopenKey);
       taken = { by: "open" };

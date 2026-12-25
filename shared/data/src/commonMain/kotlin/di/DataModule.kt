@@ -115,6 +115,10 @@ val dataModule: Module =
                             RecordSyncStore(get()),
                         ),
                     scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                    eraseRest = {
+                        get<UserDataBackup>().forgetUndo()
+                        get<AyWaBayanDatabase>().backupDao().clearSessions()
+                    },
                 )
             }
         }

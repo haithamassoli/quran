@@ -25,6 +25,7 @@ catalog:
   class-variance-authority: ^0.7.1
   cn: ^0.5.2
   convex: ^1.52.0
+  convex-test: ^0.0.76
   knip: ^6.53.0
   lefthook: ^2.3.1
   lucide-react: ^1.90.0
@@ -38,6 +39,7 @@ catalog:
   tailwindcss: ^4.3.5
   turbo: ^2.11.14
   typescript: ^7.0.2
+  vite: ^8.4.1
   vitest: ^5.1.2
   zod: ^4.6.7
 

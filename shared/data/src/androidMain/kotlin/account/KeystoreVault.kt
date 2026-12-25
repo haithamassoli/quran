@@ -11,7 +11,6 @@ import com.haithamassoli.aywabayan.data.settings.readPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.security.GeneralSecurityException
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -30,10 +29,11 @@ internal class KeystoreVault(
                 val cipher = Cipher.getInstance(CIPHER)
                 cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, bytes, 0, IV_BYTES))
                 cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES).decodeToString()
-            } catch (_: GeneralSecurityException) {
-                // The phone lost its key, as some do with an update: the reader signs in again.
-                null
-            } catch (_: IllegalArgumentException) {
+            } catch (
+                // The phone lost its key, as some do with an update, or its Keystore fails in a way of its own, checked
+                // and unchecked: the reader signs in again.
+                @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+            ) {
                 null
             }
         }

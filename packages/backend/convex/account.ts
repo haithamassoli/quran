@@ -1,9 +1,16 @@
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import { type ActionCtx, internalMutation, internalQuery } from "./_generated/server";
+import {
+  type ActionCtx,
+  internalMutation,
+  internalQuery,
+  type MutationCtx,
+} from "./_generated/server";
 
 const apple = "https://appleid.apple.com/auth";
 const batch = 500;
+/** What one function reads and deletes, well under the 16 MB it may: a row holds up to 300,000 characters. */
+const batchChars = 2 * 1024 * 1024;
 /** Longer than a JWT lives (auth.ts). */
 const leaving = 2 * 60 * 60 * 1000;
 
@@ -21,14 +28,7 @@ export const wipe = internalMutation({
   args: { user: v.string() },
   returns: v.null(),
   handler: async (ctx, { user }) => {
-    const left = await ctx.db
-      .query("leavers")
-      .withIndex("by_user", (q) => q.eq("user", user))
-      .first();
-    if (!left) {
-      const id = await ctx.db.insert("leavers", { user });
-      await ctx.scheduler.runAfter(leaving, internal.account.forget, { id });
-    }
+    await markLeaver(ctx, user);
     const heads = await ctx.db
       .query("heads")
       .withIndex("by_user", (q) => q.eq("user", user))
@@ -41,16 +41,52 @@ export const wipe = internalMutation({
     for (const token of tokens) await ctx.db.delete("appleTokens", token._id);
     const receipts = await ctx.db
       .query("receipts")
-      .withIndex("by_push", (q) => q.eq("user", user))
+      .withIndex("by_device", (q) => q.eq("user", user))
       .take(batch);
     for (const receipt of receipts) await ctx.db.delete("receipts", receipt._id);
-    const rows = await ctx.db
-      .query("rows")
-      .withIndex("by_key", (q) => q.eq("user", user))
-      .take(batch);
-    for (const row of rows) await ctx.db.delete("rows", row._id);
-    if (rows.length === batch) await ctx.scheduler.runAfter(0, internal.account.wipe, { user });
+    let count = 0;
+    let chars = 0;
+    const rows = ctx.db.query("rows").withIndex("by_key", (q) => q.eq("user", user));
+    for await (const row of rows) {
+      await ctx.db.delete("rows", row._id);
+      count += 1;
+      chars += row.value?.length ?? 0;
+      if (count < batch && chars < batchChars) continue;
+      await ctx.scheduler.runAfter(0, internal.account.wipe, { user });
+      break;
+    }
     return null;
+  },
+});
+
+/** Its JWT outlives the account: until then nothing may begin its data anew. */
+async function markLeaver(ctx: MutationCtx, user: string) {
+  const left = await ctx.db
+    .query("leavers")
+    .withIndex("by_user", (q) => q.eq("user", user))
+    .first();
+  if (left) return;
+  const id = await ctx.db.insert("leavers", { user });
+  await ctx.scheduler.runAfter(leaving, internal.account.forget, { id });
+}
+
+/** The account [from] goes up in [to] (join.ts); false when it has data of its own, which is then left alone. */
+export const absorb = internalMutation({
+  args: { from: v.string(), to: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { from, to }) => {
+    const head = await ctx.db
+      .query("heads")
+      .withIndex("by_user", (q) => q.eq("user", from))
+      .first();
+    if (head) return false;
+    await markLeaver(ctx, from);
+    const tokens = await ctx.db
+      .query("appleTokens")
+      .withIndex("by_user", (q) => q.eq("user", from))
+      .take(batch);
+    for (const token of tokens) await ctx.db.patch("appleTokens", token._id, { user: to });
+    return true;
   },
 });
 
@@ -111,15 +147,15 @@ const form = (fields: Record<string, string>) => ({
 export async function keepAppleCode(ctx: ActionCtx, user: string, clientId: string, code: string) {
   const secret = appleSecret(clientId);
   if (!secret) return false;
-  const answer = await fetch(
-    `${apple}/token`,
-    form({
-      client_id: clientId,
-      client_secret: secret,
-      code,
-      grant_type: "authorization_code",
-    }),
-  );
+  const asked = form({
+    client_id: clientId,
+    client_secret: secret,
+    code,
+    grant_type: "authorization_code",
+  });
+  const answer = await fetch(`${apple}/token`, asked);
+  // Apple itself failing: the app tries again, for as long as the code is good.
+  if (answer.status >= 500) throw new Error(`Apple answered ${answer.status}`);
   if (!answer.ok) return false;
   const { refresh_token: refreshToken }: { refresh_token?: string } = await answer.json();
   if (!refreshToken) return false;

@@ -22,24 +22,33 @@ export default defineSchema({
     .index("by_key", ["user", "space", "key"])
     .index("by_rev", ["user", "space", "rev"]),
 
-  /** The latest revision of a reader's space. Every push writes it, so two at once are taken one after the other. */
+  /**
+   * The latest revision of a reader's space. Every push writes it, so two at once are taken one after the other. Its id
+   * is the space's epoch: once the data was deleted, revisions begin anew, and a device has to know that its own are of
+   * before.
+   */
   heads: defineTable({
     user: v.string(),
     space,
     rev: v.number(),
     /** The newest format of the rows an app wrote: an older app has to be updated first. */
     format: v.number(),
+    /** Deleted rows count too: they stay in the table. */
     rows: v.number(),
     chars: v.number(),
   }).index("by_user", ["user", "space"]),
 
-  /** What a push was answered: the phone that lost the answer sends the push again, and it must not count twice. */
+  /**
+   * What the last push of each device was answered: the phone that lost the answer sends the push again, days later
+   * perhaps, and it must not count twice.
+   */
   receipts: defineTable({
     user: v.string(),
     space,
+    device: v.string(),
     push: v.string(),
     accepted: v.string(),
-  }).index("by_push", ["user", "space", "push"]),
+  }).index("by_device", ["user", "space", "device"]),
 
   /** A deleted account whose last JWT still has some minutes to live. */
   leavers: defineTable({ user: v.string() }).index("by_user", ["user"]),

@@ -11,6 +11,7 @@
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as join from "../join.js";
 import type * as phone from "../phone.js";
 import type * as sync from "../sync.js";
 import type * as testing from "../testing.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
   http: typeof http;
+  join: typeof join;
   phone: typeof phone;
   sync: typeof sync;
   testing: typeof testing;

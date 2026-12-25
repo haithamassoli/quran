@@ -31,8 +31,16 @@ the result. The server does not read the values, so an older one cannot lose wha
    what it changes; read the rows back and write the state (`settled`).
 4. Again, while the answer says there is `more` or something here still waits.
 
-A push goes by an id and is sent again exactly as it was until it is answered. The server remembers the last ones and
-answers the same, so minutes of reading are never counted twice when an answer is lost.
+A push goes by an id and is sent again exactly as it was until it is answered. The server remembers the last one of each
+device (`receipts`) and answers the same, so minutes of reading are never counted twice when an answer is lost, however
+long the device was away and whatever the others sent meanwhile.
+
+The answer names the data it is of (`epoch`). Once an account's data was deleted, revisions begin anew, and a device that
+still names the old one is told to `restart`: it forgets its state and meets the account again.
+
+One space over its limit does not stop the others: the server takes nothing of that push and says why (`limit`), and the
+device drops the push, goes on, and ends the sync as failed. A push holds 200 rows and 512,000 characters at most, and a row
+longer than half of that goes alone, after the rest: a note the server refuses for its length keeps nothing else back.
 
 Data and state must change together or not at all. That is why there are three **spaces**, each within one store:
 
@@ -49,19 +57,28 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - What was written survives what was deleted on another device: a reader can delete again, and cannot write again.
 - Two texts of one note are joined, one after the other.
 - A day read on two devices is the sum of what each added. **On the first meeting** of a device and an account
-  (`SyncState.met` is false) it is the larger of the two: both may come from one backup file.
+  (`SyncState.met` is false) it is the larger of the two: both may come from one backup file. The meeting ends when neither
+  side has anything left to send, not with the first answer: two devices may be sending one backup at the same time.
+- A page read on both is one page, and so is one marked by hand on one and read in the app on the other.
 - Every install begins with the same four bookmarks, and a backup may have carried others, so a bookmark's id comes from
   its colour and name (`bookmarkIds`). Placed on two devices before they met, the second place becomes a bookmark of its
   own.
 - The later place in the mushaf counts. Opening the app is not reading: the time changes only with the page.
 - A record this version cannot read is set aside, and the `SyncState` of its space is forgotten with it. The device then
-  meets the account as a new one does. Keeping the state would delete the record from the account.
+  meets the account as a new one does. Keeping the state would delete the record from the account. **Every write that takes
+  the place of such a record does this**, signed in or not: the sync may come to it only months later.
 
 ## When a phone syncs
 
 Seconds after a change to `library` or `passages`, minutes after one to `record`, which changes with every page and half
 minute; when the app opens, if the last sync is over a minute old; when it goes to the back with something still to send;
-and at «المزامنة الآن». One that failed is tried again every minute while the app is in front.
+and at «المزامنة الآن». One that failed is tried again while the app is in front: every minute without a connection, and
+ever more rarely, up to half an hour, when the server or a store refused.
+
+«الخروج وحذفها من هذا الجهاز» erases only what the account has: each store looks again in the transaction that erases it.
+What no store of the sync has goes too: the copy an import can be undone with, the history of reading, and the records set
+aside. Of the daily portions one thing stays, what the iOS widget counted and the record already took in: the widget goes on
+from its own totals, which would otherwise count once more after the next sign-in.
 
 ## What differs on the web
 
@@ -80,6 +97,8 @@ and at «المزامنة الآن». One that failed is tried again every minut
 
 Raise `SYNC_VERSION` with every field or kind of row. The server remembers the newest version that wrote to an account
 and refuses an older app, which then asks its reader to update; it would otherwise write rows back without the new field.
+A **tafsir** added to the apps needs it as well: an older web app shows a bookmark on a book it does not know without its
+place, and renaming it there would send it back so.
 
 Not synced: the look, the downloads, the location, permissions, reminders, the history of reading, and the options of an
 exercise. They belong to a device.
@@ -95,14 +114,25 @@ All go to the deployment named in the build; without one, the apps show no accou
 | `GET {site}/phone/return`, `POST {site}/phone/session` | A phone, back from it (`phone.ts` says why it differs) |
 | `GET {site}/api/auth/convex/token` | An hour's JWT for the session token |
 | `POST {cloud}/api/mutation`, path `sync:exchange` | The sync, all spaces at once |
-| `POST {site}/api/auth/link-social`, `GET {site}/api/auth/list-accounts` | The second provider of one account |
+| `POST {site}/api/auth/link-social` | A second provider, with a token from the system. Without one it is refused (`join.ts`) |
+| `POST {site}/api/auth/join-account` | A second provider by its page: a sign-in like any other, whose session is then brought here |
+| `GET {site}/api/auth/list-accounts` | The providers of the account |
 | `POST {site}/phone/apple-code` | An iPhone's code from Apple, kept to revoke Apple's access with the account |
 | `POST {site}/api/auth/sign-out`, `/delete-user` | Leaving |
 
-`sync:exchange` answers with JSON as text, or fails with `errorData`: `signed-out`, `outdated` (the app has to be
-updated), `full` or `too-large`.
+`sync:exchange` answers with JSON as text, or fails with `errorData`: `signed-out` or `outdated` (the app has to be
+updated).
+
+Better Auth's own way to add a provider in a browser gives an address that adds whoever signs in at the end of it. Someone
+could send theirs to a reader, whose notes would go to them from then on. So the app signs in with the second provider as
+anyone does, and the server joins the two accounts only for who has the sessions of both, and only when the second has no
+data; otherwise it answers 409 and leaves both as they are.
 
 ## The server
+
+`pnpm --filter @aywabayan/backend test` runs the real functions over a database in memory. The apps are tested against
+doubles of the server (`AccountServerDouble.kt`, `fake-server.ts`, `SyncEngineTest.kt`): a rule changed in `sync.ts` has to
+change in the three of them.
 
 `packages/backend/.env.local` (git-ignored; `npx convex dev` writes it) names the deployment. Its variables:
 

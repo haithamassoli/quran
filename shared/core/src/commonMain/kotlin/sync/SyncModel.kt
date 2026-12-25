@@ -44,10 +44,15 @@ typealias SyncRows = Map<String, JsonElement>
 data class SyncState(
     /** Every change of the server up to this one is here. */
     val cursor: Long = 0,
+    /** Which data of the account [cursor] and the revisions are of: [SyncAnswer.epoch]. */
+    val epoch: String? = null,
+    /** What the server remembers this device's last push by; the first push gives it. */
+    val device: String? = null,
     val rows: Map<String, SyncBase> = emptyMap(),
     /**
-     * The device has met the account: everything there was is here. From then on a row with no [SyncBase] is new on both
-     * sides (a day read on two phones); before, both may have it from one backup file, and adding up would count it twice.
+     * The device has met the account: everything of either is in the other. From then on a row with no [SyncBase] is new
+     * on both sides (a day read on two phones); before, both may have it from one backup file, and adding up would count
+     * it twice.
      */
     val met: Boolean = false,
     /**
@@ -70,6 +75,7 @@ data class SyncBase(
 @Serializable
 data class SyncPush(
     val id: String,
+    val device: String,
     val rows: List<SyncChange>,
 )
 
@@ -86,6 +92,7 @@ data class SyncChange(
 data class SyncRequest(
     val space: SyncSpace,
     val cursor: Long,
+    val epoch: String? = null,
     val push: SyncPush? = null,
 )
 
@@ -100,6 +107,12 @@ data class SyncAnswer(
     val cursor: Long,
     /** There are more rows to ask for. */
     val more: Boolean = false,
+    /** The id of the account's data; `null` before there is any. It changes when the data was deleted and began anew. */
+    val epoch: String? = null,
+    /** The device kept up with data that is gone: it has to meet the account again. */
+    val restart: Boolean = false,
+    /** Why the server took nothing of the push, `full` or `too-large`: it would refuse the same push for ever. */
+    val limit: String? = null,
 )
 
 @Serializable
@@ -113,6 +126,8 @@ data class SyncRemote(
 data class SyncReceived(
     val changes: Map<String, JsonElement?>,
     val state: SyncState,
+    /** [SyncAnswer.more]. */
+    val more: Boolean,
 )
 
 /**
@@ -124,6 +139,9 @@ const val SYNC_VERSION = 1
 
 /** The most rows sent at once. */
 const val SYNC_BATCH = 200
+
+/** The most characters sent at once; a longer row goes alone. */
+internal const val SYNC_BATCH_CHARS = 512 * 1024
 
 /** [SyncBase.hash] of a row the server has and this device cannot keep: neither sent back nor taken for deleted. */
 internal const val NOT_HELD = "!"

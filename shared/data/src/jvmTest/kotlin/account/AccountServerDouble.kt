@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.account
 
 import com.haithamassoli.aywabayan.core.sync.SyncAnswer
+import com.haithamassoli.aywabayan.core.sync.SyncPush
 import com.haithamassoli.aywabayan.core.sync.SyncRemote
 import com.haithamassoli.aywabayan.core.sync.SyncRequest
 import com.haithamassoli.aywabayan.core.sync.SyncSpace
@@ -21,7 +22,10 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 
-/** The answers of `packages/backend/convex`, in memory. A reader's identity token is their id, and so is their session. */
+/**
+ * The answers of `packages/backend/convex`, in memory. A reader's identity token is their id, and so is their session, and
+ * the code the browser brings back.
+ */
 internal class AccountServerDouble {
     var offline = false
 
@@ -35,8 +39,23 @@ internal class AccountServerDouble {
 
     /** The accounts' data: by reader and space, then by key. */
     private val rows = mutableMapOf<Pair<String, SyncSpace>, MutableMap<String, SyncRemote>>()
-    private val receipts = mutableMapOf<String, Map<String, Long>>()
+    private val epochs = mutableMapOf<Pair<String, SyncSpace>, String>()
+
+    /** The last push of each device, and what it was answered. */
+    private val receipts = mutableMapOf<String, Pair<String, Map<String, Long>>>()
     private var rev = 0L
+
+    /** The space the server has no more room for. */
+    var full: SyncSpace? = null
+
+    /** Which accounts went up in another, and in which. */
+    val joined = mutableMapOf<String, String>()
+
+    /** As a deletion of the account does that never came to its end. */
+    fun wipe(user: String) {
+        rows.keys.removeAll { it.first == user }
+        epochs.keys.removeAll { it.first == user }
+    }
 
     fun held(
         user: String,
@@ -52,83 +71,101 @@ internal class AccountServerDouble {
 
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         if (offline) throw IOException("No route to host")
-        val bearer = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
-        val body by lazy { request.body }
+        val bearer = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ").orEmpty()
+        val text = request.body.toByteArray().decodeToString()
+        val sent = if (text.isEmpty()) JsonObject(emptyMap()) else Json.parseToJsonElement(text).jsonObject
         val path = request.url.encodedPath
         return when {
-            path.endsWith("/sign-in/social") -> {
-                val sent = Json.parseToJsonElement(body.toByteArray().decodeToString()).jsonObject
-                val user =
-                    sent
-                        .getValue("idToken")
-                        .jsonObject
-                        .getValue("token")
-                        .jsonPrimitive.content
-                respond(
-                    """{"redirect":false,"token":"$user","user":{"id":"$user","name":"قارئ","email":"$user@test"}}""",
-                )
-            }
-
-            sessionsEnded -> {
-                respond("{}", HttpStatusCode.Unauthorized)
-            }
-
-            path.endsWith("/convex/token") -> {
-                respond("""{"token":"$bearer"}""")
-            }
-
-            path.endsWith("/list-accounts") -> {
-                respond("""[{"providerId":"apple"},{"providerId":"credential"}]""")
-            }
-
-            path.endsWith("/delete-user") -> {
-                deleted += bearer!!
-                rows.keys.removeAll { it.first == bearer }
-                respond("""{"success":true}""")
-            }
-
-            path.endsWith("/api/mutation") -> {
-                val sent = Json.parseToJsonElement(body.toByteArray().decodeToString()).jsonObject
-                val spaces = (sent.getValue("args") as JsonObject).getValue("spaces").jsonArray
-                failure?.let { return respond("""{"status":"error","errorMessage":"","errorData":"$it"}""") }
-                val answers = spaces.map { exchange(bearer!!, Json.decodeFromJsonElement<SyncRequest>(it)) }
-                if (losesAnswer) {
-                    losesAnswer = false
-                    throw IOException("Connection reset")
-                }
-                val value = Json.encodeToString(Json.encodeToString(answers))
-                respond("""{"status":"success","value":$value}""")
-            }
-
-            else -> {
-                respond("""{"success":true}""")
-            }
+            path.endsWith("/sign-in/social") -> signIn(sent)
+            path.endsWith("/phone/session") -> session(sent.text("code"))
+            sessionsEnded -> respond("{}", HttpStatusCode.Unauthorized)
+            path.endsWith("/join-account") -> join(bearer, sent.text("token"))
+            path.endsWith("/convex/token") -> respond("""{"token":"$bearer"}""")
+            path.endsWith("/list-accounts") -> respond("""[{"providerId":"apple"},{"providerId":"credential"}]""")
+            path.endsWith("/api/mutation") -> mutation(bearer, sent)
+            else -> respond("""{"success":true}""").also { if (path.endsWith("/delete-user")) delete(bearer) }
         }
     }
+
+    private fun MockRequestHandleScope.signIn(sent: JsonObject): HttpResponseData {
+        val token = sent["idToken"] ?: return respond("""{"url":"https://provider.test"}""")
+        return session(token.jsonObject.text("token"))
+    }
+
+    private fun MockRequestHandleScope.session(user: String) =
+        respond("""{"token":"$user","user":{"id":"$user","name":"قارئ","email":"$user@test"}}""")
+
+    private fun MockRequestHandleScope.join(
+        bearer: String,
+        other: String,
+    ): HttpResponseData {
+        if (rows.keys.any { it.first == other }) return respond("{}", HttpStatusCode.Conflict)
+        joined[other] = bearer
+        return respond("""{"joined":true}""")
+    }
+
+    private fun delete(user: String) {
+        deleted += user
+        wipe(user)
+    }
+
+    private fun MockRequestHandleScope.mutation(
+        bearer: String,
+        sent: JsonObject,
+    ): HttpResponseData {
+        failure?.let { return respond("""{"status":"error","errorMessage":"","errorData":"$it"}""") }
+        val spaces =
+            sent
+                .getValue("args")
+                .jsonObject
+                .getValue("spaces")
+                .jsonArray
+        val answers = spaces.map { exchange(bearer, Json.decodeFromJsonElement<SyncRequest>(it)) }
+        if (losesAnswer) {
+            losesAnswer = false
+            throw IOException("Connection reset")
+        }
+        return respond("""{"status":"success","value":${Json.encodeToString(Json.encodeToString(answers))}}""")
+    }
+
+    private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
 
     private fun exchange(
         user: String,
         request: SyncRequest,
     ): SyncAnswer {
-        val held = rows.getOrPut(user to request.space) { mutableMapOf() }
+        val whose = user to request.space
+        if (epochs[whose] != request.epoch && (request.epoch != null || request.cursor > 0)) {
+            return SyncAnswer(request.space, cursor = 0, more = true, epoch = epochs[whose], restart = true)
+        }
+        val limit = "full".takeIf { request.push != null && request.space == full }
         val accepted =
-            request.push?.let { push ->
-                receipts.getOrPut(push.id) {
-                    push.rows
-                        .filter { (held[it.key]?.rev ?: it.base) == it.base }
-                        .associate { change ->
-                            held[change.key] = SyncRemote(change.key, ++rev, change.value)
-                            change.key to rev
-                        }
-                }
-            }
-        val refused =
             request.push
-                ?.rows
+                ?.takeIf { limit == null }
+                ?.let { take(whose, it) }
                 .orEmpty()
-                .mapNotNull { held[it.key] }
-        val news = held.values.filter { it.rev > request.cursor }
-        val told = (news + refused).distinct().filter { accepted?.get(it.key) != it.rev }
-        return SyncAnswer(request.space, accepted.orEmpty(), told, maxOf(rev, request.cursor))
+        val pushed = if (limit == null) request.push?.rows.orEmpty() else emptyList()
+        val now = rows[whose].orEmpty()
+        val news = now.values.filter { it.rev > request.cursor }
+        val told = (news + pushed.mapNotNull { now[it.key] }).distinct().filter { accepted[it.key] != it.rev }
+        val epoch = epochs[whose]
+        return SyncAnswer(request.space, accepted, told, if (epoch == null) 0 else rev, epoch = epoch, limit = limit)
+    }
+
+    private fun take(
+        whose: Pair<String, SyncSpace>,
+        push: SyncPush,
+    ): Map<String, Long> {
+        val receipt = "${whose.second} ${push.device}"
+        receipts[receipt]?.let { (id, accepted) -> if (id == push.id) return accepted }
+        epochs.getOrPut(whose) { "epoch-${++rev}" }
+        val held = rows.getOrPut(whose) { mutableMapOf() }
+        val accepted =
+            push.rows.filter { (held[it.key]?.rev ?: it.base) == it.base }.associate { change ->
+                held[change.key] = SyncRemote(change.key, ++rev, change.value)
+                change.key to rev
+            }
+        receipts[receipt] = push.id to accepted
+        return accepted
     }
 }

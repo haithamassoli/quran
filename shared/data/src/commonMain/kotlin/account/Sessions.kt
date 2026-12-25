@@ -73,22 +73,36 @@ internal class Sessions(
         device.edit { it[SYNCED_AT] = at }
     }
 
-    /** Keeps the secret of a sign-in the browser goes on with, through the end of the process. */
-    suspend fun begin(secret: String) {
-        device.edit { it[SIGN_IN_SECRET] = secret }
+    /** Keeps what a sign-in began with that the browser goes on with, through the end of the process. */
+    suspend fun begin(started: Started) {
+        device.edit {
+            it[SIGN_IN_SECRET] = started.secret
+            if (started.joins == null) it.remove(SIGN_IN_JOINS) else it[SIGN_IN_JOINS] = started.joins
+        }
     }
 
-    /** The secret of the sign-in that [begin] kept, once; `null` when none began here. */
-    suspend fun takeSecret(): String? {
-        val secret = device.readPreferences().first()[SIGN_IN_SECRET] ?: return null
-        device.edit { it.remove(SIGN_IN_SECRET) }
-        return secret
+    /** What [begin] kept, once; `null` when no sign-in began here. */
+    suspend fun takeStarted(): Started? {
+        val kept = device.readPreferences().first()
+        val secret = kept[SIGN_IN_SECRET] ?: return null
+        device.edit {
+            it.remove(SIGN_IN_SECRET)
+            it.remove(SIGN_IN_JOINS)
+        }
+        return Started(secret, kept[SIGN_IN_JOINS])
     }
+
+    /** A sign-in in the browser: the [secret] its code is good with, and the id of the reader whose account it [joins]. */
+    class Started(
+        val secret: String,
+        val joins: String?,
+    )
 
     private companion object {
         val SIGNED_IN = booleanPreferencesKey("signed_in")
         val SYNCED_AT = longPreferencesKey("synced_at")
         val SIGN_IN_SECRET = stringPreferencesKey("sign_in_secret")
+        val SIGN_IN_JOINS = stringPreferencesKey("sign_in_joins")
 
         /** Under the hour the server gives. */
         val JWT_LIFE = 50.minutes

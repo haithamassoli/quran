@@ -7,13 +7,14 @@ import { space } from "./schema";
 const maxValue = 300_000;
 const maxKey = 200;
 const maxBatch = 300;
-/** For each space of an account: far beyond what a reader makes in years, and what one account may cost. */
+/** For each space of an account, deleted rows included: far beyond what a reader makes in years, and what one may cost. */
 const maxRows = 30_000;
 const maxChars = 12 * 1024 * 1024;
 /** An answer's share, well under the 16 MB a function may return and quick on a phone's connection. */
 const answerRows = 500;
 const answerChars = 512 * 1024;
-const keptReceipts = 20;
+/** A device that forgot its state goes on as a new one, so there are more of these than devices. */
+const keptReceipts = 50;
 
 const change = v.object({
   key: v.string(),
@@ -26,8 +27,13 @@ const change = v.object({
 const request = v.object({
   space,
   cursor: v.number(),
-  push: v.optional(v.union(v.null(), v.object({ id: v.string(), rows: v.array(change) }))),
+  /** Which data [cursor] and the revisions are of: what the device was last answered. */
+  epoch: v.optional(v.union(v.null(), v.string())),
+  push: v.optional(
+    v.union(v.null(), v.object({ id: v.string(), device: v.string(), rows: v.array(change) })),
+  ),
 });
+type Push = { id: string; device: string; rows: (typeof change.type)[] };
 
 interface Row {
   key: string;
@@ -43,6 +49,8 @@ const shown = ({ key, rev, value }: Doc<"rows">): Row => ({ key, rev, value: val
  *
  * A change is taken only when it began from the row as it is now. The others come back as they are here, for the device
  * to merge: the merge needs to know what the data means, and only the apps do (`shared/core/sync`).
+ *
+ * Each space is answered for itself. One over its limit takes nothing and says so (`limit`), and the others go on.
  *
  * The answer is a JSON text rather than a value: Convex gives every number as a float, and an object's keys as names.
  */
@@ -60,17 +68,33 @@ export const exchange = mutation({
         .withIndex("by_user", (q) => q.eq("user", user).eq("space", wanted.space))
         .unique();
       if (head && head.format > format) throw new ConvexError("outdated");
-      const { accepted, refused, rev } = wanted.push?.rows.length
+      const known = wanted.epoch ?? undefined;
+      if (known !== head?._id && (known !== undefined || wanted.cursor > 0)) {
+        // The device kept up with data that was deleted since. Its revisions may be the numbers of other rows by now.
+        answers.push({
+          space: wanted.space,
+          accepted: {},
+          rows: [],
+          cursor: 0,
+          more: true,
+          epoch: head?._id,
+          restart: true,
+        });
+        continue;
+      }
+      const { accepted, refused, rev, epoch, limit }: Taken = wanted.push?.rows.length
         ? await take(ctx, { user, space: wanted.space, head, format, push: wanted.push })
-        : { accepted: {}, refused: [], rev: head?.rev ?? 0 };
+        : { ...nothing, rev: head?.rev ?? 0, epoch: head?._id };
       const news = await since(ctx, user, wanted.space, wanted.cursor, accepted);
       const listed = new Set(news.rows.map((row) => row.key));
       answers.push({
         space: wanted.space,
         accepted,
         rows: [...news.rows, ...refused.filter((row) => !listed.has(row.key))],
-        cursor: news.end ?? Math.max(rev, wanted.cursor),
+        cursor: news.end ?? rev,
         more: news.end !== undefined,
+        epoch,
+        limit,
       });
     }
     return JSON.stringify(answers);
@@ -102,6 +126,20 @@ async function since(
   return { rows };
 }
 
+interface Taken {
+  accepted: Record<string, number>;
+  /** The rows that changed since, as they are here. */
+  refused: Row[];
+  rev: number;
+  epoch?: string;
+  limit?: "full" | "too-large";
+}
+const nothing = { accepted: {}, refused: [] };
+
+/**
+ * Takes a push, whole but for the rows that changed since: over a limit nothing of it is written. The device goes on
+ * without it, and tries again another time.
+ */
 async function take(
   ctx: MutationCtx,
   {
@@ -115,14 +153,14 @@ async function take(
     space: Space;
     head: Doc<"heads"> | null;
     format: number;
-    push: { id: string; rows: (typeof change.type)[] };
+    push: Push;
   },
-) {
+): Promise<Taken> {
   const before = await ctx.db
     .query("receipts")
-    .withIndex("by_push", (q) => q.eq("user", user).eq("space", space).eq("push", push.id))
+    .withIndex("by_device", (q) => q.eq("user", user).eq("space", space).eq("device", push.device))
     .unique();
-  if (before) {
+  if (before?.push === push.id) {
     const accepted: Record<string, number> = JSON.parse(before.accepted);
     // What was refused then may have changed again: it is given as it is now.
     const others = push.rows.filter(({ key }) => !(key in accepted));
@@ -131,6 +169,7 @@ async function take(
       accepted,
       refused: refused.flatMap((row) => (row ? [shown(row)] : [])),
       rev: head?.rev ?? 0,
+      epoch: head?._id,
     };
   }
   if (!head) {
@@ -140,40 +179,55 @@ async function take(
       .first();
     if (left) throw new ConvexError("signed-out");
   }
-  if (push.rows.length > maxBatch || push.id.length > maxKey) throw new ConvexError("too-large");
   let { rev, rows, chars } = head ?? { rev: 0, rows: 0, chars: 0 };
-  const accepted: Record<string, number> = {};
+  const stays = { ...nothing, rev, epoch: head?._id };
+  if (tooLarge(push)) return { ...stays, limit: "too-large" };
+  const fits: { change: Push["rows"][number]; row: Doc<"rows"> | null }[] = [];
   const refused: Row[] = [];
-  for (const { key, base, value } of push.rows) {
-    if (key.length > maxKey || (value?.length ?? 0) > maxValue) throw new ConvexError("too-large");
-    const row = await find(ctx, user, space, key);
-    if (row && row.rev !== base) {
+  // A key twice would pass for two rows; the first is the one an app means, for it sends each once.
+  const changes = new Map(push.rows.toReversed().map((change) => [change.key, change]));
+  for (const change of changes.values()) {
+    const row = await find(ctx, user, space, change.key);
+    if (row && row.rev !== change.base) {
       refused.push(shown(row));
       continue;
     }
-    rev += 1;
-    const next = { rev, value: value ?? undefined };
-    if (row) await ctx.db.patch("rows", row._id, next);
-    else await ctx.db.insert("rows", { user, space, key, ...next });
+    fits.push({ change, row });
     rows += row ? 0 : 1;
-    chars += (value?.length ?? 0) - (row?.value?.length ?? 0);
-    accepted[key] = rev;
+    chars += (change.value?.length ?? 0) - (row?.value?.length ?? 0);
   }
   // Taking away is always allowed: it is the way back under the limit.
   const grew = chars > (head?.chars ?? 0) || rows > (head?.rows ?? 0);
-  if (grew && (rows > maxRows || chars > maxChars)) throw new ConvexError("full");
+  if (grew && (rows > maxRows || chars > maxChars)) return { ...stays, limit: "full" };
+  const accepted: Record<string, number> = {};
+  for (const { change, row } of fits) {
+    rev += 1;
+    const next = { rev, value: change.value ?? undefined };
+    if (row) await ctx.db.patch("rows", row._id, next);
+    else await ctx.db.insert("rows", { user, space, key: change.key, ...next });
+    accepted[change.key] = rev;
+  }
   const next = { rev, rows, chars, format: Math.max(format, head?.format ?? 0) };
   if (head) await ctx.db.patch("heads", head._id, next);
-  else await ctx.db.insert("heads", { user, space, ...next });
+  const epoch = head?._id ?? (await ctx.db.insert("heads", { user, space, ...next }));
+  // A device sends its next push only once it has the answer to the last.
+  if (before) await ctx.db.delete("receipts", before._id);
+  const { id, device } = push;
   await ctx.db.insert("receipts", {
     user,
     space,
-    push: push.id,
+    device,
+    push: id,
     accepted: JSON.stringify(accepted),
   });
   await forgetOldReceipts(ctx, user, space);
-  return { accepted, refused, rev };
+  return { accepted, refused, rev, epoch };
 }
+
+const tooLarge = ({ id, device, rows }: Push) =>
+  rows.length > maxBatch ||
+  [id, device, ...rows.map(({ key }) => key)].some((name) => name.length > maxKey) ||
+  rows.some(({ value }) => (value?.length ?? 0) > maxValue);
 
 function find(ctx: MutationCtx, user: string, space: Space, key: string) {
   return ctx.db
@@ -182,11 +236,11 @@ function find(ctx: MutationCtx, user: string, space: Space, key: string) {
     .unique();
 }
 
-/** A device asks again about its last push only, and an account has a handful of devices. */
+/** An account has a handful of devices; the ones that pushed longest ago are gone, or were met anew. */
 async function forgetOldReceipts(ctx: MutationCtx, user: string, space: Space) {
   const all = await ctx.db
     .query("receipts")
-    .withIndex("by_push", (q) => q.eq("user", user).eq("space", space))
+    .withIndex("by_device", (q) => q.eq("user", user).eq("space", space))
     .take(keptReceipts * 2);
   const old = all.toSorted((a, b) => b._creationTime - a._creationTime).slice(keptReceipts);
   for (const receipt of old) await ctx.db.delete("receipts", receipt._id);

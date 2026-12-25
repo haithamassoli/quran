@@ -21,8 +21,28 @@ fun SyncState.preparing(
         rows.mapNotNull { (key, base) ->
             if (key in held || base.hash == null || base.hash == NOT_HELD) null else SyncChange(key, base.rev, null)
         }
-    val all = (changed + gone).sortedBy { it.key }
-    return if (all.isEmpty()) this else copy(pending = SyncPush(newId(), all.take(SYNC_BATCH)))
+    val all = (changed + gone).sortedWith(compareBy({ it.size > SYNC_BATCH_CHARS / 2 }, { it.key }))
+    return if (all.isEmpty()) this else pushing(all.batch(), newId())
+}
+
+private fun SyncState.pushing(
+    changes: List<SyncChange>,
+    id: String,
+): SyncState = copy(device = device ?: id, pending = SyncPush(id, device ?: id, changes))
+
+private val SyncChange.size get() = value?.length ?: 0
+
+/**
+ * As many of the changes as go together. The longest come last and one by one: the server may refuse a row for its
+ * length, and must not refuse the others with it.
+ */
+private fun List<SyncChange>.batch(): List<SyncChange> {
+    var chars = 0
+    return take(SYNC_BATCH).takeWhile { change ->
+        val first = chars == 0
+        chars += change.size + 1
+        first || (chars <= SYNC_BATCH_CHARS && change.size <= SYNC_BATCH_CHARS / 2)
+    }
 }
 
 /** Whether something here is not on the server yet. */
@@ -35,7 +55,12 @@ fun SyncState.waiting(held: SyncRows): Boolean = preparing(held) { "" }.pending 
 fun SyncState.received(
     held: SyncRows,
     answer: SyncAnswer,
-): SyncReceived = Receiving(this, held, answer).result()
+): SyncReceived =
+    if (answer.restart) {
+        SyncReceived(emptyMap(), SyncState(device = device), more = true)
+    } else {
+        Receiving(this, held, answer).result()
+    }
 
 private class Receiving(
     private val state: SyncState,
@@ -55,7 +80,8 @@ private class Receiving(
             val known = bases[row.key]
             if (known == null || known.rev < row.rev) take(row, known)
         }
-        return SyncReceived(changes, SyncState(answer.cursor, bases, state.met || !answer.more))
+        val next = state.copy(cursor = answer.cursor, epoch = answer.epoch, rows = bases, pending = null)
+        return SyncReceived(changes, next, answer.more)
     }
 
     private fun take(
@@ -72,7 +98,9 @@ private class Receiving(
         if (local == remote || untouched(local, base)) {
             write(row.key, remote)
         } else {
-            val merge = merged(row.key, MergeSides(state.met, base?.value, local, remote), here)
+            // Agreed on once, a row is no longer one that both may have from a backup.
+            val met = state.met || (base != null && base.hash != NOT_HELD)
+            val merge = merged(row.key, MergeSides(met, base?.value, local, remote), here)
             write(row.key, merge.value)
             for ((key, value) in merge.others) write(key, value)
         }
@@ -106,7 +134,9 @@ fun SyncReceived.settled(held: SyncRows): SyncState {
         taken.mapValues { (key, _) ->
             state.rows.getValue(key).copy(hash = held[key]?.let(::fingerprint) ?: NOT_HELD)
         }
-    return state.copy(rows = state.rows + kept)
+    val next = state.copy(rows = state.rows + kept)
+    // Not while a batch of the first meeting still has to go: another device may be sending the same backup just now.
+    return if (next.met || more || next.waiting(held)) next else next.copy(met = true)
 }
 
 private val String?.isNone: Boolean get() = this == null || this == NOT_HELD

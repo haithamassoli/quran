@@ -4,7 +4,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
@@ -16,21 +15,28 @@ import com.haithamassoli.aywabayan.core.sync.SyncSpace
 import com.haithamassoli.aywabayan.core.sync.SyncState
 import com.haithamassoli.aywabayan.core.sync.decodeSyncState
 import com.haithamassoli.aywabayan.core.sync.encodeSyncState
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.encodeWird
+import com.haithamassoli.aywabayan.core.wird.erased
 import com.haithamassoli.aywabayan.data.backup.toBackup
 import com.haithamassoli.aywabayan.data.backup.toDevice
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
+import com.haithamassoli.aywabayan.data.hifz.HIFZ_UNREADABLE
 import com.haithamassoli.aywabayan.data.hifz.dropUnreadable
 import com.haithamassoli.aywabayan.data.hifz.hifzOf
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE_AT
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
+import com.haithamassoli.aywabayan.data.settings.MEMORIZATION_UNREADABLE
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.ReviewBook
+import com.haithamassoli.aywabayan.data.settings.SYNC_ACCOUNT
+import com.haithamassoli.aywabayan.data.settings.SYNC_RECORD
 import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.dropUnreadablePractice
 import com.haithamassoli.aywabayan.data.settings.readPreferences
 import com.haithamassoli.aywabayan.data.wird.WIRD
+import com.haithamassoli.aywabayan.data.wird.WIRD_UNREADABLE
 import com.haithamassoli.aywabayan.data.wird.dropUnreadableWird
 import com.haithamassoli.aywabayan.data.wird.wirdOf
 import kotlinx.coroutines.flow.Flow
@@ -62,7 +68,10 @@ internal class RecordSyncStore(
     ): T {
         var result: Result<T>? = null
         settings.edit {
-            it.startOverIfUnreadable()
+            // Set aside, as every write of them does: read as empty, their rows would pass for deleted ones.
+            it.dropUnreadable()
+            it.dropUnreadableWird()
+            it.dropUnreadablePractice()
             result = Result.success(Transaction(it, account).block())
         }
         return result!!.getOrThrow()
@@ -73,23 +82,7 @@ internal class RecordSyncStore(
     }
 
     override suspend fun erase() {
-        settings.edit {
-            it.forget()
-            for (key in listOf(HIFZ, WIRD, LAST_PAGE, LAST_PAGE_AT)) it.remove(key)
-            // The options of an exercise stay: they are of this device.
-            val none = MemorizationPreferences()
-            it[MEMORIZATION] =
-                Json.encodeToString(
-                    decodePractice(it[MEMORIZATION]).copy(
-                        marks = none.marks,
-                        comparisons = none.comparisons,
-                        dailyPlan = none.dailyPlan,
-                        review = ReviewBook(),
-                        reports = none.reports,
-                        pages = none.pages,
-                    ),
-                )
-        }
+        settings.edit { it.erase() }
     }
 
     private class Transaction(
@@ -124,16 +117,29 @@ internal class RecordSyncStore(
             }
             record = preferences.record()
         }
+
+        override suspend fun erase() = preferences.erase()
     }
 }
 
-/**
- * What cannot be read is set aside, as every write of it does, and the account is met anew: with the old state the
- * missing rows would pass for deleted ones.
- */
-private fun MutablePreferences.startOverIfUnreadable() {
-    val dropped = listOf(dropUnreadable(), dropUnreadableWird(), dropUnreadablePractice())
-    if (dropped.any { it }) remove(SYNC_RECORD)
+private fun MutablePreferences.erase() {
+    forget()
+    val left = wirdOf(this).erased()
+    for (key in ERASED) remove(key)
+    if (left != WirdRecord()) this[WIRD] = encodeWird(left)
+    // The options of an exercise stay: they are of this device.
+    val none = MemorizationPreferences()
+    this[MEMORIZATION] =
+        Json.encodeToString(
+            decodePractice(this[MEMORIZATION]).copy(
+                marks = none.marks,
+                comparisons = none.comparisons,
+                dailyPlan = none.dailyPlan,
+                review = ReviewBook(),
+                reports = none.reports,
+                pages = none.pages,
+            ),
+        )
 }
 
 private fun MutablePreferences.forget() {
@@ -179,6 +185,7 @@ private fun SyncPractice.toDevice(current: MemorizationPreferences): Memorizatio
     )
 }
 
-private val SYNC_RECORD = stringPreferencesKey("sync_record")
-private val SYNC_ACCOUNT = stringPreferencesKey("sync_account")
+/** The copies of what could not be read are the same reader's data. */
+private val ERASED: List<Preferences.Key<*>> =
+    listOf(HIFZ, WIRD, LAST_PAGE, LAST_PAGE_AT, HIFZ_UNREADABLE, WIRD_UNREADABLE, MEMORIZATION_UNREADABLE)
 private val SYNCED: List<Preferences.Key<*>> = listOf(HIFZ, WIRD, MEMORIZATION, LAST_PAGE_AT)

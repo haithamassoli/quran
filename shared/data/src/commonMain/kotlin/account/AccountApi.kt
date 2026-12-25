@@ -68,14 +68,11 @@ internal class AccountApi(
     suspend fun page(
         provider: AccountProvider,
         challenge: String,
-        linkTo: Session?,
     ): String {
-        val linking = if (linkTo == null) "" else "&linking=1"
-        val back = "${server.site}/phone/return?scheme=${server.scheme}&challenge=$challenge$linking"
+        val back = "${server.site}/phone/return?scheme=${server.scheme}&challenge=$challenge"
         val text =
             call {
-                client.post(if (linkTo == null) "$auth/sign-in/social" else "$auth/link-social") {
-                    linkTo?.let { bearerAuth(it.token) }
+                client.post("$auth/sign-in/social") {
                     json(
                         buildJsonObject {
                             put("provider", provider.id)
@@ -104,6 +101,19 @@ internal class AccountApi(
                 }
             },
         )
+
+    /** The account of [other] goes up in the one of [session], if it has no data: what leads into it leads here then. */
+    suspend fun join(
+        session: Session,
+        other: Session,
+    ) {
+        call {
+            client.post("$auth/join-account") {
+                bearerAuth(session.token)
+                json(buildJsonObject { put("token", other.token) })
+            }
+        }
+    }
 
     /** What the functions of the server take for the session: good for an hour. */
     suspend fun jwt(session: Session): String =
@@ -165,21 +175,20 @@ internal class AccountApi(
         }
     }
 
-    suspend fun signOut(session: Session) {
-        call { client.post("$auth/sign-out", bare(session)) }
-    }
-
-    suspend fun delete(session: Session) {
-        call { client.post("$auth/delete-user", bare(session)) }
+    /** Ends the [session]; with [account] the account and all its data. */
+    suspend fun leave(
+        session: Session,
+        account: Boolean = false,
+    ) {
+        call {
+            client.post(if (account) "$auth/delete-user" else "$auth/sign-out") {
+                bearerAuth(session.token)
+                json(JsonObject(emptyMap()))
+            }
+        }
     }
 
     private val auth get() = "${server.site}/api/auth"
-
-    private fun bare(session: Session): HttpRequestBuilder.() -> Unit =
-        {
-            bearerAuth(session.token)
-            json(JsonObject(emptyMap()))
-        }
 
     @Serializable
     private class Page(

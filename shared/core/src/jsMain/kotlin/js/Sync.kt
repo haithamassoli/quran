@@ -104,7 +104,10 @@ class SyncBook internal constructor(
 
     /** This space's part of the body of `sync:exchange`. */
     fun request(): String =
-        requestJson.encodeToString(SyncRequest.serializer(), SyncRequest(space, state.cursor, state.pending))
+        requestJson.encodeToString(
+            SyncRequest.serializer(),
+            SyncRequest(space, state.cursor, state.epoch, state.pending),
+        )
 
     /** What the server's [answer] for this space changes in what is [held] now. */
     fun received(
@@ -112,7 +115,7 @@ class SyncBook internal constructor(
         answer: String,
     ): SyncResult {
         val read = json.decodeFromString(SyncAnswer.serializer(), answer)
-        return SyncResult(space, held, state.received(held.rows, read), read.more)
+        return SyncResult(space, held, state.received(held.rows, read), read.limit)
     }
 }
 
@@ -149,9 +152,12 @@ class SyncResult internal constructor(
     private val space: SyncSpace,
     held: SyncHeld,
     private val received: SyncReceived,
-    /** The server has more rows to ask for. */
-    val more: Boolean,
+    /** Why the server took nothing of what was sent, `full` or `too-large`; it is not to be sent again at once. */
+    val limit: String?,
 ) {
+    /** The server has more rows to ask for. */
+    val more: Boolean get() = received.more
+
     private val before = held.record
     private val after = before?.with(received.changes)
 

@@ -427,9 +427,11 @@ function LastSync({ at }: { at: number }) {
 function Ways({ token }: { token: string }) {
   const t = useTranslations("Account");
   const [linked, setLinked] = useState<string[] | "asking" | "unknown">("asking");
-  const { refused } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { refused, joining } = useSyncExternalStore(status.subscribe, status.snapshot);
   const { busy, go, problem } = useProvider(true);
   useEffect(() => {
+    // Another is being added just now.
+    if (joining) return;
     let current = true;
     linkedProviders(token).then(
       (providers) => current && setLinked(providers),
@@ -439,7 +441,7 @@ function Ways({ token }: { token: string }) {
     return () => {
       current = false;
     };
-  }, [token]);
+  }, [token, joining]);
   if (linked === "unknown") return null;
   const back =
     refused === "taken" ? t("taken") : refused === "linking" ? t("linkError") : undefined;

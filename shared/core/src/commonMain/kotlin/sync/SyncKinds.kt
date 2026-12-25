@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonElement
 
 /** The two versions of a row changed on both sides, at least one of them not `null`. */
 internal class MergeSides(
-    /** [SyncState.met]. */
+    /** Both sides are known to have the row for themselves, not from one backup file ([SyncState.met]). */
     val met: Boolean,
     val base: JsonElement?,
     val local: JsonElement?,

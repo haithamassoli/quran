@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
-import { httpAction, internalMutation } from "./_generated/server";
+import { components, internal } from "./_generated/api";
+import { type ActionCtx, httpAction, internalMutation } from "./_generated/server";
 
 /**
  * The way back into a phone's app from the provider's page in the browser: Google on an iPhone, Apple on Android, and
@@ -60,6 +60,18 @@ export async function challengeOf(secret: string) {
   return encoded(new Uint8Array(digest));
 }
 
+/** Whether a sign-in really ended with [token]: anyone can open the page, and nothing is kept for one made up. */
+async function given(ctx: ActionCtx, token: string) {
+  const kept: { expiresAt: number } | null = await ctx.runQuery(
+    components.betterAuth.adapter.findOne,
+    {
+      model: "verification",
+      where: [{ field: "identifier", value: `cross-domain-ott:${token}` }],
+    },
+  );
+  return kept !== null && kept.expiresAt > Date.now();
+}
+
 /** `GET /phone/return`: where the provider's sign-in ends, still in the browser. */
 export const returnPage = httpAction(async (ctx, request) => {
   const query = new URL(request.url).searchParams;
@@ -69,10 +81,8 @@ export const returnPage = httpAction(async (ctx, request) => {
   if (!schemes.includes(scheme) || !/^[\w-]{43}$/.test(challenge)) {
     return new Response("Not found", { status: 404 });
   }
-  // Adding a provider to the account signed in to starts no session, so there is no token to bring back.
-  let answer = query.has("linking") && !query.has("error") ? "linked=1" : "error=refused";
-  if (query.get("error") === "account_already_linked_to_different_user") answer = "error=taken";
-  if (token) {
+  let answer = "error=refused";
+  if (token && (await given(ctx, token))) {
     const code = encoded(crypto.getRandomValues(new Uint8Array(32)));
     await ctx.runMutation(internal.phone.keep, { code, challenge, token });
     answer = `code=${code}`;

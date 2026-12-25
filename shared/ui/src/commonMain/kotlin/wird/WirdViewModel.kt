@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.erased
 import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.today
@@ -46,7 +47,7 @@ internal class WirdShown(
         }
 
     /** Nothing was ever set or read. */
-    val fresh: Boolean get() = record == WirdRecord()
+    val fresh: Boolean get() = record == record.erased()
 }
 
 /** The record behind the screens of «وردي», worked out away from the main thread for each change of it. */

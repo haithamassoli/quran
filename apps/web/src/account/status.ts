@@ -5,6 +5,8 @@ import { currentAccount, type Trouble } from "./session";
 export interface Status {
   /** A sign-in came back and its session is being opened. */
   entering: boolean;
+  /** A provider's page came back to be added to the account. */
+  joining: boolean;
   syncing: boolean;
   /** Why the last run did not finish; `undefined` when it did, or none has run yet. */
   trouble?: Trouble | "storage";
@@ -14,7 +16,12 @@ export interface Status {
   refused?: Refused;
 }
 
-export const status = createStore<Status>({ entering: false, syncing: false, merged: false });
+export const status = createStore<Status>({
+  entering: false,
+  joining: false,
+  syncing: false,
+  merged: false,
+});
 export const setStatus = (changes: Partial<Status>) =>
   status.update({ ...status.snapshot(), ...changes });
 

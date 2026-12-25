@@ -93,29 +93,35 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
     val seenTheirs = remote.now?.seen.orEmpty()
     val seenBefore = base?.now?.seen.orEmpty()
     val twice = ((seenMine - seenBefore) intersect (seenTheirs - seenBefore)).size
+    val seen = seenMine + seenTheirs
+    val hand = threeWay(before.hand, mine.hand, theirs.hand)
+    // Marked by hand on one and read in the app on the other: as on one device, it is the page read that counts.
+    val confirmed = (hand intersect seen).size
 
     fun count(of: (WirdDay) -> Int): Int =
         if (met) (of(theirs) + of(mine) - of(before)).coerceAtLeast(0) else maxOf(of(mine), of(theirs))
 
     // A page read on both is one page.
-    fun pages(of: (WirdDay) -> Int): Int {
+    fun pages(
+        twice: Int,
+        of: (WirdDay) -> Int,
+    ): Int {
         if (!met) return count(of)
         val added = minOf(of(mine) - of(before), of(theirs) - of(before)).coerceAtLeast(0)
         return (count(of) - minOf(twice, added)).coerceAtLeast(0)
     }
-    val seen = seenMine + seenTheirs
     val read =
         WirdDay(
             day = mine.day,
             seconds = count { it.seconds },
             tafsir = count { it.tafsir },
-            pages = maxOf(pages { it.pages }, seen.size),
-            handPages = count { it.handPages },
+            pages = maxOf(pages(twice) { it.pages }, seen.size),
+            handPages = (count { it.handPages } - confirmed).coerceAtLeast(0),
             handMinutes = count { it.handMinutes }.coerceAtMost(MINUTES_IN_DAY),
             handTafsir = count { it.handTafsir }.coerceAtMost(MINUTES_IN_DAY),
             pace = if (theirs.pace == before.pace) mine.pace else theirs.pace,
-            khatma = pages { it.khatma },
-            hand = threeWay(before.hand, mine.hand, theirs.hand) - seen,
+            khatma = pages(twice + confirmed) { it.khatma },
+            hand = hand - seen,
             asked = maxOf(mine.asked, theirs.asked),
         )
     val ahead = local.now?.ahead.orEmpty() + remote.now?.ahead.orEmpty()

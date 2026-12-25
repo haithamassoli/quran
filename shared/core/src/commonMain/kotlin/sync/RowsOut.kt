@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.sync
 
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import kotlinx.serialization.json.JsonElement
@@ -36,8 +37,10 @@ internal fun Rows.rowsOf(wird: WirdRecord) {
     if (wird.khatmas.isNotEmpty()) put(Kinds.wirdFinished, "", wird.khatmas)
     val last = wird.days.lastOrNull()?.day
     for (day in wird.days) {
-        // The widget's count is of this device's widget.
-        put(Kinds.wirdDay, day.day, WirdDayRow(day.copy(taps = WirdTaps()), wird.now.takeIf { day.day == last }))
+        // The widget's count is of this device's widget. A day with nothing else is left by an erased record (`erased`).
+        val read = day.copy(taps = WirdTaps())
+        if (day.taps != WirdTaps() && read == WirdDay(day.day)) continue
+        put(Kinds.wirdDay, day.day, WirdDayRow(read, wird.now.takeIf { day.day == last }))
     }
 }
 

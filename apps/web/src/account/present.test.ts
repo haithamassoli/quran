@@ -37,6 +37,8 @@ it("takes a session's token only in the tab that asked for it, and out of the ad
   expect(replaced).toHaveBeenLastCalledWith(null, "", "/");
   vi.resetModules();
   expect(await opened("/?account=in&ott=abc", 30)).toBeUndefined();
+  vi.resetModules();
+  expect(await opened("/?account=in&ott=abc", 1, true)).toEqual({ by: "link", token: "abc" });
 });
 
 it("says what came to nothing at the provider's page", async () => {
@@ -45,9 +47,8 @@ it("says what came to nothing at the provider's page", async () => {
     what: "sign-in",
   });
   vi.resetModules();
-  const taken = "account_already_linked_to_different_user";
-  expect(await opened(`/?account=failed&error=${taken}`, 1, true)).toEqual({
+  expect(await opened("/?account=failed&error=access_denied", 1, true)).toEqual({
     by: "failed",
-    what: "taken",
+    what: "linking",
   });
 });

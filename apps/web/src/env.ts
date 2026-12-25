@@ -25,7 +25,7 @@ export const env = createEnv({
     /**
      * The Convex deployment that keeps the readers' accounts (packages/backend), e.g. https://<name>.convex.cloud, and
      * its address for HTTP, https://<name>.convex.site. Without both the site has no accounts and asks for nothing.
-     * Checked here and read in src/account/config.ts: this module would bring Zod into the reader's first load.
+     * Checked here and read in src/account/present.ts: this module would bring Zod into the reader's first load.
      */
     NEXT_PUBLIC_CONVEX_URL: z.url().optional(),
     NEXT_PUBLIC_CONVEX_SITE_URL: z.url().optional(),

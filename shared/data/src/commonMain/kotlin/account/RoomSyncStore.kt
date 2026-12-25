@@ -45,11 +45,12 @@ internal abstract class RoomSyncStore(
 
     override suspend fun forget() = states.remove(space.name)
 
-    override suspend fun erase() =
-        database.withWriteTransaction {
-            clear()
-            states.remove(space.name)
-        }
+    override suspend fun erase() = database.withWriteTransaction { empty() }
+
+    private suspend fun empty() {
+        clear()
+        states.remove(space.name)
+    }
 
     protected abstract suspend fun rows(): SyncRows
 
@@ -71,6 +72,8 @@ internal abstract class RoomSyncStore(
         override suspend fun write(changes: Map<String, JsonElement?>) {
             for ((key, value) in changes) syncItem(key, value)?.let { write(it) }
         }
+
+        override suspend fun erase() = empty()
     }
 }
 
