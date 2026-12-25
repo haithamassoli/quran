@@ -70,6 +70,7 @@ private struct RecitationView: View {
             }
         }
         .foregroundStyle(.white)
+        .fittedText()
         .environment(\.colorScheme, .dark)
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.locale, Locale(identifier: "ar"))
@@ -79,14 +80,27 @@ private struct RecitationView: View {
 
 // MARK: - Sizes
 
-/// «غلاف»: the cover fills the widget, with the title and the play button over its lower edge.
+/// «غلاف»: the cover fills the widget, with the title and the play button over its lower edge. StandBy and a tinted or
+/// clear Home Screen take the background away, and the latter would paint the shade white: there the cover is a tile
+/// over the title.
 @available(iOSApplicationExtension 17.0, *)
 private struct CoverCard: View {
+    @Environment(\.widgetRenderingMode) private var rendering
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
     let entry: RecitationEntry
 
     var body: some View {
+        let filled = showsBackground && rendering == .fullColor
         VStack(spacing: 0) {
-            Spacer(minLength: 0)
+            if filled {
+                Spacer(minLength: 0)
+            } else {
+                Artwork(cover: entry.cover)
+                    .aspectRatio(1, contentMode: .fit)
+                    .clipShape(tileShape)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, 12)
+            }
             HStack(alignment: .center, spacing: 8) {
                 // The cover names the surah in its calligraphy.
                 Titles(
@@ -95,12 +109,14 @@ private struct CoverCard: View {
                     title: .subheadline,
                     subtitle: .caption2
                 )
-                ToggleButton(card: entry.card, size: 40)
+                ToggleButton(card: entry.card, cookie: true).frame(width: 44, height: 44)
             }
             .padding(12)
             .background(alignment: .bottom) {
-                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                    .padding(.top, -36)
+                if filled {
+                    LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                        .padding(.top, -36)
+                }
             }
         }
         .containerBackground(for: .widget) {
@@ -118,8 +134,7 @@ private struct BarCard: View {
         HStack(spacing: 14) {
             Artwork(cover: entry.cover)
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+                .clipShape(tileShape)
             VStack(alignment: .leading, spacing: 8) {
                 Titles(
                     card: entry.card,
@@ -128,11 +143,11 @@ private struct BarCard: View {
                     title: .headline,
                     subtitle: .caption
                 )
-                Progress(card: entry.card)
-                Controls(card: entry.card, toggle: 40, step: 32)
+                WavyLine(progress: entry.card?.progress ?? 0, moving: entry.card?.playing ?? false)
+                Controls(card: entry.card).frame(height: 44)
             }
         }
-        .padding(14)
+        .padding(12)
         .containerBackground(for: .widget) {
             Glass(cover: entry.cover)
         }
@@ -148,8 +163,7 @@ private struct StageCard: View {
         VStack(spacing: 10) {
             Artwork(cover: entry.cover)
                 .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shadow(color: .black.opacity(0.35), radius: 10, y: 5)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .frame(maxHeight: .infinity)
             // The ayah is counted under the progress.
             Titles(
@@ -160,7 +174,7 @@ private struct StageCard: View {
                 alignment: .center
             )
             VStack(spacing: 4) {
-                Progress(card: entry.card)
+                WavyLine(progress: entry.card?.progress ?? 0, moving: entry.card?.playing ?? false)
                 if let card = entry.card {
                     HStack {
                         Text("الآية \(card.ayah.arabicDigits)")
@@ -171,9 +185,9 @@ private struct StageCard: View {
                     .foregroundStyle(.white.opacity(0.7))
                 }
             }
-            Controls(card: entry.card, toggle: 54, step: 42)
+            Controls(card: entry.card).frame(height: 56)
         }
-        .padding(18)
+        .padding(14)
         .containerBackground(for: .widget) {
             Glass(cover: entry.cover)
         }
@@ -182,22 +196,37 @@ private struct StageCard: View {
 
 // MARK: - Parts
 
-/// The surah's cover, or the app icon's green before the first recitation.
+/// The surah's cover, or the app's green with headphones on a cookie before the first recitation.
 private struct Artwork: View {
     let cover: UIImage?
 
     var body: some View {
         if let cover {
-            Image(uiImage: cover)
-                .resizable()
+            picture(cover)
                 .scaledToFill()
                 .accessibilityHidden(true)
         } else {
-            LinearGradient(
-                colors: [Color(red: 0.18, green: 0.55, blue: 0.40), Color(red: 0.05, green: 0.23, blue: 0.17)],
-                startPoint: .topTrailing,
-                endPoint: .bottomLeading
-            )
+            GeometryReader { space in
+                let side = min(space.size.width, space.size.height)
+                Image(systemName: "headphones")
+                    .font(.system(size: side * 0.28, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: side * 0.68, height: side * 0.68)
+                    .ground(Tone.playerSoft, in: Cookie(), standsOut: true)
+                    .position(x: space.size.width / 2, y: space.size.height * 0.45)
+            }
+            .ground(Tone.player, in: Rectangle())
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// In its own colours on a tinted Home Screen too, which would paint an opaque picture as one white square.
+    @ViewBuilder
+    private func picture(_ cover: UIImage) -> some View {
+        if #available(iOSApplicationExtension 18.0, *) {
+            Image(uiImage: cover).resizable().widgetAccentedRenderingMode(.fullColor)
+        } else {
+            Image(uiImage: cover).resizable()
         }
     }
 }
@@ -207,11 +236,15 @@ private struct Glass: View {
     let cover: UIImage?
 
     var body: some View {
-        ZStack {
-            Artwork(cover: cover)
-                .scaleEffect(1.4)
-                .blur(radius: 28)
-            Color.black.opacity(0.38)
+        if let cover {
+            ZStack {
+                Artwork(cover: cover)
+                    .scaleEffect(1.4)
+                    .blur(radius: 28)
+                Color.black.opacity(0.38)
+            }
+        } else {
+            Tone.player
         }
     }
 }
@@ -227,72 +260,70 @@ private struct Titles: View {
         VStack(alignment: alignment, spacing: 2) {
             Text(text ?? "استمع إلى القرآن الكريم")
                 .font(title.weight(.bold))
+                .lineLimit(card == nil ? 3 : 1)
             if let card {
                 Text(card.failed ? "تعذّر التشغيل. اضغط للمحاولة مجددًا" : card.reciter)
                     .font(subtitle)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(1)
             }
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .minimumScaleFactor(0.65)
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
     }
 }
 
-/// How far into the surah the recitation is, filling from the right as the page is read.
-private struct Progress: View {
-    let card: RecitationCard?
-
-    var body: some View {
-        GeometryReader { space in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.25))
-                Capsule().fill(.white).frame(width: space.size.width * (card?.progress ?? 0))
-            }
-        }
-        .frame(height: 4)
-        .accessibilityHidden(true)
-    }
-}
-
+/// Previous, play or pause and next across the whole width, the middle one half as wide again. They take the height
+/// they are given.
 @available(iOSApplicationExtension 17.0, *)
 private struct Controls: View {
     let card: RecitationCard?
-    let toggle: CGFloat
-    let step: CGFloat
+
+    private static let gap: CGFloat = 6
 
     var body: some View {
-        HStack(spacing: 18) {
-            StepButton(
-                action: .previous, symbol: "backward.fill", label: "السورة السابقة",
-                enabled: card?.hasPrevious ?? false, size: step
-            )
-            ToggleButton(card: card, size: toggle)
-            StepButton(
-                action: .next, symbol: "forward.fill", label: "السورة التالية",
-                enabled: card?.hasNext ?? false, size: step
-            )
+        GeometryReader { space in
+            let part = (space.size.width - 2 * Self.gap) / 3.5
+            HStack(spacing: Self.gap) {
+                StepButton(
+                    action: .previous, symbol: "backward.end.fill", label: "السورة السابقة",
+                    enabled: card?.hasPrevious ?? false
+                )
+                .frame(width: part)
+                ToggleButton(card: card)
+                StepButton(
+                    action: .next, symbol: "forward.end.fill", label: "السورة التالية",
+                    enabled: card?.hasNext ?? false
+                )
+                .frame(width: part)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
+/// Play is round, or a `cookie` where it stands alone, and pause is squarer: the shape tells them apart too.
 @available(iOSApplicationExtension 17.0, *)
 private struct ToggleButton: View {
+    @Environment(\.widgetRenderingMode) private var rendering
     let card: RecitationCard?
-    let size: CGFloat
+    var cookie = false
 
     var body: some View {
         let playing = card?.playing ?? false
         Button(intent: ControlRecitation(playing ? .pause : .play)) {
             Image(systemName: playing ? "pause.fill" : "play.fill")
-                .font(.system(size: size * 0.4, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(width: size, height: size)
-                .background(.white, in: Circle())
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(rendering == .fullColor ? .black : .white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ground(.white, in: shape(playing), standsOut: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(playing ? "إيقاف مؤقت" : "تشغيل التلاوة")
+    }
+
+    private func shape(_ playing: Bool) -> AnyShape {
+        if playing { return AnyShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) }
+        return cookie ? AnyShape(Cookie()) : AnyShape(Capsule())
     }
 }
 
@@ -302,16 +333,15 @@ private struct StepButton: View {
     let symbol: String
     let label: String
     let enabled: Bool
-    let size: CGFloat
 
     var body: some View {
         Button(intent: ControlRecitation(action)) {
             // Previous points right and sits on the right in the right-to-left layout, as in the app.
             Image(systemName: symbol)
                 .flipsForRightToLeftLayoutDirection(true)
-                .font(.system(size: size * 0.42, weight: .semibold))
-                .frame(width: size, height: size)
-                .background(.white.opacity(0.18), in: Circle())
+                .font(.system(size: 17, weight: .semibold))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white.opacity(0.18), in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

@@ -54,11 +54,12 @@ private enum DailyKind: String {
     @MainActor
     var configuration: some WidgetConfiguration {
         StaticConfiguration(kind: rawValue, provider: PrayerTimeline(showPrayerTimes: self == .prayer)) { entry in
-            DailyCard(kind: self, entry: entry).reminderCard()
+            DailyCard(kind: self, entry: entry)
         }
         .configurationDisplayName(title)
         .description(detail)
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }
 
@@ -69,47 +70,51 @@ private struct DailyCard: View {
     @ViewBuilder
     var body: some View {
         if let day = entry.today, let next = entry.next {
-            if kind == .prayer {
+            switch kind {
+            case .prayer:
                 PrayerCard(day: day, next: next, date: entry.date)
-            } else {
-                VStack(spacing: 6) {
-                    WidgetLabel(title: kind.title, symbol: kind == .dhikr ? "sparkles" : "moon.stars")
-                    Text(kind == .dhikr ? day.dhikr : day.dua)
-                        .font(.headline)
-                        .minimumScaleFactor(0.65)
-                        .multilineTextAlignment(.center)
-                }
+            case .dhikr:
+                QuoteCard(title: "ذكر اليوم", text: day.dhikr, icon: Image(systemName: "star.fill"))
+                    .foregroundStyle(Tone.onSecondary)
+                    .panel(Tone.secondary, decor: Tone.onSecondary)
+            case .dua:
+                QuoteCard(
+                    title: "دعاء اليوم", text: day.dua, icon: Image("raised-hands"), color: Tone.onTertiary,
+                    onColor: Tone.tertiary
+                )
+                .foregroundStyle(Tone.onTertiary)
+                .panel(Tone.tertiary, decor: Tone.onTertiary)
             }
         } else {
-            OpenAppCard()
+            OpenAppCard().panel()
         }
     }
 }
 
-/// Before the app first ran, or once the days it wrote are over.
-struct OpenAppCard: View {
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "book.closed")
-            Text("افتح آي وبيان لتحديث الأداة")
-                .font(.subheadline)
-                .multilineTextAlignment(.center)
-        }
-    }
-}
-
-/// The widget's own name over what it shows.
-struct WidgetLabel: View {
+/// The text of the day, as large as it fits, under its badge.
+private struct QuoteCard: View {
     let title: String
-    let symbol: String
+    let text: String
+    let icon: Image
+    var color = Tone.onSecondary
+    var onColor = Tone.secondary
 
     var body: some View {
-        Label(title, systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Badge(icon: icon, size: 32, color: color, onColor: onColor)
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Text(text)
+                .font(.largeTitle.bold())
+                .minimumScaleFactor(0.3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .padding(Metric.textPadding)
     }
 }
+
+// MARK: - Prayers
 
 private struct PrayerCard: View {
     @Environment(\.widgetFamily) private var family
@@ -118,80 +123,134 @@ private struct PrayerCard: View {
     let date: Date
 
     var body: some View {
-        VStack(spacing: 5) {
-            HStack {
-                Label(day.city, systemImage: "mappin")
-                if family != .systemSmall {
-                    Spacer()
-                    Text("الصلاة القادمة")
+        if family == .systemSmall {
+            NextPrayer(day: day, next: next, date: date)
+                .foregroundStyle(Tone.onPrimary)
+                .panel(Tone.primary)
+        } else {
+            VStack(spacing: Metric.gap) {
+                hero
+                PrayerTiles(day: day, next: next)
+            }
+            .padding(Metric.padding)
+            .panel()
+        }
+    }
+
+    private var hero: some View {
+        HStack(spacing: 10) {
+            Badge(icon: day.icon(of: next), size: 44)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(day.city) · الصلاة القادمة").font(.caption)
+                Text(next.name).font(.title2.bold()).widgetAccentable()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(next.time).font(.title3.bold())
+                if day.display != .timetable {
+                    // It takes all the width it is offered, which would push the name away.
+                    Text(timerInterval: date...max(date, next.date), countsDown: true)
+                        .font(.footnote.monospacedDigit())
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 80, alignment: .trailing)
                 }
             }
-            .foregroundStyle(.secondary)
-            .font(.caption.weight(.medium))
-            HStack {
-                Text(next.name)
-                Text(next.time)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundStyle(Tone.onPrimary)
+        .padding(.horizontal, 12)
+        .frame(maxHeight: .infinity)
+        .ground(Tone.primary, in: tileShape)
+    }
+}
+
+/// The small widget: the prayer as large as it fits, its time and what is left to it.
+private struct NextPrayer: View {
+    let day: WidgetDay
+    let next: WidgetDay.Prayer
+    let date: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Badge(icon: day.icon(of: next), size: 36)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("الصلاة القادمة")
+                    Text(day.city)
+                }
+                .font(.caption2)
             }
-            .font(.title3.bold())
-            .widgetAccentable()
+            Text(next.name)
+                .font(.system(size: 34, weight: .bold))
+                .widgetAccentable()
+                .frame(maxHeight: .infinity)
+            Text(next.time).font(.headline)
             if day.display != .timetable {
-                Text(timerInterval: date...max(date, next.date), countsDown: true)
-                    .font(.subheadline.monospacedDigit())
+                Text("بعد \(Text(timerInterval: date...max(date, next.date), countsDown: true))")
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
                     .multilineTextAlignment(.center)
+                    .foregroundStyle(Tone.onAccent)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, minHeight: 32)
+                    .ground(Tone.accent, in: Capsule(), standsOut: true)
+                    .padding(.top, 6)
             }
-            if family != .systemSmall {
-                Divider()
-                HStack(spacing: 2) {
-                    ForEach(day.prayers, id: \.name) { prayer in
-                        VStack(spacing: 1) {
-                            Text(prayer.name)
-                            Text(prayer.time)
-                        }
-                        .font(.caption.weight(prayer.date == next.date ? .bold : .regular))
-                        .frame(maxWidth: .infinity)
-                        .background(.primary.opacity(prayer.date == next.date ? 0.1 : 0), in: Capsule())
-                    }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+    }
+}
+
+/// The five of the day in connected tiles, the next one in a pill.
+private struct PrayerTiles: View {
+    let day: WidgetDay
+    let next: WidgetDay.Prayer
+
+    var body: some View {
+        HStack(spacing: Metric.gap) {
+            // After the last of today the next is the first of tomorrow, in the place of today's.
+            let upcoming = day.index(of: next)
+            ForEach(Array(day.prayers.enumerated()), id: \.offset) { index, prayer in
+                if index == upcoming {
+                    words(next)
+                        // Away from the round ends.
+                        .padding(.horizontal, 3)
+                        .foregroundStyle(Tone.onAccent)
+                        .ground(Tone.accent, in: Capsule(), standsOut: true)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("الصلاة القادمة: \(next.name) \(next.time)")
+                } else {
+                    words(prayer)
+                        .ground(Tone.tile, in: ConnectedTile(first: index == 0, last: index == day.prayers.count - 1))
+                        .accessibilityElement(children: .combine)
                 }
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .minimumScaleFactor(0.6)
+    }
+
+    private func words(_ prayer: WidgetDay.Prayer) -> some View {
+        VStack(spacing: 2) {
+            Text(prayer.name).font(.caption)
+            Text(prayer.time).font(.footnote.bold())
+        }
+        .padding(.horizontal, 5)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-extension View {
-    func reminderCard(opens url: URL? = ReminderRoute.url) -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity)
-            .reminderBackground()
-            .widgetURL(url)
-            .arabicReminder()
-    }
+private extension WidgetDay {
+    /// The place of `prayer` among the five: the first for tomorrow's, which comes after the last of today.
+    func index(of prayer: Prayer) -> Int { prayers.firstIndex { $0.date == prayer.date } ?? 0 }
 
-    func arabicReminder(westernDigits: Bool = TasbihStore.westernDigits) -> some View {
-        environment(\.layoutDirection, .rightToLeft)
-            .environment(
-                \.locale, Locale(identifier: westernDigits ? "ar_JO@numbers=latn" : "ar_JO@numbers=arab")
-            )
-    }
-
-    @ViewBuilder
-    private func reminderBackground() -> some View {
-        if #available(iOSApplicationExtension 17.0, *) {
-            containerBackground(for: .widget) { CardBackground() }
-        } else {
-            padding(12).background(CardBackground())
-        }
-    }
-}
-
-private struct CardBackground: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color(uiColor: .secondarySystemBackground)
-            Image(systemName: "seal")
-                .font(.system(size: 100))
-                .opacity(0.045)
-                .offset(x: 25, y: -22)
-        }
+    /// The sun or the moon as it stands at `prayer`.
+    func icon(of prayer: Prayer) -> Image {
+        let symbols = ["sunrise.fill", "sun.max.fill", "sun.min.fill", "sunset.fill", "moon.stars.fill"]
+        return Image(systemName: symbols[min(index(of: prayer), symbols.count - 1)])
     }
 }
