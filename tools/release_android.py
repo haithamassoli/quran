@@ -111,8 +111,8 @@ def prepare(work: Path, mode: str) -> None:
     ):
         raise ValueError("Unexpected package or signing configuration")
     version = f"{variant['versionName']}-{variant['versionCode']}"
-    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+-[1-9][0-9]*", version):
-        raise ValueError("Expected a numeric Android release version")
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(-beta[.][1-9][0-9]*)?-[1-9][0-9]*", version):
+        raise ValueError("Expected an Android release version such as 1.5.0 or 1.5.0-beta.1")
     if mode == "build":
         verify_pack(apk_dir / variant["outputFile"], names)
         verify_pack(OUTPUTS / "bundle/release/android-release.aab", names)

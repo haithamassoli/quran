@@ -85,6 +85,10 @@ jobs:
           set -euo pipefail
           cd build/android-release
           files=(*/github/*.apk)
-          version=${files[0]%%-*}
-          gh release create "v$version" --draft --target "$GITHUB_SHA" --title "آي وبيان $version — أندرويد" \
+          # The folder is <versionName>-<versionCode>, and a beta's versionName has a hyphen of its own.
+          folder=${files[0]%%/*}
+          version=${folder%-*}
+          kind=()
+          if [[ $version == *-beta.* ]]; then kind=(--prerelease); fi
+          gh release create "v$version" --draft "${kind[@]}" --target "$GITHUB_SHA" --title "آي وبيان $version — أندرويد" \
             --generate-notes "${files[@]}" ./*/github/SHA256SUMS.txt
