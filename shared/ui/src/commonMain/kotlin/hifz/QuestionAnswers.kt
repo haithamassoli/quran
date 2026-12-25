@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -207,9 +208,10 @@ internal fun QuranCard(
     text: String,
     badge: String? = null,
     goesOn: Boolean = false,
+    color: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
     onClick: (() -> Unit)? = null,
 ) {
-    HifzCard(onClick = onClick) {
+    HifzCard(onClick = onClick, color = color) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (badge != null) {
                 val scheme = MaterialTheme.colorScheme

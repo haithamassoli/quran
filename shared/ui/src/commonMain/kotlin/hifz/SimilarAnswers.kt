@@ -64,7 +64,8 @@ internal fun SimilarAnswer(
         chosen == null -> {
             if (before != null) {
                 Quiet(recitationPlace(before.key))
-                QuranCard(before.text)
+                // On the ground of the page: beside the choices, a card would read as one more of them.
+                QuranCard(before.text, color = AyWaBayanThemeTokens.colors.groupedBackground)
             }
             for (option in pair) {
                 val excerpt = card?.excerpts?.first { it.place.ayah == option.key }
