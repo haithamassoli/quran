@@ -177,7 +177,7 @@ internal fun SimilarAnswer(
     val other = rows[question.first]
     val answer = if (row.key.surah == other.key.surah) minOf(row.key, other.key) else other.key
     val pair = listOf(row, other).sortedBy { it.text.hashCode() }
-    val card = remember(row, other, similar) { similar?.placesOf(row, other) }
+    val card = remember(row, other, similar) { similar?.placesOf(asked = other, twin = row) }
     when {
         chosen == null -> {
             for (option in pair) {
@@ -221,12 +221,13 @@ private fun AnswerCard(content: @Composable () -> Unit) =
  * would be nothing to choose between.
  */
 private fun SimilarTable.placesOf(
-    first: SearchableAyah,
-    second: SearchableAyah,
+    asked: SearchableAyah,
+    twin: SearchableAyah,
 ): ExcerptedCard? {
-    val text = { key: AyahKey -> listOf(first, second).first { it.key == key }.text }
-    val card = pair(first.key, second.key, text) ?: return null
-    val excerpts = card.excerpts(first.key, text)
+    val text = { key: AyahKey -> listOf(asked, twin).first { it.key == key }.text }
+    // The card the question was made from: the first that sets the ayah it asks for apart.
+    val card = pair(asked.key, twin.key, text) ?: return null
+    val excerpts = card.excerpts(twin.key, text)
     return ExcerptedCard(card, excerpts).takeIf { excerpts.map { it.plain() }.distinct().size == 2 }
 }
 
