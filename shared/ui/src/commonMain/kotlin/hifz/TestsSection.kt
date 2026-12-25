@@ -180,15 +180,18 @@ private fun History(
         onDismiss = { opened = null },
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
     ) {
+        SheetTitle(
+            stringResource(test.kind.title),
+            close = { opened = null },
+            modifier = Modifier.padding(start = 20.dp, top = sheetTopRoom, end = 20.dp),
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(
-                    rememberScrollState(),
-                ).padding(start = 20.dp, top = sheetTopRoom, end = 20.dp, bottom = 20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SheetTitle(stringResource(test.kind.title), close = { opened = null })
             Missed(test, doors)
         }
     }

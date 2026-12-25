@@ -237,22 +237,22 @@ internal fun PageSheet(
     val ids = MushafUnits.ofPage(page).map { it.id }
     val units = now.record.units.filter { it.id in ids }
     ModalSheet(onDismiss = close, containerColor = AyWaBayanThemeTokens.colors.groupedBackground) {
+        SheetTitle(
+            stringResource(
+                Res.string.hifz_place,
+                surahName(MushafUnits.ofPage(page).first().surah),
+                page.toArabicIndicDigits(),
+            ),
+            close,
+            Modifier.padding(start = 20.dp, top = sheetTopRoom, end = 20.dp),
+        )
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(
-                    rememberScrollState(),
-                ).padding(start = 20.dp, top = sheetTopRoom, end = 20.dp, bottom = 20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SheetTitle(
-                stringResource(
-                    Res.string.hifz_place,
-                    surahName(MushafUnits.ofPage(page).first().surah),
-                    page.toArabicIndicDigits(),
-                ),
-                close,
-            )
             for (unit in units) UnitLine(unit, now.today, named = units.size > 1)
             Text(
                 stringResource(if (units.isEmpty()) Res.string.hifz_page_set_new else Res.string.hifz_page_set),

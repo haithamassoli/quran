@@ -219,7 +219,8 @@ private fun QuoteSheet(
  * scrolls when it is taller than the room, a phone on its side with the keyboard up, so its buttons stay within
  * reach; there it has no handle, which would take from the height.
  *
- * @param closeButton whether it ends its title with ✕: not over a draft, which has «إلغاء» beside «حفظ».
+ * @param closeButton whether it ends its title with ✕: not over a draft, which has «إلغاء» beside «حفظ». The title
+ *   then stays over what scrolls; over a draft it scrolls too, for the keyboard leaves the text little room.
  */
 @Composable
 private fun AnnotationSheet(
@@ -236,17 +237,8 @@ private fun AnnotationSheet(
         contentColor = colors.text,
     ) {
         val top = if (LocalWindowShape.current.sideways) 16.dp else 0.dp
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, top = top, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row {
+        val heading = @Composable { modifier: Modifier ->
+            Row(modifier) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         title,
@@ -259,6 +251,19 @@ private fun AnnotationSheet(
                 }
                 if (closeButton) SheetCloseButton(close)
             }
+        }
+        if (closeButton) heading(Modifier.padding(start = 20.dp, top = top, end = 20.dp))
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, top = if (closeButton) 16.dp else top, end = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (!closeButton) heading(Modifier)
             content()
         }
     }

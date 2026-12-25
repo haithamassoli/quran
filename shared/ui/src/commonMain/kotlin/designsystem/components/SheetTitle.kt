@@ -28,8 +28,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 // How every sheet of the app is closed: one ✕ at the end of its title, whatever the sheet, and a handle that says it
-// can be pulled down. What a sheet changes is changed as it is chosen, so there is no «تم» beside it; only a draft (a
-// note, a new bookmark) has «حفظ» and «إلغاء» instead.
+// can be pulled down. What a sheet changes is changed as it is chosen, or at the latest as it closes, whichever way
+// (the method and the minutes of the prayers), so there is no «تم» beside it; only a draft (a note, a new bookmark) has
+// «حفظ» and «إلغاء» instead.
 
 /** The ✕ at the end of a sheet's title. */
 @Composable
