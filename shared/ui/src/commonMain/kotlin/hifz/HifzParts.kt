@@ -82,10 +82,11 @@ internal fun HifzRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     shape: Shape = CardShape,
+    color: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
     leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = { if (onClick != null) Chevron() },
 ) {
-    HifzCard(modifier, onClick, shape = shape) {
+    HifzCard(modifier, onClick, color, shape = shape) {
         Row(
             Modifier.heightIn(min = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),

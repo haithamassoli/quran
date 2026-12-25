@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -36,16 +37,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.LessonTwin
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.reader.Memorization
+import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.reader.toggleWholePage
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_graded
 import com.haithamassoli.aywabayan.ui.resources.hifz_graded_edit
+import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_similar
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_stays
 import com.haithamassoli.aywabayan.ui.resources.hifz_ring
 import com.haithamassoli.aywabayan.ui.resources.hifz_session_back
@@ -180,6 +185,7 @@ private fun ColumnScope.Lesson(
         stringResource(if (stays) Res.string.hifz_lesson_stays else Res.string.hifz_session_lesson),
         step.session,
     )
+    if (step.twins.isNotEmpty()) LessonTwins(step.twins, actions.compare)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelButton(Res.string.hifz_session_ready, Res.drawable.ic_visibility_off, primary = true) {
             step.session.learned = step.item?.key
@@ -191,6 +197,23 @@ private fun ColumnScope.Lesson(
             onClick = actions.listen,
         )
     }
+}
+
+/** Told before the lesson is learned: two passages are easier to keep apart from the start than to part later. */
+@Composable
+private fun LessonTwins(
+    twins: List<LessonTwin>,
+    compare: (AyahKey) -> Unit,
+) {
+    val others = twins.flatMap { it.others }.distinct()
+    val names = others.take(SHOWN_TWINS).map { recitationPlace(it) }.joinToString("، ")
+    HifzRow(
+        stringResource(Res.string.hifz_lesson_similar),
+        if (others.size > SHOWN_TWINS) "$names…" else names,
+        onClick = { compare(twins.first().ayah) },
+        shape = RoundedCornerShape(20.dp),
+        color = AyWaBayanThemeTokens.colors.groupedBackground,
+    )
 }
 
 @Composable
@@ -272,6 +295,8 @@ private fun RowScope.PanelButton(
         Text(stringResource(label), textAlign = TextAlign.Center)
     }
 }
+
+private const val SHOWN_TWINS = 3
 
 /** The room the top row takes over the page, with the progress under it. */
 internal val SessionTopHeight = 64.dp
