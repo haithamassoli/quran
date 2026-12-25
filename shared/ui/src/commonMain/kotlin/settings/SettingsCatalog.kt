@@ -114,6 +114,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread
 import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_cream_background
 import com.haithamassoli.aywabayan.ui.resources.settings_cream_background_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_do_not_disturb
+import com.haithamassoli.aywabayan.ui.resources.settings_do_not_disturb_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
@@ -162,6 +164,8 @@ import org.jetbrains.compose.resources.getString
 internal data class SettingsSupport(
     val ios: Boolean,
     val volumeButtons: Boolean,
+    /** The phone lets an app silence it: Android 10 and later, never iOS. */
+    val doNotDisturb: Boolean,
     val vibration: Boolean,
     val compactSpread: Boolean,
     val playerWidgets: Boolean,
@@ -177,6 +181,8 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
         SettingId.OFFLINE -> false
 
         SettingId.VOLUME_BUTTONS -> support.volumeButtons
+
+        SettingId.DO_NOT_DISTURB -> support.doNotDisturb
 
         SettingId.VIBRATION -> support.vibration
 
@@ -253,6 +259,8 @@ private val appTexts: Map<SettingId, SettingTexts> =
         SettingId.VOLUME_BUTTONS to
             texts(Res.string.settings_volume_buttons, Res.string.settings_volume_buttons_summary),
         SettingId.KEEP_AWAKE to texts(Res.string.settings_keep_awake, Res.string.settings_keep_awake_summary),
+        SettingId.DO_NOT_DISTURB to
+            texts(Res.string.settings_do_not_disturb, Res.string.settings_do_not_disturb_summary),
         SettingId.TOPIC_SECTIONS to
             texts(Res.string.settings_topic_sections, Res.string.settings_topic_sections_summary),
         SettingId.SIMILAR_MARKS to

@@ -8,8 +8,10 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
+import com.haithamassoli.aywabayan.reading.CHECK_DO_NOT_DISTURB
 import com.haithamassoli.aywabayan.reading.WIRD_ADD
 import com.haithamassoli.aywabayan.reading.addToWird
+import com.haithamassoli.aywabayan.reading.checkDoNotDisturb
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +76,10 @@ internal class ReminderReceiver : BroadcastReceiver() {
 
                 action == TURN_DAY -> {
                     GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
+                }
+
+                action == CHECK_DO_NOT_DISTURB -> {
+                    checkDoNotDisturb()
                 }
 
                 action == DELIVER -> {

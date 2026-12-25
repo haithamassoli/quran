@@ -52,6 +52,12 @@ internal class FakeSettingsRepository(
         memorization.value = memorization.value.copy(backgroundListening = allowed)
     }
 
+    override val doNotDisturb = MutableStateFlow(false)
+
+    override suspend fun setDoNotDisturb(enabled: Boolean) {
+        doNotDisturb.value = enabled
+    }
+
     override val sharing = MutableStateFlow(SharePreferences())
 
     override suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences) {

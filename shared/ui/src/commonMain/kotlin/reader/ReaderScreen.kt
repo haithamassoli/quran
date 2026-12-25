@@ -127,6 +127,7 @@ private fun Reader(
     val textPages = mode.textPages
     val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || mode.keepsBars
     ReaderAwake(viewModel.keepAwake)
+    ReaderDoNotDisturb(viewModel.doNotDisturb)
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()

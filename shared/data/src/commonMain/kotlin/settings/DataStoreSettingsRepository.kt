@@ -150,6 +150,7 @@ internal val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
 internal val MEMORIZATION = stringPreferencesKey("memorization")
 internal val MEMORIZATION_UNREADABLE = stringPreferencesKey("memorization_unreadable")
 internal val BACKGROUND_LISTENING = booleanPreferencesKey("background_listening")
+internal val DO_NOT_DISTURB = booleanPreferencesKey("do_not_disturb")
 internal val SHARING = stringPreferencesKey("sharing")
 internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
 internal val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -345,9 +346,19 @@ private class DataStoreSimilarSettings(
 private class DataStoreDeviceConsents(
     private val device: DataStore<Preferences>,
 ) : DeviceConsents {
-    override suspend fun setBackgroundListening(allowed: Boolean) {
+    override val doNotDisturb: Flow<Boolean> =
+        device.readPreferences().map { it[DO_NOT_DISTURB] ?: false }.distinctUntilChanged()
+
+    override suspend fun setDoNotDisturb(enabled: Boolean) = write(DO_NOT_DISTURB, enabled)
+
+    override suspend fun setBackgroundListening(allowed: Boolean) = write(BACKGROUND_LISTENING, allowed)
+
+    private suspend fun write(
+        key: Preferences.Key<Boolean>,
+        value: Boolean,
+    ) {
         try {
-            device.edit { it[BACKGROUND_LISTENING] = allowed }
+            device.edit { it[key] = value }
         } catch (_: IOException) {
             // The switch stays as it was. On iOS the file is refused where a backup would take it.
         }

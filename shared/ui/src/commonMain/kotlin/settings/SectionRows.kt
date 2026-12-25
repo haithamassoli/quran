@@ -132,6 +132,7 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
             onCheckedChange = viewModel::setKeepAwake,
         )
     }
+    DoNotDisturbRow()
     Setting(SettingId.TOPIC_SECTIONS) {
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_topic_sections),

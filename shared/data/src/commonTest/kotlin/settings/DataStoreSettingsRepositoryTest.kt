@@ -193,6 +193,22 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun doNotDisturbIsOffAtFirstAndStaysOnThisDevice() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val device = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store, device)
+            assertEquals(false, repository.doNotDisturb.first())
+            repository.setDoNotDisturb(true)
+            assertEquals(true, DataStoreSettingsRepository(store, device).doNotDisturb.first())
+            // Another device has the settings of a backup, not the system's permission.
+            assertEquals(
+                false,
+                DataStoreSettingsRepository(store, InMemoryPreferencesDataStore()).doNotDisturb.first(),
+            )
+        }
+
+    @Test
     fun completingTheAppTourSurvivesRestartAndKeepsLegacyMarks() =
         runTest {
             val old = """{"introduced":true,"marks":{"1:1:2":{"page":1,"color":"BLUE"}}}"""
