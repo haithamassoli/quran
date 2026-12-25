@@ -41,6 +41,7 @@ internal class DataStoreSettingsRepository(
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
     ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
     OpenSessions by DataStoreOpenSessions(dataStore),
+    SimilarSettings by DataStoreSimilarSettings(dataStore),
     UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore),
     DeviceConsents by DataStoreDeviceConsents(device) {
     private val preferences = dataStore.readPreferences()
@@ -109,13 +110,6 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[TOPIC_SECTIONS] = enabled }
     }
 
-    override val similarMarks: Flow<Boolean> =
-        preferences.map { it[SIMILAR_MARKS] ?: false }.distinctUntilChanged()
-
-    override suspend fun setSimilarMarks(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[SIMILAR_MARKS] = enabled }
-    }
-
     override val lastPage: Flow<Int?> =
         preferences.map { it[LAST_PAGE] }.distinctUntilChanged()
 
@@ -165,6 +159,7 @@ internal val CREAM_BACKGROUND = booleanPreferencesKey("cream_background")
 internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val SIMILAR_MARKS = booleanPreferencesKey("similar_marks")
+internal val SIMILAR_EVERYWHERE = booleanPreferencesKey("similar_everywhere")
 internal val LAST_PAGE = intPreferencesKey("last_page")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
 internal val TAJWEED_FOCUS = stringPreferencesKey("tajweed_focus")
@@ -324,6 +319,26 @@ private class DataStoreOpenSessions(
 
     override suspend fun setListeningOpen(open: Boolean) {
         dataStore.edit { it[LISTENING_OPEN] = open }
+    }
+}
+
+private class DataStoreSimilarSettings(
+    private val dataStore: DataStore<Preferences>,
+) : SimilarSettings {
+    private val preferences = dataStore.readPreferences()
+
+    override val similarMarks: Flow<Boolean> =
+        preferences.map { it[SIMILAR_MARKS] ?: false }.distinctUntilChanged()
+
+    override suspend fun setSimilarMarks(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[SIMILAR_MARKS] = enabled }
+    }
+
+    override val similarEverywhere: Flow<Boolean> =
+        preferences.map { it[SIMILAR_EVERYWHERE] ?: false }.distinctUntilChanged()
+
+    override suspend fun setSimilarEverywhere(everywhere: Boolean) {
+        dataStore.edit { preferences -> preferences[SIMILAR_EVERYWHERE] = everywhere }
     }
 }
 

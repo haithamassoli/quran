@@ -33,7 +33,15 @@ class BackupJsonTest {
         val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages", "vibration", "hifz")
         val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
-        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground", "tajweedFocus", "similarMarks")
+        val laterDisplay =
+            setOf(
+                "ornaments",
+                "whiteBackground",
+                "creamBackground",
+                "tajweedFocus",
+                "similarMarks",
+                "similarEverywhere",
+            )
         val display = JsonObject(root.getValue("display").jsonObject - laterDisplay)
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before) + ("display" to display)).toString())
@@ -59,6 +67,7 @@ class BackupJsonTest {
                         creamBackground = null,
                         tajweedFocus = null,
                         similarMarks = null,
+                        similarEverywhere = null,
                     ),
             ),
             assertIs<BackupReading.Valid>(read).backup,
@@ -263,6 +272,7 @@ internal fun sampleBackup() =
                 tajweedFocus = TajweedFocusBackup.QALQALAH,
                 topicSections = false,
                 similarMarks = true,
+                similarEverywhere = true,
                 textMushafScale = 1.25f,
                 tafsirTextScale = 1f,
                 verticalScroll = false,

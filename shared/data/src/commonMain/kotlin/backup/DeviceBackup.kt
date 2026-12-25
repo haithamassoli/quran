@@ -38,6 +38,7 @@ import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
 import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SHARING
+import com.haithamassoli.aywabayan.data.settings.SIMILAR_EVERYWHERE
 import com.haithamassoli.aywabayan.data.settings.SIMILAR_MARKS
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_TEXT_SCALE
 import com.haithamassoli.aywabayan.data.settings.TAJWEED_FOCUS
@@ -117,6 +118,7 @@ internal suspend fun DeviceData.toBackup(
                 tajweedFocus = TajweedFocus.fromId(preferences[TAJWEED_FOCUS]).mappedTo<TajweedFocusBackup>(),
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 similarMarks = preferences[SIMILAR_MARKS] ?: false,
+                similarEverywhere = preferences[SIMILAR_EVERYWHERE] ?: false,
                 textMushafScale =
                     (preferences[TEXT_MUSHAF_SCALE] ?: 1f).coerceIn(
                         BackupLimits.MIN_SCALE,
