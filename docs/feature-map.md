@@ -1150,6 +1150,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     محفوظي». Each strength has a shape or a sign besides its colour, and a page fades as it waits.
   - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية» (prompts and openings counted), «مواضع ضعفي», «تدريب محدّد», and
     the last results with the ayahs missed, which join the weak spots of «أدوات الحفظ». Without the text pack they say so and the rest goes on working.
+  - Similar passages within what is memorized. «متشابهات محفوظي» in «اختبارات»: «تخلط بينها», the pairs mixed in a take or
+    a test with the day each comes back, then the surahs, each with its ayahs; «اختبر نفسك» at the foot. A pair opens
+    side by side and an ayah on its cards; the way back leads to the page. When a pair is due and the portion is done,
+    «اليوم» offers «ثبّت ما تخلط فيه» under «إن أحببت»: «أكملها كما في سورة …», then both excerpts, «الضابط», «أصبت» or
+    «خلطت بينهما». The review of a take that mixed a pair says «سنعيدها عليك حتى تثبت.», and dismissing the note takes
+    it back. A lesson has «يشبه ما تحفظه» while it is learned. In the sheet of an ayah the cards with another memorized
+    place come first under «في محفوظك», the others fold under «مواضع أخرى». Without a record none of this shows.
   - The portion is recited on the mushaf, page after page: the words of the step hidden, «البقرة · ص ٢٢», «٤ من ٨» and the
     reason over the page, the four grades, «سمّع» and «أظهر الصفحة» under it (beside it in a wide window). «عدّل السابق»
     corrects the last grade. A lesson shows first, with «استمع وردّد» and «حفظته، أخفِه». ✕ or Escape goes back to the hub;
