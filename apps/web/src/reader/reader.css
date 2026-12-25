@@ -18,8 +18,8 @@
   --section: #f0e4d6;
   --selection: #e6d3b3;
   --quran-tint: #885822;
-  /* The line under the words that tell similar passages apart. Opaque: in the text mushaf two of them overlap. */
-  --similar: color-mix(in srgb, var(--ink) 40%, var(--background));
+  /* The line under the words that tell similar passages apart, 3:1 on the page. Opaque: in the text mushaf two overlap. */
+  --similar: color-mix(in srgb, var(--ink) 46%, var(--background));
   /* The surah, the juz and the number of a page, and the ayah numbers in their frames. */
   --page-label: #567a66;
   /* Darker than the labels: the page number stands on the coloured field of its frame. */
