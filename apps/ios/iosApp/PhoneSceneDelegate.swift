@@ -8,6 +8,16 @@ import UIKit
 /// Only the window gets it: CarPlay keeps the configuration of the Info.plist (`CarPlaySceneDelegate`). SwiftUI
 /// still builds the window and its content, and `onOpenURL` of the widgets still reaches `AyWaBayanApp`.
 final class AppDelegate: NSObject, UIApplicationDelegate {
+    /// The notification delegate has to be in place when this returns, or the answer to a notification that launched
+    /// the app is lost. SwiftUI creates the `App` before, but does not promise it.
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        AppStart.run()
+        return true
+    }
+
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,

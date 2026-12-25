@@ -23,6 +23,8 @@ struct ReminderAlert: Sendable {
     let delivery: ReminderDelivery
     /// The app link a tap opens instead of the reminder settings.
     var link: String?
+    /// The day a reminder of «وردي» is about and the answers of its buttons (`WirdActions`).
+    var wird: (day: Int, answers: [String])?
 
     /// Two reminders can fall on the same minute: numbering them per time gives each its own pending notification.
     /// Keep the keys stable as earlier events expire, so a refresh leaves the notifications still due in place.
@@ -44,7 +46,10 @@ struct ReminderAlert: Sendable {
     func matches(_ request: UNNotificationRequest) -> Bool {
         request.identifier == identifier && request.content.title == title &&
             request.content.body == body && request.content.userInfo["sound"] as? String == sound &&
-            request.content.interruptionLevel == delivery.level
+            request.content.interruptionLevel == delivery.level &&
+            // A day whose buttons changed (the mushaf part was read) gets them changed.
+            request.content.categoryIdentifier == WirdActions.category(for: wird?.answers ?? []) &&
+            WirdActions.day(of: request.content.userInfo) == wird?.day
     }
 
     var request: UNNotificationRequest {
@@ -56,6 +61,7 @@ struct ReminderAlert: Sendable {
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         let content = Self.content(title: title, body: body, sound: sound, delivery: delivery)
         if let link { content.userInfo["link"] = link }
+        if let wird { WirdActions.mark(content, day: wird.day, answers: wird.answers) }
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
     }
 

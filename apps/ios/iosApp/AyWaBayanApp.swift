@@ -20,12 +20,7 @@ struct AyWaBayanApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
-        // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
-        MainViewControllerKt.doInitKoin(
-            recitation: TilawaReciter(), widgets: RecitationWidgets.shared, reading: ReadingWidgets.shared
-        )
-        RecitationWidgets.shared.start()
-        LocalReminders.shared.start()
+        AppStart.run()
     }
 
     var body: some Scene {
@@ -50,5 +45,27 @@ struct AyWaBayanApp: App {
         .backgroundTask(.appRefresh(LocalReminders.refreshID)) {
             await LocalReminders.shared.refreshInBackground()
         }
+    }
+}
+
+/// What every launch needs before anything else runs, a window or none: the system also starts the app in the
+/// background for a refresh or for the answer to a notification (`LocalReminders`), and those need Koin and the
+/// reminders too.
+@MainActor
+enum AppStart {
+    private static var started = false
+
+    /// Once per process, from whichever comes first.
+    static func run() {
+        guard !started else { return }
+        started = true
+        // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
+        MainViewControllerKt.doInitKoin(
+            recitation: TilawaReciter(),
+            widgets: RecitationWidgets.shared,
+            reading: ReadingWidgets.shared
+        )
+        RecitationWidgets.shared.start()
+        LocalReminders.shared.start()
     }
 }

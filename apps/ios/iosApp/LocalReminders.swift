@@ -30,6 +30,24 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         }
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
         Reminders.shared.location.attach(finder: DeviceLocation.shared)
+        Task { await registerWirdAnswers() }
+    }
+
+    /// The buttons of the reminder of «وردي», for every list of answers one of its notifications offers: the reminder
+    /// with and without «قرأت من مصحفي» (`PortionAlerts`), and the replies after reading and after a pause.
+    private func registerWirdAnswers() async {
+        let wird = WirdAccess.shared.center()
+        let answers: [WirdAnswer] = [.read, .pause, .week, .undo]
+        var titles = [String: String]()
+        for answer in answers {
+            do {
+                titles[answer.id] = try await wird.label(answer: answer)
+            } catch {
+                reminderLog.error("Could not read the label of an answer: \(error)")
+            }
+        }
+        let offers: [[WirdAnswer]] = [[.read, .pause], [.pause], [.undo], [.week, .undo]]
+        center.setNotificationCategories(WirdActions.categories(offers.map { $0.map(\.id) }, titles: titles))
     }
 
     func save(json: String) {
@@ -114,17 +132,60 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        // An answered reminder of the wird takes the place of the one answered, without a banner or a sound.
+        WirdActions.isQuiet(notification.request.content.userInfo) ? [.list] : [.banner, .sound, .list]
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        let link = response.notification.request.content.userInfo["link"] as? String
+        let request = response.notification.request
+        let info = request.content.userInfo
+        let link = info["link"] as? String
+        let action = response.actionIdentifier
+        if let day = WirdActions.day(of: info), action != UNNotificationDefaultActionIdentifier,
+           action != UNNotificationDismissActionIdentifier {
+            let undo = WirdActions.undo(of: info)
+            return await answerWird(action, day: day, undo: undo, replacing: request.identifier, link: link)
+        }
         await MainActor.run {
             guard let link else { return Reminders.shared.open() }
             _ = AppShortcuts.shared.open(id: link)
+        }
+    }
+
+    /// A button of a notification of «وردي», maybe in a process the system started for it alone. Everything is awaited:
+    /// the system may end the process once this returns.
+    private func answerWird(_ id: String, day: Int, undo: String?, replacing identifier: String, link: String?) async {
+        AppStart.run()
+        do {
+            let reply = try await WirdAccess.shared.center().answer(id: id, day: Int32(day), undo: undo)
+            if let reply {
+                let content = WirdActions.reply(
+                    title: reply.title, body: reply.body, answers: reply.answers.map(\.id), day: Int(reply.day),
+                    undo: reply.undo
+                )
+                // A tap on the reply opens «وردي» as one on the reminder did.
+                if let link { content.userInfo["link"] = link }
+                // The same identifier: the reply takes the place of the notification it answers.
+                try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+            } else {
+                center.removeDeliveredNotifications(withIdentifiers: [identifier])
+            }
+        } catch {
+            reminderLog.error("Could not answer the reminder of the wird: \(error)")
+        }
+        // The answer saved the settings, which plans the reminders again (`save`).
+        await settled()
+    }
+
+    /// Takes in what the widget of «وردي» counted, so that a wird completed there does not ring.
+    private func settleWird() async {
+        do {
+            try await WirdAccess.shared.center().settle()
+        } catch {
+            reminderLog.error("Could not take in the taps of the wird's widget: \(error)")
         }
     }
 
@@ -143,6 +204,9 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             let available = UIApplication.shared.backgroundRefreshStatus == .available
             Reminders.shared.permission(allowed: allowed, background: available ? .available : .restricted)
             Reminders.shared.alarms.report(access: alarmAccess)
+            // Settling may save the settings, which starts the next pass and cancels this one.
+            await settleWird()
+            guard !Task.isCancelled else { return }
             let enabled = allowed && Reminders.shared.enabled
             let plan = await ReminderPlan.make(enabled: enabled)
             guard !Task.isCancelled else { return }
@@ -165,11 +229,19 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     }
 
     func refreshInBackground() async {
-        let task = refresh()
+        refresh()
         await withTaskCancellationHandler {
-            await task.value
+            await settled()
         } onCancel: {
-            task.cancel()
+            Task { @MainActor in Self.shared.update?.cancel() }
+        }
+    }
+
+    /// Waits for the pass under way and for those it started, as one that saved the settings does.
+    func settled() async {
+        while let task = update {
+            await task.value
+            if task == update { return }
         }
     }
 
