@@ -14,31 +14,37 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.data.settings.ShareFormat
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.share_link_copied
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
  * The share page of the sheet of [ayah], in the sheet's [owner] so that going back to the ayah's actions and in again
- * keeps the chosen range. Shares the text through [shareText], and the image, made from what the preview recorded,
+ * keeps the chosen range. [mode] is the one the reader is in. Shares the text through [shareText], and the image, made from what the preview recorded,
  * through the platform's share UI or into the photos.
  */
 @Composable
 internal fun ColumnScope.AyahSharePage(
     ayah: AyahKey,
     owner: ViewModelStoreOwner,
+    mode: LinkMode?,
     shareText: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel =
-        koinViewModel<AyahShareViewModel>(viewModelStoreOwner = owner, key = "share:$ayah") { parametersOf(ayah) }
+        koinViewModel<AyahShareViewModel>(viewModelStoreOwner = owner, key = "share:$ayah") { parametersOf(ayah, mode) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val images = rememberImageSharer()
     val layer = rememberGraphicsLayer()
@@ -57,8 +63,10 @@ internal fun ColumnScope.AyahSharePage(
             saveState = SaveState.Idle
         }
     }
+    val copy = rememberCopier()
+    val linkCopied = stringResource(Res.string.share_link_copied)
     val actions =
-        remember(viewModel, images, layer) {
+        remember(viewModel, images, layer, copy, linkCopied) {
             object : AyahShareActions {
                 override fun setFirst(ayah: Int) = viewModel.setFirst(ayah)
 
@@ -66,13 +74,21 @@ internal fun ColumnScope.AyahSharePage(
 
                 override fun update(transform: (SharePreferences) -> SharePreferences) = viewModel.update(transform)
 
+                override fun openSameMode(same: Boolean) = viewModel.openSameMode(same)
+
+                override fun copyLink() = copy(viewModel.state.value.url, linkCopied)
+
                 override fun share() {
                     val current = viewModel.state.value
                     if (current.preferences.format == ShareFormat.TEXT) {
-                        current.text?.let(currentShareText)
+                        current.message?.let(currentShareText)
                         return
                     }
-                    scope.launch { withImage("share") { png -> images.share(png, current.fileName()) } }
+                    scope.launch {
+                        withImage(
+                            "share",
+                        ) { png -> images.share(png, current.fileName(), current.caption) }
+                    }
                 }
 
                 override fun save() {

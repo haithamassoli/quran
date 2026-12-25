@@ -25,6 +25,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
@@ -332,6 +333,7 @@ private fun Reader(
         { key -> onOpenTafsir(key, null, null) },
         sessions::listen.takeUnless { practicing },
         onSimilar = panels.similarOpener(),
+        mode = mode.linkMode,
     )
     ReadingSimilarSheet(panels)
 }
@@ -392,6 +394,7 @@ private fun SelectionSheet(
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)?,
     onSimilar: ((ComparisonRequest) -> Unit)?,
+    mode: LinkMode,
 ) {
     val page = selection?.page ?: return
     val openSimilar =
@@ -413,6 +416,7 @@ private fun SelectionSheet(
                 },
                 onListen = onListen,
                 onSimilar = openSimilar,
+                mode = mode,
             )
         }
 
@@ -426,6 +430,7 @@ private fun SelectionSheet(
                 },
                 onListen = onListen,
                 onSimilar = openSimilar,
+                mode = mode,
             )
         }
     }

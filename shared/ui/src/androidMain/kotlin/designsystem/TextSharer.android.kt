@@ -32,7 +32,7 @@ private fun Context.shareText(text: String) {
 /**
  * Opens the system chooser with an `ACTION_SEND` of [content] as [fileName], which the receiving app reads through
  * this app's FileProvider. The file is written to [directory] in the cache, where only the one being shared stays.
- * [label] names it in the clip data.
+ * [label] names it in the clip data, and [text] goes with it, as the caption of an image.
  */
 internal suspend fun Context.shareFile(
     content: ByteArray,
@@ -40,6 +40,7 @@ internal suspend fun Context.shareFile(
     type: String,
     directory: String,
     label: String = fileName,
+    text: String? = null,
 ) {
     val uri =
         withContext(Dispatchers.IO) {
@@ -54,6 +55,7 @@ internal suspend fun Context.shareFile(
             .setType(type)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (text != null) send.putExtra(Intent.EXTRA_TEXT, text)
     // The clip data carries the read grant to the chooser's preview and on to the app the reader picks.
     send.clipData = ClipData.newRawUri(label, uri)
     startFromHere(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
