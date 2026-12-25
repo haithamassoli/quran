@@ -140,7 +140,7 @@ test("a search of the settings leads to the row, changes nothing, and is there o
 test("the index tabs stand as a rail beside a wide page and at the top on a phone", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await reader(page);
   await page.goto("/#page-1");
   await button(page, "الفهرس").click();
@@ -153,11 +153,12 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
     );
   const rail = await tabs.boundingBox();
   const drawer = await page.getByRole("dialog", { name: "الفهرس" }).boundingBox();
-  // The rail is at the drawer's right edge, and the drawer leaves the left half to the page.
+  const mushaf = await page.locator("[data-page='1']").boundingBox();
+  // The rail is at the drawer's right edge, and the drawer leaves the page clear.
   expect(rail && drawer && Math.abs(rail.x + rail.width - (drawer.x + drawer.width))).toBeLessThan(
     2,
   );
-  expect(drawer?.x).toBeGreaterThanOrEqual(1280 / 2 - 1);
+  expect(mushaf && drawer && drawer.x - (mushaf.x + mushaf.width)).toBeGreaterThan(0);
   await tabs.getByRole("button", { name: "المفضلة" }).click();
   await expect(tabs.getByRole("button", { name: "المفضلة" })).toHaveAttribute(
     "aria-pressed",

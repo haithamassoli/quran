@@ -994,8 +994,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   results. A favorite, note or bookmark on a tafsir names its book in the tint and opens the study sheet on that
   book. Search by Arabic text, surah name, Latin spelling or a reference like «٢:٢٥٥». Enter a page number and
   press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index
-  and the search fill the right half; the page stays in sight on the left under a light scrim, and a click there
-  closes them.
+  and the search stand at the right edge, as wide as the sheets beside the page: a page in the middle stays clear, and
+  of two facing pages the left one and part of the right one, under a light scrim. A click there closes them.
 - **Search in the tafsirs.** Two Arabic letters or more also search the text of the tafsirs, after the other groups and
   without holding them up. «الموضوعات»: a subject with its parent and number of ayahs opens in place to its ayahs, each
   a way to its page, with «بقية الآيات» past 24. «في التفاسير»: an ayah's reference, the book, up to three lines with

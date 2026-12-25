@@ -31,7 +31,7 @@ type Tab = (typeof tabs)[number][0];
  * dark scrim. Where the reader's bars stand as rails (a wide window, or a phone on its side) the tabs become a rail
  * at its right edge, icon over label, the chosen one filled, and the lists keep the whole height; the scrim is
  * light, so the page stays readable beside the index, and a click on it closes the drawer. A window wide enough for
- * two panes gives the drawer the right half (index.css).
+ * two panes gives the drawer the room beside the page (index.css).
  *
  * The chosen tab stays when the window changes between the two layouts, as when a phone turns.
  */

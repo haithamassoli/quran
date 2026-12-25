@@ -30,7 +30,7 @@ const previews = { topics: 3, tafsirs: 5 };
 
 /**
  * «البحث». On a window wide enough for two panes (an open folding phone, a tablet or a phone on its side held wide)
- * it fills the right half, and the page stays in sight on the left under a light scrim that closes it on a click
+ * it stands at the right edge, and the page stays in sight on the left under a light scrim that closes it on a click
  * (native `search/SearchScreen.kt`); elsewhere it is a sheet over the page.
  */
 export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {

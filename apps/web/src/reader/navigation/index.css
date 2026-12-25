@@ -1,7 +1,7 @@
 /*
  * The index drawer (index.tsx). Its width and scrim follow the window as on the phones (native IndexDrawerHost):
  * up to 500 px with a 2rem margin left for the page on a phone, over a dark scrim; beside rails a light scrim; on
- * two panes the right half. Its edge towards the page is rounded.
+ * a wide window as wide as leaves the page clear. Its edge towards the page is rounded.
  */
 .reader-sheet.drawer:has(.index-drawer) {
   width: min(100vw - 2rem, 31.25rem);
@@ -128,9 +128,12 @@
     background: #00000029;
   }
 }
-/* Two panes: the right half, up to where the page beside it starts. */
+/*
+ * A wide window: up to where a page alone in the middle starts. Of two facing pages the left one stays whole, and part
+ * of the right one.
+ */
 @media (min-width: 840px) and (orientation: landscape) {
   .reader-sheet.drawer:has(.index-drawer) {
-    width: 50vw;
+    width: var(--beside-page);
   }
 }
