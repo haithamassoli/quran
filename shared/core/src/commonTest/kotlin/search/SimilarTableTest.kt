@@ -31,6 +31,12 @@ class SimilarTableTest {
     }
 
     @Test
+    fun aRuleThatEntriesOfOneCardShareIsSaidOnce() {
+        val card = SimilarTable("1	2:58,7:161	ضابط	أول\n2	7:161,2:58	ضابط	ثان\n3	2:58,7:161	ضابط").of(araf).single()
+        assertEquals(listOf("ضابط" to "أول", "" to "ثان"), card.notes.map { it.rule to it.reason })
+    }
+
+    @Test
     fun aPairComesFromTheCardThatTellsItApart() {
         val table = SimilarTable("1	2:58:1-2,7:161:1-2	يتفقان\n2	2:58:3-4/4,7:161:3-4/4,2:34:1-2	يختلفان")
         val texts = mapOf(baqarah to "وإذ قلنا هذه القرية", araf to "وإذ قلنا هذه المدينة", AyahKey(2, 34) to "أ ب")

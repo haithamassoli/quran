@@ -50,8 +50,7 @@ export function Source() {
 /** «الضابط» with the [rules]; nothing without any. */
 export function Rules({ rules }: { rules: string[] }) {
   const t = useTranslations("Similar");
-  // Entries of one card can share their rule.
-  const said = [...new Set(rules.filter(Boolean))];
+  const said = rules.filter(Boolean);
   if (!said.length) return null;
   return (
     <div className="space-y-1.5">

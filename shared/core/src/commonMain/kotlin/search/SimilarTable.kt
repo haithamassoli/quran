@@ -124,7 +124,10 @@ class SimilarTable(
                     same.flatMapTo(mutableSetOf()) { it.different },
                 )
             }
-        return SimilarCard(places, entries.map { it.note }.filter { it.rule.isNotEmpty() || it.reason.isNotEmpty() })
+        // Entries can share their rule, which is said once.
+        val said = mutableSetOf<String>()
+        val notes = entries.map { it.note }.map { if (said.add(it.rule)) it else it.copy(rule = "") }
+        return SimilarCard(places, notes.filter { it.rule.isNotEmpty() || it.reason.isNotEmpty() })
     }
 
     private class Entry(
