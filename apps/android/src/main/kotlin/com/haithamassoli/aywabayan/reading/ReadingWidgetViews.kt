@@ -194,7 +194,7 @@ internal class ReadingWidgetViews(
  * How much larger the texts are in a widget taller than two cells of a common launcher. One UI needs it at two cells
  * already: it has a widget laid out about 40% larger than it stands, and shrinks the whole.
  */
-private val Size.textScale: Float get() = (height / 190f).coerceIn(1f, 1.4f)
+internal val Size.textScale: Float get() = (height / 190f).coerceIn(1f, 1.4f)
 
 /** In dp: below it, two rows of bookmarks leave no room for the label above them. */
 private const val TALL = 130

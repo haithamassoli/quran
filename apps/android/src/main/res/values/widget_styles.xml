@@ -91,4 +91,50 @@
         <item name="android:max">5</item>
         <item name="android:progressDrawable">@drawable/widget_ring</item>
     </style>
+    <!-- «وردي»: its ring, sized by the frame around it (widget_wird_ring), and the + with a 48dp target at least. -->
+    <style name="WidgetWirdRing" parent="WidgetRing">
+        <item name="android:progressDrawable">@drawable/widget_wird_ring</item>
+    </style>
+    <style name="WidgetWirdRingFrame">
+        <item name="android:layout_width">60dp</item>
+        <item name="android:layout_height">60dp</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WidgetWirdNumber" parent="WidgetText">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:importantForAccessibility">yes</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetWirdTitle" parent="WidgetText">
+        <item name="android:gravity">start</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:text">@string/widget_daily_wird</item>
+        <item name="android:textColor">@color/widget_accent</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="WidgetWirdDetail" parent="WidgetText.Label">
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">start</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetWirdAdd" parent="WidgetText">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">@drawable/widget_add_soft</item>
+        <item name="android:contentDescription">@string/widget_daily_wird_add_page</item>
+        <item name="android:gravity">center</item>
+        <item name="android:text">@string/widget_plus</item>
+        <item name="android:textColor">@color/widget_accent</item>
+        <item name="android:textSize">26sp</item>
+    </style>
+    <style name="WidgetWirdDayLabel" parent="WidgetText.Label">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginStart">3dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textSize">12sp</item>
+    </style>
 </resources>

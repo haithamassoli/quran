@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_size_large
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_medium
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_small
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird
+import com.haithamassoli.aywabayan.ui.resources.wird_title
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.StringResource
@@ -61,7 +62,12 @@ enum class HomeWidget {
     DUA,
     TASBIH,
     BOOKMARKS,
+
+    /** «ورد الحفظ», the portion of «حفظي». Its Android provider kept the name it had before «وردي» came. */
     WIRD,
+
+    /** «وردي»: the reading, the khatma or the tafsir of the day, with a + and the days of the week. */
+    DAILY_WIRD,
     AYAH,
     LISTENING_COVER,
     LISTENING_BAR,
@@ -190,6 +196,7 @@ private val HomeWidget.pickerName: StringResource
             HomeWidget.NEXT_PRAYER -> Res.string.widgets_next_prayer
             HomeWidget.BOOKMARKS -> Res.string.widgets_bookmarks
             HomeWidget.WIRD -> Res.string.widgets_wird
+            HomeWidget.DAILY_WIRD -> Res.string.wird_title
             HomeWidget.AYAH -> Res.string.widgets_ayah
             HomeWidget.DHIKR -> Res.string.widgets_name_dhikr
             HomeWidget.DUA -> Res.string.widgets_name_dua

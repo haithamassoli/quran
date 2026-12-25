@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» in two cells by two: the ring with what is read and the + above, the name and what is asked under them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel"
+    android:gravity="start"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+        <FrameLayout style="@style/WidgetWirdRingFrame">
+            <ProgressBar
+                android:id="@+id/wird_ring"
+                style="@style/WidgetWirdRing" />
+            <TextView
+                android:id="@+id/wird_number"
+                style="@style/WidgetWirdNumber"
+                android:text="@string/widget_daily_wird_sample_count" />
+        </FrameLayout>
+        <!-- The + at the other edge, the left. -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+            <TextView
+                android:id="@+id/wird_add"
+                style="@style/WidgetWirdAdd"
+                android:layout_gravity="end" />
+        </FrameLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="bottom"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/wird_title"
+            style="@style/WidgetWirdTitle" />
+        <TextView
+            android:id="@+id/wird_detail"
+            style="@style/WidgetWirdDetail"
+            android:text="@string/widget_daily_wird_sample" />
+    </LinearLayout>
+</LinearLayout>

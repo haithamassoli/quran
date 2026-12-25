@@ -8,9 +8,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
+import com.haithamassoli.aywabayan.reading.WIRD_ADD
+import com.haithamassoli.aywabayan.reading.addToWird
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
@@ -27,8 +30,11 @@ internal const val INCREMENT = "increment"
 private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
 internal fun reminderWork(block: suspend () -> Unit) {
-    work.launch { block() }
+    reminderJob(block)
 }
+
+/** [reminderWork] for the one who must wait until it is done: a broadcast that ends with it. */
+internal fun reminderJob(block: suspend () -> Unit): Job = work.launch { block() }
 
 internal fun BroadcastReceiver.receive(block: suspend () -> Unit) {
     val result = goAsync()
@@ -48,20 +54,25 @@ internal class ReminderReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         receive {
-            when (intent.action) {
-                INCREMENT -> {
+            val action = intent.action.orEmpty()
+            when {
+                action == WIRD_ADD -> {
+                    addToWird(intent)
+                }
+
+                action == INCREMENT -> {
                     context.incrementTasbih()
                 }
 
-                UPDATE_WIDGETS -> {
+                action == UPDATE_WIDGETS -> {
                     context.refreshWidgets()
                 }
 
-                TURN_DAY -> {
+                action == TURN_DAY -> {
                     GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
                 }
 
-                DELIVER -> {
+                action == DELIVER -> {
                     context.scheduleNext(deliverDue = true)
                 }
 
@@ -85,7 +96,7 @@ internal fun Context.reminderIntent(action: String): PendingIntent =
     )
 
 /** Schedule only the next instant. Group simultaneous events and skip obsolete alerts after long delays. */
-internal fun Context.scheduleNext(deliverDue: Boolean = false) {
+internal suspend fun Context.scheduleNext(deliverDue: Boolean = false) {
     val alarms = getSystemService(AlarmManager::class.java)
     val operation = reminderIntent(DELIVER)
     val plan =

@@ -28,7 +28,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
-| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
+| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
@@ -354,9 +354,15 @@ progress ring and Arabic percentage show determinate progress.
     two with a row each, three or four in two columns read from the right. Each opens its own bookmark, on its ayah or
     on the tafsir it marks, wherever it is by then. Place, move, rename and remove one: the widget follows. None
     placed: «ضع فاصلًا على آية لتعود إليها من هنا».
-  - «ورد اليوم»: the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is done or the day free, or
-    «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a new day at the phone's
-    midnight without the app, for 40 days, each counted as if the days before it were missed.
+  - «وردي» (Android; 4×2 by default, 2×2 at the least): the ring with what is read today, «وردي», what is asked
+    («من ١٥ دقيقة», «أتممت وردك») and a +; four cells wide, the days of the week under them from Saturday (a check
+    when done, a ring as far as it went, a dash on a day of rest or pause), today's letter in the accent. The + adds a
+    page or five minutes with the app closed and stays after the wird is done; a tap elsewhere opens «وردي». Without
+    a wird: «ابدأ وردك». It turns at the phone's midnight without the app, for 40 days. Check: kill the app and
+    press +; switch night mode and look that the partial rings of the week stay.
+  - «ورد الحفظ» (until «وردي» came, «ورد اليوم»): the ring «٢/٥» with «التالي: الكهف، ص ٢٩٨», that the portion is
+    done or the day free, or «افتح «حفظي» ليُحسب لك ورد كل يوم» before the first use. A tap opens «حفظي». It starts a
+    new day at the phone's midnight without the app, for 40 days, each counted as if the days before it were missed.
   - «آية اليوم»: one of 60 ayahs (`DailyAyahs.kt`) in the mushaf's font, a new one at the phone's midnight. A tap opens
     its page with the ayah shown as a search hit. Check a long and a short ayah in both sizes, light and dark.
   - Before the app first ran they read «افتح آي وبيان لتحديث الأداة».

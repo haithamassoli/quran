@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A day in the week of «وردي»: a check when it is done, a ring as far as it went, a dash when it asks for nothing,
+    and its letter beside. Today's letter is the accented one; two views rather than a colour set in code, so that the
+    launcher's night mode recolours both.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wird_day"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="horizontal">
+    <FrameLayout
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:importantForAccessibility="noHideDescendants">
+        <!--
+            Not saved: the seven cells share this id, and a launcher that restores the views' state after a change of
+            night mode would give every ring the progress of the last one.
+        -->
+        <ProgressBar
+            android:id="@+id/wird_day_ring"
+            style="@style/WidgetWirdRing"
+            android:saveEnabled="false" />
+        <ImageView
+            android:id="@+id/wird_day_mark"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_day_done" />
+    </FrameLayout>
+    <TextView
+        android:id="@+id/wird_day_label"
+        style="@style/WidgetWirdDayLabel"
+        android:importantForAccessibility="no" />
+    <TextView
+        android:id="@+id/wird_day_today"
+        style="@style/WidgetWirdDayLabel"
+        android:importantForAccessibility="no"
+        android:textColor="@color/widget_accent"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</LinearLayout>

@@ -6,6 +6,8 @@
     <color name="widget_foreground">#F1F7F4</color>
     <color name="widget_secondary">#C2D3CC</color>
     <color name="widget_accent">#91E0BD</color>
+    <!-- On widget_accent: the + of «وردي» and the check of a day done. -->
+    <color name="widget_on_accent">#003828</color>
     <color name="widget_button">#2D453B</color>
     <!-- The icons of BookmarkSwatch in shared/ui (Colors.kt). -->
     <color name="widget_bookmark_red">#FF5257</color>

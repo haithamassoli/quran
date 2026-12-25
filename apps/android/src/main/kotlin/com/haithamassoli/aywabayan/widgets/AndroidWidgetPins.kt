@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.listening.StageWidget
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.reading.AyahWidget
 import com.haithamassoli.aywabayan.reading.BookmarksWidget
+import com.haithamassoli.aywabayan.reading.DailyWirdWidget
 import com.haithamassoli.aywabayan.reading.WirdWidget
 import com.haithamassoli.aywabayan.reminders.DhikrWidget
 import com.haithamassoli.aywabayan.reminders.DuaWidget
@@ -87,7 +88,8 @@ internal class AndroidWidgetPins(
      * them across updates: a refused one is tried again at the next start.
      *
      * «آية اليوم» gets one drawn ayah, once per edition, as its layout has none to show. The bookmarks and the plan
-     * keep their layouts' samples: a preview that is kept for good should not hold what the reader marked.
+     * keep their layouts' samples, and so does «وردي»: a preview that is kept for good should not hold what the
+     * reader marked or read.
      */
     suspend fun publishPreviews() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) publishGeneratedPreviews()
@@ -139,6 +141,7 @@ private fun Context.provider(widget: HomeWidget): ComponentName =
             HomeWidget.TASBIH -> TasbihWidget::class.java
             HomeWidget.BOOKMARKS -> BookmarksWidget::class.java
             HomeWidget.WIRD -> WirdWidget::class.java
+            HomeWidget.DAILY_WIRD -> DailyWirdWidget::class.java
             HomeWidget.AYAH -> AyahWidget::class.java
             HomeWidget.LISTENING_COVER -> CoverWidget::class.java
             HomeWidget.LISTENING_BAR -> BarWidget::class.java

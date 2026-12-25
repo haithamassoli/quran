@@ -64,6 +64,7 @@ internal abstract class ReadingWidget(
  */
 internal class AndroidReadingWidgets(
     private val context: Context,
+    private val wird: AndroidWirdWidgets,
 ) : ReadingWidgetHost {
     private val store = ReadingWidgetStore(context)
     private val views = ReadingWidgetViews(context)
@@ -94,9 +95,10 @@ internal class AndroidReadingWidgets(
         drawAyah()
     }
 
-    /** A new day or a new clock: the two widgets of the day again. The bookmarks do not depend on it. */
+    /** A new day or a new clock: the widgets of the day again, «وردي» among them. The bookmarks do not depend on it. */
     suspend fun turnDay() {
         drawWird()
+        wird.draw()
         drawAyah()
     }
 
@@ -119,6 +121,7 @@ internal class AndroidReadingWidgets(
             HomeWidget.BOOKMARKS -> views.bookmarks(store.bookmarks, DEFAULT_SIZE)
             HomeWidget.WIRD -> views.wird(store.wird, today(), DEFAULT_SIZE)
             HomeWidget.AYAH -> views.ayah(store.ayahs?.of(today()), PREVIEW_SIZE)
+            HomeWidget.DAILY_WIRD -> wird.pinPreview()
             else -> null
         }
 
@@ -139,7 +142,7 @@ internal class AndroidReadingWidgets(
 }
 
 /** The least a launcher gives four cells by two, in dp. */
-private val DEFAULT_SIZE = Size(250, 110)
+internal val DEFAULT_SIZE = Size(250, 110)
 
 /** Four cells by two on a common phone, in dp. The launcher scales it to its dialog. */
 private val PREVIEW_SIZE = Size(300, 150)
@@ -148,7 +151,7 @@ private val PREVIEW_SIZE = Size(300, 150)
 private const val MIDNIGHT_WINDOW = 600_000L
 
 /** In dp, as the widget stands in portrait: its narrowest width and its greatest height. */
-private fun AppWidgetManager.sizeOf(id: Int): Size {
+internal fun AppWidgetManager.sizeOf(id: Int): Size {
     val options = getAppWidgetOptions(id)
     val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
     val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
@@ -160,10 +163,12 @@ private fun AppWidgetManager.sizeOf(id: Int): Size {
  * One alarm for the next midnight of the phone, which is not the prayer city's, and only while a widget waits for
  * it. It never wakes the phone. A window rather than `set`, which may come an hour late.
  */
-private fun Context.followMidnight() {
+internal fun Context.followMidnight() {
     val alarms = getSystemService(AlarmManager::class.java)
     val turn = reminderIntent(TURN_DAY)
-    if (widgetIds<WirdWidget>().isEmpty() && widgetIds<AyahWidget>().isEmpty()) {
+    if (widgetIds<WirdWidget>().isEmpty() && widgetIds<AyahWidget>().isEmpty() &&
+        widgetIds<DailyWirdWidget>().isEmpty()
+    ) {
         alarms.cancel(turn)
         return
     }
@@ -178,7 +183,7 @@ private fun Context.followMidnight() {
 }
 
 /** The day the shared code counts by: `LocalDate.toEpochDays` in the phone's own time zone. */
-private fun today(): Int = LocalDate.now().toEpochDay().toInt()
+internal fun today(): Int = LocalDate.now().toEpochDay().toInt()
 
 /** The same rule as `ayahOf` of the shared code. */
 private fun List<DailyAyah>.of(day: Int): DailyAyah? = if (isEmpty()) null else this[day.mod(size)]

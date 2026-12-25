@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» in the widget picker, a sample week. Apart from widget_daily_wird, whose days are the reader's own. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPanel"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <FrameLayout style="@style/WidgetWirdRingFrame">
+            <ProgressBar
+                style="@style/WidgetWirdRing"
+                android:max="15"
+                android:progress="10" />
+            <TextView
+                style="@style/WidgetWirdNumber"
+                android:text="@string/widget_daily_wird_sample_count" />
+        </FrameLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView style="@style/WidgetWirdTitle" />
+            <TextView
+                style="@style/WidgetWirdDetail"
+                android:text="@string/widget_daily_wird_sample" />
+        </LinearLayout>
+        <TextView
+            style="@style/WidgetWirdAdd"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/widget_add_strong"
+            android:textColor="@color/widget_on_accent" />
+    </LinearLayout>
+</LinearLayout>
