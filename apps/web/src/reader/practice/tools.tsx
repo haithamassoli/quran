@@ -11,7 +11,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
 import { useHifz } from "../hifz/store";
@@ -86,6 +86,7 @@ export function Tools({
   /** Recites it on the page instead of over it. */
   onRecite?: () => void;
 }) {
+  const teacher = useId();
   const t = useTranslations();
   const [tool, setTool] = useState(start);
   const [rows, setRows] = useState<Ayah[]>();
@@ -197,12 +198,25 @@ export function Tools({
                   onChange={(unit) => settings.update({ byWord: unit === "word" })}
                 />
               </div>
-              {/* Also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع». */}
+              {/* Also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع».
+                  Its name alone does not say what it does, so a line under it does. */}
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-card px-3 py-2">
-                {t("Practice.teacher")}
+                <span>
+                  <span id={`${teacher}-title`} className="block">
+                    {t("Practice.teacher")}
+                  </span>
+                  <span
+                    id={`${teacher}-brief`}
+                    className="block text-sm leading-normal text-muted-foreground"
+                  >
+                    {t("Practice.teacherBrief")}
+                  </span>
+                </span>
                 <ReaderSwitch
+                  aria-labelledby={`${teacher}-title`}
+                  aria-describedby={`${teacher}-brief`}
                   checked={settings.teacher === true}
-                  onChange={(teacher) => settings.update({ teacher })}
+                  onChange={(on) => settings.update({ teacher: on })}
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">

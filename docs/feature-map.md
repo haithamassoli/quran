@@ -490,7 +490,7 @@ progress ring and Arabic percentage show determinate progress.
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
-    the foot «وضع المعلّم» with its switch (Android and iOS), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
+    the foot «وضع المعلّم» with its switch and a line on what it does («يستمع إليك وأنت تسمّع: …»), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
     the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
@@ -1237,7 +1237,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   native app, laid out as on the phones at every width: the slim bar with «سمّع», «＋ الآية التالية» (then «الصفحة
   التالية»), «−» and «⋯», and over the page ✕, the eye «أظهر الصفحة كاملة» (pressed while the whole page shows),
   «الفهرس», «أدوات الحفظ» and the page arrows, which leave as the reader goes on. The tools sheet also holds «خطوة
-  الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
+  الإظهار», «وضع المعلّم» with a line on what it does, «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
   note, and «إنهاء». The
   microphone opens the range picker. «وضع المعلّم» (tools sheet and settings) stops the take at a missed word with a
   sound, «أعد من هنا» and «تجاوز», as in the app. «الاهتزاز عند الخطأ» is offered where a touch browser can vibrate
