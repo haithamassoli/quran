@@ -10,13 +10,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,26 +22,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
-import com.haithamassoli.aywabayan.core.search.SimilarExcerpt
-import com.haithamassoli.aywabayan.core.search.SimilarTable
-import com.haithamassoli.aywabayan.core.search.comparePassages
-import com.haithamassoli.aywabayan.core.search.excerpts
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
-import com.haithamassoli.aywabayan.ui.reader.ExcerptedCard
-import com.haithamassoli.aywabayan.ui.reader.VerseCard
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_order_again
@@ -52,9 +47,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_question_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_wrong
 import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.similar.ExcerptRow
-import com.haithamassoli.aywabayan.ui.similar.SimilarRule
-import com.haithamassoli.aywabayan.ui.similar.SimilarSource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -161,81 +153,6 @@ internal fun PlaceAnswer(
     }
 }
 
-/**
- * Two real ayahs that resemble each other: the words the scholars set side by side, or the whole of both where they say
- * nothing of the two. What differs between them, and how to tell them apart, shows only after the choice.
- */
-@Composable
-internal fun SimilarAnswer(
-    question: HifzQuestion,
-    rows: List<SearchableAyah>,
-    similar: SimilarTable?,
-    chosen: Boolean?,
-    choose: (Boolean) -> Unit,
-) {
-    val row = rows[question.ayah]
-    val other = rows[question.first]
-    val answer = if (row.key.surah == other.key.surah) minOf(row.key, other.key) else other.key
-    val pair = listOf(row, other).sortedBy { it.text.hashCode() }
-    val card = remember(row, other, similar) { similar?.placesOf(asked = other, twin = row) }
-    when {
-        chosen == null -> {
-            for (option in pair) {
-                val excerpt = card?.excerpts?.first { it.place.ayah == option.key }
-                QuranCard(excerpt?.plain() ?: option.text, onClick = { choose(option.key == answer) })
-            }
-        }
-
-        card != null -> {
-            Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (excerpt in card.excerpts) AnswerCard { ExcerptRow(excerpt) }
-                card.card.notes
-                    .firstOrNull { it.rule.isNotEmpty() }
-                    ?.let { AnswerCard { SimilarRule(it.rule) } }
-                SimilarSource(Modifier.padding(horizontal = 16.dp))
-            }
-        }
-
-        else -> {
-            val diff = remember(row, other) { comparePassages(row.text, other.text) }
-            Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                VerseCard(row, diff.first, testing = false)
-                VerseCard(other, diff.second, testing = false)
-            }
-        }
-    }
-}
-
-/** As wide as the choices it takes the place of. */
-@Composable
-private fun AnswerCard(content: @Composable () -> Unit) =
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        modifier = Modifier.fillMaxWidth(),
-        content = content,
-    )
-
-/**
- * The two places as the table has them, or `null` when it has no card of both, or one whose words read the same: there
- * would be nothing to choose between.
- */
-private fun SimilarTable.placesOf(
-    asked: SearchableAyah,
-    twin: SearchableAyah,
-): ExcerptedCard? {
-    val text = { key: AyahKey -> listOf(asked, twin).first { it.key == key }.text }
-    // The card the question was made from: the first that sets the ayah it asks for apart.
-    val card = pair(asked.key, twin.key, text) ?: return null
-    val excerpts = card.excerpts(twin.key, text)
-    return ExcerptedCard(card, excerpts).takeIf { excerpts.map { it.plain() }.distinct().size == 2 }
-}
-
-private fun SimilarExcerpt.plain(): String {
-    val shown = words.joinToString(" ") { it.text }
-    return (if (cutBefore) "… " else "") + shown + if (cutAfter) " …" else ""
-}
-
 @Composable
 private fun RightMark() {
     Icon(
@@ -262,11 +179,15 @@ internal fun Verdict(right: Boolean) {
     }
 }
 
-/** The text of an ayah on a card, in the mushaf's script; [badge] is its place in the order the reader gives. */
+/**
+ * The text of an ayah on a card, in the mushaf's script; [badge] is its place in the order the reader gives, and with
+ * [goesOn] there is more of it to recite.
+ */
 @Composable
-private fun QuranCard(
+internal fun QuranCard(
     text: String,
     badge: String? = null,
+    goesOn: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     HifzCard(onClick = onClick) {
@@ -276,7 +197,11 @@ private fun QuranCard(
                 NumberBadge(badge, scheme.primary, scheme.onPrimary)
             }
             Text(
-                text.withoutQuranMarks(),
+                buildAnnotatedString {
+                    append(text.withoutQuranMarks())
+                    // The mushaf's font has no ellipsis.
+                    if (goesOn) withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("\u00A0…") }
+                },
                 Modifier.weight(1f),
                 fontFamily = rememberQuranFont(),
                 fontSize = 24.sp,

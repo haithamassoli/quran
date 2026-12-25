@@ -40,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finish
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_juz
+import com.haithamassoli.aywabayan.ui.resources.hifz_kind_similar
 import com.haithamassoli.aywabayan.ui.resources.hifz_leave
 import com.haithamassoli.aywabayan.ui.resources.hifz_leave_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_leave_title
@@ -189,7 +190,7 @@ private fun SaveOnce(
     LaunchedEffect(finished == null, now == null) {
         if (finished == null || now == null || kept) return@LaunchedEffect
         kept = true
-        changes.finish(finished.commands(spec, now.record, changes.now(), now.today))
+        changes.finish(finished.commands(spec, now.record, changes.now(), now.today, now.kept))
     }
 }
 
@@ -212,7 +213,9 @@ internal fun testTitle(spec: HifzTestSpec): String =
             stringResource(spec.kind.title),
             stringResource(Res.string.hifz_juz, it.toArabicIndicDigits()),
         )
-    } ?: stringResource(spec.kind.title)
+    } ?: stringResource(if (spec.aboutSimilar) Res.string.hifz_kind_similar else spec.kind.title)
+
+private val HifzTestSpec.aboutSimilar: Boolean get() = request.kinds == listOf(HifzQuestionKind.SIMILAR)
 
 @Composable
 private fun TestResult(
