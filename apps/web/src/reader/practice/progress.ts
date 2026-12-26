@@ -1,13 +1,16 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import { isSlipSign, recitationMadd, weaknessDue } from "@/lib/quran";
 
-const count = z.number().int().nonnegative();
-const page = count.min(1).max(604);
+// The schema of a stored record, in zod/mini: the same parser as zod's, behind functions of which a browser gets only
+// those used here (23 KB, where zod's classes with all their methods are 38). Its errors carry no messages in words;
+// nothing shows them.
+const count = z.number().check(z.int(), z.nonnegative());
+const page = count.check(z.gte(1), z.lte(604));
 const item = z.object({
-  peeks: z.record(z.string(), count).optional(),
-  retries: count.optional(),
-  confirmed: z.array(count).optional(),
-  mastered: z.boolean().optional(),
+  peeks: z.optional(z.record(z.string(), count)),
+  retries: z.optional(count),
+  confirmed: z.optional(z.array(count)),
+  mastered: z.optional(z.boolean()),
 });
 export interface Note {
   key: number;
@@ -20,89 +23,97 @@ export interface Note {
   madd?: string;
   held?: number;
 }
-const note = z
-  .object({
+const note = z.pipe(
+  z.object({
     key: count,
-    kind: z.string().min(1).max(200).optional(),
+    kind: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
     reason: z.enum(["skipped", "added", "missing", "wrong"]),
-    expected: z.string().optional().catch(undefined),
-    heard: z.string().optional().catch(""),
-    madd: z.string().optional().catch(undefined),
-    held: z.number().optional().catch(undefined),
-  })
+    expected: z.catch(z.optional(z.string()), undefined),
+    heard: z.catch(z.optional(z.string()), ""),
+    madd: z.catch(z.optional(z.string()), undefined),
+    held: z.catch(z.optional(z.number()), undefined),
+  }),
   // These are shown as they are, so only signs the app knows; the note itself stands without them.
-  .transform(({ expected, heard, madd, held, ...note }): Note => {
+  z.transform(({ expected, heard, madd, held, ...note }): Note => {
     if (expected && isSlipSign(expected) && (heard === undefined || isSlipSign(heard)))
       return { ...note, expected, heard };
     const length = recitationMadd(madd, held);
     return length ? { ...note, madd: length.rule, held: length.held } : note;
-  });
+  }),
+);
 const pageResult = z.object({
-  at: count.positive().max(8640000000000000),
-  words: count.positive(),
+  at: count.check(z.positive(), z.lte(8640000000000000)),
+  words: count.check(z.positive()),
   mistakes: count,
   hints: count,
 });
 const result = z
   .object({
-    first: count.optional(),
-    surah: count.min(1).max(114).optional(),
-    fromAyah: count.min(1).max(286).optional(),
-    toAyah: count.min(1).max(286).optional(),
-    date: count.positive().max(8640000000000000),
+    first: z.optional(count),
+    surah: z.optional(count.check(z.gte(1), z.lte(114))),
+    fromAyah: z.optional(count.check(z.gte(1), z.lte(286))),
+    toAyah: z.optional(count.check(z.gte(1), z.lte(286))),
+    date: count.check(z.positive(), z.lte(8640000000000000)),
     seconds: count,
     verses: count,
     hints: count,
     notes: z.array(note),
     similar: z.array(count),
   })
-  .refine(
-    ({ surah, fromAyah, toAyah }) =>
-      (surah === undefined && fromAyah === undefined && toAyah === undefined) ||
-      (surah !== undefined && fromAyah !== undefined && toAyah !== undefined && fromAyah <= toAyah),
+  .check(
+    z.refine(
+      ({ surah, fromAyah, toAyah }) =>
+        (surah === undefined && fromAyah === undefined && toAyah === undefined) ||
+        (surah !== undefined &&
+          fromAyah !== undefined &&
+          toAyah !== undefined &&
+          fromAyah <= toAyah),
+    ),
   );
 
 // Local references and counts only. Never serialize Tilawa events or audio.
 export const training = z.object({
-  items: z.record(z.string(), item).optional(),
+  items: z.optional(z.record(z.string(), item)),
   // A damaged report must not take the plan, review queue or even the other reports with it.
-  reports: z
-    .array(z.unknown())
-    .catch([])
-    .transform((rows) =>
-      rows.flatMap((row) => {
-        const parsed = result.safeParse(row);
-        return parsed.success ? [parsed.data] : [];
-      }),
-    )
-    .optional(),
-  plan: z
-    .object({
+  reports: z.optional(
+    z.pipe(
+      z.catch(z.array(z.unknown()), []),
+      z.transform((rows) =>
+        rows.flatMap((row) => {
+          const parsed = result.safeParse(row);
+          return parsed.success ? [parsed.data] : [];
+        }),
+      ),
+    ),
+  ),
+  plan: z.optional(
+    z.object({
       start: page,
-      fresh: count.min(1).max(10),
-      near: count.max(20),
-      far: count.max(30),
+      fresh: count.check(z.gte(1), z.lte(10)),
+      near: count.check(z.lte(20)),
+      far: count.check(z.lte(30)),
       since: count,
       day: count,
       done: z.array(page),
-    })
-    .optional(),
+    }),
+  ),
   /** What a take checks besides the words, by `checkGroups`; without any, only the words. */
-  checks: z.array(z.string()).optional().catch(undefined),
+  checks: z.catch(z.optional(z.array(z.string())), undefined),
   /** How each page went when it was last recited whole («خريطة الحفظ»); a damaged one is dropped as a report is. */
-  pages: z
-    .record(z.string(), z.unknown())
-    .catch({})
-    .transform((rows) => {
-      const pages: Record<number, PageResult> = {};
-      for (const [number, row] of Object.entries(rows)) {
-        const parsed = pageResult.safeParse(row);
-        if (parsed.success && page.safeParse(Number(number)).success)
-          pages[Number(number)] = parsed.data;
-      }
-      return pages;
-    })
-    .optional(),
+  pages: z.optional(
+    z.pipe(
+      z.catch(z.record(z.string(), z.unknown()), {}),
+      z.transform((rows) => {
+        const pages: Record<number, PageResult> = {};
+        for (const [number, row] of Object.entries(rows)) {
+          const parsed = pageResult.safeParse(row);
+          if (parsed.success && page.safeParse(Number(number)).success)
+            pages[Number(number)] = parsed.data;
+        }
+        return pages;
+      }),
+    ),
+  ),
 });
 export type Training = z.infer<typeof training>;
 export type Result = z.infer<typeof result>;

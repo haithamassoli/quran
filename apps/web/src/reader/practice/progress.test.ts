@@ -22,13 +22,42 @@ describe("review reminders", () => {
       1001, 1002, 1004,
     ]);
   });
-  it("rejects invalid plans from storage before invoking the shared scheduler", () => {
-    expect(
-      training.safeParse({
-        plan: { start: 605, fresh: 0, near: 2, far: 3, since: 100, day: 100, done: [] },
-      }).success,
-    ).toBe(false);
-  });
+});
+
+const plan = { start: 604, fresh: 1, near: 2, far: 3, since: 100, day: 100, done: [1] };
+const taken = { date: 5, seconds: 1, verses: 1, hints: 0, notes: [], similar: [] };
+
+it.each([
+  { start: 605 },
+  { fresh: 0 },
+  { since: 1.5 },
+  { day: -1 },
+  { done: [0] },
+  { near: "2" },
+  { far: undefined },
+])("rejects a plan with %j from storage before invoking the shared scheduler", (wrong) => {
+  expect(training.safeParse({ plan }).success).toBe(true);
+  expect(training.safeParse({ plan: { ...plan, ...wrong } }).success).toBe(false);
+});
+
+it.each([
+  ["reports of another type", { reports: "x" }, { reports: [] }],
+  [
+    "a report that ends before it begins",
+    { reports: [{ ...taken, surah: 2, fromAyah: 5, toAyah: 4 }, taken] },
+    { reports: [taken] },
+  ],
+  [
+    "a report of a surah without its ayahs",
+    { reports: [taken, { ...taken, surah: 2 }] },
+    { reports: [taken] },
+  ],
+  ["pages of another type", { pages: [1] }, { pages: {} }],
+  ["a check that is no name", { checks: ["madd", 4] }, {}],
+  ["what only a later version knows", { later: 1 }, {}],
+])("keeps the plan and the words of a record with %s", (_, damaged, left) => {
+  const kept = { plan, items: { 1001: { peeks: { 1: 2 }, confirmed: [0] } } };
+  expect(training.parse({ ...kept, ...damaged })).toEqual({ ...kept, ...left });
 });
 
 const word = { surah: 1, ayah: 1, word: 1 };
