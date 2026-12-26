@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
-import { notify } from "./notice";
+import { notify, readInSheet } from "./notice";
 import { within } from "./prepare";
 import type { split } from "./split";
 
@@ -58,7 +58,9 @@ function inSight(n: number) {
 
 export function useOpening() {
   const t = useFirstTranslations("Reader");
-  const [waiting, setWaiting] = useState(0);
+  // What is waited for, each by its number, the latest last.
+  const [waits, setWaits] = useState<number[]>([]);
+  const lastWait = useRef(0);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -75,12 +77,13 @@ export function useOpening() {
       .catch(() => {})
       .finally(() => asked.delete(turn));
     asked.add(turn);
+    const wait = ++lastWait.current;
     let wanted = true;
-    setWaiting((count) => count + 1);
+    setWaits((all) => [...all, wait]);
     const settle = () => {
       if (!wanted || !live.current) return false;
       wanted = false;
-      setWaiting((count) => count - 1);
+      setWaits((all) => all.filter((other) => other !== wait));
       return true;
     };
     loading.then(
@@ -99,8 +102,8 @@ export function useOpening() {
     wish = { drop: waitFor(loading, then), pages: page === undefined ? [] : [page] };
   }
   return {
-    /** How many are waited for. */
-    waiting,
+    /** The number of the latest that is waited for, 0 when nothing is. */
+    waiting: waits.at(-1) ?? 0,
     waitFor,
     wishFor,
     /**
@@ -115,17 +118,34 @@ export function useOpening() {
   };
 }
 
+// In the top layer, over the sheet that something was asked for from too; under it in Safari 16, which has no popovers.
+const toTop = (line: HTMLElement | null) => line?.showPopover?.();
+
 /**
- * The line at the top of the window, in the top layer: over the sheet that something was asked for from too. Safari 16 has
- * no popovers, and shows it under that sheet.
+ * What shows that something is waited for, and has it read out: by the sheet it was asked for from, if by one. Another
+ * number in [waiting] tells that something else was asked for, from a sheet opened since the first perhaps.
  */
-export function Coming() {
+export function Coming({ waiting }: { waiting: number }) {
   const t = useFirstTranslations("Reader");
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.showPopover?.(), []);
+  const words = t("coming");
+  const said = useRef(0);
+  useEffect(() => {
+    // Back at an earlier one, which has been said: a notice that the later one did not come may be there by now.
+    if (waiting <= said.current) return;
+    said.current = waiting;
+    const region = readInSheet(words);
+    return () => {
+      // A notice may have taken their place.
+      if (region?.textContent === words) region.textContent = "";
+    };
+  }, [waiting, words]);
   return (
-    <div ref={ref} popover="manual" role="status" className="coming">
-      <span className="sr-only">{t("coming")}</span>
-    </div>
+    <>
+      {/* Mounted before it has words: a screen reader may stay silent about a region that comes with them. */}
+      <p role="status" className="sr-only">
+        {waiting > 0 && words}
+      </p>
+      {waiting > 0 && <div ref={toTop} popover="manual" aria-hidden="true" className="coming" />}
+    </>
   );
 }

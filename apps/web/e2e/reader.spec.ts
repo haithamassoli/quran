@@ -1126,6 +1126,8 @@ test("a sheet asked for before a note was opened never takes the place of what i
   chunks.start();
   await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  // Said in the sheet: a modal one hides the rest of the page from a screen reader.
+  await expect(coming(page.getByRole("dialog"))).toHaveCount(1);
   await button(page, "إضافة ملاحظة").click();
   await page.locator("textarea").fill("ملاحظة للاختبار");
   // Dropped while its code is still held.
@@ -1133,6 +1135,32 @@ test("a sheet asked for before a note was opened never takes the place of what i
   chunks.release();
   await button(page, "حفظ").click();
   await expect(button(page, "تعديل الملاحظة")).toBeVisible();
+});
+
+test("a sheet says that what was asked for from it is on its way, beside something else or in its place", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  const sheet = page.getByRole("dialog");
+  // Settings and the sheet of the ayah are here before anything is held.
+  await button(page, "الإعدادات").click();
+  await sheet.getByRole("button", { name: "إغلاق", exact: true }).click();
+  const ayah = page.locator("[data-page='1'] [data-ayah]");
+  await ayah.click();
+  chunks.start();
+  await button(page, "استمع من هنا").click();
+  await expect(coming(page)).toHaveCount(1);
+  await ayah.click();
+  await sheet.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect(coming(sheet)).toHaveCount(1);
+  await sheet.getByRole("button", { name: "إغلاق", exact: true }).click();
+  // The reciter to choose takes the place of the recitation that still waits for its player.
+  await button(page, "الإعدادات").click();
+  await sheet.getByRole("textbox").fill("القارئ");
+  await sheet.getByRole("button", { name: /^القارئ والسرعة/ }).click();
+  await expect(coming(sheet)).toHaveCount(1);
 });
 
 test("the panel of a word opens while its page is in the window, not once the reader has scrolled it away", async ({

@@ -15,23 +15,27 @@ export function notify(message: string) {
   window.dispatchEvent(new CustomEvent<string>(noticeEvent, { detail: message }));
 }
 
+/** Has the open sheet, the one on top, read [text] out, and no other. Answers its region; nothing without a sheet. */
+export function readInSheet(text: string) {
+  for (const other of document.querySelectorAll("[data-notice]")) other.textContent = "";
+  // The sheet opened last is the one on top, its portal the last in the document.
+  const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
+  const region = open[open.length - 1];
+  if (region) region.textContent = text;
+  return region;
+}
+
 export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   const [inSheet, setInSheet] = useState(false);
   useEffect(() => {
     let timer = 0;
-    const regions = () => document.querySelectorAll<HTMLElement>("[data-notice]");
     function show(event: Event) {
       const popover = ref.current;
       if (!popover) return;
       const text = (event as CustomEvent<string>).detail;
-      // The sheet opened last is the one on top, its portal the last in the document.
-      const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
-      const region = open[open.length - 1];
-      for (const other of regions()) other.textContent = "";
-      if (region) region.textContent = text;
-      setInSheet(!!region);
+      setInSheet(!!readInSheet(text));
       setMessage(text);
       clearTimeout(timer);
       // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
@@ -43,7 +47,7 @@ export function Notices() {
       timer = window.setTimeout(() => {
         popover.hidePopover?.();
         setMessage("");
-        for (const other of regions()) other.textContent = "";
+        readInSheet("");
       }, SHOWN_MS);
     }
     window.addEventListener(noticeEvent, show);

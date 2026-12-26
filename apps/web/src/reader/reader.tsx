@@ -1577,7 +1577,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         )}
       </TwoPages>
       <Notices />
-      {waiting > 0 && <Coming />}
+      <Coming waiting={waiting} />
       {offer && (
         <DownloadOffer
           receipt={offer}
