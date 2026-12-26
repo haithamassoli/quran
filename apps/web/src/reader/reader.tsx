@@ -56,6 +56,7 @@ import {
   Hifz,
   IndexDrawer,
   Listening,
+  MemorizationSheet,
   News,
   Practice,
   RecitationDock,
@@ -580,7 +581,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // Whatever opens over the page pauses the automatic scroll; it never resumes on its own.
   const open = (next: Overlay) => {
     setAuto((current) => current && { paused: true });
-    whenHere(sheets[typeof next === "string" ? next : next.type], () => setOverlay(next));
+    const sheet =
+      next === "settings" && mode === "practice"
+        ? MemorizationSheet
+        : sheets[typeof next === "string" ? next : next.type];
+    whenHere(sheet, () => setOverlay(next));
   };
   const close = () => {
     forget();
@@ -1386,16 +1391,18 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           }}
         />
       )}
-      {(overlay === "settings" || overlay === "account" || onPlan) && (
-        <SettingsSheet
-          catalog={catalog}
-          preferences={preferences}
-          onClose={close}
-          onLeave={leaveSettings}
-          practiceOnly={mode === "practice" && overlay !== "account"}
-          section={overlay === "account" ? "ACCOUNT" : undefined}
-        />
-      )}
+      {(overlay === "settings" || overlay === "account" || onPlan) &&
+        (mode === "practice" && overlay !== "account" ? (
+          <MemorizationSheet onClose={close} onLeave={leaveSettings} />
+        ) : (
+          <SettingsSheet
+            catalog={catalog}
+            preferences={preferences}
+            onClose={close}
+            onLeave={leaveSettings}
+            initial={overlay === "account" ? "ACCOUNT" : undefined}
+          />
+        ))}
       {overlay === "display" && (
         <DisplaySheet
           preferences={preferences}

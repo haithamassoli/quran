@@ -1,9 +1,8 @@
 /**
- * Settings, a split point of its own (features.ts): its memorization rows bring the practice progress store, Zod and
- * the Kotlin core with them, which the reader does not need before Settings opens.
+ * Settings, a split point of its own (features.ts). Its sections about the account, the memorization and the backup are
+ * others: they bring Zod and most of the Kotlin core, which a reader who came to change a colour does not need.
  */
 import { Mail, Share2 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { hasAccount, server } from "@/account/present";
@@ -11,17 +10,13 @@ import { subscribeAccount } from "@/account/session";
 import { browserDetails, FEEDBACK_ADDRESS, mailtoLink } from "@/lib/feedback";
 import { APP_LINKS } from "@/lib/links";
 import { hasSearchTerm, settingsSearch } from "@/lib/quran";
-import { BackupRows } from "./backup/rows";
-import { hasUndo } from "./backup/storage";
-import { loadAccount } from "./features";
-import { useMemorizedBook } from "./hifz/store";
+import { hasUndo } from "./backup/undo";
 import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
-import { Plans } from "./plans";
+import { AccountSection, BackupRows, MemorizationRows, MemorizedScope } from "./parts";
 import { canVibrate } from "./practice/chime";
-import { PracticeSettings } from "./practice/settings";
 import type { BooleanKey, Preferences } from "./settings";
 import {
   isPlace,
@@ -36,7 +31,6 @@ import {
 } from "./settings-catalog";
 import { SettingsDirectory, SettingsResults, SettingsSearchField } from "./settings-directory";
 import { Sheet } from "./sheet";
-import { SimilarScope } from "./similar/scope";
 import { SwitchRow } from "./switch-row";
 import { TextSize } from "./text-size";
 import { ThemeChoice } from "./theme-choice";
@@ -56,52 +50,10 @@ import { useMedia } from "./window-shape";
  */
 const wideQuery = "(min-width: 840px) and (orientation: landscape), (min-width: 1024px)";
 
-const AccountSection = dynamic(() => loadAccount().then((m) => m.AccountSection), {
-  loading: () => null,
-});
-
 /** What Settings leads to outside itself: the places of its search, and the two plans of «خطتي». */
 export type Way = PlaceId | "WIRD" | "HIFZ_PLAN";
 
 export function SettingsSheet({
-  onClose,
-  onLeave,
-  catalog,
-  preferences,
-  practiceOnly,
-  section,
-}: {
-  onClose: () => void;
-  onLeave: (way: Way) => void;
-  catalog: Catalog;
-  preferences: Preferences;
-  /** Memorization is on: its own settings and the two plans alone. */
-  practiceOnly: boolean;
-  /** The section it opens on. */
-  section?: SectionId;
-}) {
-  const t = useTranslations("Practice");
-  if (!practiceOnly)
-    return (
-      <AllSettings
-        catalog={catalog}
-        preferences={preferences}
-        onClose={onClose}
-        onLeave={onLeave}
-        initial={section}
-      />
-    );
-  return (
-    <Sheet title={t("settings")} onClose={onClose}>
-      <div className="settings settings-list">
-        <Plans onWird={() => onLeave("WIRD")} onHifz={() => onLeave("HIFZ_PLAN")} />
-        <PracticeSettings />
-      </div>
-    </Sheet>
-  );
-}
-
-function AllSettings({
   onClose,
   onLeave,
   catalog,
@@ -112,6 +64,7 @@ function AllSettings({
   onLeave: (way: Way) => void;
   catalog: Catalog;
   preferences: Preferences;
+  /** The section it opens on. */
   initial?: SectionId;
 }) {
   const t = useTranslations();
@@ -166,23 +119,32 @@ function AllSettings({
   }, [wide, page]);
 
   useEffect(() => {
-    if (!reveal) return;
-    // The size of the text is two rows, one for each text that has it.
-    const found = rows.current?.querySelectorAll<HTMLElement>(`[data-setting="${reveal.setting}"]`);
-    const row = found?.[0];
-    if (!row) return;
-    row.scrollIntoView({ block: "center" });
-    // A row of choices is entered at the one in force, as Tab does.
-    const control = row.matches("button, [tabindex]")
-      ? row
-      : (row.querySelector<HTMLElement>(
-          "input:checked, [aria-checked=true], [aria-pressed=true]",
-        ) ?? row.querySelector<HTMLElement>("button:enabled, input"));
-    control?.focus({ preventScroll: true });
-    // A colour, not a movement: it stays when the reader asks for less motion.
-    const lit = "var(--primary-container)";
-    for (const each of found)
-      each.animate([{ backgroundColor: lit }, { backgroundColor: lit, offset: 0.6 }, {}], 2000);
+    const list = rows.current;
+    if (!reveal || !list) return;
+    function show(setting: SettingId) {
+      // The size of the text is two rows, one for each text that has it.
+      const found = list?.querySelectorAll<HTMLElement>(`[data-setting="${setting}"]`);
+      const row = found?.[0];
+      if (!row) return false;
+      row.scrollIntoView({ block: "center" });
+      // A row of choices is entered at the one in force, as Tab does.
+      const control = row.matches("button, [tabindex]")
+        ? row
+        : (row.querySelector<HTMLElement>(
+            "input:checked, [aria-checked=true], [aria-pressed=true]",
+          ) ?? row.querySelector<HTMLElement>("button:enabled, input"));
+      control?.focus({ preventScroll: true });
+      // A colour, not a movement: it stays when the reader asks for less motion.
+      const lit = "var(--primary-container)";
+      for (const each of found)
+        each.animate([{ backgroundColor: lit }, { backgroundColor: lit, offset: 0.6 }, {}], 2000);
+      return true;
+    }
+    if (show(reveal.setting)) return;
+    // The code of its section is still on the way.
+    const arrival = new MutationObserver(() => show(reveal.setting) && arrival.disconnect());
+    arrival.observe(list, { childList: true, subtree: true });
+    return () => arrival.disconnect();
   }, [reveal]);
 
   function open(id: TargetId) {
@@ -270,7 +232,6 @@ function SectionRows({
 }) {
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
-  const memorized = useMemorizedBook() !== undefined;
   const option = (key: Exclude<BooleanKey, "similarEverywhere">, setting: SettingId) => (
     <SwitchRow
       setting={setting}
@@ -316,11 +277,7 @@ function SectionRows({
             {/* The choice under the switch stays in its card. */}
             <div className="column gap-0! p-0!">
               {option("similarMarks", "SIMILAR_MARKS")}
-              {prefs.similarMarks && memorized && (
-                <div className="settles px-4 pb-3">
-                  <SimilarScope preferences={preferences} />
-                </div>
-              )}
+              {prefs.similarMarks && <MemorizedScope preferences={preferences} />}
             </div>
             <Offline />
           </div>
@@ -347,12 +304,7 @@ function SectionRows({
         </>
       );
     case "MEMORIZATION":
-      return (
-        <>
-          <Plans onWird={() => onLeave("WIRD")} onHifz={() => onLeave("HIFZ_PLAN")} />
-          <PracticeSettings />
-        </>
-      );
+      return <MemorizationRows onLeave={onLeave} />;
     case "BACKUP":
       return <BackupRows catalog={catalog} undo={undo} />;
     case "HELP":

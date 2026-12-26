@@ -8,8 +8,8 @@
  */
 import { annotationsKey, forgetAnnotations } from "@/reader/annotations/store";
 import { stateKey } from "@/reader/aside";
-import { snapshot, undoKey } from "@/reader/backup/storage";
 import { currentTab, replaceData } from "@/reader/backup/tabs";
+import { snapshot, undoKey } from "@/reader/backup/undo";
 import { hifzKey } from "@/reader/hifz/store";
 import { savedKey, slotsKey } from "@/reader/navigation/library";
 import { pageKey, pageTimeKey } from "@/reader/place";

@@ -11,13 +11,18 @@
 import type { ComponentType } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
 import {
+  loadAccount,
   loadAutoScrollBar,
   loadAyahSheet,
+  loadBackupRows,
   loadDisplaySheet,
   loadDownloadOffer,
   loadHifz,
   loadIndexDrawer,
   loadListening,
+  loadMemorizationRows,
+  loadMemorizationSheet,
+  loadMemorizedScope,
   loadNews,
   loadPractice,
   loadRecitationDock,
@@ -35,7 +40,7 @@ import {
 } from "./features";
 import { split, useSplit } from "./split";
 
-/** In the place of a mode, which would leave the window empty. */
+/** In the place of a mode, or of a section of Settings, which would leave its place empty. */
 function Loading() {
   const t = useFirstTranslations("Reader");
   return (
@@ -65,6 +70,7 @@ export const TafsirPicker = part(loadTafsirPicker);
 export const TajweedKey = part(loadTajweedKey);
 export const DisplaySheet = part(loadDisplaySheet);
 export const SettingsSheet = part(loadSettingsSheet);
+export const MemorizationSheet = part(loadMemorizationSheet);
 export const SharePage = part(loadSharePage);
 export const SimilarSheet = part(loadSimilarSheet);
 export const Hifz = part(loadHifz);
@@ -80,3 +86,9 @@ export const Listening = part(loadListening, Loading);
 
 export const RecitationDock = part(loadRecitationDock);
 export const AutoScrollBar = part(loadAutoScrollBar);
+
+// The sections of Settings with code of their own, and a choice that one of the others has for some readers.
+export const AccountSection = part(() => loadAccount().then((m) => m.AccountSection), Loading);
+export const MemorizationRows = part(loadMemorizationRows, Loading);
+export const BackupRows = part(loadBackupRows, Loading);
+export const MemorizedScope = part(loadMemorizedScope);

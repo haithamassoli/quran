@@ -15,39 +15,11 @@ import { keepUnreadableWird } from "../wird/store";
 import { checked, collect, type Downloads, restore } from "./convert";
 import { readable } from "./readable";
 import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
+import { snapshot, undoKey } from "./undo";
 import { writeAll } from "./write";
-
-export const undoKey = "before-import";
 
 /** The largest file an app opens, on the phones too (BackupFiles.kt): a bigger one is never written. */
 export const maxBackupBytes = 32 * 1024 * 1024;
-
-/** One slot in its own database, separate from the downloaded books and the annotations being replaced. */
-export async function snapshot<T>(
-  mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-) {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("aywabayan-backup", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("snapshots");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const tx = db.transaction("snapshots", mode);
-      const request = run(tx.objectStore("snapshots"));
-      tx.oncomplete = () => resolve(request.result);
-      tx.onabort = () => reject(tx.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-export function hasUndo() {
-  return snapshot("readonly", (store) => store.count(undoKey)).then((count) => count > 0);
-}
 
 async function downloads(catalog: Catalog): Promise<Downloads> {
   const [books, ids] = await Promise.all([

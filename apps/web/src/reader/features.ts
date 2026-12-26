@@ -54,10 +54,21 @@ export const loadSimilarSheet = localized(() =>
 export const loadTajweedPage = () => import("./tajweed/page").then((m) => m.TajweedPage);
 // The turning pages, for a reader who chose them over the vertical scroll (settings.tsx `vertical`).
 export const loadPager = () => import("./pager").then((m) => m.Pager);
-// Settings brings Zod and the Kotlin core with its memorization rows; the tour shows once (settings.tsx).
+// The sections of Settings that bring Zod and most of the Kotlin core come as they open; the tour shows once
+// (settings.tsx).
 export const loadSettingsSheet = localized(() =>
   import("./settings-sheet").then((m) => m.SettingsSheet),
 );
+export const loadMemorizationRows = localized(() =>
+  import("./settings-memorization").then((m) => m.MemorizationRows),
+);
+export const loadMemorizationSheet = localized(() =>
+  import("./settings-memorization").then((m) => m.MemorizationSheet),
+);
+export const loadMemorizedScope = localized(() =>
+  import("./settings-memorization").then((m) => m.MemorizedScope),
+);
+export const loadBackupRows = localized(() => import("./backup/rows").then((m) => m.BackupRows));
 export const loadTour = localized(() => import("./tour").then((m) => m.Tour));
 export const loadNews = localized(() => import("./news").then((m) => m.News));
 // The search of an installed mushaf normalizes with the Kotlin core, which only a search needs (data.ts).
@@ -109,6 +120,10 @@ export const allFeatures = [
   loadTajweedPage,
   loadPager,
   loadSettingsSheet,
+  loadMemorizationRows,
+  loadMemorizationSheet,
+  loadMemorizedScope,
+  loadBackupRows,
   loadTour,
   loadNews,
   loadSearchAyahs,
