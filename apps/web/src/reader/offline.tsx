@@ -128,6 +128,12 @@ async function installReader() {
       for (const el of source.querySelectorAll("script[src],link[href]"))
         add(el.getAttribute("src") ?? el.getAttribute("href") ?? "");
     for (const entry of performance.getEntriesByType("resource")) add(entry.name);
+    // The shell is the site's as it is now, and this tab may be older: what it loaded above is then the code and the
+    // messages (i18n/full.tsx) of the site as it was. The files the shell will ask for are named in its scripts.
+    for (const script of doc.querySelectorAll<HTMLScriptElement>("script[src^='/_next/static/']")) {
+      const code = await fetch(script.src, { signal }).then((response) => response.text());
+      for (const [file] of code.matchAll(/static\/chunks\/[\w.~-]+/g)) add(`/_next/${file}`);
+    }
     // The search in the downloaded tafsirs runs in a worker, whose code the page's own list does not have. In a
     // browser that cannot start it, the rest of the reader still opens offline.
     for (const file of await workerFiles().catch(() => [])) add(file);

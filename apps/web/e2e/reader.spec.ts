@@ -892,6 +892,45 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });
 
+test("an offline download in a tab older than the site keeps the messages of the new one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await reader(page);
+  await page.route(/\/api\/mushaf\/(lookup|texts\/.+|fonts\/.+)$/, (route) =>
+    route.fulfill({ body: "" }),
+  );
+  // The code comes before the pages, whose 150 MB this test does without: the download stops at the first one.
+  await page.route("**/api/mushaf/print/*", (route) => route.abort());
+  // The file of the messages, known by one that no first screen shows.
+  const messages = page.waitForResponse(
+    async (response) =>
+      response.url().endsWith(".js") && (await response.text()).includes("تعذّر التنزيل"),
+  );
+  await page.goto("/");
+  const file = new URL((await messages).url()).pathname;
+  await button(page, "الإعدادات").click();
+  await button(page, "القراءة والصفحات").click();
+  // The site changes under the open tab: the scripts of the shell it takes name other files. Its own still run.
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    if (route.request().resourceType() !== "fetch") return route.fallback();
+    const response = await route.fetch();
+    const code = await response.text();
+    await route.fulfill({
+      response,
+      body: code.replaceAll("static/chunks/", "static/chunks/new-"),
+    });
+  });
+  await page.route("**/_next/static/chunks/new-*", (route) => route.fulfill({ body: "" }));
+  await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
+  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
+  const kept = await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+  expect(kept).toContain(file.replace("chunks/", "chunks/new-"));
+});
+
 /** Simulates an already installed reader. */
 async function installReader(page: Page) {
   await page.evaluate(async () => {
