@@ -82,10 +82,23 @@ class MainActivity :
         event: KeyEvent,
     ): Boolean = volumeButtons.dispatch(event) || super.onKeyUp(keyCode, event)
 
+    /**
+     * The icon was tapped while the app was open from a shortcut or a widget: a task begun by another intent than the
+     * icon's gets a second activity instead of coming forward as it is. Without it the reader finds the screen they left.
+     * An app that opens this one inside its own task does not ask for a new one, and there is no reader under it.
+     */
+    private fun coversTheReader() =
+        !isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+            intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Draw behind the system bars; the shared UI pads its content and styles the bar icons per theme.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (coversTheReader()) {
+            finish()
+            return
+        }
         if (savedInstanceState == null) {
             intent.openRemindersIfRequested()
             intent.openListeningIfRequested()
