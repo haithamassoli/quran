@@ -5,6 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
 import { frameFiles, paintedStyles } from "./ornaments";
+import { cacheName as keptCache } from "./qcf";
 import type { SettingId } from "./settings-catalog";
 import { similarParts, similarUrl } from "./similar/parts";
 import { createStore } from "./store";
@@ -143,6 +144,12 @@ async function installReader() {
     // With the shell that reads it, not before: the older one, which an upgrade that fails leaves in place, may expect
     // another shape of it. For the same reason all of it or none, which only `addAll` promises.
     await cache.addAll(data.map((url) => new Request(url, { signal, cache: "force-cache" })));
+    // Offline, what the reader kept of these as it went (kept-text.ts) is found before the copies above, and is older. A
+    // browser that cannot delete it is no reason to stop.
+    await caches
+      .open(keptCache)
+      .then((kept) => Promise.all(similarParts.map((part) => kept.delete(similarUrl(part)))))
+      .catch(() => {});
     const headers = new Headers(shell.headers);
     headers.set(shellMark, shellVersion);
     await cache.put(
