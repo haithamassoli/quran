@@ -71,11 +71,14 @@ export function useOpening() {
   };
 }
 
-/** The line at the top of the window, in the top layer: over the sheet that something was asked for from too. */
+/**
+ * The line at the top of the window, in the top layer: over the sheet that something was asked for from too. Safari 16 has
+ * no popovers, and shows it under that sheet.
+ */
 export function Coming() {
   const t = useFirstTranslations("Reader");
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.showPopover(), []);
+  useEffect(() => ref.current?.showPopover?.(), []);
   return (
     <div ref={ref} popover="manual" role="status" className="coming">
       <span className="sr-only">{t("coming")}</span>

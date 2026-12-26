@@ -1167,25 +1167,39 @@ test.describe("on a phone", () => {
   });
 });
 
-test("a sheet whose code does not come leaves the reader as it was, and opens at a later tap", async ({
-  page,
-}) => {
-  await reader(page);
-  await savesData(page);
-  let online = true;
-  await page.route("**/_next/static/chunks/**", (route) =>
-    online ? route.continue() : route.abort("internetdisconnected"),
-  );
-  await page.goto("/#page-1");
-  await expect(button(page, "العرض")).toBeVisible();
-  online = false;
-  await button(page, "العرض").click();
-  await expect(page.getByText(/تعذّر الفتح/)).toBeVisible();
-  await expect(page.locator("[data-page='1'] .ink")).toBeVisible();
-  online = true;
-  await button(page, "العرض").click();
-  await expect(page.getByRole("dialog", { name: "العرض" })).toBeVisible();
-});
+for (const [browser, popovers] of [
+  ["", true],
+  [" in Safari 16, which has no popovers", false],
+] as const) {
+  test(`a sheet whose code does not come leaves the reader as it was, and opens at a later tap${browser}`, async ({
+    page,
+  }) => {
+    await reader(page);
+    await savesData(page);
+    if (!popovers)
+      await page.addInitScript(() => {
+        const { setAttribute } = Element.prototype;
+        Element.prototype.setAttribute = function (name, value) {
+          if (name !== "popover") setAttribute.call(this, name, value);
+        };
+        Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+        Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+      });
+    let online = true;
+    await page.route("**/_next/static/chunks/**", (route) =>
+      online ? route.continue() : route.abort("internetdisconnected"),
+    );
+    await page.goto("/#page-1");
+    await expect(button(page, "العرض")).toBeVisible();
+    online = false;
+    await button(page, "العرض").click();
+    await expect(page.getByText(/تعذّر الفتح/)).toBeVisible();
+    await expect(page.locator("[data-page='1'] .ink")).toBeVisible();
+    online = true;
+    await button(page, "العرض").click();
+    await expect(page.getByRole("dialog", { name: "العرض" })).toBeVisible();
+  });
+}
 
 test("a recitation started before the bars have come has its dock, and the bars come later", async ({
   page,

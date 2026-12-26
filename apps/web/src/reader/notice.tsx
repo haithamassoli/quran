@@ -34,11 +34,15 @@ export function Notices() {
       setInSheet(!!region);
       setMessage(text);
       clearTimeout(timer);
-      // Shown again, it rises above a sheet opened since the last message.
-      if (popover.matches(":popover-open")) popover.hidePopover();
-      popover.showPopover();
+      // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
+      if (popover.showPopover) {
+        // Shown again, it rises above a sheet opened since the last message.
+        if (popover.matches(":popover-open")) popover.hidePopover();
+        popover.showPopover();
+      }
       timer = window.setTimeout(() => {
-        popover.hidePopover();
+        popover.hidePopover?.();
+        setMessage("");
         for (const other of regions()) other.textContent = "";
       }, SHOWN_MS);
     }
@@ -54,7 +58,7 @@ export function Notices() {
       popover="manual"
       role={inSheet ? undefined : "status"}
       aria-hidden={inSheet || undefined}
-      className="inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] mx-auto max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
+      className="fixed not-supports-[selector(:popover-open)]:empty:hidden inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
     >
       {message}
     </div>

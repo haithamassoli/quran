@@ -444,6 +444,9 @@
  * page reads. It waits a moment itself, since most code is here by then.
  */
 .coming {
+  /* As a popover has it, for Safari 16, which has none. */
+  position: fixed;
+  z-index: 10;
   inset: env(safe-area-inset-top) 0 auto;
   width: 100%;
   height: 3px;
