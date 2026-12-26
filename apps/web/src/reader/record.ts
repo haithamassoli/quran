@@ -30,11 +30,13 @@ export function recordStore<B extends Book<B>, Source = undefined>(
       text = localStorage.getItem(key);
     } catch {
       // Storage disabled: the record lasts as long as the page.
-      held ??= { book: begin(), text: null };
+      held ??= { book: begin(), text: null, begun: true };
       return held.book;
     }
     const from = source?.();
-    if (held && held.text === text && (text !== null || held.from === from)) return held.book;
+    // Only what a record would begin with follows its source: one that could not be stored is the reader's own.
+    if (held && held.text === text && (text !== null || !held.begun || held.from === from))
+      return held.book;
     const stored = text === null ? null : read(text);
     held = { book: stored ?? begin(from), text, from, begun: !stored };
     return held.book;
@@ -68,7 +70,7 @@ export function recordStore<B extends Book<B>, Source = undefined>(
         held = { book, text };
       } catch {
         // The page goes on with it; the stored one stays as it was.
-        held = { book, text: held?.text ?? null, from: held?.from };
+        held = { book, text: held?.text ?? null };
         saved = false;
       }
       window.dispatchEvent(new Event(key));
