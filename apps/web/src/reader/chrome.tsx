@@ -93,7 +93,7 @@ export interface ReaderActions {
   tools: () => void;
   listen: () => void;
   scroll?: () => void;
-  voice?: { onClick: () => void; disabled: boolean };
+  voice?: () => void;
   zoom?: { zoomed: boolean; toggle: () => void };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
@@ -105,10 +105,8 @@ function ChromeButton({
   label,
   onClick,
   tint,
-  disabled,
   badge,
 }: {
-  disabled?: boolean;
   /** At the icon's corner. */
   badge?: ReactNode;
   icon: LucideIcon;
@@ -121,7 +119,6 @@ function ChromeButton({
     <Tip label={label}>
       <button
         type="button"
-        disabled={disabled}
         className={tint ? "icon-btn" : "icon-btn plain"}
         aria-label={label}
         onClick={onClick}
@@ -306,7 +303,6 @@ interface Tool {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
-  disabled?: boolean;
 }
 
 /**
@@ -327,7 +323,7 @@ function useTools(actions: ReaderActions): Tool[] {
       onClick: actions.scroll,
     });
   if (actions.voice)
-    tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), ...actions.voice });
+    tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), onClick: actions.voice });
   tools.push({
     key: "display",
     icon: PageAppearance,
@@ -476,12 +472,11 @@ function ToolsButton({
       </Tip>
       {open && (
         <fieldset id={id} className="tools-menu" aria-label={t("tools")}>
-          {tools.map(({ key, icon: Icon, label, onClick, disabled }, i) => (
+          {tools.map(({ key, icon: Icon, label, onClick }, i) => (
             <button
               key={key}
               type="button"
               className="tool-pill"
-              disabled={disabled}
               // The lowest pops first, nearest the button.
               style={{ "--order": tools.length - 1 - i } as CSSProperties}
               onClick={() => {

@@ -26,6 +26,7 @@ import {
   TafsirPage,
   TafsirPicker,
 } from "./parts";
+import { usedVoice, voiceEngine } from "./voice-follow";
 
 const next = [
   modeMenu.ask,
@@ -43,6 +44,9 @@ const next = [
   loadPlayer,
   loadMediaSession,
   SettingsSheet.ask,
+  // Heavier than all of these together, for a reader who has used it: the tap that starts it has to find it there
+  // (voice-follow.tsx).
+  () => (usedVoice() ? voiceEngine.ask() : Promise.resolve()),
 ];
 
 /** Whether only what was asked for should be loaded: the browser saves data, or the connection is slow for a page alone. */

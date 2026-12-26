@@ -7,13 +7,23 @@ import { formatNumber } from "@/lib/format";
 import { loadTake } from "./features";
 import { pageOf } from "./page-of";
 import { loadedPage, loadPage } from "./pages";
-import type { Failure, Sdk, startTake } from "./practice/reciter";
+import type { Failure, startTake } from "./practice/reciter";
 import { recall, remember } from "./settings";
 import { Sheet } from "./sheet";
+import { split } from "./split";
 import type { Catalog, ReaderPage } from "./types";
 import { pageAfter, voiceMark, wordPage } from "./voice-position";
 
 const introduced = "reader-voice-introduced";
+export const usedVoice = () => !!recall(introduced);
+
+/** What listens to the reader, 300 kB without its model: loaded with the intro, or ahead for a later visit (preload.ts). */
+export const voiceEngine = split(() =>
+  Promise.all([import("@tilawa/core/web"), loadTake()]).then(([sdk, startTake]) => ({
+    sdk,
+    startTake,
+  })),
+);
 
 /**
  * The vertical view keeps the pages around the centred one mounted, and `page` is only the centred one: a word drawn
@@ -53,25 +63,26 @@ export function useVoiceFollow({
   const t = useFirstTranslations("VoiceFollow");
   const r = useFirstTranslations("Reader");
   const p = useFirstTranslations("Practice");
-  const [known, setKnown] = useState(() => !!recall(introduced));
-  const [engine, setEngine] = useState<{ sdk: Sdk; startTake: typeof startTake }>();
+  const [known, setKnown] = useState(usedVoice);
+  // For the intro alone: elsewhere it is looked for at the tap (`entry`).
+  const [engine, setEngine] = useState(voiceEngine.current);
   const [failed, fail] = useState(false);
   const [session, set] = useState<Session>();
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
   const meter = useRef<HTMLSpanElement>(null);
 
-  // Have the SDK ready for the tap itself on a return visit. Neither the model nor the mic is opened here.
+  // «بدء التتبّع» waits for the engine, so that the tap itself finds it. Neither the model nor the mic is opened here.
   useEffect(() => {
-    if ((!known && !intro) || engine || failed) return;
+    if (!intro || engine || failed) return;
     let current = true;
-    Promise.all([import("@tilawa/core/web"), loadTake()]).then(
-      ([sdk, startTake]) => current && setEngine({ sdk, startTake }),
+    voiceEngine.ask().then(
+      () => current && setEngine(voiceEngine.current),
       () => current && fail(true),
     );
     return () => {
       current = false;
     };
-  }, [known, intro, engine, failed]);
+  }, [intro, engine, failed]);
 
   const end = useCallback(() => {
     take.current?.cancel();
@@ -90,6 +101,7 @@ export function useVoiceFollow({
   }, [end]);
 
   function start() {
+    const engine = voiceEngine.current();
     if (!engine) return;
     if (intro) close();
     setKnown(true);
@@ -188,10 +200,8 @@ export function useVoiceFollow({
   return {
     mark,
     end,
-    entry: {
-      onClick: known && engine ? start : openIntro,
-      disabled: known && !engine && !failed,
-    },
+    /** Starts at once for a reader who has used it. Until the engine is there it opens the intro, which waits for it. */
+    entry: () => (known && voiceEngine.current() ? start() : openIntro()),
     dialog: intro && (
       <Sheet title={r("voiceFollow")} onClose={close}>
         <div className="space-y-4 p-5">
