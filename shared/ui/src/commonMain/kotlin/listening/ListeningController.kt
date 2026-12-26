@@ -77,23 +77,50 @@ internal class ListeningController(
     private val drawnFrom = ArrayDeque<SurahInVoice>()
     private var generation = 0
 
+    /** What stays saved while a link only waits ([cue]): the place, the voice and the order the reader left. */
+    private var kept: Place? = null
+    private var saving: Job? = null
+
+    /** The saved choices are being replaced: nothing is written over them until they are taken up. */
+    private var replacing = false
+
     init {
         refreshSky()
-        scope.launch { restoreSaved() }
+        scope.launch { takeUp(saved()) }
     }
 
     /**
-     * Takes up the choices saved for listening again, after a backup replaced them: the recitation stops, and the
-     * surah, the ayahs reached, the reciter, the speed and the background are the file's. Without this, the next save
-     * would write back the choices of before the import.
+     * Has [replace] put other choices in place of the saved ones, as a backup does, and takes them up: the recitation
+     * stops, and the surah, the ayahs reached, the reciter, the speed and the background are the file's. What was
+     * heard until then is written before [replace] runs, and nothing during it, or the choices of before the import
+     * would be written back over the file's. Returns once they are taken up.
      */
-    fun reload() {
+    suspend fun replaceSaved(replace: suspend () -> Unit) {
         close()
-        scope.launch { restoreSaved() }
+        replacing = true
+        try {
+            saving?.join()
+            replace()
+        } finally {
+            // On the scope of the app: the choices are taken up even when the screen that asked is gone, which may be
+            // before what was heard is written.
+            scope
+                .launch {
+                    saving?.join()
+                    val saved = saved()
+                    // After the reading, which takes a moment: a widget may have started the old surah meanwhile.
+                    close()
+                    takeUp(saved)
+                    replacing = false
+                }.join()
+        }
     }
 
-    private suspend fun restoreSaved() {
-        val saved = attempt { library.restore() } ?: ListeningPreferences()
+    private suspend fun saved() = attempt { library.restore() } ?: ListeningPreferences()
+
+    private fun takeUp(saved: ListeningPreferences) {
+        val unset = ListeningState()
+        kept = null
         positions.clear()
         drawnFrom.clear()
         positions.putAll(saved.positions)
@@ -102,9 +129,9 @@ internal class ListeningController(
             current.copy(
                 ready = true,
                 key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
-                reciter = Reciters.find(saved.reciter) ?: current.reciter,
-                background = theme ?: current.background,
-                speed = saved.speed.takeIf(::isRecitationSpeed) ?: current.speed,
+                reciter = Reciters.find(saved.reciter) ?: unset.reciter,
+                background = theme ?: unset.background,
+                speed = saved.speed.takeIf(::isRecitationSpeed) ?: unset.speed,
                 shuffle = ListeningShuffle.entries.find { it.name == saved.shuffle } ?: ListeningShuffle.OFF,
             )
     }
@@ -140,7 +167,7 @@ internal class ListeningController(
 
     fun close() {
         if (!current.active) return
-        switch(current.key, start = false)
+        rest(current.key, current.reciter)
         continuous = false
         current = current.copy(active = false)
         setTimer(SleepTimer.OFF)
@@ -178,6 +205,7 @@ internal class ListeningController(
             nextSurah()
         } else {
             drawnFrom.clear()
+            kept = kept?.copy(shuffle = shuffle)
             save()
             // What was fetched ahead may be the draw.
             if (resumable) fetchUpcoming()
@@ -229,6 +257,7 @@ internal class ListeningController(
         voice: Reciter? = null,
     ) {
         state.first { it.ready }
+        kept = kept ?: current.place
         continuous = true
         drawnFrom.clear()
         current = current.copy(shuffle = ListeningShuffle.OFF)
@@ -247,7 +276,9 @@ internal class ListeningController(
     fun selectReciter(reciter: Reciter) {
         if (current.reciter == reciter) return
         drawnFrom.clear()
-        switch(current.key, current.playing, reciter)
+        // The voice is the reader's choice even where a link waits; its ayah is not, until it is played.
+        kept = kept?.copy(reciter = reciter)
+        if (current.playing) switch(current.key, start = true, reciter) else rest(current.key, reciter)
     }
 
     /**
@@ -333,18 +364,19 @@ internal class ListeningController(
     private fun position(surah: Int) = AyahKey.of(surah, positions[surah] ?: 1) ?: AyahKey(surah, 1)
 
     private fun save() {
-        val key = current.key
+        if (replacing) return
+        val (key, reciter, shuffle) = kept ?: current.place
         positions[key.surah] = key.ayah
         val saved =
             ListeningPreferences(
                 key.surah,
                 positions.toMap(),
-                current.reciter.id,
+                reciter.id,
                 current.background.name,
                 current.speed,
-                current.shuffle.name,
+                shuffle.name,
             )
-        scope.launch { attempt { library.save(saved) } }
+        saving = scope.launch { attempt { library.save(saved) } }
     }
 
     /** Makes [key] the current ayah and drops what was loaded for the one before. Returns the generation it starts. */
@@ -373,17 +405,26 @@ internal class ListeningController(
         return token
     }
 
+    /** Silent at [key]. A link that only waits there stays unsaved ([kept]). */
+    private fun rest(
+        key: AyahKey,
+        voice: Reciter,
+    ) {
+        move(key, start = false, voice)
+        save()
+        player.stop()
+    }
+
+    /** The reader's own place from now on, sounding when [start]. */
     private fun switch(
         key: AyahKey,
         start: Boolean,
         voice: Reciter = current.reciter,
     ) {
-        val token = move(key, start, voice)
+        kept = null
+        if (!start) return rest(key, voice)
+        val token = move(key, start = true, voice)
         save()
-        if (!start) {
-            player.stop()
-            return
-        }
         val reciter = current.reciter.id
         loading =
             scope.launch {
@@ -500,6 +541,14 @@ internal class ListeningController(
 /** What a clip that failed to load or play points to: only a stream needs the connection. */
 private fun RecitationClip.failure() =
     if (source.startsWith("https://")) PlaybackFailure.CONNECTION else PlaybackFailure.PLAYBACK
+
+private data class Place(
+    val key: AyahKey,
+    val reciter: Reciter,
+    val shuffle: ListeningShuffle,
+)
+
+private val ListeningState.place get() = Place(key, reciter, shuffle)
 
 private val ListeningState.surahInVoice get() = SurahInVoice(key.surah, reciter)
 

@@ -98,9 +98,8 @@ internal class BackupViewModel(
     fun confirmImport() {
         val file = pending ?: return
         run(onFailure = BackupStep.Message(BackupMessage.IMPORT_FAILED)) {
-            backup.restore(file)
+            listening.replaceSaved { backup.restore(file) }
             pending = null
-            listening.reload()
             val missing = backup.missing(file.downloads)
             BackupStep.Imported(
                 tafsirs = missing.tafsirs.mapNotNull { DownloadableTafsirs.find(it)?.nameArabic },
@@ -115,8 +114,7 @@ internal class BackupViewModel(
 
     fun undo() =
         run(onFailure = BackupStep.Message(BackupMessage.UNDO_FAILED)) {
-            backup.undo()
-            listening.reload()
+            listening.replaceSaved { backup.undo() }
             BackupStep.Undone
         }
 

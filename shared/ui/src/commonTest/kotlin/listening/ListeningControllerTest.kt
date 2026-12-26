@@ -8,12 +8,15 @@ import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.data.listening.SurahProgress
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -79,9 +82,129 @@ class ListeningControllerTest {
             // Nothing of the link is saved until it is played.
             assertEquals(255, library.restore().positions[2])
 
+            // Nor with a choice that has nothing to do with the link, or as the session ends.
+            controller.setSpeed(125)
+            controller.close()
+            runCurrent()
+            val left = library.restore()
+            assertEquals(255, left.positions[2])
+            assertEquals("husary", left.reciter)
+            assertEquals(125, left.speed)
+
             controller.play()
             runCurrent()
             assertEquals("alafasy/2:10", player.path)
+            assertEquals(10, library.restore().positions[2])
+            assertEquals("alafasy", library.restore().reciter)
+        }
+
+    @Test
+    fun aVoiceChosenWhileALinkWaitsIsKeptWithoutTheLinksAyah() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            controller.cue(AyahKey(18, 10))
+            controller.selectReciter(Reciters.require("alafasy"))
+            runCurrent()
+            assertEquals(AyahKey(18, 10), controller.state.value.key)
+            val saved = library.restore()
+            assertEquals("alafasy", saved.reciter)
+            assertEquals(2, saved.surah)
+            assertEquals(mapOf(2 to 255), saved.positions)
+        }
+
+    @Test
+    fun anImportReplacesWhatWasBeingHeard() =
+        runTest {
+            val controller = controller()
+            controller.setSpeed(150)
+            controller.selectSurah(2)
+            runCurrent()
+            val imported = ListeningPreferences(surah = 5, positions = mapOf(5 to 3), reciter = "alafasy")
+            controller.replaceSaved {
+                library.save(imported)
+                // The end of the ayah, or the lock screen, reaches the player while the file is being applied.
+                controller.play()
+            }
+            runCurrent()
+            assertEquals(imported, library.restore())
+            val state = controller.state.value
+            assertFalse(state.active)
+            assertEquals(AyahKey(5, 3), state.key)
+            assertEquals(Reciters.require("alafasy"), state.reciter)
+            // Not in the file, so not what it was before the import either.
+            assertEquals(100, state.speed)
+        }
+
+    @Test
+    fun anImportThatFailsLeavesThePlaceWhereItWas() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            assertFailsWith<IllegalStateException> { controller.replaceSaved { error("No space left") } }
+            runCurrent()
+            assertEquals(AyahKey(2, 255), controller.state.value.key)
+            controller.play()
+            runCurrent()
+            assertEquals("husary/2:255", player.path)
+            // And what is chosen from now on is saved again.
+            controller.selectAyah(256)
+            runCurrent()
+            assertEquals(256, library.restore().positions[2])
+        }
+
+    @Test
+    fun anImportGivenUpBeforeItBeganStillSavesWhatIsChosenNext() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            runCurrent()
+            val written = CompletableDeferred<Unit>()
+            library.beforeSave = { written.await() }
+            controller.selectAyah(255)
+            // The screen that asked is left while the last ayah is still being written.
+            val import = launch { controller.replaceSaved { error("Given up before") } }
+            runCurrent()
+            import.cancel()
+            runCurrent()
+            written.complete(Unit)
+            runCurrent()
+            assertEquals(AyahKey(2, 255), controller.state.value.key)
+            controller.setSpeed(150)
+            runCurrent()
+            assertEquals(150, library.restore().speed)
+            assertEquals(255, library.restore().positions[2])
+        }
+
+    @Test
+    fun nothingSoundsUnderTheNameOfAnImportedSurah() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            runCurrent()
+            val read = CompletableDeferred<Unit>()
+            val import =
+                launch {
+                    controller.replaceSaved {
+                        library.save(ListeningPreferences(surah = 5, positions = mapOf(5 to 3)))
+                        library.beforeRestore = { read.await() }
+                    }
+                }
+            runCurrent()
+            // A widget starts the old surah while the file's choices are being read.
+            controller.play()
+            runCurrent()
+            read.complete(Unit)
+            runCurrent()
+            assertTrue(import.isCompleted)
+            val state = controller.state.value
+            assertEquals(AyahKey(5, 3), state.key)
+            assertFalse(state.playing)
+            assertFalse(state.active)
         }
 
     @Test
@@ -512,9 +635,17 @@ internal class TestLibrary : ListeningLibrary {
     var host = ""
     var unreachable = false
 
-    override suspend fun restore() = saved
+    /** Holds a read or a write of the choices, as a slow disk does. */
+    var beforeRestore: suspend () -> Unit = {}
+    var beforeSave: suspend () -> Unit = {}
+
+    override suspend fun restore(): ListeningPreferences {
+        beforeRestore()
+        return saved
+    }
 
     override suspend fun save(preferences: ListeningPreferences) {
+        beforeSave()
         saved = preferences
     }
 
