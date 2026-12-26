@@ -105,6 +105,8 @@ const turnsPages = () =>
   recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
 const PAGER_WAIT_MS = 2000;
+// How long the listening screen that the last visit left open may take to come, before the page is shown instead.
+const LISTENING_WAIT_MS = 15_000;
 /** The code of the modes that are not the mushaf's own. */
 const modeParts: Partial<Record<Mode, Code>> = {
   text: TextMushaf,
@@ -622,10 +624,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (sounds(phase)) stopFollowing();
   }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
-  // Where the recitation goes on once its screen closes.
-  useEffect(() => {
-    if (engaged) RecitationDock.ask().catch(() => {});
-  }, [engaged]);
   const titles = useFirstTranslations("Surah");
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
@@ -656,19 +654,20 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     );
     return making.current;
   }
-  /** The player, made once the code of [part] is here too, which shows it. */
-  const playerFor = (part: Code) =>
-    Promise.all([part.ask(), loadPlayer()]).then(() => makePlayer());
+  /** The player, made once the code of [parts] is here too, which show it. */
+  const playerFor = (...parts: Code[]) =>
+    Promise.all([...parts.map((part) => part.ask()), loadPlayer()]).then(() => makePlayer());
+  // With the dock, in which the recitation goes on once the screen closes: it never plays without its pause.
   const listeningScreen: Code = {
-    current: () => player && Listening.current(),
-    ask: () => playerFor(Listening).then(() => {}),
+    current: () => player && Listening.current() && RecitationDock.current(),
+    ask: () => playerFor(Listening, RecitationDock).then(() => {}),
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on the first render; a later one must not open the listening screen again.
   useEffect(() => {
     if (!reopening) return;
     // Nothing else can ask for the player behind the loading line, so no later request voids this one. A player that
-    // does not load (offline, a new deployment) leaves the reader in its view.
-    playerFor(Listening)
+    // does not load (offline, a new deployment), or not in time, leaves the reader in its view.
+    within(playerFor(Listening, RecitationDock), LISTENING_WAIT_MS)
       .then(
         (made) => {
           if (!live.current) return;
@@ -1236,7 +1235,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                   setModeMenu(menu);
                   if (!menu) return;
                   if (!drawsPage(mode)) prefetchPage(page.page);
-                  ahead([TafsirPage, TextMushaf, Listening, Practice]);
+                  ahead([TafsirPage, TextMushaf, Listening, RecitationDock, Practice]);
                 },
               }}
             />
