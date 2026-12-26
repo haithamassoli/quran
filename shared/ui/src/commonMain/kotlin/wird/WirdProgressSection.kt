@@ -45,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
+import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
@@ -230,7 +231,7 @@ private fun Figures(progress: WirdProgress) {
                     stringResource(Res.string.wird_percent, percent.toArabicIndicDigits()),
                     stringResource(
                         Res.string.wird_commitment_days,
-                        counted(progress.done, DayForms),
+                        counted(progress.done, DayFormsSubject),
                         progress.asked.toArabicIndicDigits(),
                     ),
                 )

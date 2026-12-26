@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_days_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_days_one
 import com.haithamassoli.aywabayan.ui.resources.hifz_days_other
 import com.haithamassoli.aywabayan.ui.resources.hifz_days_two
+import com.haithamassoli.aywabayan.ui.resources.hifz_days_two_subject
 import com.haithamassoli.aywabayan.ui.resources.hifz_fair
 import com.haithamassoli.aywabayan.ui.resources.hifz_grade_fair
 import com.haithamassoli.aywabayan.ui.resources.hifz_grade_lost
@@ -97,11 +98,21 @@ import org.jetbrains.compose.resources.stringResource
  * How «حفظي» says things in Arabic: counted nouns, places in the mushaf, days and the reason of each review.
  */
 
-/** Two is «يومين», as after a preposition: days need no second set, unlike [PageForms] and [MinuteForms]. */
+/** Two is «يومين», as after a preposition or for how long something lasts: nearly every count of days. */
 internal val DayForms =
     CountForms(
         Res.string.hifz_days_one,
         Res.string.hifz_days_two,
+        Res.string.hifz_days_few,
+        Res.string.hifz_days_many,
+        Res.string.hifz_days_other,
+    )
+
+/** [DayForms] where the days are what the sentence is about: «التزامك: يومان من ٧». */
+internal val DayFormsSubject =
+    CountForms(
+        Res.string.hifz_days_one,
+        Res.string.hifz_days_two_subject,
         Res.string.hifz_days_few,
         Res.string.hifz_days_many,
         Res.string.hifz_days_other,
