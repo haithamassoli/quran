@@ -26,8 +26,8 @@ import {
   CarouselViewport,
   createCarouselController,
 } from "@ui-sdk/react/carousel";
-import { useTranslations } from "next-intl";
 import { memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { type PageProps, prefetchPage, Slot, useOpened } from "./pages";
 import { firstOf, pagesOf, viewOf } from "./turns";
@@ -49,7 +49,7 @@ const Slide = memo(function Slide({
   step: number;
   children: ReactNode;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <CarouselItem
       className="pager-page"
@@ -76,7 +76,7 @@ export function Pager({
   /** The slides came to rest on the view that starts with page [n]. */
   onTurn: (n: number) => void;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const views = Math.ceil(PAGES / step);
   const [controller] = useState(createCarouselController);
   // The view on screen, or on its way there: it picks the slides that draw their pages.

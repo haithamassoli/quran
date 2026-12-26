@@ -1,6 +1,6 @@
 import { buttonVariants } from "@aywabayan/ui/components/button-variants";
-import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { StatusPage } from "./status-page";
 
@@ -9,7 +9,7 @@ import { StatusPage } from "./status-page";
  * under the text. Apart from [StatusPage], which stays free of next-intl.
  */
 export function ServerError({ retry, children }: { retry: () => void; children?: ReactNode }) {
-  const t = useTranslations("ServerError");
+  const t = useFirstTranslations("ServerError");
   return (
     <StatusPage
       mark={formatNumber(500)}

@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { pageSlider } from "./chrome-parts";
 import { useSplit } from "./split";
@@ -18,7 +18,7 @@ export function surahsOn(catalog: Catalog, n: number) {
 
 /** The surahs on page [page] over the page and its juz, as the slider's card and the toolbar's navigator show them. */
 export function PagePlace({ catalog, page }: { catalog: Catalog; page: number }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <>
       <p className="page-place-surahs">

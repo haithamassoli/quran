@@ -2,9 +2,9 @@
 
 import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { SunMoon } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import {
   AppMenuContent,
   AppMenuLabel,
@@ -22,7 +22,7 @@ import { isThemeOption, THEME_OPTIONS } from "./theme-provider";
  * one, so that the menu opens as it always does, with the focus in it.
  */
 export function ThemeMenu({ focused, pressed }: { focused: boolean; pressed: boolean }) {
-  const t = useTranslations("Header");
+  const t = useFirstTranslations("Header");
   const button = useRef<HTMLButtonElement>(null);
   const left = useRef({ focused, pressed });
   useEffect(() => {

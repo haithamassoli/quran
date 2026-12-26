@@ -56,10 +56,10 @@ const entries = [...modules(routes, (code) => !isClient(code))]
   .map(([file]) => file);
 const first = modules([...entries, join(src, "reader/pager.tsx")]);
 
-/** How [file] came into the first load: the modules from an entry to it. */
-function way(file: string): string[] {
-  const by = first.get(file)?.by;
-  return [...(by ? way(by) : []), relative(src, file)];
+/** How [file] came into the first load, or into what else was [found]: the modules from an entry to it. */
+function way(file: string, found = first): string[] {
+  const by = found.get(file)?.by;
+  return [...(by ? way(by, found) : []), relative(src, file)];
 }
 
 describe("the first load", () => {
@@ -73,5 +73,26 @@ describe("the first load", () => {
   it("leaves the Kotlin core to the code that opens later", () => {
     const core = join(src, "lib/quran.ts");
     expect(first.has(core) ? way(core) : []).toEqual([]);
+  });
+});
+
+// The page brings the messages of i18n/first.ts and no others. A component that asks next-intl for one compiles all
+// the same, and shows the reader the key where the text should be.
+describe("the first screen", () => {
+  it("asks for no message that the page does not bring", () => {
+    // Its parts that load later are of it too, unless they wait for every message (i18n/full.tsx `localized`). A .ts
+    // file draws nothing; the section of the account, which one hands on, is for Settings to draw (features.ts).
+    const parts = [...modules(entries)].flatMap(([file, { code }]) =>
+      [...code.matchAll(/(localized\(\s*\(\) =>\s*)?\bimport\(\s*"([^"]+)"\s*\)/g)]
+        .flatMap(([, waits, name = ""]) => (waits ? [] : (find(file, name) ?? [])))
+        .filter((part) => part.endsWith(".tsx")),
+    );
+    expect(parts).toContain(join(src, "reader/mode-menu.tsx"));
+    const drawn = modules([...entries, ...parts]);
+    drawn.delete(join(src, "i18n/use-first.ts"));
+    const asking = [...drawn].filter(([, { code }]) =>
+      /import \{[^}]*\buseTranslations\b[^}]*\} from "next-intl"/.test(code),
+    );
+    expect(asking.map(([file]) => way(file, drawn))).toEqual([]);
   });
 });

@@ -1,4 +1,3 @@
-import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
   Fragment,
@@ -8,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
@@ -191,7 +191,7 @@ function MushafPage({
   hideNumbers,
   colours,
 }: Props & { colours?: TajweedView }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const press = useWordPress();
   const waits = useTurns(
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],

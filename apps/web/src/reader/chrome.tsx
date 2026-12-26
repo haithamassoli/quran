@@ -48,7 +48,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type CSSProperties,
@@ -64,6 +63,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { modeMenu } from "./chrome-parts";
 import { HushTips, Tip, TipSide } from "./chrome-tip";
@@ -137,8 +137,8 @@ function ChromeButton({
  * otherwise look like a failure.
  */
 function TajweedKeyButton({ onClick }: { onClick: () => void }) {
-  const t = useTranslations("Reader");
-  const names = useTranslations("Tajweed");
+  const t = useFirstTranslations("Reader");
+  const names = useFirstTranslations("Tajweed");
   const focus = useSyncExternalStore(focusStore.subscribe, focusStore.snapshot);
   const focused = focus !== "all";
   return (
@@ -201,7 +201,7 @@ function ModeButton({
   /** Whether the menu of the modes is open: the reader keeps its tip out of the way meanwhile. */
   onMenu: (open: boolean) => void;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const name = t(mode);
   // The button, its menu with it, goes when the window crosses between the bars and the rails, and an open menu
   // does not say it closed then: the reader would keep its tip away for good.
@@ -276,7 +276,7 @@ function TopBar({
   /** The [ModeButton]. */
   mode: ReactNode;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <div className="reader-top" inert={!visible}>
       <TipSide value="bottom">
@@ -291,7 +291,7 @@ function TopBar({
 
 /** The page number over the rail's slider, which already says it to a screen reader: «ص ٢٩٣». */
 function PageNumber({ page }: { page: number }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <span className="page-label" aria-hidden="true">
       {t("pageShort", { page: formatNumber(page) })}
@@ -312,7 +312,7 @@ interface Tool {
  * left rail lists them.
  */
 function useTools(actions: ReaderActions): Tool[] {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools: Tool[] = [
     { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
     { key: "wird", icon: BookOpenCheck, label: t("wird"), onClick: actions.wird },
@@ -352,7 +352,7 @@ function Navigator({
   goTo,
   slider,
 }: SliderProps & { id: string; shown: number; slider: ReactNode }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const previous = surahStep(catalog.surahs, page, false);
   const next = surahStep(catalog.surahs, page, true);
   // A name for the buttons at the ends, which have no surah to name: the label without its blank placeholder.
@@ -451,7 +451,7 @@ function ToolsButton({
   onChoose: () => void;
   trigger: Ref<HTMLButtonElement>;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <span className="tools-anchor">
       <Tip label={t("tools")}>
@@ -513,7 +513,7 @@ export function BottomToolbar({
   docked,
   ...slider
 }: SliderProps & { visible: boolean; actions: ReaderActions; docked: boolean }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools = useTools(actions);
   const [opened, setOpened] = useState<Opened>();
   const chip = useRef<HTMLButtonElement>(null);
@@ -640,7 +640,7 @@ function Rails({
   mode,
   ...slider
 }: SliderProps & { visible: boolean; low: boolean; actions: ReaderActions; mode: ReactNode }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools = useTools(actions);
   const id = useId();
   const [opened, setOpened] = useState(false);
@@ -739,7 +739,7 @@ function PageArrows({
   visible: boolean;
   goTo: GoTo;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <>
       <Tip label={t("previous")}>

@@ -2,7 +2,6 @@
 
 import { Pointer } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
 import {
   type ReactNode,
   useEffect,
@@ -12,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { forgetReturn, hasAccount, type Return, takeReturn } from "@/account/present";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "@/lib/address";
 import { counted, formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
@@ -247,7 +247,7 @@ async function start(surah?: number): Promise<Start | null> {
 }
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   useEffect(watchImports, []);
   const [initial, set] = useState<Start | null>();
   const [error, fail] = useState(false);
@@ -355,7 +355,7 @@ function SessionRow({ raised, children }: { raised: boolean; children: ReactNode
 }
 
 function Session({ initial, opening }: { initial: Start; opening?: "tour" | "news" }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const { catalog } = initial;
   const [page, setPage] = useState(initial.page);
   // What failed to open, kept whole for «إعادة المحاولة»: the page, its ayah, and the tafsir a mark asked for.
@@ -473,7 +473,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       );
   }, [back]);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
-  const backup = useTranslations("Backup");
+  const backup = useFirstTranslations("Backup");
   useEffect(() => {
     try {
       const raw = sessionStorage.getItem(receiptKey);
@@ -569,7 +569,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     }
   }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
-  const titles = useTranslations("Surah");
+  const titles = useFirstTranslations("Surah");
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
     if (!player || !engaged) return;

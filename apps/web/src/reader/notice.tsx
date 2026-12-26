@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 
 /**
  * A short message at the bottom of the reader, above its bar, the snackbar of the native app
@@ -91,7 +91,7 @@ async function copyText(text: string) {
 
 /** Copies a text and tells the reader so: [done] when it worked, «تعذّر النسخ» when it did not. */
 export function useCopy() {
-  const t = useTranslations("Navigation");
+  const t = useFirstTranslations("Navigation");
   return async (text: string, done: string) => {
     const copied = await copyText(text);
     notify(copied ? done : t("copyFailed"));

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { Tip } from "./chrome-tip";
 import { ModeIcon } from "./mode-icon";
 import { type Mode, modeList, modes } from "./modes";
@@ -32,7 +32,7 @@ export function ModeMenu({
   /** What the button shows. */
   children: ReactNode;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const trigger = useRef<HTMLButtonElement>(null);
   // The button that was tapped has gone. This one is pressed for it, which opens the menu as every later tap does, the
   // first mode in focus and the focus back here when it closes. Not if the bars have hidden since.

@@ -1,5 +1,4 @@
 import { ArrowLeft, X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
   createContext,
@@ -12,6 +11,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { pointerDown } from "./pointers";
 
 interface SheetProps {
@@ -87,7 +87,7 @@ export function Sheet({
   hideTitle,
   bodyRef,
 }: SheetProps) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const look = useContext(SheetLook);
   const outer = useContext(SheetBeside);
   // The edge it opened at: the word panel goes from word to word, onto the other page too, and must not jump across.

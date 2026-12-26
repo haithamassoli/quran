@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { TipCard, type TipState, useCoarsePointer, useTip } from "../tip";
 
 /**
@@ -21,7 +21,7 @@ export function usePinchTip(mode: "text" | "tafsir", enabled: boolean, scale: nu
 }
 
 export function PinchTip({ state, onClose }: { state: TipState; onClose: () => void }) {
-  const t = useTranslations("TextMushaf");
+  const t = useFirstTranslations("TextMushaf");
   const mouse = useCoarsePointer() === false;
   return (
     <TipCard

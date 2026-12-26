@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { currentTab } from "../backup/tabs";
 import type { Catalog } from "../types";
@@ -53,7 +53,7 @@ export function takeQuranOnly() {
  * one it was.
  */
 export function useBookName(catalog: Catalog) {
-  const t = useTranslations("Study");
+  const t = useFirstTranslations("Study");
   return (book: number) => {
     if (book === 0) return t("irabAyah");
     if (book === -1) return t("nozool");
@@ -70,7 +70,7 @@ export function useBookName(catalog: Catalog) {
  * @param lent the one book a link asked to read by, shown in place of the reader's own until they choose.
  */
 export function useTafsir(catalog: Catalog, lent?: number) {
-  const t = useTranslations("Study");
+  const t = useFirstTranslations("Study");
   const [selection, setSelection] = useState([1]);
   const [borrowed, borrow] = useState(lent);
   const [installed, setInstalled] = useState<number[]>([]);

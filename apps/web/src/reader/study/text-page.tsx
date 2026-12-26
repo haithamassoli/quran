@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { type CSSProperties, type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { Mushaf } from "../mushaf";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
@@ -75,7 +75,7 @@ export function TextPage({
   stays?: boolean;
   children: (selected: number | undefined, panes: boolean, last?: number) => ReactNode;
 }) {
-  const t = useTranslations("TextMushaf");
+  const t = useFirstTranslations("TextMushaf");
   const panes = useWindowShape().spread;
   const content = useRef<HTMLDivElement>(null);
   const tip = usePinchTip(mode, !hideTip, scale);

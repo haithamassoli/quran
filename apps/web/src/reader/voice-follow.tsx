@@ -1,8 +1,8 @@
 /** Free recitation shares the microphone and model with memorization. Only the current position lives here. */
 import type { PositionEvent } from "@tilawa/core";
 import { Mic, X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { loadTake } from "./features";
 import { pageOf } from "./page-of";
@@ -50,9 +50,9 @@ export function useVoiceFollow({
   openIntro: () => void;
   close: () => void;
 }) {
-  const t = useTranslations("VoiceFollow");
-  const r = useTranslations("Reader");
-  const p = useTranslations("Practice");
+  const t = useFirstTranslations("VoiceFollow");
+  const r = useFirstTranslations("Reader");
+  const p = useFirstTranslations("Practice");
   const [known, setKnown] = useState(() => !!recall(introduced));
   const [engine, setEngine] = useState<{ sdk: Sdk; startTake: typeof startTake }>();
   const [failed, fail] = useState(false);

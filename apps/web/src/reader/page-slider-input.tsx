@@ -5,8 +5,8 @@ import {
   SliderTrack,
   type SliderValueChangeDetails,
 } from "@ui-sdk/react/slider";
-import { useTranslations } from "next-intl";
 import { type CSSProperties, type KeyboardEvent, useRef } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import type { SliderInputProps } from "./page-slider";
 import { afterRelease, primaryPress } from "./pointers";
@@ -42,7 +42,7 @@ export function PageSliderInput({
   preview,
   onPreview,
 }: SliderInputProps) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const current = preview ?? page;
   // The preview as it is now, set with it: a key, a pointer or a screen reader can end the move before the preview
   // has rendered, and letting go must go to the page it reached, not to the one of the last render.

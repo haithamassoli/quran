@@ -1,4 +1,3 @@
-import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type CSSProperties,
@@ -9,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { askAtOnce } from "./chrome-parts";
 import { offlineCache, readData, takeEarly } from "./data";
@@ -236,7 +236,7 @@ export function useLineImages(page: ReaderPage) {
 }
 
 export function Retry({ retry }: { retry: () => void }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     // Positioned, so that it stays above a page's full-size toggle (the continuous view's slots).
     <div className="relative m-auto text-center p-6">
@@ -549,7 +549,7 @@ export function Continuous({
   jump: number;
   auto?: AutomaticScroll;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const ref = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   // The height of a slot and the width of its page, measured on the probe (pageSize): 0 until then.

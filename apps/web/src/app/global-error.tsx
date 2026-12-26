@@ -1,9 +1,10 @@
 "use client";
 
-import { type AbstractIntlMessages, NextIntlClientProvider, useTranslations } from "next-intl";
+import { type AbstractIntlMessages, NextIntlClientProvider } from "next-intl";
 import { Suspense, use, useEffect } from "react";
 import { ServerError } from "@/components/server-error";
 import { ThemeProvider } from "@/components/theme-provider";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { fontVariables } from "@/lib/fonts";
 import { OrnamentsBoot } from "@/reader/ornaments/boot";
 import "./globals.css";
@@ -54,7 +55,7 @@ function Localized({ retry }: { retry: () => void }) {
 }
 
 function Content({ retry }: { retry: () => void }) {
-  const t = useTranslations("ServerError");
+  const t = useFirstTranslations("ServerError");
 
   return (
     <>
