@@ -243,11 +243,16 @@ test("the automatic scroll goes on through the pages of the column", async ({ pa
   await button(page, "الأدوات").click();
   await button(page, "التمرير التلقائي").click();
   const height = await pageText(page, 602).evaluate((el) => el.getBoundingClientRect().height);
+  // Under way, then on a clock that stands still between the two measures: it would go on by itself otherwise.
+  const still = await start(page, 602);
+  await expect.poll(() => start(page, 602)).toBeLessThan(still);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   const before = await start(page, 602);
   // A page a minute at 1×, three at 3×.
   await page.clock.runFor(5000);
   expect(Math.abs(before - (await start(page, 602)) - height / 4)).toBeLessThan(4);
   await page.clock.runFor(60_000);
+  await page.clock.resume();
   await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
   await expect(page).toHaveURL(/\/page\/604(\?|$)/);
 });
