@@ -108,6 +108,16 @@ internal fun NumberRow(
     maximum: Int,
     label: @Composable (Int) -> String = { it.toArabicIndicDigits() },
     change: (Int) -> Unit,
+) = NumberRow(title, label(value), value, maximum, change)
+
+/** The same row reading [text]. Its dialog starts empty without a [value], when none that can be written stands. */
+@Composable
+internal fun NumberRow(
+    title: String,
+    text: String,
+    value: Int?,
+    maximum: Int,
+    change: (Int) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     SegmentedListItem(
@@ -115,21 +125,21 @@ internal fun NumberRow(
         shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
-        trailingContent = { Text(label(value), style = MaterialTheme.typography.titleMedium) },
+        trailingContent = { Text(text, style = MaterialTheme.typography.titleMedium) },
     ) { Text(title) }
     if (asking) NumberDialog(title, value, maximum, { asking = false }, change)
 }
 
-/** Asks for a number up to [maximum], in place of [value]. */
+/** Asks for a number up to [maximum], in place of [value] if there is one. */
 @Composable
 internal fun NumberDialog(
     title: String,
-    value: Int,
+    value: Int?,
     maximum: Int,
     close: () -> Unit,
     change: (Int) -> Unit,
 ) {
-    val field = rememberTextFieldState(value.toArabicIndicDigits())
+    val field = rememberTextFieldState(value?.toArabicIndicDigits().orEmpty())
     val number = practiceNumber(field.text, maximum)
     AppDialog(
         onDismissRequest = close,
@@ -142,7 +152,8 @@ internal fun NumberDialog(
                     TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                if (number == null) {
+                // A field that began empty is not wrong yet.
+                if (number == null && (value != null || field.text.isNotEmpty())) {
                     Text(
                         stringResource(Res.string.hifz_number_error, maximum.toArabicIndicDigits()),
                         color = MaterialTheme.colorScheme.error,

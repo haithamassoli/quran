@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_setup_to
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_begin
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_lesson
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_title
+import com.haithamassoli.aywabayan.ui.resources.hifz_today
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
@@ -169,11 +170,18 @@ private fun GoalFields(
             },
         )
         if (goal == null) return@HifzGroup
+        val left = goal.day - today
+        val date = dateText(goal.day)
         NumberRow(
             stringResource(Res.string.hifz_goal_in),
-            (goal.day - today).coerceAtLeast(1),
+            when {
+                left > 0 -> stringResource(Res.string.hifz_goal_when, counted(left, DayForms), date)
+                left == 0 -> stringResource(Res.string.hifz_goal_when, stringResource(Res.string.hifz_today), date)
+                else -> date
+            },
+            // Once the day has come, only a number the reader writes moves it: closing the dialog must not.
+            left.takeIf { it > 0 },
             FARTHEST_GOAL,
-            { stringResource(Res.string.hifz_goal_when, counted(it, DayForms), dateText(today + it)) },
         ) { days -> change(goal.copy(day = today + days)) }
         PageRows(goal.firstPage, goal.lastPage) { first, last -> change(goal.copy(firstPage = first, lastPage = last)) }
         if (goal.kind == HifzGoalKind.TARAWEEH) {
