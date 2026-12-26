@@ -149,9 +149,9 @@ export class Player {
   }
 
   /**
-   * The page of [surah]:[ayah] when it is known at once, to go into the same update as the ayah: a new ayah never
-   * shows the page of the one before. Otherwise the page follows once the index answers, if the recitation is
-   * still on that ayah; until then, and for good if the index cannot be read, the page is unknown and the reader
+   * The page of [surah]:[ayah], known at once, to go into the same update as the ayah: a new ayah never shows the page
+   * of the one before. With an older catalog (page-of.ts) the page follows once the index answers, if the recitation
+   * is still on that ayah; until then, and for good if the index cannot be read, the page is unknown and the reader
    * does not turn.
    */
   private locate(surah: number, ayah: number, known?: number) {

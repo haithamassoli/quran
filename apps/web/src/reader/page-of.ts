@@ -1,8 +1,20 @@
 import { readData } from "./data";
 import type { Ayah, Catalog } from "./types";
 
-// The page of every ayah, from the index the search and the listening screen share; loaded once, when a
-// recitation first needs a page that the catalog alone does not give, and read at once after that.
+/** The page of an ayah, by counting the ayahs of the surahs before it and then those of the pages. */
+function counted({ surahs }: Catalog, pages: number[], surah: number, ayah: number) {
+  if (ayah < 1 || ayah > (surahs[surah - 1]?.count ?? 0)) return undefined;
+  let left = ayah;
+  for (const { count } of surahs.slice(0, surah - 1)) left += count;
+  for (const [i, count] of pages.entries()) {
+    left -= count;
+    if (left <= 0) return i + 1;
+  }
+}
+
+// For a catalog without the counts of its pages, of a mushaf downloaded before they were added or still in the
+// browser's cache: the page of every ayah from the index of the search, which that download has. Loaded once, when a
+// page is first needed that such a catalog does not give, and read at once after that.
 let pageIndex: Promise<Map<number, number>> | undefined;
 let pageTable: Map<number, number> | undefined;
 export function pageOf(
@@ -10,6 +22,7 @@ export function pageOf(
   surah: number,
   ayah: number,
 ): number | Promise<number | undefined> | undefined {
+  if (catalog.pages) return counted(catalog, catalog.pages, surah, ayah);
   const info = catalog.surahs[surah - 1];
   // A surah starts on its page, and one that ends there has all its ayahs on it.
   if (info && (ayah === 1 || info.end === info.page)) return info.page;

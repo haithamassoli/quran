@@ -131,8 +131,8 @@ export function useVoiceFollow({
   // A manual turn or scroll is left alone until the next distinct word. A new word, a lost lock or cancellation
   // also invalidates an outstanding lookup or page load before it can move the reader. The last printed word of a
   // page opens the next one (pageAfter), unless it is already open: the other page of the pair, or the centred one of
-  // the vertical view. A page on screen tells its own last word at once, without the ayah lookup (which may be missing
-  // offline) and without awaiting, so a turn by hand meanwhile is never undone.
+  // the vertical view. A page on screen tells its own last word at once, without awaiting, so a turn by hand meanwhile
+  // is never undone.
   const follow = useEffectEvent(async (key: number, signal: AbortSignal) => {
     const drawn = Number(
       document

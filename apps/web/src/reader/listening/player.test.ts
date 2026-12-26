@@ -53,6 +53,7 @@ class FakeAudio {
   }
 }
 
+/** An older one, without the counts of its pages (page-of.ts): the page of an ayah has to be looked up. */
 const catalog = {
   surahs: [
     { surah: 1, name: "الفاتحة", page: 1, end: 1, count: 7, title: 0, place: 0 },

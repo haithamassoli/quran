@@ -15,17 +15,9 @@ const mushaf = (page: Page) =>
       juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
       quarters: [],
       books: [],
+      // The recitation finds the page of an ayah by these alone: nothing here answers for the index of the search.
+      pages: [2, 1],
     }),
-    lookup: () =>
-      Object.entries(pageOf).map(([key, number]) => ({
-        key: Number(key),
-        surah: 1,
-        ayah: Number(key) % 1000,
-        page: number,
-        text: "نص",
-        section: 1,
-        normalized: "نص",
-      })),
     page: (id) => {
       const number = Number(id);
       const ayahs = Object.entries(pageOf)

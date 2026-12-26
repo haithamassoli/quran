@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mushaf/[...path]/route";
 import { Pack, packRoot } from "./pack";
+import { pageOf } from "./page-of";
 
 const root = packRoot();
 function request(...path: string[]) {
@@ -72,5 +73,13 @@ describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
     // Do not output source material on failure.
     expect(invalid).toBe(0);
     expect(ayahs).toBe(6236);
+  });
+  it("counts the page of every ayah from the catalog", () => {
+    const pack = new Pack(root);
+    const catalog = pack.catalog();
+    const wrong = pack
+      .searchIndex()
+      .filter(({ surah, ayah, page }) => pageOf(catalog, surah, ayah) !== page);
+    expect(wrong.map(({ key }) => key)).toEqual([]);
   });
 });

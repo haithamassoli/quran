@@ -51,6 +51,11 @@ export interface Catalog {
     juz: number;
   }[];
   books: { book: number; name: string; author: string }[];
+  /**
+   * How many ayahs each page has, from the first page on: with the counts of the surahs, the page of every ayah
+   * (page-of.ts). A catalog kept from before it was added has none.
+   */
+  pages?: number[];
 }
 
 /** A place in a tafsir to scroll to and flash: an annotation by its id, or a segment by its key (study/segments.ts). */

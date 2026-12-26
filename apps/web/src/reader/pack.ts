@@ -73,6 +73,10 @@ export class Pack {
         this.study,
         "SELECT book,name_ar name,author_ar author FROM tafsir_book ORDER BY book",
       ),
+      pages: rows<{ ayahs: number }>(
+        this.core,
+        "SELECT COUNT(ayah_key) ayahs FROM page LEFT JOIN ayah USING (page) GROUP BY page ORDER BY page",
+      ).map(({ ayahs }) => ayahs),
     };
   }
 
