@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { catalog, mushaf, pageOf } from "./reader";
+import { catalog, hold, mushaf, pageOf } from "./reader";
 
 // Long enough that the passage found is far below the top of the study sheet that opens on it.
 const sentences = Array.from({ length: 40 }, (_, i) => `هذه الجملة رقم ${i + 1} من التفسير.`);
@@ -76,6 +76,36 @@ test("a result in the tafsirs opens its book at the passage", async ({ page }) =
   const study = page.getByRole("dialog", { name: /^تفسير/ });
   await expect(study.getByRole("button", { name: "كتاب ثان", pressed: true })).toBeVisible();
   await expect(study.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" })).toBeInViewport();
+});
+
+test("a result whose page is on its way does not take the place of a note opened meanwhile", async ({
+  page,
+}) => {
+  await reader(page);
+  const { hits, ...rest } = answer([1, 2]);
+  await page.route("**/api/mushaf/tafsir-search?*", (route) =>
+    route.fulfill({ json: { ...rest, hits: hits.map((hit) => ({ ...hit, page: 50 })) } }),
+  );
+  const far = await hold(page, 50);
+  await page.goto("/surah/1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const ayah = page.locator("[data-page='1'] [data-ayah]");
+  // The sheet that would take the note's place is here already: it would do so together with the page.
+  await ayah.click();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect(page.getByRole("dialog", { name: /^تفسير/ })).toBeVisible();
+  await button("إغلاق").click();
+  const sheet = await search(page, "الجملة");
+  await sheet.getByRole("button", { name: /هذه الجملة رقم ٣٥/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await ayah.click();
+  await button("إضافة ملاحظة").click();
+  await page.locator("textarea").fill("ملاحظة للاختبار");
+  far.release();
+  // The page turns under the note.
+  await expect(page.locator("[data-page='50']")).toHaveCount(1);
+  await button("حفظ").click();
+  await expect(button("تعديل الملاحظة")).toBeVisible();
 });
 
 /** «تفسير الجلالين» as a download leaves it, with one sentence for every ayah, and the reader opened again on it. */

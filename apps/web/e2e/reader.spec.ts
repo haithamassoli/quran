@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { lines, pageOf, reader, savesData, similar } from "./reader";
+import { coming, hold, lines, pageOf, reader, savesData, similar } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -1101,8 +1101,7 @@ test("the reader goes on while the code of a sheet is on its way, and the sheet 
   chunks.start();
   await button(page, "الفهرس").click();
   await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
-  const coming = page.getByRole("status").filter({ hasText: "جارٍ التحميل" });
-  await expect(coming).toHaveCount(1);
+  await expect(coming(page)).toHaveCount(1);
   // The page still answers: a tap on it hides the bars.
   await page
     .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
@@ -1112,7 +1111,62 @@ test("the reader goes on while the code of a sheet is on its way, and the sheet 
     await expect(bar).toHaveAttribute("inert");
   chunks.release();
   await expect(page.getByRole("dialog", { name: "الفهرس" })).toBeVisible();
-  await expect(coming).toHaveCount(0);
+  await expect(coming(page)).toHaveCount(0);
+});
+
+test("a sheet asked for before a note was opened never takes the place of what is written in it", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  // The sheet of the ayah loads now, with the editor of its note: only the tafsirs wait below.
+  await page.locator("[data-page='1'] [data-ayah]").click();
+  await expect(button(page, "إضافة ملاحظة")).toBeVisible();
+  chunks.start();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  await button(page, "إضافة ملاحظة").click();
+  await page.locator("textarea").fill("ملاحظة للاختبار");
+  // Dropped while its code is still held.
+  await expect(coming(page)).toHaveCount(0);
+  chunks.release();
+  await button(page, "حفظ").click();
+  await expect(button(page, "تعديل الملاحظة")).toBeVisible();
+});
+
+test("the panel of a word opens while its page is in the window, not once the reader has scrolled it away", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  const far = await hold(page, 50);
+  await page.goto("/#page-1");
+  await expect(button(page, "الفهرس")).toBeVisible();
+  chunks.start();
+  await page.locator("[data-page='1'] [data-word]").click();
+  const scroll = () =>
+    page.locator("[data-continuous]").evaluate((el) => el.scrollBy(0, el.clientHeight * 0.6));
+  // The next page is the one being read by now, with the end of this one above it.
+  await scroll();
+  await sliderAt(page, "٢");
+  await expect(coming(page)).toHaveCount(1);
+  await scroll();
+  await expect(coming(page)).toHaveCount(0);
+  // One asked for while another page is on its way goes along to that page, until the reader has left it too.
+  await page.evaluate(() => {
+    location.hash = "page-50";
+  });
+  await page.locator("[data-page='2'] [data-word]").click();
+  far.release();
+  await sliderAt(page, "٥٠");
+  await expect(coming(page)).toHaveCount(1);
+  await scroll();
+  await scroll();
+  await expect(coming(page)).toHaveCount(0);
+  chunks.release();
+  await page.locator("[data-page='51'] [data-word]").click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
 });
 
 test.describe("on a phone", () => {

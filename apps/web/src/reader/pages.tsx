@@ -14,7 +14,7 @@ import { askAtOnce } from "./chrome-parts";
 import { offlineCache, readData, takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
-import { askedFirst } from "./opening";
+import { askedFirst, forgetLeft } from "./opening";
 import { decodeImage, isPrepared, lineImage, preparedLines, preparePage, within } from "./prepare";
 import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
 import type { ReaderPage } from "./types";
@@ -698,6 +698,7 @@ export function Continuous({
           const el = e.currentTarget;
           // A resize not measured yet (place): the measure puts the reader back where they were.
           if (!slot.current || el.clientHeight !== place.current.height) return;
+          forgetLeft();
           place.current.at = el.scrollTop / slot.current;
           const now = performance.now();
           const last = sample.current;

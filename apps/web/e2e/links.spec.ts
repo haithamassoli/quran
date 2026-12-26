@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { reader as stub } from "./reader";
+import { coming, reader as stub } from "./reader";
 
 // What the site's addresses open, and what the reader writes into its own.
 
@@ -72,6 +72,39 @@ test("an address of an older version opens its place and becomes one of today's"
   await page.goto("/surah/1#page-600");
   await expect(page.locator("[data-page='600']")).toBeInViewport();
   await expect(page).toHaveURL(/\/page\/600$/);
+});
+
+test("an ayah typed over the address opens once it is looked up, and is dropped for what is opened meanwhile", async ({
+  page,
+}) => {
+  await reader(page);
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  let asked = 0;
+  await page.route("**/api/mushaf/search?*", async (route) => {
+    // The second one gets no answer.
+    if (asked++) return;
+    await answered;
+    await route.fallback();
+  });
+  const type = () =>
+    page.evaluate(() => {
+      location.hash = "ayah-1001";
+    });
+  await page.goto("/page/20");
+  await expect(page.locator("[data-page='20']")).toBeInViewport();
+  await type();
+  await expect(coming(page)).toHaveCount(1);
+  answer();
+  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page).toHaveURL(/\/surah\/1\/1$/);
+  await type();
+  await expect(coming(page)).toHaveCount(1);
+  await page.locator("[data-page='50'] [data-ayah]").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(coming(page)).toHaveCount(0);
 });
 
 test("Back returns from a place chosen in the search, and a reload stays on it", async ({

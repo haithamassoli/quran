@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { catalog, hold, mushaf, pageOf, texts } from "./reader";
+import { catalog, coming, hold, mushaf, pageOf, texts } from "./reader";
 import { silentClip } from "./silent-clip";
+import { holdChunks } from "./watch-recitation";
 
 /**
  * The word panel's way to the ayah actions, the tabs it remembers, the ayah number's wider target and the tip that
@@ -172,6 +173,28 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
   await expect(button(sheet, "المعنى")).toHaveAttribute("aria-pressed", "true");
   await expect(button(sheet, "خيارات الآية")).toBeFocused();
   expect(await body.evaluate((element) => element.scrollTop)).toBe(top);
+});
+
+test("a share page still on its way does not open over the word that the reader has gone back to", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  chunks.start();
+  const back = button(sheet, "العودة إلى دراسة الكلمة");
+  for (const stepBack of [() => back.click(), () => page.keyboard.press("Escape")]) {
+    await button(sheet, "خيارات الآية").click();
+    await button(sheet, "مشاركة").click();
+    await expect(coming(sheet)).toHaveCount(1);
+    await stepBack();
+    await expect(back).toHaveCount(0);
+    await expect(coming(sheet)).toHaveCount(0);
+  }
+  chunks.release();
+  await expect(button(sheet, "خيارات الآية")).toBeFocused();
 });
 
 test("Escape steps back from the share page and the ayah actions, then closes the panel", async ({

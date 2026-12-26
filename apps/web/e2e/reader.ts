@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 
@@ -96,6 +96,10 @@ export const savesData = (page: Page) =>
   page.addInitScript(() =>
     Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
   );
+
+/** What tells the reader, in the page or in an open sheet, that what they asked for is on its way. */
+export const coming = (within: Page | Locator) =>
+  within.getByRole("status").filter({ hasText: "جارٍ التحميل" });
 
 /** Holds every answer for page [number] after the first [answered], until told to let them go. */
 export async function hold(page: Page, number: number, answered = 0) {

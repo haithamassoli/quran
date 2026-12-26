@@ -30,7 +30,7 @@ import { greeting, NEWS } from "./greeting";
 import type { Portion } from "./hifz/portion";
 import { useListenMorph } from "./listen-morph";
 import { useFollowRecitation } from "./listening/follow";
-import type { Player } from "./listening/player";
+import type { Player, RecitationState } from "./listening/player";
 import {
   isSession,
   type Mode,
@@ -41,9 +41,9 @@ import {
   showsPages,
   showsText,
 } from "./modes";
-import { useLibrary } from "./navigation/library";
+import { type NavigationProps, useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
-import { type Code, Coming, useOpening } from "./opening";
+import { type Code, Coming, forget, forgetLeft, keepWish, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
@@ -373,6 +373,9 @@ const sheets: Record<
 /** The automatic scroll while it runs; `null` when it does not. */
 type Auto = { paused: boolean } | null;
 
+/** Whether the voice is heard, or about to be. */
+const sounds = (phase?: RecitationState["phase"]) => phase === "playing" || phase === "loading";
+
 const nothing = () => undefined;
 const noSubscription = () => () => {};
 
@@ -431,7 +434,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     return savedMode(stored);
   });
   const [overlay, setOverlay] = useState<Overlay | undefined>(initial.back ? "account" : opening);
-  const { waiting, waitFor, whenHere, forget } = useOpening();
+  const { waiting, waitFor, wishFor, whenHere } = useOpening();
   // For what runs once some code is here: the page may have turned since it was asked for.
   const latest = useSteady({ apply });
   const [auto, setAuto] = useState<Auto>(null);
@@ -440,7 +443,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // and the dock show the same one, and it goes on while either closes.
   const [player, setPlayer] = useState<Player>();
   const making = useRef<Promise<Player>>(undefined);
-  const request = useRef(0);
+  /** Drops a recitation that waits for its player. */
+  const callOff = useRef(() => {});
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -549,7 +553,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     page,
     facing: spread ? (page.page === first ? first + 1 : first) : undefined,
     onStart: () => {
-      request.current++;
+      callOff.current();
       forget();
       player?.pause();
       setAuto(null);
@@ -585,7 +589,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       next === "settings" && mode === "practice"
         ? MemorizationSheet
         : sheets[typeof next === "string" ? next : next.type];
-    whenHere(sheet, () => setOverlay(next));
+    whenHere(
+      sheet,
+      () => setOverlay(next),
+      typeof next === "object" ? next.source.page : undefined,
+    );
   };
   const close = () => {
     forget();
@@ -611,9 +619,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   });
   const phase = recitation?.phase;
   useEffect(() => {
-    if (phase === "playing" || phase === "loading") {
-      stopFollowing();
-    }
+    if (sounds(phase)) stopFollowing();
   }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
   // Where the recitation goes on once its screen closes.
@@ -690,20 +696,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
     if (auto) endAuto();
-    const token = ++request.current;
-    waitFor(
-      playerFor(RecitationDock),
-      () => token === request.current,
-      (made) => {
-        following.start();
-        made.playFrom(ayah.surah, ayah.ayah, ayah.page);
-        morph(true, () => dock(true));
-      },
-    );
+    callOff.current();
+    callOff.current = waitFor(playerFor(RecitationDock), (made) => {
+      following.start();
+      made.playFrom(ayah.surah, ayah.ayah, ayah.page);
+      morph(true, () => dock(true));
+    });
   }
   /** [keep] opens the next visit in this mode too, unless a link asked for it. */
   function apply(value: Mode, keep = true) {
-    request.current++;
+    callOff.current();
     if (value !== "practice") reciting.current = false;
     // Memorization ends the recitation, its timer included.
     if (value === "practice") {
@@ -760,9 +762,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   }
   /** Goes to the mode [value] once its code is here, and with the player for the listening screen; [keep] as in [apply]. */
   function choose(value: Mode, keep = true) {
-    if (value === mode) return;
+    // The mode it is in, chosen while another is on its way: to stay.
+    if (value === mode) return forget();
     // The later action wins: a recitation still waiting for its player does not start in the meantime.
-    request.current++;
+    callOff.current();
     whenHere(value === "listening" ? listeningScreen : modeParts[value], () =>
       latest.apply(value, keep),
     );
@@ -773,15 +776,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     else if (way === "HIFZ_PLAN") open("hifz-plan");
     else if (way === "TESTS") open("hifz-tests");
     else if (way === "TAFSIRS") open("picker");
-    else
+    else {
+      callOff.current();
       whenHere(listeningScreen, () => {
         latest.apply("listening");
         setChoosing(true);
       });
+    }
   }
   function leaveListening() {
-    const phase = player?.snapshot().phase;
-    if (phase === "playing" || phase === "loading") dock(true);
+    if (sounds(player?.snapshot().phase)) dock(true);
     leaveSession();
   }
   /** Out of memorization or listening: to plain reading, or to the reader's own mode when a link opened the session. */
@@ -841,6 +845,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
+        // Turned by the voice, or to a page asked for before what waits to open now.
+        if (how !== "scroll") keepWish(n);
         // The text column stays where it is while the voice goes on in it (it keeps the recited line in view itself),
         // and starts again at a page it does not hold, or that the recitation's dock led back to.
         const held = voice.bar && document.querySelector(`.text-column [data-page="${n}"]`);
@@ -863,28 +869,45 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
   const visit: GoTo = (n, key) => void openPage(n, key, "visit");
   // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
-  // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in.
-  const openTafsir = (n: number, key: number, book: number, passage?: Passage) =>
-    void openPage(n, key, "visit").then(async (opened) => {
+  // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in. By then the reader may
+  // be writing a note in another sheet, which stays: also while an older catalog has the page looked up (page-of.ts).
+  const openTafsir: NavigationProps["openTafsir"] = (n, key, book, passage) => {
+    if (typeof n !== "number") {
+      const found = Promise.resolve(n).then((page) => page ?? Promise.reject(new Error("No page")));
+      wishFor(found, (page) => openTafsir(page, key, book, passage));
+      return;
+    }
+    const turned = openPage(n, key, "visit").then((opened) => {
       // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
       if (!opened) setError([n, key, book, passage]);
-      if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
-      const source = await loadText(n);
-      const ayah = source.ayahs.find((item) => item.key === key);
-      if (ayah) open({ type: "study", ayah, source, book, passage });
+      const here = pending.current[0] === n && pending.current[1] === key;
+      return opened && here ? loadText(n) : undefined;
     });
-  // Back and Forward, and a place typed over the address of the open page.
-  const returnTo = useEffectEvent(async (state: unknown) => {
+    wishFor(turned, (source) => {
+      const ayah = source?.ayahs.find((item) => item.key === key);
+      if (source && ayah) open({ type: "study", ayah, source, book, passage });
+    });
+  };
+  // Back and Forward, and a place typed over the address of the open page, which may have to be looked up: that too is
+  // dropped by what the reader opens meanwhile.
+  const returnTo = useEffectEvent((state: unknown) => {
+    const go = (found?: { page?: number; key?: number }, asked?: Mode) => {
+      if (!found?.page) return;
+      if (mode === "listening") leaveListening();
+      const turned = openPage(found.page, found.key, "jump");
+      if (asked)
+        wishFor(turned, (opened) => {
+          if (opened) choose(asked, false);
+        });
+    };
     const entry = entryOf(state);
+    if (entry) return go(entry);
     const address = parseAddress(location);
+    if (!address) return;
     const token = pending.current;
-    const found =
-      entry ?? (address && (await locate(address.place, catalog).catch(() => undefined)));
-    if (!found?.page || token !== pending.current) return;
-    if (mode === "listening") leaveListening();
-    void openPage(found.page, found.key, "jump").then((opened) => {
-      const asked = entry ? undefined : address?.mode;
-      if (opened && asked) choose(asked, false);
+    const lookup = locate(address.place, catalog).catch(() => undefined);
+    wishFor(lookup, (found) => {
+      if (token === pending.current) go(found, address.mode);
     });
   });
   useEffect(() => {
@@ -912,6 +935,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const scrolledTo = (n: number) => {
     // Back on the page the reader has, only a page scrolled to before and still on its way is to be called off.
     if (coming.current === "jump" || (n === page.page && coming.current !== "scroll")) return;
+    // The other views say so while they scroll; the turning pages only here, at rest.
+    forgetLeft();
     void openPage(n, undefined, "scroll");
   };
   useEffect(() => {
@@ -923,7 +948,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // tap on itself. So does one that is still on its way, which the menu hangs on. The memorization's controls leave when
   // the reader goes on recalling, not by themselves.
   const practicing = mode === "practice";
-  const opened = Boolean(overlay) || modeMenu || waiting;
+  const opened = Boolean(overlay) || modeMenu || waiting > 0;
   const wasOpened = useRef(false);
   useEffect(() => {
     const closed = wasOpened.current && !opened;
@@ -1111,11 +1136,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       (paged || mode === "text") && !auto
         ? () => {
             // The automatic scroll pauses the recitation, and one asked for while the player still loads never
-            // starts (native ReaderPanels): of the two, the later action wins.
-            request.current++;
+            // starts (native ReaderPanels): of the two, the later action wins, the pause ended meanwhile too.
+            callOff.current();
             player?.pause();
             voice.end();
             whenHere(AutoScrollBar, () => {
+              if (sounds(player?.snapshot().phase)) return;
               setAuto({ paused: false });
               show(false);
             });
@@ -1160,6 +1186,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       onOpenPlayer={() => choose("listening")}
       onReturn={following.returnTo}
       onEnd={() => {
+        // Its screen may be on its way.
+        forget();
         player.end();
         morph(false, () => dock(false));
       }}
@@ -1355,7 +1383,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         <Wird.WirdCount
           doing={
             // A recitation that plays is listening, the memorization is recalling: neither is reading.
-            error || mode === "practice" || modeMenu || phase === "playing" || phase === "loading"
+            error || mode === "practice" || modeMenu || sounds(phase)
               ? null
               : overlay === undefined
                 ? mode === "tafsir"
@@ -1488,7 +1516,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             onClose={close}
             onWordAudio={() => {
               // The word is heard alone: a recitation still waiting for its player never starts over it.
-              request.current++;
+              callOff.current();
               player?.pause();
             }}
             bridge={{
@@ -1549,7 +1577,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         )}
       </TwoPages>
       <Notices />
-      {waiting && <Coming />}
+      {waiting > 0 && <Coming />}
       {offer && (
         <DownloadOffer
           receipt={offer}

@@ -1,32 +1,64 @@
 /**
  * What the reader asks to open while its code may still be on its way (parts.tsx). It opens once the code is here, and
- * until then the page, and whatever is open over it, stays as it is and in use: another tap, a turned page or a sheet
- * that closes is a later wish, and the one before it is dropped. A line along the top of the window shows meanwhile that
- * the tap was heard, and a notice that the code did not come.
+ * until then the page, and whatever is open over it, stays as it is and in use: a later wish drops the one before it, and
+ * so do a sheet that opens, closes or steps back meanwhile (sheet.tsx) and the page it was about leaving the window. A
+ * line along the top of the window shows that the tap was heard, and a notice that the code did not come.
  */
 import { useEffect, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { notify } from "./notice";
+import { within } from "./prepare";
 import type { split } from "./split";
 
 /** Whether something is here, and how to ask for it. */
 export type Code = Pick<ReturnType<typeof split<unknown>>, "current" | "ask">;
 
-// What the reader asked for that is still on its way, dropped wishes too: they take their part of the connection.
+// What the reader asked for that is still on its way, dropped wishes too: they take their part of the connection. One
+// that stalls takes none, and would hold back for good what waits for it.
 const asked = new Set<Promise<unknown>>();
+const STALLED_MS = 10_000;
 
 /**
  * Settles when nothing the reader asked for is on its way. What they will only probably want waits for that: the fonts
  * of the pages around the first one (pages.tsx) kept a slow connection from the code of the first tap for two seconds.
  */
 export async function askedFirst() {
-  while (asked.size) await Promise.allSettled(asked);
+  while (asked.size) await Promise.all(asked);
+}
+
+/** What waits to open. If it is about a page: that page, and those it may open over as well. */
+let wish: { drop: () => void; pages: number[] } | undefined;
+
+/** Drops what waits to open. */
+export function forget() {
+  wish?.drop();
+  wish = undefined;
+}
+
+/** Drops what waits to open once the reader has scrolled or turned the page it is about out of the window. */
+export function forgetLeft() {
+  if (wish?.pages.length && !wish.pages.some(inSight)) forget();
+}
+
+/** What waits to open may do so over page [n] too, which has not come by the reader's scrolling. */
+export function keepWish(n: number) {
+  if (wish?.pages.length) wish.pages.push(n);
+}
+
+// Less of a page than this, about a line, is only its edge.
+const LINE_PX = 40;
+
+/** Whether page [n] is in the window, in the view that the reader scrolls or turns. */
+function inSight(n: number) {
+  const views = ":is([data-continuous], .pager, .text-column)";
+  const page = document.querySelector(`${views} [data-page="${n}"]`)?.getBoundingClientRect();
+  if (!page || page.right <= 0 || page.left >= innerWidth) return false;
+  return Math.min(page.bottom, innerHeight) - Math.max(page.top, 0) >= LINE_PX;
 }
 
 export function useOpening() {
   const t = useFirstTranslations("Reader");
   const [waiting, setWaiting] = useState(0);
-  const latest = useRef(0);
   const live = useRef(true);
   useEffect(() => {
     live.current = true;
@@ -34,39 +66,51 @@ export function useOpening() {
       live.current = false;
     };
   }, []);
-  /** Shows that [loading] is waited for. Then runs [then] with it, or says that it did not come, if it is still [wanted]. */
-  function waitFor<T>(loading: Promise<T>, wanted: () => boolean, then: (value: T) => void) {
+  /**
+   * Shows that [loading] is waited for. Then runs [then] with it, or says that it did not come. Answers how to drop it,
+   * after which it does neither.
+   */
+  function waitFor<T>(loading: Promise<T>, then: (value: T) => void) {
+    const turn: Promise<unknown> = within(loading, STALLED_MS)
+      .catch(() => {})
+      .finally(() => asked.delete(turn));
+    asked.add(turn);
+    let wanted = true;
     setWaiting((count) => count + 1);
-    asked.add(loading);
-    const settled = () => {
-      asked.delete(loading);
-      if (live.current) setWaiting((count) => count - 1);
-      return live.current && wanted();
+    const settle = () => {
+      if (!wanted || !live.current) return false;
+      wanted = false;
+      setWaiting((count) => count - 1);
+      return true;
     };
     loading.then(
       (value) => {
-        if (settled()) then(value);
+        if (settle()) then(value);
       },
       () => {
-        if (settled()) notify(t("openFailed"));
+        if (settle()) notify(t("openFailed"));
       },
     );
+    return () => void settle();
+  }
+  /** As [waitFor], for what opens something, about [page] if about one: it is dropped with the wishes ([forget]). */
+  function wishFor<T>(loading: Promise<T>, then: (value: T) => void, page?: number) {
+    forget();
+    wish = { drop: waitFor(loading, then), pages: page === undefined ? [] : [page] };
   }
   return {
-    waiting: waiting > 0,
+    /** How many are waited for. */
+    waiting,
     waitFor,
+    wishFor,
     /**
-     * Runs [then] once the code of [part] is here. When it is here already, at once and in the tap itself: an iPhone
-     * shows its keyboard for a field that takes the focus there, and not a moment later.
+     * Runs [then], which is about [page] if about one, once the code of [part] is here. When it is here already, at once
+     * and in the tap itself: an iPhone shows its keyboard for a field that takes the focus there, and not a moment later.
      */
-    whenHere(part: Code | undefined, then: () => void) {
-      const wish = ++latest.current;
-      if (!part || part.current()) then();
-      else waitFor(part.ask(), () => wish === latest.current, then);
-    },
-    /** Drops what waits to open. */
-    forget: () => {
-      latest.current++;
+    whenHere(part: Code | undefined, then: () => void, page?: number) {
+      if (part && !part.current()) return wishFor(part.ask(), then, page);
+      forget();
+      then();
     },
   };
 }
