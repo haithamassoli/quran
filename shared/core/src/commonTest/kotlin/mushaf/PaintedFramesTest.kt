@@ -79,6 +79,8 @@ class PaintedFramesTest {
                 listOf("ff7c5da3", "ff543e70"),
                 listOf("ffcb7496", "ff723b53"),
                 listOf("ff983335", "ff672324"),
+                listOf("ff34302b", "ff3a3630"),
+                listOf("ff1f8a86", "ff0f5653"),
             )
         assertEquals(expected, grounds.chunked(2))
     }

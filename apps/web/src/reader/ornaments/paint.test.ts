@@ -56,6 +56,10 @@ it("paints the pack's frame in each theme, by day and by night", async () => {
     "pink/ayah_night.webp": "94697aff",
     "red/ayah.webp": "dabe91ff",
     "red/ayah_night.webp": "8c734cff",
+    "onyx/ayah.webp": "e2c27fff",
+    "onyx/ayah_night.webp": "a5874fff",
+    "turquoise/ayah.webp": "f3b79fff",
+    "turquoise/ayah_night.webp": "a06a55ff",
   });
 });
 

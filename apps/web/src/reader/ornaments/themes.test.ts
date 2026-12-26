@@ -48,7 +48,7 @@ const frameInks = {
 };
 
 // The palettes are written twice, and the native test alone holds them to their contrast (ThemeModeColorsTest).
-it.each(["blue", "lapis", "purple", "pink", "red"] as const)(
+it.each(["blue", "lapis", "purple", "pink", "red", "onyx", "turquoise"] as const)(
   "wears the native colours in %s",
   (style) => {
     for (const mode of ["light", "dark"] as const) {
@@ -97,7 +97,7 @@ const chosen = {
   },
 };
 
-it.each(["neutral", "blue", "lapis", "purple", "pink", "red"] as const)(
+it.each(["neutral", "blue", "lapis", "purple", "pink", "red", "onyx", "turquoise"] as const)(
   "wears the native white and black in %s",
   (style) => {
     for (const background of ["white", "black"] as const) {

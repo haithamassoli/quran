@@ -28,10 +28,16 @@ enum class OrnamentStyle(
 
     /** Crimson with gold flowers. */
     RED("red"),
+
+    /** Black with gold flowers; the accent of the app is gold, a dark bronze by day. */
+    ONYX("onyx"),
+
+    /** Turquoise with coral flowers. */
+    TURQUOISE("turquoise"),
     ;
 
     /** Whether it gives the light page a colour of its own, which the cream background can replace: these are cream. */
-    val coloursPage: Boolean get() = this != GREEN && this != CLASSIC && this != LAPIS
+    val coloursPage: Boolean get() = this != GREEN && this != CLASSIC && this != LAPIS && this != ONYX
 
     companion object {
         val Default: OrnamentStyle = GREEN

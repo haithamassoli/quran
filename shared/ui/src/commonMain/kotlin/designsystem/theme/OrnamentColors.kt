@@ -14,8 +14,8 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
  * controls stand apart as they do there, and a page is as calm to read. The exceptions: accents by night are at
  * Material's tone for dark schemes, lighter than the teal, as these hues look dull at its tone, and the secondary ones
  * with them; by day the red and the lapis accent, the tertiary ones and what is written on an accent's container are darker, to be
- * told from the error, from the accent and from the container. ThemeModeColorsTest holds the pairs the app draws to
- * WCAG's ratios.
+ * told from the error, from the accent and from the container; the black and gold one has its own, said beside it.
+ * ThemeModeColorsTest holds the pairs the app draws to WCAG's ratios.
  *
  * What carries a meaning stays the same in every theme: the bookmarks, the favorites and notes, the highlights of the
  * tafsir and the tajweed rules. The listening screen wears the colours of its surah (ListeningSheetTheme.kt).
@@ -99,6 +99,8 @@ internal fun ornamentColors(style: OrnamentStyle): OrnamentColors =
         OrnamentStyle.PURPLE -> PurpleOrnamentColors
         OrnamentStyle.PINK -> PinkOrnamentColors
         OrnamentStyle.RED -> RedOrnamentColors
+        OrnamentStyle.ONYX -> OnyxOrnamentColors
+        OrnamentStyle.TURQUOISE -> TurquoiseOrnamentColors
     }
 
 private val BlueDay =
@@ -398,6 +400,128 @@ private val RedNight =
         error = Color(0xFFFF8A65),
     )
 
+// Black and gold, as the covering of the Kaaba has them. Black cannot be the accent: it is the colour of the text. So the
+// accent is gold at both times, by day dark enough to read as bronze on the app's own cream page. What marks an ayah is a
+// warm grey: in gold it would read as a favorite or as the ayah of a yellow bookmark. The second line is a little darker
+// by day and lighter by night than in the others, to be read on that grey. The tertiary is the green of aged copper.
+private val OnyxDay =
+    ThemeShades(
+        accent = Color(0xFF75560F),
+        onAccent = Color(0xFFFFFCF7),
+        accentContainer = Color(0xFFF7E1BA),
+        onAccentContainer = Color(0xFF583D0D),
+        secondary = Color(0xFF6D6151),
+        selection = Color(0xFFD6CFC7),
+        onSelection = Color(0xFF312B25),
+        tertiary = Color(0xFF2B7572),
+        tertiaryContainer = Color(0xFFC8EAE7),
+        onTertiaryContainer = Color(0xFF104F4C),
+        text = Color(0xFF312B25),
+        secondaryText = Color(0xFF5F564B),
+        tertiaryText = Color(0xFFAFA498),
+        accessory = Color(0xFFBAA48A),
+        separator = Color(0xFFD1C0AC),
+        paper = Color(0xFFFFF9F2),
+        card = Color(0xFFFFFBF7),
+        low = Color(0xFFF7F0E6),
+        grouped = Color(0xFFF5EFE9),
+        high = Color(0xFFF5EDE4),
+        bars = Color(0xFFF2E9DD),
+        track = Color(0xFFE4D8CA),
+        fill = Color(0xFFE0D5C8),
+        section = Color(0xFFF0E4D6),
+        error = Color(0xFFB02125),
+    )
+
+private val OnyxNight =
+    ThemeShades(
+        accent = Color(0xFFE3C27E),
+        onAccent = Color(0xFF2B2216),
+        accentContainer = Color(0xFF473925),
+        onAccentContainer = Color(0xFFF1DAAF),
+        secondary = Color(0xFFAB9C85),
+        selection = Color(0xFF433F3B),
+        onSelection = Color(0xFFE6E2DD),
+        tertiary = Color(0xFF92CCC7),
+        tertiaryContainer = Color(0xFF25403E),
+        onTertiaryContainer = Color(0xFFB9DFDB),
+        text = Color(0xFFDFDBD7),
+        secondaryText = Color(0xFFB0AAA3),
+        tertiaryText = Color(0xFF68625C),
+        accessory = Color(0xFF67635D),
+        separator = Color(0xFF4A4641),
+        paper = Color(0xFF1A1816),
+        card = Color(0xFF272522),
+        low = Color(0xFF262421),
+        grouped = Color(0xFF1A1816),
+        high = Color(0xFF272522),
+        bars = Color(0xFF2A2724),
+        track = Color(0xFF3D3A35),
+        fill = Color(0xFF3D3934),
+        section = Color(0xFF2D2A26),
+        error = Color(0xFFFF7376),
+    )
+
+// The turquoise of glazed tiles. The green theme has a teal accent by night too; this one is paler, and its page and its
+// surfaces go with it. The tertiary is the coral of its flowers.
+private val TurquoiseDay =
+    ThemeShades(
+        accent = Color(0xFF006A66),
+        onAccent = Color(0xFFF9FDFC),
+        accentContainer = Color(0xFFC0EDE8),
+        onAccentContainer = Color(0xFF134F4A),
+        secondary = Color(0xFF456965),
+        selection = Color(0xFFB3DED9),
+        onSelection = Color(0xFF17322F),
+        tertiary = Color(0xFF9C5D40),
+        tertiaryContainer = Color(0xFFFDDECC),
+        onTertiaryContainer = Color(0xFF6D3820),
+        text = Color(0xFF1E302E),
+        secondaryText = Color(0xFF48615E),
+        tertiaryText = Color(0xFF94ABA8),
+        accessory = Color(0xFF8EA5A2),
+        separator = Color(0xFFB2C7C4),
+        paper = Color(0xFFF4FBFA),
+        card = Color(0xFFF8FDFC),
+        low = Color(0xFFEBF4F3),
+        grouped = Color(0xFFE9F2F1),
+        high = Color(0xFFE5F0EF),
+        bars = Color(0xFFDFEDEB),
+        track = Color(0xFFCBDDDB),
+        fill = Color(0xFFC8DAD8),
+        section = Color(0xFFD9E5E3),
+        error = Color(0xFFB02125),
+    )
+
+private val TurquoiseNight =
+    ThemeShades(
+        accent = Color(0xFF81D0C8),
+        onAccent = Color(0xFF0D2826),
+        accentContainer = Color(0xFF1F413E),
+        onAccentContainer = Color(0xFFB5E6E1),
+        secondary = Color(0xFF88A4A0),
+        selection = Color(0xFF1A423E),
+        onSelection = Color(0xFFDBE4E3),
+        tertiary = Color(0xFFF6B190),
+        tertiaryContainer = Color(0xFF513429),
+        onTertiaryContainer = Color(0xFFF8CFB8),
+        text = Color(0xFFD5DDDC),
+        secondaryText = Color(0xFF9BA9A7),
+        tertiaryText = Color(0xFF5A6564),
+        accessory = Color(0xFF5C6564),
+        separator = Color(0xFF3F4847),
+        paper = Color(0xFF141A19),
+        card = Color(0xFF202726),
+        low = Color(0xFF1F2625),
+        grouped = Color(0xFF141A19),
+        high = Color(0xFF202726),
+        bars = Color(0xFF222928),
+        track = Color(0xFF323C3B),
+        fill = Color(0xFF313C3A),
+        section = Color(0xFF232C2B),
+        error = Color(0xFFFF7376),
+    )
+
 /** «السمة الأصلية» */
 private val ClassicOrnamentColors =
     onEachBackground(AppColors(LightAyahColors, LightColors), AppColors(DarkAyahColors, DarkColors))
@@ -498,6 +622,40 @@ private val RedOrnamentColors =
         nightShades = RedNight,
         white = RedWhite,
         black = RedBlack,
+    )
+
+/** «السمة السوداء الذهبية» */
+private val OnyxOrnamentColors =
+    coloured(
+        OrnamentStyle.ONYX,
+        day = FrameInks(header = Color(0xFF7D6030), marker = Color(0xFF1C1814), footer = Color(0xFF4F4536)),
+        night =
+            FrameInks(
+                header = Color(0xFFAD946A),
+                marker = DarkAyahColors.quranMarkerText,
+                footer = Color(0xFFCBB283),
+            ),
+        dayShades = OnyxDay,
+        nightShades = OnyxNight,
+        white = OnyxWhite,
+        black = OnyxBlack,
+    )
+
+/** «السمة الفيروزية» */
+private val TurquoiseOrnamentColors =
+    coloured(
+        OrnamentStyle.TURQUOISE,
+        day = FrameInks(header = Color(0xFF2F726D), marker = Color(0xFF0F3432), footer = Color(0xFF255A56)),
+        night =
+            FrameInks(
+                header = Color(0xFF7D9E9A),
+                marker = DarkAyahColors.quranMarkerText,
+                footer = Color(0xFFA3BDB9),
+            ),
+        dayShades = TurquoiseDay,
+        nightShades = TurquoiseNight,
+        white = TurquoiseWhite,
+        black = TurquoiseBlack,
     )
 
 /** The app in its own cream and charcoal, with the frames of [style] and their inks on the page. */

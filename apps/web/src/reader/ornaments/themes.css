@@ -1,5 +1,5 @@
 /*
- * «السمة» in blue, lapis, purple, pink and red: these colour the whole site, by day and by night, where the green (the
+ * «السمة» in all but the green and the brown one: these colour the whole site, by day and by night, where the green (the
  * default) and the brown change only the frames of the page (reader.css). Loaded with globals.css, as every page wears them.
  *
  * The values are the native ones (shared/ui designsystem/theme/OrnamentColors.kt, which says how they were chosen):
@@ -460,4 +460,189 @@
   --chapter: url("/api/mushaf/frames/red/surah_night.webp");
   --verse: url("/api/mushaf/frames/red/ayah_night.webp");
   --frame: url("/api/mushaf/frames/red/page_night.webp");
+}
+
+:root[data-ornaments="onyx"] {
+  --background: #fff9f2;
+  --foreground: #312b25;
+  --card: #fffbf7;
+  --card-foreground: #312b25;
+  --popover: #fffbf7;
+  --popover-foreground: #312b25;
+  --primary: #75560f;
+  --primary-foreground: #fffcf7;
+  --secondary: #f7f0e6;
+  --secondary-foreground: #312b25;
+  --muted: #f5efe9;
+  --muted-foreground: #5f564b;
+  --accent: #f7e1ba;
+  --accent-foreground: #583d0d;
+  --primary-container: #f7e1ba;
+  --on-primary-container: #583d0d;
+  --tertiary: #2b7572;
+  --tertiary-container: #c8eae7;
+  --on-tertiary-container: #104f4c;
+  --destructive: #b02125;
+  --border: #d1c0ac;
+  --input: #baa48a;
+  --ring: #75560f;
+  --gilt: #7d6030;
+  --section: #f0e4d6;
+  --selection: #d6cfc7;
+  --quran-tint: #6d6151;
+  --bars: #f2e9dd;
+  --slider: #f5ede4;
+  --track: #e4d8ca;
+  --scrim: #312b2533;
+  /* A grey, as the selected ayah: a share of the gold accent would read as a favorite. It is paler and cooler than that
+   * one, to be told from it and from the shaded topics. */
+  --playing: color-mix(in srgb, #3f4650 14%, transparent);
+  --quotation: #75560f;
+  --mark-selected: #d6cfc7;
+  --mark-outline: #75560f;
+  --mark-tonal: #f7e1ba;
+  --mark-tonal-ink: #583d0d;
+  --page-label: #7d6030;
+  --page-number: #4f4536;
+  --marker-ink: #1c1814;
+  --chapter: url("/api/mushaf/frames/onyx/surah.webp");
+  --verse: url("/api/mushaf/frames/onyx/ayah.webp");
+  --frame: url("/api/mushaf/frames/onyx/page.webp");
+}
+
+:root[data-theme="dark"][data-ornaments="onyx"] {
+  --background: #1a1816;
+  --foreground: #dfdbd7;
+  --card: #272522;
+  --card-foreground: #dfdbd7;
+  --popover: #272522;
+  --popover-foreground: #dfdbd7;
+  --primary: #e3c27e;
+  --primary-foreground: #2b2216;
+  --secondary: #262421;
+  --secondary-foreground: #dfdbd7;
+  --muted: #2a2724;
+  --muted-foreground: #b0aaa3;
+  --accent: #473925;
+  --accent-foreground: #f1daaf;
+  --primary-container: #473925;
+  --on-primary-container: #f1daaf;
+  --tertiary: #92ccc7;
+  --tertiary-container: #25403e;
+  --on-tertiary-container: #b9dfdb;
+  --destructive: #ff7376;
+  --border: #4a4641;
+  --input: #67635d;
+  --ring: #e3c27e;
+  --gilt: #ad946a;
+  --section: #2d2a26;
+  --selection: #433f3b;
+  --quran-tint: #ab9c85;
+  --bars: #2a2724;
+  --slider: #272522;
+  --track: #3d3a35;
+  --scrim: #00000073;
+  /* As by day. */
+  --playing: color-mix(in srgb, #b6becc 16%, transparent);
+  --quotation: #e3c27e;
+  --mark-selected: #433f3b;
+  --mark-outline: #e3c27e;
+  --mark-tonal: #473925;
+  --mark-tonal-ink: #f1daaf;
+  --page-label: #ad946a;
+  --page-number: #cbb283;
+  --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/frames/onyx/surah_night.webp");
+  --verse: url("/api/mushaf/frames/onyx/ayah_night.webp");
+  --frame: url("/api/mushaf/frames/onyx/page_night.webp");
+}
+
+:root[data-ornaments="turquoise"] {
+  --background: #f4fbfa;
+  --foreground: #1e302e;
+  --card: #f8fdfc;
+  --card-foreground: #1e302e;
+  --popover: #f8fdfc;
+  --popover-foreground: #1e302e;
+  --primary: #006a66;
+  --primary-foreground: #f9fdfc;
+  --secondary: #ebf4f3;
+  --secondary-foreground: #1e302e;
+  --muted: #e9f2f1;
+  --muted-foreground: #48615e;
+  --accent: #c0ede8;
+  --accent-foreground: #134f4a;
+  --primary-container: #c0ede8;
+  --on-primary-container: #134f4a;
+  --tertiary: #9c5d40;
+  --tertiary-container: #fddecc;
+  --on-tertiary-container: #6d3820;
+  --destructive: #b02125;
+  --border: #b2c7c4;
+  --input: #8ea5a2;
+  --ring: #006a66;
+  --gilt: #2f726d;
+  --section: #d9e5e3;
+  --selection: #b3ded9;
+  --quran-tint: #456965;
+  --bars: #dfedeb;
+  --slider: #e5f0ef;
+  --track: #cbdddb;
+  --scrim: #1e302e33;
+  --quotation: #006a66;
+  --mark-selected: #b3ded9;
+  --mark-outline: #006a66;
+  --mark-tonal: #c0ede8;
+  --mark-tonal-ink: #134f4a;
+  --page-label: #2f726d;
+  --page-number: #255a56;
+  --marker-ink: #0f3432;
+  --chapter: url("/api/mushaf/frames/turquoise/surah.webp");
+  --verse: url("/api/mushaf/frames/turquoise/ayah.webp");
+  --frame: url("/api/mushaf/frames/turquoise/page.webp");
+}
+
+:root[data-theme="dark"][data-ornaments="turquoise"] {
+  --background: #141a19;
+  --foreground: #d5dddc;
+  --card: #202726;
+  --card-foreground: #d5dddc;
+  --popover: #202726;
+  --popover-foreground: #d5dddc;
+  --primary: #81d0c8;
+  --primary-foreground: #0d2826;
+  --secondary: #1f2625;
+  --secondary-foreground: #d5dddc;
+  --muted: #222928;
+  --muted-foreground: #9ba9a7;
+  --accent: #1f413e;
+  --accent-foreground: #b5e6e1;
+  --primary-container: #1f413e;
+  --on-primary-container: #b5e6e1;
+  --tertiary: #f6b190;
+  --tertiary-container: #513429;
+  --on-tertiary-container: #f8cfb8;
+  --destructive: #ff7376;
+  --border: #3f4847;
+  --input: #5c6564;
+  --ring: #81d0c8;
+  --gilt: #7d9e9a;
+  --section: #232c2b;
+  --selection: #1a423e;
+  --quran-tint: #88a4a0;
+  --bars: #222928;
+  --slider: #202726;
+  --track: #323c3b;
+  --scrim: #00000073;
+  --quotation: #81d0c8;
+  --mark-selected: #1a423e;
+  --mark-outline: #81d0c8;
+  --mark-tonal: #1f413e;
+  --mark-tonal-ink: #b5e6e1;
+  --page-label: #7d9e9a;
+  --page-number: #a3bdb9;
+  --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/frames/turquoise/surah_night.webp");
+  --verse: url("/api/mushaf/frames/turquoise/ayah_night.webp");
+  --frame: url("/api/mushaf/frames/turquoise/page_night.webp");
 }
