@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
+  Fragment,
   type MouseEvent,
   memo,
   useEffect,
@@ -324,7 +325,7 @@ function MushafPage({
                   return true;
                 };
                 return (
-                  <div key={word.key}>
+                  <Fragment key={word.key}>
                     {look && (
                       <WordInk
                         shown={!look.hidden}
@@ -368,7 +369,7 @@ function MushafPage({
                         />
                       )}
                     </button>
-                  </div>
+                  </Fragment>
                 );
               })}
               {markers.map((m) => {
