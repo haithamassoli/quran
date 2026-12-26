@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { formatNumber } from "@/lib/format";
+import { askAtOnce } from "./chrome-parts";
 import { offlineCache, readData, takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
@@ -89,26 +90,44 @@ function imagesFirst(page: ReaderPage) {
   );
 }
 
-// How long the neighbours of the opening page wait for its ayah numbers at the most: see [useOpened].
-const NUMBERS_WAIT_MS = 3000;
+// How long the neighbours of the opening page wait for the rest of it at the most: see [whenOpened].
+const REST_WAIT_MS = 3000;
+let numbers: Promise<unknown> | undefined;
+let whole: Promise<void> | undefined;
 let opened = false;
 
 /**
- * Whether the page the reader opened on is whole, its ayah numbers included, so that the pages around it may load.
- * The numbers have a font of their own, which the stylesheet asks for once the page is drawn: the fonts of three
- * neighbours, asked for in the same moment, kept the numbers away for two seconds on a slow connection. A reader who
- * turns the page before that has the page they turn to loaded at once.
+ * Asks for the font of the ayah numbers, which only the stylesheet names, once the opening page is ready and before it
+ * is drawn. The host answers in the order it is asked, and what is written around the page asks for the interface font,
+ * 157 KB, as soon as the browser lays it out: the numbers belong to the page, and showed nothing until all had come.
+ */
+export function askForNumbers() {
+  numbers ??= document.fonts.load("1em Markers").catch(() => {});
+}
+
+/**
+ * Settles when what the reader opened on is whole, its ayah numbers and its controls included, so that what comes next
+ * may load: the fonts of the three pages around, asked for in the same moment, kept the numbers away for two seconds on
+ * a slow connection.
+ */
+export function whenOpened() {
+  whole ??= within(Promise.all([numbers, askAtOnce()]), REST_WAIT_MS).then(
+    () => {},
+    () => {},
+  );
+  return whole.then(() => {
+    opened = true;
+  });
+}
+
+/**
+ * [whenOpened], for a view of pages to draw by. A reader who turns the page before that has the page they turn to
+ * loaded at once.
  */
 export function useOpened() {
   const [done, set] = useState(opened);
   useEffect(() => {
-    if (done) return;
-    within(document.fonts.load("1em Markers"), NUMBERS_WAIT_MS)
-      .catch(() => {})
-      .then(() => {
-        opened = true;
-        set(true);
-      });
+    if (!done) whenOpened().then(() => set(true));
   }, [done]);
   return done;
 }
@@ -164,6 +183,9 @@ export function prefetchPage(number: number) {
   if (Number.isInteger(number) && number >= 1 && number <= 604)
     request(number, "low").catch(() => {});
 }
+
+/** Settles when every page asked for so far is complete or has failed. */
+export const pagesSettled = () => Promise.allSettled(cache.values());
 
 /** Page [number] if it is complete already, without waiting. */
 export function loadedPage(number: number) {

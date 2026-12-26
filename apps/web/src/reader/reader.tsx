@@ -68,8 +68,9 @@ import { useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
-import { Continuous, loadPage, Retry } from "./pages";
+import { askForNumbers, Continuous, loadPage, Retry } from "./pages";
 import { leftPage, rememberPage } from "./place";
+import { preload } from "./preload";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
 import type { Way } from "./settings-sheet";
@@ -218,6 +219,7 @@ async function start(surah?: number): Promise<Start | null> {
   const page = await loadPage(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
+  if (showsPages(savedMode(address?.mode ?? recall("reader-mode")))) askForNumbers();
   // The reader writes its page into the address as it turns them: a reload of that address is the same visit going
   // on, not a link.
   const linked = place !== undefined && !entry;
@@ -412,6 +414,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const morph = useListenMorph();
   // Whether the bars can be drawn whole.
   const drawsBars = useSplit(chromeParts);
+  useEffect(() => {
+    void preload();
+  }, []);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");
