@@ -15,7 +15,7 @@ import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "
 import { counted, formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import { Bars, BottomToolbar, type ReaderActions } from "./chrome";
-import { askAtOnce } from "./chrome-parts";
+import { askAtOnce, modeMenu as modesMenu } from "./chrome-parts";
 import { readData } from "./data";
 import {
   loadAccount,
@@ -918,18 +918,20 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const timer = setTimeout(() => rememberPage(page.page), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
-  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet that closes leaves them be:
-  // the reader closed it to reach for another button, which the page would otherwise take for a tap on itself. The
-  // memorization's controls leave when the reader goes on recalling, not by themselves.
+  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet or the menu of the modes that
+  // closes leaves them be: the reader closed it to reach for another button, which the page would otherwise take for a
+  // tap on itself. So does one that is still on its way, which the menu hangs on. The memorization's controls leave when
+  // the reader goes on recalling, not by themselves.
   const practicing = mode === "practice";
-  const sheetWasOpen = useRef(false);
+  const opened = Boolean(overlay) || modeMenu || waiting;
+  const wasOpened = useRef(false);
   useEffect(() => {
-    const closedSheet = sheetWasOpen.current && !overlay;
-    sheetWasOpen.current = Boolean(overlay);
+    const closed = wasOpened.current && !opened;
+    wasOpened.current = opened;
     if (
       !drawsBars ||
-      overlay ||
-      closedSheet ||
+      opened ||
+      closed ||
       !hides ||
       practicing ||
       auto ||
@@ -938,7 +940,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [drawsBars, overlay, hides, practicing, auto]);
+  }, [drawsBars, opened, hides, practicing, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
@@ -1201,6 +1203,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                 onChoose: choose,
                 onTajweedKey: () => open("tajweed-key"),
                 onPickTafsir: () => open("picker"),
+                onAsk: (then) => whenHere(modesMenu, then),
                 onMenu: (menu) => {
                   setModeMenu(menu);
                   if (!menu) return;

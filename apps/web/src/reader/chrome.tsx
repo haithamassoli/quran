@@ -178,7 +178,7 @@ const PageAppearance = createLucideIcon("page-appearance", [
 /**
  * The mode. As a title in the top bar it shows its name (in the tafsir mode only its icon, the chosen tafsirs beside
  * it say the rest); in a rail its icon stands over a chevron. It opens the menu of the modes (mode-menu.tsx), which a
- * phone may not have yet: the button then stands alone, and its first tap asks for the menu. In the tajweed mushaf the
+ * phone may not have yet: the button then stands alone, and its first tap waits for the menu. In the tajweed mushaf the
  * key of the colours follows it, in the tafsir mode the choice of tafsirs.
  */
 function ModeButton({
@@ -188,6 +188,7 @@ function ModeButton({
   onChoose,
   onTajweedKey,
   onPickTafsir,
+  onAsk,
   onMenu,
 }: {
   mode: Mode;
@@ -197,6 +198,8 @@ function ModeButton({
   onChoose: (mode: Mode) => void;
   onTajweedKey: () => void;
   onPickTafsir: () => void;
+  /** Runs what it is given once the code of the menu is here, unless the reader asked for something else meanwhile. */
+  onAsk: (open: () => void) => void;
   /** Whether the menu of the modes is open: the reader keeps its tip out of the way meanwhile. */
   onMenu: (open: boolean) => void;
 }) {
@@ -239,8 +242,7 @@ function ModeButton({
           aria-label={label}
           aria-haspopup="menu"
           aria-expanded={false}
-          aria-busy={asked}
-          onClick={() => setAsked(true)}
+          onClick={() => onAsk(() => setAsked(true))}
         >
           {face}
         </button>

@@ -1115,6 +1115,31 @@ test("the reader goes on while the code of a sheet is on its way, and the sheet 
   await expect(coming).toHaveCount(0);
 });
 
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("the bars, which leave by themselves, stay for the menu of the modes and for its code", async ({
+    page,
+  }) => {
+    await reader(page);
+    const chunks = await holdChunks(page);
+    await page.clock.install();
+    await page.goto("/#page-1");
+    const mode = button(page, "المصحف");
+    await expect(mode).toBeVisible();
+    chunks.start();
+    await mode.tap();
+    await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+    // Past the moment at which the bars leave a page that was only opened.
+    await page.clock.runFor(5000);
+    chunks.release();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.clock.runFor(5000);
+    await page.getByRole("menuitem", { name: "المصحف المجوّد" }).tap();
+    await expect(button(page, "المصحف المجوّد")).toBeVisible();
+  });
+});
+
 test("a sheet whose code does not come leaves the reader as it was, and opens at a later tap", async ({
   page,
 }) => {
