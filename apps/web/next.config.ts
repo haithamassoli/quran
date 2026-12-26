@@ -3,6 +3,7 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 // Importing the module validates the environment variables at build time.
 import { env } from "./src/env";
+import { APP_LINKS } from "./src/lib/links";
 
 const withNextIntl = createNextIntlPlugin({
   requestConfig: "./src/i18n/request.ts",
@@ -18,6 +19,32 @@ const withNextIntl = createNextIntlPlugin({
     },
   },
 });
+
+/**
+ * The shared link, /app, leads a phone straight to its own store. Decided here, before the page and any cache, so the
+ * page stays static, and a phone's browser hands the store's address to the store app as it does for a link. Temporary
+ * (307), so no browser or cache keeps one device's answer. An iPad that calls itself a Mac is the page's to find.
+ *
+ * What reads a page for a preview or a search index also comes as a phone, and gets the page. Next.js matches a
+ * header's whole value, and the case of its letters: hence the `.*` on both sides.
+ */
+const storeRedirects = [
+  { device: "iPhone|iPad|iPod", store: APP_LINKS.ios },
+  { device: "Android", store: APP_LINKS.android },
+].map(({ device, store }) => ({
+  source: "/app",
+  has: [{ type: "header" as const, key: "user-agent", value: `.*(?:${device}).*` }],
+  missing: [
+    {
+      type: "header" as const,
+      key: "user-agent",
+      value:
+        ".*(?:[Bb]ot[/;-]|[Ss]pider|GoogleOther|facebookexternalhit|Google-InspectionTool|Lighthouse).*",
+    },
+  ],
+  destination: store,
+  permanent: false,
+}));
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -60,10 +87,11 @@ const nextConfig: NextConfig = {
   // Old links and search results keep working.
   async redirects() {
     // `/:path*` would send the bare `/ar` to an empty location, so it has a rule of its own.
-    return ["ar", "en"].flatMap((locale) => [
+    const unprefixed = ["ar", "en"].flatMap((locale) => [
       { source: `/${locale}`, destination: "/", permanent: true },
       { source: `/${locale}/:path+`, destination: "/:path+", permanent: true },
     ]);
+    return [...unprefixed, ...storeRedirects];
   },
   // With QURAN_ASSETS_URL the pack's images and fonts come from that host, behind the same paths: the pages, the
   // stylesheet and the offline copy keep same-origin URLs, so neither CORS nor the service worker changes. The

@@ -52,7 +52,7 @@ export async function openGraph({
 
 /** The metadata of a page of text at [path], whose title and description are in its own messages. */
 export async function textPageMetadata(
-  namespace: "DeleteAccount" | "Privacy",
+  namespace: "DeleteAccount" | "GetApp" | "Privacy",
   path: string,
 ): Promise<Metadata> {
   const t = await getTranslations(namespace);
