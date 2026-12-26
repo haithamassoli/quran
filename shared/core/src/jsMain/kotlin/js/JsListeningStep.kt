@@ -8,7 +8,6 @@ import com.haithamassoli.aywabayan.core.listening.ListeningStep
 import com.haithamassoli.aywabayan.core.listening.SurahInVoice
 import com.haithamassoli.aywabayan.core.listening.after
 import com.haithamassoli.aywabayan.core.practice.Reciters
-import com.haithamassoli.aywabayan.core.listening.listeningSky as sky
 import com.haithamassoli.aywabayan.core.listening.listeningStep as advance
 
 @JsExport
@@ -47,12 +46,3 @@ fun listeningStep(
     expired: Boolean,
     nextSurah: Int,
 ): JsListeningStep = JsListeningStep(advance(AyahKey(surah, ayah), nextSurahResume, endOfSurah, expired, nextSurah))
-
-/** Continuous sky palette index for an IANA zone, minutes east of UTC, ordinal date and local minute. */
-@JsExport
-fun listeningSky(
-    zoneId: String,
-    offsetMinutes: Int,
-    dayOfYear: Int,
-    localMinutes: Int,
-): Double = sky(zoneId, offsetMinutes, dayOfYear, localMinutes)

@@ -35,22 +35,12 @@ import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import com.haithamassoli.aywabayan.core.hifz.answeredPairs as pairsAnswered
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck as deck
 import com.haithamassoli.aywabayan.core.hifz.hifzGrade as grade
 import com.haithamassoli.aywabayan.core.hifz.hifzTest as test
 import com.haithamassoli.aywabayan.core.hifz.hifzView as view
 import com.haithamassoli.aywabayan.core.hifz.placement as place
-
-// The records cross as the JSON the browser stores, and what is worked out from them as JSON too: the web app needs no
-// second copy of the model. Every field is written, `null` ones too, as in a backup: a view has no missing ones, and
-// the web's converters read both.
-internal val json =
-    Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
 
 /**
  * The record in memory between calls. Everything the page asks for goes through it, and reading 600 units back from

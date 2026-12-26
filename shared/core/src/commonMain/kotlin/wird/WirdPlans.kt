@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.core.wird
 
+import com.haithamassoli.aywabayan.core.util.ceilDiv
+
 /*
  * The commands that change what is asked of the reader. Each says something of today and the days after it, and leaves
  * the days before as they were.

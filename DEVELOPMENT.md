@@ -97,7 +97,7 @@ shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
                 hifz, wird      the records of memorization and of the daily portion, their rules
                 backup, sync    the backup file; merging a reader's devices (docs/sync.md)
                 links, settings the addresses of the site; the search of Settings
-                util            LruMap
+                util            LruMap, ceilDiv
                 js              the facade exported to TypeScript (jsMain only)
 shared/data     mushaf, study, search, tafsirsearch
                                 read-only pack repositories, the downloaded tafsirs, their indexes

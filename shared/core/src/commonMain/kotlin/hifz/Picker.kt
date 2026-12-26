@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
-import com.haithamassoli.aywabayan.core.wird.ceilDiv
+import com.haithamassoli.aywabayan.core.util.ceilDiv
 
 /** Chooses the items of the portion of [today]; what is [taken] already is not chosen again. */
 internal class Picker(

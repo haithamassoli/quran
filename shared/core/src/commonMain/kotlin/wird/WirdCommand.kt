@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.wird
 
+import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
