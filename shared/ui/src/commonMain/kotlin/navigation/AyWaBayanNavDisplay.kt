@@ -69,17 +69,15 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
- * The app's screens over the reader. A launch after the app went away on the listening screen opens it again
- * ([reopenListening]), over the reader that its back returns to; [listeningScreen] hears each time the screen
- * joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
+ * The app's screens over the reader, [start] ([startRoutes]) at first; [listeningScreen] hears each time the listening
+ * screen joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
  */
 @Composable
 internal fun AyWaBayanNavDisplay(
-    reopenListening: Boolean,
+    start: List<Route>,
     listeningScreen: LentSession,
 ) {
-    val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute()) else arrayOf(ReaderRoute())
-    val backStack = rememberNavBackStack(navSavedStateConfiguration, *start)
+    val backStack = rememberNavBackStack(navSavedStateConfiguration, *start.toTypedArray())
     LaunchedEffect(backStack, listeningScreen) {
         snapshotFlow { backStack.any { it is ListeningRoute } }.collect(listeningScreen::onChange)
     }

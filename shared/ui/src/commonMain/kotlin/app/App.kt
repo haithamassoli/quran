@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.data.account.AccountRepository
+import com.haithamassoli.aywabayan.data.account.AccountState
+import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.account.AccountEffect
@@ -28,12 +31,14 @@ import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.navigation.WebLink
+import com.haithamassoli.aywabayan.ui.navigation.startRoutes
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import com.haithamassoli.aywabayan.ui.settings.AppUpdateEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetsEffect
 import com.haithamassoli.aywabayan.ui.wird.WirdCenterEffect
 import kotlinx.coroutines.flow.first
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -73,33 +78,55 @@ fun App() {
             ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
                     if (storedThemeMode != null && ornaments != null) {
-                        val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
-                        StartupPrewarmEffect(packState, opensOnReader = completed?.let { !viewModel.reopenListening })
-                        // Someone who opened a shared ayah sees the ayah first: the tour waits for the next launch.
-                        var cameByLink by rememberSaveable { mutableStateOf(false) }
-                        LaunchedEffect(Unit) {
-                            AppShortcuts.request.first { it is WebLink }
-                            cameByLink = true
-                        }
-                        PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                            when {
-                                completed == null -> {
-                                    Unit
-                                }
-
-                                completed == false && !cameByLink -> {
-                                    AppTour(onClose = viewModel::completeTour)
-                                }
-
-                                else -> {
-                                    ProvideNotices {
-                                        AyWaBayanNavDisplay(viewModel.reopenListening, viewModel.listeningScreen)
-                                        AppUpdateEffect()
-                                    }
-                                }
-                            }
-                        }
+                        AppContent(packState)
                     }
+                }
+            }
+        }
+    }
+}
+
+/** The tour on the first launch, then the reader, once the pack is in place. */
+@Composable
+private fun AppContent(
+    packState: DataPackState,
+    viewModel: AppViewModel = koinViewModel(),
+) {
+    val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
+    StartupPrewarmEffect(packState, opensOnReader = completed?.let { !viewModel.reopenListening })
+    // Someone who opened a shared ayah sees the ayah first: the tour waits for the next launch.
+    var cameByLink by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        AppShortcuts.request.first { it is WebLink }
+        cameByLink = true
+    }
+    // The tour ended on «لديك حساب؟»: the reader opens under the account's settings.
+    var signsIn by rememberSaveable { mutableStateOf(false) }
+    val account by koinInject<AccountRepository>().state.collectAsStateWithLifecycle()
+    PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
+        when {
+            completed == null -> {
+                Unit
+            }
+
+            completed == false && !cameByLink -> {
+                AppTour(
+                    onClose = viewModel::completeTour,
+                    onSignIn =
+                        {
+                            signsIn = true
+                            viewModel.completeTour()
+                        }.takeIf { account == AccountState.SignedOut },
+                )
+            }
+
+            else -> {
+                ProvideNotices {
+                    AyWaBayanNavDisplay(
+                        start = startRoutes(viewModel.reopenListening, signsIn),
+                        listeningScreen = viewModel.listeningScreen,
+                    )
+                    AppUpdateEffect()
                 }
             }
         }

@@ -1,6 +1,21 @@
 package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
+
+/**
+ * What the app opens with, over the reader that Back returns to: the listening screen after the app went away on it
+ * ([reopenListening]), or the account a reader asked for in the tour ([signsIn]).
+ */
+internal fun startRoutes(
+    reopenListening: Boolean,
+    signsIn: Boolean,
+): List<Route> =
+    listOfNotNull(
+        ReaderRoute(),
+        ListeningRoute().takeIf { reopenListening },
+        SettingsRoute(SettingsSection.ACCOUNT.name).takeIf { signsIn },
+    )
 
 /** Opens [route] over what is there; one of the hubs, which are never open twice, with [openHub]. */
 internal fun MutableList<NavKey>.open(route: Route) {

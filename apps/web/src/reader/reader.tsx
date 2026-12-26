@@ -1304,6 +1304,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             remember("reader-tour", "1");
             close();
           }}
+          onSignIn={() => {
+            remember("reader-tour", "1");
+            open("account");
+          }}
         />
       )}
       {(overlay === "settings" || overlay === "account" || onPlan) && (

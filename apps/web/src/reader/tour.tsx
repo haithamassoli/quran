@@ -2,36 +2,57 @@
  * «جولة في التطبيق», shown over the reader on the first visit and again from Settings. A split point of its own
  * (features.ts), so the first load of the reader does not carry it for the visits that never show it.
  *
- * Five pages picture what the reader does; nothing on them reacts to a touch, they only swipe. The last page sets
+ * Six pages picture what the reader does; nothing on them reacts to a touch, they only swipe, but for the welcome's way
+ * into an account. The last page sets
  * the display preferences a new reader cares about first, the same ones as Settings. «تخطَّ» on the welcome goes
  * straight to it, so the theme is still chosen before the first page. The pictures copy the reader's surfaces with
  * abstract lines for the text, so the tour needs no mushaf data.
  */
-import { Bookmark, BookOpen, BookOpenText, Eye, Hand, Mic, Pause, Search } from "lucide-react";
+import {
+  Bookmark,
+  BookOpen,
+  BookOpenText,
+  Check,
+  Eye,
+  Hand,
+  Mic,
+  Pause,
+  Plus,
+  Search,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { hasAccount, server } from "@/account/present";
 import { formatNumber } from "@/lib/format";
+import { OrnamentsChoice } from "./ornaments/choice";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
+import { useCoarsePointer } from "./tip";
+import { Ring } from "./wird/ring";
+import { useWirdWords } from "./wird/words";
+import "./wird/wird.css";
 
-const pages = ["welcome", "read", "study", "memorize", "listen", "setup"] as const;
+const pages = ["welcome", "read", "study", "wird", "memorize", "listen", "setup"] as const;
 type Page = (typeof pages)[number];
 const SETUP = pages.indexOf("setup");
 
 export function Tour({
   onClose,
+  onSignIn,
   preferences,
   replay = false,
 }: {
   onClose: () => void;
+  /** Ends the tour on the section of the account. A replay has none: it comes from Settings, where the account is. */
+  onSignIn?: () => void;
   preferences: Preferences;
   replay?: boolean;
 }) {
   const t = useTranslations("Reader");
   const [step, set] = useState(0);
-  const start = useRef({ x: 0, y: 0 });
+  const start = useRef<{ x: number; y: number }>(undefined);
   const body = useRef<HTMLDivElement>(null);
   const page = pages[step] ?? "welcome";
   const last = step === pages.length - 1;
@@ -51,11 +72,16 @@ export function Tour({
       <div
         className="tour grid gap-5 p-5 text-center"
         onTouchStart={(e) => {
-          start.current = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 };
+          // The row of themes scrolls sideways itself: a swipe that begins on it turns no page.
+          const scrolls = e.target instanceof Element && e.target.closest(".ornaments-choice");
+          start.current = scrolls
+            ? undefined
+            : { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 };
         }}
         onTouchEnd={(e) => {
           // The page reads right to left: a swipe to the right brings the next page in from the left. A mostly
           // vertical move scrolls the sheet and turns nothing.
+          if (!start.current) return;
           const dx = (e.changedTouches[0]?.clientX ?? 0) - start.current.x;
           const dy = (e.changedTouches[0]?.clientY ?? 0) - start.current.y;
           if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
@@ -81,6 +107,15 @@ export function Tour({
               <p className="min-h-24 leading-8 text-pretty text-muted-foreground">
                 {t(`${page}Text`)}
               </p>
+              {page === "welcome" && onSignIn && server && !hasAccount() && (
+                <button
+                  type="button"
+                  className="pill self-center justify-self-center"
+                  onClick={onSignIn}
+                >
+                  {t("tourAccount")}
+                </button>
+              )}
             </>
           )}
           <div
@@ -120,12 +155,12 @@ export function Tour({
   );
 }
 
-/** The theme, the page motion and the screen lock, written to the same preferences as Settings. */
+/** The theme, its colours, the page motion and the screen lock, written to the same preferences as Settings. */
 function Setup({ preferences }: { preferences: Preferences }) {
   const t = useTranslations();
   const { prefs, toggle, failed } = preferences;
   return (
-    <div className="tour-setup grid gap-4">
+    <div className="tour-setup grid min-w-0 grid-cols-1 gap-4">
       <div className="grid gap-1">
         <h3 className="text-2xl font-bold text-balance">{t("Reader.setupTitle")}</h3>
         <p className="leading-8 text-muted-foreground">{t("Reader.setupText")}</p>
@@ -135,6 +170,12 @@ function Setup({ preferences }: { preferences: Preferences }) {
           <legend className="sr-only">{t("Header.theme")}</legend>
           <span aria-hidden="true">{t("Header.theme")}</span>
           <ThemeChoice />
+        </fieldset>
+        {/* A fieldset is never narrower than its content: the strip would widen the page instead of scrolling. */}
+        <fieldset className="settings-row column min-w-0">
+          <legend className="sr-only">{t("Reader.ornaments")}</legend>
+          <span aria-hidden="true">{t("Reader.ornaments")}</span>
+          <OrnamentsChoice preferences={preferences} row />
         </fieldset>
         <SwitchRow
           title={t("Reader.vertical")}
@@ -166,6 +207,8 @@ function Scene({ page }: { page: Exclude<Page, "setup"> }) {
       return <Read />;
     case "study":
       return <Study />;
+    case "wird":
+      return <Wird />;
     case "memorize":
       return <Memorize />;
     case "listen":
@@ -345,6 +388,8 @@ function Read() {
 
 function Study() {
   const t = useTranslations("Reader");
+  // A finger holds a word to study it; its tap hides the bars (word-press.ts).
+  const coarse = useCoarsePointer();
   // The bookmark colours of the reader, the chosen one ringed so the choice does not rest on hue alone.
   const swatches = ["#c5262a", "#d6a219", "#439e26", "#0085cc"];
   return (
@@ -375,8 +420,50 @@ function Study() {
       <Note
         className="justify-self-start"
         icon={<Hand />}
-        title={t("tourWord")}
+        title={t(coarse === false ? "tourWordMouse" : "tourWord")}
         body={t("tourWordText")}
+      />
+    </div>
+  );
+}
+
+/** «وردي» as its sheet draws it: the ring of the day, the week from Saturday, and pages read in a mushaf at home. */
+function Wird() {
+  const { t, amountAfter } = useWirdWords();
+  // Three days done and one read in part; today is the fifth, and two are to come.
+  const week = [1, 1, 0.4, 1, 10 / 15, 0, 0];
+  return (
+    <div className="relative w-72 pb-7">
+      <Card className="mx-3 grid justify-items-center gap-4 px-4 pt-4 pb-9">
+        <Ring share={10 / 15} size={136} stroke={8} wavy className="wird-hero-ring">
+          <span className="text-xs font-semibold text-primary">{t("kind.reading")}</span>
+          <span className="text-4xl leading-none font-bold">{formatNumber(10)}</span>
+          <span className="text-xs text-muted-foreground">
+            {t("of", { amount: amountAfter(15, false) })}
+          </span>
+        </Ring>
+        <div className="flex w-full justify-between">
+          {week.map((share, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed picture whose days never move.
+            <span key={i} className="grid size-7 place-items-center">
+              {share === 1 ? (
+                <span className="wird-day-done">
+                  <Check strokeWidth={3} />
+                </span>
+              ) : share ? (
+                <Ring share={share} size={28} stroke={3} />
+              ) : (
+                <span className="wird-day-none" />
+              )}
+            </span>
+          ))}
+        </div>
+      </Card>
+      <Note
+        className="absolute bottom-0 end-0"
+        icon={<Plus />}
+        title={t("handTitle")}
+        body={t("handHint")}
       />
     </div>
   );
@@ -407,8 +494,8 @@ function Memorize() {
         </div>
       </Card>
       <span className="absolute bottom-0 end-0 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground shadow-lg">
-        <Eye className="size-4" />
-        {t("tourPeek")}
+        <Plus className="size-4" />
+        {t("tourNext")}
       </span>
     </div>
   );

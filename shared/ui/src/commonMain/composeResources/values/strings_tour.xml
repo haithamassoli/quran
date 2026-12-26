@@ -10,36 +10,41 @@
     <string name="tour_progress_named">%1$s · %2$s</string>
 
     <string name="tour_welcome">أهلًا بك في آي وبيان</string>
-    <string name="tour_welcome_body">مصحفك للقراءة والتدبّر والحفظ والاستماع، في صفحة هادئة لا يشغلك فيها شيء.</string>
+    <string name="tour_welcome_body">اقرأ المصحف دون اتصال، بلا إعلانات ولا حاجة إلى\u00A0حساب.</string>
+    <!-- For a reader with a new phone: leads to «الحساب والمزامنة» -->
+    <string name="tour_account">لديك حساب؟ استعد بياناتك</string>
 
-    <string name="tour_read">صفحة صافية، والأدوات بلمسة</string>
-    <string name="tour_read_body">تختفي الأدوات لتبقى الصفحة وحدها. ابحث باسم السورة أو بكلمات من الآية أو برقم الصفحة، ويفتح المصحف حيث توقّفت.</string>
+    <string name="tour_read">المس الصفحة لإخفاء الأدوات أو إظهارها</string>
+    <string name="tour_read_body">ابحث باسم السورة أو بكلمات من الآية أو برقم الصفحة. ويفتح المصحف دائمًا حيث توقّفت.</string>
     <string name="tour_read_surah">سورة الفاتحة</string>
     <string name="tour_read_place">آل عمران · الجزء ٣</string>
 
-    <string name="tour_study">تدبّر ما تقرأ</string>
-    <string name="tour_study_body">اقرأ التفسير مع الآيات، واحفظ موضعك بفاصل ملوّن أو ملاحظة من رقم الآية.</string>
+    <string name="tour_study">المس رقم الآية لتقرأ تفسيرها</string>
+    <string name="tour_study_body">ومنه أيضًا تضع فاصلًا، أو تكتب ملاحظة، أو تستمع من الآية نفسها.</string>
     <string name="tour_study_tafsir">التفسير</string>
     <string name="tour_study_word">اضغط مطوّلًا على كلمة</string>
-    <string name="tour_study_word_body">لتدرسها في موضعها</string>
+    <string name="tour_study_word_body">لتعرف معناها وإعرابها</string>
 
-    <string name="tour_memorize">احفظ بإخفاء الكلمات</string>
-    <string name="tour_memorize_body">اقرأ من حفظك والآيات مخفية، والمس الكلمة إن تردّدت لتلمحها، وعلّم ما يحتاج إلى مراجعة.</string>
-    <string name="tour_memorize_next">أظهر الآية التالية</string>
+    <string name="tour_wird">اجعل لك وردًا كل يوم</string>
+    <string name="tour_wird_body">اختر من «وردي» قراءة أو ختمة أو تفسيرًا، ويُحسب وقتك وصفحاتك وأنت تقرأ.</string>
 
-    <string name="tour_listen">استمع، ثم سمّع من حفظك</string>
-    <string name="tour_listen_body">خمسون قارئًا بالسرعة التي تناسبك، وفي التسميع يتابع المصحف صوتك ويُريك الكلمة التي تركتها.</string>
+    <string name="tour_memorize">اختبر حفظك في «وضع\u00A0الحفظ»</string>
+    <string name="tour_memorize_body">المس موضع الكلمة المخفية لتلمحها، والمسه مرتين لتعلّمها للمراجعة.</string>
+    <string name="tour_memorize_next">الآية التالية</string>
+
+    <string name="tour_listen">استمع، وسمّع من حفظك</string>
+    <string name="tour_listen_body">اختر من أكثر من خمسين قارئًا. وفي «وضع الحفظ» اضغط «سمّع» واقرأ، لينبّهك إلى ما قد تكون أغفلته.</string>
     <string name="tour_listen_husary">الحصري</string>
     <string name="tour_listen_minshawi">المنشاوي</string>
     <string name="tour_listen_alafasy">العفاسي</string>
     <string name="tour_listen_position">الفاتحة · الآية %1$s من %2$s · %3$s×</string>
     <string name="tour_listen_recite">التسميع</string>
-    <string name="tour_listen_privacy">يُعالَج الصوت على جهازك ولا يُحفظ.</string>
+    <string name="tour_listen_privacy">يُعالَج صوتك على جهازك ولا يُرسل.</string>
 
-    <string name="tour_setup">اجعله مريحًا لعينيك</string>
-    <string name="tour_setup_body">يمكنك تغيير هذا لاحقًا من الإعدادات.</string>
+    <string name="tour_setup">اختر ما يريحك في القراءة</string>
+    <string name="tour_setup_body">تجد هذه الخيارات وغيرها في «الإعدادات».</string>
     <string name="tour_setup_theme_system">حسب الجهاز</string>
-    <string name="tour_setup_swipe_side">اسحب جانبًا</string>
+    <string name="tour_setup_swipe_side">اسحب إلى اليمين</string>
     <string name="tour_setup_swipe_up">اسحب للأعلى</string>
     <string name="tour_setup_awake_summary">أثناء القراءة والتسميع</string>
 </resources>

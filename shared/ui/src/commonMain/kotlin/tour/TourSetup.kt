@@ -27,20 +27,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
-import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.background_black
-import com.haithamassoli.aywabayan.ui.resources.background_white
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
+import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
@@ -50,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_side
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_up
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_theme_system
+import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleRow
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -68,8 +67,7 @@ internal fun SetupStep(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
-    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val ornaments by viewModel.ornamentStyle.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val awake by viewModel.keepAwake.collectAsStateWithLifecycle()
     StepColumn(focusable = shown) {
@@ -89,13 +87,10 @@ internal fun SetupStep(
                 onSelect = { viewModel.setThemeMode(themes[it]) },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
-            // Each changes one theme only, so it shows while the app is in it, chosen or by the system.
-            Unfolding(!AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.background_white), null, white, viewModel::setWhiteBackground)
-            }
-            Unfolding(AyWaBayanThemeTokens.colors.isDark) {
-                SwitchRow(stringResource(Res.string.background_black), null, black, viewModel::setBlackBackground)
-            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SetupLabel(stringResource(Res.string.settings_ornaments))
+            OrnamentStyleRow(ornaments, viewModel::setOrnamentStyle)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SetupLabel(stringResource(Res.string.reader_direction))
