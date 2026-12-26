@@ -25,12 +25,15 @@ import kotlin.math.sin
  */
 
 /** The cookie behind the widgets' icons: a circle with eight soft lobes, as the rub' mark has points. */
-internal val WidgetCookie: Shape =
+internal val WidgetCookie: Shape = cookie(LOBE)
+
+/** A circle whose eight lobes are [depth] deep, in parts of its radius; none at 0. */
+internal fun cookie(depth: Float): Shape =
     GenericShape { size, _ ->
         addPath(
             curve(STEPS) {
                 val angle = TURN * it
-                val radius = size.minDimension / 2 * (1 - LOBE + LOBE * cos(LOBES * angle))
+                val radius = size.minDimension / 2 * (1 - depth + depth * cos(LOBES * angle))
                 Offset(size.width / 2 + radius * sin(angle), size.height / 2 - radius * cos(angle))
             },
         )
@@ -144,7 +147,7 @@ private fun curve(
 private const val TURN = (2 * PI).toFloat()
 private const val STEPS = 240
 private const val LOBES = 8
-private const val LOBE = 0.07f
+internal const val LOBE = 0.07f
 
 // In parts of the side.
 private const val RING_STROKE = 0.08f

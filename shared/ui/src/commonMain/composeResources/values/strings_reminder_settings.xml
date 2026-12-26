@@ -129,7 +129,7 @@
     <string name="activities_denied_hint">اضغط هنا للسماح بها من إعدادات التطبيق.</string>
     <string name="reminders_dhikr_widget">ذكر اليوم</string>
     <string name="reminders_counter">المسبحة</string>
-    <string name="widgets_gallery_hint">هكذا تبدو الأدوات على شاشتك الرئيسية. أدوات الاستماع وما لم تبدأه بعد تظهر هنا بمثال.</string>
+    <string name="widgets_gallery_hint">هكذا تبدو الأدوات على شاشتك الرئيسية. أدوات الاستماع وما لم تبدأه بعد تظهر هنا بمثال. اضغط على أداة لتخصيصها.</string>
     <string name="widgets_subhan">سبحان الله</string>
     <string name="widgets_increment">إضافة تسبيحة</string>
     <string name="widgets_round">الجولة %1$s</string>
@@ -154,6 +154,18 @@
     <string name="widgets_ios_player">مشغّل التلاوة</string>
     <string name="widgets_next_prayer">الصلاة القادمة</string>
     <string name="widgets_lock_screen">على شاشة القفل</string>
+    <string name="widgets_customize_named">تخصيص «%1$s»</string>
+    <string name="widgets_color">اللون</string>
+    <string name="widgets_color_app">سمة التطبيق</string>
+    <string name="widgets_color_app_short">التطبيق</string>
+    <string name="widgets_color_wallpaper">ألوان خلفية الشاشة</string>
+    <string name="widgets_color_wallpaper_short">الخلفية</string>
+    <string name="widgets_appearance_auto">تلقائي</string>
+    <string name="widgets_digits">الأرقام</string>
+    <string name="widgets_transparency">الشفافية</string>
+    <string name="widgets_apply_all">تطبيق على كل الأدوات</string>
+    <string name="widgets_applied_all">طُبّق على كل الأدوات</string>
+    <string name="widgets_digits_all">لكل الأدوات ومواقيت الصلاة</string>
     <string name="widgets_all">الكل</string>
     <string name="widgets_short_reading">القراءة والحفظ</string>
     <string name="widgets_short_prayer">الصلاة والأذكار</string>

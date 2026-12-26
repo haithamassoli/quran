@@ -24,4 +24,6 @@ Compose:
     # (designsystem/Notices.kt) is drawn at the root too, over every screen, and a copy anywhere says so there.
     # The row the search of Settings led to (settings/SettingsReveal.kt) is any of some fifty rows of the settings and
     # of «الصلاة والأذكار», and the «العرض» sheet shows a few of them too, with nothing to point at.
-    allowedCompositionLocals: LocalWindowShape,LocalNotices,LocalSettingsReveal
+    # The digits of one widget (settings/WidgetText.kt) reach every line of its picture, a dozen pictures deep in tiles
+    # and rows that have no other use for them.
+    allowedCompositionLocals: LocalWindowShape,LocalNotices,LocalSettingsReveal,LocalWidgetDigits

@@ -2,24 +2,26 @@ package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,20 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_tune
+import com.haithamassoli.aywabayan.ui.resources.widgets_customize_named
 import com.haithamassoli.aywabayan.ui.resources.widgets_how
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_pin
@@ -62,29 +58,27 @@ import kotlin.math.min
  */
 
 /**
- * A widget as wide as the page, up to the widest it gets on a phone's home screen: its [picture], then its name and the
- * button that adds it. A [hint] says what a name alone does not.
+ * A widget as wide as the page, up to the widest it gets on a phone's home screen: its picture, then its name and the
+ * buttons that change and add it. A [hint] says what a name alone does not.
  */
 @Composable
 internal fun WideSample(
     widget: HomeWidget,
-    title: StringResource,
-    adder: WidgetAdder,
-    height: Dp,
-    color: Color,
+    days: PrayerDays,
+    actions: WidgetActions,
     hint: StringResource? = null,
-    picture: @Composable BoxScope.() -> Unit,
 ) {
     if (!widget.offered) return
     Column(Modifier.widthIn(max = WideWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        WidgetPicture(color, Modifier.fillMaxWidth().height(height), picture)
+        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth()) { actions.customize(widget) }
         Row(
             Modifier.padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SampleName(title, hint, Modifier.weight(1f))
-            AddButton(title, widget, adder)
+            SampleName(widget.title, hint, Modifier.weight(1f))
+            CustomizeButton(widget, actions)
+            AddButton(widget, actions.adder)
         }
     }
 }
@@ -93,18 +87,42 @@ internal fun WideSample(
 @Composable
 internal fun SmallSample(
     widget: HomeWidget,
-    title: StringResource,
-    adder: WidgetAdder,
-    color: Color,
+    days: PrayerDays,
+    actions: WidgetActions,
     modifier: Modifier = Modifier,
     hint: StringResource? = null,
-    picture: @Composable BoxScope.() -> Unit,
 ) {
     if (!widget.offered) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        WidgetPicture(color, Modifier.fillMaxWidth().height(SmallHeight), picture)
-        SampleName(title, hint, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
-        AddButton(title, widget, adder)
+        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth()) { actions.customize(widget) }
+        SampleName(widget.title, hint, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
+        SampleButtons(widget, actions)
+    }
+}
+
+/** Under each other where half a page is too narrow for both, as with large text or «طريقة الإضافة». */
+@Composable
+internal fun SampleButtons(
+    widget: HomeWidget,
+    actions: WidgetActions,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AddButton(widget, actions.adder)
+        CustomizeButton(widget, actions)
+    }
+}
+
+/** The picture opens the same sheet; the button says that there is one. */
+@Composable
+private fun CustomizeButton(
+    widget: HomeWidget,
+    actions: WidgetActions,
+) {
+    FilledTonalIconButton({ actions.customize(widget) }, shapes = IconButtonDefaults.shapes()) {
+        Icon(
+            painterResource(Res.drawable.ic_tune),
+            stringResource(Res.string.widgets_customize_named, stringResource(widget.title)),
+        )
     }
 }
 
@@ -116,6 +134,7 @@ internal fun SmallSample(
 internal fun WidgetPicture(
     color: Color,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     picture: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -123,6 +142,7 @@ internal fun WidgetPicture(
         Box(
             modifier
                 .clip(PanelShape)
+                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
                 .background(color)
                 // The panel can be the colour of the page behind it.
                 .border(1.dp, AyWaBayanThemeTokens.colors.separator, PanelShape)
@@ -157,11 +177,10 @@ internal fun SampleName(
  */
 @Composable
 internal fun AddButton(
-    name: StringResource,
     widget: HomeWidget,
     adder: WidgetAdder,
 ) {
-    val title = stringResource(name)
+    val title = stringResource(widget.title)
     val label =
         stringResource(if (adder.direct) Res.string.widgets_pin_named else Res.string.widgets_how_title, title)
     FilledTonalButton({ adder.add(widget) }, shapes = ButtonDefaults.shapes()) {
@@ -207,65 +226,6 @@ internal fun BoxScope.WidgetDecor(
     )
 }
 
-/** One line of a widget, in the phone's own font as the widgets are, cut where its room ends. */
-@Composable
-internal fun WidgetText(
-    text: String,
-    color: Color,
-    size: TextUnit,
-    modifier: Modifier = Modifier,
-    bold: Boolean = true,
-    centered: Boolean = false,
-    lines: Int = 1,
-) {
-    Text(
-        text,
-        modifier,
-        color = color,
-        maxLines = lines,
-        overflow = TextOverflow.Ellipsis,
-        style = widgetStyle(size, bold, centered),
-    )
-}
-
-/** A text as large as its room takes, up to [most]. */
-@Composable
-internal fun FittedText(
-    text: String,
-    color: Color,
-    most: TextUnit,
-    modifier: Modifier = Modifier,
-    centered: Boolean = false,
-    lines: Int = Int.MAX_VALUE,
-) {
-    Text(
-        text,
-        modifier,
-        color = color,
-        maxLines = lines,
-        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = most, stepSize = 1.sp),
-        style = widgetStyle(most, bold = true, centered = centered),
-    )
-}
-
-@Composable
-private fun widgetStyle(
-    size: TextUnit,
-    bold: Boolean,
-    centered: Boolean,
-): TextStyle {
-    // On top of the theme's style, which puts Arabic on the right.
-    val base = MaterialTheme.typography.bodyMedium
-    return base.copy(
-        fontFamily = FontFamily.Default,
-        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-        fontSize = size,
-        lineHeight = LINE_HEIGHT.em,
-        letterSpacing = 0.sp,
-        textAlign = if (centered) TextAlign.Center else base.textAlign,
-    )
-}
-
 /** What the widgets call `padding`, `gap`, `joint` and `corner`. */
 internal val WidgetPadding = 8.dp
 internal val WidgetGap = 4.dp
@@ -289,4 +249,3 @@ internal val WideWidth = 400.dp
 internal val SmallHeight = 176.dp
 private const val MOST_TEXT = 1.15f
 private const val BADGE_PADDING = 0.26f
-private const val LINE_HEIGHT = 1.35f

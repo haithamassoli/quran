@@ -113,6 +113,12 @@ internal class WidgetAdder(
     val add: (HomeWidget) -> Unit,
 )
 
+/** What the reader can do with a widget of the gallery. */
+internal class WidgetActions(
+    val adder: WidgetAdder,
+    val customize: (HomeWidget) -> Unit,
+)
+
 /** iOS 16 has only the widgets without buttons: the tasbih, «وردي» and the player need iOS 17 (ReminderWidgets.swift). */
 internal val HomeWidget.offered: Boolean
     get() = !Reminders.isIos || appleMajorVersion >= IOS_INTERACTIVE_WIDGETS || this !in INTERACTIVE

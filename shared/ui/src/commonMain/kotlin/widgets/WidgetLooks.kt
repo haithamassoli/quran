@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.widgets
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetColors
 import com.haithamassoli.aywabayan.ui.settings.widgetColors
@@ -65,6 +66,9 @@ val HomeWidget.hasColors: Boolean
         when (this) {
             // They wear the colours of their surah's cover.
             HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE -> false
+
+            // On iOS it is on the Lock Screen, which paints it.
+            HomeWidget.NEXT_PRAYER -> !Reminders.isIos
 
             else -> true
         }

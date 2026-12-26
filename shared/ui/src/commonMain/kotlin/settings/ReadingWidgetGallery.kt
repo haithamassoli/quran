@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,7 +49,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.DarkAyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.LightAyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
-import com.haithamassoli.aywabayan.ui.designsystem.theme.isPhoneDark
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
 import com.haithamassoli.aywabayan.ui.hifz.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
@@ -58,7 +58,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
-import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
 import com.haithamassoli.aywabayan.ui.resources.widgets_sample_daily_wird
 import com.haithamassoli.aywabayan.ui.resources.widgets_sample_wird
@@ -91,24 +90,20 @@ import org.koin.compose.koinInject
  */
 @Composable
 internal fun ReadingWidgets(
-    adder: WidgetAdder,
-    palette: WidgetPalette,
+    days: PrayerDays,
+    actions: WidgetActions,
 ) {
     SettingsCategory(stringResource(Res.string.widgets_reading))
     Samples {
-        WideSample(HomeWidget.BOOKMARKS, Res.string.widgets_bookmarks, adder, 152.dp, palette.panel) {
-            BookmarksPicture(palette)
-        }
-        WideSample(HomeWidget.DAILY_WIRD, Res.string.wird_title, adder, 188.dp, palette.panel) {
-            DailyWirdPicture(palette)
-        }
-        WideSample(HomeWidget.WIRD, Res.string.widgets_wird, adder, 168.dp, palette.panel) { WirdPicture(palette) }
-        WideSample(HomeWidget.AYAH, Res.string.widgets_ayah, adder, 188.dp, palette.panel) { AyahPicture(palette) }
+        WideSample(HomeWidget.BOOKMARKS, days, actions)
+        WideSample(HomeWidget.DAILY_WIRD, days, actions)
+        WideSample(HomeWidget.WIRD, days, actions)
+        WideSample(HomeWidget.AYAH, days, actions)
     }
 }
 
 @Composable
-private fun BookmarksPicture(palette: WidgetPalette) {
+internal fun BookmarksPicture(palette: WidgetPalette) {
     val repository = koinInject<BookmarkRepository>()
     val logger = koinInject<Logger>()
     val cards by produceState<List<BookmarkCard>?>(null, repository) {
@@ -140,8 +135,9 @@ private fun BookmarkTile(
     modifier: Modifier = Modifier,
 ) {
     val color = BookmarkColor.fromStorageId(card.color) ?: BookmarkColor.RED
-    // The widgets have the colours of the app's bookmarks, as light or dark as the phone and not as the app is.
-    val swatch = (if (isPhoneDark()) DarkAyahColors else LightAyahColors).bookmark(color)
+    // The colours of the app's bookmarks, as light or dark as the widget and not as the app is.
+    val dark = palette.panel.luminance() < palette.text.luminance()
+    val swatch = (if (dark) DarkAyahColors else LightAyahColors).bookmark(color)
     Row(
         modifier.fillMaxHeight().background(palette.tile, WidgetTile).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +152,7 @@ private fun BookmarkTile(
 }
 
 @Composable
-private fun WirdPicture(palette: WidgetPalette) {
+internal fun WirdPicture(palette: WidgetPalette) {
     val hifz = koinInject<HifzRepository>()
     val logger = koinInject<Logger>()
     val day = rememberLocalDay()
@@ -218,7 +214,7 @@ private fun NumberRing(
 
 /** «وردي» as its widget four cells wide shows it: today's ring, the + and the days of the week. */
 @Composable
-private fun DailyWirdPicture(palette: WidgetPalette) {
+internal fun DailyWirdPicture(palette: WidgetPalette) {
     val wird = koinInject<WirdRepository>()
     val logger = koinInject<Logger>()
     val day = rememberLocalDay()
@@ -348,7 +344,7 @@ private val WirdCardDay.fraction: Float
         }
 
 @Composable
-private fun AyahPicture(palette: WidgetPalette) {
+internal fun AyahPicture(palette: WidgetPalette) {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
     val key = ayahOf(rememberLocalDay())

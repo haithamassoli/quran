@@ -45,7 +45,9 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_live_android
 import com.haithamassoli.aywabayan.ui.resources.reminders_live_ios
 import com.haithamassoli.aywabayan.ui.resources.settings_widgets
 import com.haithamassoli.aywabayan.ui.resources.widgets_all
+import com.haithamassoli.aywabayan.ui.resources.widgets_digits_all
 import com.haithamassoli.aywabayan.ui.resources.widgets_options
+import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -126,11 +128,12 @@ private fun WidgetOptions(settings: ReminderSettings) {
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
             colors = settingsItemColors(),
             verticalAlignment = Alignment.CenterVertically,
+            supportingContent = { Text(stringResource(Res.string.widgets_digits_all)) },
             trailingContent = {
                 ConnectedChoices(
                     labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
                     selectedIndex = if (ReminderDigits.western) 1 else 0,
-                    onSelect = { ReminderDigits.select(it == 1) },
+                    onSelect = { WidgetLooks.selectDigits(it == 1) },
                     modifier = Modifier.width(DigitChoices),
                 )
             },
