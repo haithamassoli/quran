@@ -1,56 +1,32 @@
 import { expect, type Page, test } from "@playwright/test";
-import { watchRecitation } from "./watch-recitation";
+import { lines, mushaf as stub } from "./reader";
+import { silence } from "./silent-clip";
+import { holdChunks, watchRecitation } from "./watch-recitation";
 
 // The recitation in the mushaf with a reciter that has one file per surah, without a data pack or the network: a
 // synthetic surah of three ayahs on two pages, one silent surah file and its timings.
 
-function silentClip(samples: number) {
-  // An 8 kHz, 8-bit silent WAV: 8000 samples a second.
-  const clip = Buffer.alloc(44 + samples);
-  clip.write("RIFF");
-  clip.writeUInt32LE(clip.length - 8, 4);
-  clip.write("WAVEfmt ", 8);
-  clip.writeUInt32LE(16, 16);
-  clip.writeUInt16LE(1, 20);
-  clip.writeUInt16LE(1, 22);
-  clip.writeUInt32LE(8000, 24);
-  clip.writeUInt32LE(8000, 28);
-  clip.writeUInt16LE(1, 32);
-  clip.writeUInt16LE(8, 34);
-  clip.write("data", 36);
-  clip.writeUInt32LE(samples, 40);
-  clip.fill(128, 44);
-  return clip;
-}
-
 const pageOf: Record<number, number> = { 1001: 1, 1002: 1, 1003: 2 };
 
-async function mushaf(page: Page) {
-  await page.route("**/api/mushaf/**", async (route) => {
-    const url = new URL(route.request().url());
-    const [, , , name, id] = url.pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 2, name: "نموذج", count: 3, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [],
-        },
-      });
-    if (name === "lookup")
-      return route.fulfill({
-        json: Object.entries(pageOf).map(([key, number]) => ({
-          key: Number(key),
-          surah: 1,
-          ayah: Number(key) % 1000,
-          page: number,
-          text: "نص",
-          section: 1,
-          normalized: "نص",
-        })),
-      });
-    if (name === "page") {
+const mushaf = (page: Page) =>
+  stub(page, {
+    catalog: () => ({
+      surahs: [{ surah: 1, page: 1, end: 2, name: "نموذج", count: 3, title: 0, place: 0 }],
+      juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
+      quarters: [],
+      books: [],
+    }),
+    lookup: () =>
+      Object.entries(pageOf).map(([key, number]) => ({
+        key: Number(key),
+        surah: 1,
+        ayah: Number(key) % 1000,
+        page: number,
+        text: "نص",
+        section: 1,
+        normalized: "نص",
+      })),
+    page: (id) => {
       const number = Number(id);
       const ayahs = Object.entries(pageOf)
         .filter(([, at]) => at === number)
@@ -62,29 +38,20 @@ async function mushaf(page: Page) {
           text: `آية ${key}`,
           section: 1,
         }));
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [1],
-          juz: 1,
-          ayahs,
-          lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
-          words: [],
-          rects: [],
-          // Each ayah's medallion opens its sheet.
-          markers: ayahs.map(({ key }, i) => ({ key, line: i + 1, x: 0.5, y: 0.5 })),
-          headers: [],
-        },
-      });
-    }
-    if (name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>',
-      });
-    return route.fulfill({ status: 404 });
+      return {
+        page: number,
+        surahs: [1],
+        juz: 1,
+        ayahs,
+        lines: lines(),
+        words: [],
+        rects: [],
+        // Each ayah's medallion opens its sheet.
+        markers: ayahs.map(({ key }, i) => ({ key, line: i + 1, x: 0.5, y: 0.5 })),
+        headers: [],
+      };
+    },
   });
-}
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -105,11 +72,7 @@ async function surahFile(page: Page, starts: number[]) {
     });
   });
   await page.route("https://mirrors.quranicaudio.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(8000 * 30),
-    }),
+    route.fulfill(silence(8000 * 30)),
   );
   return timings;
 }
@@ -140,19 +103,9 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   const files: string[] = [];
   await page.route("https://mirrors.quranicaudio.com/**", (route) => {
     files.push(route.request().url());
-    return route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(8000 * 30),
-    });
+    return route.fulfill(silence(8000 * 30));
   });
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    }),
-  );
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(80000)));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   await button(page, "استماع").click();
@@ -365,29 +318,6 @@ test("a page the recitation could not turn to leaves the way back, which tries i
   await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
 });
-
-/**
- * Holds the code of every feature asked for between `start` and `release`: the player that «استماع» asks for stays
- * pending meanwhile. `held` lists the requests waiting, to show that one was.
- */
-async function holdChunks(page: Page) {
-  const held: (() => void)[] = [];
-  let holding = false;
-  await page.route("**/_next/static/chunks/**", async (route) => {
-    if (holding) await new Promise<void>((resolve) => held.push(resolve));
-    await route.continue();
-  });
-  return {
-    held,
-    start: () => {
-      holding = true;
-    },
-    release: () => {
-      holding = false;
-      for (const go of held.splice(0)) go();
-    },
-  };
-}
 
 test("the automatic scroll started while the player loads keeps the recitation from starting", async ({
   page,

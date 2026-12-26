@@ -1,17 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
+import { catalog, mushaf, pageOf } from "./reader";
 
 // Long enough that the passage found is far below the top of the study sheet that opens on it.
 const sentences = Array.from({ length: 40 }, (_, i) => `هذه الجملة رقم ${i + 1} من التفسير.`);
 const found = "هذه الجملة رقم ٣٥ من التفسير.";
-const catalog = {
-  surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 1, title: 0, place: 0 }],
-  juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-  quarters: [],
-  books: [
-    { book: 1, name: "كتاب أول", author: "مؤلف" },
-    { book: 2, name: "كتاب ثان", author: "مؤلف" },
-  ],
-};
+const books = [
+  { book: 1, name: "كتاب أول", author: "مؤلف" },
+  { book: 2, name: "كتاب ثان", author: "مؤلف" },
+];
 
 /** The answer of the server: one ayah, found in the 35th sentence of the first of [books]. */
 const answer = (books: number[]) => ({
@@ -39,44 +35,16 @@ const answer = (books: number[]) => ({
 
 /** The reader without a data pack, as in the other specs. [asked] collects what the server is asked to search. */
 async function reader(page: Page, asked: URLSearchParams[] = []) {
-  await page.route("**/api/mushaf/**", async (route) => {
-    const url = new URL(route.request().url());
-    const [, , , name, id] = url.pathname.split("/");
-    if (name === "catalog") return route.fulfill({ json: catalog });
-    if (name === "page")
-      return route.fulfill({
-        json: {
-          page: Number(id),
-          surahs: [1],
-          juz: 1,
-          ayahs: [
-            { surah: 1, ayah: 1, key: 1001, page: Number(id), text: "نص تجريبي", section: 1 },
-          ],
-          lines: Array.from({ length: 15 }, (_, i) => ({
-            line: i + 1,
-            type: 3,
-            empty: Number(i !== 7),
-          })),
-          words: [],
-          rects: [],
-          markers: [{ key: 1001, line: 8, x: 0.3, y: 0.5 }],
-          headers: [],
-        },
-      });
-    if (name === "lines" || name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
-      });
-    if (name === "tafsir") return route.fulfill({ json: { 1001: sentences.join(" ") } });
-    if (name === "search") return route.fulfill({ json: { ayahs: [], total: 0 } });
-    if (name === "tafsir-search" && !id) {
-      asked.push(url.searchParams);
-      const books = url.searchParams.get("books")?.split(",").map(Number) ?? [1, 2];
-      return route.fulfill({ json: answer(books) });
-    }
-    if (name === "fonts") return route.abort();
-    return route.fulfill({ status: 404 });
+  await mushaf(page, {
+    catalog: () => ({ ...catalog(), books }),
+    page: (id) => pageOf(id, { words: [] }),
+    tafsir: () => ({ 1001: sentences.join(" ") }),
+    search: () => ({ ayahs: [], total: 0 }),
+    "tafsir-search": (id, _key, query) => {
+      if (id) return;
+      asked.push(query);
+      return answer(query.get("books")?.split(",").map(Number) ?? [1, 2]);
+    },
   });
 }
 

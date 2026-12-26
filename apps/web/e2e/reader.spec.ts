@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { reader } from "./reader";
-import { watchRecitation } from "./watch-recitation";
+import { silence, silentClip } from "./silent-clip";
+import { holdChunks, watchRecitation } from "./watch-recitation";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-// The page the slider is on. The rails' slider holds it negated, page 1 at its top (chrome.tsx): its text says it.
+// The page the slider is on. The rails' slider holds it negated, page 1 at its top (page-slider.tsx): its text says it.
 const sliderAt = (page: Page, n: string) =>
   expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", `الصفحة ${n}`);
 // The pages scroll in one column unless the reader chose the turning ones.
@@ -349,12 +350,7 @@ test("compare and recall a saved pair without revealing the page", async ({ page
       })),
     }),
   );
-  async function practice() {
-    await page.goto("/surah/1");
-    await button(page, "الوضع: المصحف").click();
-    await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
-  }
-  await practice();
+  await enterPractice(page);
   await page.locator(".practice-stage [data-ayah]").click({ delay: 650 });
   await expect(page.getByText(/النص متطابق/)).toBeVisible();
   await button(page, "أظهر الإجابة").click();
@@ -375,7 +371,7 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   });
   await page.route("**/api/mushaf/lookup", (route) => route.abort());
   await page.reload();
-  await practice();
+  await enterPractice(page);
   await button(page, "أدوات الحفظ").click();
   await button(page, "المتشابهات ومعينات الحفظ").click();
   await button(page, "للمراجعة").click();
@@ -673,25 +669,6 @@ test("repeated hints create a review prompt and mastery persists", async ({ page
   await expect(page.getByText(/لا توجد مواضع للمراجعة/)).toBeVisible();
 });
 
-function silentClip(samples: number) {
-  // Supply a tiny silent WAV. Exercise the real media element and ended events without external traffic.
-  const clip = Buffer.alloc(44 + samples);
-  clip.write("RIFF");
-  clip.writeUInt32LE(clip.length - 8, 4);
-  clip.write("WAVEfmt ", 8);
-  clip.writeUInt32LE(16, 16);
-  clip.writeUInt16LE(1, 20);
-  clip.writeUInt16LE(1, 22);
-  clip.writeUInt32LE(8000, 24);
-  clip.writeUInt32LE(8000, 28);
-  clip.writeUInt16LE(1, 32);
-  clip.writeUInt16LE(8, 34);
-  clip.write("data", 36);
-  clip.writeUInt32LE(samples, 40);
-  clip.fill(128, 44);
-  return clip;
-}
-
 test("listen repeats the selected recording then offers recitation without opening the mic", async ({
   page,
 }) => {
@@ -715,14 +692,8 @@ test("listen repeats the selected recording then offers recitation without openi
   );
 });
 
-test("listen and repeat plays a downloaded voice from the device", async ({ page }) => {
-  const requests: string[] = [];
-  await page.route("https://everyayah.com/**", (route) => {
-    requests.push(route.request().url());
-    return route.abort();
-  });
-  await trainingPage(page);
-  // Al-Minshawi's download, of which this test needs one ayah.
+/** Al-Minshawi's download, of which these tests need one ayah. */
+async function downloadMinshawi(page: Page) {
   await page.evaluate(
     async (bytes) => {
       const cache = await caches.open("aywabayan-audio-v1-minshawi");
@@ -733,6 +704,16 @@ test("listen and repeat plays a downloaded voice from the device", async ({ page
     },
     [...silentClip(800)],
   );
+}
+
+test("listen and repeat plays a downloaded voice from the device", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await trainingPage(page);
+  await downloadMinshawi(page);
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toHaveCount(0);
@@ -759,16 +740,7 @@ test("listen and repeat waits for the device to answer, then plays the downloade
     };
   });
   await trainingPage(page);
-  await page.evaluate(
-    async (bytes) => {
-      const cache = await caches.open("aywabayan-audio-v1-minshawi");
-      await cache.put(
-        "https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3",
-        new Response(new Uint8Array(bytes), { headers: { "Content-Type": "audio/wav" } }),
-      );
-    },
-    [...silentClip(800)],
-  );
+  await downloadMinshawi(page);
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
   await expect(button(page, "ابدأ الاستماع")).toBeDisabled();
@@ -829,11 +801,7 @@ test("listening follows the selected reciter and resumes each station at its own
   await page.route("https://everyayah.com/**", (route) => {
     const url = route.request().url();
     urls.push(url);
-    return route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(url.endsWith("/001007.mp3") ? 1200 : 80000),
-    });
+    return route.fulfill(silence(url.endsWith("/001007.mp3") ? 1200 : 80000));
   });
   await enterListening(page);
   const slider = page.getByRole("slider", { name: "انتقل إلى آية" });
@@ -877,22 +845,21 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });
 
-test("a saved recording plays offline and can be removed", async ({ page }) => {
-  await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(32000),
-    }),
-  );
-  await enterListening(page);
-  // Simulate an already installed reader. This catalog deliberately has just one recording.
+/** Simulates an already installed reader. */
+async function installReader(page: Page) {
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
     await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
   });
+}
+
+test("a saved recording plays offline and can be removed", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(32000)));
+  await enterListening(page);
+  await installReader(page);
+  // This catalog deliberately has just one recording.
   await button(page, "التنزيلات").click();
   await button(page, "تنزيل تلاوة محمود خليل الحصري").click();
   await expect(page.getByText("متاحة دون اتصال")).toBeVisible();
@@ -927,17 +894,10 @@ test("one surah downloads from the list, plays offline and is deleted", async ({
   const fetched: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     fetched.push(new URL(route.request().url()).pathname.slice(-10));
-    return route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(32000),
-    });
+    return route.fulfill(silence(32000));
   });
   await enterListening(page);
-  await page.evaluate(async () => {
-    const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
-  });
+  await installReader(page);
   await button(page, "قائمة السور").click();
   await button(page, "تنزيل سورة الثانية").click();
   await expect(button(page, "حذف سورة الثانية من جهازك")).toBeVisible();
@@ -985,13 +945,7 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
       ],
     }),
   );
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(16000),
-    }),
-  );
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(16000)));
   await enterListening(page);
   await button(page, "مؤقّت النوم").click();
   await button(page, "ربع ساعة").click();
@@ -1013,13 +967,7 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   page,
 }) => {
   await reader(page);
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    }),
-  );
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(80000)));
   await page.goto("/#page-1");
   await button(page, "الوضع: المصحف").click();
   await expect(page.getByRole("menuitem")).toHaveCount(6);
@@ -1070,13 +1018,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
   page,
 }) => {
   await reader(page);
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    }),
-  );
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(80000)));
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
@@ -1117,13 +1059,7 @@ test("a word's own recording pauses the recitation instead of talking over it", 
 }) => {
   await reader(page);
   for (const host of ["https://everyayah.com/**", "https://resources.surahpedia.com/**"])
-    await page.route(host, (route) =>
-      route.fulfill({
-        contentType: "audio/wav",
-        headers: { "Access-Control-Allow-Origin": "*" },
-        body: silentClip(80000),
-      }),
-    );
+    await page.route(host, (route) => route.fulfill(silence(80000)));
   await page.goto("/#page-1");
   await button(page, "استماع").click();
   await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
@@ -1142,39 +1078,23 @@ test("a word's recording played while the player loads keeps the recitation from
   const recitations: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     recitations.push(route.request().url());
-    return route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    });
+    return route.fulfill(silence(80000));
   });
-  await page.route("https://resources.surahpedia.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    }),
-  );
+  await page.route("https://resources.surahpedia.com/**", (route) => route.fulfill(silence(80000)));
   // From «استماع» on, the code of every feature waits, the player's included, until it is released.
-  const held: (() => void)[] = [];
-  let holding = false;
-  await page.route("**/_next/static/chunks/**", async (route) => {
-    if (holding) await new Promise<void>((resolve) => held.push(resolve));
-    await route.continue();
-  });
+  const chunks = await holdChunks(page);
   await page.goto("/#page-1");
   // The word's sheet loads now, so only the player waits below.
   await page.locator("[data-page='1'] [data-word]").click();
   await expect(button(page, "استماع إلى الكلمة")).toBeVisible();
   await page.keyboard.press("Escape");
-  holding = true;
+  chunks.start();
   await button(page, "استماع").click();
-  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
   await page.locator("[data-page='1'] [data-word]").click();
   await button(page, "استماع إلى الكلمة").click();
   await expect(button(page, "إيقاف")).toBeVisible();
-  holding = false;
-  for (const go of held.splice(0)) go();
+  chunks.release();
   // The player arrived, and the «استماع» that waited for it has been dropped.
   await expect.poll(recitation.made).toBe(true);
   expect(await recitation.started()).toBe(false);

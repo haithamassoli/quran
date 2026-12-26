@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { catalog, hold, lines, mushaf, pageOf } from "./reader";
 
 // The text mushaf's vertical direction, one column of all the pages, and its presses, on synthetic pages: CI has no
 // data pack. Every page has two ayahs of its own, about a phone's window of text.
@@ -15,18 +16,9 @@ async function reader(page: Page, stored: Record<string, string> = {}) {
     };
     for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
   }, stored);
-  await page.route("**/api/mushaf/**", async (route) => {
-    const [, , , name, id] = new URL(route.request().url()).pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 2, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
-        },
-      });
-    if (name === "page") {
+  await mushaf(page, {
+    catalog: () => catalog(2),
+    page: (id) => {
       const number = Number(id);
       const surah = 1 + Math.floor((number - 1) / 400);
       const first = ((number - 1) % 400) * 2 + 1;
@@ -38,33 +30,25 @@ async function reader(page: Page, stored: Record<string, string> = {}) {
         text: words(number, ayah - first + 1).join(" "),
         section: 1,
       }));
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [surah],
-          juz: 1,
-          ayahs,
-          lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
-          words: ayahs.flatMap(({ key, ayah, text }) =>
-            text.split(" ").map((word, i) => ({
-              key: key * 1000 + i + 1,
-              surah,
-              ayah,
-              word: i + 1,
-              line: 1,
-              text: word,
-              left: 0,
-              right: 0.1,
-            })),
-          ),
-          rects: [],
-          markers: [],
-          headers: [],
-        },
+      return pageOf(id, {
+        surahs: [surah],
+        ayahs,
+        lines: lines(),
+        words: ayahs.flatMap(({ key, ayah, text }) =>
+          text.split(" ").map((word, i) => ({
+            key: key * 1000 + i + 1,
+            surah,
+            ayah,
+            word: i + 1,
+            line: 1,
+            text: word,
+            left: 0,
+            right: 0.1,
+          })),
+        ),
+        markers: [],
       });
-    }
-    if (name === "fonts") return route.abort();
-    return route.fulfill({ status: 404 });
+    },
   });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -147,19 +131,6 @@ test("a page that does not come leaves the text above it and a way to ask again"
   await expect(button(page, "إعادة المحاولة")).toHaveCount(0);
 });
 
-/** Holds every answer for page [number] after the first [answered], until told to let them go. */
-async function hold(page: Page, number: number, answered: number) {
-  let release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let asked = 0;
-  await page.route(`**/api/mushaf/page/${number}`, async (route) => {
-    if (++asked > answered) await held;
-    await route.fallback();
-  });
-  return { release, asked: () => asked };
-}
 const drawnFrame = (page: Page) =>
   page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
 
@@ -189,7 +160,7 @@ test("a page that comes late does not take the address from the one gone back to
 test("pages that come in above do not stop a key's glide", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await reader(page);
-  const above = [await hold(page, 48, 0), await hold(page, 49, 0)];
+  const above = [await hold(page, 48), await hold(page, 49)];
   await page.goto("/#page-50");
   await expect.poll(() => pagesDrawn(page)).toEqual([50, 51, 52, 53]);
   const under = page.waitForFunction(

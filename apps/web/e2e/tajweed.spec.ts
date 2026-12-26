@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { catalog, lines, mushaf, pageOf } from "./reader";
 
 /*
  * The tajweed mushaf without a data pack or the font host. Page 1 is synthetic but holds as many ayahs per line as
@@ -21,64 +22,46 @@ async function reader(page: Page) {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   // No font host: the ordinary page draws from its line images. A test that stubs the host routes it again.
   await page.route("https://verses.quran.foundation/**", (route) => route.abort());
-  await page.route("**/api/mushaf/**", async (route) => {
-    const [, , , name, id] = new URL(route.request().url()).pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 7, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
-        },
-      });
-    if (name === "page") {
-      const words = Object.entries(ayahsPerLine).flatMap(([line, ayahs]) =>
-        ayahs.map((ayah, i) => ({
-          key: 1_000_000 + ayah * 1000 + Number(line),
+  await mushaf(page, {
+    catalog: () => catalog(7),
+    page: (id) =>
+      pageOf(id, {
+        ayahs: [1, 2, 3, 4, 5, 6, 7].map((ayah) => ({
           surah: 1,
           ayah,
-          word: Number(line),
-          line: Number(line),
-          text: "نموذج",
-          left: 1 - (i + 1) / ayahs.length,
-          right: 1 - i / ayahs.length,
+          key: 1000 + ayah,
+          page: 1,
+          text: "نص تجريبي",
+          section: 1,
         })),
-      );
-      return route.fulfill({
-        json: {
-          page: Number(id),
-          surahs: [1],
-          juz: 1,
-          ayahs: [1, 2, 3, 4, 5, 6, 7].map((ayah) => ({
+        lines: lines(...Object.keys(ayahsPerLine).map(Number)),
+        words: Object.entries(ayahsPerLine).flatMap(([line, ayahs]) =>
+          ayahs.map((ayah, i) => ({
+            key: 1_000_000 + ayah * 1000 + Number(line),
             surah: 1,
             ayah,
-            key: 1000 + ayah,
-            page: 1,
-            text: "نص تجريبي",
-            section: 1,
+            word: Number(line),
+            line: Number(line),
+            text: "نموذج",
+            left: 1 - (i + 1) / ayahs.length,
+            right: 1 - i / ayahs.length,
           })),
-          lines: Array.from({ length: 15 }, (_, i) => ({
-            line: i + 1,
-            type: 3,
-            empty: Number(!ayahsPerLine[i + 1]),
-          })),
-          words,
-          rects: [],
-          markers: [],
-          headers: [],
-        },
-      });
-    }
-    if (name === "lines" || name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
-      });
-    if (name === "fonts") return route.abort();
-    return route.fulfill({ status: 404 });
+        ),
+        markers: [],
+      }),
   });
 }
+
+async function chooseTajweed(page: Page) {
+  await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
+  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+}
+/** What the page says when its colours did not come. */
+const failure = (page: Page) =>
+  page
+    .locator("[data-page='1']")
+    .getByRole("status")
+    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
 
 test("a font that is not the reviewed one keeps the ordinary page, with a retry", async ({
   page,
@@ -90,13 +73,9 @@ test("a font that is not the reviewed one keeps the ordinary page, with a retry"
     return route.fulfill({ contentType: "font/ttf", body: "not the reviewed font" });
   });
   await page.goto("/surah/1");
-  await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
-  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await chooseTajweed(page);
 
-  const message = page
-    .locator("[data-page='1']")
-    .getByRole("status")
-    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
+  const message = failure(page);
   await expect(message).toBeVisible();
   expect(downloads).toBeGreaterThan(0);
   // The plain line images stay in place of the coloured lines.
@@ -160,13 +139,9 @@ test("the tajweed code that could not be loaded keeps the ordinary page, with a 
   // The controls, the menu of the modes with them, have come by now.
   await page.waitForLoadState("networkidle");
   offline = true;
-  await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
-  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await chooseTajweed(page);
 
-  const message = page
-    .locator("[data-page='1']")
-    .getByRole("status")
-    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
+  const message = failure(page);
   await expect(message).toBeVisible();
   await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
   // The ordinary page asked for its fonts already (and drew from its images when they did not match): only the
@@ -193,26 +168,20 @@ test("the tajweed code's failure is told again after its message was closed and 
   // The controls, the menu of the modes with them, have come by now.
   await page.waitForLoadState("networkidle");
   offline = true;
-  const message = page
-    .locator("[data-page='1']")
-    .getByRole("status")
-    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
-  await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
-  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  const message = failure(page);
+  await chooseTajweed(page);
   await expect(message).toBeVisible();
   await message.getByRole("button", { name: "إغلاق" }).click();
   await expect(message).toBeHidden();
 
   await page.getByRole("button", { name: "الوضع: المصحف المجوّد", exact: true }).click();
   await page.getByRole("menuitem", { name: "المصحف", exact: true }).click();
-  await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
-  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await chooseTajweed(page);
   await expect(message).toBeVisible();
 });
 
 test("the colour key names each colour and keeps the one chosen", async ({ page }) => {
   await reader(page);
-  await page.route("https://verses.quran.foundation/**", (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("reader-mode", "tajweed"));
   await page.goto("/surah/1");
   await page.getByRole("button", { name: "مفتاح ألوان التجويد", exact: true }).click();
