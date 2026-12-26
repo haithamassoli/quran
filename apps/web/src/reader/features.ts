@@ -20,6 +20,8 @@ export const loadTajweedKey = () => import("./tajweed/key").then((m) => m.Tajwee
 export const loadDisplaySheet = () => import("./display").then((m) => m.DisplaySheet);
 export const loadAutoScrollBar = () => import("./auto-scroll").then((m) => m.AutoScrollBar);
 export const loadRecitationDock = () => import("./listening/dock").then((m) => m.RecitationDock);
+// A take of the microphone brings the Kotlin core, for the address of its engine: for a reader who has used the voice.
+export const loadTake = () => import("./practice/reciter").then((m) => m.startTake);
 export const loadPlayer = () => import("./listening/player").then((m) => m.Player);
 export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
@@ -71,6 +73,7 @@ export const allFeatures = [
   loadDisplaySheet,
   loadAutoScrollBar,
   loadRecitationDock,
+  loadTake,
   loadPlayer,
   loadSharePage,
   loadMediaSession,

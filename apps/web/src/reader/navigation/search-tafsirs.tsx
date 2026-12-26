@@ -7,6 +7,7 @@ import { Quotation } from "../annotations/text";
 import { notify } from "../notice";
 import { pageOf } from "../page-of";
 import { type Tafsir, useBookName } from "../study/choices";
+import { sortShelved } from "../study/shelves";
 import { pairs } from "../tafsir-search/answer";
 import type { Snippet, TafsirHit, Topic } from "../tafsir-search/query";
 import type { Found } from "../tafsir-search/session";
@@ -226,7 +227,7 @@ export function TafsirFilters({
 }) {
   const t = useTranslations("TafsirSearch");
   // «إعراب الآية» and «أسباب النزول» of the study data are not searched.
-  const searched = tafsir.available.filter(({ book }) => book > 0);
+  const searched = sortShelved(tafsir.available).filter(({ book }) => book > 0);
   const [first] = books;
   const label = !books.length
     ? t("allBooks")

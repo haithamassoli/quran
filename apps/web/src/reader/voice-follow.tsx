@@ -4,9 +4,10 @@ import { Mic, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { loadTake } from "./features";
 import { pageOf } from "./page-of";
 import { loadedPage, loadPage } from "./pages";
-import { type Failure, type Sdk, startTake } from "./practice/reciter";
+import type { Failure, Sdk, startTake } from "./practice/reciter";
 import { recall, remember } from "./settings";
 import { Sheet } from "./sheet";
 import type { Catalog, ReaderPage } from "./types";
@@ -53,7 +54,7 @@ export function useVoiceFollow({
   const r = useTranslations("Reader");
   const p = useTranslations("Practice");
   const [known, setKnown] = useState(() => !!recall(introduced));
-  const [sdk, setSdk] = useState<Sdk>();
+  const [engine, setEngine] = useState<{ sdk: Sdk; startTake: typeof startTake }>();
   const [failed, fail] = useState(false);
   const [session, set] = useState<Session>();
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
@@ -61,16 +62,16 @@ export function useVoiceFollow({
 
   // Have the SDK ready for the tap itself on a return visit. Neither the model nor the mic is opened here.
   useEffect(() => {
-    if ((!known && !intro) || sdk || failed) return;
+    if ((!known && !intro) || engine || failed) return;
     let current = true;
-    import("@tilawa/core/web").then(
-      (value) => current && setSdk(value),
+    Promise.all([import("@tilawa/core/web"), loadTake()]).then(
+      ([sdk, startTake]) => current && setEngine({ sdk, startTake }),
       () => current && fail(true),
     );
     return () => {
       current = false;
     };
-  }, [known, intro, sdk, failed]);
+  }, [known, intro, engine, failed]);
 
   const end = useCallback(() => {
     take.current?.cancel();
@@ -89,14 +90,14 @@ export function useVoiceFollow({
   }, [end]);
 
   function start() {
-    if (!sdk) return;
+    if (!engine) return;
     if (intro) close();
     setKnown(true);
     remember(introduced, "1");
     onStart();
     set({});
-    take.current = startTake(
-      sdk,
+    take.current = engine.startTake(
+      engine.sdk,
       {},
       {
         progress: (progress) => set({ progress }),
@@ -181,8 +182,8 @@ export function useVoiceFollow({
     mark,
     end,
     entry: {
-      onClick: known && sdk ? start : openIntro,
-      disabled: known && !sdk && !failed,
+      onClick: known && engine ? start : openIntro,
+      disabled: known && !engine && !failed,
     },
     dialog: intro && (
       <Sheet title={r("voiceFollow")} onClose={close}>
@@ -199,7 +200,7 @@ export function useVoiceFollow({
                 {r("retry")}
               </button>
             ) : (
-              <button type="button" className="primary-btn" disabled={!sdk} onClick={start}>
+              <button type="button" className="primary-btn" disabled={!engine} onClick={start}>
                 <Mic size={18} aria-hidden />
                 {t("start")}
               </button>

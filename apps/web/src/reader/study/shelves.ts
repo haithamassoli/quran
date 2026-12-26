@@ -1,4 +1,9 @@
-import { listTafsirShelves, type TafsirCategory, tafsirSearch } from "@/lib/quran";
+import {
+  downloadedTafsirAuthor,
+  listTafsirShelves,
+  type TafsirCategory,
+  tafsirSearch,
+} from "@/lib/quran";
 
 // The order and the categories of the tafsirs come from shared/core (TafsirShelves), as on the phones.
 const shelves = listTafsirShelves();
@@ -31,12 +36,15 @@ export function groupShelved<T extends Shelved>(items: readonly T[]) {
     .filter(({ items }) => items.length > 0);
 }
 
-/** The [items] a query names, best match first. */
+/** The [items] a query names, by their authors too, best match first. */
 export function searchShelved<T extends Shelved & { name: string; author?: string }>(
   items: readonly T[],
   query: string,
 ): T[] {
-  return tafsirSearch([...items])(query).flatMap((book) =>
-    items.filter((item) => item.book === book),
-  );
+  const books = items.map(({ book, name, author }) => ({
+    book,
+    name,
+    author: author ?? downloadedTafsirAuthor(book),
+  }));
+  return tafsirSearch(books)(query).flatMap((book) => items.filter((item) => item.book === book));
 }
