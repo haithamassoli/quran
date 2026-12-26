@@ -79,6 +79,30 @@ describe("the first load", () => {
     );
     expect(core ? way(core[0]) : []).toEqual([]);
   });
+
+  // Each comes with all that it needs: the menus, tooltips and sliders of the component library are 81 KB, and a page
+  // shows none of them before a tap (reader/chrome-parts.ts).
+  it("brings no package but these", () => {
+    const known = [
+      "@aywabayan/ui/components/button-variants",
+      "lucide-react",
+      "next-intl",
+      "next-themes",
+      "next/dynamic",
+      "next/font/google",
+      "next/font/local",
+      "react",
+      "react-dom",
+      // Of the turning pages alone.
+      "@ui-sdk/react/carousel",
+    ];
+    const others = [...first].flatMap(([file, { code }]) =>
+      importsOf(code)
+        .filter((name) => !find(file, name) && !known.includes(name))
+        .map((name) => [...way(file), name]),
+    );
+    expect(others).toEqual([]);
+  });
 });
 
 describe("a feature that opens later", () => {
