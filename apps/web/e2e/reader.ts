@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 
@@ -43,8 +43,16 @@ export const texts = {
 /** What the pack answers to the address after the name in it. Nothing is a 404. */
 type Answer = (id: string, key: string, query: URLSearchParams) => unknown;
 
-/** Stands in for the pack: its catalog, pages and pictures, and by name what [answers] adds or says instead. */
+/**
+ * Stands in for the pack: its catalog, pages and pictures, and by name what [answers] adds or says instead.
+ *
+ * It fails the test when a message is missing, a feature drawn without the messages it needs (src/i18n/full.tsx) for
+ * one: the reader sees a key in place of the text, and next-intl says so on the console alone.
+ */
 export async function mushaf(page: Page, answers: Record<string, Answer> = {}) {
+  page.on("console", (message) =>
+    expect.soft(message.text()).not.toMatch(/MISSING_MESSAGE|FORMATTING_ERROR/),
+  );
   const pack: Record<string, Answer> = {
     catalog: () => catalog(),
     page: (id) => pageOf(id),
