@@ -42,11 +42,12 @@ function prepare(number: number, priority: RequestPriority) {
     yes ? undefined : loadPlainPage(number, priority),
   );
   early.catch(() => {});
+  const data = readData<ReaderPage>(`page/${number}`, undefined, priority);
   const inTime = first
-    ? (takeEarly(`lines/${number}`) ?? within(early, LINES_AFTER_MS))
+    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, LINES_AFTER_MS)))
     : Promise.resolve();
   inTime.catch(() => {});
-  return readData<ReaderPage>(`page/${number}`, undefined, priority).then(async (page) => {
+  return data.then(async (page) => {
     installed = page.lines.some((line) => line.image);
     const race = first && !(await plainFontKept(number));
     const font = () => {

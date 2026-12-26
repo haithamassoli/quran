@@ -27,8 +27,8 @@
  * page's row of the index), are asked for as soon as that is known, and ahead of the scripts: the page is not drawn
  * without them (prepare.ts), and asked for by the reader's code they kept every surah's first page waiting behind that
  * of the controls. The rest of the page's line images, larger together than its font, are asked for only when the font
- * host has not answered within [LINES_AFTER_MS], or failed: then the opening page draws from whichever arrives first
- * (pages.tsx `prepare`). `lines/N` tells the reader which it was.
+ * host has not answered [LINES_AFTER_MS] after the page's data came, or failed: then the opening page draws from
+ * whichever arrives first (pages.tsx `prepare`). `lines/N` tells the reader which it was.
  *
  * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
  * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
@@ -55,7 +55,7 @@ a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")img("lin
 function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
-keep("lines/"+n,new Promise(function(y,x){setTimeout(x,${LINES_AFTER_MS});a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){
+keep("lines/"+n,new Promise(function(y,x){function late(){setTimeout(x,${LINES_AFTER_MS})}p.then(late,late);a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){
 return p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty&&!l.image)img("lines/"+n+"/"+l.line+".png")})})}).catch(function(){})}
 if(!k)return font();
 Promise.all([k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}),k.match(f,{cacheName:"aywabayan-tajweed-v1"})]).then(function(r){if(r[0]||r[1])frame();else font()},font).catch(function(){})}
