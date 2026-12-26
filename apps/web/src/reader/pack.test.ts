@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mushaf/[...path]/route";
 import { GET as getCatalog } from "@/app/api/mushaf/catalog/route";
+import { GET as getPage } from "@/app/api/mushaf/page/[page]/route";
 import { Pack, packRoot } from "./pack";
 import { pageOf } from "./page-of";
 
@@ -13,12 +14,19 @@ const root = packRoot();
 function request(...path: string[]) {
   return GET(new Request("https://quran.test"), { params: Promise.resolve({ path }) });
 }
+const page = (page: string) =>
+  getPage(new Request("https://quran.test"), { params: Promise.resolve({ page }) });
+
+// The tests of the pack skip themselves without one, and a wrong name must not pass for that.
+it.runIf(process.env.QURAN_PACK_DIR)("finds the pack that QURAN_PACK_DIR names", () => {
+  expect(existsSync(join(root, "quran-core.db"))).toBe(true);
+});
 
 it("reports a missing mount without exposing the configured path", async () => {
   vi.stubEnv("QURAN_PACK_DIR", join(root, "missing-fixture"));
   try {
     expect(await (await getCatalog()).json()).toBeNull();
-    expect((await request("page", "1")).status).toBe(404);
+    expect((await page("1")).status).toBe(404);
   } finally {
     vi.unstubAllEnvs();
   }
@@ -48,13 +56,15 @@ describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
     for (const parts of [
       ["quran-core.db"],
       ["fonts", "..", "quran-study.db"],
-      ["page", "605"],
+      ["print", "605"],
       ["print", "0"],
       ["words", "123"],
       ["tafsir", "7", "1"],
     ]) {
       expect((await request(...parts)).status).toBe(404);
     }
+    expect((await page("605")).status).toBe(404);
+    expect(await (await page("604")).json()).toMatchObject({ page: 604, surahs: [112, 113, 114] });
   });
   it("matches every marker and word to a verse on its page", () => {
     const pack = new Pack(root);

@@ -14,9 +14,15 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("says of every ayah what the table does", async () => {
   vi.stubGlobal("fetch", answer);
-  const { hasCards } = await import("./cards");
   const { loadPlaces } = await import("./table");
   const { has } = await loadPlaces();
+  // The table, which would answer for a list that does not come, is out of reach from here on.
+  vi.resetModules();
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url !== "/api/similar/cards") throw new Error(`Asked for ${url}`);
+    return answer(url);
+  });
+  const { hasCards } = await import("./cards");
   const keys = listSurahs().flatMap(({ number, ayahCount }) =>
     Array.from({ length: ayahCount }, (_, i) => number * 1000 + i + 1),
   );

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { lines, savesData, mushaf as stub } from "./reader";
+import { lines, mushaf as stub } from "./reader";
 import { silence } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -236,21 +236,20 @@ test("a recitation asked for just before the memorization never starts behind it
 }) => {
   const timings = await surahFile(page, [0, 800, 1600]);
   const recitation = await watchRecitation(page);
-  await savesData(page);
+  // From «استماع» on, the code of every feature waits, the player's included, until it is released.
+  const chunks = await holdChunks(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   await expect(button(page, "استماع")).toBeVisible();
-  // From here on the code of every feature, the player's included, arrives late.
-  await page.route("**/_next/static/chunks/**", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.continue();
-  });
+  chunks.start();
   await button(page, "استماع").click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
   await button(page, "المصحف").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
-  await expect(button(page, "أدوات الحفظ")).toBeVisible({ timeout: 15_000 });
+  chunks.release();
+  await expect(button(page, "أدوات الحفظ")).toBeVisible();
   // The player arrived, and the «استماع» that waited for it has been dropped.
-  await expect.poll(recitation.made, { timeout: 15_000 }).toBe(true);
+  await expect.poll(recitation.made).toBe(true);
   expect(await recitation.started()).toBe(false);
   expect(timings).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);

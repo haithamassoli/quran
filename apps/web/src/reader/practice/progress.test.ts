@@ -24,12 +24,16 @@ describe("review reminders", () => {
   });
 });
 
-const plan = { start: 604, fresh: 1, near: 2, far: 3, since: 100, day: 100, done: [1] };
+/** With as many pages a day as a plan may have. */
+const plan = { start: 604, fresh: 10, near: 20, far: 30, since: 100, day: 100, done: [1] };
 const taken = { date: 5, seconds: 1, verses: 1, hints: 0, notes: [], similar: [] };
 
 it.each([
   { start: 605 },
   { fresh: 0 },
+  { fresh: 11 },
+  { near: 21 },
+  { far: 31 },
   { since: 1.5 },
   { day: -1 },
   { done: [0] },
