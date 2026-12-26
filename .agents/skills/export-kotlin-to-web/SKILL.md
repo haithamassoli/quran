@@ -14,11 +14,12 @@ web app as the generated package `@aywabayan/core`. Do not reimplement it in Typ
    `com.haithamassoli.aywabayan.core` (the folder leaves the root package out). Add a test in `commonTest`. Android
    and iOS can call it from there.
 
-2. **Expose it in the facade**, `shared/core/src/jsMain/kotlin/js`: `AyWaBayanCore.kt`, or the file of its feature
-   (`Wird.kt`, `Practice.kt`, `Share.kt` …). Only `@JsExport` declarations reach JavaScript. Keep signatures to
-   `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes: convert
-   `List` to arrays and enums to strings in the facade, not in common code. Give it a KDoc comment; it is copied into
-   the `.d.mts` file.
+2. **Expose it in the facade**, `shared/core/src/jsMain/kotlin/js`, in the file of its topic (`Wird.kt`, `Practice.kt`,
+   `Share.kt` …) or a new one. Each Kotlin file is a JavaScript module, and a page that uses one function of it
+   downloads the whole file with all that it imports, so do not add to a file what needs other code than the rest of
+   it. Only `@JsExport` declarations reach JavaScript. Keep signatures to `Int`, `Double`, `Boolean`, `String`, arrays,
+   nullable versions of these and other exported classes: convert `List` to arrays and enums to strings in the facade,
+   not in common code. Give it a KDoc comment; it is copied into the `.d.mts` file.
 
    ```kotlin
    /** The juz that contains the ayah, or `null` when there is no such ayah. */
@@ -39,9 +40,10 @@ web app as the generated package `@aywabayan/core`. Do not reimplement it in Typ
    # shared/core/build/dist/js/productionLibrary/aywabayan-core-kotlin.d.mts
    ```
 
-5. **Import it in one place only**: `apps/web/src/lib/quran.ts` is the only module that imports `@aywabayan/core`.
-   Wrap or re-export there, and have the rest of the web app import from `@/lib/quran`. Biome's
-   `noRestrictedImports` rejects the package anywhere else.
+5. **Import it in one place only**: `apps/web/src/lib/quran.ts` and the files of `apps/web/src/lib/quran/`. Add a plain
+   re-export to `quran.ts`; put a function that wraps one into the file of its topic in `quran/`, never into
+   `quran.ts`. The rest of the web app imports from `@/lib/quran`, except a dynamic `import()`, which names the topic's
+   file. Biome's `noRestrictedImports` rejects the package anywhere else, and `src/first-load.test.ts` the rest.
 
 6. **Verify**: `pnpm check:changed` (Kotlin tests, the Kotlin/JS tests through `pnpm test`, typecheck and knip,
    which flags an export nothing uses).

@@ -9,7 +9,7 @@ export type Request =
   | { type: "files" };
 export type Reply = { id: number; value: unknown } | { id: number; error: string };
 
-// The worker holds the Kotlin core and the indexes it searched: it goes after a minute without a question.
+// The worker holds the Kotlin search and the indexes it searched: it goes after a minute without a question.
 const IDLE_MS = 60_000;
 
 // How long an answer may take: a moment for a search, and for an index several times the 51 seconds the largest tafsir

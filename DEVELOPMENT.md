@@ -437,7 +437,7 @@ Swift, Python and the workflows (tools installed separately; CI pins their versi
 
 ## The Kotlin to TypeScript package
 
-`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes the compiled module, and copies the package entry, two files written by hand in `shared/core/src/jsMain/entry`, next to it:
+`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes the compiled modules, with `aywabayan-core-kotlin.mjs` in front of them, and copies the package entry, two files written by hand in `shared/core/src/jsMain/entry`, next to it:
 
 ```
 shared/core/build/dist/js/productionLibrary/aywabayan-core-kotlin.mjs, aywabayan-core-kotlin.d.mts
@@ -446,7 +446,13 @@ shared/core/build/dist/js/productionLibrary/aywabayan-core.mjs, aywabayan-core.d
 
 `shared/core/package.json` makes that directory a pnpm workspace package named `@aywabayan/core`: its `exports` point at the entry and its `build` script runs the Gradle task. `apps/web` depends on it with `"@aywabayan/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
 
-What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js`, `AyWaBayanCore.kt` and a file for each larger feature: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
+What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js`, `AyWaBayanCore.kt` and a file for each topic: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side only `apps/web/src/lib/quran.ts` and the files of `apps/web/src/lib/quran/` import the package, and the rest of the app imports from `@/lib/quran`.
+
+A feature of the web app downloads the part of the core it uses. Every Kotlin file becomes a JavaScript module (`kotlin.js.ir.output.granularity` in `gradle.properties`), which a feature gets whole, with all that it imports. Three rules keep the parts small; `apps/web/src/first-load.test.ts` checks the last two:
+
+- What two features share has a Kotlin file of its own, in common code as in the facade. In the file of one of them it brings that feature's code to the other.
+- `quran.ts` only re-exports. Code around an exported function goes into the file of its topic in `quran/`.
+- A dynamic `import()` names that file. `import("@/lib/quran")` can bring the whole core.
 
 ### Adding an exported function
 
@@ -456,7 +462,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun juzOf(surah: Int, ayah: Int): Int? = TODO()
    ```
 
-2. Expose it to JavaScript in the facade, in `AyWaBayanCore.kt` or the file of its feature. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
+2. Expose it to JavaScript in the facade, in the file of its topic or a new one. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
 
    ```kotlin
    /** The juz that contains the ayah, or `null` when there is no such ayah. */
@@ -472,10 +478,10 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    pnpm --filter @aywabayan/core build
    ```
 
-5. Use it in the web app through `apps/web/src/lib/quran.ts`.
+5. Use it in the web app through `apps/web/src/lib/quran.ts`, or through a file of `quran/` when it needs code around it.
 
    ```ts
-   import { getJuzOf } from "@aywabayan/core";
+   export { getJuzOf } from "@aywabayan/core";
    ```
 
 ## Tooling

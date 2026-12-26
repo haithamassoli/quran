@@ -317,23 +317,6 @@ private class Twins(
             ?.let { (other) -> other.index }
 }
 
-private val AllAyahs: List<AyahKey> by lazy {
-    Surahs.all.flatMap { surah -> (1..surah.ayahCount).map { AyahKey(surah.number, it) } }
-}
-
-private val SurahStarts: List<Int> by lazy { Surahs.all.runningFold(0) { sum, surah -> sum + surah.ayahCount } }
-
-/** The place of an ayah in the list of all of them. */
-fun ayahIndex(
-    surah: Int,
-    ayah: Int,
-): Int = SurahStarts[surah - 1] + ayah - 1
-
-internal val AyahKey.index: Int get() = ayahIndex(surah, ayah)
-
-/** The ayah at [index] of the list of all of them. */
-fun ayahAt(index: Int): AyahKey = AllAyahs[index]
-
 /** The marks an exam takes off, in hundredths of a mark. */
 @Serializable
 data class HifzMarking(

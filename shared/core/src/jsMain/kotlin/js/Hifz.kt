@@ -2,7 +2,6 @@
 
 package com.haithamassoli.aywabayan.core.js
 
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
@@ -156,22 +155,6 @@ class HifzBook internal constructor(
         val results = slipPairs(slips.map { it.slip }, memorized)
         return json.encodeToString(ListSerializer(HifzPairResult.serializer()), results)
     }
-}
-
-/** The words a page underlines for one reader, by ayah. */
-@JsExport
-class SimilarMarks internal constructor(
-    private val words: Map<AyahKey, Set<Int>>,
-) {
-    fun of(
-        surah: Int,
-        ayah: Int,
-    ): Array<Int> =
-        AyahKey
-            .of(surah, ayah)
-            ?.let(words::get)
-            .orEmpty()
-            .toTypedArray()
 }
 
 /** `HifzPairResult[]` from the `HifzAnswer[]` of a test; [kept] are the ids of the comparisons the reader saved. */

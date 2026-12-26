@@ -36,7 +36,7 @@ export const loadAutoScrollBar = localized(() =>
 export const loadRecitationDock = localized(() =>
   import("./listening/dock").then((m) => m.RecitationDock),
 );
-// A take of the microphone brings the Kotlin core, for the address of its engine: for a reader who has used the voice.
+// A take of the microphone asks the Kotlin core for the address of its engine: for a reader who has used the voice.
 export const loadTake = () => import("./practice/reciter").then((m) => m.startTake);
 export const loadPlayer = () => import("./listening/player").then((m) => m.Player);
 export const loadSharePage = localized(() => import("./share").then((m) => m.SharePage));
@@ -63,7 +63,7 @@ export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyah
 
 // The books of the tafsirs by the names links give them: the Kotlin core's table, which only such a link needs.
 export const loadBookOfSlug = (slug: string) =>
-  import("@/lib/quran").then((m) => m.bookOfSlug(slug));
+  import("@/lib/quran/links").then((m) => m.bookOfSlug(slug));
 
 // Who is signed in, the sync and its section of Settings, with the Kotlin core: for a reader who has an account, or opens
 // that section. Settings draws the section, among its own messages: the sync does not wait for them.

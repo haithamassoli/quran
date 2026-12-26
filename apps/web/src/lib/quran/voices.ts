@@ -1,0 +1,63 @@
+import { ayahSpans, recitations, surahTimingKind } from "@aywabayan/core";
+
+/**
+ * One voice of the shared catalog (shared/core practice/Reciters.kt).
+ *
+ * @property name `person` and `recording` in one line, for a place without a layout.
+ * @property recording what sets it apart from the plain recording of the same person, such as «مجوّد».
+ * @property kind `ayah`: one file per ayah; `surah`: one file per surah, cut at each ayah by its timings.
+ * @property bytes the approximate size of the whole recitation.
+ */
+export interface CatalogReciter {
+  id: string;
+  name: string;
+  person: string;
+  recording: string | undefined;
+  kind: "ayah" | "surah";
+  bytes: number;
+}
+
+let catalogReciters: CatalogReciter[] | undefined;
+
+/** All 57 voices in the native picker order, the six the apps started with first. */
+export function reciterCatalog(): readonly CatalogReciter[] {
+  catalogReciters ??= recitations().map((info) => ({
+    id: info.id,
+    name: info.name,
+    person: info.person,
+    recording: info.recording ?? undefined,
+    kind: info.kind === "surah" ? "surah" : "ayah",
+    bytes: info.bytes,
+  }));
+  return catalogReciters;
+}
+
+/** One ayah inside a surah file, in milliseconds; `end` is null when it runs to the end of the file. */
+export interface AyahSpan {
+  start: number;
+  end: number | null;
+}
+
+/**
+ * The stretch of each ayah from the start of every ayah in order, by the shared `ayahSpans`: each ends where the
+ * next starts, the first takes in an opening before [start], the last runs to [end]. Empty for starts out of order.
+ */
+export function spansFromStarts(
+  starts: number[],
+  start: number | null,
+  end: number | null,
+): AyahSpan[] {
+  const flat = ayahSpans(starts, start, end);
+  const spans: AyahSpan[] = [];
+  for (let i = 0; i + 1 < flat.length; i += 2) {
+    const to = flat[i + 1] ?? -1;
+    spans.push({ start: flat[i] ?? 0, end: to < 0 ? null : to });
+  }
+  return spans;
+}
+
+/** How a surah-file reciter's timings are written, or null for a reciter with a file per ayah. */
+export function timingKind(reciter: string): "wahy" | "qurancom" | null {
+  const kind = surahTimingKind(reciter);
+  return kind === "wahy" || kind === "qurancom" ? kind : null;
+}

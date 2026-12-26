@@ -27,15 +27,16 @@ const importsOf = (code: string) =>
     .filter(([, names]) => !names || !/^\{(?:\s*type\s[^,}]+,?)+\s*\}$/.test(names))
     .flatMap(([, , name]) => name ?? []);
 
+const codeOf = (file: string) =>
+  readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
 /** Every module that [entries] load, with the one that brought it and its code without comments. */
 function modules(entries: string[], follow: (code: string) => boolean = () => true) {
   const found = new Map<string, { by?: string; code: string }>();
   const queue: { file: string; by?: string }[] = entries.map((file) => ({ file }));
   for (const { file, by } of queue) {
     if (found.has(file)) continue;
-    const code = /\.tsx?$/.test(file)
-      ? readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "")
-      : "";
+    const code = /\.tsx?$/.test(file) ? codeOf(file) : "";
     found.set(file, { by, code });
     if (!follow(code)) continue;
     for (const name of importsOf(code)) {
@@ -71,8 +72,36 @@ describe("the first load", () => {
 
   // Larger than all the rest together, and in it twice before: for the order of a list, and for the address of a file.
   it("leaves the Kotlin core to the code that opens later", () => {
-    const core = join(src, "lib/quran.ts");
-    expect(first.has(core) ? way(core) : []).toEqual([]);
+    const core = [...first].find(
+      ([file, { code }]) =>
+        /^lib\/quran(?:\.ts$|\/)/.test(relative(src, file)) ||
+        importsOf(code).includes("@aywabayan/core"),
+    );
+    expect(core ? way(core[0]) : []).toEqual([]);
+  });
+});
+
+describe("a feature that opens later", () => {
+  // A file comes whole: with one function of it a feature gets the Kotlin of them all, and what runs as the file loads
+  // comes to every feature. So the door holds re-exports alone, and `import()` names the file of a topic (lib/quran/):
+  // from the door it may bring the whole core.
+  it("gets the Kotlin it uses, and no more", () => {
+    const door = join(src, "lib/quran.ts");
+    expect(
+      codeOf(door)
+        .replace(/^export (?:\*|\{[^}]*\}) from "[^"]+";$/gm, "")
+        .trim(),
+    ).toBe("");
+
+    const files = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+      .map((file) => join(src, file));
+    const whole = files.filter((file) =>
+      [...codeOf(file).matchAll(/(?<!typeof )import\("([^"]+)"\)/g)].some(
+        ([, name]) => name && find(file, name) === door,
+      ),
+    );
+    expect(whole.map((file) => relative(src, file))).toEqual([]);
   });
 });
 
