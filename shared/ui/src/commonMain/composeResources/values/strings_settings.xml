@@ -84,6 +84,7 @@
     <string name="settings_similar_everywhere">في القرآن كله</string>
 
     <string name="settings_about">عن التطبيق</string>
+    <string name="settings_version">الإصدار %1$s</string>
     <string name="about_description">آي وبيان تطبيق لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إلى تلاواته، مع التفاسير ومعاني الكلمات وأدوات المراجعة ومتابعة الورد اليومي.</string>
     <string name="settings_share_app">شارك التطبيق</string>
     <string name="settings_share_app_summary">أرسل رابط آي وبيان على الويب وآيفون وأندرويد.</string>

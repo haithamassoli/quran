@@ -889,7 +889,8 @@ progress ring and Arabic percentage show determinate progress.
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
   first). «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
-  «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end a short Arabic description of the app alone.
+  «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end the app icon «آي» beside the name and
+  version, with a short Arabic description of the app.
   «شارك التطبيق» opens the system share sheet (a popover in the middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
   في المتجر، فيعين غيرك على إيجاد التطبيق.») opens the app in Google Play (the Play Store app, or its web page on a
   device without it) or on the review form of the App Store, and the app stops asking on its own after that. On its
@@ -1422,7 +1423,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي», «المتشابهات», «حجم النص» for the text mushaf and for the tafsir and, in production, the offline download),
   «الحفظ والورد» («خطتي» first: «وردي» and «خطة الحفظ» with what each asks now, opening over the settings, which Back and
   Escape return to; then «إخفاء الكلمات» and «التسميع»), «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
-  a short Arabic description of the app alone). The search is the phones' (same Kotlin code): a result opens the
+  the icon «آي» beside the name, and a short Arabic description of the app). The search is the phones' (same Kotlin code): a result opens the
   section, brings the row into view, lights it and moves the focus to its control, and changes nothing. «اختبارات الحفظ», «القارئ والسرعة» and
   «اختيار التفاسير» are outside the settings: the search closes them and opens the screen. Escape in the
   field empties it before it closes the sheet. A landscape window at least 840 px wide, or any window at least 1024 px

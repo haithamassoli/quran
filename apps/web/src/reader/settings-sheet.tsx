@@ -367,13 +367,18 @@ function SectionRows({
   }
 }
 
-/** «عن التطبيق» keeps a short description; the store listings carry the other app information. */
+/** «عن التطبيق»: the app icon beside its name, and a short description; the store listings carry the rest. */
 function About() {
-  const t = useTranslations("Reader");
+  const t = useTranslations();
   return (
     // Focusable from script only: the search of Settings leads to it, and it holds no control.
     <div className="settings-row column gap-3 py-4" data-setting="ABOUT" tabIndex={-1}>
-      <p>{t("aboutText")}</p>
+      <div className="flex items-center gap-4">
+        {/* biome-ignore lint/performance/noImgElement: a fixed 56 px SVG, which next/image would not shrink. */}
+        <img src="/icon.svg" alt="" width={56} height={56} className="size-14 rounded-2xl" />
+        <span className="text-xl font-semibold">{t("Site.name")}</span>
+      </div>
+      <p>{t("Reader.aboutText")}</p>
     </div>
   );
 }
