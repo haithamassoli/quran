@@ -384,9 +384,9 @@ function About() {
 }
 
 /**
- * «شارك التطبيق»: the site and both stores in one message, whatever device shares it, since the person it reaches
- * may read on another one. Browsers without the Web Share API copy the message instead; when neither works, the
- * message is shown to copy by hand.
+ * «شارك التطبيق»: one link in a short message, whatever device shares it, since the link leads the person it reaches
+ * to the store of their own (next.config.ts). Browsers without the Web Share API copy the message instead; when
+ * neither works, the message is shown to copy by hand.
  */
 function ShareRow() {
   const t = useTranslations();

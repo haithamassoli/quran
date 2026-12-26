@@ -279,7 +279,7 @@ test("a screen reader steps the rail's page slider off its first and its last pa
   await sliderAt(page, "٦٠٣");
 });
 
-test("sharing the app sends the site and both store links in one message", async ({ page }) => {
+test("sharing the app sends one link, the one that finds the store", async ({ page }) => {
   // Record what the page hands the system share sheet, which a test cannot open.
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", {
@@ -297,11 +297,7 @@ test("sharing the app sends the site and both store links in one message", async
     () => (window as unknown as { shared?: ShareData }).shared?.text,
   );
   const shared = await text.jsonValue();
-  expect(shared).toContain("https://apps.apple.com/app/id6846642919");
-  expect(shared).toContain(
-    "https://play.google.com/store/apps/details?id=com.haithamassoli.aywabayan",
-  );
-  expect(shared).toContain("على الويب: https://quran.assoli.site");
+  expect(shared?.match(/https?:\S+/g)).toEqual(["https://quran.assoli.site/app"]);
 });
 
 test("retrying a failed search jump keeps the selected ayah", async ({ page }) => {

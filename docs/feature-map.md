@@ -891,7 +891,7 @@ progress ring and Arabic percentage show determinate progress.
   first). «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
   «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end the app icon «آي» beside the name and
   version, with a short Arabic description of the app.
-  «شارك التطبيق» opens the system share sheet (a popover in the middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
+  «شارك التطبيق» opens the system share sheet (a popover in the middle of an iPad) with a line about the app and one link, `/app` of the site. «قيّم التطبيق» («اكتب رأيك
   في المتجر، فيعين غيرك على إيجاد التطبيق.») opens the app in Google Play (the Play Store app, or its web page on a
   device without it) or on the review form of the App Store, and the app stops asking on its own after that. On its
   own, the store's review prompt (Play In-App Review, the App Store's rating sheet) may show, never in the middle of the
@@ -1413,9 +1413,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   another page: the voice goes on, the page stays, and «عُد إلى موضع التلاوة» returns. The tafsir mode and the text
   mushaf highlight the ayah without turning pages. Word audio and the automatic scroll pause it, memorization and ✕
   end it (with its sleep timer and media controls). Without a network: «تعذّر تشغيل الصوت», and play tries again.
-- **Sharing the app.** «الإعدادات» › «المساعدة وعن التطبيق» › «شارك التطبيق» opens the browser's share sheet with the site, App
-  Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
-  التطبيق»; if copying fails too, the message is shown to copy by hand.
+- **Sharing the app.** «الإعدادات» › «المساعدة وعن التطبيق» › «شارك التطبيق» opens the browser's share sheet with a line about
+  the app and one link, `/app`. A browser without one copies the message and says «نُسخ رابط التطبيق»; if copying
+  fails too, the message is shown to copy by hand.
 - **Settings.** «الإعدادات» as on the phones: a directory with a search field over six sections, the account first (no
   alerts, no widgets and no downloads; five in a build that names no server for accounts), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
   النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink, red, black with gold or turquoise frames, three to a row; «خلفية بيضاء», «خلفية سوداء» and,
@@ -1442,6 +1442,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   may not be in the account yet; «حذف الحساب» deletes the account and its data on the server, and leaves the data here.
   Signing in where the data of another account is asks first («هنا بيانات من حساب آخر»). «استيراد نسخة احتياطية» says it reaches every
   device while signed in.
+- **`/app`.** The link that is shared. An iPhone goes on to the App Store and an Android device to Google Play without
+  seeing a page, and an iPad to the App Store once the page has loaded. Any other browser, and what makes a chat's
+  preview, gets the page: the two store badges, «اقرأ على الويب» and, from 640 px of width, a QR code of the same link
+  for the phone's camera.
 - **`/privacy`.** The privacy policy, made of [privacy.md](privacy.md) at the build. The apps, the stores and Google's sign-in
   screen link to it.
 - **`/account/delete`.** How to delete an account, for the stores and for a reader without the app; its button opens the
