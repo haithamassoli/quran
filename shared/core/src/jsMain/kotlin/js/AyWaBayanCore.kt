@@ -6,10 +6,9 @@ import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.backup.WebBooks
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.search.comparePassages
-import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsEntry
-import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
+import com.haithamassoli.aywabayan.core.settings.settingsTargets
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.NamedTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirShelves
@@ -83,7 +82,7 @@ private fun CoreSurahInfo.toJs(): JsSurahInfo =
 
 /**
  * The search of Settings (`SettingsSearch`) over what the web app shows. [add] each result the search can give, in the
- * order of the screen; `id` is the name of a `SettingsSection` or a `SettingId`, whose other names are matched too.
+ * order of the screen; `id` is the name of a `SettingsTarget`, whose other names are matched too.
  */
 @JsExport
 class SettingsSearch {
@@ -97,7 +96,7 @@ class SettingsSearch {
         summary: String,
         options: Array<String>,
     ) {
-        val target = (SettingsSection.entries + SettingId.entries).first { it.name == id }
+        val target = settingsTargets.first { it.name == id }
         entries += SettingsEntry(target, title, section, summary, options.toList(), target.keywords)
     }
 

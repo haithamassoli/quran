@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarCheck,
+  ClipboardCheck,
   Headphones,
   Highlighter,
   History as HistoryIcon,
@@ -28,13 +29,16 @@ import { usePracticeSettings } from "./settings";
 import { WeakSpots } from "./weak";
 
 /**
- * «أدوات الحفظ», the one door of the mode to everything its bars leave out, as on Android and iOS: «حفظي» in a
- * row, the exercises as tiles («تدرّب»), what was kept for review as a list («راجع»), the step of ＋ and −, and at the
- * foot the settings and the way out. A tool opens in this sheet, with a way back to the list; the marked words, the
- * similar passages and the settings are sheets of their own, which replace it.
+ * «أدوات الحفظ», the one door of the mode to everything its bars leave out, as on Android and iOS: «حفظي» in a row,
+ * the exercises («تدرّب»), the weak spots over the others as tiles, what was kept for review as a list («راجع»), the
+ * step of ＋ and −, and at the foot the settings and the way out. A tool opens in this sheet, with a way back to the
+ * list; the marked words, the similar passages and the settings are sheets of their own, which replace it.
  */
-const training = { review: ListChecks, listen: Headphones };
-type Tool = keyof typeof training | "results" | "tools";
+type Tool = "review" | "listen" | "results" | "tools";
+
+const doorClass = "bg-card rounded-2xl hover:bg-accent";
+// The name under the icon: side by side, a name in half a narrow phone would break over three lines.
+const tileClass = `${doorClass} flex min-h-18 flex-col items-center justify-center gap-1 px-2 py-2.5 text-center text-sm leading-snug`;
 
 const rowClass =
   "flex min-h-11.5 w-full items-center gap-3 px-3 py-2 text-start hover:bg-accent focus-visible:-outline-offset-2";
@@ -69,6 +73,7 @@ export function Tools({
   onSettings,
   onExit,
   onHifz,
+  onTests,
   passage,
   onRecite,
 }: {
@@ -81,6 +86,8 @@ export function Tools({
   onSettings: () => void;
   onExit: () => void;
   onHifz: () => void;
+  /** «اختبارات» of «حفظي». */
+  onTests: () => void;
   /** Today's lesson, for [start] on «استمع وردّد»; the sheet is then only that. */
   passage?: MemorizationPassage;
   /** Recites it on the page instead of over it. */
@@ -150,20 +157,22 @@ export function Tools({
                   {t("Training.train")}
                 </h3>
                 <div className="grid grid-cols-2 gap-2">
-                  {(Object.keys(training) as (keyof typeof training)[]).map((name) => {
-                    const Icon = training[name];
-                    return (
-                      <button
-                        type="button"
-                        key={name}
-                        className="flex min-h-13 items-center gap-2 rounded-2xl bg-card px-3 py-2 text-start text-sm leading-snug hover:bg-accent"
-                        onClick={() => setTool(name)}
-                      >
-                        <Icon className="shrink-0 text-primary" size={20} aria-hidden />
-                        {t(`Training.${name}`)}
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    className={`${doorClass} col-span-full flex min-h-13 items-center gap-3 px-3 py-2 text-start`}
+                    onClick={() => setTool("review")}
+                  >
+                    <ListChecks className="shrink-0 text-primary" size={20} aria-hidden />
+                    {t("Training.review")}
+                  </button>
+                  <button type="button" className={tileClass} onClick={() => setTool("listen")}>
+                    <Headphones className="shrink-0 text-primary" size={20} aria-hidden />
+                    {t("Training.listen")}
+                  </button>
+                  <button type="button" className={tileClass} onClick={onTests}>
+                    <ClipboardCheck className="shrink-0 text-primary" size={20} aria-hidden />
+                    {t("Training.test")}
+                  </button>
                 </div>
               </section>
               <section>

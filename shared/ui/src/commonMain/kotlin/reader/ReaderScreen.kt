@@ -74,7 +74,7 @@ fun ReaderScreen(
     tafsirSearch: TafsirSearchDestinations,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
-    onOpenHifz: () -> Unit,
+    onOpenHifz: (tests: Boolean) -> Unit,
     onOpenWird: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +109,7 @@ private fun Reader(
     tafsirSearch: TafsirSearchDestinations,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
-    onOpenHifz: () -> Unit,
+    onOpenHifz: (tests: Boolean) -> Unit,
     onOpenWird: () -> Unit,
 ) {
     val panels = rememberReaderPanels(practicing = viewModel.openPractice.reopen)
@@ -209,7 +209,7 @@ private fun Reader(
     // The portion was begun on the hub, so leaving it leads back there.
     val leaveHifz = {
         panels.practicing = panels.hifz.end()
-        onOpenHifz()
+        onOpenHifz(false)
     }
     val portion = rememberPortion(panels, practice, navigateToPage, leaveHifz)
     ReaderBack(panels.backFrom(leaveHifz) ?: voice::end.takeIf { voice.running })

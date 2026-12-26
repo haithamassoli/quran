@@ -40,6 +40,8 @@ interface Props {
   onIndex: () => void;
   onSettings: () => void;
   onHifz: () => void;
+  /** «اختبارات» of «حفظي». */
+  onTests: () => void;
   /** Whether the controls over the page show; they are the reader's bars in this mode, so a turned page keeps them. */
   controls: boolean;
   onControls: (show: boolean) => void;
@@ -182,6 +184,7 @@ function Page({
   onIndex,
   onSettings,
   onHifz,
+  onTests,
   controls,
   onControls,
   onTake,
@@ -596,6 +599,10 @@ function Page({
           onHifz={() => {
             setTools(undefined);
             onHifz();
+          }}
+          onTests={() => {
+            setTools(undefined);
+            onTests();
           }}
           passage={item && { surah: item.surah, fromAyah: item.from, toAyah: item.to }}
           onRecite={

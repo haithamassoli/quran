@@ -93,6 +93,8 @@ export function Hifz({
   onRead,
   onPortion,
   onRecite,
+  first = "today",
+  onBack,
 }: {
   catalog: Catalog;
   onClose: () => void;
@@ -101,6 +103,10 @@ export function Hifz({
   onPortion: (steps: Step[], done: number) => void;
   /** Recites a page of the map with the microphone. */
   onRecite: (page: number) => void;
+  /** The section it opens on. */
+  first?: Tab;
+  /** Opened from its row in Settings, on the settings of the plan: the way back there. */
+  onBack?: () => void;
 }) {
   const hifz = useHifz();
   const { record, view, today, send } = hifz;
@@ -109,8 +115,12 @@ export function Hifz({
   const back = useTranslations("Navigation")("back");
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
-  const [tab, setTab] = useState<Tab>("today");
-  const [screen, go] = useState<Screen>({ at: view.started ? "home" : "start" });
+  const [tab, setTab] = useState<Tab>(first);
+  const [screen, go] = useState<Screen>({
+    at: !view.started ? "start" : onBack ? "plan" : "home",
+  });
+  // Until «حفظي» itself was shown, a plan begun from Settings for one: from then on it is the hub as always.
+  const [editing, setEditing] = useState(onBack !== undefined);
   const [draft, setDraft] = useState<Draft>(new Map());
   const [plan, setPlan] = useState<Plan>(record.plan);
   const [range, setRange] = useState<MemorizationPassage>();
@@ -128,8 +138,12 @@ export function Hifz({
     body.current?.scrollTo(0, 0);
   }, [place]);
   const previous = planned(settings.plan, today);
-  const home = () => go({ at: "home" });
+  const home = () => {
+    setEditing(false);
+    go({ at: "home" });
+  };
   const up = parent(screen, view.started);
+  const leave = editing && (screen.at === "plan" || !up) ? onBack : up && (() => go(up));
   const pages = pagesIn(draft);
 
   function choose(path: Path) {
@@ -193,7 +207,7 @@ export function Hifz({
         size="full"
         bodyRef={body}
         onClose={onClose}
-        back={up && { label: back, onBack: () => go(up) }}
+        back={leave && { label: back, onBack: leave }}
         actions={
           screen.at === "home" && (
             <button
@@ -281,7 +295,8 @@ export function Hifz({
                     if (screen.path) return go({ at: "time", path: screen.path });
                     const { gone, known } = changes(draftOf(record), draft);
                     send({ type: "forget", units: gone }, { type: "know", known });
-                    home();
+                    if (editing) go({ at: "plan" });
+                    else home();
                   }}
                 >
                   {/* No dot before a number: it would read as an Arabic zero. */}

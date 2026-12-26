@@ -19,21 +19,26 @@ import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
+import { Plans } from "./plans";
 import { canVibrate } from "./practice/chime";
 import { PracticeSettings } from "./practice/settings";
 import type { BooleanKey, Preferences } from "./settings";
 import {
+  isPlace,
   isSection,
+  type PlaceId,
   type SectionId,
   type SettingId,
   sections,
   settings,
   settingsEntries,
+  type TargetId,
 } from "./settings-catalog";
 import { SettingsDirectory, SettingsResults, SettingsSearchField } from "./settings-directory";
 import { Sheet } from "./sheet";
 import { SimilarScope } from "./similar/scope";
 import { SwitchRow } from "./switch-row";
+import { TextSize } from "./text-size";
 import { ThemeChoice } from "./theme-choice";
 import { Tour } from "./tour";
 import type { Catalog } from "./types";
@@ -46,7 +51,8 @@ import { useMedia } from "./window-shape";
  * rows on the left, never empty. Elsewhere a section is a page with a way back to the directory, which returns to it
  * as it was left: the same query, at the same place.
  *
- * A result of the search opens the section, brings the row into view and lights it. It changes nothing itself.
+ * A result of the search opens the section, brings the row into view and lights it, or opens the place outside
+ * Settings it names. It changes nothing itself.
  */
 const wideQuery = "(min-width: 840px) and (orientation: landscape), (min-width: 1024px)";
 
@@ -54,14 +60,19 @@ const AccountSection = dynamic(() => loadAccount().then((m) => m.AccountSection)
   loading: () => null,
 });
 
+/** What Settings leads to outside itself: the places of its search, and the two plans of «خطتي». */
+export type Way = PlaceId | "WIRD" | "HIFZ_PLAN";
+
 export function SettingsSheet({
   onClose,
+  onLeave,
   catalog,
   preferences,
   practiceOnly = false,
   section,
 }: {
   onClose: () => void;
+  onLeave: (way: Way) => void;
   catalog: Catalog;
   preferences: Preferences;
   practiceOnly?: boolean;
@@ -75,12 +86,14 @@ export function SettingsSheet({
         catalog={catalog}
         preferences={preferences}
         onClose={onClose}
+        onLeave={onLeave}
         initial={section}
       />
     );
   return (
     <Sheet title={t("settings")} onClose={onClose}>
       <div className="settings settings-list">
+        <Plans onWird={() => onLeave("WIRD")} onHifz={() => onLeave("HIFZ_PLAN")} />
         <PracticeSettings />
       </div>
     </Sheet>
@@ -89,11 +102,13 @@ export function SettingsSheet({
 
 function AllSettings({
   onClose,
+  onLeave,
   catalog,
   preferences,
   initial,
 }: {
   onClose: () => void;
+  onLeave: (way: Way) => void;
   catalog: Catalog;
   preferences: Preferences;
   initial?: SectionId;
@@ -151,7 +166,9 @@ function AllSettings({
 
   useEffect(() => {
     if (!reveal) return;
-    const row = rows.current?.querySelector<HTMLElement>(`[data-setting="${reveal.setting}"]`);
+    // The size of the text is two rows, one for each text that has it.
+    const found = rows.current?.querySelectorAll<HTMLElement>(`[data-setting="${reveal.setting}"]`);
+    const row = found?.[0];
     if (!row) return;
     row.scrollIntoView({ block: "center" });
     // A row of choices is entered at the one in force, as Tab does.
@@ -159,14 +176,16 @@ function AllSettings({
       ? row
       : (row.querySelector<HTMLElement>(
           "input:checked, [aria-checked=true], [aria-pressed=true]",
-        ) ?? row.querySelector<HTMLElement>("button, input"));
+        ) ?? row.querySelector<HTMLElement>("button:enabled, input"));
     control?.focus({ preventScroll: true });
     // A colour, not a movement: it stays when the reader asks for less motion.
     const lit = "var(--primary-container)";
-    row.animate([{ backgroundColor: lit }, { backgroundColor: lit, offset: 0.6 }, {}], 2000);
+    for (const each of found)
+      each.animate([{ backgroundColor: lit }, { backgroundColor: lit, offset: 0.6 }, {}], 2000);
   }, [reveal]);
 
-  function open(id: SectionId | SettingId) {
+  function open(id: TargetId) {
+    if (isPlace(id)) return onLeave(id);
     if (!wide) left.current = { id, top: body.current?.scrollTop ?? 0 };
     setSection(isSection(id) ? id : settings[id].section);
     setReveal(isSection(id) ? undefined : { setting: id });
@@ -179,6 +198,7 @@ function AllSettings({
       undo={undo}
       onTour={() => setTour(true)}
       onClose={onClose}
+      onLeave={onLeave}
     />
   );
   const chosen = section ?? "APPEARANCE";
@@ -237,6 +257,7 @@ function SectionRows({
   undo,
   onTour,
   onClose,
+  onLeave,
 }: {
   section: SectionId;
   catalog: Catalog;
@@ -244,6 +265,7 @@ function SectionRows({
   undo: boolean;
   onTour: () => void;
   onClose: () => void;
+  onLeave: (way: Way) => void;
 }) {
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
@@ -292,29 +314,56 @@ function SectionRows({
       );
     case "READING":
       return (
-        <div className="settings-group">
-          {option("vertical", "verticalSummary", "VERTICAL_SCROLL")}
-          {option("wake", "wakeSummary", "KEEP_AWAKE")}
-          {prefs.wake && failed && (
-            <p role="alert" className="settings-row text-destructive text-sm">
-              {t("Reader.wakeError")}
-            </p>
-          )}
-          {option("topics", "topicsSummary", "TOPIC_SECTIONS")}
-          {/* The choice under the switch stays in its card. */}
-          <div className="column gap-0! p-0!">
-            {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
-            {prefs.similarMarks && memorized && (
-              <div className="settles px-4 pb-3">
-                <SimilarScope preferences={preferences} />
-              </div>
+        <>
+          <div className="settings-group">
+            {option("vertical", "verticalSummary", "VERTICAL_SCROLL")}
+            {option("wake", "wakeSummary", "KEEP_AWAKE")}
+            {prefs.wake && failed && (
+              <p role="alert" className="settings-row text-destructive text-sm">
+                {t("Reader.wakeError")}
+              </p>
             )}
+            {option("topics", "topicsSummary", "TOPIC_SECTIONS")}
+            {/* The choice under the switch stays in its card. */}
+            <div className="column gap-0! p-0!">
+              {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
+              {prefs.similarMarks && memorized && (
+                <div className="settles px-4 pb-3">
+                  <SimilarScope preferences={preferences} />
+                </div>
+              )}
+            </div>
+            <Offline />
           </div>
-          <Offline />
-        </div>
+          <h3>{t("Reader.textSize")}</h3>
+          <div className="settings-group">
+            {(
+              [
+                ["textScale", "textSizeMushaf"],
+                ["tafsirScale", "textSizeTafsir"],
+              ] as const
+            ).map(([scale, title]) => (
+              // biome-ignore lint/a11y/useSemanticElements: a fieldset would need its legend, which the row shows already.
+              <div
+                key={scale}
+                role="group"
+                aria-label={t(`Settings.${title}`)}
+                className="settings-row"
+                data-setting="TEXT_SIZE"
+              >
+                <TextSize title={t(`Settings.${title}`)} scale={scale} preferences={preferences} />
+              </div>
+            ))}
+          </div>
+        </>
       );
     case "MEMORIZATION":
-      return <PracticeSettings />;
+      return (
+        <>
+          <Plans onWird={() => onLeave("WIRD")} onHifz={() => onLeave("HIFZ_PLAN")} />
+          <PracticeSettings />
+        </>
+      );
     case "BACKUP":
       return <BackupRows catalog={catalog} undo={undo} />;
     case "HELP":

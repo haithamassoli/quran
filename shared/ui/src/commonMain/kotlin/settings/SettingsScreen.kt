@@ -42,17 +42,21 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.data.account.AccountRepository
 import com.haithamassoli.aywabayan.data.account.AccountState
-import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.navigation.DownloadsRoute
+import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
+import com.haithamassoli.aywabayan.ui.navigation.Route
+import com.haithamassoli.aywabayan.ui.navigation.WidgetsRoute
 import com.haithamassoli.aywabayan.ui.reader.doNotDisturbHost
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.vibrationAvailable
@@ -86,11 +90,7 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun SettingsScreen(
-    onBack: () -> Unit,
-    onOpenTour: () -> Unit,
-    onOpenReminders: (SettingId?) -> Unit,
-    onOpenDownloads: (tafsirs: Boolean) -> Unit,
-    onRestore: (AfterRestore) -> Unit,
+    doors: SettingsDoors,
     initial: SettingsSection? = null,
 ) {
     var opened by rememberSaveable { mutableStateOf(initial?.name) }
@@ -104,20 +104,13 @@ internal fun SettingsScreen(
     fun open(target: SettingsTarget) {
         // The keyboard would cover the row the search leads to.
         focus.clearFocus()
-        val setting = target as? SettingId
-        when (val chosen = setting?.section ?: target) {
-            SettingsSection.PRAYER -> {
-                onOpenReminders(setting)
-            }
-
-            SettingsSection.DOWNLOADS -> {
-                onOpenDownloads(setting == SettingId.TAFSIR_DOWNLOADS)
-            }
-
-            else -> {
-                reveal.target = setting
-                opened = chosen.name
-            }
+        val screen = target.screen()
+        if (screen != null) {
+            doors.open(screen)
+        } else {
+            val setting = target as? SettingId
+            reveal.target = setting
+            opened = (setting?.section ?: target).name
         }
     }
 
@@ -138,12 +131,12 @@ internal fun SettingsScreen(
         isBackEnabled = step != null,
         onBackCompleted = { step?.invoke() },
     )
-    val back = step ?: onBack
+    val back = step ?: doors.back
 
     val list: @Composable () -> Unit = {
         DirectoryOrResults(query, section.takeIf { panes != null }, panes != null, ::open)
     }
-    val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, onOpenTour, onRestore, onBack) }
+    val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, doors) }
     CompositionLocalProvider(LocalSettingsReveal provides reveal) {
         if (panes != null) {
             SettingsListDetail(
@@ -167,13 +160,25 @@ internal fun SettingsScreen(
                         back,
                         SINGLE_LIST_MAX_WIDTH,
                         directory,
-                        header = { SettingsSearchField(query) },
+                        header = { Box(Modifier.padding(horizontal = 16.dp)) { SettingsSearchField(query) } },
                     ) { list() }
                 } else {
                     SettingsPage(stringResource(shown.title), back, SINGLE_LIST_MAX_WIDTH) { rows(shown) }
                 }
             }
         }
+    }
+}
+
+/** The screen this leads to when it is not on a page of Settings itself. */
+private fun SettingsTarget.screen(): Route? {
+    val setting = this as? SettingId
+    return when (val place = setting?.section ?: this) {
+        is SettingsPlace -> place.route
+        SettingsSection.NOTIFICATIONS -> RemindersRoute(setting?.name)
+        SettingsSection.WIDGETS -> WidgetsRoute(setting?.name)
+        SettingsSection.DOWNLOADS -> DownloadsRoute(tafsirs = setting == SettingId.TAFSIR_DOWNLOADS)
+        else -> null
     }
 }
 
@@ -248,7 +253,10 @@ private fun rememberSettingsSupport(
     )
 }
 
-/** A page of settings under its title. The [header] stays in place under the title while the rows scroll. */
+/**
+ * A page of settings under its title. The [header] stays in place under the title while the rows scroll. It gets the
+ * whole width, for one that scrolls sideways to run to the edge, and keeps its own margins.
+ */
 @Composable
 internal fun SettingsPage(
     title: String,
@@ -268,7 +276,7 @@ internal fun SettingsPage(
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .widthIn(max = maxContentWidth)
-                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                            .padding(bottom = 12.dp),
                     ) { header() }
                 }
             }

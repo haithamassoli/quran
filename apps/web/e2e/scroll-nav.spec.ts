@@ -119,7 +119,7 @@ test("a search of the settings leads to the row, changes nothing, and is there o
   // A choice the row offers, written without its marks: the row is far down its page.
   await search.fill("غنه");
   await results.getByRole("button", { name: "مستوى التحقّق" }).click();
-  await expect(page.getByRole("heading", { name: "الحفظ والتسميع" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "الحفظ والورد" })).toBeVisible();
   const choice = page.getByRole("button", { name: "الغنّة" });
   await expect(choice).toBeInViewport();
   await expect(choice).toHaveAttribute("aria-pressed", "false");

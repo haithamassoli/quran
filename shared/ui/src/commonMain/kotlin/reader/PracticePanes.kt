@@ -219,7 +219,8 @@ private fun PracticeSheets(
             ToolActions(
                 marks = { sheets.marks = true },
                 reciteRange = { practice.reciteRange() },
-                hifz = exits.openHifz,
+                hifz = { exits.openHifz(false) },
+                test = { exits.openHifz(true) },
                 settings = exits.openSettings,
                 exit = exits.exit,
             )
@@ -310,8 +311,14 @@ private fun PanelTools(
         modifier.verticalScroll(rememberScrollState()).alpha(if (free) 1f else BUSY_TOOLS_ALPHA),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        HifzToolCard(enabled = free, open = exits.openHifz)
-        TrainSection(weak, { sheets.tool = it }, practice::reciteRange, enabled = free)
+        HifzToolCard(enabled = free, open = { exits.openHifz(false) })
+        TrainSection(
+            weak,
+            { sheets.tool = it },
+            practice::reciteRange,
+            test = { exits.openHifz(true) },
+            enabled = free,
+        )
     }
 }
 

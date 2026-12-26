@@ -96,10 +96,11 @@ import kotlin.time.Duration.Companion.minutes
 internal fun ListeningScreen(
     onBack: () -> Unit,
     onOpenDownloads: () -> Unit,
+    first: ListeningSheet? = null,
 ) {
     val controller = koinInject<ListeningController>()
     val state by controller.state.collectAsStateWithLifecycle()
-    var sheet by rememberSaveable { mutableStateOf<ListeningSheet?>(null) }
+    var sheet by rememberSaveable { mutableStateOf(first) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
     if (resumed) InSight(controller)
@@ -147,7 +148,8 @@ internal fun ListeningScreen(
                 RestingAyah(state, verses, place, rest, room)
             }
             if (inPane == null) {
-                sheet?.let {
+                // One the screen opens with waits for the recitation it is about.
+                sheet?.takeIf { state.ready }?.let {
                     ListeningSheetTheme(state.key.surah) {
                         ListeningOptions(it, state, controller, dismiss = { sheet = null }, onOpenDownloads)
                     }

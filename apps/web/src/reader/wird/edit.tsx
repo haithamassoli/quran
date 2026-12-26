@@ -4,28 +4,12 @@ import { nextRamadan } from "@/lib/quran";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
-import type { Command, Goal, KhatmaPlan, Kind, Unit, Week, WirdRecord } from "./model";
+import type { Command, KhatmaPlan, Kind, Unit, Week, WirdRecord } from "./model";
 import { Stepper } from "./parts";
 import type { Wird } from "./store";
-import { type WirdWords, weekOrder } from "./words";
+import { goalOf, type WirdWords, weekOrder } from "./words";
 
 const isoDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
-
-/** The goal in force: the last version, as each change takes the place of the ones of the same day and later. */
-export const goalOf = (record: WirdRecord, kind: "reading" | "tafsir"): Goal | undefined =>
-  record[kind].at(-1);
-
-/** What a wird asks, under its name in the list of wirds: «١٥ دقيقة في اليوم», or its week when the days differ. */
-export function goalSummary(goal: Goal | undefined, words: WirdWords) {
-  const { t, amount } = words;
-  if (!goal || goal.unit === "open") return t("unit.open");
-  const pages = goal.unit === "pages";
-  const [first = 0] = goal.amounts;
-  if (goal.amounts.every((value) => value === first))
-    return t("aDay", { amount: amount(first, pages) });
-  const sum = goal.amounts.reduce((all, value) => all + value, 0);
-  return t("weekSum", { amount: pages ? amount(sum, true) : words.time(sum) });
-}
 
 /** One amount a day, or one for each day of the week, Saturday first. */
 function Amounts({

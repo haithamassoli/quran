@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { settingsSearch } from "@/lib/quran";
 import messages from "../../messages/ar.json";
-import { type SettingsText, sections, settings, settingsEntries } from "./settings-catalog";
+import { places, type SettingsText, sections, settings, settingsEntries } from "./settings-catalog";
 
 /** The message a key such as `Practice.level.easy` names. */
 function text(key: SettingsText): string {
@@ -14,7 +14,7 @@ function text(key: SettingsText): string {
 const search = (support: Parameters<typeof settingsEntries>[1]) =>
   settingsSearch(settingsEntries(text, support));
 
-it("finds every section and setting of the web by its own title", () => {
+it("finds every section, setting and place of the web by its own title", () => {
   // The Kotlin search refuses an id it does not know, so this also keeps the names of both sides the same.
   const find = search({
     offline: true,
@@ -24,8 +24,13 @@ it("finds every section and setting of the web by its own title", () => {
     accounts: true,
     signedIn: true,
   });
-  for (const [id, { title }] of Object.entries({ ...sections, ...settings }))
+  for (const [id, { title }] of Object.entries({ ...sections, ...settings, ...places }))
     expect(find(text(title))[0]?.id, id).toBe(id);
+  // The words readers look for these with, which no title says as they do.
+  const first = (query: string) => find(query)[0]?.id;
+  expect(
+    ["وردي", "ختمة", "حفظي", "اختبار", "حجم الخط", "حجم النص في التفسير", "تفسير"].map(first),
+  ).toEqual(["WIRD", "WIRD", "HIFZ_PLAN", "TESTS", "TEXT_SIZE", "TEXT_SIZE", "TAFSIRS"]);
 });
 
 it("leads to no row this browser does not show", () => {

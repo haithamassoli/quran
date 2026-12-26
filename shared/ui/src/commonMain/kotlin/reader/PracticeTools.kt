@@ -100,6 +100,8 @@ internal class ToolActions(
     val reciteRange: () -> Unit,
     /** «حفظي», with the portion of today. */
     val hifz: () -> Unit,
+    /** The tests of «حفظي». */
+    val test: () -> Unit,
     val settings: () -> Unit,
     val exit: () -> Unit,
 )

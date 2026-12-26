@@ -6,10 +6,23 @@
     <string name="settings_appearance">المظهر والألوان</string>
     <string name="settings_appearance_summary">الفاتح والداكن والسمة والخلفية</string>
     <string name="settings_reading">القراءة والصفحات</string>
-    <string name="settings_reading_summary">التقليب والتمرير وإضاءة الشاشة</string>
-    <string name="settings_memorization">الحفظ والتسميع</string>
-    <string name="settings_memorization_summary">الإخفاء والعلامات والتحقّق من التلاوة</string>
-    <string name="settings_prayer_summary">المواقيت والتنبيهات وأدوات الشاشة الرئيسية</string>
+    <string name="settings_reading_summary">التقليب وحجم النص وإضاءة الشاشة</string>
+    <string name="settings_memorization">الحفظ والورد</string>
+    <string name="settings_memorization_summary">وردك وخطة حفظك والتسميع</string>
+    <string name="settings_plan">خطتي</string>
+    <string name="settings_wird_start">ابدأ وردًا يوميًا</string>
+    <string name="settings_hifz_plan">خطة الحفظ</string>
+    <string name="settings_hifz_start">ابدأ خطة حفظ</string>
+    <string name="settings_hifz_cycle">مراجعة المحفوظ كله كل %1$s</string>
+    <string name="settings_hiding">إخفاء الكلمات</string>
+    <string name="settings_text_size_summary">في المصحف النصي وفي التفسير</string>
+    <string name="settings_text_size_mushaf">حجم النص في المصحف النصي</string>
+    <string name="settings_text_size_tafsir">حجم النص في التفسير</string>
+    <string name="settings_notifications">الإشعارات والأذان</string>
+    <string name="settings_notifications_summary">الصلاة والأذكار وتذكير الورد والحفظ</string>
+    <string name="settings_widgets">أدوات الشاشة الرئيسية</string>
+    <string name="settings_widgets_summary">معاينة الأدوات وإضافتها</string>
+    <string name="settings_tests">اختبارات الحفظ</string>
     <string name="settings_downloads_summary">التلاوات والتفاسير والمصحف المجوّد على جهازك</string>
     <string name="settings_backup_summary">نقل بياناتك إلى جهاز آخر واستعادتها</string>
     <string name="settings_help">المساعدة وعن التطبيق</string>
@@ -18,7 +31,7 @@
     <string name="settings_search">البحث في الإعدادات</string>
     <string name="settings_search_hint">ابحث في الإعدادات</string>
     <string name="settings_search_none">لم نجد إعدادًا بهذا الاسم</string>
-    <string name="settings_search_none_hint">جرّب كلمة أخرى، مثل «ليلي» أو «تمرير» أو «أذان».</string>
+    <string name="settings_search_none_hint">جرّب كلمة أخرى، مثل «ليلي» أو «ورد» أو «أذان».</string>
 
     <string name="settings_theme">المظهر</string>
     <string name="theme_system">حسب النظام</string>

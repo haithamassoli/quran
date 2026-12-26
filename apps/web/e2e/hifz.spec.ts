@@ -227,3 +227,51 @@ test("the lines under similar words are among what is memorized until the whole 
   await page.reload();
   await expect(line).toHaveCount(1);
 });
+
+test("the settings and the tools lead to the plans and to the tests", async ({ page }) => {
+  await begin(page);
+  await press(page, "إغلاق");
+  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+  const search = page.getByRole("textbox", { name: "البحث في الإعدادات" });
+  await search.fill("حفظي");
+  const results = page.getByRole("group", { name: "نتائج البحث" });
+  await results.getByRole("button", { name: "خطة الحفظ" }).click();
+  // The plan opens over Settings, whose row says what became of it on the way back.
+  const plan = page.getByRole("button", { name: "خطة الحفظ", exact: true }).last();
+  await expect(plan).toHaveAccessibleDescription(/ في اليوم$/);
+  await plan.click();
+  await page.getByRole("switch", { name: /إيقاف الخطة مؤقتًا/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(plan).toHaveAccessibleDescription("الخطة متوقفة");
+
+  // A wird is begun there, then changed: saving returns to the row.
+  const wird = page.getByRole("button", { name: "وردي", exact: true }).last();
+  await expect(wird).toHaveAccessibleDescription("ابدأ وردًا يوميًا");
+  await wird.click();
+  await page
+    .getByRole("button", { name: /^القراءة/ })
+    .last()
+    .click();
+  await page.getByRole("button", { name: "إغلاق" }).last().click();
+  await expect(hub(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+  await search.fill("ختمة");
+  await results.getByRole("button", { name: "وردي" }).click();
+  await expect(wird).toHaveAccessibleDescription("القراءة: ١٥ دقيقة في اليوم");
+  await wird.click();
+  await page.getByRole("button", { name: /^ورد القراءة/ }).click();
+  await page.getByText("مفتوح", { exact: true }).click();
+  await page.getByRole("button", { name: "حفظ", exact: true }).click();
+  await expect(wird).toHaveAccessibleDescription("القراءة: مفتوح");
+
+  // The tests are not in Settings: the search closes it and opens them, as the tools of the memorization do.
+  await search.fill("اختبار");
+  await results.getByRole("button", { name: "اختبارات الحفظ" }).click();
+  await expect(hub(page)).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "اختبارات" })).toBeChecked();
+  await press(page, "إغلاق");
+  await page.goto("/surah/1?mode=practice");
+  await page.getByRole("button", { name: "أدوات الحفظ" }).click();
+  await press(page, "اختبر حفظي");
+  await expect(page.getByRole("radio", { name: "اختبارات" })).toBeChecked();
+});

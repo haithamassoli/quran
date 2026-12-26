@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /** Settings sit on the same two grouped surfaces as the study sheets, including in dark mode. */
@@ -57,11 +58,13 @@ internal fun SettingsRow(
     shapes: ListItemShapes,
     onClick: () -> Unit,
     summary: String? = null,
+    icon: DrawableResource? = null,
 ) {
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
         colors = settingsItemColors(),
+        leadingContent = icon?.let { { RowIcon(it) } },
         supportingContent = summary?.let { { Text(it) } },
         // Material puts the trailing content at the top once the summary wraps; the chevron belongs to the whole row.
         verticalAlignment = Alignment.CenterVertically,
@@ -71,6 +74,12 @@ internal fun SettingsRow(
     ) {
         Text(title)
     }
+}
+
+/** What a row is about, where the rows of a page are of different things. The title says the same. */
+@Composable
+private fun RowIcon(icon: DrawableResource) {
+    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
 }
 
 /** One choice of a few, all in view. */
@@ -101,6 +110,7 @@ internal fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
+    icon: DrawableResource? = null,
 ) {
     SegmentedListItem(
         onClick = { onCheckedChange(!checked) },
@@ -111,6 +121,7 @@ internal fun SettingsSwitchRow(
                 toggleableState = ToggleableState(checked)
             },
         colors = settingsItemColors(),
+        leadingContent = icon?.let { { RowIcon(it) } },
         supportingContent = summary?.let { { Text(it) } },
         // Centred like the chevron of SettingsRow, also when the summary wraps.
         verticalAlignment = Alignment.CenterVertically,

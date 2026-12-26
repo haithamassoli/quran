@@ -46,6 +46,9 @@ internal class WirdShown(
             if (kind == WirdKind.KHATMA) khatma != null else record.goalOn(kind, today) != null
         }
 
+    /** [kinds] without a khatma that has ended: those that still ask something, now or on a day to come. */
+    val current: List<WirdKind> = kinds.filter { it != WirdKind.KHATMA || khatma?.finished == null }
+
     /** Nothing was ever set or read. */
     val fresh: Boolean get() = record == record.erased()
 }

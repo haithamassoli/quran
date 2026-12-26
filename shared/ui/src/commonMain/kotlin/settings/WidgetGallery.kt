@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -43,8 +40,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.haithamassoli.aywabayan.core.settings.SettingId
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -65,12 +61,12 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_counter
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.widgets_countdown
-import com.haithamassoli.aywabayan.ui.resources.widgets_gallery
 import com.haithamassoli.aywabayan.ui.resources.widgets_gallery_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
 import com.haithamassoli.aywabayan.ui.resources.widgets_lock_screen
 import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
+import com.haithamassoli.aywabayan.ui.resources.widgets_prayer_section
 import com.haithamassoli.aywabayan.ui.resources.widgets_round
 import com.haithamassoli.aywabayan.ui.resources.widgets_subhan
 import kotlinx.coroutines.delay
@@ -82,21 +78,28 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /**
- * Every widget as it looks on the home screen, with the reader's own times, bookmarks and wird where there are some.
- * The pictures live here only, so the reader knows what a widget is before placing it.
+ * The widgets, or those of one [kind], as they look on the home screen, with the reader's own times, bookmarks and
+ * wird where there are some. The pictures live here only, so the reader knows what a widget is before placing it.
  */
 @Composable
 internal fun WidgetGallery(
     settings: ReminderSettings,
-    today: ReminderDay,
-    next: PrayerTime,
+    days: PrayerDays,
+    kind: WidgetKind?,
     openLocation: () -> Unit,
 ) {
     val adder = rememberWidgetAdder()
     val palette = rememberWidgetPalette()
-    Setting(SettingId.WIDGETS) { PrayerWidgets(settings, today, next, adder, palette, openLocation) }
-    Setting(SettingId.READING_WIDGETS) { ReadingWidgets(adder, palette) }
-    Setting(SettingId.PLAYER_WIDGETS) { PlayerWidgets(adder) }
+    SettingsNote(Res.string.widgets_gallery_hint)
+    WidgetKind.offered().filter { kind == null || it == kind }.forEach { shown ->
+        Setting(shown.setting) {
+            when (shown) {
+                WidgetKind.READING -> ReadingWidgets(adder, palette)
+                WidgetKind.PRAYER -> PrayerWidgets(settings, days.today, days.next, adder, palette, openLocation)
+                WidgetKind.LISTENING -> PlayerWidgets(adder)
+            }
+        }
+    }
 }
 
 /** Two widgets beside each other where the page is wide enough, as on a tablet. */
@@ -118,8 +121,12 @@ private fun PrayerWidgets(
     palette: WidgetPalette,
     openLocation: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        GalleryHeader(settings, openLocation)
+    Column {
+        // The place the times below are for, beside the name of the group.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SettingsCategory(stringResource(Res.string.widgets_prayer_section)) }
+            LocationButton(settings, openLocation)
+        }
         // The next prayer is one of today's, or tomorrow's Fajr in the place of today's.
         val index = today.prayers.indexOf(next).coerceAtLeast(0)
         Samples {
@@ -148,33 +155,6 @@ private fun PrayerWidgets(
                 )
             }
         }
-    }
-}
-
-/** What the pictures below are, and the place their times are for. */
-@Composable
-private fun GalleryHeader(
-    settings: ReminderSettings,
-    openLocation: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(Res.string.widgets_gallery),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
-            )
-            Text(
-                stringResource(Res.string.widgets_gallery_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        LocationButton(settings, openLocation)
     }
 }
 

@@ -59,7 +59,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun PlayerWidgets(adder: WidgetAdder) {
-    if (!HomeWidget.LISTENING_COVER.offered) return
     SettingsCategory(stringResource(Res.string.widgets_player))
     val ground = surahPalette(Sample.surah).base
     Samples {

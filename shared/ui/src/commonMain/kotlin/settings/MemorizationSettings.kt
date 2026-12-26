@@ -57,12 +57,13 @@ import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_vibration
 import com.haithamassoli.aywabayan.ui.resources.recite_vibration_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_hiding
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «الحفظ والتسميع»: what the reader sets once for the memorization mode, how words are hidden first and then, under
- * «التسميع», what a take listens for. The mode itself keeps only what is used during an exercise (the marks, hiding
- * the page again), so its bar stays short.
+ * What the reader sets once for the memorization mode, how words are hidden first and then, under «التسميع», what a take
+ * listens for. The mode itself keeps only what is used during an exercise (the marks, hiding the page again), so its
+ * bar stays short.
  */
 @Composable
 internal fun MemorizationSettings(
@@ -70,6 +71,7 @@ internal fun MemorizationSettings(
     update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
     allowBackground: (Boolean) -> Unit,
 ) {
+    SettingsCategory(stringResource(Res.string.settings_hiding))
     HidingRows(options, update)
     SettingsCategory(stringResource(Res.string.recite))
     RecitingRows(options, update, allowBackground)

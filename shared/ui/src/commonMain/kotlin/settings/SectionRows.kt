@@ -10,7 +10,6 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.account.AccountRows
-import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.backup.BackupRows
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
@@ -18,6 +17,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.navigation.TourRoute
+import com.haithamassoli.aywabayan.ui.reader.TextSizeRow
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -32,10 +33,13 @@ import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_plan
 import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
 import com.haithamassoli.aywabayan.ui.resources.settings_rate_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_text_size_mushaf
+import com.haithamassoli.aywabayan.ui.resources.settings_text_size_tafsir
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
@@ -45,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background_summary
+import com.haithamassoli.aywabayan.ui.resources.text_size
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
@@ -56,25 +61,23 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun SectionRows(
     section: SettingsSection,
-    onOpenTour: () -> Unit,
-    onRestore: (AfterRestore) -> Unit,
-    onLeave: () -> Unit,
+    doors: SettingsDoors,
 ) {
     when (section) {
-        SettingsSection.ACCOUNT -> AccountRows(onLeave)
+        SettingsSection.ACCOUNT -> AccountRows(doors.back)
 
         SettingsSection.APPEARANCE -> AppearanceRows()
 
         SettingsSection.READING -> ReadingRows()
 
-        SettingsSection.MEMORIZATION -> MemorizationRows()
+        SettingsSection.MEMORIZATION -> MemorizationRows(doors)
 
-        SettingsSection.BACKUP -> BackupRows(onRestore)
+        SettingsSection.BACKUP -> BackupRows(doors.restore)
 
-        SettingsSection.HELP -> HelpRows(onOpenTour)
+        SettingsSection.HELP -> HelpRows { doors.open(TourRoute) }
 
         // Never shown here: they are screens of their own (restoreSection).
-        SettingsSection.PRAYER, SettingsSection.DOWNLOADS -> Unit
+        SettingsSection.NOTIFICATIONS, SettingsSection.WIDGETS, SettingsSection.DOWNLOADS -> Unit
     }
 }
 
@@ -146,6 +149,25 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
         )
     }
     Setting(SettingId.SIMILAR_MARKS) { SimilarMarksRows(count = 4) }
+    TextSizeRows()
+}
+
+/** One size for each page of text, as the «العرض» sheet has it on that page. */
+@Composable
+private fun TextSizeRows() {
+    Setting(SettingId.TEXT_SIZE) {
+        SettingsCategory(stringResource(Res.string.text_size))
+        TextSizeRow(
+            quranText = true,
+            ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            title = Res.string.settings_text_size_mushaf,
+        )
+        TextSizeRow(
+            quranText = false,
+            ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            title = Res.string.settings_text_size_tafsir,
+        )
+    }
 }
 
 /** «المساعدة وعن التطبيق»: what each row opens is its own (the tour, the share sheet, the store, the mail app). */
@@ -259,10 +281,15 @@ internal fun CompactSpreadRow(
     )
 }
 
-/** «الحفظ والتسميع» ([MemorizationSettings]). */
+/** «الحفظ والورد»: what the reader has set to read and to memorize ([PlanRows]), then how the mode works. */
 @Composable
-private fun MemorizationRows(viewModel: SettingsViewModel = koinViewModel()) {
+private fun MemorizationRows(
+    doors: SettingsDoors,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val memorization by viewModel.memorization.collectAsStateWithLifecycle()
+    SettingsCategory(stringResource(Res.string.settings_plan))
+    PlanRows(doors.open)
     MemorizationSettings(memorization, viewModel::updateMemorization, viewModel::setBackgroundListening)
 }
 

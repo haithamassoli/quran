@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,63 +28,144 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.settings.SettingId
-import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
 import com.haithamassoli.aywabayan.ui.reminders.PrayerPlanner
+import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
+import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.place
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.digits_indic
-import com.haithamassoli.aywabayan.ui.resources.digits_western
+import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_location
+import com.haithamassoli.aywabayan.ui.resources.reminders_alerts
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
-import com.haithamassoli.aywabayan.ui.resources.reminders_digits
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_ios_refresh
+import com.haithamassoli.aywabayan.ui.resources.reminders_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_prayer
-import com.haithamassoli.aywabayan.ui.resources.reminders_title
-import com.haithamassoli.aywabayan.ui.resources.reminders_widgets
+import com.haithamassoli.aywabayan.ui.resources.reminders_times
+import com.haithamassoli.aywabayan.ui.resources.reminders_times_section
+import com.haithamassoli.aywabayan.ui.resources.settings_notifications
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
-// Give both samples room on narrow phones without crowding the Arabic label.
-private const val DIGIT_CHOICES_WEIGHT = 1.3f
-
-/** The tabs of «الصلاة والأذكار». */
-internal enum class RemindersTab(
+/** The pages behind the rows of «الإشعارات والأذان» that hold more than a switch. */
+internal enum class RemindersPage(
     val title: StringResource,
 ) {
     PRAYER(Res.string.reminders_prayer),
     DHIKR(Res.string.reminders_dhikr),
-    WIDGETS(Res.string.reminders_widgets),
+    TIMES(Res.string.reminders_times),
 }
 
 /**
- * The selected city sets the clock for all three sections, even when notifications are off. Opened from the search of
- * Settings, the screen starts on the tab of the [setting] found and points at it, once.
+ * «الإشعارات والأذان»: everything the app can notify the reader of, with how each stands now. The prayers and the adhkar
+ * have pages of their own ([RemindersPageScreen]); the wird and the portion are one switch and its time, the same as
+ * beside their plans. Under them the place all the times are for, and what the system allows.
+ *
+ * Opened from the search of Settings, it points at the [setting] found, once.
  */
 @Composable
 internal fun RemindersScreen(
+    doors: SettingsDoors,
+    setting: SettingId? = null,
+) {
+    val settings by Reminders.settings.collectAsStateWithLifecycle()
+    var choosingPlace by rememberSaveable { mutableStateOf(false) }
+    PrayerSheetHost(PrayerSheet.LOCATION.takeIf { choosingPlace }, settings) { choosingPlace = false }
+    PointingAt(setting) {
+        SettingsPage(stringResource(Res.string.settings_notifications), doors.back, SINGLE_LIST_MAX_WIDTH) {
+            if (settings.enabled) PermissionStatus()
+            SettingsCategory(stringResource(Res.string.reminders_alerts))
+            Alerts(settings, doors)
+            SettingsCategory(stringResource(Res.string.reminders_times_section))
+            Setting(SettingId.LOCATION) {
+                SettingsRow(
+                    title = stringResource(Res.string.reminders_location),
+                    summary = locationSummary(settings),
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+                    icon = Res.drawable.ic_location,
+                    onClick = { choosingPlace = true },
+                )
+            }
+            SettingsRow(
+                title = stringResource(RemindersPage.TIMES.title),
+                summary = methodSummary(settings),
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+                icon = Res.drawable.ic_display,
+                onClick = { doors.open(RemindersRoute(page = RemindersPage.TIMES.name)) },
+            )
+            Setting(SettingId.PERMISSIONS) { ReminderPermissions() }
+        }
+    }
+}
+
+/** One [page] of «الإشعارات والأذان», pointing at the [setting] the search led to. */
+@Composable
+internal fun RemindersPageScreen(
+    page: RemindersPage,
     onBack: () -> Unit,
     setting: SettingId? = null,
 ) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
-    var selected by rememberSaveable { mutableStateOf((setting?.tab ?: RemindersTab.PRAYER).ordinal) }
-    var pointed by rememberSaveable { mutableStateOf(false) }
-    val reveal = remember { SettingsReveal(setting?.takeUnless { pointed }?.shownWith(settings)) }
-    LaunchedEffect(Unit) { pointed = true }
     var sheet by rememberSaveable { mutableStateOf<PrayerSheet?>(null) }
+    PrayerSheetHost(sheet, settings) { sheet = null }
+    PointingAt(setting?.shownWith(settings)) {
+        SettingsPage(stringResource(page.title), onBack, SINGLE_LIST_MAX_WIDTH) {
+            if (page != RemindersPage.TIMES && settings.enabled) PermissionStatus()
+            when (page) {
+                RemindersPage.PRAYER -> {
+                    PrayerSettings(settings, rememberPrayerDays(settings).today.prayers)
+                }
+
+                RemindersPage.DHIKR -> {
+                    DhikrSettings(settings)
+                }
+
+                RemindersPage.TIMES -> {
+                    CalculationSettings(settings, rememberPrayerDays(settings).today.prayers) {
+                        sheet = it
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Points at the row of [setting] once, however often the screen comes back to the front. */
+@Composable
+internal fun PointingAt(
+    setting: SettingId?,
+    content: @Composable () -> Unit,
+) {
+    var pointed by rememberSaveable { mutableStateOf(false) }
+    val reveal = remember { SettingsReveal(setting?.takeUnless { pointed }) }
+    LaunchedEffect(Unit) { pointed = true }
+    CompositionLocalProvider(LocalSettingsReveal provides reveal, content = content)
+}
+
+/** The times of today, and the prayer that comes next, which can be tomorrow's Fajr. */
+internal class PrayerDays(
+    val today: ReminderDay,
+    val next: PrayerTime,
+)
+
+/** Follows the clock of the chosen place, even when notifications are off. */
+@Composable
+internal fun rememberPrayerDays(settings: ReminderSettings): PrayerDays {
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     val days = remember(now, settings, ReminderDigits.western) { PrayerPlanner(settings).days(now, 2) }
     val (today, tomorrow) = days
@@ -102,39 +180,7 @@ internal fun RemindersScreen(
             now = Clock.System.now().toEpochMilliseconds()
         }
     }
-    val open = { next: PrayerSheet -> sheet = next }
-    PrayerSheetHost(sheet, settings) { sheet = null }
-
-    CompositionLocalProvider(LocalSettingsReveal provides reveal) {
-        SettingsPage(stringResource(Res.string.reminders_title), onBack) {
-            ConnectedChoices(
-                labels = RemindersTab.entries.map { stringResource(it.title) },
-                selectedIndex = selected,
-                onSelect = { selected = it },
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-            val section = RemindersTab.entries[selected]
-            if (section != RemindersTab.WIDGETS && settings.enabled) PermissionStatus()
-            when (section) {
-                RemindersTab.PRAYER -> {
-                    PrayerSettings(settings, today.prayers, open)
-                }
-
-                RemindersTab.DHIKR -> {
-                    DhikrSettings(settings)
-                }
-
-                RemindersTab.WIDGETS -> {
-                    // Chosen for the widgets, whose pictures below follow it at once.
-                    Setting(SettingId.DIGITS) { ReminderDigitSelector() }
-                    WidgetGallery(settings, today, next) { open(PrayerSheet.LOCATION) }
-                    Setting(SettingId.LIVE_ACTIVITIES) { LiveActivitySettings(settings) }
-                    WidgetGuide()
-                    Setting(SettingId.PERMISSIONS) { WidgetPermissions(settings) }
-                }
-            }
-        }
-    }
+    return remember(days, next) { PrayerDays(today, next) }
 }
 
 /**
@@ -151,23 +197,6 @@ internal fun SettingId.shownWith(settings: ReminderSettings): SettingId =
             this
         }
     }
-
-@Composable
-private fun ReminderDigitSelector() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(stringResource(Res.string.reminders_digits), modifier = Modifier.weight(1f))
-        ConnectedChoices(
-            labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
-            selectedIndex = if (ReminderDigits.western) 1 else 0,
-            onSelect = { ReminderDigits.select(it == 1) },
-            modifier = Modifier.weight(DIGIT_CHOICES_WEIGHT),
-        )
-    }
-}
 
 /** The place the times are for; it opens the location sheet. */
 @Composable

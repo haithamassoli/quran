@@ -11,10 +11,11 @@ class SettingsSectionTest {
     fun onlySectionsThatStayInSettingsAreRestored() {
         assertEquals(SettingsSection.MEMORIZATION, restoreSection("MEMORIZATION"))
         // Screens of their own: Settings has no rows to show for them.
-        assertNull(restoreSection("PRAYER"))
+        assertNull(restoreSection("NOTIFICATIONS"))
+        assertNull(restoreSection("WIDGETS"))
         assertNull(restoreSection("DOWNLOADS"))
         // A section of an older version, saved before the update.
-        assertNull(restoreSection("INTERFACE"))
+        assertNull(restoreSection("PRAYER"))
         assertNull(restoreSection(null))
         assertFalse(DEFAULT_SECTION.opensScreen)
     }

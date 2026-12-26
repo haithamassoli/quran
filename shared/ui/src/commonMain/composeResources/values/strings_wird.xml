@@ -170,7 +170,7 @@
     <string name="wird_month_12">ديسمبر</string>
     <!-- The reminder and its answers -->
     <string name="wird_reminder_title">التذكير</string>
-    <string name="wird_reminder">ذكّرني بوردي</string>
+    <string name="wird_reminder">تذكير بوردي</string>
     <string name="wird_reminder_hint">مرة في اليوم، ويسكت إذا أتممته</string>
     <string name="wird_alert_title">حان وردك</string>
     <string name="wird_alert_reading">%1$s من القراءة</string>

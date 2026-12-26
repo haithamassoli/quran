@@ -115,7 +115,7 @@ internal fun ToolsSheet(
                 columnPadding = foot,
                 first = {
                     HifzToolCard(compact = true, open = then(actions.hifz))
-                    TrainSection(weak, select, then(actions.reciteRange), compact = true)
+                    TrainSection(weak, select, then(actions.reciteRange), then(actions.test), compact = true)
                 },
                 second = review,
             )

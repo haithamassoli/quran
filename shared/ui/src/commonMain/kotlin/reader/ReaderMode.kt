@@ -359,7 +359,7 @@ private fun ModeMenu(
                 DropdownMenuItem(
                     onClick = {
                         dismiss()
-                        actions.hifz()
+                        actions.hifz(false)
                     },
                     text = { Text(stringResource(Res.string.hifz_title)) },
                     supportingText = { Text(stringResource(Res.string.hifz_summary)) },

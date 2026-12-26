@@ -24,8 +24,8 @@ import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.navigation.WirdPlansRoute
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
+import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.wird_edit
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
 import com.haithamassoli.aywabayan.ui.resources.wird_progress
@@ -118,7 +118,7 @@ private fun Hub(
                 )
             }
             DockIcon(
-                Res.drawable.ic_display,
+                Res.drawable.ic_settings,
                 stringResource(Res.string.wird_edit),
                 { doors.open(WirdPlansRoute) },
                 tint,

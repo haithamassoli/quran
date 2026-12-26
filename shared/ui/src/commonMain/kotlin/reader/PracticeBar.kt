@@ -92,7 +92,8 @@ internal class PracticeExits(
     val openIndex: () -> Unit,
     val openSettings: () -> Unit,
     val exit: () -> Unit,
-    val openHifz: () -> Unit,
+    /** «حفظي», on today's portion or on its tests. */
+    val openHifz: (tests: Boolean) -> Unit,
 )
 
 /** The controls that float over the page: whether they show, and how to change it. The reader's bars in this mode. */

@@ -70,6 +70,7 @@ import { Continuous, loadPage, Retry } from "./pages";
 import { leftPage, rememberPage } from "./place";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
+import type { Way } from "./settings-sheet";
 import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { takeQuranOnly, useTafsir } from "./study/choices";
@@ -299,7 +300,8 @@ type AyahOverlay = {
 /**
  * What opens over the reader. Each sheet's file says what it shows; `tajweed-key` is the palette beside the tajweed
  * mode, `display` the «العرض» button, `share` the share button of the ayah actions. Shared from the word panel's
- * «خيارات الآية», the share sheet opens over the panel, which stays [over] it as it was for the way back.
+ * «خيارات الآية», the share sheet opens over the panel, which stays [over] it as it was for the way back. So does
+ * Settings under `hifz-plan` and `wird-edit`, the two rows of its «خطتي». `hifz-tests` is «حفظي» on its tests.
  */
 type Overlay =
   | "index"
@@ -311,7 +313,10 @@ type Overlay =
   | "tour"
   | "display"
   | "hifz"
+  | "hifz-tests"
+  | "hifz-plan"
   | "wird"
+  | "wird-edit"
   | "tajweed-key"
   | AyahOverlay
   | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
@@ -395,6 +400,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     };
   }, []);
   const [docked, dock] = useState(false);
+  // The listening screen was asked for its «القارئ والسرعة», by the search of Settings.
+  const [choosing, setChoosing] = useState(false);
   const morph = useListenMorph();
   const Controls = useSplit(chrome);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
@@ -638,6 +645,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     if (isSession(value) || value === "tafsir") voice.end();
     change(value);
     setAuto(null);
+    setChoosing(false);
     enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
@@ -686,6 +694,18 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     if (value === mode) return;
     if (value === "listening") withPlayer(() => apply(value));
     else apply(value);
+  }
+  /** Where Settings leads outside itself. */
+  function leaveSettings(way: Way) {
+    if (way === "WIRD") open("wird-edit");
+    else if (way === "HIFZ_PLAN") open("hifz-plan");
+    else if (way === "TESTS") open("hifz-tests");
+    else if (way === "TAFSIRS") open("picker");
+    else
+      withPlayer(() => {
+        apply("listening");
+        setChoosing(true);
+      });
   }
   function leaveListening() {
     const phase = player?.snapshot().phase;
@@ -941,6 +961,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // at the left, and the sheet of an ayah on it goes to the right.
   const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
   const nav = { catalog, page, library, goTo: visit, openTafsir, onClose: close };
+  // Settings stays mounted under a plan opened from it.
+  const onPlan = overlay === "hifz-plan" || overlay === "wird-edit";
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study =
     typeof overlay !== "object"
@@ -990,7 +1012,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     );
   }
   if (mode === "listening" && player) {
-    return <Listening catalog={catalog} page={page} player={player} onExit={leaveListening} />;
+    return (
+      <Listening
+        catalog={catalog}
+        page={page}
+        player={player}
+        choosing={choosing}
+        onExit={leaveListening}
+      />
+    );
   }
   const actions: ReaderActions = {
     index: () => open("index"),
@@ -1139,6 +1169,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
           onHifz={() => open("hifz")}
+          onTests={() => open("hifz-tests")}
           controls={bars}
           onControls={show}
           onTake={setTaking}
@@ -1275,12 +1306,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           }}
         />
       )}
-      {(overlay === "settings" || overlay === "account") && (
+      {(overlay === "settings" || overlay === "account" || onPlan) && (
         <SettingsSheet
           catalog={catalog}
           preferences={preferences}
           onClose={close}
-          practiceOnly={mode === "practice" && overlay === "settings"}
+          onLeave={leaveSettings}
+          practiceOnly={mode === "practice" && overlay !== "account"}
           section={overlay === "account" ? "ACCOUNT" : undefined}
         />
       )}
@@ -1294,9 +1326,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onClose={close}
         />
       )}
-      {overlay === "hifz" && (
+      {(overlay === "hifz" || overlay === "hifz-tests" || overlay === "hifz-plan") && (
         <Hifz
           catalog={catalog}
+          first={overlay === "hifz-tests" ? "tests" : undefined}
+          onBack={overlay === "hifz-plan" ? () => open("settings") : undefined}
           onClose={close}
           onRead={(n, key) => {
             if (mode === "practice") leaveSession();
@@ -1328,8 +1362,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           }}
         />
       )}
-      {overlay === "wird" && (
+      {(overlay === "wird" || overlay === "wird-edit") && (
         <WirdSheet
+          onBack={overlay === "wird-edit" ? () => open("settings") : undefined}
           onClose={close}
           onRead={(n, toTafsir) => {
             // In a view whose time counts for the wird, lent and not kept as the reader’s own.

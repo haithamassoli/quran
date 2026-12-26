@@ -259,11 +259,12 @@ function Checks() {
   );
 }
 
-/** Two groups: what stays hidden while reading from memory, then what a take listens for, under its name. */
+/** Two groups, each under its name: what stays hidden while reading from memory, then what a take listens for. */
 export function PracticeSettings() {
   const { color, byWord, hideGuides, hideNumbers, teacher, vibration, update } =
     usePracticeSettings();
   const t = useTranslations("Practice");
+  const s = useTranslations("Settings");
   const option = (
     name: "byWord" | "hideGuides" | "hideNumbers" | "teacher" | "vibration",
     on: boolean | undefined,
@@ -281,7 +282,8 @@ export function PracticeSettings() {
     </label>
   );
   return (
-    <div>
+    <>
+      <h3>{s("hiding")}</h3>
       <div className="settings-group">
         <div
           className="flex flex-wrap items-center justify-between gap-2 py-3"
@@ -302,6 +304,6 @@ export function PracticeSettings() {
         {canVibrate() && option("vibration", vibration !== false, "VIBRATION")}
         <Checks />
       </div>
-    </div>
+    </>
   );
 }

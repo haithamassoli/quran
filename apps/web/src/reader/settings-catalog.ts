@@ -6,8 +6,8 @@ import { ornamentNames, ornamentStyles } from "./ornaments";
  * `SettingsSection` and `SettingId` in shared/core, which adds the other words readers use for each of them, so a
  * query finds the same thing here and on the phones. A row carries its name in `data-setting`, where a result leads.
  *
- * The web has no prayer times and no list of downloads: the offline copy of the mushaf is about reading, and is
- * there. The section of the account is shown where the build names a server for it (src/account/present.ts).
+ * The web has no notifications, no widgets and no list of downloads: the offline copy of the mushaf is about reading,
+ * and is there. The section of the account is shown where the build names a server for it (src/account/present.ts).
  */
 export const sections = {
   ACCOUNT: { title: "Account.title", summary: "Account.summary" },
@@ -77,6 +77,14 @@ export const settings = {
     summary: "ScrollNav.similarMarksSummary",
   },
   OFFLINE: { section: "READING", title: "Reader.offline", summary: "Reader.offlineInfo" },
+  TEXT_SIZE: {
+    section: "READING",
+    title: "Reader.textSize",
+    // Not options, which would put this before the tafsirs themselves for «تفسير».
+    summary: "Settings.textSizeSummary",
+  },
+  WIRD: { section: "MEMORIZATION", title: "Wird.title" },
+  HIFZ_PLAN: { section: "MEMORIZATION", title: "Settings.hifzPlan" },
   MARK_COLOR: { section: "MEMORIZATION", title: "Practice.defaultColor" },
   WORD_BY_WORD: {
     section: "MEMORIZATION",
@@ -127,6 +135,16 @@ export const settings = {
   ABOUT: { section: "HELP", title: "Reader.about" },
 } as const satisfies Record<string, Setting>;
 
+/**
+ * The screens outside Settings that readers look for in it (`SettingsPlace` in shared/core), after everything Settings
+ * holds; [way] is where each is reached without the search.
+ */
+export const places = {
+  TESTS: { title: "Settings.tests", way: "Hifz.title" },
+  RECITER: { title: "Audio.voice", way: "Reader.listening" },
+  TAFSIRS: { title: "Study.picker", way: "Study.tafsir" },
+} as const;
+
 interface Setting {
   section: SectionId;
   title: string;
@@ -136,20 +154,25 @@ interface Setting {
 
 export type SectionId = keyof typeof sections;
 export type SettingId = keyof typeof settings;
+export type PlaceId = keyof typeof places;
+/** What a result of the search leads to. */
+export type TargetId = SectionId | SettingId | PlaceId;
 type Row = (typeof settings)[SettingId];
 /** The messages the catalog names. */
 export type SettingsText =
   | (typeof sections)[SectionId]["title" | "summary"]
+  | (typeof places)[PlaceId]["title" | "way"]
   | Row["title"]
   | Extract<Row, { summary: string }>["summary"]
   | Extract<Row, { options: readonly string[] }>["options"][number];
 
-export const isSection = (id: SectionId | SettingId): id is SectionId => id in sections;
+export const isSection = (id: TargetId): id is SectionId => id in sections;
+export const isPlace = (id: TargetId): id is PlaceId => id in places;
 
 /**
- * What the search looks through: each section, then its settings. [offline] and [undo] say whether this browser keeps
- * the mushaf and whether there is an import to undo, [accounts] whether this site has accounts and [signedIn] whether
- * the reader has one here, [coloured] whether the «السمة» gives the page a colour and
+ * What the search looks through: each section, then its settings, and the places outside. [offline] and [undo] say
+ * whether this browser keeps the mushaf and whether there is an import to undo, [accounts] whether this site has
+ * accounts and [signedIn] whether the reader has one here, [coloured] whether the «السمة» gives the page a colour and
  * [vibrates] whether the device can vibrate, so that no result leads to a row that is not there.
  */
 export function settingsEntries(
@@ -169,7 +192,7 @@ export function settingsEntries(
     accounts: boolean;
     signedIn: boolean;
   },
-): SettingsEntry<SectionId | SettingId>[] {
+): SettingsEntry<TargetId>[] {
   const rows = (Object.keys(settings) as SettingId[]).filter(
     (id) =>
       (id !== "OFFLINE" || offline) &&
@@ -179,10 +202,10 @@ export function settingsEntries(
       (settings[id].section !== "ACCOUNT" || (accounts && signedIn)),
   );
   const shown = (Object.keys(sections) as SectionId[]).filter((id) => id !== "ACCOUNT" || accounts);
-  return shown.flatMap((section) => {
+  const own = shown.flatMap((section) => {
     const { title, summary } = sections[section];
     const whole = { id: section, title: text(title), section: "", summary: text(summary) };
-    const own = rows
+    const held = rows
       .filter((id) => settings[id].section === section)
       .map((id) => {
         const row: Row = settings[id];
@@ -194,6 +217,14 @@ export function settingsEntries(
           options: "options" in row ? row.options.map((option) => text(option)) : [],
         };
       });
-    return [{ ...whole, options: [] }, ...own];
+    return [{ ...whole, options: [] }, ...held];
   });
+  const outside = (Object.keys(places) as PlaceId[]).map((id) => ({
+    id,
+    title: text(places[id].title),
+    section: text(places[id].way),
+    summary: "",
+    options: [],
+  }));
+  return [...own, ...outside];
 }

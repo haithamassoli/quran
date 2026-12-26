@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.core.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SettingsSearchTest {
     private fun entry(
@@ -14,25 +15,32 @@ class SettingsSearchTest {
 
     private val appearance = "المظهر والألوان"
     private val reading = "القراءة والصفحات"
-    private val memorization = "الحفظ والتسميع"
-    private val prayer = "الصلاة والأذكار"
+    private val memorization = "الحفظ والورد"
+    private val notifications = "الإشعارات والأذان"
 
     private val search =
         SettingsSearch(
             listOf(
                 entry(SettingsSection.APPEARANCE, appearance),
+                entry(SettingId.ORNAMENTS, "السمة", appearance),
                 entry(SettingId.THEME, "المظهر", appearance, "", "حسب النظام", "فاتح", "داكن"),
                 entry(SettingId.BLACK_BACKGROUND, "خلفية سوداء للمظهر الداكن", appearance, "خلفية مصحف سوداء تمامًا."),
                 entry(SettingsSection.READING, reading),
                 entry(SettingId.VERTICAL_SCROLL, "التمرير العمودي", reading, "مرّر للأعلى بين الصفحات بدل تقليبها."),
                 entry(SettingId.KEEP_AWAKE, "إبقاء الشاشة مضاءة", reading, "منع انطفاء الشاشة أثناء القراءة."),
                 entry(SettingsSection.MEMORIZATION, memorization),
+                entry(SettingId.WIRD, "وردي", memorization),
+                entry(SettingId.HIFZ_PLAN, "خطة الحفظ", memorization),
                 entry(SettingId.HIDE_NUMBERS, "إخفاء أرقام الآيات", memorization, "يختفي رقم الآية بإطاره."),
                 entry(SettingId.TEACHER, "وضع المعلّم", memorization),
                 entry(SettingId.CHECKING, "مستوى التحقّق", memorization, "", "سهل", "دقيق", "الغنّة", "القلقلة"),
-                entry(SettingsSection.PRAYER, prayer),
-                entry(SettingId.ADHAN_SOUND, "صوت الأذان", prayer, "", "مشاري العفاسي", "نغمة ١"),
-                entry(SettingId.MORNING, "أذكار الصباح", prayer),
+                entry(SettingsSection.NOTIFICATIONS, notifications),
+                entry(SettingId.ADHAN_SOUND, "صوت الأذان", notifications, "", "مشاري العفاسي", "نغمة ١"),
+                entry(SettingId.MORNING, "أذكار الصباح", notifications),
+                entry(SettingId.WIRD_REMINDER, "تذكير بوردي", notifications),
+                entry(SettingId.PORTION_REMINDER, "تذكير بورد الحفظ", notifications),
+                entry(SettingsSection.WIDGETS, "أدوات الشاشة الرئيسية"),
+                entry(SettingsPlace.TESTS, "اختبارات الحفظ", "حفظي"),
             ),
         )
 
@@ -62,6 +70,22 @@ class SettingsSearchTest {
         assertEquals(SettingId.THEME, first("كيف أغيّر المظهر"))
     }
 
+    /** What readers looked for in Settings and did not find: each is a word of the app itself. */
+    @Test
+    fun theWordsOfTheAppLeadToTheirSettings() {
+        assertEquals(SettingId.WIRD, first("وردي"))
+        assertEquals(SettingId.WIRD, first("ختمة"))
+        assertEquals(SettingId.HIFZ_PLAN, first("حفظي"))
+        assertEquals(SettingsPlace.TESTS, first("اختبار"))
+        assertEquals(SettingsSection.WIDGETS, first("الأدوات"))
+        assertEquals(
+            setOf<SettingsTarget>(SettingId.WIRD_REMINDER, SettingId.PORTION_REMINDER),
+            found("تذكير بالورد").toSet(),
+        )
+        // The pink «السمة» is still there for who means the colour, after the wird.
+        assertTrue(SettingId.ORNAMENTS in found("وردي"))
+    }
+
     @Test
     fun aQueryThatNamesAnOptionSaysWhich() {
         fun named(query: String) = search.find(query).first().let { it.target to it.option }
@@ -78,8 +102,12 @@ class SettingsSearchTest {
 
     @Test
     fun aSectionIsFoundOnceWithoutAllItsSettings() {
-        assertEquals(listOf<SettingsTarget>(SettingsSection.MEMORIZATION), found("الحفظ"))
-        assertEquals(SettingsSection.PRAYER, first("الصلاة"))
+        val found = found("الحفظ")
+        assertEquals(SettingsSection.MEMORIZATION, found.first())
+        // Those of its settings that carry the word themselves come with it, and the others do not.
+        assertTrue(SettingId.HIFZ_PLAN in found)
+        assertEquals(emptyList(), found.filter { it == SettingId.TEACHER || it == SettingId.CHECKING })
+        assertEquals(SettingsSection.NOTIFICATIONS, first("الصلاة"))
     }
 
     @Test
@@ -105,7 +133,7 @@ class SettingsSearchTest {
     @Test
     fun noTwoTargetsShareAName() {
         // The web names them by it.
-        val names = (SettingsSection.entries + SettingId.entries).map { it.name }
+        val names = settingsTargets.map { it.name }
         assertEquals(names.distinct(), names)
     }
 }

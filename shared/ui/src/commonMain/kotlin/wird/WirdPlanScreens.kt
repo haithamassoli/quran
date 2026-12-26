@@ -86,7 +86,7 @@ internal fun WirdPlansScreen(
     val now = viewModel.state.collectAsStateWithLifecycle().value
     HifzScaffold(stringResource(Res.string.wird_edit), doors.back) {
         if (now == null) return@HifzScaffold
-        val set = now.kinds.filter { it != WirdKind.KHATMA || now.khatma?.finished == null }
+        val set = now.current
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             set.forEachIndexed { index, kind ->
                 HifzRow(
@@ -104,13 +104,13 @@ internal fun WirdPlansScreen(
             WirdChoices(now, missing, { viewModel.send(it) }, doors)
         }
         SectionTitle(Res.string.wird_reminder_title)
-        WirdReminderRows()
+        HifzGroup { WirdReminderRows() }
     }
 }
 
 /** What a wird asks of a week, in a line: «١٥ دقيقة في اليوم», «٣ س و١٥ د في الأسبوع». */
 @Composable
-private fun WirdShown.asks(kind: WirdKind): String? {
+internal fun WirdShown.asks(kind: WirdKind): String? {
     val goal = record.goalOn(kind, today)
     val khatma = khatma
     return when {

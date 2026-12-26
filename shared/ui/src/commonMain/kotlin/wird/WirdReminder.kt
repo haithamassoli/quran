@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_hint
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The reminder where a new wird is looked at, for its first week. After that it is one of the plans' settings. */
@@ -23,24 +24,37 @@ internal fun ReminderOffer(now: WirdShown) {
     val offered = rememberSaveable { !settings.wird }
     val began =
         now.record.run { reading + tafsir + khatmaDays }.minOfOrNull { it.from } ?: return
-    if (offered && !now.on.paused && now.today - began < DAYS_IN_WEEK) WirdReminderRows()
+    if (offered && !now.on.paused && now.today - began < DAYS_IN_WEEK) HifzGroup { WirdReminderRows() }
 }
 
-/** One reminder for all the wirds, after a prayer or at a time. */
+/**
+ * One reminder for all the wirds, after a prayer or at a time: rows of a group of settings.
+ *
+ * @param icon shown where the rows stand among reminders of other things.
+ * @param asksAccess whether the row that allows notifications comes with them, where nothing else on the page does.
+ */
 @Composable
-internal fun WirdReminderRows() {
+internal fun WirdReminderRows(
+    icon: DrawableResource? = null,
+    asksAccess: Boolean = true,
+) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
-    HifzGroup {
-        Column {
-            SettingsSwitchRow(
-                stringResource(Res.string.wird_reminder),
-                stringResource(Res.string.wird_reminder_hint),
-                settings.wird,
-                { Reminders.save(settings.copy(wird = it)) },
-            )
-            ReminderTimeRows(settings.wird, settings.wirdPrayer, settings.wirdMinute) { prayer, minute ->
-                Reminders.save(settings.copy(wirdPrayer = prayer, wirdMinute = minute))
-            }
+    Column {
+        SettingsSwitchRow(
+            stringResource(Res.string.wird_reminder),
+            stringResource(Res.string.wird_reminder_hint),
+            settings.wird,
+            { Reminders.save(settings.copy(wird = it)) },
+            icon = icon,
+        )
+        ReminderTimeRows(
+            settings.wird,
+            settings.wirdPrayer,
+            settings.wirdMinute,
+            asksAccess,
+            indented = icon != null,
+        ) { prayer, minute ->
+            Reminders.save(settings.copy(wirdPrayer = prayer, wirdMinute = minute))
         }
     }
 }

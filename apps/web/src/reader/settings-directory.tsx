@@ -1,9 +1,12 @@
 import {
   Archive,
   BookOpen,
+  BookOpenText,
   CircleHelp,
+  ClipboardCheck,
   Cloud,
   EyeOff,
+  Headphones,
   type LucideIcon,
   Palette,
 } from "lucide-react";
@@ -12,22 +15,28 @@ import { server } from "@/account/present";
 import { Chevron } from "./link-row";
 import { SearchField } from "./search-field";
 import {
+  isPlace,
   isSection,
+  type PlaceId,
+  places,
   type SectionId,
-  type SettingId,
   sectionGroups,
   sections,
   settings,
+  type TargetId,
 } from "./settings-catalog";
 
-// The icons the same features carry elsewhere: the reading and memorization modes.
-const icons: Record<SectionId, LucideIcon> = {
+// The icons the same features carry elsewhere: the modes, and the test among the tools of memorization.
+const icons: Record<SectionId | PlaceId, LucideIcon> = {
   ACCOUNT: Cloud,
   APPEARANCE: Palette,
   READING: BookOpen,
   MEMORIZATION: EyeOff,
   BACKUP: Archive,
   HELP: CircleHelp,
+  TESTS: ClipboardCheck,
+  RECITER: Headphones,
+  TAFSIRS: BookOpenText,
 };
 
 /** Without a server of accounts (src/account/present.ts) there is no section for them. */
@@ -81,8 +90,8 @@ export function SettingsResults({
   onOpen,
 }: {
   /** Where each leads, and the choice the query named. */
-  results: { id: SectionId | SettingId; option?: string }[];
-  onOpen: (id: SectionId | SettingId) => void;
+  results: { id: TargetId; option?: string }[];
+  onOpen: (id: TargetId) => void;
 }) {
   const t = useTranslations();
   return (
@@ -90,16 +99,23 @@ export function SettingsResults({
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset names a group of form fields, and these are links. */}
       <div role="group" className="settings-group" aria-label={t("Settings.results")}>
         {results.map(({ id, option }) => {
-          const section = isSection(id) ? id : settings[id].section;
-          const way = isSection(id)
-            ? t(sections[id].summary)
-            : [t(sections[section].title), option].filter(Boolean).join(" · ");
+          const { icon, title, way } = isPlace(id)
+            ? { icon: id, title: places[id].title, way: t(places[id].way) }
+            : isSection(id)
+              ? { icon: id, title: sections[id].title, way: t(sections[id].summary) }
+              : {
+                  icon: settings[id].section,
+                  title: settings[id].title,
+                  way: [t(sections[settings[id].section].title), option]
+                    .filter(Boolean)
+                    .join(" · "),
+                };
           return (
             <Row
               key={id}
               id={id}
-              icon={icons[section]}
-              title={t(isSection(id) ? sections[id].title : settings[id].title)}
+              icon={icons[icon]}
+              title={t(title)}
               detail={way}
               onClick={() => onOpen(id)}
             />
@@ -127,7 +143,7 @@ function Row({
   pressed,
   onClick,
 }: {
-  id: SectionId | SettingId;
+  id: TargetId;
   icon: LucideIcon;
   title: string;
   detail: string;
