@@ -125,6 +125,8 @@ private fun AppContent(
                     AyWaBayanNavDisplay(
                         start = startRoutes(viewModel.reopenListening, signsIn),
                         listeningScreen = viewModel.listeningScreen,
+                        newsDue = viewModel.newsDue,
+                        onNewsClose = viewModel::seeNews,
                     )
                     AppUpdateEffect()
                 }

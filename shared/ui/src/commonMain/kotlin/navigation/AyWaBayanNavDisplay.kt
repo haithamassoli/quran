@@ -60,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import com.haithamassoli.aywabayan.ui.tour.NewsEffect
 import com.haithamassoli.aywabayan.ui.wird.WirdDoors
 import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
@@ -71,11 +72,15 @@ import org.koin.compose.koinInject
 /**
  * The app's screens over the reader, [start] ([startRoutes]) at first; [listeningScreen] hears each time the listening
  * screen joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
+ *
+ * @param newsDue «ما الجديد» shows once over the mushaf ([NewsEffect]).
  */
 @Composable
 internal fun AyWaBayanNavDisplay(
     start: List<Route>,
     listeningScreen: LentSession,
+    newsDue: Boolean,
+    onNewsClose: () -> Unit,
 ) {
     val backStack = rememberNavBackStack(navSavedStateConfiguration, *start.toTypedArray())
     LaunchedEffect(backStack, listeningScreen) {
@@ -123,6 +128,7 @@ internal fun AyWaBayanNavDisplay(
             ),
         entryProvider = appEntries(backStack),
     )
+    NewsEffect(newsDue, atMushaf = { backStack.size == 1 }, onClose = onNewsClose, onOpen = backStack::open)
 }
 
 /** The settings and the two hubs are out of the reading: the store's review prompt a reading earned may show there. */

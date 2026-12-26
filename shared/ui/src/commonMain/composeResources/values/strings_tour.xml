@@ -47,4 +47,10 @@
     <string name="tour_setup_swipe_side">اسحب إلى اليمين</string>
     <string name="tour_setup_swipe_up">اسحب للأعلى</string>
     <string name="tour_setup_awake_summary">أثناء القراءة والتسميع</string>
+
+    <!-- «ما الجديد», once after an update (News.kt) -->
+    <string name="news_title">ما الجديد</string>
+    <string name="news_wird">ورد يومي للقراءة أو الختمة أو التفسير، يُحسب وأنت تقرأ.</string>
+    <string name="news_hifz">خطة للحفظ والمراجعة، ووردها اليومي على قدر وقتك.</string>
+    <string name="news_account">سجّل الدخول لتجد علاماتك وحفظك ووردك على كل أجهزتك.</string>
 </resources>

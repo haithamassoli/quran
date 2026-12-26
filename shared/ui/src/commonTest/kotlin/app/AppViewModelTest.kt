@@ -49,6 +49,28 @@ internal class AppViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun theNewsShowsOnceToAReaderFromBeforeItAndNeverToANewOne() {
+        val settings = FakeSettingsRepository()
+        val new = AppViewModel(settings, FakeDataPack())
+        assertEquals(false, new.newsDue)
+        new.completeTour()
+        assertEquals(false, new.newsDue)
+        assertEquals(false, AppViewModel(settings, FakeDataPack()).newsDue)
+
+        // Finished the tour with a version that had no news.
+        val old = FakeSettingsRepository().apply { tourCompleted.value = true }
+        val updated = AppViewModel(old, FakeDataPack())
+        assertEquals(true, updated.newsDue)
+        // Not closed yet, or a launch that led elsewhere: they wait.
+        assertEquals(true, AppViewModel(old, FakeDataPack()).newsDue)
+        old.memorizationOpen.value = true
+        assertEquals(false, AppViewModel(old, FakeDataPack()).newsDue)
+        old.memorizationOpen.value = false
+        updated.seeNews()
+        assertEquals(false, AppViewModel(old, FakeDataPack()).newsDue)
+    }
+
+    @Test
     fun failedWriteDoesNotTrapTheReaderInTheTour() {
         val settings = FakeSettingsRepository().apply { failTourWrite = true }
         val app = AppViewModel(settings, FakeDataPack())

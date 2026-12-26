@@ -18,10 +18,17 @@ internal class FakeSettingsRepository(
     var failTourWrite = false
     override val tourCompleted = MutableStateFlow(false)
 
-    override suspend fun completeTour(): Boolean {
+    override suspend fun completeTour(news: Int): Boolean {
         if (failTourWrite) return false
         tourCompleted.value = true
+        newsSeen.value = news
         return true
+    }
+
+    override val newsSeen = MutableStateFlow(0)
+
+    override suspend fun markNewsSeen(edition: Int) {
+        newsSeen.value = edition
     }
 
     override val keepAwake = MutableStateFlow(true)

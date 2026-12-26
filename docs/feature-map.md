@@ -30,7 +30,7 @@ web strings in `apps/web/messages/ar.json`.
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples in «أدوات الشاشة الرئيسية» |
-| `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
+| `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings, «ما الجديد» of a reader from before it |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
 
@@ -114,6 +114,10 @@ progress ring and Arabic percentage show determinate progress.
   first launch. The Quran text of the pictures is Al-Fatiha from the pack in the Hafs font, or abstract lines
   without it. Settings › «المساعدة وعن التطبيق» › «جولة في التطبيق» replays the tour; its first page has a back button and Back returns to
   Settings, and the last button reads «إنهاء الجولة».
+- **«ما الجديد».** Once, to a reader who finished the tour in a version before it: a sheet over the mushaf just after a
+  launch, with «وردي», «حفظي» and, signed out, «الحساب والمزامنة»; each opens its screen, and Back returns to the
+  reader. A row, a swipe or a tap outside ends it for good. A new reader never sees it, and a launch that leads
+  elsewhere (a shortcut, a widget, a link, the listening screen or a memorization left open) keeps it for the next one.
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Study tip (Android and iOS).** Once, over the page of the reading, tajweed or text mushaf mode, a card «تلميح» with a
@@ -1050,7 +1054,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «السمة» as a strip that scrolls sideways, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write the same
   preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour. Signed out, on a
   site with accounts, «لديك حساب؟ استعد بياناتك» on the welcome of the first visit ends it and opens «الحساب
-  والمزامنة».
+  والمزامنة». A reader who saw the tour before «ما الجديد» came gets that sheet once at `/`, with the rows of the
+  apps' own.
   Replay it under «الإعدادات» › «المساعدة وعن التطبيق». `/surah/1` through `/surah/114` open the page containing
   the start of that surah; «Links» above has the other addresses. The address bar follows the page: a page turn
   replaces it, and a place chosen in the index, the search or the memorization map adds a step that Back returns from.

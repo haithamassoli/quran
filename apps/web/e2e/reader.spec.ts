@@ -33,6 +33,37 @@ test("the tour runs once, page search and arrows persist across visits", async (
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test.describe("the news", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("shows once to a reader from before it, and leads to what it tells of", async ({ page }) => {
+    await reader(page);
+    await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+    await page.goto("/");
+    await page
+      .getByRole("dialog", { name: "ما الجديد" })
+      .getByRole("button", { name: "وردي" })
+      .click();
+    await expect(page.getByRole("dialog", { name: "وردي" })).toBeVisible();
+    await page.goto("/");
+    // Its chunk is loaded by now, so it would cover this button.
+    await button(page, "البحث").click();
+    await expect(page.getByRole("dialog", { name: "ما الجديد" })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("reader-news"))).toBe("1");
+  });
+
+  test("a new reader has met it in the tour", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    await page.goto("/");
+    await button(page, "تخطَّ").click();
+    // The strip of themes once made the page of a phone as wide as itself, with this button out of sight.
+    await expect(button(page, "افتح المصحف")).toBeInViewport({ ratio: 1 });
+    await button(page, "افتح المصحف").click();
+    expect(await page.evaluate(() => localStorage.getItem("reader-news"))).toBe("1");
+  });
+});
+
 test("reading, study, notes, favorites, tafsir and memorization use the same page", async ({
   page,
 }) => {

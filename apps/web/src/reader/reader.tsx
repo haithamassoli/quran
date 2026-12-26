@@ -29,6 +29,7 @@ import {
   loadIndexDrawer,
   loadListening,
   loadMediaSession,
+  loadNews,
   loadPager,
   loadPlayer,
   loadPractice,
@@ -47,6 +48,7 @@ import {
   loadWird,
   loadWirdSheet,
 } from "./features";
+import { greeting, NEWS } from "./greeting";
 import type { Portion } from "./hifz/portion";
 import { useListenMorph } from "./listen-morph";
 import { useFollowRecitation } from "./listening/follow";
@@ -105,6 +107,7 @@ const SimilarSheet = dynamic(loadSimilarSheet);
 // wait for its code too.
 const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
 const Tour = dynamic(loadTour, { loading: () => null });
+const News = dynamic(loadNews, { loading: () => null });
 
 // The page does not wait for its controls, a quarter of the reader's own JavaScript with their menus and tooltips.
 // Asked for as soon as this file runs: on a later visit the browser has them, and they are here before the page. The
@@ -278,12 +281,15 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
         )}
       </div>
     );
-  return (
-    <Session
-      initial={initial}
-      tour={location.pathname === "/" && !location.hash && !initial.back && !recall("reader-tour")}
-    />
-  );
+  const opening = greeting({
+    path: location.pathname,
+    hash: location.hash,
+    back: Boolean(initial.back),
+    reopens: Boolean(initial.reopen),
+    toured: recall("reader-tour"),
+    news: recall("reader-news"),
+  });
+  return <Session initial={initial} opening={opening} />;
 }
 
 /** The ayah sheet, or the study sheet: the word panel with a [word], the ayah's tafsirs without. */
@@ -311,6 +317,7 @@ type Overlay =
   | "picker"
   | "voice"
   | "tour"
+  | "news"
   | "display"
   | "hifz"
   | "hifz-tests"
@@ -342,7 +349,7 @@ function SessionRow({ raised, children }: { raised: boolean; children: ReactNode
   );
 }
 
-function Session({ initial, tour }: { initial: Start; tour: boolean }) {
+function Session({ initial, opening }: { initial: Start; opening?: "tour" | "news" }) {
   const t = useTranslations("Reader");
   const { catalog } = initial;
   const [page, setPage] = useState(initial.page);
@@ -382,9 +389,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     }
     return savedMode(stored);
   });
-  const [overlay, setOverlay] = useState<Overlay | undefined>(
-    initial.back ? "account" : tour ? "tour" : undefined,
-  );
+  const [overlay, setOverlay] = useState<Overlay | undefined>(initial.back ? "account" : opening);
   const [auto, setAuto] = useState<Auto>(null);
   const [modeMenu, setModeMenu] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
@@ -533,6 +538,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     setAuto((current) => current && { paused: true });
   };
   const close = () => setOverlay(undefined);
+  // The tour has shown a new reader what the news would tell.
+  const endTour = () => {
+    remember("reader-tour", "1");
+    remember("reader-news", NEWS);
+  };
   // The page reached stays; the reader's own direction comes back with the bars.
   const endAuto = () => {
     setAuto(null);
@@ -1301,12 +1311,24 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         <Tour
           preferences={preferences}
           onClose={() => {
-            remember("reader-tour", "1");
+            endTour();
             close();
           }}
           onSignIn={() => {
-            remember("reader-tour", "1");
+            endTour();
             open("account");
+          }}
+        />
+      )}
+      {overlay === "news" && (
+        <News
+          onClose={() => {
+            remember("reader-news", NEWS);
+            close();
+          }}
+          onOpen={(place) => {
+            remember("reader-news", NEWS);
+            open(place);
           }}
         />
       )}

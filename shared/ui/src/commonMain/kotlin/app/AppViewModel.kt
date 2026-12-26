@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
+import com.haithamassoli.aywabayan.ui.tour.News
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,11 +60,23 @@ class AppViewModel(
     var reopenListening = false
         private set
 
+    /**
+     * «ما الجديد» has something this reader has not seen, who was here before it. Read before [tourCompleted] too, and
+     * once: the tour of this launch tells it already. A memorization left open goes on, and the news waits for the
+     * launch after it.
+     */
+    var newsDue = false
+        private set
+
     init {
         installPack()
         viewModelScope.launch {
             reopenListening = settingsRepository.listeningOpen.first()
-            completed.value = settingsRepository.tourCompleted.first()
+            val toured = settingsRepository.tourCompleted.first()
+            newsDue =
+                toured && !settingsRepository.memorizationOpen.first() &&
+                settingsRepository.newsSeen.first() < News.EDITION
+            completed.value = toured
         }
     }
 
@@ -78,7 +91,14 @@ class AppViewModel(
     fun completeTour() {
         completed.value = true
         viewModelScope.launch {
-            if (!settingsRepository.completeTour()) Logger.w { "Could not save tour completion" }
+            if (!settingsRepository.completeTour(News.EDITION)) Logger.w { "Could not save tour completion" }
+        }
+    }
+
+    fun seeNews() {
+        newsDue = false
+        viewModelScope.launch {
+            Logger.attempt("remember the news seen") { settingsRepository.markNewsSeen(News.EDITION) }
         }
     }
 

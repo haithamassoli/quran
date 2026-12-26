@@ -35,6 +35,7 @@ export const loadPager = () => import("./pager").then((m) => m.Pager);
 // Settings brings Zod and the Kotlin core with its memorization rows; the tour shows once (settings.tsx).
 export const loadSettingsSheet = () => import("./settings-sheet").then((m) => m.SettingsSheet);
 export const loadTour = () => import("./tour").then((m) => m.Tour);
+export const loadNews = () => import("./news").then((m) => m.News);
 // The search of an installed mushaf normalizes with the Kotlin core, which only a search needs (data.ts).
 export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyahs);
 
@@ -80,6 +81,7 @@ export const allFeatures = [
   loadPager,
   loadSettingsSheet,
   loadTour,
+  loadNews,
   loadSearchAyahs,
   loadAccount,
 ];
