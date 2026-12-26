@@ -1018,12 +1018,12 @@ test("a recitation started before the bars have come has its dock, and the bars 
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
-  // The one file with the bars' code (chrome.tsx), known by a class only it draws.
+  // What the bars wait for with a mouse (chrome-parts.ts), known by a class only the tooltips draw.
   let lost = 0;
   let online = false;
   await page.route("**/_next/static/**/*.js", async (route) => {
     const response = await route.fetch();
-    if (online || !(await response.text()).includes("surah-navigator"))
+    if (online || !(await response.text()).includes("chrome-tooltip"))
       return route.fulfill({ response });
     lost++;
     return route.abort();

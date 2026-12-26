@@ -1,6 +1,6 @@
 // Use the very same split points when preparing offline access and when opening a feature.
-export const loadChrome = () =>
-  import("./chrome").then(({ Bars, BottomToolbar }) => ({ Bars, BottomToolbar }));
+import { loadModeMenu, loadPageSlider, loadTooltip } from "./chrome-parts";
+
 export const loadDownloadOffer = () => import("./backup/offer").then((m) => m.DownloadOffer);
 export const loadListening = () => import("./listening").then((m) => m.Listening);
 export const loadPractice = () => import("./practice").then((m) => m.Practice);
@@ -55,7 +55,9 @@ export const loadAccount = () =>
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
-  loadChrome,
+  loadTooltip,
+  loadModeMenu,
+  loadPageSlider,
   loadDownloadOffer,
   loadListening,
   loadPractice,

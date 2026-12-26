@@ -27,11 +27,9 @@
  * `--reader-top` and `--reader-foot` (the room the bars take in a compact window) and `--rail-room` (the room a rail
  * takes at its edge), which text pages use as their padding.
  */
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   BookOpenCheck,
   CalendarCheck,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -54,12 +52,9 @@ import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type CSSProperties,
-  createContext,
-  type ReactElement,
   type ReactNode,
   type Ref,
   type RefObject,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -69,10 +64,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
-import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
-import { type Mode, modeList, modes } from "./modes";
+import { modeMenu } from "./chrome-parts";
+import { HushTips, Tip, TipSide } from "./chrome-tip";
+import { ModeIcon } from "./mode-icon";
+import type { Mode } from "./modes";
 import { PagePlace, PageSlider, type SliderProps, surahsOn } from "./page-slider";
+import { useSplit } from "./split";
 import { FocusDot } from "./tajweed/dot";
 import { focusStore } from "./tajweed/focus";
 import { surahStep } from "./turns";
@@ -97,51 +95,6 @@ export interface ReaderActions {
   zoom?: { zoomed: boolean; toggle: () => void };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
-}
-
-/**
- * Which side the tooltips of a bar or a rail open on: away from the edge of the screen it stands at, so a tooltip
- * covers the page rather than the buttons beside its own.
- */
-const TipSide = createContext<"top" | "bottom" | "inline-start" | "inline-end">("top");
-
-/**
- * Whether the tooltips of a bar hold back an opening for [reason] for now: its buttons moved under a pointer that
- * did not ([BottomToolbar]).
- */
-const HushTips = createContext<(reason: string) => boolean>(() => false);
-
-/**
- * The name of an icon button, shown in a tooltip when a mouse rests on it or the keyboard reaches it. A tap only
- * presses the button. The tooltip names the button for screen readers too (`type="label"`), in place of its
- * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates. With
- * [describes] it is the description of a button named by what it shows.
- */
-function Tip({
-  label,
-  describes,
-  children,
-}: {
-  label: string;
-  /** Says what the button does beside the name it has of its own, which it keeps. */
-  describes?: boolean;
-  children: ReactElement;
-}) {
-  const side = useContext(TipSide);
-  const hushed = useContext(HushTips);
-  return (
-    <Tooltip
-      type={describes ? "description" : "label"}
-      onOpenChange={(open, details) => {
-        if (open && hushed(details.reason)) details.cancel();
-      }}
-    >
-      <TooltipTrigger render={children} />
-      <TooltipContent side={side} sideOffset={6} className="chrome-tooltip">
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
 }
 
 /** An icon alone with its name as a tooltip and for screen readers. */
@@ -223,21 +176,11 @@ const PageAppearance = createLucideIcon("page-appearance", [
   ["path", { d: "M12 8a4 4 0 0 1 0 8z", fill: "currentColor", key: "half" }],
 ]);
 
-function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
-  const { icon: Icon, directional } = modes[mode];
-  return (
-    <Icon
-      aria-hidden="true"
-      className={`${directional ? "rtl:rotate-180" : ""} ${className ?? ""}`}
-    />
-  );
-}
-
 /**
  * The mode. As a title in the top bar it shows its name (in the tafsir mode only its icon, the chosen tafsirs beside
- * it say the rest) and opens the menu of the six modes, the chosen one ticked and filled. In a rail its icon stands
- * over a chevron, and the menu opens beside the rail (native `ModeRailButton`). In the tajweed mushaf the key of the
- * colours follows it, in the tafsir mode the choice of tafsirs.
+ * it say the rest); in a rail its icon stands over a chevron. It opens the menu of the modes (mode-menu.tsx), which a
+ * phone may not have yet: the button then stands alone, and its first tap asks for the menu. In the tajweed mushaf the
+ * key of the colours follows it, in the tafsir mode the choice of tafsirs.
  */
 function ModeButton({
   mode,
@@ -266,49 +209,43 @@ function ModeButton({
   useEffect(() => () => onGone(), []);
   // A name alone would not say what the lone icon of a rail is.
   const label = rail ? t("modeCurrent", { mode: name }) : name;
+  const className = rail ? "mode-rail" : "mode-title";
+  const face = (
+    <>
+      <ModeIcon mode={mode} className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"} />
+      {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
+      <ChevronDown aria-hidden="true" className={rail ? "mode-rail-chevron" : "mode-chevron"} />
+    </>
+  );
+  const [asked, setAsked] = useState(false);
+  const ModeMenu = useSplit(modeMenu, asked);
   return (
     <>
-      <Menu onOpenChange={(open) => onMenu(open)}>
-        <Tip label={label}>
-          <MenuTrigger aria-label={label} className={rail ? "mode-rail" : "mode-title"}>
-            <ModeIcon
-              mode={mode}
-              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
-            />
-            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
-            <ChevronDown
-              aria-hidden="true"
-              className={rail ? "mode-rail-chevron" : "mode-chevron"}
-            />
-          </MenuTrigger>
-        </Tip>
-        <AppMenuContent
-          side={rail ? "inline-end" : "bottom"}
-          align={rail ? "end" : "start"}
-          sideOffset={rail ? 12 : undefined}
-          className="w-64 rounded-3xl p-2"
+      {ModeMenu ? (
+        <ModeMenu
+          mode={mode}
+          rail={rail}
+          label={label}
+          className={className}
+          asked={asked}
+          onChoose={onChoose}
+          onMenu={onMenu}
         >
-          {modeList.map((value) => {
-            const { summary } = modes[value];
-            const chosen = mode === value;
-            return (
-              <AppMenuItem
-                key={value}
-                data-chosen={chosen ? "" : undefined}
-                className="mode-item py-1"
-                onSelect={() => onChoose(value)}
-              >
-                <ModeIcon mode={value} className="size-5" />
-                <span className="flex-1">
-                  {t(value)}
-                  {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
-                </span>
-                {chosen && <Check aria-hidden="true" className="size-5" />}
-              </AppMenuItem>
-            );
-          })}
-        </AppMenuContent>
-      </Menu>
+          {face}
+        </ModeMenu>
+      ) : (
+        <button
+          type="button"
+          className={className}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={false}
+          aria-busy={asked}
+          onClick={() => setAsked(true)}
+        >
+          {face}
+        </button>
+      )}
       {mode === "tajweed" && <TajweedKeyButton onClick={onTajweedKey} />}
       {mode === "tafsir" &&
         (rail ? (
@@ -834,9 +771,9 @@ function PageArrows({
 }
 
 /**
- * The arrows with the rails, or with the top bar of a compact window, whose foot is [BottomToolbar]. The reader draws
- * the page before this file and the library of its menus and tooltips have loaded (split.ts), and the row of what
- * runs over it between the two, which stays as it is when they come.
+ * The arrows with the rails, or with the top bar of a compact window, whose foot is [BottomToolbar]. The two are apart
+ * because the reader draws the page without them while what they show at once has not come (chrome-parts.ts), and the
+ * row of what runs over it between the two, which stays as it is when they come.
  */
 export function Bars({
   rails,

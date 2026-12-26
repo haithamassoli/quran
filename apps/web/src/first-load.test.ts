@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 
 /*
  * What every visit downloads before the site can answer: the client modules the routes import, all that those import
- * in turn, and the reader's two split points for its first screen. A single `import` adds a whole library to it, and
- * neither the compiler nor the linter says so.
+ * in turn, and the turning pages, which a reader who chose them waits for. A single `import` adds a whole library to
+ * it, and neither the compiler nor the linter says so.
  */
 
 const src = import.meta.dirname;
@@ -54,7 +54,7 @@ const routes = readdirSync(join(src, "app"), { recursive: true, encoding: "utf8"
 const entries = [...modules(routes, (code) => !isClient(code))]
   .filter(([, { code }]) => isClient(code))
   .map(([file]) => file);
-const first = modules([...entries, join(src, "reader/chrome.tsx"), join(src, "reader/pager.tsx")]);
+const first = modules([...entries, join(src, "reader/pager.tsx")]);
 
 /** How [file] came into the first load: the modules from an entry to it. */
 function way(file: string): string[] {

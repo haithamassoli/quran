@@ -1128,8 +1128,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   tajweed the palette and in tafsir «اختيار التفاسير» follow it), which opens the menu of the six modes beside the
   rail. Left side: «ص ١» over a vertical page slider with page 1 at the top; below, «حفظي», «وردي», «التمرير التلقائي», «تتبّع
   قراءتي», «العرض» and «استماع», filled. In a window lower than 500 px (a phone on its side) «الأدوات» (⋯) stands for
-  all but the last and opens them beside the rail. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
-  only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
+  all but the last and opens them beside the rail. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page (not on a
+  device without a mouse or a trackpad); a tap only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
 - **Sheets beside the page (web).** In a landscape window of 900 × 600 CSS pixels or more, the sheets that belong to

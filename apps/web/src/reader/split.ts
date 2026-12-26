@@ -1,9 +1,9 @@
 /**
- * The two split points (features.ts) that the reader's first screen may need, the controls (chrome.tsx) and the
- * turning pages (pager.tsx). They are asked for before they are drawn ([ask]), and one that has come by then draws
- * in the same frame as the page. A `dynamic` component would leave that frame without it, and React may then hold it
- * back for 300 ms more. A failed load is tried again, less and less often: the page can be read meanwhile
- * (reader.tsx draws it without either), which an error page would take away.
+ * The split points that the reader's first screen may need: the turning pages (pager.tsx) and what the controls show at
+ * once in a window with a mouse (chrome-parts.ts). They are asked for before they are drawn ([ask]), and one that has
+ * come by then draws in the same frame as the page. A `dynamic` component would leave that frame without it, and React
+ * may then hold it back for 300 ms more. A failed load is tried again, less and less often: the page can be read
+ * meanwhile (reader.tsx draws it without either), which an error page would take away.
  */
 import { useEffect, useState } from "react";
 

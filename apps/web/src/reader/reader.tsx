@@ -15,14 +15,14 @@ import { forgetReturn, hasAccount, type Return, takeReturn } from "@/account/pre
 import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "@/lib/address";
 import { counted, formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
-import type { ReaderActions } from "./chrome";
+import { Bars, BottomToolbar, type ReaderActions } from "./chrome";
+import { askAtOnce } from "./chrome-parts";
 import { readData } from "./data";
 import {
   loadAccount,
   loadAutoScrollBar,
   loadAyahSheet,
   loadBookOfSlug,
-  loadChrome,
   loadDisplaySheet,
   loadDownloadOffer,
   loadHifz,
@@ -109,12 +109,12 @@ const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
 const Tour = dynamic(loadTour, { loading: () => null });
 const News = dynamic(loadNews, { loading: () => null });
 
-// The page does not wait for its controls, a quarter of the reader's own JavaScript with their menus and tooltips.
-// Asked for as soon as this file runs: on a later visit the browser has them, and they are here before the page. The
-// turning pages draw the page, for a reader who chose them, and go before the controls. While either is missing, a
-// slow connection or a lost one, the reader still shows the page, alone, and what runs over it.
-const chrome = split(loadChrome);
+// The page does not wait for the turning pages, which a reader who chose them draws it with, nor for what the controls
+// show at once with a mouse (chrome-parts.ts). Both are asked for as soon as this file runs: on a later visit the browser
+// has them, and they are here before the page. While either is missing, a slow connection or a lost one, the reader
+// still shows the page, alone, and what runs over it.
 const pager = split(loadPager);
+const chromeParts = split(askAtOnce);
 // The count of «وردي» and its chip, asked for only once the reader has a record of it.
 const wirdPart = split(loadWird);
 // The words with a line under them, asked for only once a page has them to show.
@@ -123,8 +123,10 @@ const turnsPages = () =>
   recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
 const PAGER_WAIT_MS = 2000;
-if (typeof window !== "undefined")
-  (turnsPages() ? pager.ask() : Promise.resolve()).then(chrome.ask, chrome.ask).catch(() => {});
+if (typeof window !== "undefined") {
+  if (turnsPages()) pager.ask().catch(() => {});
+  chromeParts.ask().catch(() => {});
+}
 
 /** The page and the ayah of a history entry the reader wrote, which Back returns to. */
 interface Entry {
@@ -408,7 +410,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // The listening screen was asked for its «القارئ والسرعة», by the search of Settings.
   const [choosing, setChoosing] = useState(false);
   const morph = useListenMorph();
-  const Controls = useSplit(chrome);
+  // Whether the bars can be drawn whole.
+  const drawsBars = useSplit(chromeParts);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");
@@ -527,7 +530,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const toggle = () => {
     select(undefined);
     // A tap before the bars have come asks for them: it must not hide them before they were ever seen.
-    show((value) => !Controls || !value);
+    show((value) => !drawsBars || !value);
   };
   // Whatever opens over the page pauses the automatic scroll; it never resumes on its own.
   const open = (next: Overlay) => {
@@ -865,7 +868,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const closedSheet = sheetWasOpen.current && !overlay;
     sheetWasOpen.current = Boolean(overlay);
     if (
-      !Controls ||
+      !drawsBars ||
       overlay ||
       closedSheet ||
       !hides ||
@@ -876,7 +879,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [Controls, overlay, hides, practicing, auto]);
+  }, [drawsBars, overlay, hides, practicing, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
@@ -1115,8 +1118,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           They float over it all the same (reader.css). */}
       {mode !== "practice" && (
         <>
-          {Controls && (
-            <Controls.Bars
+          {drawsBars && (
+            <Bars
               {...slider}
               rails={shape.rails}
               low={shape.low}
@@ -1136,13 +1139,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             />
           )}
           {session && <SessionRow raised={stacked}>{session}</SessionRow>}
-          {Controls && !shape.rails && (
-            <Controls.BottomToolbar
-              {...slider}
-              visible={visible}
-              actions={actions}
-              docked={dockShown}
-            />
+          {drawsBars && !shape.rails && (
+            <BottomToolbar {...slider} visible={visible} actions={actions} docked={dockShown} />
           )}
         </>
       )}
