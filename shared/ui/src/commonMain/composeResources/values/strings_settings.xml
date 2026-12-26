@@ -4,7 +4,7 @@
 
     <!-- The directory: each section with one line on what is in it. -->
     <string name="settings_appearance">المظهر والألوان</string>
-    <string name="settings_appearance_summary">الفاتح والداكن والسمة والخلفية</string>
+    <string name="settings_appearance_summary">الفاتح والداكن والسمة وأيقونة التطبيق</string>
     <string name="settings_reading">القراءة والصفحات</string>
     <string name="settings_reading_summary">التقليب وحجم النص وإضاءة الشاشة</string>
     <string name="settings_memorization">الحفظ والورد</string>
@@ -67,6 +67,13 @@
     <string name="ornaments_red_short">الحمراء</string>
     <string name="ornaments_onyx_short">السوداء الذهبية</string>
     <string name="ornaments_turquoise_short">الفيروزية</string>
+    <string name="settings_app_icon">أيقونة التطبيق</string>
+    <!-- The brown icon has the colour of «السمة الأصلية», but the app's original icon is the green one. The others share
+         the short names of the themes. -->
+    <string name="app_icon_brown">البنية</string>
+    <string name="app_icon_named">الأيقونة %1$s</string>
+    <string name="app_icon_when_leaving">تتغيّر الأيقونة عند خروجك من التطبيق.</string>
+    <string name="app_icon_themed">إذا كانت أيقونات هاتفك موحّدة اللون، فسيظهر لونها بدل اللون الذي تختاره.</string>
 
     <string name="settings_volume_buttons">التحكم بأزرار الصوت</string>
     <string name="settings_volume_buttons_summary">ارفع الصوت للصفحة التالية واخفضه للسابقة. في وضع الحفظ، ارفع الصوت للإظهار واخفضه للإخفاء.</string>

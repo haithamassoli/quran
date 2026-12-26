@@ -56,9 +56,9 @@ import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberOrnament
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.app_logo
 import com.haithamassoli.aywabayan.ui.resources.share_image_by_app
-import org.jetbrains.compose.resources.painterResource
+import com.haithamassoli.aywabayan.ui.settings.AppIcon
+import com.haithamassoli.aywabayan.ui.settings.AppIconPicture
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -234,7 +234,7 @@ private fun SurahTitle(
 @Composable
 private fun AppSignature(colors: AyahColors) {
     Column(Modifier.padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(Res.drawable.app_logo), contentDescription = null, modifier = Modifier.size(28.dp))
+        AppIconPicture(AppIcon.GREEN, Modifier.size(28.dp))
         Spacer(Modifier.height(6.dp))
         Text(
             stringResource(Res.string.share_image_by_app),

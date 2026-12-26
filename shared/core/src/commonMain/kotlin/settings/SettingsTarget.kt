@@ -105,6 +105,17 @@ enum class SettingId(
         "color",
     ),
     CREAM_BACKGROUND(SettingsSection.APPEARANCE, "كريمي", "بيج", "لون الصفحة", "لون الخلفية", "cream", "beige"),
+    APP_ICON(
+        SettingsSection.APPEARANCE,
+        "أيقونات",
+        "آيكون",
+        "شعار",
+        "لوجو",
+        "رمز التطبيق",
+        "شكل التطبيق",
+        "icon",
+        "logo",
+    ),
 
     VERTICAL_SCROLL(SettingsSection.READING, "سكرول", "سحب", "تقليب", "حركة الصفحات", "أفقي", "scroll"),
     COMPACT_SPREAD(SettingsSection.READING, "صفحتين", "صفحة مزدوجة", "أفقي", "عرضي", "landscape"),

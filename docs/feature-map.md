@@ -28,6 +28,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../account`, `shared/data/.../account`, `shared/core/.../sync`, `packages/backend` | «الحساب والمزامنة» on the phones and the web, and one change carried between two devices both ways, a deletion too |
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» as places a search result opens, and the current values of «وردي» and «خطة الحفظ», and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift`, `ReadingIntents.swift` | the app icon's shortcuts, the same from Spotlight and the Shortcuts app, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
+| `settings/AppIcons.kt`, `apps/android/.../icons`, the manifest's `activity-alias` entries, `AppIcon-*` in the asset catalog | «أيقونة التطبيق» in «المظهر والألوان» («Settings»), the icon on the home screen, its shortcuts and the app opened from it |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples in «أدوات الشاشة الرئيسية» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings, «ما الجديد» of a reader from before it |
@@ -880,7 +881,13 @@ progress ring and Arabic percentage show determinate progress.
   pink, red, black with gold or turquoise, the chosen one framed and ticked (screen readers hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية», «السمة
   الحمراء», «السمة السوداء الذهبية» and «السمة الفيروزية»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. «السمة السوداء الذهبية» is bronze on the cream page by day, and by night gold on charcoal, with the selected ayah in
-  a warm grey. Under the blue, purple, pink, red and turquoise ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
+  a warm grey. Under the blue, purple, pink, red and turquoise ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. Last, «أيقونة التطبيق»: nine tiles like those of «السمة», each the app's icon on
+  another colour («الخضراء» at first, «البنية», «الزرقاء» …), whatever the theme. On iOS the system says at once that the icon
+  changed. On Android it changes on the home screen a second or two after the reader leaves the app, in its place, and the next
+  tap opens the app on the page it was on; not while a take of «سمّع» listens in the background, for a screen the app
+  itself opened (a share, the phone's settings) or behind the phone's lock, but the next time they leave. Check there that the icon's shortcuts, a pinned one, a widget and a
+  playing recitation's notification still open the app, and that an update from the version before keeps the icon in its place.
+  A debug build shows orange for «الخضراء», and themed icons hide the colour. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات», and «حجم النص» with
   ＋ and − for the text mushaf and for the tafsir, the same sizes as in «العرض». «الحفظ والورد»: «خطتي» first, with «وردي» and
   «خطة الحفظ», each over what it asks now («القراءة: ١٥ دقيقة في اليوم», «٣٠ دقيقة في اليوم، ٥ أيام في الأسبوع»); they open the

@@ -36,6 +36,7 @@ describe("classify", () => {
     ["apps/benchmark/build.gradle.kts", ["web", "kotlin", "ios"]],
     ["tools/perf/android-bench.sh", []],
     ["apps/ios/iosApp/AyWaBayanApp.swift", ["ios", "swift"]],
+    ["apps/ios/Configuration/Config.xcconfig", ["kotlin", "ios", "swift"]],
     ["tools/quran-data/build_data.py", ["tools"]],
     ["tools/quran-data/schema/core.sql", ["kotlin", "tools"]],
     ["gradle/libs.versions.toml", ["web", "kotlin", "ios"]],

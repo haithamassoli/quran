@@ -50,7 +50,7 @@ ANDROID_SERIAL=<serial> sh tools/perf/android-bench.sh <out dir> StartupBenchmar
   section to the start of the first `stackLines` after it, when the last line of the page jumped to is decoded.
 - Startup: `StartupBenchmark` gives time to initial and to full display of cold starts. For warm and hot starts,
   after the benchmark left the `.perf` app installed, go home and run `adb shell am start -W -n
-  com.haithamassoli.aywabayan.perf/com.haithamassoli.aywabayan.MainActivity` five to ten times (`-f 0x10008000`
+  com.haithamassoli.aywabayan.perf/com.haithamassoli.aywabayan.AppActivity` five to ten times (`-f 0x10008000`
   for a warm start, which recreates the activity); `LaunchState` says which one the system saw.
 
 ### iOS: Instruments

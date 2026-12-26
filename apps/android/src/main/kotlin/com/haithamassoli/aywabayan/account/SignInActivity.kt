@@ -3,7 +3,7 @@ package com.haithamassoli.aywabayan.account
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.AppActivity
 import com.haithamassoli.aywabayan.ui.account.SignInReturns
 import org.koin.core.context.GlobalContext
 
@@ -17,7 +17,7 @@ class SignInActivity : Activity() {
         super.onCreate(savedInstanceState)
         intent.dataString?.let { GlobalContext.get().get<SignInReturns>().returned(it) }
         startActivity(
-            Intent(this, MainActivity::class.java)
+            Intent(this, AppActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )

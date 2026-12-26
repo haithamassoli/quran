@@ -47,13 +47,13 @@ adb shell cmd uimode night                                          # "Night mod
 ## 4. Build, install, launch
 
 The debug build is the app `com.haithamassoli.aywabayan.debug`, next to the store copy if the device has one; leave
-that one alone. Its activity keeps the class name `com.haithamassoli.aywabayan.MainActivity`, so write it in full:
-`<app id>/.MainActivity` would look for the class under the `.debug` ID.
+that one alone. Its activity keeps the class name `com.haithamassoli.aywabayan.AppActivity`, so write it in full:
+`<app id>/.AppActivity` would look for the class under the `.debug` ID.
 
 ```sh
 ./gradlew :apps:android:installDebug [-Paywabayan.packDir=...]
 # -S restarts it if it was running
-adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.MainActivity
+adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.AppActivity
 ```
 
 ## 5. Check the change
@@ -65,7 +65,7 @@ adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.ayw
 
   ```sh
   adb shell cmd locale set-app-locales com.haithamassoli.aywabayan.debug --locales en
-  adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.MainActivity
+  adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.AppActivity
   ```
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,

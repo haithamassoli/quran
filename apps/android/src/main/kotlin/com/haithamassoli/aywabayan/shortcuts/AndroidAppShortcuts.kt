@@ -1,16 +1,23 @@
 package com.haithamassoli.aywabayan.shortcuts
 
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.annotation.DrawableRes
+import androidx.core.content.getSystemService
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.AppActivity
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.icons.component
+import com.haithamassoli.aywabayan.icons.iconInUse
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutItem
@@ -28,6 +35,7 @@ internal class AndroidAppShortcuts(
     private val context: Context,
 ) : AppShortcutHost {
     override fun publish(items: List<AppShortcutItem>): Boolean {
+        val icon = context.iconInUse().component(context)
         val shortcuts =
             items.mapIndexed { rank, item ->
                 ShortcutInfoCompat
@@ -36,6 +44,7 @@ internal class AndroidAppShortcuts(
                     .setLongLabel(item.longTitle)
                     .setIcon(IconCompat.createWithResource(context, item.shortcut.icon))
                     .setIntent(openIntent(context, item.shortcut.id))
+                    .setActivity(icon)
                     .setRank(rank)
                     .build()
             }
@@ -43,6 +52,41 @@ internal class AndroidAppShortcuts(
         // shortcut the reader pinned to the home screen stays, and opens the reader's last bookmark if there is one.
         return ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
     }
+
+    /**
+     * Hands the shortcuts over to another [icon] of the app, while the one that has them is still enabled: with it the
+     * system would take the listed ones away and turn off those pinned to the home screen, for good. A pinned one gets
+     * its intent again too, as it can be from a version whose activity had the name of an icon. `false` when the system
+     * did not take them all.
+     *
+     * Asked of the system itself and not of androidx, which before Android 11 leaves out, without a word, a shortcut
+     * whose icon is not given again.
+     */
+    fun moveTo(icon: ComponentName): Boolean {
+        val manager = context.getSystemService<ShortcutManager>() ?: return true
+        val listed = manager.dynamicShortcuts.map { it.id }
+        val pinned = manager.pinnedShortcuts.map { it.id } - listed.toSet()
+        // Those only pinned go one by one. The system counts all of one call against the most an icon may list, five
+        // before Android 10, and throws above it.
+        val calls = listOf(listed) + pinned.map { listOf(it) }
+        return try {
+            calls.filter { it.isNotEmpty() }.all { ids -> manager.updateShortcuts(ids.map { shortcutOn(icon, it) }) }
+        } catch (e: IllegalArgumentException) {
+            // A phone that allows fewer.
+            Log.w(TAG, "The shortcuts stay with the icon before", e)
+            false
+        }
+    }
+
+    /** What changes of the shortcut [id]; the system keeps its name, picture and place. */
+    private fun shortcutOn(
+        icon: ComponentName,
+        id: String,
+    ) = ShortcutInfo
+        .Builder(context, id)
+        .setActivity(icon)
+        .setIntent(openIntent(context, id))
+        .build()
 }
 
 /**
@@ -54,7 +98,7 @@ internal fun openIntent(
     context: Context,
     id: String,
 ): Intent =
-    Intent(context, MainActivity::class.java)
+    Intent(context, AppActivity::class.java)
         .setAction(OPEN_SHORTCUT)
         .putExtra(EXTRA_SHORTCUT, id)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -76,7 +120,7 @@ internal fun Context.actionIntent(action: String): PendingIntent =
     PendingIntent.getActivity(
         this,
         0,
-        Intent(this, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        Intent(this, AppActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -85,7 +129,7 @@ internal fun Context.appIntent(): PendingIntent =
     PendingIntent.getActivity(
         this,
         0,
-        Intent(this, MainActivity::class.java)
+        Intent(this, AppActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE,
     )
@@ -101,6 +145,7 @@ private val AppShortcut.icon: Int
             AppShortcut.BOOKMARK -> R.drawable.shortcut_bookmark
         }
 
+private const val TAG = "AppShortcuts"
 private const val OPEN_SHORTCUT = "com.haithamassoli.aywabayan.OPEN_SHORTCUT"
 private const val EXTRA_SHORTCUT = "shortcut"
 private const val PENDING_SHORTCUT = "pendingShortcut"

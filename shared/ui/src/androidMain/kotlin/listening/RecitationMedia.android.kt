@@ -26,6 +26,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.ui.navigation.openAppIntent
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.car_not_found
 import kotlinx.coroutines.MainScope
@@ -54,8 +55,7 @@ internal object RecitationMedia {
         created ?: run {
             val app = context.applicationContext
             val builder = MediaLibrarySession.Builder(app, player, RecitationLibrary)
-            app.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
-                it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            app.openAppIntent()?.let {
                 builder.setSessionActivity(PendingIntent.getActivity(app, 0, it, PendingIntent.FLAG_IMMUTABLE))
             }
             builder.build().also {
