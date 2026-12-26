@@ -51,6 +51,12 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   typedRoutes: true,
+  // Next.js renders a page anew, past every cache, for the visitors this names, by default the crawlers, the link
+  // previews of the chats and Lighthouse: a page may stream its metadata after the <head>, where they do not look.
+  // None does here (`ensureStatic` in app/layout.tsx), so it names nobody. `/.*/`, which the guide has for a site
+  // without streamed metadata, names everybody, and no reader would get a page from a cache. A page that ever
+  // streams needs the default back.
+  htmlLimitedBots: /no visitor needs a page of its own/,
   // Internal packages ship TypeScript source.
   transpilePackages: ["@aywabayan/ui"],
   // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the

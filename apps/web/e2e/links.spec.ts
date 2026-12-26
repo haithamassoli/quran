@@ -145,15 +145,24 @@ test("a link names a tafsir or a word of its ayah", async ({ page }) => {
 test("a place has a preview of its own and only the mushaf's places have a page", async ({
   request,
 }) => {
-  const html = await (await request.get("/surah/2/255")).text();
-  const content = (property: string) =>
-    new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(html)?.[1];
-  expect(content("og:title")).toBe("البقرة: ٢٥٥");
-  // A chat reads the preview from og:url: the surah's address would show the surah's.
-  expect(content("og:url")).toMatch(/\/surah\/2\/255$/);
-  expect(content("og:image")).toMatch(/\/og\/surah\/2\/255\.jpg$/);
-  expect(html).toMatch(/<link rel="canonical" href="[^"]*\/surah\/2"/);
-  expect(html).toContain("app-argument=https://quran.assoli.site/surah/2/255");
+  // Written by the build, and when it is first asked for.
+  for (const [path, title] of [
+    ["/surah/2/255", "البقرة: ٢٥٥"],
+    ["/surah/2/256", "البقرة: ٢٥٦"],
+  ] as const) {
+    const response = await request.get(path, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } });
+    // A chat gets the page every reader gets, from the same cache (`htmlLimitedBots` in next.config.ts).
+    expect(response.headers()["cache-control"], path).not.toContain("no-store");
+    const [head = ""] = (await response.text()).split("</head>");
+    const content = (property: string) =>
+      new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(head)?.[1];
+    expect(content("og:title")).toBe(title);
+    // It reads the preview from og:url: the surah's address would show the surah's.
+    expect(content("og:url")).toMatch(new RegExp(`${path}$`));
+    expect(content("og:image")).toMatch(new RegExp(`/og${path}\\.jpg$`));
+    expect(head).toMatch(/<link rel="canonical" href="[^"]*\/surah\/2"/);
+    expect(head).toContain(`app-argument=https://quran.assoli.site${path}`);
+  }
 
   for (const path of ["/surah/2/255-257", "/page/604", "/juz/30", "/hizb/60"])
     expect((await request.get(path)).status(), path).toBe(200);
