@@ -182,7 +182,7 @@ private fun LookRows(
             when (it) {
                 LookRow.COLOR, LookRow.APPEARANCE -> colors
                 LookRow.DIGITS -> widget.hasDigits
-                LookRow.TRANSPARENCY -> colors && host?.transparency == true
+                LookRow.TRANSPARENCY -> colors && host.transparency
             }
         }
     rows.forEachIndexed { index, row ->
