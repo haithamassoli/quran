@@ -33,7 +33,7 @@ const request = v.object({
     v.union(v.null(), v.object({ id: v.string(), device: v.string(), rows: v.array(change) })),
   ),
 });
-type Push = { id: string; device: string; rows: (typeof change.type)[] };
+type Push = NonNullable<(typeof request.type)["push"]>;
 
 interface Row {
   key: string;
