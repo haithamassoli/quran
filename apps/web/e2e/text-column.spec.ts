@@ -126,7 +126,8 @@ test("a page that does not come leaves the text above it and a way to ask again"
   offline = false;
   const bars = page.locator(".reader-top");
   const hidden = await bars.evaluate((el: HTMLElement) => el.inert);
-  await button(page, "إعادة المحاولة").click();
+  // Not a click, which scrolls to the button first: the column asks again by itself on the way.
+  await button(page, "إعادة المحاولة").dispatchEvent("click");
   // The button is not the text around it, whose taps are the bars'.
   await expect(bars).toHaveJSProperty("inert", hidden);
   await expect(pageText(page, 52)).toBeAttached();
