@@ -2,7 +2,12 @@ package com.haithamassoli.aywabayan.ui.tour
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,11 +29,14 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_letters
+import com.haithamassoli.aywabayan.ui.resources.tour_account
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -247,3 +255,19 @@ private const val STAR_RING = 0.88f
 private const val CENTER_SHARE = 0.48f
 private const val LETTERS_SHARE = 1.27f
 private const val EIGHTH_TURN = 45f
+
+/** «لديك حساب؟», under the words of the welcome: quiet, for the few who have one. */
+@Composable
+internal fun AccountLink(onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp),
+    ) {
+        Text(
+            stringResource(Res.string.tour_account),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}

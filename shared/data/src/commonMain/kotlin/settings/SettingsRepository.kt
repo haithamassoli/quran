@@ -152,8 +152,16 @@ interface SettingsRepository :
     /** Shared by all reader modes, independent of any previous memorization tips. */
     val tourCompleted: Flow<Boolean>
 
-    /** Returns false on a storage error so the current session can still continue. */
-    suspend fun completeTour(): Boolean
+    /**
+     * The tour shows what the edition [news] of «ما الجديد» would tell, which counts as seen with it. Returns false on a
+     * storage error so the current session can still continue.
+     */
+    suspend fun completeTour(news: Int): Boolean
+
+    /** The last edition of «ما الجديد» the reader saw. 0 before there was any. */
+    val newsSeen: Flow<Int>
+
+    suspend fun markNewsSeen(edition: Int)
 
     /** Prevent dimming while the reader is in the foreground, in any mode. */
     val keepAwake: Flow<Boolean>

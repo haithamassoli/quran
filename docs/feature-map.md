@@ -30,7 +30,7 @@ web strings in `apps/web/messages/ar.json`.
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples in «أدوات الشاشة الرئيسية» |
-| `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
+| `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings, «ما الجديد» of a reader from before it |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
 
@@ -89,27 +89,35 @@ progress ring and Arabic percentage show determinate progress.
   التطبيقات.») with «تحديث», which opens the app's App Store page over the app (the App Store app if it cannot
   load), and «لاحقًا». Only the published app, for a version out for a day that the device's iOS can run. Declining
   puts that version off for three days; a newer one is offered at once.
-- **App tour.** On first launch with this version, even after the former memorization tips. Six pages in a pager
+- **App tour.** On first launch with this version, even after the former memorization tips. Seven pages in a pager
   that swipes like the mushaf (the next page comes in from the left), with a dot per page (the current one wider)
-  that screen readers hear as «الخطوة N من ٦». The first five picture what the app does and react to nothing but
+  that screen readers hear as «الخطوة N من ٧». The first six picture what the app does and react to nothing but
   the swipe: a still copy of a reader surface in the current theme, a title and two lines.
   1. «أهلًا بك في آي وبيان»: a pattern of eight-pointed stars from the top of the screen down to the title, around a
      large star with the «آي» of the app icon, which turns an eighth into place once (still under reduced motion;
-     no large star on a phone on its side). It leaves with the page. Its button reads «لنبدأ».
-  2. «صفحة صافية، والأدوات بلمسة»: a page with its bar and the result of a search for page 50.
-  3. «تدبّر ما تقرأ»: an ayah with the bookmark colours, a tafsir card, and «اضغط مطوّلًا على كلمة».
-  4. «احفظ بإخفاء الكلمات»: hidden words with one peeked and one marked, and «أظهر الآية التالية».
-  5. «استمع، ثم سمّع من حفظك»: three reciter chips over a still wavy line (flat under reduced motion), and the
+     no large star on a phone on its side). It leaves with the page. Its button reads «لنبدأ». On a first launch,
+     signed out and in a build with accounts, «لديك حساب؟ استعد بياناتك» under the words ends the tour and opens
+     «الحساب والمزامنة» over the reader.
+  2. «المس الصفحة لإخفاء الأدوات أو إظهارها»: a page with its bar and the result of a search for page 50.
+  3. «المس رقم الآية لتقرأ تفسيرها»: an ayah with the bookmark colours, a tafsir card, and «اضغط مطوّلًا على كلمة».
+  4. «اجعل لك وردًا كل يوم»: the ring of «وردي» at ten minutes of fifteen, its week, and «قرأت من مصحفي».
+  5. «اختبر حفظك في «وضع الحفظ»»: hidden words with one peeked and one marked, and «الآية التالية».
+  6. «استمع، وسمّع من حفظك»: three reciter chips over a still wavy line (flat under reduced motion), and the
      recitation check with a skipped word over a dashed red line.
-  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية بيضاء»
-     while light or «خلفية سوداء» while dark, page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
-     sheet.
+  7. «اختر ما يريحك في القراءة»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «السمة» as the strip of frames
+     of the display sheet, page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as
+     Settings and the display sheet.
 
-  «تخطَّ» (top left, pages 1 to 5) jumps to the setup page; the first launch ends only with «افتح المصحف» on it.
+  «تخطَّ» (top left, pages 1 to 6) jumps to the setup page; the first launch ends only with «افتح المصحف» on it, or
+  with the account link.
   The back button (top right, from page 2) and Back go to the previous page; Back on the welcome does nothing on
   first launch. The Quran text of the pictures is Al-Fatiha from the pack in the Hafs font, or abstract lines
   without it. Settings › «المساعدة وعن التطبيق» › «جولة في التطبيق» replays the tour; its first page has a back button and Back returns to
   Settings, and the last button reads «إنهاء الجولة».
+- **«ما الجديد».** Once, to a reader who finished the tour in a version before it: a sheet over the mushaf just after a
+  launch, with «وردي», «حفظي» and, signed out, «الحساب والمزامنة»; each opens its screen, and Back returns to the
+  reader. A row, a swipe or a tap outside ends it for good. A new reader never sees it, and a launch that leads
+  elsewhere (a shortcut, a widget, a link, the listening screen or a memorization left open) keeps it for the next one.
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Study tip (Android and iOS).** Once, over the page of the reading, tajweed or text mushaf mode, a card «تلميح» with a
@@ -1041,10 +1049,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 (1440 × 900) and a phone on its side (844 × 390). Use a production server for the offline checks.
 
 - **Launch and links.** `/` opens «جولة في التطبيق» once, then the last page (initially 1). The tour is a
-  sheet of six pages, swiped or stepped with «التالي» and «السابق»: the welcome with the native tour's stars, four
-  pictures of the reader (abstract lines for the text), each with a title and two lines, then the theme, «التمرير
-  العمودي» and «إبقاء الشاشة مضاءة», which write the same preferences as Settings. «تخطَّ» on the welcome jumps to
-  them; «افتح المصحف» or ✕ ends the tour.
+  sheet of seven pages, swiped or stepped with «التالي» and «السابق»: the welcome with the native tour's stars, five
+  pictures of the reader and of «وردي» (abstract lines for the text), each with a title and two lines, then the theme,
+  «السمة» as a strip that scrolls sideways, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write the same
+  preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour. Signed out, on a
+  site with accounts, «لديك حساب؟ استعد بياناتك» on the welcome of the first visit ends it and opens «الحساب
+  والمزامنة». A reader who saw the tour before «ما الجديد» came gets that sheet once at `/`, with the rows of the
+  apps' own.
   Replay it under «الإعدادات» › «المساعدة وعن التطبيق». `/surah/1` through `/surah/114` open the page containing
   the start of that surah; «Links» above has the other addresses. The address bar follows the page: a page turn
   replaces it, and a place chosen in the index, the search or the memorization map adds a step that Back returns from.

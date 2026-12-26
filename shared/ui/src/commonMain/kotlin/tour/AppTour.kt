@@ -86,22 +86,25 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first-run tour: a welcome, four pages that picture what the app does, and the display setup. The pages swipe
+ * The first-run tour: a welcome, five pages that picture what the app does, and the display setup. The pages swipe
  * like the mushaf, the next one coming in from the left. «تخطَّ» jumps to the setup, so a reader who knows the app
  * still chooses the theme before the first page; the first visit ends only with the last button. A replay is a
  * regular destination with Settings underneath it, and Back or the back button on its first page returns there.
+ *
+ * @param onSignIn leads to the account from the welcome, for a reader whose data is there already; `null` where there is
+ *   none to sign in to, or the reader has.
  */
 @Composable
 internal fun AppTour(
     onClose: () -> Unit,
     replay: Boolean = false,
+    onSignIn: (() -> Unit)? = null,
 ) {
     if (!replay) ReportFullyDrawnWhen(true)
     val steps = TourStep.entries
     val pager = rememberPagerState { steps.size }
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
-    val verses = rememberFatiha()
     var welcomeWords by remember { mutableIntStateOf(0) }
     // The page the pager rests on. Leaving, going back and finishing wait for it, so a second tap on «التالي» while
     // the setup is still sliding in cannot close the tour before the reader has seen the settings.
@@ -137,9 +140,9 @@ internal fun AppTour(
                 )
                 TourPager(
                     pager = pager,
-                    verses = verses,
                     reduced = reduced,
                     onWelcomeWords = { welcomeWords = it },
+                    onSignIn = onSignIn,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -165,12 +168,13 @@ internal fun AppTour(
 @Composable
 private fun TourPager(
     pager: PagerState,
-    verses: Map<Int, String>,
     reduced: Boolean,
     onWelcomeWords: (Int) -> Unit,
+    onSignIn: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val steps = TourStep.entries
+    val verses = rememberFatiha()
     HorizontalPager(
         state = pager,
         modifier = modifier,
@@ -179,8 +183,15 @@ private fun TourPager(
     ) { index ->
         when (val step = steps[index]) {
             TourStep.WELCOME -> {
-                StepColumn(arrangement = Arrangement.Bottom) {
-                    StepWords(step, Modifier.onSizeChanged { onWelcomeWords(it.height) })
+                // The keyboard's focus stays off the link while another page shows, as it does off the setup's controls.
+                StepColumn(arrangement = Arrangement.Bottom, focusable = pager.settledPage == 0) {
+                    Column(
+                        Modifier.fillMaxWidth().onSizeChanged { onWelcomeWords(it.height) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        StepWords(step)
+                        if (onSignIn != null) AccountLink(onSignIn)
+                    }
                 }
             }
 
@@ -244,6 +255,7 @@ private fun FeaturePage(
             when (step) {
                 TourStep.READ -> ReadScene(verses)
                 TourStep.STUDY -> StudyScene(verses)
+                TourStep.WIRD -> WirdScene()
                 TourStep.MEMORIZE -> MemorizeScene(verses)
                 TourStep.LISTEN -> ListenScene(verses, reduced)
                 TourStep.WELCOME, TourStep.SETUP -> Unit
@@ -255,12 +267,9 @@ private fun FeaturePage(
 
 /** The title of a step and the two lines under it. */
 @Composable
-private fun StepWords(
-    step: TourStep,
-    modifier: Modifier = Modifier,
-) {
+private fun StepWords(step: TourStep) {
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

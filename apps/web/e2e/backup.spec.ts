@@ -29,6 +29,8 @@ test("a downloaded file restores a bookmark and note on a clean reader and can b
   expect(download.suggestedFilename()).toMatch(/^aywabayan-backup-\d{4}-\d{2}-\d{2}\.json$/);
   await page.evaluate(() => {
     localStorage.clear();
+    // «ما الجديد» would cover the page.
+    localStorage.setItem("reader-news", "1");
     // What an import may be there to repair.
     localStorage.setItem("aywabayan.bookmarks", "[{broken");
   });

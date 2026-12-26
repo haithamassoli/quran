@@ -52,13 +52,22 @@ internal class DataStoreSettingsRepository(
     override val tourCompleted: Flow<Boolean> =
         preferences.map { it[TOUR_COMPLETED] ?: false }.distinctUntilChanged()
 
-    override suspend fun completeTour(): Boolean =
+    override suspend fun completeTour(news: Int): Boolean =
         try {
-            dataStore.edit { it[TOUR_COMPLETED] = true }
+            dataStore.edit {
+                it[TOUR_COMPLETED] = true
+                it[NEWS_SEEN] = news
+            }
             true
         } catch (_: IOException) {
             false
         }
+
+    override val newsSeen: Flow<Int> = preferences.map { it[NEWS_SEEN] ?: 0 }.distinctUntilChanged()
+
+    override suspend fun markNewsSeen(edition: Int) {
+        dataStore.edit { it[NEWS_SEEN] = edition }
+    }
 
     // Compared before it is read: without a KEEP_AWAKE of its own the answer is parsed out of the whole practice JSON,
     // which a change to another setting, such as the page of every turn, must not repeat.
@@ -154,6 +163,7 @@ internal class DataStoreSettingsRepository(
 // The keys of the settings file, internal so that a backup (backup/UserDataBackup.kt) reads and writes the same
 // entries the settings do.
 internal val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
+internal val NEWS_SEEN = intPreferencesKey("news_seen")
 internal val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
 internal val MEMORIZATION = stringPreferencesKey("memorization")
 internal val MEMORIZATION_UNREADABLE = stringPreferencesKey("memorization_unreadable")

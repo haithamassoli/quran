@@ -230,10 +230,12 @@ class DataStoreSettingsRepositoryTest {
             val store = InMemoryPreferencesDataStore(preferencesOf(stringPreferencesKey("memorization") to old))
             val repository = DataStoreSettingsRepository(store)
             assertEquals(false, repository.tourCompleted.first())
-            repository.completeTour()
+            repository.completeTour(news = 2)
             repository.updateMemorization { it.copy(byWord = true) }
             val reopened = DataStoreSettingsRepository(store)
             assertEquals(true, reopened.tourCompleted.first())
+            // Written with the tour: a new reader is not told of what the tour has just shown.
+            assertEquals(2, reopened.newsSeen.first())
             assertEquals(WordMark(1, MarkColor.BLUE), reopened.memorization.first().marks["1:1:2"])
         }
 

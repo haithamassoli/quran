@@ -199,12 +199,22 @@ private fun styleBorder(chosen: Boolean): BorderStroke {
 }
 
 /**
- * [OrnamentStyleGrid] in one line that scrolls, for the «العرض» sheet, which leaves the page behind it in view. It opens on
- * the style in use. The cream page of the styles that colour it is a choice made once, so it stays in the settings.
+ * [OrnamentStyleGrid] in one line that scrolls, for the «العرض» sheet, which leaves the page behind it in view. The cream
+ * page of the styles that colour it is a choice made once, so it stays in the settings.
  */
 @Composable
 internal fun OrnamentStyleStrip(viewModel: SettingsViewModel = koinViewModel()) {
     val selected by viewModel.ornamentStyle.collectAsStateWithLifecycle()
+    SettingsCategory(stringResource(Res.string.settings_ornaments))
+    OrnamentStyleRow(selected, viewModel::setOrnamentStyle)
+}
+
+/** The styles in one line that scrolls, without a title: the tour's setup has its own. It opens on the style in use. */
+@Composable
+internal fun OrnamentStyleRow(
+    selected: OrnamentStyle,
+    onSelect: (OrnamentStyle) -> Unit,
+) {
     val previews = rememberFramePreviews(AyWaBayanThemeTokens.colors.isDark)
     val colors = AyWaBayanThemeTokens.colors
     val strip = rememberLazyListState()
@@ -215,7 +225,6 @@ internal fun OrnamentStyleStrip(viewModel: SettingsViewModel = koinViewModel()) 
         val whole = seen != null && seen.offset >= 0 && seen.offset + seen.size <= strip.layoutInfo.viewportEndOffset
         if (!whole) strip.animateScrollToItem(selected.ordinal)
     }
-    SettingsCategory(stringResource(Res.string.settings_ornaments))
     Surface(shape = MaterialTheme.shapes.large, color = colors.secondaryGroupedBackground) {
         LazyRow(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -227,7 +236,7 @@ internal fun OrnamentStyleStrip(viewModel: SettingsViewModel = koinViewModel()) 
                 val chosen = style == selected
                 Surface(
                     selected = chosen,
-                    onClick = { viewModel.setOrnamentStyle(style) },
+                    onClick = { onSelect(style) },
                     modifier = Modifier.semantics { role = Role.RadioButton },
                     shape = MaterialTheme.shapes.medium,
                     color = if (chosen) colors.tintHighlight else Color.Transparent,

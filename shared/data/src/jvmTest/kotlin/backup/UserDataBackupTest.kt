@@ -124,7 +124,7 @@ class UserDataBackupTest {
     fun anImportKeepsWhatTheFileDoesNotCarry() =
         runTest {
             phone.fill()
-            tablet.settings.completeTour()
+            tablet.settings.completeTour(news = 1)
             tablet.settings.updateMemorization { it.copy(recitationIntroduced = true) }
 
             tablet.backup.restore(phone.exported())

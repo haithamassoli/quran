@@ -60,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import com.haithamassoli.aywabayan.ui.tour.NewsEffect
 import com.haithamassoli.aywabayan.ui.wird.WirdDoors
 import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
@@ -69,17 +70,19 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
- * The app's screens over the reader. A launch after the app went away on the listening screen opens it again
- * ([reopenListening]), over the reader that its back returns to; [listeningScreen] hears each time the screen
- * joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
+ * The app's screens over the reader, [start] ([startRoutes]) at first; [listeningScreen] hears each time the listening
+ * screen joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
+ *
+ * @param newsDue «ما الجديد» shows once over the mushaf ([NewsEffect]).
  */
 @Composable
 internal fun AyWaBayanNavDisplay(
-    reopenListening: Boolean,
+    start: List<Route>,
     listeningScreen: LentSession,
+    newsDue: Boolean,
+    onNewsClose: () -> Unit,
 ) {
-    val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute()) else arrayOf(ReaderRoute())
-    val backStack = rememberNavBackStack(navSavedStateConfiguration, *start)
+    val backStack = rememberNavBackStack(navSavedStateConfiguration, *start.toTypedArray())
     LaunchedEffect(backStack, listeningScreen) {
         snapshotFlow { backStack.any { it is ListeningRoute } }.collect(listeningScreen::onChange)
     }
@@ -125,6 +128,7 @@ internal fun AyWaBayanNavDisplay(
             ),
         entryProvider = appEntries(backStack),
     )
+    NewsEffect(newsDue, atMushaf = { backStack.size == 1 }, onClose = onNewsClose, onOpen = backStack::open)
 }
 
 /** The settings and the two hubs are out of the reading: the store's review prompt a reading earned may show there. */

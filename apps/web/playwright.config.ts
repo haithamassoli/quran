@@ -27,6 +27,12 @@ export default defineConfig({
     // The site's service worker fetches pack and chunk requests itself, and page.route() does not see a worker's
     // requests: the specs that stub the network would reach the server instead. pwa.spec.ts allows it.
     serviceWorkers: "block",
+    // The tests that say the tour is over are about something else: «ما الجديد» would cover the page in each of them.
+    // Its own tests take this away.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL, localStorage: [{ name: "reader-news", value: "1" }] }],
+    },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {

@@ -303,7 +303,7 @@ private fun PeekedWord(word: String?) {
 
 /** A small raised card with an icon and two lines, the way the reader's popups look. */
 @Composable
-private fun FloatingNote(
+internal fun FloatingNote(
     icon: DrawableResource,
     title: String,
     body: String,
