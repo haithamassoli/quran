@@ -1,15 +1,13 @@
-import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
-import { formatNumber } from "@/lib/format";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { SimilarScope } from "./similar/scope";
-import { nearestStep, textSteps } from "./study/text-zoom";
 import { ReaderSwitch } from "./switch";
+import { type TextScale, TextSize } from "./text-size";
 import { ThemeChoice } from "./theme-choice";
 
 interface Props {
@@ -18,7 +16,7 @@ interface Props {
    * The preference of the text size on text pages, `undefined` on the mushaf: the tafsir mode and the text mushaf
    * have no topics, but a size, and the tafsir mode has neither the direction nor the lines under similar passages.
    */
-  scale?: "textScale" | "tafsirScale";
+  scale?: TextScale;
   /** The reader memorized something, which the lines under similar passages can be among. */
   memorized: boolean;
   /** The automatic scroll runs: the pages are vertical whatever the preference says. */
@@ -70,45 +68,14 @@ function DisplayRows({
   const h = useTranslations("Header");
   const s = useTranslations("ScrollNav");
   const { resolvedTheme } = useTheme();
-  const { prefs, toggle, setValue } = preferences;
-  const size = scale && nearestStep(prefs[scale]);
-  const index = size ? textSteps.indexOf(size) : -1;
-  const step = (by: number) => {
-    const next = textSteps[index + by];
-    if (scale && next) setValue(scale, next);
-  };
+  const { prefs, toggle } = preferences;
   return (
     <>
-      {scale && size ? (
+      {scale && (
         <Row>
-          <span className="flex-1">
-            {t("textSize")}
-            <small className="block text-muted-foreground" aria-live="polite">
-              {t("textSizeValue", { percent: formatNumber(Math.round(size * 100)) })}
-            </small>
-          </span>
-          <button
-            type="button"
-            className="icon-btn tonal"
-            aria-label={t("textZoomIn")}
-            title={t("textZoomIn")}
-            disabled={index >= textSteps.length - 1}
-            onClick={() => step(1)}
-          >
-            <Plus />
-          </button>
-          <button
-            type="button"
-            className="icon-btn tonal"
-            aria-label={t("textZoomOut")}
-            title={t("textZoomOut")}
-            disabled={index <= 0}
-            onClick={() => step(-1)}
-          >
-            <Minus />
-          </button>
+          <TextSize title={t("textSize")} scale={scale} preferences={preferences} />
         </Row>
-      ) : null}
+      )}
       {/* The tafsir mode has one direction: its pages turn. */}
       {scale !== "tafsirScale" && (
         <Row column>

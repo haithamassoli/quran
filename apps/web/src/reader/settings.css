@@ -86,7 +86,7 @@
   flex-direction: column;
   padding: 0 0.75rem 1.5rem 1rem;
 }
-.settings.settings-panes .settings-detail > h3 {
+.settings.settings-panes .settings-detail > h3:first-child {
   padding-block: 1.4rem 1.05rem;
   color: var(--foreground);
   font-size: 1.25rem;

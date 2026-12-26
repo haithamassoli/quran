@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import { formatNumber } from "@/lib/format";
+import type { Goal, WirdRecord } from "./model";
 
 const date = (day: number, options: Intl.DateTimeFormatOptions) =>
   new Date(day * 86400000).toLocaleDateString("ar-u-nu-arab", { timeZone: "UTC", ...options });
@@ -52,6 +53,22 @@ export function useWirdWords() {
   };
 }
 export type WirdWords = ReturnType<typeof useWirdWords>;
+
+/** The goal in force: the last version, as each change takes the place of the ones of the same day and later. */
+export const goalOf = (record: WirdRecord, kind: "reading" | "tafsir"): Goal | undefined =>
+  record[kind].at(-1);
+
+/** What a wird asks, under its name in the list of wirds: «١٥ دقيقة في اليوم», or its week when the days differ. */
+export function goalSummary(goal: Goal | undefined, words: WirdWords) {
+  const { t, amount } = words;
+  if (!goal || goal.unit === "open") return t("unit.open");
+  const pages = goal.unit === "pages";
+  const [first = 0] = goal.amounts;
+  if (goal.amounts.every((value) => value === first))
+    return t("aDay", { amount: amount(first, pages) });
+  const sum = goal.amounts.reduce((all, value) => all + value, 0);
+  return t("weekSum", { amount: pages ? amount(sum, true) : words.time(sum) });
+}
 
 /** 0 for Sunday, as the record counts the days of the week. */
 export const weekdayOf = (day: number) => new Date(day * 86400000).getUTCDay();

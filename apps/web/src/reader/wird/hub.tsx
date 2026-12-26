@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
-import { GoalEdit, goalOf, goalSummary, KhatmaEdit } from "./edit";
+import { GoalEdit, KhatmaEdit } from "./edit";
 import { ByHand } from "./hand";
 import type { Command, Kind, Progress as Period } from "./model";
 import { Lead, wirdsOf } from "./parts";
@@ -12,7 +12,7 @@ import { Progress } from "./progress";
 import { Ring } from "./ring";
 import { useWird } from "./store";
 import { Today } from "./today";
-import { useWirdWords } from "./words";
+import { goalOf, goalSummary, useWirdWords } from "./words";
 import "./wird.css";
 
 type Tab = "today" | "progress";
@@ -40,11 +40,14 @@ export function WirdSheet({
   onClose,
   onRead,
   onHifz,
+  onBack,
 }: {
   onClose: () => void;
   /** «تابع القراءة»: back to the page, or to [page]; or to the tafsir, whose time counts for its own wird. */
   onRead: (page?: number, tafsir?: boolean) => void;
   onHifz: () => void;
+  /** Opened from its row in Settings, on what the wirds ask: the way back there, which a saved change takes too. */
+  onBack?: () => void;
 }) {
   const wird = useWird();
   const { record, on, today, book, send } = wird;
@@ -53,8 +56,15 @@ export function WirdSheet({
   const back = useTranslations("Navigation")("back");
   const wirds = wirdsOf(record);
   const [tab, setTab] = useState<Tab>("today");
-  const [screen, go] = useState<Screen>({ at: wirds.length ? "home" : "start" });
-  const home = () => go({ at: "home" });
+  const [screen, go] = useState<Screen>({
+    at: !wirds.length ? "start" : onBack ? "wirds" : "home",
+  });
+  // Until «وردي» itself was shown, a wird begun from Settings for one: from then on it is the hub as always.
+  const [editing, setEditing] = useState(onBack !== undefined);
+  const home = () => {
+    setEditing(false);
+    go({ at: "home" });
+  };
   const body = useRef<HTMLDivElement>(null);
   const place = `${screen.at}-${tab}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the place is what changed, not what is read.
@@ -83,9 +93,11 @@ export function WirdSheet({
   const up =
     screen.at === "home" || (screen.at === "start" && !wirds.length)
       ? undefined
-      : screen.at === "edit"
+      : screen.at === "edit" || (editing && screen.at === "start")
         ? { at: "wirds" as const }
         : { at: "home" as const };
+  const leave = editing && (screen.at === "wirds" || !up) ? onBack : up && (() => go(up));
+  const saved = editing && onBack ? onBack : home;
   const title =
     screen.at === "hand"
       ? t(screen.tafsir ? "handTafsir" : "handTitle")
@@ -103,7 +115,7 @@ export function WirdSheet({
       size="full"
       bodyRef={body}
       onClose={onClose}
-      back={up && { label: back, onBack: () => go(up) }}
+      back={leave && { label: back, onBack: leave }}
       actions={
         screen.at === "home" && (
           <>
@@ -289,9 +301,9 @@ export function WirdSheet({
         )}
         {screen.at === "edit" &&
           (screen.kind === "khatma" ? (
-            <KhatmaEdit wird={wird} words={words} done={home} />
+            <KhatmaEdit wird={wird} words={words} done={saved} />
           ) : (
-            <GoalEdit kind={screen.kind} wird={wird} words={words} done={home} />
+            <GoalEdit kind={screen.kind} wird={wird} words={words} done={saved} />
           ))}
       </div>
     </Sheet>

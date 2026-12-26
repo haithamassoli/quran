@@ -275,18 +275,21 @@ export function Listening({
   catalog,
   page,
   player,
+  choosing,
   onExit,
 }: {
   catalog: Catalog;
   page: ReaderPage;
   player: Player;
+  /** It opens on «القارئ والسرعة», which the search of Settings leads to. */
+  choosing: boolean;
   onExit: () => void;
 }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const surahText = useTranslations("Surah");
   const state = useSyncExternalStore(player.subscribe, player.snapshot);
-  const [panel, show] = useState<Panel>();
+  const [panel, show] = useState<Panel | undefined>(choosing ? "reciter" : undefined);
   const [scene, setScene] = useState<Scene>(savedScene);
   const phase = useSky();
   const screen = useRef<HTMLDivElement>(null);
