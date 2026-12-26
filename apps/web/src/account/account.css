@@ -216,15 +216,10 @@
     inset-inline-start: 100%;
   }
 }
-/* Still, and still a bar at work: it breathes in place. */
+/* Still: a part of the bar rests in its middle, as a full one would say that the work is done. */
 @media (prefers-reduced-motion: reduce) {
   .account-progress::after {
-    width: 100%;
-    animation: account-breath 2s ease-in-out infinite alternate;
-  }
-}
-@keyframes account-breath {
-  from {
-    opacity: 0.4;
+    inset-inline-start: 30%;
+    animation: none;
   }
 }
