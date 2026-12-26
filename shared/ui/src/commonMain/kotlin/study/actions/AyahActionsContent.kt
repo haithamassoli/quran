@@ -110,14 +110,16 @@ internal fun AyahActionsContent(
     val bookmarks = state.bookmarks
     // Around each scroll's content: clear of the header above and of the navigation bar below.
     val inside = sheetBodyPadding()
+    // One for both pages: each branch with its own would find its page already there, and show it at once.
+    val fade = Modifier.fadesInOn(allBookmarks)
     if (allBookmarks && bookmarks != null) {
-        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, Modifier.fadesInOn(allBookmarks))
+        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, fade)
     } else {
         // On a phone on its side, the bookmarks on the right, and the rest (listening, favorite, note, tafsir) on the
         // left: every action above the fold.
         SheetColumns(
             gap = 16.dp,
-            modifier = Modifier.fadesInOn(allBookmarks),
+            modifier = fade,
             columnGap = 0.dp,
             columnPadding = inside,
             first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
@@ -170,13 +172,14 @@ internal fun TafsirActionsContent(
     ) {}
     val bookmarks = state.bookmarks
     val inside = sheetBodyPadding()
+    val fade = Modifier.fadesInOn(allBookmarks)
     if (allBookmarks && bookmarks != null) {
-        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, Modifier.fadesInOn(allBookmarks))
+        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, fade)
     } else if (!allBookmarks) {
         // As the ayah's own actions: the bookmarks on the right, the favorite, the note and the copy on the left.
         SheetColumns(
             gap = 16.dp,
-            modifier = Modifier.fadesInOn(allBookmarks),
+            modifier = fade,
             columnGap = 0.dp,
             columnPadding = inside,
             first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
