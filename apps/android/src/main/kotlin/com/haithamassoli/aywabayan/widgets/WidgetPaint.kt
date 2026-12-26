@@ -14,7 +14,7 @@ import com.haithamassoli.aywabayan.ui.settings.WidgetPalette
 import com.haithamassoli.aywabayan.ui.widgets.WidgetAppearance
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 
-/** One colour of `values/colors.xml`: as the phone is, and by day and by night whatever the phone is. */
+/** One colour of the resources: as the phone is, and by day and by night whatever the phone is. */
 internal class WidgetColor(
     @param:ColorRes val auto: Int,
     @param:ColorRes val day: Int,
@@ -35,78 +35,78 @@ internal enum class WidgetTone(
     val of: (WidgetPalette) -> Color,
 ) {
     PANEL(
-        WidgetColor(R.color.widget_background, R.color.widget_background_day, R.color.widget_background_night),
+        WidgetColor(R.color.wallpaper_background, R.color.wallpaper_background_day, R.color.wallpaper_background_night),
         WidgetPalette::panel,
     ),
     TILE(
-        WidgetColor(R.color.widget_tile, R.color.widget_tile_day, R.color.widget_tile_night),
+        WidgetColor(R.color.wallpaper_tile, R.color.wallpaper_tile_day, R.color.wallpaper_tile_night),
         WidgetPalette::tile,
     ),
     TEXT(
-        WidgetColor(R.color.widget_foreground, R.color.widget_foreground_day, R.color.widget_foreground_night),
+        WidgetColor(R.color.wallpaper_foreground, R.color.wallpaper_foreground_day, R.color.wallpaper_foreground_night),
         WidgetPalette::text,
     ),
     SECONDARY_TEXT(
-        WidgetColor(R.color.widget_secondary, R.color.widget_secondary_day, R.color.widget_secondary_night),
+        WidgetColor(R.color.wallpaper_secondary, R.color.wallpaper_secondary_day, R.color.wallpaper_secondary_night),
         WidgetPalette::secondaryText,
     ),
     ACCENT(
-        WidgetColor(R.color.widget_accent, R.color.widget_accent_day, R.color.widget_accent_night),
+        WidgetColor(R.color.wallpaper_accent, R.color.wallpaper_accent_day, R.color.wallpaper_accent_night),
         WidgetPalette::accent,
     ),
     ON_ACCENT(
-        WidgetColor(R.color.widget_on_accent, R.color.widget_on_accent_day, R.color.widget_on_accent_night),
+        WidgetColor(R.color.wallpaper_on_accent, R.color.wallpaper_on_accent_day, R.color.wallpaper_on_accent_night),
         WidgetPalette::onAccent,
     ),
     TRACK(
-        WidgetColor(R.color.widget_track, R.color.widget_track_day, R.color.widget_track_night),
+        WidgetColor(R.color.wallpaper_track, R.color.wallpaper_track_day, R.color.wallpaper_track_night),
         WidgetPalette::track,
     ),
     PRIMARY(
         WidgetColor(
-            R.color.widget_primary_container,
-            R.color.widget_primary_container_day,
-            R.color.widget_primary_container_night,
+            R.color.wallpaper_primary_container,
+            R.color.wallpaper_primary_container_day,
+            R.color.wallpaper_primary_container_night,
         ),
         WidgetPalette::primary,
     ),
     ON_PRIMARY(
         WidgetColor(
-            R.color.widget_on_primary_container,
-            R.color.widget_on_primary_container_day,
-            R.color.widget_on_primary_container_night,
+            R.color.wallpaper_on_primary_container,
+            R.color.wallpaper_on_primary_container_day,
+            R.color.wallpaper_on_primary_container_night,
         ),
         WidgetPalette::onPrimary,
     ),
     SECONDARY(
         WidgetColor(
-            R.color.widget_secondary_container,
-            R.color.widget_secondary_container_day,
-            R.color.widget_secondary_container_night,
+            R.color.wallpaper_secondary_container,
+            R.color.wallpaper_secondary_container_day,
+            R.color.wallpaper_secondary_container_night,
         ),
         WidgetPalette::secondary,
     ),
     ON_SECONDARY(
         WidgetColor(
-            R.color.widget_on_secondary_container,
-            R.color.widget_on_secondary_container_day,
-            R.color.widget_on_secondary_container_night,
+            R.color.wallpaper_on_secondary_container,
+            R.color.wallpaper_on_secondary_container_day,
+            R.color.wallpaper_on_secondary_container_night,
         ),
         WidgetPalette::onSecondary,
     ),
     TERTIARY(
         WidgetColor(
-            R.color.widget_tertiary_container,
-            R.color.widget_tertiary_container_day,
-            R.color.widget_tertiary_container_night,
+            R.color.wallpaper_tertiary_container,
+            R.color.wallpaper_tertiary_container_day,
+            R.color.wallpaper_tertiary_container_night,
         ),
         WidgetPalette::tertiary,
     ),
     ON_TERTIARY(
         WidgetColor(
-            R.color.widget_on_tertiary_container,
-            R.color.widget_on_tertiary_container_day,
-            R.color.widget_on_tertiary_container_night,
+            R.color.wallpaper_on_tertiary_container,
+            R.color.wallpaper_on_tertiary_container_day,
+            R.color.wallpaper_on_tertiary_container_night,
         ),
         WidgetPalette::onTertiary,
     ),
@@ -194,8 +194,10 @@ internal class WidgetPaint(
     private fun tint(
         id: Int,
         method: String,
-        tone: WidgetTone,
+        role: WidgetTone,
     ) {
+        // As `seeThrough` in WidgetPalette, for the wallpaper's colours too.
+        val tone = if (look.transparency > 0 && role in FAINTER_TEXTS) WidgetTone.TEXT else role
         if (colors == null) {
             views.setColorStateList(id, method, tone.wallpaper.on(look.shade))
         } else {
@@ -205,6 +207,9 @@ internal class WidgetPaint(
 
     private fun Color.tint() = ColorStateList.valueOf(toArgb())
 }
+
+private val FAINTER_TEXTS =
+    setOf(WidgetTone.SECONDARY_TEXT, WidgetTone.ON_PRIMARY, WidgetTone.ON_SECONDARY, WidgetTone.ON_TERTIARY)
 
 /** `widget_background`, [transparency] percent see-through, to the nearest ten. */
 @DrawableRes
@@ -218,9 +223,6 @@ private val PANELS =
         R.drawable.widget_background_10,
         R.drawable.widget_background_20,
         R.drawable.widget_background_30,
-        R.drawable.widget_background_40,
-        R.drawable.widget_background_50,
-        R.drawable.widget_background_60,
     )
 
 /**

@@ -362,9 +362,9 @@ progress ring and Arabic percentage show determinate progress.
   iPhone signing needs the same App Group as the other widgets.
 - **Android widgets, all but the players.** From Android 12 each kind has its look, for all its copies together: «السمة»
   of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is, and
-  a panel up to 60% see-through, whose tiles and texts stay solid. Before Android 12 they are in the app's green. The
-  digits are ١٢٣ or 123 on every Android, also in the players, but not in «الفواصل», «آية اليوم» and the countdown, which
-  counts in the launcher's digits. Change a look and take it back: nothing of it stays. With the app closed, night mode
+  a panel up to 30% see-through, whose tiles and texts stay solid, all texts then in the strongest colour of the look. Before Android 12 they are in the app's green. The
+  digits are ١٢٣ or 123 on every Android, also in the players, but not in «الفواصل» and «آية اليوم», nor in the countdown and the
+  clock of the city, which are in the launcher's digits. Change a look and take it back: nothing of it stays. With the app closed, night mode
   recolours each, and a new wallpaper those that wear it; one made dark stays dark by day, its bookmarks and ripples too.
   A long press on a placed one offers its settings from Android 12: they open over the home screen, and Back returns there.
   They lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
@@ -978,10 +978,10 @@ progress ring and Arabic percentage show determinate progress.
   - **«تخصيص الأداة».** Tap a picture, or the button beside «إضافة», to open a sheet with the widget over a wallpaper and
     its choices under it: «اللون» (the theme of the app, the wallpaper from Android 12 on, or one of the nine themes),
     «المظهر» (تلقائي, as the phone is, or always light or dark), «الأرقام» (١٢٣ or 123) and, on Android, «الشفافية» up
-    to ٦٠٪. Only what a widget has is there: the players keep their surah's colours and the quotes have no numbers. A
+    to ٣٠٪, over a wallpaper that is light at one end and dark at the other. Only what a widget has is there: the players keep their surah's colours and the quotes have no numbers. A
     choice is saved, and seen in the picture and on the home screen, at once; «تطبيق على كل الأدوات» gives it to every
-    widget and says so in its place. The look belongs to the kind of widget, not to one copy of it, and does not
-    travel with a backup. On a phone on its side the picture stands beside the choices.
+    widget and says so in its place. The look belongs to the kind of widget, not to one copy of it, and is
+    not in the backup file of the app. On a phone on its side the picture stands beside the choices.
   - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each had, and for the prayer times (neither is selected while a widget differs): the
     pictures follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
     keep Arabic-Indic digits.

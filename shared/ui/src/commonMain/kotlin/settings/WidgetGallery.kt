@@ -57,6 +57,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_sun_dawn
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_noon
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_set
 import com.haithamassoli.aywabayan.ui.resources.widgets_countdown
+import com.haithamassoli.aywabayan.ui.resources.widgets_customize_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_gallery_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
 import com.haithamassoli.aywabayan.ui.resources.widgets_lock_screen
@@ -64,6 +65,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer_section
 import com.haithamassoli.aywabayan.ui.resources.widgets_round
 import com.haithamassoli.aywabayan.ui.resources.widgets_subhan
+import com.haithamassoli.aywabayan.ui.widgets.isCustomizable
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
@@ -89,6 +91,7 @@ internal fun WidgetGallery(
     customized?.let { widget -> WidgetSheet(widget, days, adder) { customized = null } }
     val actions = remember(adder) { WidgetActions(adder) { customized = it } }
     SettingsNote(Res.string.widgets_gallery_hint)
+    if (HomeWidget.entries.all { !it.offered || it.isCustomizable }) SettingsNote(Res.string.widgets_customize_hint)
     WidgetKind.offered().filter { kind == null || it == kind }.forEach { shown ->
         Setting(shown.setting) {
             when (shown) {

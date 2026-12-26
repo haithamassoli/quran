@@ -148,7 +148,7 @@ internal fun WidgetSheet(
     }
 }
 
-/** The picture on a wallpaper: only there does a see-through panel show what it is. */
+/** The picture on a wallpaper, light and dark at once: a see-through panel shows there what it can come to. */
 @Composable
 private fun HomeScreen(
     widget: HomeWidget,
@@ -159,7 +159,7 @@ private fun HomeScreen(
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(if (isPhoneDark()) NightWallpaper else DayWallpaper)
+            .background(Wallpaper)
             .padding(horizontal = 12.dp, vertical = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -454,8 +454,7 @@ private fun ApplyToAll(
     }
 }
 
-private val DayWallpaper = Brush.linearGradient(listOf(Color(0xFFC4D3F2), Color(0xFFDFE3F0), Color(0xFFEFCFDC)))
-private val NightWallpaper = Brush.linearGradient(listOf(Color(0xFF40507A), Color(0xFF23293D), Color(0xFF6B4A63)))
+private val Wallpaper = Brush.linearGradient(listOf(Color(0xFFDFE6F7), Color(0xFF8A9CCB), Color(0xFF20263A)))
 
 private const val TRANSPARENCY_STEP = 10
 

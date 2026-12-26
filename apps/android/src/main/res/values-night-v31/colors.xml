@@ -3,4 +3,17 @@
     <!-- Again, because night comes before the version when a resource is chosen (see values-v31). -->
     <color name="widget_ripple">#33808080</color>
     <color name="widget_ripple_on_accent">#66808080</color>
+    <color name="wallpaper_background">@color/wallpaper_background_night</color>
+    <color name="wallpaper_tile">@color/wallpaper_tile_night</color>
+    <color name="wallpaper_foreground">@color/wallpaper_foreground_night</color>
+    <color name="wallpaper_secondary">@color/wallpaper_secondary_night</color>
+    <color name="wallpaper_accent">@color/wallpaper_accent_night</color>
+    <color name="wallpaper_on_accent">@color/wallpaper_on_accent_night</color>
+    <color name="wallpaper_track">@color/wallpaper_track_night</color>
+    <color name="wallpaper_primary_container">@color/wallpaper_primary_container_night</color>
+    <color name="wallpaper_on_primary_container">@color/wallpaper_on_primary_container_night</color>
+    <color name="wallpaper_secondary_container">@color/wallpaper_secondary_container_night</color>
+    <color name="wallpaper_on_secondary_container">@color/wallpaper_on_secondary_container_night</color>
+    <color name="wallpaper_tertiary_container">@color/wallpaper_tertiary_container_night</color>
+    <color name="wallpaper_on_tertiary_container">@color/wallpaper_on_tertiary_container_night</color>
 </resources>

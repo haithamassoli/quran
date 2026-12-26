@@ -19,6 +19,7 @@ import com.haithamassoli.aywabayan.ui.reader.deleteLeftRecordings
 import com.haithamassoli.aywabayan.ui.settings.WidgetColorHost
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
+import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetColors
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetLooks
@@ -68,7 +69,11 @@ class AyWaBayanApplication : Application() {
         reminderWork { checkDoNotDisturb() }
         thread(name = "left-recordings") { deleteLeftRecordings(this) }
         val pins = GlobalContext.get().get<AndroidWidgetPins>()
-        reminderWork { pins.publishPreviews() }
+        reminderWork {
+            // The first start after an update does not know the theme of the app yet, and a preview is not drawn twice.
+            WidgetLooks.themeKnown.join()
+            pins.publishPreviews()
+        }
     }
 
     /** `null` in a build without one, which then has no account. */

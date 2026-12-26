@@ -15,7 +15,10 @@ class LookKeyTest {
         override val wallpaper = true
         override val transparency = true
 
-        override fun save(json: String) = Unit
+        override fun save(
+            json: String,
+            changed: Set<HomeWidget>,
+        ) = Unit
     }
 
     @AfterTest

@@ -28,7 +28,8 @@ final class WidgetLookStore: @preconcurrency WidgetLookHost {
         publish()
     }
 
-    func save(json: String) {
+    /// `publish` finds out by itself whether anything the widgets show changed.
+    func save(json: String, changed _: Set<HomeWidget>) {
         UserDefaults.standard.set(json, forKey: key)
         publish()
     }

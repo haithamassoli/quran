@@ -1,11 +1,13 @@
 package com.haithamassoli.aywabayan.ui.widgets
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetPalette
+import com.haithamassoli.aywabayan.ui.settings.seeThrough
 import com.haithamassoli.aywabayan.ui.settings.widgetColors
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -23,8 +25,13 @@ class WidgetLooksTest {
         override val transparency = true
         var saved = ""
         var saves = 0
+        var changed = emptySet<HomeWidget>()
 
-        override fun save(json: String) {
+        override fun save(
+            json: String,
+            changed: Set<HomeWidget>,
+        ) {
+            this.changed = changed
             saved = json
             saves++
         }
@@ -98,11 +105,11 @@ class WidgetLooksTest {
 
     @Test
     fun theCommonDigitsCanBeChosenAgainOnceAWidgetHasOthers() {
-        assertEquals(false, WidgetLooks.commonDigits(WidgetLooks.state.value))
+        assertEquals(false, WidgetLooks.state.value.commonDigits())
         WidgetLooks.change(HomeWidget.PRAYER) { it.copy(western = true) }
-        assertNull(WidgetLooks.commonDigits(WidgetLooks.state.value))
+        assertNull(WidgetLooks.state.value.commonDigits())
         WidgetLooks.selectDigits(false)
-        assertEquals(false, WidgetLooks.commonDigits(WidgetLooks.state.value))
+        assertEquals(false, WidgetLooks.state.value.commonDigits())
     }
 
     @Test
@@ -117,6 +124,16 @@ class WidgetLooksTest {
         WidgetLooks.change(HomeWidget.LISTENING_BAR) { it.copy(western = false) }
         WidgetLooks.applyToAll(HomeWidget.LISTENING_BAR)
         assertEquals(WidgetLook("onyx", western = false, transparency = 20), WidgetLooks.of(HomeWidget.PRAYER))
+    }
+
+    @Test
+    fun aChangeReachesOnlyTheWidgetsThatShowIt() {
+        WidgetLooks.change(HomeWidget.TASBIH) { it.copy(transparency = 20) }
+        assertEquals(setOf(HomeWidget.TASBIH), host.changed)
+        // The tasbih had these digits already.
+        WidgetLooks.change(HomeWidget.TASBIH) { it.copy(western = true) }
+        WidgetLooks.selectDigits(true)
+        assertEquals(HomeWidget.entries.filter { it.hasDigits }.toSet() - HomeWidget.TASBIH, host.changed)
     }
 
     /** `WidgetLooks.swift` finds its colours by these names. */
@@ -134,6 +151,30 @@ class WidgetLooksTest {
             val colors = widgetColors(style)
             assertNotEquals(colors.light, colors.dark)
             for (palette in listOf(colors.light, colors.dark)) palette.assertReadable(style.name)
+        }
+    }
+
+    /** The wallpaper may be anything under a panel as see-through as it gets; 3 is what WCAG asks of large text. */
+    @Test
+    fun theTextsOnAPanelCanBeReadOverAnyWallpaper() {
+        for (style in OrnamentStyle.entries) {
+            val colors = widgetColors(style)
+            for (palette in listOf(colors.light.seeThrough(), colors.dark.seeThrough())) {
+                val grounds =
+                    listOf(
+                        palette.secondaryText to palette.panel,
+                        palette.onPrimary to palette.primary,
+                        palette.onSecondary to palette.secondary,
+                        palette.onTertiary to palette.tertiary,
+                    )
+                for ((text, panel) in grounds) {
+                    for (wallpaper in listOf(Color.Black, Color.White)) {
+                        val alpha = 1 - WidgetLook.MOST_TRANSPARENT / 100f
+                        val seen = contrast(text, panel.copy(alpha = alpha).compositeOver(wallpaper))
+                        assertTrue(seen >= 3f, "$text on $panel over $wallpaper of ${style.name}: $seen")
+                    }
+                }
+            }
         }
     }
 

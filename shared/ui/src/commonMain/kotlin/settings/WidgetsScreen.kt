@@ -133,7 +133,7 @@ private fun WidgetOptions(settings: ReminderSettings) {
                 ConnectedChoices(
                     labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
                     // Neither where a widget has digits of its own, so that either can be chosen for all.
-                    selectedIndex = WidgetLooks.commonDigits(looks)?.let { if (it) 1 else 0 } ?: -1,
+                    selectedIndex = looks.commonDigits()?.let { if (it) 1 else 0 } ?: -1,
                     onSelect = { WidgetLooks.selectDigits(it == 1) },
                     modifier = Modifier.width(DigitChoices),
                 )

@@ -220,7 +220,6 @@ private struct MediumWird: View {
 
 private struct WirdName: View {
     @Environment(\.tones) private var tones
-    @Environment(\.westernDigits) private var western
     let shown: WirdShown
     var large = false
 

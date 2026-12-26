@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
@@ -40,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_tune
+import com.haithamassoli.aywabayan.ui.resources.widgets_customize
 import com.haithamassoli.aywabayan.ui.resources.widgets_customize_named
 import com.haithamassoli.aywabayan.ui.resources.widgets_how
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
@@ -70,7 +72,7 @@ internal fun WideSample(
 ) {
     if (!widget.offered) return
     Column(Modifier.widthIn(max = WideWidth).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth()) { actions.customize(widget) }
+        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth(), actions.customizing(widget))
         Row(
             Modifier.padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -94,7 +96,7 @@ internal fun SmallSample(
 ) {
     if (!widget.offered) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth()) { actions.customize(widget) }
+        HomeWidgetPicture(widget, days, Modifier.fillMaxWidth(), actions.customizing(widget))
         SampleName(widget.title, hint, Modifier.fillMaxWidth().padding(horizontal = 4.dp))
         SampleButtons(widget, actions)
     }
@@ -118,7 +120,8 @@ private fun CustomizeButton(
     widget: HomeWidget,
     actions: WidgetActions,
 ) {
-    FilledTonalIconButton({ actions.customize(widget) }, shapes = IconButtonDefaults.shapes()) {
+    val customize = actions.customizing(widget) ?: return
+    FilledTonalIconButton(customize, shapes = IconButtonDefaults.shapes()) {
         Icon(
             painterResource(Res.drawable.ic_tune),
             stringResource(Res.string.widgets_customize_named, stringResource(widget.title)),
@@ -138,12 +141,20 @@ internal fun WidgetPicture(
     picture: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current
+    val customize = stringResource(Res.string.widgets_customize)
     CompositionLocalProvider(LocalDensity provides Density(density.density, min(density.fontScale, MOST_TEXT))) {
         Box(
             modifier
                 .clip(PanelShape)
-                .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
-                .background(color)
+                .then(
+                    if (onClick ==
+                        null
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = customize, role = Role.Button, onClick = onClick)
+                    },
+                ).background(color)
                 // The panel can be the colour of the page behind it.
                 .border(1.dp, AyWaBayanThemeTokens.colors.separator, PanelShape)
                 .semantics(mergeDescendants = true) {},

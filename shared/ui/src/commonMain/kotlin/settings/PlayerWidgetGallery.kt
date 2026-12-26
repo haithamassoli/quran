@@ -68,7 +68,7 @@ internal fun PlayerWidgets(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val cover = HomeWidget.LISTENING_COVER
-            HomeWidgetPicture(cover, days, Modifier.weight(1f)) { actions.customize(cover) }
+            HomeWidgetPicture(cover, days, Modifier.weight(1f), actions.customizing(cover))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SampleName(cover.title, Res.string.widgets_player_cover_hint)
                 SampleButtons(cover, actions)

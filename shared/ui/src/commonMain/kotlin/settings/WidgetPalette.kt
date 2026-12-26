@@ -15,7 +15,7 @@ import org.koin.mp.KoinPlatform
 
 /**
  * The colours of a home-screen widget, for the widget and for its picture in the gallery. The roles are those of
- * Android's `values/colors.xml` and of `Tone` in the iOS widgets (`WidgetDesign.swift`).
+ * Android's `values/colors.xml` and of `Tones` in the iOS widgets (`WidgetDesign.swift`).
  */
 data class WidgetPalette(
     val panel: Color,
@@ -34,6 +34,10 @@ data class WidgetPalette(
     /** Of the large cookie behind a text: Android before 12 has none, as nothing cuts it there. */
     val decorAlpha: Float = 0.07f,
 )
+
+/** On a see-through panel every text has the strongest colour: the wallpaper can come near the others. */
+internal fun WidgetPalette.seeThrough(): WidgetPalette =
+    copy(secondaryText = text, onPrimary = text, onSecondary = text, onTertiary = text)
 
 /** A widget by day and by night. */
 data class WidgetColors(
@@ -95,11 +99,16 @@ internal fun rememberWidgetPalette(widget: HomeWidget): WidgetPalette {
     val saved by WidgetLooks.state.collectAsStateWithLifecycle()
     return remember(widget, phoneDark, saved) {
         val look = saved.of(widget)
-        val colors = if (WidgetLooks.host?.colors == false) WidgetColors(Greens, DarkGreens) else saved.colors(widget)
-        // `null` is the wallpaper; without its colours a widget has those of the app.
-        colors?.on(phoneDark)
-            ?: wallpaperPalette(look.shade.isDark(phoneDark))
-            ?: widgetColors(OrnamentStyle.fromId(saved.app)).shaded(look.shade).on(phoneDark)
+        if (WidgetLooks.host?.colors == false) {
+            (if (phoneDark) DarkGreens else Greens).copy(decorAlpha = 0f)
+        } else {
+            // `null` is the wallpaper; without its colours a widget has those of the app.
+            val palette =
+                saved.colors(widget)?.on(phoneDark)
+                    ?: wallpaperPalette(look.shade.isDark(phoneDark))
+                    ?: widgetColors(OrnamentStyle.fromId(saved.app)).shaded(look.shade).on(phoneDark)
+            if (look.transparency > 0) palette.seeThrough() else palette
+        }
     }
 }
 

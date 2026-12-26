@@ -248,15 +248,15 @@
             </intent-filter>
         </activity>
         <!--
-            The look of a placed widget, opened by the launcher (res/xml-v31). Not exported: the system starts it for the
-            launcher. In no task of the app's, so that closing it shows the home screen again and not the reader. It
+            The look of a placed widget, opened by the launcher (res/xml-v31). Exported, because some launchers start it
+            themselves and not through the system; it opens only for a widget of this app that is on a home screen. In no task of the app's, so that closing it shows the home screen again and not the reader. It
             keeps its sheet through a turn of the phone and a change of theme, as MainActivity does.
         -->
         <activity
             android:name=".widgets.WidgetSettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
             android:excludeFromRecents="true"
-            android:exported="false"
+            android:exported="true"
             android:taskAffinity=""
             android:theme="@style/Theme.AyWaBayan.OverHome">
             <intent-filter>

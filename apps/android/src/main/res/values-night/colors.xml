@@ -5,22 +5,22 @@
     <!-- The icons of the app's shortcuts. -->
     <color name="shortcut_ground">#2D453B</color>
     <color name="shortcut_icon">#91E0BD</color>
-    <!-- The widgets by night: values/colors.xml has the colours themselves. -->
+    <!-- The widgets by night: see values/colors.xml. -->
     <color name="widget_ripple">#1F91E0BD</color>
     <color name="widget_ripple_on_accent">#33003828</color>
-    <color name="widget_background">@color/widget_background_night</color>
-    <color name="widget_tile">@color/widget_tile_night</color>
-    <color name="widget_foreground">@color/widget_foreground_night</color>
-    <color name="widget_secondary">@color/widget_secondary_night</color>
-    <color name="widget_accent">@color/widget_accent_night</color>
-    <color name="widget_on_accent">@color/widget_on_accent_night</color>
-    <color name="widget_track">@color/widget_track_night</color>
-    <color name="widget_primary_container">@color/widget_primary_container_night</color>
-    <color name="widget_on_primary_container">@color/widget_on_primary_container_night</color>
-    <color name="widget_secondary_container">@color/widget_secondary_container_night</color>
-    <color name="widget_on_secondary_container">@color/widget_on_secondary_container_night</color>
-    <color name="widget_tertiary_container">@color/widget_tertiary_container_night</color>
-    <color name="widget_on_tertiary_container">@color/widget_on_tertiary_container_night</color>
+    <color name="widget_background">#181F1D</color>
+    <color name="widget_tile">#26302C</color>
+    <color name="widget_foreground">#F1F7F4</color>
+    <color name="widget_secondary">#C2D3CC</color>
+    <color name="widget_accent">#91E0BD</color>
+    <color name="widget_on_accent">#003828</color>
+    <color name="widget_track">#3B5148</color>
+    <color name="widget_primary_container">#1C4D3C</color>
+    <color name="widget_on_primary_container">#CDF3E0</color>
+    <color name="widget_secondary_container">#2D453B</color>
+    <color name="widget_on_secondary_container">#DCEEE3</color>
+    <color name="widget_tertiary_container">#4A3B12</color>
+    <color name="widget_on_tertiary_container">#FBE7BE</color>
     <color name="widget_bookmark_red">@color/widget_bookmark_red_night</color>
     <color name="widget_bookmark_yellow">@color/widget_bookmark_yellow_night</color>
     <color name="widget_bookmark_green">@color/widget_bookmark_green_night</color>

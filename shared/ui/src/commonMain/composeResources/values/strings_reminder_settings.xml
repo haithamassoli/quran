@@ -129,7 +129,9 @@
     <string name="activities_denied_hint">اضغط هنا للسماح بها من إعدادات التطبيق.</string>
     <string name="reminders_dhikr_widget">ذكر اليوم</string>
     <string name="reminders_counter">المسبحة</string>
-    <string name="widgets_gallery_hint">هكذا تبدو الأدوات على شاشتك الرئيسية. أدوات الاستماع وما لم تبدأه بعد تظهر هنا بمثال. اضغط على أداة لتخصيصها.</string>
+    <string name="widgets_gallery_hint">هكذا تبدو الأدوات على شاشتك الرئيسية. أدوات الاستماع وما لم تبدأه بعد تظهر هنا بمثال.</string>
+    <string name="widgets_customize_hint">اضغط على أداة لتخصيصها.</string>
+    <string name="widgets_customize">تخصيص</string>
     <string name="widgets_subhan">سبحان الله</string>
     <string name="widgets_increment">إضافة تسبيحة</string>
     <string name="widgets_round">الجولة %1$s</string>
