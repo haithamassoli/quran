@@ -27,10 +27,10 @@ import {
   createCarouselController,
 } from "@ui-sdk/react/carousel";
 import { useTranslations } from "next-intl";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { type PageProps, prefetchPage, Slot, useOpened } from "./pages";
-import { firstOf, viewOf } from "./turns";
+import { firstOf, pagesOf, viewOf } from "./turns";
 import type { ReaderPage } from "./types";
 
 const PAGES = 604;
@@ -38,6 +38,28 @@ const PAGES = 604;
 // momentum goes on sending events for a second or more after the fingers have left it.
 const WHEEL_PX = 60;
 const WHEEL_REST_MS = 220;
+
+/** The slide of view [view], empty unless near. Memoized: every turn and tap draws the carousel with all of them. */
+const Slide = memo(function Slide({
+  view,
+  step,
+  children,
+}: {
+  view: number;
+  step: number;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Reader");
+  return (
+    <CarouselItem
+      className="pager-page"
+      aria-roledescription={t("pagerSlide")}
+      aria-label={t("page", { page: pagesOf(view, step).map(formatNumber).join("، ") })}
+    >
+      {children}
+    </CarouselItem>
+  );
+});
 
 export function Pager({
   page,
@@ -143,17 +165,10 @@ export function Pager({
       <CarouselViewport className="pager-viewport">
         <CarouselContent className="pager-content">
           {Array.from({ length: views }, (_, i) => {
-            const first = firstOf(i, step);
-            const numbers = step === 2 ? [first, first + 1] : [first];
             const near = Math.abs(i - view) <= 1;
             return (
-              <CarouselItem
-                // biome-ignore lint/suspicious/noArrayIndexKey: the slides are the views, which never move.
-                key={i}
-                className="pager-page"
-                aria-roledescription={t("pagerSlide")}
-                aria-label={t("page", { page: numbers.map(formatNumber).join("، ") })}
-              >
+              // biome-ignore lint/suspicious/noArrayIndexKey: the slides are the views, which never move.
+              <Slide key={i} view={i} step={step}>
                 {near && (
                   <>
                     <button
@@ -165,16 +180,16 @@ export function Pager({
                     />
                     {step === 2 ? (
                       <div className="mushaf-spread">
-                        {numbers.map((n) => (
+                        {pagesOf(i, step).map((n) => (
                           <div key={n}>{slot(n, i)}</div>
                         ))}
                       </div>
                     ) : (
-                      slot(first, i)
+                      slot(firstOf(i, step), i)
                     )}
                   </>
                 )}
-              </CarouselItem>
+              </Slide>
             );
           })}
         </CarouselContent>
