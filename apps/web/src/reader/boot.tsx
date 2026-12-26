@@ -23,9 +23,12 @@
  * which draws the text, it waits for the font. It is the one of the reader's «السمة»
  * (ornaments/ `surahFrame`).
  *
- * The page's line images, larger together than its font, are asked for only when the font host has not answered
- * within [LINES_AFTER_MS], or failed: then the opening page draws from whichever arrives first (pages.tsx
- * `prepare`). `lines/N` tells the reader which it was.
+ * The lines the font does not have, a surah's header and the basmala that stands apart from its text (a `0` in the
+ * page's row of the index), are asked for as soon as that is known, and ahead of the scripts: the page is not drawn
+ * without them (prepare.ts), and asked for by the reader's code they kept every surah's first page waiting behind that
+ * of the controls. The rest of the page's line images, larger together than its font, are asked for only when the font
+ * host has not answered within [LINES_AFTER_MS], or failed: then the opening page draws from whichever arrives first
+ * (pages.tsx `prepare`). `lines/N` tells the reader which it was.
  *
  * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
  * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
@@ -42,11 +45,13 @@ function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
-function img(u){var i=new Image();i.crossOrigin="anonymous";i.src="/api/mushaf/"+u}
+function img(u,p){var i=new Image();i.crossOrigin="anonymous";if(p)i.fetchPriority=p;i.src="/api/mushaf/"+u}
 function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
-keep(i,fetch("/api/"+i));
+Promise.all([p,keep(i,fetch("/api/"+i)).then(function(r){return r.clone().text()})]).then(function(a){
+var g=a[1].split("\\n").filter(function(w){return w.indexOf(n+" ")===0})[0].split(" ")[3].split(",");
+a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")img("lines/"+n+"/"+l.line+".png","high")})}).catch(function(){});
 function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
