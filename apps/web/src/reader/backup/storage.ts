@@ -8,11 +8,12 @@ import { type Slot, savedKey, slotsKey, validSaved, validSlot } from "../navigat
 import { practiceKey, readPractice } from "../practice/settings";
 import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
-import { installedBooks } from "../study/downloads";
+import { installedBooks } from "../study/tafsir-db";
 import type { Catalog } from "../types";
 import { wirdKey } from "../wird/present";
 import { keepUnreadableWird } from "../wird/store";
 import { checked, collect, type Downloads, restore } from "./convert";
+import { readable } from "./readable";
 import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
 import { writeAll } from "./write";
 
@@ -72,20 +73,6 @@ function missing(wanted: Downloads, here: Downloads) {
     .map((r) => r.id)
     .filter((id) => wanted.reciters.includes(id) && !here.reciters.includes(id));
   return { books, reciters };
-}
-
-/** The rows of a list that can be read; `whole` when that is all of them. */
-function readable<T>(
-  text: string | null,
-  valid: (row: T) => boolean,
-): { rows: T[]; whole: boolean } {
-  try {
-    const stored = JSON.parse(text ?? "[]");
-    const rows = Array.isArray(stored) ? stored.filter((row) => row && valid(row)) : [];
-    return { rows, whole: Array.isArray(stored) && rows.length === stored.length };
-  } catch {
-    return { rows: [], whole: false };
-  }
 }
 
 interface Mended {

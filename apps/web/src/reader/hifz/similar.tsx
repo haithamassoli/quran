@@ -1,42 +1,29 @@
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import type { HifzBook, SimilarBook } from "@/lib/quran";
+import { ayahCount, type HifzBook } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
 import { placeName } from "../similar/card";
 import { keyOf, loadTable } from "../similar/table";
 import type { Ayah, Catalog } from "../types";
+import { useRead } from "../use-read";
 import type { Request, Similar } from "./model";
 import { pairsRequest, useKeptPairs } from "./pairs";
 import { Lead, Row, Rows, Section, StrengthIcon } from "./parts";
-import type { useHifz } from "./store";
+import type { Hifz } from "./store";
 import { useWords } from "./words";
 
-const AYAHS = 6236;
 /** Questions of a test started here. */
 const ASKED = 5;
 
 /** The table, and the ayahs to begin the rows with; without them the places are named alone. */
-function useSources() {
-  const [sources, setSources] = useState<{ table: SimilarBook; texts: string[] }>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (failed || sources) return;
-    const controller = new AbortController();
-    const rows = readData<Ayah[]>("lookup", controller.signal).catch((): Ayah[] => []);
-    Promise.all([loadTable(), rows]).then(
-      ([table, rows]) => {
-        if (controller.signal.aborted) return;
-        setSources({ table, texts: rows.length === AYAHS ? rows.map(({ text }) => text) : [] });
-      },
-      () => {
-        if (!controller.signal.aborted) setFailed(true);
-      },
-    );
-    return () => controller.abort();
-  }, [failed, sources]);
-  return { sources, failed, retry: () => setFailed(false) };
+async function readSources(signal: AbortSignal) {
+  const [rows, table] = await Promise.all([
+    readData<Ayah[]>("lookup", signal).catch((): Ayah[] => []),
+    loadTable(),
+  ]);
+  return { table, texts: rows.length === ayahCount ? rows.map(({ text }) => text) : [] };
 }
 
 /**
@@ -44,7 +31,7 @@ function useSources() {
  * is worked out after the screen is drawn; a later answer takes the place of the one on screen.
  */
 function useSimilar(book: HifzBook, today: number, kept: string[]) {
-  const { sources, ...asked } = useSources();
+  const { data: sources, failed, retry } = useRead(readSources);
   const [similar, setSimilar] = useState<Similar>();
   useEffect(() => {
     if (!sources) return;
@@ -53,7 +40,7 @@ function useSimilar(book: HifzBook, today: number, kept: string[]) {
     });
     return () => clearTimeout(timer);
   }, [sources, book, today, kept]);
-  return { similar, table: sources?.table, ...asked };
+  return { similar, table: sources?.table, failed, retry };
 }
 
 /** How the passage begins over where it is, or that alone without the ayahs. */
@@ -78,7 +65,7 @@ export function MySimilar({
   test,
 }: {
   catalog: Catalog;
-  hifz: ReturnType<typeof useHifz>;
+  hifz: Hifz;
   surah?: number;
   openSurah: (surah: number) => void;
   /** Opens the similar passages of the ayah [key], those with [others] first, or at once its comparison with one. */
@@ -202,7 +189,7 @@ export function MySimilar({
     <>
       <div className="hifz-long space-y-4 pb-2">{body}</div>
       {request && (
-        <div className="hifz-foot">
+        <div className="plan-foot">
           <button
             type="button"
             className="primary-btn hifz-main flex-1"

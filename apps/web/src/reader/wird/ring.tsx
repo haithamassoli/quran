@@ -10,7 +10,6 @@ export function Ring({
   size,
   stroke,
   wavy,
-  label,
   className,
   children,
 }: {
@@ -19,8 +18,6 @@ export function Ring({
   size: number;
   stroke: number;
   wavy?: boolean;
-  /** Its name for a screen reader; without one it is left to the text beside it. */
-  label?: string;
   className?: string;
   children?: ReactNode;
 }) {
@@ -49,14 +46,8 @@ export function Ring({
   const turnGap = gap / (2 * Math.PI);
   return (
     <span className={`wird-ring ${className ?? ""}`} style={{ width: size, height: size }}>
-      <svg
-        viewBox={`0 0 ${size} ${size}`}
-        width={size}
-        height={size}
-        role={label ? "img" : undefined}
-        aria-label={label}
-        aria-hidden={label ? undefined : true}
-      >
+      {/* What it says is left to the text in it or beside it. */}
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden>
         {filled < 1 && (
           <path
             className="track"

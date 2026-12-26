@@ -1,28 +1,26 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { weekOrder } from "../plan-days";
 import { Segmented } from "../segmented";
-import type { Bar, Kind, Progress as Period, Span } from "./model";
+import type { KhatmaView, Kind, Progress as Period, Span } from "./model";
 import { Figure, pastWirdsOf } from "./parts";
 import { onDay, type Wird } from "./store";
-import { type WirdWords, weekdayOf, weekOrder } from "./words";
+import { type WirdWords, weekdayOf } from "./words";
 
 const spans: Span[] = ["week", "month", "year"];
 
-/** The days of a week as bars: what was read over what was asked, behind it. */
-function WeekBars({
-  period,
-  today,
-  words,
-  pick,
-  picked,
-}: {
+/** The days of a [period], each a button that [pick]s it to see what it held. */
+interface Days {
   period: Period;
   today: number;
   words: WirdWords;
   pick: (day: number) => void;
   picked: number | undefined;
-}) {
+}
+
+/** The days of a week as bars: what was read over what was asked, behind it. */
+function WeekBars({ period, today, words, pick, picked }: Days) {
   const { t } = words;
   const top = Math.max(1, ...period.bars.map(({ value, target }) => Math.max(value, target)));
   return (
@@ -53,19 +51,7 @@ function WeekBars({
 }
 
 /** A month as a calendar from Saturday, each day in the colour of how it stood. */
-function Calendar({
-  period,
-  today,
-  words,
-  pick,
-  picked,
-}: {
-  period: Period;
-  today: number;
-  words: WirdWords;
-  pick: (day: number) => void;
-  picked: number | undefined;
-}) {
+function Calendar({ period, today, words, pick, picked }: Days) {
   const { t } = words;
   const blanks = weekOrder.indexOf(weekdayOf(period.first));
   return (
@@ -117,7 +103,7 @@ function YearBars({ period, kind, words }: { period: Period; kind: Kind; words: 
   return (
     <>
       <ol className="wird-bars year">
-        {period.bars.map((bar: Bar, i) => (
+        {period.bars.map((bar, i) => (
           <li key={bar.day}>
             <span className="wird-bar" data-state={bar.value ? "done" : "none"}>
               <span className="wird-bar-fill" style={{ height: `${(bar.value / top) * 100}%` }} />
@@ -136,7 +122,7 @@ function YearBars({ period, kind, words }: { period: Period; kind: Kind; words: 
 
 /** What a day held, when it is tapped. */
 function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdWords }) {
-  const { t, amount, amountAfter } = words;
+  const { t, amount } = words;
   const on = onDay(wird.book, day, wird.today);
   const { handPages, handMinutes, handTafsir } = on.read;
   const read = on.stands.filter((stand) => stand.value > 0);
@@ -155,12 +141,7 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
           {read.map((stand) => (
             <li key={stand.kind}>
               {`${t(`kind.${stand.kind}`)}: ${
-                stand.target
-                  ? t("progressOf", {
-                      value: formatNumber(stand.value),
-                      target: amountAfter(stand.target, stand.pages),
-                    })
-                  : amount(stand.value, stand.pages)
+                stand.target ? words.progress(stand) : amount(stand.value, stand.pages)
               }`}
             </li>
           ))}
@@ -171,6 +152,16 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
       {hand && <p className="text-sm text-muted-foreground">{t("dayByHand", { amount: hand })}</p>}
     </section>
   );
+}
+
+/** What is left of the khatma under way, and the day it ends at this pace beside the one it was to end on. */
+function khatmaLine({ left, expected, end }: KhatmaView, { t, n, amount, dayMonth }: WirdWords) {
+  const rest = t("khatmaLeft", { pages: amount(left, true) });
+  if (expected === null) return rest;
+  const day = dayMonth(expected);
+  if (end === null || end === expected) return `${rest} ${t("khatmaExpected", { day })}`;
+  const days = t("daysCount", n(Math.abs(end - expected)));
+  return `${rest} ${t(expected < end ? "khatmaEarly" : "khatmaLate", { day, days })}`;
 }
 
 /** «تقدّمي»: a wird over a week, a month or a year, and how it compares with the one before. */
@@ -185,7 +176,7 @@ export function Progress({
   words: WirdWords;
 }) {
   const { book, record, khatma, today } = wird;
-  const { t, amount, amountAfter } = words;
+  const { t, amountAfter } = words;
   const past = pastWirdsOf(record);
   const [kind, setKind] = useState<Kind>(main ?? past[0] ?? "reading");
   const [span, setSpan] = useState<Span>("week");
@@ -221,12 +212,13 @@ export function Progress({
   const measure = (value: number) => (period.pages ? amountAfter(value, true) : words.time(value));
   const difference = period.before === null ? null : period.total - period.before;
   const finished = record.khatmas.length + (khatma?.finished != null ? 1 : 0);
+  const days = { period, today, words, pick: setPicked, picked };
   return (
     <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
       <div className="flex flex-col gap-3">
         <Segmented
           label={t("tab.progress")}
-          className="wird-tabs"
+          className="plan-tabs"
           value={span}
           choices={spans.map((value) => ({ value, label: t(`span.${value}`) }))}
           onChange={(value) =>
@@ -278,21 +270,9 @@ export function Progress({
         </div>
         <section className="wird-card">
           {span === "week" ? (
-            <WeekBars
-              period={period}
-              today={today}
-              words={words}
-              pick={setPicked}
-              picked={picked}
-            />
+            <WeekBars {...days} />
           ) : span === "month" ? (
-            <Calendar
-              period={period}
-              today={today}
-              words={words}
-              pick={setPicked}
-              picked={picked}
-            />
+            <Calendar {...days} />
           ) : (
             <YearBars period={period} kind={kind} words={words} />
           )}
@@ -367,21 +347,7 @@ export function Progress({
               <i style={{ width: `${khatma.percent}%` }} />
             </div>
             <p className="text-sm text-muted-foreground">
-              {khatma.finished === null && t("khatmaLeft", { pages: amount(khatma.left, true) })}
-              {khatma.finished === null && khatma.expected !== null && " "}
-              {khatma.finished === null &&
-                khatma.expected !== null &&
-                (khatma.end === null || khatma.end === khatma.expected
-                  ? t("khatmaExpected", { day: words.dayMonth(khatma.expected) })
-                  : khatma.expected < khatma.end
-                    ? t("khatmaEarly", {
-                        day: words.dayMonth(khatma.expected),
-                        days: t("daysCount", words.n(khatma.end - khatma.expected)),
-                      })
-                    : t("khatmaLate", {
-                        day: words.dayMonth(khatma.expected),
-                        days: t("daysCount", words.n(khatma.expected - khatma.end)),
-                      }))}
+              {khatma.finished === null && khatmaLine(khatma, words)}
             </p>
           </section>
         )}

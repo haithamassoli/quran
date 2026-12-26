@@ -78,20 +78,13 @@
   margin-inline: auto;
   padding-bottom: 1rem;
 }
-.hifz-form:has(> .hifz-foot) {
+.hifz-form:has(> .plan-foot) {
   flex: 1;
   padding-bottom: 0;
 }
 .hifz-main {
   min-height: 3.5rem;
   font-size: 1.0625rem;
-}
-.hifz-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-  border-radius: 1.25rem;
 }
 .hifz-row {
   display: flex;
@@ -177,22 +170,6 @@ label.hifz-row:hover {
   font-size: 1.5rem;
   font-weight: 700;
 }
-/* The main action stays under the thumb, over what scrolls beneath it. */
-.hifz-foot {
-  position: sticky;
-  z-index: 2;
-  bottom: 0;
-  display: flex;
-  gap: 0.5rem;
-  width: 100%;
-  margin: auto auto 0;
-  /* Across the whole sheet, its buttons in the middle: what scrolls beneath is covered from edge to edge. */
-  padding: 0.75rem max(0px, (100% - 38rem) / 2) max(0.75rem, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--sheet) calc(100% - 0.75rem), transparent);
-}
-.hifz-foot:empty {
-  padding-block: 0.5rem;
-}
 
 /* «أين أنت من الحفظ؟» */
 .hifz-door {
@@ -223,12 +200,6 @@ label.hifz-row:hover {
 }
 
 /* What is memorized */
-.hifz-tabs {
-  --choice: var(--card);
-}
-.hifz-field .hifz-tabs {
-  --choice: var(--muted);
-}
 .hifz-chip {
   min-height: 2.75rem;
   padding-inline: 0.875rem;
@@ -366,31 +337,6 @@ label.hifz-row:hover {
   border-color: currentColor;
 }
 
-/* The plan */
-.hifz-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.3rem;
-}
-.hifz-days button {
-  min-height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--muted);
-  font-weight: 600;
-  transition: border-radius 0.2s var(--spatial);
-}
-.hifz-days button[aria-pressed="true"] {
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  opacity: 1;
-}
-.hifz-date {
-  min-height: 2.75rem;
-  padding-inline: 0.875rem;
-  border-radius: 999px;
-  background: var(--muted);
-}
 .hifz-field select.pill {
   background: var(--muted);
 }

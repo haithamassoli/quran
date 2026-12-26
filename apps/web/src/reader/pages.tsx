@@ -74,11 +74,15 @@ function installedHint(number: number) {
     .then(Boolean, () => false);
 }
 
+/** Every line image of [page] decoded. */
+const decodeImages = (page: ReaderPage) =>
+  Promise.all(
+    page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
+  );
+
 /** Rejects once every line image of [page] is decoded, so that they draw it; never settles if one fails. */
 function imagesFirst(page: ReaderPage) {
-  return Promise.all(
-    page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
-  ).then(
+  return decodeImages(page).then(
     () => Promise.reject(new Error("The line images came first")),
     () => new Promise<never>(() => {}),
   );
@@ -176,9 +180,7 @@ export function decodeLines(page: ReaderPage) {
   if (!preparedLines(page)) return Promise.resolve();
   let pending = decodedLines.get(page);
   if (!pending) {
-    pending = Promise.all(
-      page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
-    ).then(() => {});
+    pending = decodeImages(page).then(() => {});
     // A failure is not kept: a retry fetches again.
     pending.catch(() => decodedLines.delete(page));
     decodedLines.set(page, pending);
@@ -225,7 +227,9 @@ export function Retry({ retry }: { retry: () => void }) {
   );
 }
 
-type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
+/** What every page of a view is drawn with. */
+export type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
+
 /**
  * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
  * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
@@ -300,7 +304,7 @@ export function revealIn(
   window: number,
   slot: number,
   { top, bottom }: { top: number; bottom: number },
-  foot = 0,
+  foot: number,
 ) {
   const free = window - foot - (bottom - top);
   return Math.max(0, Math.min(slot - window, top - Math.max(free / 2, window / 8)));
@@ -547,10 +551,10 @@ export function Continuous({
     const el = ref.current;
     const page = probe.current;
     if (!el || !page) return;
-    let tall: boolean | undefined;
+    let tall = false;
     const measure = () => {
       const next = pageSize(el.clientHeight, page.getBoundingClientRect());
-      if (next.tall !== (tall ?? false)) {
+      if (next.tall !== tall) {
         place.current.at = turnedPlace(place.current, next.tall);
         if (next.tall) landing.current = place.current.page;
       }

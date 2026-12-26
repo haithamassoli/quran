@@ -17,9 +17,6 @@ export interface Theme {
   focus: Focus;
 }
 
-/** A page's registered font and what the layout needs from it, the widths in em of its runs per line. */
-export type ColouredPage = QcfPage;
-
 /** COLRv1 draws the rules in layers; a browser without it would show plain letters, so it keeps the plain page. */
 export function supportsColour() {
   return typeof CSS !== "undefined" && CSS.supports("font-tech(color-COLRv1)");
@@ -43,7 +40,7 @@ export function holdPage(page: number, theme: Theme) {
  * Loads page `page` in `theme`; a failure is forgotten, so the next call tries again. A load evicted before it ends,
  * by newer pages, rejects with an `AbortError`.
  */
-export function loadColouredPage(page: number, theme: Theme): Promise<ColouredPage> {
+export function loadColouredPage(page: number, theme: Theme): Promise<QcfPage> {
   const key = keyOf(page, theme);
   return pages.load(key, page, `qcf4-${key}`, (bytes, row) =>
     applyPalette(bytes, row.palette, theme.night, theme.ink, theme.focus),

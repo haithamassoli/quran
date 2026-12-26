@@ -12,8 +12,8 @@ import { TajweedMushaf } from "./tajweed-icon";
  * The reader's modes in the order of the mode menu, as on Android and iOS (native `reader/ReaderMode.kt`): four views
  * the next visit opens again, then the memorization and listening sessions, which the next visit to the home page
  * opens again too ([reopenedSession]). Unlike the native app, leaving a session here returns to the reading view.
+ * Each is its own key in `Reader` of ar.json, whose text is the accessible name of the mode button too.
  *
- * - `label`: its key in `Reader` of ar.json, also the accessible name of the mode button.
  * - `summary`: a line under the name in the menu, for a mode whose name does not say what it does.
  * - `directional`: the icon reads like text and turns in the RTL layout.
  * - `saved`: stored in `reader-mode`; the sessions are stored in `reader-session` instead.
@@ -37,7 +37,7 @@ export const modes: Record<Mode, ModeInfo> = {
 export const modeList = Object.keys(modes) as Mode[];
 
 /**
- * Shows mushaf pages (`Mushaf`, `Spread`, `Continuous`): the bars hide by themselves on touch screens, and the
+ * Shows mushaf pages (`Mushaf`, `Pager`, `Continuous`): the bars hide by themselves on touch screens, and the
  * automatic scroll and the facing pages are offered.
  */
 export const showsPages = (mode: Mode) => mode === "reading" || mode === "tajweed";

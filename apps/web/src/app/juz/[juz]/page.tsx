@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { SurahArticle } from "@/components/surah-article";
-import { placeMetadata, surahOfLink } from "@/lib/metadata";
+import { PlacePage } from "@/app/place-page";
+import { placeMetadata } from "@/lib/metadata";
 import { findLink } from "@/lib/quran";
-import { Reader } from "@/reader/reader";
 
 type Props = PageProps<"/juz/[juz]">;
 
@@ -17,17 +15,10 @@ export function generateStaticParams() {
 const linkOf = async ({ params }: Props) => findLink(`/juz/${(await params).juz}`);
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const link = await linkOf(props);
-  return link ? placeMetadata(link) : {};
+  return placeMetadata(await linkOf(props));
 }
 
 /** The mushaf open where a juz begins. */
 export default async function Page(props: Props) {
-  const link = await linkOf(props);
-  if (!link) notFound();
-  return (
-    <Reader>
-      <SurahArticle surah={surahOfLink(link)} />
-    </Reader>
-  );
+  return <PlacePage link={await linkOf(props)} />;
 }

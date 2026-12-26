@@ -21,7 +21,7 @@ export function readings(raw: string) {
     .replaceAll("@", "\n");
 }
 
-type Run = {
+export type Run = {
   offset: number;
   kind: "plain" | "heading" | "quote" | "emphasis" | "footnote";
   text: string;

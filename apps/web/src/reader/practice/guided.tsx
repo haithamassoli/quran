@@ -6,7 +6,7 @@ import { Mushaf } from "../mushaf";
 import { decodeLines, loadPage, Retry } from "../pages";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
-import { visibility } from "./exercise";
+import { inPassage, visibility } from "./exercise";
 import { Recitation, type Warnings } from "./recitation";
 import { usePracticeSettings } from "./settings";
 
@@ -63,15 +63,8 @@ export function Guided({
     if (failed || passage) return;
     const controller = new AbortController();
     async function load() {
-      const numbers = [
-        ...new Set(
-          rows
-            .filter(
-              (r) => r.surah === range.surah && r.ayah >= range.fromAyah && r.ayah <= range.toAyah,
-            )
-            .map((r) => r.page),
-        ),
-      ];
+      const within = inPassage(range);
+      const numbers = [...new Set(rows.filter(within).map((r) => r.page))];
       const pages: ReaderPage[] = [];
       // Fetch word boxes without decoding line images for the entire surah.
       for (let i = 0; i < numbers.length; i += 4) {
@@ -80,11 +73,7 @@ export function Guided({
         );
         pages.push(...batch);
       }
-      const words = pages.flatMap((page) =>
-        page.words.filter(
-          (w) => w.surah === range.surah && w.ayah >= range.fromAyah && w.ayah <= range.toAyah,
-        ),
-      );
+      const words = pages.flatMap((page) => page.words.filter(within));
       if (!words.length) throw new Error("Missing passage");
       if (!controller.signal.aborted) setPassage({ words, pages });
     }

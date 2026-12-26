@@ -15,7 +15,7 @@ import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { present } from "./text";
-import { revealRow, TextPage, tinted } from "./text-page";
+import { revealRow, TextPage, type TextPageProps, tinted } from "./text-page";
 
 export function Retry({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("Study");
@@ -146,7 +146,7 @@ export function Library({
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
   const asked =
-    !mukhtasar && !choice && chosen === initialBook && catalog
+    !choice && chosen === initialBook
       ? extraBooks.find((item) => item.book === initialBook)
       : undefined;
   // A downloaded book a mark asks for is looked up first: neither another book nor «ليس على هذا الجهاز» meanwhile.
@@ -210,7 +210,7 @@ export function Library({
           const text = present(raw);
           return text ? (
             <>
-              {library && catalog && (
+              {annotated && (
                 <TafsirMarks
                   label={author}
                   target={{ ayah, book, name, text: raw ?? "" }}
@@ -262,22 +262,12 @@ export function TafsirPage({
   scale,
   onScale,
   library,
-}: {
+}: Pick<
+  TextPageProps,
+  "page" | "catalog" | "selected" | "last" | "studied" | "playing" | "scale" | "onScale"
+> & {
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
   library: ReturnType<typeof useLibrary>;
-  selected?: number;
-  /** The last ayah of a range a link names, from `selected`. */
-  last?: number;
-  /** The ayah whose sheet is open. */
-  studied?: number;
-  /** The ayah being recited (`surah * 1000 + ayah`). */
-  playing?: number;
-  /** The text size, a factor of the default (the `tafsirScale` preference). */
-  scale: number;
-  /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it as `tafsirScale`. */
-  onScale: (next: number) => void;
-  page: ReaderPage;
-  catalog: Catalog;
   tafsir: Tafsir;
   onAyah: (ayah: Ayah) => void;
   onPick: () => void;

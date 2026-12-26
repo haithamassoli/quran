@@ -14,7 +14,6 @@ export function WavySlider({
   fraction,
   waving,
   label,
-  className = "",
   ...slider
 }: Omit<
   ComponentProps<typeof Slider<number>>,
@@ -23,12 +22,11 @@ export function WavySlider({
   fraction: number;
   waving: boolean;
   label: string;
-  className?: string;
 }) {
   return (
     <Slider
       {...slider}
-      className={`wavy-slider ${className}`}
+      className="wavy-slider"
       style={{ "--fraction": fraction } as CSSProperties}
       data-waving={waving || undefined}
       thumbAlignment="edge"

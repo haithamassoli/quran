@@ -62,7 +62,7 @@ export function IndexDrawer(props: NavigationProps) {
   );
   return (
     <Sheet title={t("index")} side onClose={props.onClose}>
-      <div className="index-drawer" data-rail={rail ? "" : undefined}>
+      <div className="index-drawer">
         {!rail && choices("index-tabs")}
         <div className="index-body">
           {rail && choices("index-rail")}

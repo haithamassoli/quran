@@ -23,7 +23,7 @@ const WRITE_MS = 30_000;
 const SETTLE_MS = 150;
 const noticedKey = "wird-done-day";
 
-export type Doing = "mushaf" | "tafsir" | null;
+type Doing = "mushaf" | "tafsir" | null;
 
 /** Something over the mushaf that the reader does not know of: the menus of its bars. */
 const covered = () =>

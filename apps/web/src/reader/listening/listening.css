@@ -701,7 +701,7 @@
   }
 }
 
-/* «مؤقّت النوم», «التنزيلات» and «الخلفية», each named under its icon; golden while its setting is at work. */
+/* «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية», each named under its icon; golden while it is at work. */
 .listen-tiles {
   display: flex;
   gap: 0.5rem;
@@ -832,7 +832,7 @@
   opacity: 1;
 }
 
-/* The sheets, in the app's theme. */
+/* The sheets, in the theme's variables, which `.listening-sheet` sets from the surah's palette. */
 .listen-status {
   display: flex;
   align-items: center;

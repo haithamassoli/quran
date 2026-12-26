@@ -12,7 +12,7 @@ import {
   Settings,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
 import { useHifz } from "../hifz/store";
@@ -21,6 +21,7 @@ import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import { useRead } from "../use-read";
 import { Guided } from "./guided";
 import { Listen } from "./listen";
 import { dueAyahs } from "./progress";
@@ -96,8 +97,6 @@ export function Tools({
   const teacher = useId();
   const t = useTranslations();
   const [tool, setTool] = useState(start);
-  const [rows, setRows] = useState<Ayah[]>();
-  const [failed, setFailed] = useState(false);
   const [range, setRange] = useState<MemorizationPassage>();
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
@@ -105,19 +104,11 @@ export function Tools({
   const { done, total } = view.today;
   const marked = Object.keys(settings.marks).length;
   const lookup = tool === "review" || tool === "listen";
-  useEffect(() => {
-    if (!lookup || failed || rows) return;
-    const controller = new AbortController();
-    readData<Ayah[]>("lookup", controller.signal).then(
-      (data) => {
-        if (!controller.signal.aborted) setRows(data);
-      },
-      () => {
-        if (!controller.signal.aborted) setFailed(true);
-      },
-    );
-    return () => controller.abort();
-  }, [lookup, failed, rows]);
+  const {
+    data: rows,
+    failed,
+    retry,
+  } = useRead((signal) => readData<Ayah[]>("lookup", signal), lookup);
   return (
     <>
       <Sheet
@@ -248,7 +239,7 @@ export function Tools({
           {lookup &&
             (!rows ? (
               failed ? (
-                <Retry retry={() => setFailed(false)} />
+                <Retry retry={retry} />
               ) : (
                 <p role="status">{t("Study.loading")}</p>
               )

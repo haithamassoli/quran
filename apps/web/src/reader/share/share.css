@@ -59,6 +59,7 @@
   padding: 0.5rem 1rem;
   background: var(--card);
   text-align: start;
+  cursor: pointer;
   transition: background-color 0.18s;
 }
 .share-select {
@@ -114,9 +115,6 @@
     min-height: 13.25rem;
     max-height: min(32rem, calc(90dvh - 12rem));
   }
-}
-.share-script {
-  cursor: pointer;
 }
 .share-script:has(input:checked) {
   background: color-mix(in srgb, var(--primary-container) 55%, var(--card));

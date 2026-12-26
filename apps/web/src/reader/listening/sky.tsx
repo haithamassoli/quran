@@ -104,8 +104,7 @@ export function skyAt(phase: number) {
 }
 
 /** The custom properties the sky scene paints with (listening.css). */
-function skyStyle(phase: number): CSSProperties {
-  const { zenith, sky, floor, horizon, night } = skyAt(phase);
+function skyStyle({ zenith, sky, floor, horizon, night }: ReturnType<typeof skyAt>) {
   return {
     "--sky-zenith": zenith,
     "--sky-middle": sky,
@@ -158,12 +157,13 @@ export function Backdrop({
   className?: string;
   style?: CSSProperties;
 }) {
-  const night = scene === "sky" ? skyAt(phase).night : 0;
+  const sky = scene === "sky" ? skyAt(phase) : undefined;
+  const night = sky?.night ?? 0;
   return (
     <div
       className={`listen-backdrop ${className}`}
       data-scene={scene}
-      style={scene === "sky" ? { ...skyStyle(phase), ...style } : style}
+      style={sky ? { ...skyStyle(sky), ...style } : style}
       aria-hidden="true"
     >
       {lights[scene]?.map((light) => (
@@ -193,7 +193,7 @@ export function Backdrop({
           ))}
         </div>
       )}
-      {scene === "sky" &&
+      {sky &&
         clouds.map(({ at, y, reach, seconds }) => (
           <span
             key={at}

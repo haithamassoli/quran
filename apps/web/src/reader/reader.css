@@ -122,8 +122,7 @@
     background: var(--primary);
     color: var(--primary-foreground);
   }
-  button:not(:disabled),
-  input[type="range"] {
+  button:not(:disabled) {
     cursor: pointer;
   }
   button:disabled {
@@ -519,7 +518,9 @@
   aspect-ratio: 1 / 1.7;
 }
 /* The page keeps its size whether the bars show or not: they float over the room kept for them. */
-.reader-stage > .mushaf {
+.reader-stage > .mushaf,
+.pager-page > .mushaf,
+.continuous-probe > .mushaf {
   width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
 }
 /* Keep the recited line clear of the session row, including at the bottom of a tall page. */
@@ -548,9 +549,6 @@
   visibility: hidden;
   pointer-events: none;
 }
-.continuous-probe > .mushaf {
-  width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
-}
 /*
  * A phone on its side (window-shape.ts, the same query): the height would leave a small page, so the vertical pages
  * take the width between the rails, as the enlarged page of the other direction does, and are scrolled through.
@@ -564,9 +562,6 @@
     --pages-foot: var(--toolbar-room);
     scroll-padding-bottom: var(--pages-foot);
   }
-}
-.reader[data-rails][data-docked] .continuous-probe {
-  padding-bottom: calc(var(--toolbar) + var(--float-margin));
 }
 .continuous-slot {
   position: absolute;
@@ -627,12 +622,6 @@
   place-items: center;
   position: relative;
 }
-.pager-page > .mushaf {
-  width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
-}
-.reader[data-rails][data-docked] .pager-page {
-  padding-bottom: calc(var(--toolbar) + var(--float-margin));
-}
 /* Takes the swipe from the right edge that opens the index, before the pages can turn with it. */
 .index-edge {
   position: absolute;
@@ -642,7 +631,9 @@
   touch-action: pan-y;
 }
 /* Beside rails the docked recitation takes the foot: the pages shrink above it rather than run under it. */
-.reader[data-rails][data-docked] .reader-stage:not(.zoomed) {
+.reader[data-rails][data-docked] .reader-stage:not(.zoomed),
+.reader[data-rails][data-docked] .pager-page,
+.reader[data-rails][data-docked] .continuous-probe {
   padding-bottom: calc(var(--toolbar) + var(--float-margin));
 }
 /* The tafsir mode and the text mushaf: text that scrolls under the bars and between the rails. */
@@ -1099,7 +1090,7 @@ body:has(.reader) > footer {
 .mode-title[data-open] .mode-chevron {
   rotate: 180deg;
 }
-/* The mode and the display in one button of a rail: the mode's icon over a chevron that says it opens something. */
+/* The mode in a rail: its icon over a chevron that says it opens something. */
 .mode-rail {
   display: inline-flex;
   flex-direction: column;
@@ -1507,17 +1498,13 @@ body:has(.reader) > footer {
   font-variant-numeric: tabular-nums;
 }
 /*
- * The page slider (chrome.tsx) and the recording of a take (practice/player.tsx), a @ui-sdk Slider drawn as Material's
- * expressive one on the phones: a 16 px track in two parts, the first filled, and a 4 px bar of a thumb that stands
- * 6 px clear of both and thins while it is dragged. `--fraction` is where the thumb stands from the filled end.
+ * The page slider (page-slider.tsx), a @ui-sdk Slider drawn as Material's expressive one on the phones: a 16 px track
+ * in two parts, the first filled, and a 4 px bar of a thumb that stands 6 px clear of both and thins while it is
+ * dragged. `--fraction` is where the thumb stands from the filled end.
  */
 .page-slider {
-  flex: 1;
-  min-width: 0;
-  height: 2.75rem;
-}
-.surah-navigator .page-slider {
   flex: none;
+  height: 2.75rem;
 }
 .page-slider-control {
   display: flex;
@@ -1570,7 +1557,7 @@ body:has(.reader) > footer {
   outline: 2px solid var(--ring);
   outline-offset: 0.25rem;
 }
-/* Page 1 at the top: the filled part hangs from there, though the slider itself grows upward (chrome.tsx). */
+/* Page 1 at the top: the filled part hangs from there, though the slider itself grows upward (page-slider.tsx). */
 .page-slider[data-orientation="vertical"] {
   flex: 1 1 15rem;
   width: 2.75rem;
@@ -1741,10 +1728,10 @@ body:has(.reader) > footer {
   scale: 0.94;
 }
 .page-arrow.start {
-  inset-inline-start: max(var(--float-margin), var(--rail-room));
+  inset-inline-start: var(--rail-room);
 }
 .page-arrow.end {
-  inset-inline-end: max(var(--float-margin), var(--rail-room));
+  inset-inline-end: var(--rail-room);
 }
 .page-arrow[inert] {
   opacity: 0;
@@ -1800,12 +1787,6 @@ body:has(.reader) > footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1rem;
   }
-}
-.display-heading {
-  padding: 0.125rem 0.25rem 0.375rem;
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 .mode-row[aria-pressed="true"] {
   background: var(--primary-container);

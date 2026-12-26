@@ -4,8 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
 import { SurahArticle } from "@/components/surah-article";
 import { formatNumber } from "@/lib/format";
-import { appBanner, openGraph } from "@/lib/metadata";
-import { findSurahByParam, listSurahs } from "@/lib/quran";
+import { placeMetadata } from "@/lib/metadata";
+import { findLink, findSurahByParam, listSurahs } from "@/lib/quran";
 import { absoluteUrl, surahPath } from "@/lib/site";
 import { Reader } from "@/reader/reader";
 
@@ -30,22 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const t = await getTranslations();
-  const title = t("Surah.name", { name: surah.nameArabic });
   const description = t("SurahPage.metaDescription", {
     name: surah.nameArabic,
     number: formatNumber(surah.number),
     place: t(`Surah.revelation.${surah.revelationPlace}`),
     ayahs: formatNumber(surah.ayahCount),
   });
-  const pathname = surahPath(surah.number);
-
-  return {
-    title,
-    description,
-    alternates: { canonical: pathname },
-    openGraph: await openGraph({ title, description, url: pathname, card: pathname }),
-    ...appBanner(pathname),
-  };
+  return placeMetadata(findLink(surahPath(surah.number)), description);
 }
 
 export default async function SurahPage({ params }: Props) {

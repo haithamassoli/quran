@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
-import type { HifzRecord, Known, Strength } from "./model";
+import { allStrengths, type HifzRecord, type Known, type Strength } from "./model";
 import { Choices, StrengthIcon } from "./parts";
 import { allUnits, juzs, pagesOfJuz, type UnitInfo, unitsOfPages } from "./store";
 import { useWords } from "./words";
@@ -92,6 +92,12 @@ export function KnownPicker({
     for (const { id } of units) next.set(id, { unit: id, strength });
     onChange(next);
   }
+  /** What is chosen of [units] already keeps what was said of it. */
+  const add = (units: readonly { id: number }[]) =>
+    put(
+      units.filter(({ id }) => !draft.has(id)),
+      "untested",
+    );
   function toggle(cell: Cell) {
     if (cell.units.every(({ id }) => draft.has(id))) {
       const next = new Map(draft);
@@ -100,16 +106,10 @@ export function KnownPicker({
       setLast(undefined);
       return;
     }
-    // What is chosen in it already keeps what was said of it.
-    put(
-      cell.units.filter(({ id }) => !draft.has(id)),
-      "untested",
-    );
+    add(cell.units);
     setLast(cell);
   }
-  const rated = last
-    ? last.units.map(({ id }) => ({ id }))
-    : [...draft.keys()].map((id) => ({ id }));
+  const rated = last?.units ?? [...draft.keys()].map((id) => ({ id }));
   const said = new Set(rated.map(({ id }) => draft.get(id)?.strength));
   const [only] = said;
   return (
@@ -117,7 +117,7 @@ export function KnownPicker({
       <p className="px-1 text-muted-foreground">{t("knownHint")}</p>
       <Segmented
         label={t("knownBy")}
-        className="hifz-tabs"
+        className="plan-tabs"
         value={tab}
         choices={tabs.map((value) => ({ value, label: t(`by.${value}`) }))}
         onChange={(value) => {
@@ -130,10 +130,7 @@ export function KnownPicker({
           type="button"
           className="hifz-chip"
           onClick={() => {
-            put(
-              allUnits().filter(({ id }) => !draft.has(id)),
-              "untested",
-            );
+            add(allUnits());
             setLast(undefined);
           }}
         >
@@ -144,10 +141,7 @@ export function KnownPicker({
             type="button"
             className="hifz-chip"
             onClick={() => {
-              put(
-                unitsOfPages(...previous).filter(({ id }) => !draft.has(id)),
-                "untested",
-              );
+              add(unitsOfPages(...previous));
               setLast(undefined);
             }}
           >
@@ -196,10 +190,7 @@ export function KnownPicker({
           <Choices
             className="five"
             label={last ? t("howFirm", { what: last.name }) : t("howFirmAll")}
-            choices={(["strong", "fair", "weak", "lost", "untested"] as const).map((value) => ({
-              value,
-              label: t(`say.${value}`),
-            }))}
+            choices={allStrengths.map((value) => ({ value, label: t(`say.${value}`) }))}
             value={said.size === 1 ? only : undefined}
             onChange={(strength) => put(rated, strength)}
           />

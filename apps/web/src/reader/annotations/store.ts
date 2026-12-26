@@ -6,7 +6,7 @@ import { currentTab } from "../backup/tabs";
  * segments of one tafsir's entry for one ayah (study/segments.ts), and is found again by the segments' text when the
  * source changes ([Annotation.quoteKey]). The tafsir text itself is never touched.
  *
- * They live in an IndexedDB database of their own, apart from the downloaded books (study/downloads.ts opens
+ * They live in an IndexedDB database of their own, apart from the downloaded books (study/tafsir-db.ts opens
  * "aywabayan-tafsir" at version 1 and creates its stores only then). The rows are read once into memory and served
  * from there through `useSyncExternalStore`; a write changes the memory only once its transaction has completed, so
  * the page never shows what was not kept. Another tab that writes says so on a BroadcastChannel, and this one reads
@@ -162,7 +162,7 @@ const same = (a: Annotation, b: Annotation) =>
   );
 
 export function createAnnotationStore(backend: Backend, channel?: Channel) {
-  const rows = new Map<string, Annotation>();
+  let rows = new Map<string, Annotation>();
   let all: readonly Annotation[] = none;
   let entries = new Map<string, readonly Annotation[]>();
   let state: "idle" | "loading" | "loaded" = "idle";
@@ -205,8 +205,7 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
         const old = rows.get(row.id);
         fresh.set(row.id, old && same(old, row) ? old : row);
       }
-      rows.clear();
-      for (const [id, row] of fresh) rows.set(id, row);
+      rows = fresh;
       failed = false;
     } catch {
       failed = true;

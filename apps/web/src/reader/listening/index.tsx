@@ -45,18 +45,17 @@ import { Dial } from "./dial";
 import { Downloads } from "./downloads";
 import { juzOf } from "./labels";
 import { paletteStyle } from "./palettes";
-import type { Player } from "./player";
+import type { Player, RecitationState as State } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { findReciter } from "./reciters";
 import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
-import { SurahList } from "./surah-list";
+import { SurahList, useSurahDetails } from "./surah-list";
 import { TimerSheet, useTimerLabel } from "./timer";
 import "./listening.css";
 
 type Panel = "surahs" | "reciter" | "shuffle" | "timer" | "downloads" | "background";
-type State = ReturnType<Player["snapshot"]>;
 
 /** Who recites and how fast, as one button: both choices are in the sheet it opens. */
 function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
@@ -110,7 +109,7 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
     seek(undefined);
   };
   return (
-    <div className="listen-slider">
+    <div>
       <WavySlider
         fraction={fraction}
         waving={state.phase === "playing" && preview === undefined}
@@ -149,6 +148,7 @@ function Transport({ state, count, player }: { state: State; count: number; play
   const l = useTranslations("Listening");
   const { phase } = state;
   const active = phase === "playing" || phase === "loading";
+  const playLabel = active ? l("pause") : phase === "error" ? t("retry") : l("play");
   return (
     <div className="listen-transport">
       <button
@@ -165,8 +165,8 @@ function Transport({ state, count, player }: { state: State; count: number; play
         type="button"
         className="listen-play"
         data-active={active || undefined}
-        aria-label={active ? l("pause") : phase === "error" ? t("retry") : l("play")}
-        title={active ? l("pause") : phase === "error" ? t("retry") : l("play")}
+        aria-label={playLabel}
+        title={playLabel}
         onClick={active ? player.pause : player.play}
       >
         {phase === "loading" && <span className="listen-loading" aria-hidden="true" />}
@@ -287,7 +287,7 @@ export function Listening({
 }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
-  const surahText = useTranslations("Surah");
+  const surahDetails = useSurahDetails(catalog);
   const state = useSyncExternalStore(player.subscribe, player.snapshot);
   const [panel, show] = useState<Panel | undefined>(choosing ? "reciter" : undefined);
   const [scene, setScene] = useState<Scene>(savedScene);
@@ -299,11 +299,7 @@ export function Listening({
   const info = catalog.surahs[surah - 1];
   const count = info?.count ?? 1;
   const juz = juzOf(catalog, surah, ayah);
-  const details = [
-    juz && t("juz", { juz: formatNumber(juz) }),
-    surahText(info?.place ? "revelation.madinah" : "revelation.makkah"),
-    surahText("ayahs", { count, formatted: formatNumber(count) }),
-  ].filter(Boolean);
+  const details = [juz && t("juz", { juz: formatNumber(juz) }), surahDetails(surah)];
   const close = () => show(undefined);
   return (
     <div
@@ -328,7 +324,7 @@ export function Listening({
         <SurahArtwork key={surah} catalog={catalog} surah={surah} className="listen-artwork" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h1 className="truncate">{l("surah", { name: info?.name ?? "" })}</h1>
-          <p className="truncate">{details.join(" · ")}</p>
+          <p className="truncate">{details.filter(Boolean).join(" · ")}</p>
         </div>
         <button
           type="button"

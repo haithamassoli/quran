@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { SurahArticle } from "@/components/surah-article";
+import { PlacePage } from "@/app/place-page";
 import { formatNumber } from "@/lib/format";
-import { placeMetadata, surahOfLink } from "@/lib/metadata";
+import { placeMetadata } from "@/lib/metadata";
 import { findLink } from "@/lib/quran";
 import { uthmaniAyahs } from "@/reader/ayah-texts";
-import { Reader } from "@/reader/reader";
 
 type Props = PageProps<"/surah/[id]/[ayahs]">;
 
@@ -37,11 +35,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /** One ayah or a few of a surah, `/surah/2/255` or `/surah/2/255-257`: the mushaf open on them. */
 export default async function AyahsPage(props: Props) {
-  const link = await linkOf(props);
-  if (!link) notFound();
-  return (
-    <Reader>
-      <SurahArticle surah={surahOfLink(link)} />
-    </Reader>
-  );
+  return <PlacePage link={await linkOf(props)} />;
 }

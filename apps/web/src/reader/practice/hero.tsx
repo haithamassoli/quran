@@ -1,6 +1,6 @@
 import { Bookmark, Check, Mic } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { cookie } from "../cookie";
 import { placeName } from "../similar/card";
 import type { Catalog } from "../types";
@@ -42,13 +42,11 @@ export function TakeHero({
   const Sign = outcome === "unheard" || outcome === "pending" ? Mic : Check;
   const seconds = formatNumber(result.seconds % 60);
   const figures = [
-    surah("ayahs", { count: result.verses, formatted: formatNumber(result.verses) }),
+    surah("ayahs", counted(result.verses)),
     result.seconds < 60
       ? t("seconds", { seconds })
       : t("elapsed", { minutes: formatNumber(Math.floor(result.seconds / 60)), seconds }),
-    ...(result.hints
-      ? [t("uncovered", { count: result.hints, formatted: formatNumber(result.hints) })]
-      : []),
+    ...(result.hints ? [t("uncovered", counted(result.hints))] : []),
   ];
   return (
     <section className="take-hero" data-outcome={outcome}>
@@ -88,9 +86,7 @@ export function TakeHero({
           <h3 className="text-2xl leading-snug font-bold">
             {/* The number stands in the cookie, apart from its words; one and two are in the word itself. */}
             {counts && count > 2 && <span className="sr-only">{formatNumber(count)} </span>}
-            {outcome === "notes" || outcome === "slips"
-              ? t(`outcome.${outcome}`, { count })
-              : t(`outcome.${outcome}`)}
+            {counts ? t(`outcome.${outcome}`, { count }) : t(`outcome.${outcome}`)}
           </h3>
           <p>{outcome === "unheard" ? t("unheardHint") : figures.join(" · ")}</p>
         </div>

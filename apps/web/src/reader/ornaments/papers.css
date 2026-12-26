@@ -4,8 +4,9 @@
  * them, and leave the text, the accent and the colours that carry a meaning to the theme.
  *
  * The values are the native ones (shared/ui designsystem/theme/Surfaces.kt, which says how they were chosen), a hint of
- * the hue in a «السمة» that colours the site. Loaded after themes.css, whose night colours weigh as much as the black
- * background's.
+ * the hue in a «السمة» that colours the site: its block holds the shades that differ, and the variables that share one
+ * of them take it from there in the background's own block. Loaded after themes.css, whose night colours weigh as much
+ * as the black background's.
  */
 
 /* The light theme's own surfaces, under the accent and the text of the others. */
@@ -29,97 +30,69 @@
   --popover: #ffffff;
   --bars: #ffffff;
   --sheet: #f5f5f5;
-  --slider: #f5f5f5;
+  --slider: var(--sheet);
   --secondary: #e8e8e8;
-  --muted: #e8e8e8;
-  --section: #e8e8e8;
+  --muted: var(--secondary);
+  --section: var(--secondary);
   --track: #dddddd;
   --border: #d0d0d0;
-  --edge: #d0d0d0;
+  --edge: var(--border);
   --input: #a3a3a3;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="blue"] {
   --sheet: #f2f5f8;
-  --slider: #f2f5f8;
   --secondary: #e4e9ed;
-  --muted: #e4e9ed;
-  --section: #e4e9ed;
   --track: #d9dee2;
   --border: #ccd1d5;
-  --edge: #ccd1d5;
   --input: #a0a4a7;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="lapis"] {
   --sheet: #f7f5f1;
-  --slider: #f7f5f1;
   --secondary: #ebe8e2;
-  --muted: #ebe8e2;
-  --section: #ebe8e2;
   --track: #e0dcd7;
   --border: #d3d0cb;
-  --edge: #d3d0cb;
   --input: #a6a39e;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="purple"] {
   --sheet: #f5f5f8;
-  --slider: #f5f5f8;
   --secondary: #e9e7ec;
-  --muted: #e9e7ec;
-  --section: #e9e7ec;
   --track: #dedce1;
   --border: #d1cfd4;
-  --edge: #d1cfd4;
   --input: #a4a2a7;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="pink"] {
   --sheet: #f9f4f5;
-  --slider: #f9f4f5;
   --secondary: #ede6e8;
-  --muted: #ede6e8;
-  --section: #ede6e8;
   --track: #e2dbdd;
   --border: #d5ced0;
-  --edge: #d5ced0;
   --input: #a8a1a3;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="red"] {
   --sheet: #f9f4f2;
-  --slider: #f9f4f2;
   --secondary: #ede7e4;
-  --muted: #ede7e4;
-  --section: #ede7e4;
   --track: #e2dcd9;
   --border: #d5cfcc;
-  --edge: #d5cfcc;
   --input: #a8a29f;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="onyx"] {
   --sheet: #f7f4f0;
-  --slider: #f7f4f0;
   --secondary: #ebe8e2;
-  --muted: #ebe8e2;
-  --section: #ebe8e2;
   --track: #e0dcd7;
   --border: #d3d0cb;
-  --edge: #d3d0cb;
   --input: #a6a39e;
 }
 
 :root[data-theme="light"][data-background~="white"][data-ornaments="turquoise"] {
   --sheet: #f0f6f5;
-  --slider: #f0f6f5;
   --secondary: #e2eae9;
-  --muted: #e2eae9;
-  --section: #e2eae9;
   --track: #d7dedd;
   --border: #cbd2d1;
-  --edge: #cbd2d1;
   --input: #9ea4a4;
 }
 
@@ -129,87 +102,59 @@
   --bars: #010101;
   --card: #161618;
   --popover: #1f1f22;
-  --slider: #1f1f22;
+  --slider: var(--popover);
   --secondary: #2c2c2f;
-  --muted: #2c2c2f;
-  --track: #3a3a3d;
+  --muted: var(--secondary);
+  --track: var(--border);
   --border: #3a3a3d;
-  --edge: #3a3a3d;
+  --edge: var(--border);
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="blue"] {
   --card: #13171a;
   --popover: #1c2023;
-  --slider: #1c2023;
   --secondary: #292d30;
-  --muted: #292d30;
-  --track: #363b3e;
   --border: #363b3e;
-  --edge: #363b3e;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="lapis"] {
   --card: #14161e;
   --popover: #1c1f28;
-  --slider: #1c1f28;
   --secondary: #292c38;
-  --muted: #292c38;
-  --track: #373945;
   --border: #373945;
-  --edge: #373945;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="purple"] {
   --card: #171619;
   --popover: #201f23;
-  --slider: #201f23;
   --secondary: #2d2c30;
-  --muted: #2d2c30;
-  --track: #3b3a3e;
   --border: #3b3a3e;
-  --edge: #3b3a3e;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="pink"] {
   --card: #1a1516;
   --popover: #241e1f;
-  --slider: #241e1f;
   --secondary: #312b2c;
-  --muted: #312b2c;
-  --track: #3f393a;
   --border: #3f393a;
-  --edge: #3f393a;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="red"] {
   --card: #1a1513;
   --popover: #231e1c;
-  --slider: #231e1c;
   --secondary: #302b29;
-  --muted: #302b29;
-  --track: #3f3937;
   --border: #3f3937;
-  --edge: #3f3937;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="onyx"] {
   --card: #181614;
   --popover: #201f1c;
-  --slider: #201f1c;
   --secondary: #2e2c29;
-  --muted: #2e2c29;
-  --track: #3c3936;
   --border: #3c3936;
-  --edge: #3c3936;
 }
 
 :root[data-theme="dark"][data-background~="black"][data-ornaments="turquoise"] {
   --card: #121717;
   --popover: #1b201f;
-  --slider: #1b201f;
   --secondary: #272d2c;
-  --muted: #272d2c;
-  --track: #343b3a;
   --border: #343b3a;
-  --edge: #343b3a;
 }

@@ -21,6 +21,7 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { notify } from "@/reader/notice";
 import type { SettingId } from "@/reader/settings-catalog";
 import { Sheet } from "@/reader/sheet";
+import { subscribeTo } from "@/reader/stored";
 import {
   adoptData,
   fillFromAccount,
@@ -45,18 +46,14 @@ import "./account.css";
 
 /** The account, whose data is here and the last sync: all in localStorage, which other tabs write too. */
 function subscribe(notify: () => void) {
-  const stopAccount = subscribeAccount(notify);
-  const stopStatus = status.subscribe(notify);
-  function stored({ key }: StorageEvent) {
-    if (key === syncedKey) notify();
-  }
-  window.addEventListener("storage", stored);
+  const stops = [subscribeAccount, status.subscribe, subscribeTo(syncedKey)].map((listen) =>
+    listen(notify),
+  );
   return () => {
-    stopAccount();
-    stopStatus();
-    window.removeEventListener("storage", stored);
+    for (const stop of stops) stop();
   };
 }
+const useStatus = () => useSyncExternalStore(status.subscribe, status.snapshot);
 const nothing = () => undefined;
 
 function online(notify: () => void) {
@@ -71,7 +68,7 @@ function online(notify: () => void) {
 export function AccountSection({ onClose }: { onClose: () => void }) {
   const account = useSyncExternalStore(subscribe, currentAccount, nothing);
   const whose = useSyncExternalStore(subscribe, owner, nothing);
-  const { entering } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { entering } = useStatus();
   useEffect(() => startAccount(), []);
   // «اكتملت المزامنة الأولى» is said once: the section shows how things stand when it opens again.
   useEffect(() => () => setStatus({ merged: false }), []);
@@ -90,7 +87,7 @@ export function AccountSection({ onClose }: { onClose: () => void }) {
 /** The buttons of both providers, and why the last sign-in came to nothing. */
 function SignIn() {
   const t = useTranslations("Account");
-  const { refused } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { refused } = useStatus();
   const { busy, go, problem } = useProvider();
   const alert = problem ?? (refused === "sign-in" ? t("signInError") : undefined);
   return (
@@ -233,7 +230,7 @@ function Working({ children }: { children?: ReactNode }) {
 
 function SignedIn({ account, onClose }: { account: Account; onClose: () => void }) {
   const t = useTranslations("Account");
-  const { trouble, syncing } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { trouble, syncing } = useStatus();
   const at = useSyncExternalStore(subscribe, lastSync, nothing);
   const connected = useSyncExternalStore(online, () => navigator.onLine);
   const [dialog, show] = useState<"leave" | "delete">();
@@ -314,7 +311,7 @@ function Standing({
 }) {
   const t = useTranslations("Account");
   const storageError = useTranslations("Navigation")("storageError");
-  const { trouble, merged, syncing } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { trouble, merged, syncing } = useStatus();
   const again = (
     <button
       type="button"
@@ -426,7 +423,7 @@ function LastSync({ at }: { at: number }) {
 function Ways({ token }: { token: string }) {
   const t = useTranslations("Account");
   const [linked, setLinked] = useState<string[] | "asking" | "unknown">("asking");
-  const { refused, joining } = useSyncExternalStore(status.subscribe, status.snapshot);
+  const { refused, joining } = useStatus();
   const { busy, go, problem } = useProvider(true);
   useEffect(() => {
     // Another is being added just now.

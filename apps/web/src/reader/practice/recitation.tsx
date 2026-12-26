@@ -14,7 +14,7 @@ import { Sheet } from "../sheet";
 import { type Heard, loadTableOfAyahs, type SimilarTable } from "../similar/table";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
-import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
+import { inPassage, observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
 import {
   type Covered,
   missedAyahs,
@@ -50,8 +50,8 @@ interface Ended {
   recording?: Recording;
   place?: Place;
   heard: Heard;
-  /** What it says of the pages in «حفظي», once the reader has one. */
-  graded?: Graded;
+  /** What it says of the pages in «حفظي». */
+  graded: Graded;
   hints: ReadonlySet<number>;
   /** The table and the ayahs for the places it mixed, `undefined` without them; the result does not wait for them. */
   table: Promise<SimilarTable | undefined>;
@@ -183,12 +183,7 @@ export function Recitation({
   }, [note]);
 
   function start(sdk: Sdk, passage: MemorizationPassage | undefined, repeated: number[] = []) {
-    const section = passage
-      ? words.filter(
-          (w) =>
-            w.surah === passage.surah && w.ayah >= passage.fromAyah && w.ayah <= passage.toAyah,
-        )
-      : words;
+    const section = passage ? words.filter(inPassage(passage)) : words;
     const keys = section.map((w) => w.key);
     const notes = new Map<string, LiveNote>();
     const log = new TakeMetrics();
@@ -418,7 +413,6 @@ export function Recitation({
       setMixed(mixed);
       if (!saved) notify(storage("storageError"));
     });
-    if (!graded) return;
     const wrong = new Set([...missedWords(notes), ...hints]);
     // The time is of the whole take: it says how long a page takes only when all of it counted.
     const all = graded.taken.every(({ unknown }) => !unknown);
@@ -498,7 +492,7 @@ export function Recitation({
             ),
             grades: (
               <>
-                {graded && graded.taken.length > 0 && (
+                {graded.taken.length > 0 && (
                   <section>
                     <h3 className="mb-2 px-1 font-semibold">{hifz("take.title")}</h3>
                     <TakeGrades

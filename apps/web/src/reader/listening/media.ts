@@ -8,15 +8,12 @@
  * Play, pause and the surah buttons belong to `Player.connect`, which clears them itself when the recitation ends, so
  * the system's controls cannot start a recitation the reader ended.
  */
-import { createTranslator } from "next-intl";
-import messages from "../../../messages/ar.json";
 import type { Catalog } from "../types";
 import { artworkImage } from "./artwork";
 import type { Player } from "./player";
 import { reciterName } from "./reciters";
 
 const artworkSide = 512;
-const t = createTranslator({ locale: "ar", messages, namespace: "Surah" });
 
 function setAction(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
   try {
@@ -27,11 +24,15 @@ function setAction(action: MediaSessionAction, handler: MediaSessionActionHandle
 }
 
 /**
- * Shows [player]'s recitation in the system's media controls until the returned function is called. Does nothing
- * where the browser has no Media Session.
+ * Shows [player]'s recitation in the system's media controls until the returned function is called, under the title
+ * [titleOf] makes of a surah's name. Does nothing where the browser has no Media Session.
  */
-export function connectMediaSession(player: Player, catalog: Catalog): () => void {
-  if (typeof navigator === "undefined" || !navigator.mediaSession) return () => {};
+export function connectMediaSession(
+  player: Player,
+  catalog: Catalog,
+  titleOf: (surah: string) => string,
+): () => void {
+  if (!navigator.mediaSession) return () => {};
   const session = navigator.mediaSession;
   let shown = "";
   let disposed = false;
@@ -43,7 +44,7 @@ export function connectMediaSession(player: Player, catalog: Catalog): () => voi
     shown = key;
     const name = catalog.surahs[surah - 1]?.name ?? "";
     const metadata = {
-      title: t("name", { name }),
+      title: titleOf(name),
       artist: reciterName(reader),
     };
     session.metadata = new MediaMetadata(metadata);

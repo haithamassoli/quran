@@ -1,0 +1,58 @@
+/*
+ * What the two plans of the reader have alike, «حفظي» (hifz/hifz.css) and «وردي» (wird/wird.css). The three sheets load
+ * in any order, so theirs change nothing here without a selector that weighs more.
+ */
+
+/* Cards a hair apart that read as one list. */
+.plan-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+/* The main action stays under the thumb, over what scrolls beneath it. */
+.plan-foot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  margin: auto auto 0;
+  /* Across the whole sheet, its buttons in the middle: what scrolls beneath is covered from edge to edge. */
+  padding: 0.75rem max(0px, (100% - 38rem) / 2) max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--sheet) calc(100% - 0.75rem), transparent);
+}
+.plan-foot:empty {
+  padding-block: 0.5rem;
+}
+/* On the sheet itself, not on a card. */
+.plan-tabs {
+  --choice: var(--card);
+}
+/* The days of the week (Weekdays in plan-days.tsx). */
+.plan-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3rem;
+}
+.plan-days button {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+  font-weight: 600;
+  transition: border-radius 0.2s var(--spatial);
+}
+.plan-days button[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  opacity: 1;
+}
+.plan-date {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  background: var(--muted);
+}

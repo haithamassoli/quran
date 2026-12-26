@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useId } from "react";
 import type { Preferences } from "../settings";
-import { type Ornaments, ornamentNames, ornamentStyles, surahFrame } from ".";
+import { ornamentNames, ornamentStyles, surahFrame } from ".";
 
 /**
  * Brings the chosen theme to the middle of a [row] that opens. The sheet's dialog opens in an effect: a frame later
@@ -31,6 +31,8 @@ export function OrnamentsChoice({
   preferences: Preferences;
   row?: boolean;
 }) {
+  const t = useTranslations("Reader");
+  const night = useTheme().resolvedTheme === "dark";
   const name = useId();
   return (
     <span
@@ -38,47 +40,26 @@ export function OrnamentsChoice({
       data-row={row ? "" : undefined}
       ref={row ? revealChosen : undefined}
     >
-      {ornamentStyles.map((style) => (
-        <Choice
-          key={style}
-          group={name}
-          style={style}
-          checked={preferences.ornaments === style}
-          onChoose={() => preferences.setOrnaments(style)}
-        />
-      ))}
+      {ornamentStyles.map((style) => {
+        const checked = preferences.ornaments === style;
+        return (
+          <label key={style}>
+            <input
+              type="radio"
+              className="sr-only"
+              name={name}
+              checked={checked}
+              onChange={() => preferences.setOrnaments(style)}
+              aria-label={t(ornamentNames[style])}
+            />
+            <span
+              className="ornaments-frame"
+              style={{ backgroundImage: `url("${surahFrame(style, night)}")` }}
+            />
+            {checked && <Check aria-hidden="true" className="ornaments-tick" />}
+          </label>
+        );
+      })}
     </span>
-  );
-}
-
-function Choice({
-  group,
-  style,
-  checked,
-  onChoose,
-}: {
-  group: string;
-  style: Ornaments;
-  checked: boolean;
-  onChoose: () => void;
-}) {
-  const t = useTranslations("Reader");
-  const night = useTheme().resolvedTheme === "dark";
-  return (
-    <label>
-      <input
-        type="radio"
-        className="sr-only"
-        name={group}
-        checked={checked}
-        onChange={onChoose}
-        aria-label={t(ornamentNames[style])}
-      />
-      <span
-        className="ornaments-frame"
-        style={{ backgroundImage: `url("${surahFrame(style, night)}")` }}
-      />
-      {checked && <Check aria-hidden="true" className="ornaments-tick" />}
-    </label>
   );
 }

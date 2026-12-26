@@ -5,7 +5,7 @@ import { type ReactNode, useEffect } from "react";
 
 const THEMES = ["light", "dark"] as const;
 export const THEME_OPTIONS = ["system", ...THEMES] as const;
-export type ThemeOption = (typeof THEME_OPTIONS)[number];
+type ThemeOption = (typeof THEME_OPTIONS)[number];
 
 export function isThemeOption(value: unknown): value is ThemeOption {
   return THEME_OPTIONS.some((option) => option === value);

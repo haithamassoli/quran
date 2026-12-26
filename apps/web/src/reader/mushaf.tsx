@@ -1,5 +1,11 @@
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type MouseEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
@@ -191,6 +197,11 @@ function MushafPage({
   const plain = plainLines && cachedPlainPage(page.page);
   // A page on screen keeps its face: the pages turned to meanwhile must not evict it under the reader's eyes.
   useEffect(() => (plain ? holdPlainPage(page.page) : undefined), [plain, page.page]);
+  // A long press or a right click opens the actions of [ayah], as on the phone apps.
+  const openActions = (ayah: Ayah) => (e: MouseEvent) => {
+    e.preventDefault();
+    onAyah?.(ayah, page);
+  };
   return (
     <article
       className={practice ? "mushaf" : "mushaf reading-page"}
@@ -240,10 +251,7 @@ function MushafPage({
                         // Nor does a press focus it: the focus would rest on a control hidden from screen readers.
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={onToggle}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          onAyah?.(ayah, page);
-                        }}
+                        onContextMenu={openActions(ayah)}
                       />
                     );
                   })}
@@ -286,10 +294,7 @@ function MushafPage({
                       data-reach={m.key}
                       style={span(target.left, target.right)}
                       onClick={() => onAyah?.(ayah, page)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        onAyah?.(ayah, page);
-                      }}
+                      onContextMenu={openActions(ayah)}
                     />
                   );
                 })}
@@ -386,15 +391,7 @@ function MushafPage({
                       } as CSSProperties
                     }
                     onClick={() => onAyah?.(ayah, page)}
-                    // A long press opens the actions too, as it does on the phone apps.
-                    onContextMenu={
-                      reaching
-                        ? (e) => {
-                            e.preventDefault();
-                            onAyah?.(ayah, page);
-                          }
-                        : undefined
-                    }
+                    onContextMenu={reaching ? openActions(ayah) : undefined}
                   >
                     {color ? (
                       <SavedSymbol tint={color} />

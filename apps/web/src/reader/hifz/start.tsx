@@ -1,7 +1,7 @@
 import { BookOpen, ListPlus, RotateCcw, Sprout } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Path } from "./model";
-import { Lead } from "./parts";
+import { Lead, Lines } from "./parts";
 
 const paths = { begin: Sprout, continue: ListPlus, restore: RotateCcw, maintain: BookOpen };
 
@@ -20,10 +20,7 @@ export function Start({ choose }: { choose: (path: Path) => void }) {
               <span className="hifz-tile">
                 <Icon aria-hidden />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{t(`path.${path}`)}</span>
-                <span className="block text-sm text-muted-foreground">{t(`pathHint.${path}`)}</span>
-              </span>
+              <Lines title={t(`path.${path}`)} detail={t(`pathHint.${path}`)} />
               <Lead />
             </button>
           );

@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import { FocusDot } from "./dot";
 import { chooseFocus, focusStore } from "./focus";
@@ -116,9 +116,7 @@ function Rows({
               {detail && <small className="block text-muted-foreground">{t(detail)}</small>}
             </span>
             {count !== undefined && (
-              <small className="shrink-0 text-muted-foreground">
-                {t("words", { count, formatted: formatNumber(count) })}
-              </small>
+              <small className="shrink-0 text-muted-foreground">{t("words", counted(count))}</small>
             )}
             {/* The others keep the room of the check, so their numbers line up with it. */}
             <span className="size-5 shrink-0">

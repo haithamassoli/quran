@@ -2,7 +2,7 @@ import { Check, Download, Link2, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { addressPath, ayahPlace } from "@/lib/address";
-import { formatNumber } from "@/lib/format";
+import { counted } from "@/lib/format";
 import { APP_LINKS } from "@/lib/links";
 import { backupSourceOfBook } from "@/lib/quran";
 import type { Mode } from "../modes";
@@ -147,7 +147,7 @@ export function SharePage({
     () => texts?.ayahs.filter((a) => a.ayah >= first && a.ayah <= last),
     [texts, first, last],
   );
-  const online = texts ? !partial(texts) : false;
+  const online = !!texts && !offline;
   const script: Script = online ? options.script : "uthmani";
   const books = tafsir.available.filter((book) => book.book > 0);
   const book = books.find((b) => b.book === options.tafsir);
@@ -171,7 +171,7 @@ export function SharePage({
     );
     return () => controller.abort();
   }, [bookId, bookName, ayahs, notesKey, image, ayah.surah]);
-  const chosenNotes = book ? (notes?.key === notesKey ? notes : undefined) : undefined;
+  const chosenNotes = notes?.key === notesKey ? notes : undefined;
 
   const text = useMemo(() => {
     if (!ayahs?.length || !surah) return undefined;
@@ -338,7 +338,7 @@ export function SharePage({
               </div>
             ) : image ? (
               <div className="share-frame">
-                {assets && !ready && assets.theme === options.imageTheme ? (
+                {ready === null ? (
                   <p role="alert" className="text-destructive text-sm">
                     {s("imageFailed")}
                   </p>
@@ -544,7 +544,7 @@ export function SharePage({
           )}
           <div className="flex gap-2">
             {image && (
-              <button type="button" className="pill share-save" disabled={!canShare} onClick={save}>
+              <button type="button" className="pill" disabled={!canShare} onClick={save}>
                 {status === "saved" ? (
                   <Check aria-hidden="true" />
                 ) : (
@@ -560,7 +560,7 @@ export function SharePage({
               onClick={share}
             >
               <Share2 aria-hidden="true" />
-              {s("share", { count: last - first + 1, formatted: formatNumber(last - first + 1) })}
+              {s("share", counted(last - first + 1))}
             </button>
           </div>
         </div>

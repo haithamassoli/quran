@@ -1,18 +1,5 @@
 import { segmentTafsir, tafsirKey } from "@/lib/quran";
-import { parseStudyText } from "./text";
-
-/**
- * A study text cut into the segments a reader highlights (shared/core `studySegments`: about a clause each). The
- * segments are found in the entry's canonical running text: its runs as the page shows them joined end to end, a
- * Quran quotation as `﴿…﴾`, a heading as its trimmed line, and a footnote marker as nothing, so that «[١]» never
- * changes what a segment reads.
- *
- * The page draws the runs, not the canonical text, so each run is cut where a segment starts or ends: [blocks] is the
- * running text in order, each block one segment (`segment` ≥ 0) or what lies between two (`-1`: the whitespace, a
- * rule of underscores). A run can be cut across two segments; a footnote marker stays inside a segment it falls in
- * the middle of, and after a segment it ends, in the gap that follows it.
- */
-export type Run = ReturnType<typeof parseStudyText>["runs"][number];
+import { parseStudyText, type Run } from "./text";
 
 interface Piece {
   /** The run the piece is cut from, its index in [Segmented.runs]. */
@@ -27,6 +14,17 @@ export interface Block {
   pieces: Piece[];
 }
 
+/**
+ * A study text cut into the segments a reader highlights (shared/core `studySegments`: about a clause each). The
+ * segments are found in the entry's canonical running text: its runs as the page shows them joined end to end, a
+ * Quran quotation as `﴿…﴾`, a heading as its trimmed line, and a footnote marker as nothing, so that «[١]» never
+ * changes what a segment reads.
+ *
+ * The page draws the runs, not the canonical text, so each run is cut where a segment starts or ends: [blocks] is the
+ * running text in order, each block one segment (`segment` ≥ 0) or what lies between two (`-1`: the whitespace, a
+ * rule of underscores). A run can be cut across two segments; a footnote marker stays inside a segment it falls in
+ * the middle of, and after a segment it ends, in the gap that follows it.
+ */
 export interface Segmented {
   runs: Run[];
   notes: string[];
@@ -110,7 +108,7 @@ export function segmentsText(entry: Segmented, start: number, count: number) {
   return entry.text.slice(from, to).replace(/\s*\n\s*/g, " ");
 }
 
-/** What finds [count] segments from [start] again (navigation/annotations.ts `Annotation`). */
+/** What finds [count] segments from [start] again (annotations/store.ts `Annotation`). */
 export function anchorOf(entry: Segmented, start: number, count: number) {
   return {
     segment: start,

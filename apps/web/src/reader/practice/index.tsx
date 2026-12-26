@@ -214,6 +214,7 @@ function Page({
   const send = useSendHifz();
   const quiet = useQuiet();
   const item = portion?.steps[portion.index];
+  const passage = item && { surah: item.surah, fromAyah: item.from, toAyah: item.to };
   const own = wordsOf(portion, page);
   // Not graded yet, a lesson is read first.
   const [learning, setLearning] = useState(item?.part === "new" && !portion?.given[portion.index]);
@@ -336,6 +337,11 @@ function Page({
     setPeeks(new Set());
     setShown(new Set(whole ? around : words.map((w) => w.key)));
   }
+  /** What the tools lead to: their sheet closes first. */
+  const fromTools = (then: () => void) => () => {
+    setTools(undefined);
+    then();
+  };
   const gestures = useGestures({
     peek,
     choose: setChoice,
@@ -492,7 +498,7 @@ function Page({
                 words={own ?? words}
                 pages={[page]}
                 whole={take === "page"}
-                passage={item && { surah: item.surah, fromAyah: item.from, toAyah: item.to }}
+                passage={passage}
                 auto={portion && taken}
                 onRecorded={(given) => {
                   answered.current = portion && answerTo(portion, given);
@@ -583,32 +589,16 @@ function Page({
           page={page}
           start={tools}
           onClose={() => setTools(undefined)}
-          onMarks={() => {
-            setTools(undefined);
-            setListing(true);
-          }}
-          onSimilar={() => {
-            setTools(undefined);
-            setComparison(0);
-          }}
-          onSettings={() => {
-            setTools(undefined);
-            onSettings();
-          }}
+          onMarks={fromTools(() => setListing(true))}
+          onSimilar={fromTools(() => setComparison(0))}
+          onSettings={fromTools(onSettings)}
           onExit={onExit}
-          onHifz={() => {
-            setTools(undefined);
-            onHifz();
-          }}
-          onTests={() => {
-            setTools(undefined);
-            onTests();
-          }}
-          passage={item && { surah: item.surah, fromAyah: item.from, toAyah: item.to }}
+          onHifz={fromTools(onHifz)}
+          onTests={fromTools(onTests)}
+          passage={passage}
           onRecite={
             portion &&
-            (() => {
-              setTools(undefined);
+            fromTools(() => {
               learned();
               recite("passage");
             })

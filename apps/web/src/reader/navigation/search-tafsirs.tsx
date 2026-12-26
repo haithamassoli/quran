@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, useId, useState } from "react";
 import { AppMenuCheckboxItem, AppMenuContent, Menu, MenuTrigger } from "@/components/menu";
-import { formatNumber } from "@/lib/format";
+import { counted } from "@/lib/format";
 import { Quotation } from "../annotations/text";
 import { notify } from "../notice";
 import { pageOf } from "../page-of";
@@ -44,7 +44,7 @@ export function TopicRow({ topic, catalog, goTo }: { topic: Topic; catalog: Cata
           <span className="block font-medium">{topic.name}</span>
           <span className="block text-sm text-muted-foreground">
             {topic.parent && `${topic.parent} · `}
-            {s("ayahs", { count: ayahs.length, formatted: formatNumber(ayahs.length) })}
+            {s("ayahs", counted(ayahs.length))}
           </span>
         </span>
         <ChevronDown aria-hidden="true" className="topic-chevron size-5 text-muted-foreground" />
@@ -149,7 +149,7 @@ export function TafsirHitRow({
         {snippet && <SnippetText snippet={snippet} />}
         {others.length > 0 && (
           <span className="block text-sm text-muted-foreground">
-            {t("others", { count: others.length, formatted: formatNumber(others.length) })}
+            {t("others", counted(others.length))}
           </span>
         )}
       </span>
@@ -232,7 +232,7 @@ export function TafsirFilters({
     ? t("allBooks")
     : books.length === 1
       ? searched.find(({ book }) => book === first)?.name
-      : t("chosenBooks", { count: books.length, formatted: formatNumber(books.length) });
+      : t("chosenBooks", counted(books.length));
   const item = (key: string, name: string, checked: boolean, onChange: () => void) => (
     <AppMenuCheckboxItem
       key={key}
@@ -293,13 +293,7 @@ export function TafsirSearchStatus({ found, onRetry }: { found: Found; onRetry: 
   const lines: string[] = [];
   if (status === "loading" && !hits.length) lines.push(t("loading"));
   else {
-    if (downloaded.preparing)
-      lines.push(
-        t("preparing", {
-          count: downloaded.preparing,
-          formatted: formatNumber(downloaded.preparing),
-        }),
-      );
+    if (downloaded.preparing) lines.push(t("preparing", counted(downloaded.preparing)));
     const others = downloaded.asked && !downloaded.failed;
     if (server === "offline") lines.push(t(others ? "offlineDownloaded" : "offline"));
     if (server === "failed") lines.push(t(others ? "failedServer" : "failed"));

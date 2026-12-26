@@ -2,12 +2,11 @@ import { ChevronLeft, LayoutGrid, Medal, Shuffle, TriangleAlert } from "lucide-r
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { NumberField } from "../practice/fields";
-import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
 import type { HifzRecord, QuestionKind, Request, Test, TestKind } from "./model";
-import { Lead, Row, Rows, Section } from "./parts";
+import { Lead, Numbers, Row, Rows, Section } from "./parts";
 import { juzs, pagesOfJuz } from "./store";
-import { useWords } from "./words";
+import { useWords, type Words } from "./words";
 
 /** A test about to be taken. [marking]: an exam's, in hundredths of a mark. */
 export interface Setup {
@@ -16,6 +15,8 @@ export interface Setup {
   request: Request;
   marking?: { prompt: number; opening: number };
 }
+/** The tests that ask what they are about before they begin. */
+export type SetupKind = Exclude<TestKind, "quick" | "placement">;
 
 const quick: Request = {
   firstPage: 1,
@@ -23,9 +24,13 @@ const quick: Request = {
   kinds: ["continue", "complete", "previous", "join"],
   count: 3,
 };
-export function juzRequest(juz: number): Request {
+export function juzTest(juz: number, { t }: Words): Setup {
   const [firstPage, lastPage] = pagesOfJuz(juz);
-  return { firstPage, lastPage, kinds: ["continue", "first", "previous", "join"], count: 8 };
+  return {
+    kind: "juz",
+    title: t("testJuz", { juz: formatNumber(juz) }),
+    request: { firstPage, lastPage, kinds: ["continue", "first", "previous", "join"], count: 8 },
+  };
 }
 
 /** What a score is worth at a glance: the colours of the strengths, by the same bounds as a good and a fair page. */
@@ -48,7 +53,7 @@ export function Tests({
   /** Ayahs in the drill of the weak spots. */
   weak: number;
   start: (setup: Setup) => void;
-  setup: (kind: "juz" | "exam" | "practice") => void;
+  setup: (kind: SetupKind) => void;
   review: () => void;
   /** Opens «متشابهات محفوظي», for a reader who memorized something. */
   similar?: () => void;
@@ -157,10 +162,11 @@ export function TestSetup({
   start,
 }: {
   catalog: Catalog;
-  kind: "juz" | "exam" | "practice";
+  kind: SetupKind;
   start: (setup: Setup) => void;
 }) {
-  const { t, n } = useWords(catalog);
+  const words = useWords(catalog);
+  const { t, n } = words;
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(kind === "exam" ? 5 : 1);
   const [count, setCount] = useState(5);
@@ -179,13 +185,7 @@ export function TestSetup({
               key={juz}
               type="button"
               aria-label={t("juz", { number: formatNumber(juz) })}
-              onClick={() =>
-                start({
-                  kind,
-                  title: t("testJuz", { juz: formatNumber(juz) }),
-                  request: juzRequest(juz),
-                })
-              }
+              onClick={() => start(juzTest(juz, words))}
             >
               {formatNumber(juz)}
             </button>
@@ -237,26 +237,16 @@ export function TestSetup({
       </div>
       <div className="hifz-field">
         <p className="font-semibold">{t("howMany")}</p>
-        <Segmented
-          label={t("howMany")}
-          value={String(count)}
-          choices={[5, 10, 15, 20].map((value) => ({
-            value: String(value),
-            label: formatNumber(value),
-          }))}
-          onChange={(value) => setCount(Number(value))}
-        />
+        <Numbers label={t("howMany")} value={count} choices={[5, 10, 15, 20]} onChange={setCount} />
         {(kind === "exam" || asked.some((id) => id === "continue" || id === "first")) && (
           <>
             <p className="font-semibold">{t("howLong")}</p>
-            <Segmented
+            <Numbers
               label={t("howLong")}
-              value={String(lines)}
-              choices={[3, 5, 10, 15].map((value) => ({
-                value: String(value),
-                label: value === 15 ? t("amount.page") : t("lines", n(value)),
-              }))}
-              onChange={(value) => setLines(Number(value))}
+              value={lines}
+              choices={[3, 5, 10, 15]}
+              name={(value) => (value === 15 ? t("amount.page") : t("lines", n(value)))}
+              onChange={setLines}
             />
           </>
         )}
@@ -267,25 +257,27 @@ export function TestSetup({
             <p className="font-semibold">{t("markPrompt")}</p>
             <p className="text-sm text-muted-foreground">{t("markPromptHint")}</p>
           </div>
-          <Segmented
+          <Numbers
             label={t("markPrompt")}
-            value={String(prompt)}
-            choices={[25, 50, 100].map((v) => ({ value: String(v), label: mark(v) }))}
-            onChange={(value) => setPrompt(Number(value))}
+            value={prompt}
+            choices={[25, 50, 100]}
+            name={mark}
+            onChange={setPrompt}
           />
           <div>
             <p className="font-semibold">{t("markOpening")}</p>
             <p className="text-sm text-muted-foreground">{t("markOpeningHint")}</p>
           </div>
-          <Segmented
+          <Numbers
             label={t("markOpening")}
-            value={String(opening)}
-            choices={[50, 100, 200].map((v) => ({ value: String(v), label: mark(v) }))}
-            onChange={(value) => setOpening(Number(value))}
+            value={opening}
+            choices={[50, 100, 200]}
+            name={mark}
+            onChange={setOpening}
           />
         </div>
       )}
-      <div className="hifz-foot">
+      <div className="plan-foot">
         <button
           type="button"
           className="primary-btn hifz-main flex-1"

@@ -6,7 +6,7 @@
  * it keeps to its own line. Precedence on the page: the drawn number, then the words, then this target, then the
  * bars' toggle. The page data measures from the physical left edge, in fractions of the line's width.
  */
-export interface Stretch {
+interface Stretch {
   left: number;
   right: number;
 }

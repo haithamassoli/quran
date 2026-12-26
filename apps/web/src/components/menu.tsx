@@ -47,6 +47,16 @@ export function AppMenuItem({ className = "py-1", ...props }: ComponentProps<typ
   return <MenuItem className={`${item} ${className}`} {...props} />;
 }
 
+function Tick() {
+  return (
+    <span className="pointer-events-none absolute end-2 flex items-center justify-center">
+      <MenuItemIndicator>
+        <CheckIcon aria-hidden="true" />
+      </MenuItemIndicator>
+    </span>
+  );
+}
+
 /** An option of its own, ticked at its end while checked. */
 export function AppMenuCheckboxItem({
   className = "py-1",
@@ -55,11 +65,7 @@ export function AppMenuCheckboxItem({
 }: Omit<ComponentProps<typeof MenuCheckboxItem>, "children"> & { children: ReactNode }) {
   return (
     <MenuCheckboxItem className={`${item} pe-8 ${className}`} {...props}>
-      <span className="pointer-events-none absolute end-2 flex items-center justify-center">
-        <MenuItemIndicator>
-          <CheckIcon aria-hidden="true" />
-        </MenuItemIndicator>
-      </span>
+      <Tick />
       {children}
     </MenuCheckboxItem>
   );
@@ -73,11 +79,7 @@ export function AppMenuRadioItem({
 }: Omit<ComponentProps<typeof MenuRadioItem>, "children"> & { children: ReactNode }) {
   return (
     <MenuRadioItem className={`${item} pe-8 ${className}`} {...props}>
-      <span className="pointer-events-none absolute end-2 flex items-center justify-center">
-        <MenuItemIndicator>
-          <CheckIcon aria-hidden="true" />
-        </MenuItemIndicator>
-      </span>
+      <Tick />
       {children}
     </MenuRadioItem>
   );

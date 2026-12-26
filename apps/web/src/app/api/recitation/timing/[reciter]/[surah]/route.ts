@@ -1,4 +1,5 @@
 import { surahTimingUrl } from "@/lib/quran";
+import { askUpstream, relayed } from "../../../../relay";
 import { readLimited } from "../../../body";
 
 // Timings hold a few numbers per ayah, or per word: far more than any real answer, and still a bound.
@@ -14,24 +15,13 @@ export async function GET(
   const url = /^[1-9]\d{0,2}$/.test(surah) ? surahTimingUrl(reciter, Number(surah)) : null;
   if (!url) return new Response(null, { status: 404 });
   try {
-    const result = await fetch(url, {
-      redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
-    });
+    const result = await askUpstream(request, url, 30_000);
     const body =
       result.ok && result.headers.get("content-type")?.startsWith("application/json")
         ? await readLimited(result, timingLimit)
         : null;
-    if (body) {
-      return new Response(body, {
-        headers: {
-          "Content-Type": "application/json",
-          // An alignment changes only when the file is re-encoded, which the catalog would follow.
-          "Cache-Control": "public, max-age=604800",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
-    }
+    // An alignment changes only when the file is re-encoded, which the catalog would follow.
+    if (body) return relayed(body, "application/json", 604800);
   } catch {
     // The player says the audio failed and offers a retry, without upstream details.
   }

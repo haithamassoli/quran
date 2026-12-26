@@ -13,18 +13,12 @@
  * carries the colour code nor watches the theme.
  */
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import type { QcfPage } from "../qcf";
 import { QcfRuns } from "../qcf-runs";
 import { createStore } from "../store";
 import type { ReaderPage } from "../types";
 import { focusStore } from "./focus";
-import {
-  type ColouredPage,
-  cachedPage,
-  holdPage,
-  loadColouredPage,
-  supportsColour,
-  type Theme,
-} from "./fonts";
+import { cachedPage, holdPage, loadColouredPage, supportsColour, type Theme } from "./fonts";
 import { type Focus, layoutRuns, type TajweedRun } from "./layout";
 import { TajweedStatus, type TajweedStatusKind } from "./status";
 import "./tajweed.css";
@@ -96,16 +90,12 @@ function useFirstHolder(active: boolean) {
       emitHolders();
     };
   }, [active, me]);
-  return useSyncExternalStore(
-    firstHolder.subscribe,
-    () => firstHolder.snapshot() === me,
-    () => false,
-  );
+  return useSyncExternalStore(firstHolder.subscribe, () => firstHolder.snapshot() === me);
 }
 
 interface Tajweed {
   /** The font and, per line, its runs and their widths; absent while the ordinary page shows. */
-  page?: ColouredPage;
+  page?: QcfPage;
   lines?: TajweedRun[][];
   /** The message over the page. */
   status?: TajweedStatusKind;
@@ -118,12 +108,8 @@ interface Tajweed {
  * the page keeps the colours it has until the new ones are ready.
  */
 function useTajweed(page: ReaderPage): Tajweed {
-  const theme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => "");
-  const focus = useSyncExternalStore(
-    focusStore.subscribe,
-    focusStore.snapshot,
-    () => "all" as const,
-  );
+  const theme = useSyncExternalStore(subscribeTheme, themeSnapshot);
+  const focus = useSyncExternalStore(focusStore.subscribe, focusStore.snapshot);
   const [attempt, setAttempt] = useState(0);
   const [dismissed, setDismissed] = useState("");
   // State, not only the module flag: the React Compiler memoizes on what React tracks.
@@ -132,11 +118,10 @@ function useTajweed(page: ReaderPage): Tajweed {
     key: string;
     look: string;
     focus: Focus;
-    page?: ColouredPage;
+    page?: QcfPage;
   }>();
-  const active = theme !== "";
-  const supported = active && supportsColour();
-  const holder = useFirstHolder(active && !supported);
+  const supported = supportsColour();
+  const holder = useFirstHolder(!supported);
   const number = page.page;
   const look = `${number}|${theme}`;
   const key = `${look}|${focus}|${attempt}`;
@@ -174,7 +159,6 @@ function useTajweed(page: ReaderPage): Tajweed {
     [number, theme, shown],
   );
   const retry = () => setAttempt((n) => n + 1);
-  if (!active) return { retry, dismiss: () => {} };
   if (!supported)
     return {
       status: holder && !noteClosed ? "unsupported" : undefined,

@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { notify } from "../notice";
-import { type Doing, useWirdCount } from "./count";
+import { type Shown, useWirdCount } from "./count";
 import { shareOf } from "./parts";
 import { Ring } from "./ring";
 import { useWird } from "./store";
@@ -15,7 +15,7 @@ import "./wird.css";
  */
 
 /** Counts while the reader reads (count.ts), and says once a day when the day's wird is done. */
-export function WirdCount(props: { doing: Doing; pages: number[]; moving: boolean }) {
+export function WirdCount(props: Shown) {
   const t = useTranslations("Wird");
   useWirdCount({ ...props, onDone: () => notify(t("doneThanks")) });
   return null;
@@ -40,18 +40,13 @@ export function WirdChip({
   const { t } = words;
   const stand = on.stands[0];
   if (!stand || on.paused) return instead;
-  const done = stand.state === "done";
-  const label = done
-    ? t("chipDone")
-    : t("chip", {
-        amount: stand.target
-          ? t("progressOf", {
-              value: formatNumber(stand.value),
-              target: words.amountAfter(stand.target, stand.pages),
-            })
-          : words.amount(stand.value, stand.pages),
-      });
-  const share = done ? 1 : shareOf(stand);
+  const label =
+    stand.state === "done"
+      ? t("chipDone")
+      : t("chip", {
+          amount: stand.target ? words.progress(stand) : words.amount(stand.value, stand.pages),
+        });
+  const share = shareOf(stand);
   return rail ? (
     <button
       type="button"

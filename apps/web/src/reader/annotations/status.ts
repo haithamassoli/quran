@@ -1,4 +1,4 @@
-import { loadBook } from "../study/books";
+import { bundled, loadBook } from "../study/books";
 import { segmented } from "../study/segments";
 import { present } from "../study/text";
 import { placeAnnotations } from "./selection";
@@ -23,8 +23,6 @@ const statuses = new Map<string, Status>();
  */
 const texts = new Map<string, Promise<Record<number, string>>>();
 const TEXTS = 8;
-
-const bundled = (book: number) => book <= 6;
 
 function textOf(row: Annotation) {
   const where = bundled(row.book)

@@ -1,12 +1,7 @@
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format";
-import type { Goal, WirdRecord } from "./model";
-
-const date = (day: number, options: Intl.DateTimeFormatOptions) =>
-  new Date(day * 86400000).toLocaleDateString("ar-u-nu-arab", { timeZone: "UTC", ...options });
-
-/** The count beside its formatted form, which picks the plural. */
-const n = (count: number) => ({ count, formatted: formatNumber(count) });
+import { counted, formatNumber } from "@/lib/format";
+import { dayDate, weekdayName } from "../plan-days";
+import type { Goal, Stand, WirdRecord } from "./model";
 
 /** What the screens of «وردي» say, so that an amount, a time or a day has one form everywhere. */
 export function useWirdWords() {
@@ -19,35 +14,39 @@ export function useWirdWords() {
     if (!rest) return t("shortHours", { value: formatNumber(hours) });
     return t("shortTime", { hours: formatNumber(hours), minutes: formatNumber(rest) });
   };
+  /** «١٥ دقيقة», «٢٠ صفحة». */
+  const amount = (value: number, pages: boolean) =>
+    t(pages ? "pagesCount" : "minutesCount", counted(value));
+  /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
+  const amountAfter = (value: number, pages: boolean) =>
+    value === 2 ? t(pages ? "twoPages" : "twoMinutes") : amount(value, pages);
   return {
     t,
-    n,
-    /** «١٥ دقيقة», «٢٠ صفحة». */
-    amount: (value: number, pages: boolean) => t(pages ? "pagesCount" : "minutesCount", n(value)),
+    n: counted,
+    amount,
+    amountAfter,
+    /** «١٠ من ٢٠ صفحة». */
+    progress: ({ value, target, pages }: Pick<Stand, "value" | "target" | "pages">) =>
+      t("progressOf", { value: formatNumber(value), target: amountAfter(target, pages) }),
     /** The noun alone, under a number drawn apart from it. */
     unit: (value: number, pages: boolean) =>
       t(pages ? "pagesUnit" : "minutesUnit", { count: value }),
-    /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
-    amountAfter: (value: number, pages: boolean) =>
-      value === 2
-        ? t(pages ? "twoPages" : "twoMinutes")
-        : t(pages ? "pagesCount" : "minutesCount", n(value)),
     /** «١٠ د», «١٢ ص»: where the full words do not fit. */
     short: (value: number, pages: boolean) =>
       pages ? t("shortPages", { value: formatNumber(value) }) : time(value),
     time,
     /** «ثلاثة أسابيع», or the days of a quicker one. */
     every: (days: number) =>
-      days < 14 ? t("daysCount", n(days)) : t("weeksCount", n(Math.round(days / 7))),
+      days < 14 ? t("daysCount", counted(days)) : t("weeksCount", counted(Math.round(days / 7))),
     /** «الأحد ٢٧ ديسمبر». */
-    day: (day: number) => date(day, { weekday: "long", day: "numeric", month: "long" }),
+    day: (day: number) => dayDate(day, { weekday: "long", day: "numeric", month: "long" }),
     /** «٢٧ ديسمبر». */
-    dayMonth: (day: number) => date(day, { day: "numeric", month: "long" }),
+    dayMonth: (day: number) => dayDate(day, { day: "numeric", month: "long" }),
     /** «ديسمبر». */
-    month: (day: number) => date(day, { month: "long" }),
-    year: (day: number) => date(day, { year: "numeric" }),
+    month: (day: number) => dayDate(day, { month: "long" }),
+    year: (day: number) => dayDate(day, { year: "numeric" }),
     /** «الأحد», 0 for Sunday. */
-    weekday: (weekday: number) => date(3 + weekday, { weekday: "long" }),
+    weekday: weekdayName,
     /** «ح», 0 for Sunday. */
     initial: (weekday: number) => t(`weekday.${String(weekday) as "0"}`),
   };
@@ -72,5 +71,3 @@ export function goalSummary(goal: Goal | undefined, words: WirdWords) {
 
 /** 0 for Sunday, as the record counts the days of the week. */
 export const weekdayOf = (day: number) => new Date(day * 86400000).getUTCDay();
-/** The week starts on Saturday here: Sunday is the second of its days. */
-export const weekOrder = [6, 0, 1, 2, 3, 4, 5];

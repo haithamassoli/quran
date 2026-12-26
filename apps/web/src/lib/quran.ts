@@ -65,16 +65,8 @@ export interface Surah {
   revelationPlace: RevelationPlace;
 }
 
-/**
- * Kotlin/JS exports a top-level `val` as an object with a `get()` method, and a `const val` as a
- * plain value. Reading through this helper keeps the web app working with either.
- */
-function readConstant(constant: number | { get(): number }): number {
-  return typeof constant === "number" ? constant : constant.get();
-}
-
-export const surahCount: number = readConstant(TOTAL_SURAHS);
-export const ayahCount: number = readConstant(TOTAL_AYAHS);
+export const surahCount: number = TOTAL_SURAHS;
+export const ayahCount: number = TOTAL_AYAHS;
 
 function toSurah(info: SurahInfo): Surah {
   return {
@@ -91,9 +83,6 @@ export function listSurahs(): Surah[] {
 }
 
 function findSurah(number: number): Surah | null {
-  if (!Number.isInteger(number)) {
-    return null;
-  }
   const info = getSurah(number);
   return info ? toSurah(info) : null;
 }

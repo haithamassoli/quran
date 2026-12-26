@@ -47,15 +47,6 @@ export interface Transfer {
   room?: number;
 }
 
-const nothing: Transfer = {
-  saved: new Map(),
-  queue: [],
-  progress: 0,
-  picked: new Set(),
-  whole: false,
-  failedSurahs: new Set(),
-  stage: "idle",
-};
 /** A transfer that asks for nothing more. */
 const rest = {
   queue: [],
@@ -64,6 +55,7 @@ const rest = {
   whole: false,
   controller: undefined,
 };
+const nothing: Transfer = { ...rest, saved: new Map(), failedSurahs: new Set(), stage: "idle" };
 
 const jobs = createStore<Record<string, Transfer>>({});
 let counted: Promise<void> | undefined;
@@ -128,7 +120,8 @@ const stopped = (signal: AbortSignal) =>
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
   });
 
-const isRunning = (job: Transfer) => job.stage === "saving" || job.stage === "preparing";
+export const isRunning = (job: Transfer | undefined) =>
+  job?.stage === "saving" || job?.stage === "preparing";
 
 /** Whether all of [surah] is on the device. */
 function has(job: Transfer, catalog: Catalog, surah: number) {
@@ -309,10 +302,8 @@ async function write(reader: string, bytes: number, catalog: Catalog) {
     // Counted again: the first count of all may not have come yet.
     const saved = await count(reader, catalog);
     signal.throwIfAborted();
-    change(reader, { saved });
-    change(reader, {
-      queue: current(reader).queue.filter((surah) => !has(current(reader), catalog, surah)),
-    });
+    const job = { ...current(reader), saved };
+    change(reader, { saved, queue: job.queue.filter((surah) => !has(job, catalog, surah)) });
     let roomForAll = false;
     for (;;) {
       const { queue, whole } = current(reader);
@@ -425,7 +416,7 @@ export async function cancelSurah(reader: string, bytes: number, catalog: Catalo
 
 export async function remove(reader: string, catalog: Catalog) {
   const { controller } = current(reader);
-  change(reader, { ...nothing, controller: undefined, removalFailed: false, stage: "removing" });
+  change(reader, { ...nothing, removalFailed: false, stage: "removing" });
   controller?.abort();
   stopPreparing(reader);
   await writers.get(reader);

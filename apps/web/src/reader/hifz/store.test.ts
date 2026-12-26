@@ -1,17 +1,10 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+import { dayNumber } from "../days";
+import { fakeBrowser } from "../fake-browser";
 import type { Ayah, Word } from "../types";
 import type { Answer, Command, Grade, HifzRecord } from "./model";
 
-const stored = new Map<string, string>();
-beforeEach(() => {
-  stored.clear();
-  vi.resetModules();
-  vi.stubGlobal("window", new EventTarget());
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-  });
-});
+const stored = fakeBrowser();
 /** The store of a tab of its own. */
 async function tab() {
   vi.resetModules();
@@ -189,7 +182,7 @@ it("keeps the similar ayahs a take mixed until every note of them is dismissed",
 });
 
 it("keeps what a test says of similar ayahs, and asks again about a comparison the reader saved", async () => {
-  const { dayNumber, hifzRecord, keepTest, memorizedBook, scoreTest, sendHifz } = await tab();
+  const { hifzRecord, keepTest, memorizedBook, scoreTest, sendHifz } = await tab();
   const { pairsRequest, testPairs } = await import("./pairs");
   const saved = { color: "orange", byWord: false, seconds: 1, marks: {} };
   stored.set("aywabayan.practice", JSON.stringify({ ...saved, comparisons: { "2058|7161": "" } }));

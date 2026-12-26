@@ -3,13 +3,13 @@ import {
   listeningAfter,
   listeningStep,
   recitationUrl,
-  reciterCatalog,
   surahAudioUrl,
 } from "@/lib/quran";
 import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
+import { findReciter } from "./reciters";
 
 /** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
 export const shuffles = ["surah", "reciter", "all", "off"] as const;
@@ -110,11 +110,10 @@ export class Player {
 
   constructor(catalog: Catalog, initial: number) {
     this.catalog = catalog;
-    const reader = recall("listening-reader");
     const last = Number(recall("listening-surah"));
     const surah = catalog.surahs[last - 1]?.surah ?? initial;
     this.state = {
-      reader: reader && reciterCatalog().some(({ id }) => id === reader) ? reader : "husary",
+      reader: findReciter(recall("listening-reader") ?? "")?.id ?? "husary",
       surah,
       ayah: this.resumeAt(surah),
       phase: "paused",
@@ -139,10 +138,14 @@ export class Player {
     for (const listener of this.listeners) listener();
   }
 
-  private resumeAt(surah: number) {
+  private countOf(surah: number) {
+    return this.catalog.surahs[surah - 1]?.count ?? 0;
+  }
+
+  /** The ayah [surah] was left at, where choosing it starts again. */
+  resumeAt(surah: number) {
     const saved = Number(recall(positionKey(surah)));
-    const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    return Number.isInteger(saved) && saved > 0 && saved <= last ? saved : 1;
+    return Number.isInteger(saved) && saved > 0 && saved <= this.countOf(surah) ? saved : 1;
   }
 
   /**
@@ -240,7 +243,7 @@ export class Player {
       typeof timer === "number" && Date.now() >= timer,
       after.surah,
     );
-    const within = ayah < (this.catalog.surahs[surah - 1]?.count ?? 0);
+    const within = ayah < this.countOf(surah);
     return {
       surah: step.surah,
       ayah: step.ayah,
@@ -342,8 +345,7 @@ export class Player {
    * surahs after it start at their first ayah. [page] is the ayah's page when the caller knows it.
    */
   playFrom(surah: number, ayah: number, page?: number) {
-    const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    if (ayah < 1 || ayah > last) return;
+    if (ayah < 1 || ayah > this.countOf(surah)) return;
     // A timer left from an ended recitation belongs to none, and its time may be over (native playFrom).
     const { timer } = this.state;
     if (!this.active || (typeof timer === "number" && Date.now() >= timer))
@@ -363,9 +365,7 @@ export class Player {
     this.update({
       surah,
       ayah,
-      reader: reciterCatalog().some(({ id }) => id === reader)
-        ? (reader as string)
-        : this.state.reader,
+      reader: findReciter(reader ?? "")?.id ?? this.state.reader,
       page: this.locate(surah, ayah, page),
     });
   }
@@ -437,8 +437,7 @@ export class Player {
   /** The ayah [delta] away in the same surah, playing if the recitation was. */
   skip(delta: number) {
     const { surah, ayah } = this.state;
-    const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    if (ayah + delta >= 1 && ayah + delta <= last)
+    if (ayah + delta >= 1 && ayah + delta <= this.countOf(surah))
       this.move(surah, ayah + delta, this.active, "reader");
   }
 
@@ -494,8 +493,7 @@ export class Player {
   /** Loads the surah file (downloaded or streamed) and its timings, and places the time in the ayah's stretch. */
   private async prepareSurah(audio: HTMLAudioElement, signal: AbortSignal) {
     const { reader, surah, ayah } = this.state;
-    const count = this.catalog.surahs[surah - 1]?.count ?? 0;
-    const spans = await surahTiming(reader, surah, count, signal);
+    const spans = await surahTiming(reader, surah, this.countOf(surah), signal);
     signal.throwIfAborted();
     if (!this.holds(reader, surah)) {
       const saved = await savedSurahFile(reader, surah);
@@ -523,10 +521,8 @@ export class Player {
     if (next.stop) return;
     const { reader } = next;
     if (reciterKind(reader) === "surah") {
-      if (!next.within) {
-        const count = this.catalog.surahs[next.surah - 1]?.count ?? 0;
-        void surahTiming(reader, next.surah, count, signal).catch(() => {});
-      }
+      if (!next.within)
+        void surahTiming(reader, next.surah, this.countOf(next.surah), signal).catch(() => {});
     } else if (typeof caches !== "undefined") {
       // A failed prefetch must not interrupt the current ayah.
       void audioClip(reader, recitationUrl(reader, next.surah, next.ayah), signal).catch(() => {});

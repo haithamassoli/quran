@@ -1,9 +1,9 @@
 import { Bookmark, Copy, Ellipsis, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { NewSlot, SlotButton, SlotEditor } from "../navigation/bookmarks";
+import { NewSlot, SlotButton, SlotEditor, useSlotName } from "../navigation/bookmarks";
 import { reference, StorageError } from "../navigation/common";
-import { marksOf, placeOn, type Slot, slotOn, type useLibrary } from "../navigation/library";
+import { marksOf, type Slot, slotOn, toggledOn, type useLibrary } from "../navigation/library";
 import { NoteEditor } from "../navigation/saved";
 import { MarkTiles, NoteText, Tile, Tiles } from "../navigation/tiles";
 import { notify, useCopy } from "../notice";
@@ -29,6 +29,7 @@ interface TafsirTarget {
 type Library = ReturnType<typeof useLibrary>;
 type Props = { target: TafsirTarget; library: Library; catalog: Catalog };
 type Open = "note" | "actions" | undefined;
+type SheetProps = Props & { marks: ReturnType<typeof useTafsirMarks>; onClose: () => void };
 
 function useTafsirMarks({ target, library, catalog }: Props) {
   const t = useTranslations("Navigation");
@@ -129,11 +130,6 @@ export function TafsirCardMarks(props: Props) {
   );
 }
 
-function useSlotName() {
-  const t = useTranslations("Navigation");
-  return (slot: Slot) => slot.name || t("bookmark", { color: t(`color.${slot.color}`) });
-}
-
 function SlotIcon({ slot }: { slot?: Slot }) {
   const color = slot ? `var(--bookmark-${slot.color})` : "var(--primary)";
   return <Bookmark aria-hidden="true" color={color} fill={slot ? color : "none"} />;
@@ -175,53 +171,34 @@ function NoteButton({ noted, onClick }: { noted: boolean; onClick: () => void })
   );
 }
 
-function Sheets({
-  target,
-  library,
-  catalog,
-  marks,
-  open,
-  onClose,
-}: Props & { marks: ReturnType<typeof useTafsirMarks>; open: Open; onClose: () => void }) {
-  if (open === "note")
-    return (
-      <NoteEditor
-        library={library}
-        catalog={catalog}
-        item={target.ayah}
-        note={marks.note}
-        book={target.book}
-        heading={marks.heading}
-        onClose={onClose}
-      />
-    );
-  if (open === "actions")
-    return (
-      <TafsirActions
-        target={target}
-        library={library}
-        catalog={catalog}
-        marks={marks}
-        onClose={onClose}
-      />
-    );
+function Sheets({ open, ...props }: SheetProps & { open: Open }) {
+  if (open === "note") return <TafsirNote {...props} />;
+  if (open === "actions") return <TafsirActions {...props} />;
   return null;
 }
 
+function TafsirNote({ target, library, catalog, marks, onClose }: SheetProps) {
+  return (
+    <NoteEditor
+      library={library}
+      catalog={catalog}
+      item={target.ayah}
+      note={marks.note}
+      book={target.book}
+      heading={marks.heading}
+      onClose={onClose}
+    />
+  );
+}
+
 /** «…» of a tafsir: every bookmark to put on it, its star, its note and «نسخ النص» as tiles (native `TafsirActionsContent`). */
-function TafsirActions({
-  target,
-  library,
-  catalog,
-  marks,
-  onClose,
-}: Props & { marks: ReturnType<typeof useTafsirMarks>; onClose: () => void }) {
+function TafsirActions(props: SheetProps) {
+  const { target, library, catalog, marks, onClose } = props;
   const t = useTranslations("Navigation");
   const [editor, setEditor] = useState<"note" | "slot">();
   const { ayah, book } = target;
   function place(slot: Slot) {
-    const here = slot.placed?.key === ayah.key && slot.placed.book === book;
-    if (library.saveSlot({ ...slot, placed: here ? undefined : placeOn(ayah, book) })) onClose();
+    if (library.saveSlot(toggledOn(slot, ayah, book))) onClose();
   }
   return (
     <Sheet title={marks.heading} onClose={onClose}>
@@ -261,17 +238,7 @@ function TafsirActions({
           onPlaced={onClose}
         />
       )}
-      {editor === "note" && (
-        <NoteEditor
-          library={library}
-          catalog={catalog}
-          item={ayah}
-          note={marks.note}
-          book={book}
-          heading={marks.heading}
-          onClose={() => setEditor(undefined)}
-        />
-      )}
+      {editor === "note" && <TafsirNote {...props} onClose={() => setEditor(undefined)} />}
     </Sheet>
   );
 }

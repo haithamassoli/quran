@@ -94,7 +94,6 @@
   align-content: center;
   padding: 0.625rem 0.25rem;
   border-radius: 1rem;
-  color: var(--muted-foreground);
 }
 .index-rail .index-tab .index-tab-icon {
   width: auto;

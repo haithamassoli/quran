@@ -1,25 +1,21 @@
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
+import { dayDate } from "../plan-days";
 import { placeName } from "../similar/card";
 import type { Catalog } from "../types";
 import type { Item, Run, Strength, Test } from "./model";
 import { juzs, pagesOfJuz } from "./store";
 
-const dayDate = (day: number, options: Intl.DateTimeFormatOptions) =>
-  new Date(day * 86400000).toLocaleDateString("ar-u-nu-arab", { timeZone: "UTC", ...options });
-
 /** What the screens of «حفظي» say about the record, so that a run, a page or a day has one name everywhere. */
 export function useWords(catalog: Catalog) {
   const t = useTranslations("Hifz");
   const surah = (number: number) => catalog.surahs[number - 1]?.name ?? formatNumber(number);
-  /** The formatted number beside the bare one, which picks the plural. */
-  const n = (count: number) => ({ count, formatted: formatNumber(count) });
   const range = (first: number, last: number) =>
     first === last ? formatNumber(first) : `${formatNumber(first)}–${formatNumber(last)}`;
   const pages = (first: number, last = first) => t("pageRange", { range: range(first, last) });
   return {
     t,
-    n,
+    n: counted,
     surah,
     pages,
     strength: (strength: Strength) => t(`strength.${strength}`),
@@ -40,7 +36,8 @@ export function useWords(catalog: Catalog) {
     /** «البقرة ٥٨ · الأعراف ١٦١». */
     pair: (first: number, second: number) =>
       `${placeName(catalog, first)} · ${placeName(catalog, second)}`,
-    reason: ({ reason, count }: Pick<Item, "reason" | "count">) => t(`reason.${reason}`, n(count)),
+    reason: ({ reason, count }: Pick<Item, "reason" | "count">) =>
+      t(`reason.${reason}`, counted(count)),
     /** «اليوم», «أمس», or the date. */
     day: (day: number, today: number) =>
       day === today
@@ -48,7 +45,6 @@ export function useWords(catalog: Catalog) {
         : day === today - 1
           ? t("yesterday")
           : dayDate(day, { day: "numeric", month: "long" }),
-    weekday: (day: number) => dayDate(3 + day, { weekday: "long" }),
     /** «الجزء ٢», «٥ أجزاء» or the pages a test was about. */
     scope: ({ firstPage, lastPage }: Pick<Test, "firstPage" | "lastPage">) => {
       const first = juzs.find((juz) => pagesOfJuz(juz)[0] === firstPage);

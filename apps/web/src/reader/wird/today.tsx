@@ -1,28 +1,24 @@
 import { BookMarked, BookOpen, FileText, Plus, Sparkles, Star } from "lucide-react";
 import { formatNumber } from "@/lib/format";
+import { Lead, Lines } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
 import type { Kind, Progress, Stand } from "./model";
-import { DayMark, Lead, shareOf } from "./parts";
+import { DayMark, shareOf } from "./parts";
 import { Ring } from "./ring";
-import type { Wird } from "./store";
+import { newKhatma, type Wird } from "./store";
 import type { WirdWords } from "./words";
 
 const icons = { khatma: BookMarked, reading: BookOpen, tafsir: FileText } as const;
 
 /** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», done, a day of rest, or what an open one counted. */
 function detail(stand: Stand, words: WirdWords) {
-  const { t, amountAfter } = words;
+  const { t } = words;
   if (stand.state === "done") return t("done");
   if (stand.state === "rest") return t("rest");
   if (stand.state === "paused") return t("paused");
   if (stand.state === "open")
     return `${t(stand.pages ? "openPages" : "openMinutes")}: ${formatNumber(stand.value)}`;
-  return t("pagesRead", {
-    pages: t("progressOf", {
-      value: formatNumber(stand.value),
-      target: amountAfter(stand.target, stand.pages),
-    }),
-  });
+  return t("pagesRead", { pages: words.progress(stand) });
 }
 
 /** The large ring of the main wird, with what it counts in the middle. */
@@ -66,10 +62,7 @@ function HifzRow({ words, open }: { words: WirdWords; open: () => void }) {
       <Ring share={finished ? 1 : total ? done / total : 0} size={48} stroke={4}>
         <Star aria-hidden className="size-5" />
       </Ring>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{t("kind.hifz")}</span>
-        <span className="block text-sm text-muted-foreground">{state}</span>
-      </span>
+      <Lines title={t("kind.hifz")} detail={state} />
       <Lead />
     </button>
   );
@@ -143,13 +136,7 @@ export function Today({
             <section className="wird-card flex items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
               <p className="min-w-0 flex-1 font-semibold">{t("khatmaDone")}</p>
-              <button
-                type="button"
-                className="pill tonal"
-                onClick={() =>
-                  send({ type: "khatma", plan: { end: today + 29 }, from: today, at: 1 })
-                }
-              >
+              <button type="button" className="pill tonal" onClick={() => send(newKhatma(today))}>
                 {t("khatmaAgain")}
               </button>
             </section>
@@ -162,12 +149,7 @@ export function Today({
                 <Ring share={shareOf(stand)} size={48} stroke={4}>
                   <Icon aria-hidden className="size-5" />
                 </Ring>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{name}</span>
-                  <span className="block text-sm text-muted-foreground">
-                    {detail(stand, words)}
-                  </span>
-                </span>
+                <Lines title={name} detail={detail(stand, words)} />
                 {!on.paused && (
                   <button
                     type="button"
@@ -184,7 +166,7 @@ export function Today({
           <HifzRow words={words} open={openHifz} />
         </div>
       </div>
-      <div className="wird-foot">
+      <div className="plan-foot">
         <button
           type="button"
           className="primary-btn wird-main flex-1"

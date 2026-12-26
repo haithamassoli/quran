@@ -13,7 +13,7 @@ import {
 } from "react";
 import { forgetReturn, hasAccount, type Return, takeReturn } from "@/account/present";
 import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "@/lib/address";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import type { ReaderActions } from "./chrome";
 import { readData } from "./data";
@@ -473,7 +473,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       const receipt: Receipt = JSON.parse(raw);
       const success = backup(receipt.undo ? "undone" : "success");
       const message = receipt.skipped
-        ? `${success} ${backup("skipped", { count: receipt.skipped, formatted: formatNumber(receipt.skipped) })}`
+        ? `${success} ${backup("skipped", counted(receipt.skipped))}`
         : success;
       // A modal download offer would hide a snackbar beneath it.
       if (receipt.books.length || receipt.reciters.length) setOffer({ ...receipt, message });
@@ -511,11 +511,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     openIntro: () => open("voice"),
     close: () => close(),
   });
-  const playing = voice.bar
-    ? undefined
-    : docked && recitation
-      ? recitation.surah * 1000 + recitation.ayah
-      : undefined;
+  const playing =
+    docked && recitation && !voice.bar ? recitation.surah * 1000 + recitation.ayah : undefined;
   // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
   const following = useFollowRecitation({
     recitation,
@@ -525,7 +522,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     follow: paged && !voice.bar && !auto,
     view: `${mode}:${step}`,
     // The voice turns the page behind whatever is open: a note being written keeps its draft.
-    goTo: (n) => turn(n),
+    goTo: (n) => openPage(n, undefined, "follow"),
   });
   const toggle = () => {
     select(undefined);
@@ -563,19 +560,20 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     }
   }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
+  const titles = useTranslations("Surah");
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
     if (!player || !engaged) return;
     let leave: (() => void) | undefined;
     let gone = false;
     void loadMediaSession().then((connect) => {
-      if (!gone) leave = connect(player, catalog);
+      if (!gone) leave = connect(player, catalog, (name) => titles("name", { name }));
     });
     return () => {
       gone = true;
       leave?.();
     };
-  }, [player, catalog, engaged]);
+  }, [player, catalog, engaged, titles]);
   function makePlayer() {
     if (player) return Promise.resolve(player);
     making.current ??= loadPlayer().then(
@@ -811,7 +809,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       const ayah = source.ayahs.find((item) => item.key === key);
       if (ayah) open({ type: "study", ayah, source, book, passage });
     });
-  const turn = (n: number) => openPage(n, undefined, "follow");
   // Back and Forward, and a place typed over the address of the open page.
   const returnTo = useEffectEvent(async (state: unknown) => {
     const entry = entryOf(state);
@@ -906,12 +903,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (mode === "listening" || auto || portion) return;
       const at = firstPage(pending.current[0]);
       const turn = readingKey(e);
+      const across = e.key === "ArrowLeft" || e.key === "ArrowRight";
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
       const focus = e.target instanceof Element ? e.target : null;
       if (e.key === " " && focus?.closest("button,a,summary,[role=button]")) return;
       if (turn === "next" || turn === "previous") {
         const forward = turn === "next";
-        if (((paged && vertical) || column) && e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
+        if (((paged && vertical) || column) && !across) {
           // The vertical pages scroll a window at a time, smoothly, as the browser does in its own scroller; with
           // the focus in it the browser does it already.
           const scroller =
@@ -929,8 +927,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           return;
         }
         // The enlarged page and the text modes scroll with these keys; the arrows across turn their page.
-        if ((isZoomed || !paged) && !e.key.startsWith("Arrow")) return;
-        if ((isZoomed || !paged) && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
+        if ((isZoomed || !paged) && !across) return;
         e.preventDefault();
         goTo(forward ? at + step : at - step);
       }
@@ -947,8 +944,6 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     return () => window.removeEventListener("keydown", listener);
   });
   const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
-  const onWord = (word: Word, ayah: Ayah, source: ReaderPage) =>
-    open({ type: "study", ayah, word, source });
   /**
    * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
    * with nothing over it, the menu of the modes included. The text mushaf has the same gestures, and its own tip about
@@ -965,8 +960,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       !voice.bar,
   );
   const coarse = useCoarsePointer();
+  // The open sheet, when it is one about an ayah.
+  const sheet = typeof overlay === "object" ? overlay : undefined;
   // The ayah whose sheet is open keeps the tint of a selected one on the page beside it.
-  const studied = typeof overlay === "object" ? overlay.ayah.key : undefined;
+  const studied = sheet?.ayah.key;
   // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
   // at the left, and the sheet of an ayah on it goes to the right.
   const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
@@ -974,14 +971,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // Settings stays mounted under a plan opened from it.
   const onPlan = overlay === "hifz-plan" || overlay === "wird-edit";
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
-  const study =
-    typeof overlay !== "object"
-      ? undefined
-      : overlay.type === "study"
-        ? overlay
-        : overlay.type === "share"
-          ? overlay.over
-          : undefined;
+  const study = sheet?.type === "study" ? sheet : sheet?.type === "share" ? sheet.over : undefined;
   // The presses of the drawn page and of the text mushaf alike, and the lines under words that one of them is about.
   const presses = {
     onAyah: (ayah: Ayah, source: ReaderPage) => {
@@ -990,7 +980,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     },
     onWord: (word: Word, ayah: Ayah, source: ReaderPage) => {
       studyTip.dismiss();
-      onWord(word, ayah, source);
+      open({ type: "study", ayah, word, source });
     },
     onSimilar: (word: Word, ayah: Ayah, source: ReaderPage) =>
       open({ type: "similar", word, ayah, source }),
@@ -1103,13 +1093,17 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       }}
     />
   ) : null;
+  // The recitation has the foot, which the automatic scroll and the voice take from it.
+  const dockShown = docked && !auto && !voice.bar;
+  // The pages on the screen: one, or two that face each other.
+  const inView = spread ? [first, first + 1] : [page.page];
   const slider = { page: page.page, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
     <div
       className="reader"
       data-rails={shape.rails && mode !== "practice" ? "" : undefined}
-      data-docked={docked && !auto && !voice.bar ? "" : undefined}
+      data-docked={dockShown ? "" : undefined}
       data-voice={voice.bar ? "" : undefined}
       // A session's row above the toolbar ([SessionRow]): what must stay clear of the foot keeps more room.
       data-stacked={stacked ? "" : undefined}
@@ -1147,7 +1141,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               {...slider}
               visible={visible}
               actions={actions}
-              docked={docked && !auto && !voice.bar}
+              docked={dockShown}
             />
           )}
         </>
@@ -1289,21 +1283,17 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         <Wird.WirdCount
           doing={
             // A recitation that plays is listening, the memorization is recalling: neither is reading.
-            error ||
-            mode === "practice" ||
-            modeMenu ||
-            recitation?.phase === "playing" ||
-            recitation?.phase === "loading"
+            error || mode === "practice" || modeMenu || phase === "playing" || phase === "loading"
               ? null
               : overlay === undefined
                 ? mode === "tafsir"
                   ? "tafsir"
                   : "mushaf"
-                : typeof overlay === "object" && overlay.type === "study"
+                : sheet?.type === "study"
                   ? "tafsir"
                   : null
           }
-          pages={spread && first < 604 ? [first, first + 1] : [page.page]}
+          pages={inView}
           moving={auto !== null || !!voice.bar}
         />
       )}
@@ -1403,9 +1393,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           onHifz={() => open("hifz")}
         />
       )}
-      {overlay === "tajweed-key" && (
-        <TajweedKey pages={spread ? [first, first + 1] : [page.page]} onClose={close} />
-      )}
+      {overlay === "tajweed-key" && <TajweedKey pages={inView} onClose={close} />}
       <TwoPages value={spread}>
         {overlay === "index" && <IndexDrawer {...nav} />}
         {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
@@ -1445,43 +1433,43 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             }}
           />
         )}
-        {typeof overlay === "object" && overlay.type === "ayah" && (
+        {sheet?.type === "ayah" && (
           <AyahSheet
             catalog={catalog}
             library={library}
             onClose={close}
-            ayah={overlay.ayah}
-            beside={beside(overlay.source)}
-            onStudy={() => open({ ...overlay, type: "study" })}
-            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
+            ayah={sheet.ayah}
+            beside={beside(sheet.source)}
+            onStudy={() => open({ ...sheet, type: "study" })}
+            onShare={(ayah) => open({ type: "share", ayah, source: sheet.source })}
             onListen={mode === "practice" ? undefined : listen}
             onSimilar={
               mode === "practice"
                 ? undefined
-                : () => open({ type: "similar", ayah: overlay.ayah, source: overlay.source })
+                : () => open({ type: "similar", ayah: sheet.ayah, source: sheet.source })
             }
           />
         )}
-        {typeof overlay === "object" && overlay.type === "similar" && (
+        {sheet?.type === "similar" && (
           <SimilarSheet
             catalog={catalog}
-            page={overlay.source}
-            start={overlay.ayah.key}
-            word={overlay.word?.key}
-            beside={beside(overlay.source)}
+            page={sheet.source}
+            start={sheet.ayah.key}
+            word={sheet.word?.key}
+            beside={beside(sheet.source)}
             onClose={close}
           />
         )}
-        {typeof overlay === "object" && overlay.type === "share" && (
+        {sheet?.type === "share" && (
           <SharePage
             catalog={catalog}
-            ayah={overlay.ayah}
+            ayah={sheet.ayah}
             tafsir={tafsir}
             mode={mode}
             ornaments={preferences.ornaments}
             onClose={close}
             onBack={() =>
-              open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
+              open(sheet.over ?? { type: "ayah", ayah: sheet.ayah, source: sheet.source })
             }
           />
         )}

@@ -27,14 +27,11 @@ import {
   createCarouselController,
 } from "@ui-sdk/react/carousel";
 import { useTranslations } from "next-intl";
-import { type ComponentProps, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import type { Mushaf } from "./mushaf";
-import { prefetchPage, Slot, useOpened } from "./pages";
+import { type PageProps, prefetchPage, Slot, useOpened } from "./pages";
 import { firstOf, viewOf } from "./turns";
 import type { ReaderPage } from "./types";
-
-type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
 
 const PAGES = 604;
 // A wheel turns one page once it has moved this far, and no more until it has rested this long: a trackpad's
@@ -99,6 +96,10 @@ export function Pager({
       onTurn(n);
     }
   };
+  /** Page [n], in view [i]. */
+  const slot = (n: number, i: number) => (
+    <Slot number={n} page={page} load={around || i === view} onLoaded={arrived(i)} {...props} />
+  );
   const wheel = useRef({ distance: 0, turned: false, timer: 0 });
   useEffect(() => () => clearTimeout(wheel.current.timer), []);
   return (
@@ -165,25 +166,11 @@ export function Pager({
                     {step === 2 ? (
                       <div className="mushaf-spread">
                         {numbers.map((n) => (
-                          <div key={n}>
-                            <Slot
-                              number={n}
-                              page={page}
-                              load={around || i === view}
-                              onLoaded={arrived(i)}
-                              {...props}
-                            />
-                          </div>
+                          <div key={n}>{slot(n, i)}</div>
                         ))}
                       </div>
                     ) : (
-                      <Slot
-                        number={first}
-                        page={page}
-                        load={around || i === view}
-                        onLoaded={arrived(i)}
-                        {...props}
-                      />
+                      slot(first, i)
                     )}
                   </>
                 )}

@@ -17,16 +17,9 @@ export const ornamentStyles = [
 ] as const;
 export type Ornaments = (typeof ornamentStyles)[number];
 export type PaintedOrnaments = Exclude<Ornaments, "classic">;
-export const paintedStyles: readonly PaintedOrnaments[] = [
-  "green",
-  "blue",
-  "lapis",
-  "purple",
-  "pink",
-  "red",
-  "onyx",
-  "turquoise",
-];
+export const paintedStyles: readonly PaintedOrnaments[] = ornamentStyles.filter(
+  (style) => style !== "classic",
+);
 
 /** Whether [style] gives the light page a colour of its own, which the cream background can replace; others are cream. */
 export const coloursPage = (style: Ornaments) => papers[style].light !== papers.green.light;

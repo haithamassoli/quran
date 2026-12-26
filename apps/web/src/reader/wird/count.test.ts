@@ -1,16 +1,15 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fakeBrowser } from "../fake-browser";
 import type { WirdRecord } from "./model";
 
 /**
  * The counting driven as a page would drive it: through the events of the window and the document and the passing of
  * time. The rules of the clock are tested in shared/core; this tests what the web tells it.
  */
-const stored = new Map<string, string>();
 let page: EventTarget & { visibilityState: "visible" | "hidden"; covered: boolean };
 
+fakeBrowser();
 beforeEach(() => {
-  stored.clear();
-  vi.resetModules();
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 1, 9) });
   vi.stubGlobal("performance", { now: () => Date.now() });
   // Timers of the window are those of the fake clock.
@@ -20,10 +19,6 @@ beforeEach(() => {
     "document",
     Object.assign(page, { querySelector: () => (page.covered ? {} : null) }),
   );
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-  });
 });
 afterEach(() => {
   vi.useRealTimers();

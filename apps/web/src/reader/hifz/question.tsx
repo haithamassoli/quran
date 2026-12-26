@@ -1,56 +1,43 @@
 import type { MemorizationPassage } from "@tilawa/core";
 import { ArrowLeft, Check, Mic, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { hifzPlacement, readsLike, repeatsOf } from "@/lib/quran";
+import { ayahCount, hifzPlacement, readsLike, repeatsOf } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
 import { Guided } from "../practice/guided";
-import { Excerpt, Rules, Source } from "../similar/card";
+import { Excerpt, placeName, Rules, Source } from "../similar/card";
+import { pack } from "../similar/ids";
 import { loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, GoTo } from "../types";
+import { useRead } from "../use-read";
 import type { Answer, Grade, Question, Request, Test } from "./model";
 import { grades } from "./model";
 import { testPairs } from "./pairs";
 import { GradeChoice, Row, Rows, Section, StrengthIcon } from "./parts";
 import {
+  type Hifz,
   juzs,
+  pageOfAyah,
   pagesOfJuz,
   scoreTest,
-  unitOfAyah,
   unitsOfPages,
-  type useHifz,
   useKeepTest,
 } from "./store";
 import type { Setup } from "./tests";
 import { useWords } from "./words";
 
-type Hifz = ReturnType<typeof useHifz>;
-const AYAHS = 6236;
-
 /**
  * The ayahs of the whole Quran, which every question is picked from; the rest of «حفظي» does without them. With them
  * comes the table of similar passages when the questions are [similar] ones: they are asked without it too.
  */
-function useAyahs(similar: boolean) {
-  const [data, setData] = useState<{ rows: Ayah[]; table?: SimilarTable }>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (failed || data) return;
-    const controller = new AbortController();
-    const book = similar ? loadTable().catch(() => undefined) : undefined;
-    Promise.all([readData<Ayah[]>("lookup", controller.signal), book]).then(
-      ([rows, book]) => {
-        if (!controller.signal.aborted) setData({ rows, table: book && tableOf(book, rows) });
-      },
-      () => {
-        if (!controller.signal.aborted) setFailed(true);
-      },
-    );
-    return () => controller.abort();
-  }, [failed, data, similar]);
-  return { data, failed, retry: () => setFailed(false) };
+async function readAyahs(similar: boolean, signal: AbortSignal) {
+  const [rows, book] = await Promise.all([
+    readData<Ayah[]>("lookup", signal),
+    similar ? loadTable().catch(() => undefined) : undefined,
+  ]);
+  return { rows, table: book && tableOf(book, rows) };
 }
 
 /** [children] once the ayahs are here, or why there are none. */
@@ -61,7 +48,7 @@ export function WithAyahs({
   similar?: boolean;
   children: (rows: Ayah[], table?: SimilarTable) => ReactNode;
 }) {
-  const { data, failed, retry } = useAyahs(similar);
+  const { data, failed, retry } = useRead((signal) => readAyahs(similar, signal));
   const t = useTranslations("Hifz");
   if (failed)
     return (
@@ -80,7 +67,7 @@ export function WithAyahs({
 }
 
 function deckOf({ book }: Hifz, request: Request, rows: Ayah[], table?: SimilarTable): Question[] {
-  if (rows.length !== AYAHS) return [];
+  if (rows.length !== ayahCount) return [];
   return JSON.parse(
     book.deck(
       JSON.stringify(request),
@@ -146,10 +133,10 @@ function cardOf(table: SimilarTable | undefined, first: number, second: number) 
 
 const toldClass = "flex items-center justify-center gap-2 [&>svg]:size-5";
 /** The two similar ayahs of a question once it is answered, the one asked about first, with what tells them apart. */
-function Told({ card, name }: { card: SimilarCard; name: (key: number) => string }) {
+function Told({ catalog, card }: { catalog: Catalog; card: SimilarCard }) {
   return card.places.map((place) => (
     <div key={place.key} className="hifz-paper settles">
-      <p className="hifz-where">{name(place.key)}</p>
+      <p className="hifz-where">{placeName(catalog, place.key)}</p>
       <p className="hifz-ayah">
         <Excerpt place={place} />
       </p>
@@ -213,8 +200,7 @@ function Ask({
   );
   const same = repeats.length > 0;
   if (!row || !start || !end) return null;
-  const where = ({ surah, ayah }: Pick<Ayah, "surah" | "ayah">) =>
-    `${words.surah(surah)} ${formatNumber(ayah)}`;
+  const where = ({ key }: Ayah) => placeName(catalog, key);
   const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue && !same);
   const right =
     kind === "order"
@@ -231,6 +217,19 @@ function Ask({
       : undefined;
   const rule = card?.notes.find(({ rule }) => rule)?.rule;
   const finish = (grade: Grade) => answer({ question, grade, prompts, openings });
+  /** A button that offers one [value] of several: a press is the answer, and shows which was the [correct] one. */
+  const option = (value: number, correct: number) => ({
+    disabled: revealed,
+    "aria-pressed": picked[0] === value,
+    "data-right":
+      revealed && (value === correct || picked[0] === value)
+        ? String(value === correct)
+        : undefined,
+    onClick: () => {
+      pick([value]);
+      reveal(true);
+    },
+  });
 
   const title =
     kind === "first"
@@ -313,17 +312,7 @@ function Ask({
                 key={surah}
                 type="button"
                 className="hifz-option justify-center font-semibold"
-                disabled={revealed}
-                aria-pressed={picked[0] === surah}
-                data-right={
-                  revealed && (surah === row.surah || picked[0] === surah)
-                    ? String(surah === row.surah)
-                    : undefined
-                }
-                onClick={() => {
-                  pick([surah]);
-                  reveal(true);
-                }}
+                {...option(surah, row.surah)}
               >
                 {words.surah(surah)}
               </button>
@@ -333,42 +322,27 @@ function Ask({
         {kind === "similar" && choosing && (
           <div className="space-y-2">
             {pair.map((index) => {
-              const option = rows[index];
-              const excerpt = card?.places.find((place) => place.key === option?.key);
+              const place = rows[index];
+              const excerpt = card?.places.find(({ key }) => key === place?.key);
               return (
-                option && (
+                place && (
                   <button
                     key={index}
                     type="button"
                     className="hifz-option flex-col"
-                    disabled={revealed}
-                    aria-pressed={picked[0] === index}
-                    data-right={
-                      revealed && (index === first || picked[0] === index)
-                        ? String(index === first)
-                        : undefined
-                    }
-                    onClick={() => {
-                      pick([index]);
-                      reveal(true);
-                    }}
+                    {...option(index, first)}
                   >
                     <span className="hifz-ayah text-start">
-                      {excerpt ? <Excerpt place={excerpt} plain={!revealed} /> : option.text}
+                      {excerpt ? <Excerpt place={excerpt} plain={!revealed} /> : place.text}
                     </span>
-                    {revealed && <span className="hifz-where settles">{where(option)}</span>}
+                    {revealed && <span className="hifz-where settles">{where(place)}</span>}
                   </button>
                 )
               );
             })}
           </div>
         )}
-        {revealed && cue && card && (
-          <Told
-            card={card}
-            name={(key) => where({ surah: Math.floor(key / 1000), ayah: key % 1000 })}
-          />
-        )}
+        {revealed && cue && card && <Told catalog={catalog} card={card} />}
         {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
@@ -412,7 +386,7 @@ function Ask({
           <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
         )}
       </div>
-      <div className="hifz-foot flex-col">
+      <div className="plan-foot flex-col">
         {choosing ? (
           kind === "order" && !revealed ? (
             <button
@@ -511,21 +485,30 @@ function Ask({
   );
 }
 
-function Steps({ at, total, label }: { at: number; total: number; label: string }) {
+/** Which question this is, drawn and in words, after the [name] of what it is about where there is one. */
+function Steps({ at, total, name }: { at: number; total: number; name?: string }) {
+  const t = useTranslations("Hifz");
+  const label = t("questionOf", { at: formatNumber(at), total: formatNumber(total) });
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={total}
-      aria-valuenow={at}
-      className="hifz-steps"
-    >
-      {Array.from({ length: total }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the steps are their places, and never move
-        <i key={i} data-done={i < at ? "" : undefined} />
-      ))}
-    </div>
+    <>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={at}
+        className="hifz-steps"
+      >
+        {Array.from({ length: total }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the steps are their places, and never move
+          <i key={i} data-done={i < at ? "" : undefined} />
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {name && `${name} · `}
+        {label}
+      </p>
+    </>
   );
 }
 
@@ -543,8 +526,7 @@ export function Result({
   open: GoTo;
   children?: ReactNode;
 }) {
-  const words = useWords(catalog);
-  const { t } = words;
+  const { t } = useWords(catalog);
   return (
     <>
       <section className="hifz-hero settles text-center">
@@ -564,12 +546,12 @@ export function Result({
           <Section title={t("missed")}>
             <Rows>
               {test.missed.map((id) => {
-                const [surah = 1, ayah = 1] = id.split(":").map(Number);
-                const page = unitOfAyah(surah, ayah)?.page ?? 1;
+                const key = pack(id);
+                const page = pageOfAyah(key);
                 return (
                   <Row
                     key={id}
-                    title={`${words.surah(surah)} ${formatNumber(ayah)}`}
+                    title={placeName(catalog, key)}
                     detail={t("page", { number: formatNumber(page) })}
                     end={
                       <ArrowLeft
@@ -577,7 +559,7 @@ export function Result({
                         aria-hidden
                       />
                     }
-                    onClick={() => open(page, surah * 1000 + ayah)}
+                    onClick={() => open(page, key)}
                   />
                 );
               })}
@@ -587,7 +569,7 @@ export function Result({
           <p className="text-center text-muted-foreground">{t("noneMissed")}</p>
         )}
       </div>
-      {children && <div className="hifz-foot">{children}</div>}
+      {children && <div className="plan-foot">{children}</div>}
     </>
   );
 }
@@ -625,17 +607,10 @@ export function TestRun({
       </Result>
     );
   if (!question)
-    return <p className="px-1 py-4">{t(rows.length === AYAHS ? "noQuestions" : "noText")}</p>;
-  const label = t("questionOf", {
-    at: formatNumber(answers.length + 1),
-    total: formatNumber(deck.length),
-  });
+    return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
   return (
     <>
-      <Steps at={answers.length + 1} total={deck.length} label={label} />
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {label}
-      </p>
+      <Steps at={answers.length + 1} total={deck.length} />
       <Ask
         key={answers.length}
         catalog={catalog}
@@ -711,7 +686,7 @@ export function Placement({
           </h3>
           <p className="mt-1">{t(found === "unsure" ? "unsureHint" : `found.${found}`)}</p>
         </section>
-        <div className="hifz-foot flex-col">
+        <div className="plan-foot flex-col">
           {next && (
             <button
               type="button"
@@ -738,19 +713,12 @@ export function Placement({
     );
   }
   if (!question)
-    return <p className="px-1 py-4">{t(rows.length === AYAHS ? "noQuestions" : "noText")}</p>;
+    return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
   // The second round shows as steps of its own only once it is needed.
   const round = answers.length < 5 ? Math.min(5, deck.length) : deck.length;
-  const label = t("questionOf", {
-    at: formatNumber(answers.length + 1),
-    total: formatNumber(round),
-  });
   return (
     <>
-      <Steps at={answers.length + 1} total={round} label={label} />
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {name} · {label}
-      </p>
+      <Steps at={answers.length + 1} total={round} name={name} />
       <Ask
         key={`${juz}-${answers.length}`}
         catalog={catalog}

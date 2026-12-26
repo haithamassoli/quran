@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Catalog } from "../types";
 import { juzOf } from "./labels";
-import { mix, surahPalette, surahPalettes } from "./palettes";
+import { mix, surahPalette } from "./palettes";
 import { savedScene, skyAt } from "./sky";
 
 describe("surah palettes", () => {
   it("gives neighbouring surahs different colours and every surah the same ones", () => {
-    expect(surahPalettes).toHaveLength(12);
     for (let surah = 1; surah < 114; surah++) {
       expect(surahPalette(surah)).not.toEqual(surahPalette(surah + 1));
     }

@@ -25,6 +25,12 @@ export function step(words: Word[], shown: Set<number>, show: boolean, byWord: b
   return visibility(shown, keys, show);
 }
 
+/** Whether a word or an ayah is in the passage. */
+export const inPassage =
+  ({ surah, fromAyah, toAyah }: MemorizationPassage) =>
+  (place: { surah: number; ayah: number }) =>
+    place.surah === surah && place.ayah >= fromAyah && place.ayah <= toAyah;
+
 export function passages(words: Word[]) {
   const result: MemorizationPassage[] = [];
   for (const word of words) {

@@ -57,6 +57,7 @@ export function RecitationDock({
   const reference = t("ayah", { surah: info?.name ?? "", ayah: formatNumber(ayah) });
   const pace = a("speedValue", { speed: formatNumber(speed) });
   const action = away ? t("return") : a("mode");
+  const playLabel = active ? t("pause") : failed ? a("retry") : t("play");
   return (
     <div className="recitation-dock">
       <div className="dock-row">
@@ -118,8 +119,8 @@ export function RecitationDock({
         <button
           type="button"
           className="main-btn dock-play"
-          aria-label={active ? t("pause") : failed ? a("retry") : t("play")}
-          title={active ? t("pause") : failed ? a("retry") : t("play")}
+          aria-label={playLabel}
+          title={playLabel}
           onClick={active ? player.pause : player.play}
         >
           {phase === "loading" ? (

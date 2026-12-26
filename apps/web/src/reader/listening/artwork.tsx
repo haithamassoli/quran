@@ -51,8 +51,7 @@ function plainTitle(catalog: Catalog, surah: number): ArtworkTitle {
 /** The title once its font is ready, so a glyph is never drawn as an empty box. */
 async function loadTitle(catalog: Catalog, surah: number): Promise<ArtworkTitle> {
   const glyph = glyphOf(catalog, surah);
-  if (!glyph || typeof document === "undefined" || !document.fonts)
-    return plainTitle(catalog, surah);
+  if (!glyph || !document.fonts) return plainTitle(catalog, surah);
   try {
     const faces = await document.fonts.load(`20px ${titleFont}`, glyph);
     if (faces.length > 0) return { text: glyph, calligraphy: true };
@@ -65,8 +64,7 @@ async function loadTitle(catalog: Catalog, surah: number): Promise<ArtworkTitle>
 /** The title as far as the font already allows, without waiting. */
 function readyTitle(catalog: Catalog, surah: number): ArtworkTitle {
   const glyph = glyphOf(catalog, surah);
-  const ready =
-    glyph && typeof document !== "undefined" && document.fonts?.check(`20px ${titleFont}`, glyph);
+  const ready = glyph && document.fonts?.check(`20px ${titleFont}`, glyph);
   return ready ? { text: glyph, calligraphy: true } : plainTitle(catalog, surah);
 }
 
@@ -88,9 +86,7 @@ function useArtworkTitle(catalog: Catalog, surah: number): ArtworkTitle {
 
 function fontOf(title: ArtworkTitle, size: number) {
   if (title.calligraphy) return `${size}px ${titleFont}`;
-  const family =
-    typeof document === "undefined" ? "sans-serif" : getComputedStyle(document.body).fontFamily;
-  return `bold ${size}px ${family}`;
+  return `bold ${size}px ${getComputedStyle(document.body).fontFamily}`;
 }
 
 let measuring: CanvasRenderingContext2D | null | undefined;
@@ -98,7 +94,6 @@ let measuring: CanvasRenderingContext2D | null | undefined;
 /** The title's size on a [side]-wide artwork: the largest that keeps it inside the medallion. */
 function titleSize(title: ArtworkTitle, side: number): number {
   const size = side * (title.calligraphy ? 0.2 : 0.15);
-  if (typeof document === "undefined") return size;
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return size;
   measuring.font = fontOf(title, size);

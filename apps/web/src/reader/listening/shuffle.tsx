@@ -4,8 +4,9 @@
  * anew, and «بالترتيب» goes back to the order of the mushaf. The player draws (`Player.setShuffle`); this file names it.
  */
 import { useTranslations } from "next-intl";
-import { useId, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Sheet } from "../sheet";
+import { NamedChoice } from "./named-choice";
 import { type Player, shuffles } from "./player";
 
 export const shuffleNames = {
@@ -23,7 +24,6 @@ const shuffleNotes = {
 
 export function ShuffleSheet({ player, onClose }: { player: Player; onClose: () => void }) {
   const t = useTranslations("ListeningUi");
-  const note = useId();
   const { shuffle: chosen } = useSyncExternalStore(player.subscribe, player.snapshot);
   return (
     <Sheet title={t("shuffleTitle")} onClose={onClose}>
@@ -31,23 +31,16 @@ export function ShuffleSheet({ player, onClose }: { player: Player; onClose: () 
         <p className="text-sm">{t("shuffleDetail")}</p>
         <div className="listen-choices">
           {shuffles.map((shuffle) => (
-            <button
+            <NamedChoice
               key={shuffle}
-              type="button"
-              className="listen-choice"
-              aria-pressed={chosen === shuffle}
-              aria-label={t(shuffleNames[shuffle])}
-              aria-describedby={`${note}-${shuffle}`}
+              label={t(shuffleNames[shuffle])}
+              note={t(shuffleNotes[shuffle])}
+              pressed={chosen === shuffle}
               onClick={() => {
                 player.setShuffle(shuffle);
                 onClose();
               }}
-            >
-              <span className="font-semibold text-base">{t(shuffleNames[shuffle])}</span>
-              <span id={`${note}-${shuffle}`} className="listen-choice-note text-xs">
-                {t(shuffleNotes[shuffle])}
-              </span>
-            </button>
+            />
           ))}
         </div>
       </div>

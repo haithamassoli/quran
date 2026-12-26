@@ -6,6 +6,7 @@ import { setAside } from "../aside";
 import { currentTab } from "../backup/tabs";
 import { Segmented } from "../segmented";
 import type { SettingId } from "../settings-catalog";
+import { subscribeTo } from "../stored";
 import { ReaderSwitch } from "../switch";
 import { canVibrate } from "./chime";
 import {
@@ -106,11 +107,8 @@ export function readPractice(raw: string): { preferences: Preferences; whole: bo
  * in place when Settings opens over the exercise.
  */
 let held: { preferences: Preferences; text: string | null } | undefined;
-/** The options as they are now, for what happens outside a render. */
+/** The options as they are now, also for what happens outside a render. */
 export function practicePreferences() {
-  return snapshot();
-}
-function snapshot() {
   let text: string | null;
   try {
     text = localStorage.getItem(practiceKey);
@@ -123,20 +121,10 @@ function snapshot() {
     held = { preferences: text ? readPractice(text).preferences : defaults, text };
   return held.preferences;
 }
-function subscribe(notify: () => void) {
-  function sync(event: StorageEvent) {
-    if (event.key === null || event.key === practiceKey) notify();
-  }
-  window.addEventListener("storage", sync);
-  window.addEventListener(practiceKey, notify);
-  return () => {
-    window.removeEventListener("storage", sync);
-    window.removeEventListener(practiceKey, notify);
-  };
-}
+const subscribe = subscribeTo(practiceKey);
 
 function update(changes: Partial<Preferences>) {
-  const next = { ...snapshot(), ...changes };
+  const next = { ...practicePreferences(), ...changes };
   let saved = true;
   let text = held?.text ?? null;
   try {
@@ -158,16 +146,16 @@ function update(changes: Partial<Preferences>) {
 
 /** Records [action] on [keys], printed words or, with word zero, whole ayahs; false when it could not be kept. */
 export function track(action: Action, ...keys: number[]) {
-  return update({ items: record(snapshot().items, action, keys) });
+  return update({ items: record(practicePreferences().items, action, keys) });
 }
 
 export function usePracticeSettings() {
-  const options = useSyncExternalStore(subscribe, snapshot, () => defaults);
+  const options = useSyncExternalStore(subscribe, practicePreferences, () => defaults);
   function mark(key: number, page: number, color?: Color) {
-    const marks = { ...snapshot().marks };
+    const marks = { ...practicePreferences().marks };
     if (color) marks[key] = { page, color };
     else delete marks[key];
-    const items = { ...snapshot().items };
+    const items = { ...practicePreferences().items };
     const id = Math.floor(key / 1000);
     if (color && items[id]?.mastered) items[id] = { ...items[id], mastered: false };
     update({ marks, items });
@@ -177,7 +165,7 @@ export function usePracticeSettings() {
    * one. Done again as the reader dismisses a note; a page recited again since then keeps its later result.
    */
   function settle(result: Result, pages: Record<number, PageResult>) {
-    const { pages: prior = {}, reports } = snapshot();
+    const { pages: prior = {}, reports } = practicePreferences();
     const mine = Object.entries(pages).filter(([n, { at }]) => (prior[Number(n)]?.at ?? 0) <= at);
     const changes: Partial<Preferences> = {};
     if (mine.length) changes.pages = { ...prior, ...Object.fromEntries(mine) };

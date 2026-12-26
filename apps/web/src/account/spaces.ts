@@ -38,6 +38,7 @@ import {
   slotOut,
   withExercises,
 } from "@/reader/backup/convert";
+import { readable } from "@/reader/backup/readable";
 import { currentTab, whileUnchanged } from "@/reader/backup/tabs";
 import { writeAll } from "@/reader/backup/write";
 import { hifzKey } from "@/reader/hifz/store";
@@ -55,7 +56,7 @@ import { defaults, type Preferences, practiceKey, readPractice } from "@/reader/
 import { wirdKey } from "@/reader/wird/present";
 import { currentAccount } from "./session";
 
-export type SpaceName = "library" | "passages" | "record";
+type SpaceName = "library" | "passages" | "record";
 export const spaceNames: SpaceName[] = ["library", "passages", "record"];
 
 export interface Space {
@@ -187,22 +188,10 @@ function aside(key: string, text: string, get: Get): Values {
 function list<T>(key: string, valid: (row: T) => boolean, initial: T[], get: Get) {
   const text = get(key);
   if (text === null) return { rows: initial, fixes: {}, whole: true };
-  let rows: T[] = [];
-  try {
-    const stored = JSON.parse(text);
-    if (Array.isArray(stored)) {
-      rows = stored.filter((row) => row && valid(row));
-      if (rows.length === stored.length) return { rows, fixes: {}, whole: true };
-    }
-  } catch {
-    // Not JSON.
-  }
+  const { rows, whole } = readable(text, valid);
   // The readable rows stay: the screens show none of a list with one that is not.
-  return {
-    rows,
-    fixes: { ...aside(key, text, get), [key]: JSON.stringify(rows) } as Values,
-    whole: false,
-  };
+  const fixes: Values = whole ? {} : { ...aside(key, text, get), [key]: JSON.stringify(rows) };
+  return { rows, fixes, whole };
 }
 
 interface LibraryReading extends Reading {
@@ -370,7 +359,7 @@ const record = localSpace<RecordReading>(
 );
 
 /** One transaction over the annotations and their state; the browser's own unless a test keeps them in memory. */
-export type Transact = typeof syncAnnotations;
+type Transact = typeof syncAnnotations;
 
 export function passagesSpace(transact: Transact, wrote: () => void): Space {
   const held = (rows: Annotation[]) => heldPassages(JSON.stringify(annotationsOut(rows)));

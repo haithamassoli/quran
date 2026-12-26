@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { scrollerOf } from "./scroller";
 import { holdTarget, stepFrom, steppedFrom, wheelZoom } from "./text-zoom";
 
 /**
@@ -102,8 +103,7 @@ export function useTextZoom({
     now.x = x;
     now.y = y;
     now.target = holdTarget(now.target * by);
-    const next = steppedFrom(laidOut.current, now.target);
-    if (next !== laidOut.current) step(next, y);
+    step(steppedFrom(laidOut.current, now.target), y);
     preview();
   }
   /** The fingers lifted: the drawing springs back to the step the text reached. */
@@ -120,10 +120,8 @@ export function useTextZoom({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the handlers read refs; `layout` moves the listeners.
   useEffect(() => {
-    const element = content.current;
-    const scroller = element && scrollerOf(element);
-    if (!element || !scroller) return;
-    const area = scroller;
+    const area = content.current && scrollerOf(content.current);
+    if (!area) return;
     let pinch: { span: number; started: boolean } | null = null;
     // A gesture had two fingers down: none of its touches may reach the reader's swipe.
     let twoFingers = false;
@@ -256,15 +254,6 @@ interface GestureLike extends Event {
   scale: number;
   clientX: number;
   clientY: number;
-}
-
-/** The nearest element that scrolls [element] vertically: the reader's text area, or a pane of two. */
-function scrollerOf(element: HTMLElement) {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const { overflowY } = getComputedStyle(node);
-    if (overflowY === "auto" || overflowY === "scroll") return node;
-  }
-  return null;
 }
 
 /** The row of [content] at the height [y] of the window, or the nearest one above it. */
