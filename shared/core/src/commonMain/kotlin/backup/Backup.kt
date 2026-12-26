@@ -424,6 +424,12 @@ enum class OrnamentsBackup {
 
     @SerialName("red")
     RED,
+
+    @SerialName("onyx")
+    ONYX,
+
+    @SerialName("turquoise")
+    TURQUOISE,
 }
 
 @Serializable

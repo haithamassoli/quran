@@ -56,6 +56,8 @@
     <string name="ornaments_purple">السمة البنفسجية</string>
     <string name="ornaments_pink">السمة الزهرية</string>
     <string name="ornaments_red">السمة الحمراء</string>
+    <string name="ornaments_onyx">السمة السوداء الذهبية</string>
+    <string name="ornaments_turquoise">السمة الفيروزية</string>
     <string name="ornaments_classic_short">الأصلية</string>
     <string name="ornaments_green_short">الخضراء</string>
     <string name="ornaments_blue_short">الزرقاء</string>
@@ -63,6 +65,8 @@
     <string name="ornaments_purple_short">البنفسجية</string>
     <string name="ornaments_pink_short">الزهرية</string>
     <string name="ornaments_red_short">الحمراء</string>
+    <string name="ornaments_onyx_short">السوداء الذهبية</string>
+    <string name="ornaments_turquoise_short">الفيروزية</string>
 
     <string name="settings_volume_buttons">التحكم بأزرار الصوت</string>
     <string name="settings_volume_buttons_summary">ارفع الصوت للصفحة التالية واخفضه للسابقة. في وضع الحفظ، ارفع الصوت للإظهار واخفضه للإخفاء.</string>

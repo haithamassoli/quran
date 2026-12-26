@@ -92,8 +92,8 @@ class BackupJsonTest {
 
     @Test
     fun aColourOfTheFramesOnlyANewerAppHasLeavesTheRestReadable() {
-        val text = encodeBackup(sampleBackup()).replace(""""ornaments":"green"""", """"ornaments":"turquoise"""")
-        assertTrue("turquoise" in text)
+        val text = encodeBackup(sampleBackup()).replace(""""ornaments":"green"""", """"ornaments":"newer"""")
+        assertTrue(""""ornaments":"newer"""" in text)
 
         val sample = sampleBackup()
         assertEquals(
@@ -103,7 +103,7 @@ class BackupJsonTest {
         // A theme every version has always known is still checked.
         assertEquals(
             BackupProblem.DAMAGED,
-            problemOf(encodeBackup(sample).replace(""""theme":"dark"""", """"theme":"turquoise"""")),
+            problemOf(encodeBackup(sample).replace(""""theme":"dark"""", """"theme":"newer"""")),
         )
     }
 

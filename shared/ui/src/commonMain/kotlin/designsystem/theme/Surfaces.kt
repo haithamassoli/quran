@@ -180,6 +180,24 @@ internal val RedWhite =
         accessory = Color(0xFFA8A29F),
     )
 
+internal val OnyxWhite =
+    white(
+        grouped = Color(0xFFF7F4F0),
+        fill = Color(0xFFEBE8E2),
+        track = Color(0xFFE0DCD7),
+        separator = Color(0xFFD3D0CB),
+        accessory = Color(0xFFA6A39E),
+    )
+
+internal val TurquoiseWhite =
+    white(
+        grouped = Color(0xFFF0F6F5),
+        fill = Color(0xFFE2EAE9),
+        track = Color(0xFFD7DEDD),
+        separator = Color(0xFFCBD2D1),
+        accessory = Color(0xFF9EA4A4),
+    )
+
 internal val NeutralBlack =
     BlackShades(
         card = Color(0xFF161618),
@@ -226,6 +244,22 @@ internal val RedBlack =
         high = Color(0xFF231E1C),
         fill = Color(0xFF302B29),
         separator = Color(0xFF3F3937),
+    )
+
+internal val OnyxBlack =
+    BlackShades(
+        card = Color(0xFF181614),
+        high = Color(0xFF201F1C),
+        fill = Color(0xFF2E2C29),
+        separator = Color(0xFF3C3936),
+    )
+
+internal val TurquoiseBlack =
+    BlackShades(
+        card = Color(0xFF121717),
+        high = Color(0xFF1B201F),
+        fill = Color(0xFF272D2C),
+        separator = Color(0xFF343B3A),
     )
 
 internal fun AyahColors.on(surfaces: Surfaces): AyahColors =

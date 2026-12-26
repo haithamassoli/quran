@@ -860,7 +860,7 @@ test("a saved recording plays offline and can be removed", async ({ page }) => {
   // Simulate an already installed reader. This catalog deliberately has just one recording.
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "13" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
   });
   await button(page, "التنزيلات").click();
   await button(page, "تنزيل تلاوة محمود خليل الحصري").click();
@@ -905,7 +905,7 @@ test("one surah downloads from the list, plays offline and is deleted", async ({
   await enterListening(page);
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "13" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
   });
   await button(page, "قائمة السور").click();
   await button(page, "تنزيل سورة الثانية").click();

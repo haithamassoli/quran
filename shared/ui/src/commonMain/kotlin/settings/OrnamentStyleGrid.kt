@@ -63,12 +63,16 @@ import com.haithamassoli.aywabayan.ui.resources.ornaments_green
 import com.haithamassoli.aywabayan.ui.resources.ornaments_green_short
 import com.haithamassoli.aywabayan.ui.resources.ornaments_lapis
 import com.haithamassoli.aywabayan.ui.resources.ornaments_lapis_short
+import com.haithamassoli.aywabayan.ui.resources.ornaments_onyx
+import com.haithamassoli.aywabayan.ui.resources.ornaments_onyx_short
 import com.haithamassoli.aywabayan.ui.resources.ornaments_pink
 import com.haithamassoli.aywabayan.ui.resources.ornaments_pink_short
 import com.haithamassoli.aywabayan.ui.resources.ornaments_purple
 import com.haithamassoli.aywabayan.ui.resources.ornaments_purple_short
 import com.haithamassoli.aywabayan.ui.resources.ornaments_red
 import com.haithamassoli.aywabayan.ui.resources.ornaments_red_short
+import com.haithamassoli.aywabayan.ui.resources.ornaments_turquoise
+import com.haithamassoli.aywabayan.ui.resources.ornaments_turquoise_short
 import com.haithamassoli.aywabayan.ui.resources.settings_cream_background
 import com.haithamassoli.aywabayan.ui.resources.settings_cream_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
@@ -80,7 +84,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * «السمة»: the colours of the mushaf's frames, and of the whole app in all but the green and the brown one. Each choice
  * is shown by the frame itself as the page draws it in the light or dark theme in use, with its name under it; the app
- * around them shows the rest as soon as it is chosen. They stand side by side, as on the web, so that all seven are
+ * around them shows the rest as soon as it is chosen. They stand side by side, as on the web, so that all of them are
  * seen and compared at once. The «العرض» sheet shows them in one line ([OrnamentStyleStrip]).
  *
  * Under a style that colours the page comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its accent on the cream
@@ -263,6 +267,8 @@ internal val OrnamentStyle.title: StringResource
             OrnamentStyle.PURPLE -> Res.string.ornaments_purple
             OrnamentStyle.PINK -> Res.string.ornaments_pink
             OrnamentStyle.RED -> Res.string.ornaments_red
+            OrnamentStyle.ONYX -> Res.string.ornaments_onyx
+            OrnamentStyle.TURQUOISE -> Res.string.ornaments_turquoise
         }
 
 /** The name without «السمة», for under the picture. */
@@ -276,6 +282,8 @@ private val OrnamentStyle.shortTitle: StringResource
             OrnamentStyle.PURPLE -> Res.string.ornaments_purple_short
             OrnamentStyle.PINK -> Res.string.ornaments_pink_short
             OrnamentStyle.RED -> Res.string.ornaments_red_short
+            OrnamentStyle.ONYX -> Res.string.ornaments_onyx_short
+            OrnamentStyle.TURQUOISE -> Res.string.ornaments_turquoise_short
         }
 
 // The least a tile takes at the usual text size: three beside each other from a width of 360 dp, four on a tablet.

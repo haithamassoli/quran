@@ -57,6 +57,8 @@ const colors = {
     purple: "#6D578A",
     pink: "#894E65",
     red: "#944A48",
+    onyx: "#7D6030",
+    turquoise: "#2F726D",
   },
   dark: {
     ink: "#DEDFE1",
@@ -67,6 +69,8 @@ const colors = {
     purple: "#9D92AF",
     pink: "#AE8E9A",
     red: "#B58D8A",
+    onyx: "#AD946A",
+    turquoise: "#7D9E9A",
   },
 };
 

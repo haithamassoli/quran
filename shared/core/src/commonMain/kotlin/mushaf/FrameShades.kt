@@ -200,15 +200,83 @@ private val RedNight =
         badgeField = 0x80291F1B,
     )
 
+// Black with gold on ivory, as the covering of the Kaaba has it. By night the ground is lighter than the page, on which
+// black would not show.
+private val OnyxDay =
+    FrameShades(
+        outline = 0xFF1C1814,
+        vine = 0xFFFFFCF5,
+        petal = 0xFFF1E4C6,
+        crown = 0xFFE2C27F,
+        bud = 0xFFCFA450,
+        heart = 0xFFB07E1E,
+        ground = 0xFF34302B,
+        deepGround = 0xFF24201C,
+        border = 0xFFE8D9B8,
+        field = 0xFFF7EDDA,
+        badgeField = 0x80FFFCF5,
+    )
+
+private val OnyxNight =
+    FrameShades(
+        outline = 0xFF0B0A09,
+        vine = 0xFFC6BA9F,
+        petal = 0xFFA8946C,
+        crown = 0xFFA5874F,
+        bud = 0xFFB08C45,
+        heart = 0xFFAB8232,
+        ground = 0xFF3A3630,
+        deepGround = 0xFF292621,
+        border = 0xFF45403A,
+        field = 0xFF211F1C,
+        badgeField = 0x80211F1C,
+    )
+
+// Turquoise with coral flowers, as the glazed tiles of old mosques have them.
+private val TurquoiseDay =
+    FrameShades(
+        outline = 0xFF0F3432,
+        vine = 0xFFFFFFFF,
+        petal = 0xFFD3EBE7,
+        crown = 0xFFF3B79F,
+        bud = 0xFFE58A6B,
+        heart = 0xFFCB6242,
+        ground = 0xFF1F8A86,
+        deepGround = 0xFF126E6B,
+        border = 0xFFCBE5E1,
+        field = 0xFFE0F1EE,
+        badgeField = 0x80FFFFFF,
+    )
+
+private val TurquoiseNight =
+    FrameShades(
+        outline = 0xFF081615,
+        vine = 0xFFA0BDB9,
+        petal = 0xFF6C9793,
+        crown = 0xFFA06A55,
+        bud = 0xFFAC6A50,
+        heart = 0xFFAE5D41,
+        ground = 0xFF0F5653,
+        deepGround = 0xFF0A413F,
+        border = 0xFF213E3C,
+        field = 0xFF172625,
+        badgeField = 0x80172625,
+    )
+
 internal fun shadesOf(
     paint: FramePaint,
     night: Boolean,
-): FrameShades =
-    when (paint) {
-        FramePaint.GREEN -> if (night) GreenNight else GreenDay
-        FramePaint.BLUE -> if (night) BlueNight else BlueDay
-        FramePaint.LAPIS -> if (night) LapisNight else LapisDay
-        FramePaint.PURPLE -> if (night) PurpleNight else PurpleDay
-        FramePaint.PINK -> if (night) PinkNight else PinkDay
-        FramePaint.RED -> if (night) RedNight else RedDay
-    }
+): FrameShades {
+    val (byDay, byNight) =
+        when (paint) {
+            FramePaint.GREEN -> GreenDay to GreenNight
+            FramePaint.BLUE -> BlueDay to BlueNight
+            FramePaint.LAPIS -> LapisDay to LapisNight
+            FramePaint.PURPLE -> PurpleDay to PurpleNight
+            FramePaint.PINK -> PinkDay to PinkNight
+            FramePaint.RED -> RedDay to RedNight
+            FramePaint.ONYX -> OnyxDay to OnyxNight
+            FramePaint.TURQUOISE -> TurquoiseDay to TurquoiseNight
+        }
+    return if (night) byNight else byDay
+}

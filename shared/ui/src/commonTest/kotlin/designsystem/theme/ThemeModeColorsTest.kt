@@ -47,6 +47,15 @@ class ThemeModeColorsTest {
         }
     }
 
+    /** A switch for the cream page under a theme whose page is cream already would do nothing. */
+    @Test
+    fun theCreamPageIsOfferedWhereThePageHasAnotherColour() {
+        for (style in OrnamentStyle.entries) {
+            val page = ayahColors(dark = false, ornaments = style).quranBackground
+            assertEquals(page != LightAyahColors.quranBackground, style.coloursPage, "$style")
+        }
+    }
+
     @Test
     fun aBackgroundColoursTheMenusAndTheSettingsWithThePage() {
         for (style in OrnamentStyle.entries) {

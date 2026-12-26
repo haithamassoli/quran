@@ -19,4 +19,10 @@ enum class FramePaint {
 
     /** Crimson ground, gold flowers, ivory fields. */
     RED,
+
+    /** Black ground, gold flowers, ivory fields. */
+    ONYX,
+
+    /** Turquoise ground, coral flowers. */
+    TURQUOISE,
 }

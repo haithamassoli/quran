@@ -140,6 +140,8 @@ private val OrnamentStyle.paint: FramePaint?
             OrnamentStyle.PURPLE -> FramePaint.PURPLE
             OrnamentStyle.PINK -> FramePaint.PINK
             OrnamentStyle.RED -> FramePaint.RED
+            OrnamentStyle.ONYX -> FramePaint.ONYX
+            OrnamentStyle.TURQUOISE -> FramePaint.TURQUOISE
         }
 
 /** `null` for the bookmark symbol: it is no frame, and takes the bookmark's colour as it is drawn. */

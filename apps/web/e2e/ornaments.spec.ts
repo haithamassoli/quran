@@ -34,6 +34,8 @@ test("the frames are green until the reader chooses others, which stay across vi
     ["السمة البنفسجية", "purple"],
     ["السمة الزهرية", "pink"],
     ["السمة الحمراء", "red"],
+    ["السمة السوداء الذهبية", "onyx"],
+    ["السمة الفيروزية", "turquoise"],
   ] as const) {
     await choose(name);
     await expect.poll(frame).toContain(`/frames/${style}/ayah.webp`);
@@ -156,7 +158,7 @@ test("the offline download keeps the frames of every theme", async ({ page }) =>
     const cache = await caches.open("aywabayan-reader-v1");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
-  for (const style of ["green", "blue", "lapis", "purple", "pink", "red"])
+  for (const style of ["green", "blue", "lapis", "purple", "pink", "red", "onyx", "turquoise"])
     for (const frame of ["surah", "ayah", "page"])
       for (const light of ["", "_night"])
         expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);

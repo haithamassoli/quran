@@ -12,6 +12,8 @@ export const ornamentStyles = [
   "purple",
   "pink",
   "red",
+  "onyx",
+  "turquoise",
 ] as const;
 export type Ornaments = (typeof ornamentStyles)[number];
 export type PaintedOrnaments = Exclude<Ornaments, "classic">;
@@ -22,6 +24,8 @@ export const paintedStyles: readonly PaintedOrnaments[] = [
   "purple",
   "pink",
   "red",
+  "onyx",
+  "turquoise",
 ];
 
 /** Whether [style] gives the light page a colour of its own, which the cream background can replace; others are cream. */
@@ -36,6 +40,8 @@ export const ornamentNames = {
   purple: "ornamentsPurple",
   pink: "ornamentsPink",
   red: "ornamentsRed",
+  onyx: "ornamentsOnyx",
+  turquoise: "ornamentsTurquoise",
 } as const satisfies Record<Ornaments, string>;
 
 /** As Android and iOS have it (shared/data `OrnamentStyle.Default`), and as reader.css and boot.tsx draw it. */
@@ -54,6 +60,8 @@ export const papers = {
   purple: { light: "#fbf9ff", dark: "#1a191d" },
   pink: { light: "#fff8fa", dark: "#1d1819" },
   red: { light: "#fff9f6", dark: "#1d1816" },
+  onyx: { light: "#fff9f2", dark: "#1a1816" },
+  turquoise: { light: "#f4fbfa", dark: "#141a19" },
 } as const satisfies Record<Ornaments, { light: string; dark: string }>;
 
 /**
