@@ -371,14 +371,21 @@ progress ring and Arabic percentage show determinate progress.
   phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
   and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
   «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
-- **iOS home-screen widgets, all but the player.** The design of the Android ones in the app's green, light and dark
-  (`WidgetDesign.swift`, `WidgetProgress.swift`): tiles on a panel, the next prayer and today in a pill, icons on
+- **iOS home-screen widgets, all but the player.** The design of the Android ones in the look chosen for each in the
+  app («تخصيص الأداة»: colour, light or dark, digits), by default the theme of the app, light or dark as the phone is
+  (`WidgetDesign.swift`, `WidgetProgress.swift`; the app hands the looks over in the App Group, `WidgetLooks.swift`): tiles on a panel, the next prayer and today in a pill, icons on
   cookies, a wavy ring and the 33 beads of the tasbih. «مواقيت الصلاة» is the next prayer alone when small and has the
   five of the day under it when medium; after Isha the first of them is tomorrow's Fajr. Check light, dark, a tinted and
   a clear Home Screen (iOS 18 and 26: every tile is see-through, all words still show, what is done stands out from what
   remains, and the cover keeps its colours as a tile), and the largest text. The Lock Screen's widgets and the Live
-  Activity keep the system's look.
-- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style.
+  Activity keep the system's look; the widgets there have digits of their own, and the Live Activity those common to all.
+  From iOS 17 a long press on a placed widget offers «تعديل الأداة» (in the language of the phone), for that copy alone:
+  «اللون», «المظهر» and «الأرقام», only those it shows (the player and the Lock Screen have digits alone, the bookmarks,
+  the ayah, the dhikr and the dua no digits), each «كما في التطبيق» until changed (`WidgetEdit.swift`). Place two copies,
+  edit one, then change the look in the app: only the other follows. After an update from a version whose
+  widgets could not be edited, those already placed must stay, show today and can be edited.
+- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. «وردي» and «ورد الحفظ» have the
+  digits chosen for them, their sentences too («من 15 دقيقة»); «الفواصل» and «آية اليوم» keep Arabic-Indic digits.
   - «الفواصل»: the bookmark placed last (iOS small), or up to four, the newest first: one or two with a row each, three
     or four in two columns read from the right. On Android up to six, as many as the size holds: a row each while they
     fit, then two in a row. Each opens its own bookmark, on its ayah or
