@@ -16,32 +16,32 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 
 <table>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/iphone/01-hero.jpg" alt="The mushaf in light, dark and black"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/02-tajweed.jpg" alt="The tajweed mushaf and its colour key"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/03-tafsir.jpg" alt="Tafsir mode and the book picker"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/04-study.jpg" alt="Word meaning and the ayah menu"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/05-marks.jpg" alt="Coloured bookmarks, favorites and notes on the page"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/01-hero.jpg" alt="Surah Ar-Rahman in the mushaf, in the black and gold theme"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/02-wird.jpg" alt="The daily wird ring and the minutes read"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/03-hifz.jpg" alt="A map of the memorized pages by strength"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/04-similar.jpg" alt="Two similar ayahs side by side with the rule that tells them apart"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/05-study.jpg" alt="The meaning of a word, with tabs for readings, morphology and grammar"></td>
   </tr>
   <tr align="center">
     <td>Ay wa Bayan</td>
-    <td>Tajweed</td>
-    <td>Tafsir</td>
+    <td>Daily wird</td>
+    <td>Memorization</td>
+    <td>Similar ayahs</td>
     <td>Word study</td>
-    <td>Marks</td>
   </tr>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/iphone/06-memorize.jpg" alt="Hidden ayahs and the word review card"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/07-recite.jpg" alt="On-device recitation check and similar ayahs"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/08-listen.jpg" alt="Listening mode and its backgrounds"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/09-search.jpg" alt="Surah index and search results"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/10-prayer.jpg" alt="Prayer times, tasbih and the dhikr of the day"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/06-recite.jpg" alt="A page with its ayahs hidden while the app listens"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/07-themes.jpg" alt="The nine themes and the tajweed mushaf"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/08-listen.jpg" alt="The recitation player and its reciter"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/09-widgets.jpg" alt="Prayer times and tasbih widgets"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/10-sync.jpg" alt="The account and what syncs between devices"></td>
   </tr>
   <tr align="center">
-    <td>Memorization</td>
     <td>Recitation</td>
+    <td>Themes and tajweed</td>
     <td>Listening</td>
-    <td>Search and index</td>
     <td>Prayer and adhkar</td>
+    <td>Sync</td>
   </tr>
 </table>
 
@@ -50,32 +50,32 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 
 <table>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/ipad/01-hero.jpg" alt="The mushaf on iPad in light, dark and black"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/02-facing.jpg" alt="Two facing pages in landscape, light and dark"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/03-tajweed.jpg" alt="The tajweed mushaf in dark"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/04-tafsir.jpg" alt="Tafsir mode and the book picker"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/05-study.jpg" alt="Word study and the ayah menu"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/01-hero.jpg" alt="Surah Ar-Rahman in the mushaf, in the black and gold theme on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/02-wird.jpg" alt="The daily wird ring and the minutes read on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/03-hifz.jpg" alt="A map of the memorized pages by strength on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/04-similar.jpg" alt="Two similar ayahs side by side with the rule that tells them apart on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/05-study.jpg" alt="The meaning of a word, with tabs for readings, morphology and grammar on iPad"></td>
   </tr>
   <tr align="center">
     <td>Ay wa Bayan</td>
-    <td>Facing pages</td>
-    <td>Tajweed</td>
-    <td>Tafsir</td>
+    <td>Daily wird</td>
+    <td>Memorization</td>
+    <td>Similar ayahs</td>
     <td>Word study</td>
   </tr>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/ipad/06-marks.jpg" alt="Bookmarks, favorites and notes with the index"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/07-memorize.jpg" alt="Memorization mode, word marks and similar ayahs"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/08-listen.jpg" alt="Listening mode and the reciter picker"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/09-search.jpg" alt="Searching the Quran"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/10-prayer.jpg" alt="Prayer times and tasbih"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/06-recite.jpg" alt="A page with its ayahs hidden while the app listens on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/07-themes.jpg" alt="The nine themes and the tajweed mushaf on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/08-listen.jpg" alt="The recitation player and its reciter on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/09-widgets.jpg" alt="Prayer times and tasbih widgets on iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/10-sync.jpg" alt="The account and what syncs between devices on iPad"></td>
   </tr>
   <tr align="center">
-    <td>Marks</td>
-    <td>Memorization</td>
+    <td>Recitation</td>
+    <td>Themes and tajweed</td>
     <td>Listening</td>
-    <td>Search</td>
     <td>Prayer and adhkar</td>
+    <td>Sync</td>
   </tr>
 </table>
 
