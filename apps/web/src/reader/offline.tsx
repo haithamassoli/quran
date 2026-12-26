@@ -131,7 +131,13 @@ async function installReader() {
     // The search in the downloaded tafsirs runs in a worker, whose code the page's own list does not have. In a
     // browser that cannot start it, the rest of the reader still opens offline.
     for (const file of await workerFiles().catch(() => [])) add(file);
-    await cache.addAll([...urls].map((url) => new Request(url, { signal })));
+    // The browser may answer with last week's copy (`packHeaders`), which this cache would then keep for good. The
+    // hashed files never change, and the server may no longer have the ones of a tab from before a deployment.
+    const requests = [...urls].map((url) => {
+      const mode = url.startsWith("/api/") ? "no-cache" : "default";
+      return new Request(url, { signal, cache: mode });
+    });
+    await cache.addAll(requests);
     for (let n = 1; n <= 604; n++) {
       signal.throwIfAborted();
       const key = `${path}page/${n}`;

@@ -17,12 +17,18 @@ export function packRoot() {
 }
 
 /**
- * The headers of what the pack answers. A browser keeps a response for a day. Vercel's own cache may keep it until
- * the next deployment, which starts with an empty one and brings its pack with it: an answer that only the function
- * can give, a tafsir or a word's study, then rarely waits for the function again, rather than once a day.
+ * The headers of what the pack answers. A browser keeps a response for a day. In the week after that it still uses it
+ * at once and asks for its successor meanwhile, so that a reader who comes back the next morning, or to al-Kahf the
+ * next Friday, waits for no data. After a new pack such a reader sees the old answer once more, and code that reads an
+ * answer may be given last week's shape of it, as it may by an installed mushaf (offline.tsx).
+ *
+ * Vercel's own cache may keep it until the next deployment, which starts with an empty one and brings its pack with it:
+ * an answer that only the function can give, a tafsir or a word's study, then rarely waits for the function again,
+ * rather than once a day. Without a header of its own Vercel would take `stale-while-revalidate` for itself and hide
+ * it from the browser.
  */
 export const packHeaders = {
-  "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600",
+  "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
   "Vercel-CDN-Cache-Control": "max-age=31536000",
 };
 
