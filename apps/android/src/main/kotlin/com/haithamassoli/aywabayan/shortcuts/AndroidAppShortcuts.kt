@@ -121,9 +121,7 @@ internal fun Bundle.restorePendingShortcut() {
 
 /** Opens the shortcut, the widget's link or the address ([LinkActivity]) the activity was started with, if it was. */
 internal fun Intent.openShortcutIfRequested(context: Context) {
-    // Opened from the recent apps: the task hands its first intent over again, and the reader only wants the app back.
-    val fromRecents = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-    if (action != OPEN_SHORTCUT || fromRecents) return
+    if (action != OPEN_SHORTCUT) return
     val id = getStringExtra(EXTRA_SHORTCUT) ?: return
     // Lets the launcher and the system's suggestions learn which shortcuts the reader uses. A widget's own links, such
     // as one bookmark, are not among them.
