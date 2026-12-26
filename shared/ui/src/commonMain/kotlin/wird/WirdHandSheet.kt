@@ -93,13 +93,14 @@ internal fun HandSheet(
                 { pages = it == 0 },
             )
         }
+        val most = if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES
         WirdStepper(
             amount,
             unitText(amount, pages),
-            1..if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES,
+            1..most,
             coarse = !pages,
         ) { amount = it }
-        QuickAmounts(pages) { amount = (if (amount == 1) it else amount + it).coerceAtMost(Mushaf.PAGE_COUNT) }
+        QuickAmounts(pages) { amount = (if (amount == 1) it else amount + it).coerceAtMost(most) }
         HandButtons(on.rest(now, asked.kind), { add(handOf(day, tafsir, pages, amount)) }, add)
         ByHand(on.read, tafsir) {
             close()
