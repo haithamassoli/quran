@@ -71,7 +71,8 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     return json(pack.details(String(path[1]), Number(path[2])));
   if (/^words\/\d{6,9}(,\d{6,9}){0,63}$/.test(resource))
     return json(pack.words(String(path[1]).split(",").map(Number)));
-  if (/^tafsir\/(?:-1|[0-6])\/[1-9]\d{0,2}$/.test(resource) && Number(path[2]) <= 604)
+  // The first tafsir has a route of its own (../tafsir/1/[page]).
+  if (/^tafsir\/(?:-1|[02-6])\/[1-9]\d{0,2}$/.test(resource) && Number(path[2]) <= 604)
     return json(pack.tafsir(Number(path[1]), Number(path[2])));
   if (resource === "lookup") return json(pack.searchIndex());
   if (resource === "search") {
