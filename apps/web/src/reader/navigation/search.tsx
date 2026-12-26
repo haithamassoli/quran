@@ -119,6 +119,9 @@ function Results({
   const [books, setBooks] = useState<number[]>([]);
   const [surah, setSurah] = useState(0);
   const [widened, setWidened] = useState(true);
+  // A book deleted while its results show leaves the choice, which is every book again once none is left.
+  const kept = books.filter((id) => tafsir.available.some(({ book }) => book === id));
+  if (kept.length < books.length) setBooks(kept);
   const {
     enabled: inTafsirs,
     found,

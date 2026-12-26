@@ -78,12 +78,8 @@ test("a result in the tafsirs opens its book at the passage", async ({ page }) =
   await expect(study.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" })).toBeInViewport();
 });
 
-/**
- * A book downloaded before this search existed has no index: the worker builds it at the first search, and the book is
- * then found without a connection.
- */
-test("a downloaded tafsir is searched in the browser, without a connection", async ({ page }) => {
-  await reader(page);
+/** «تفسير الجلالين» as a download leaves it, with one sentence for every ayah, and the reader opened again on it. */
+async function withDownloadedBook(page: Page) {
   await page.goto("/surah/1");
   await expect(page.getByRole("button", { name: "البحث", exact: true })).toBeVisible();
   await page.evaluate(
@@ -110,10 +106,52 @@ test("a downloaded tafsir is searched in the browser, without a connection", asy
     "الشفاعة بإذن الله.",
   );
   await page.reload();
+}
+
+/**
+ * A book downloaded before this search existed has no index: the worker builds it at the first search, and the book is
+ * then found without a connection.
+ */
+test("a downloaded tafsir is searched in the browser, without a connection", async ({ page }) => {
+  await reader(page);
+  await withDownloadedBook(page);
   await page.route("**/api/mushaf/tafsir-search?*", (route) => route.abort("internetdisconnected"));
   const sheet = await search(page, "الشفاعة");
   await expect(sheet.getByRole("button", { name: /الشفاعة بإذن الله/ }).first()).toContainText(
     "تفسير الجلالين",
   );
   await expect(sheet.getByText("هذه نتائج الكتب التي نزّلتها.")).toBeVisible();
+});
+
+test("a book deleted while its results show leaves the filter", async ({ page }) => {
+  const asked: URLSearchParams[] = [];
+  await reader(page, asked);
+  await withDownloadedBook(page);
+  const sheet = await search(page, "الشفاعة");
+  await sheet.getByRole("button", { name: /^في التفاسير/ }).click();
+  await sheet.getByRole("button", { name: "الكتب: كل الكتب" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "تفسير الجلالين" }).click();
+  await page.keyboard.press("Escape");
+  await expect(sheet.getByRole("button", { name: "الكتب: تفسير الجلالين" })).toBeVisible();
+
+  // What a deletion that waited behind a download does once its turn comes (study/manager.tsx).
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("aywabayan-tafsir", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const tx = request.result.transaction("complete", "readwrite");
+          tx.objectStore("complete").delete(81);
+          tx.oncomplete = () => {
+            request.result.close();
+            window.dispatchEvent(new Event("tafsir-change"));
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+      }),
+  );
+  await expect(sheet.getByRole("button", { name: "الكتب: كل الكتب" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /هذه الجملة رقم ٣٥/ })).toBeVisible();
 });
