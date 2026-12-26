@@ -26,8 +26,8 @@ export const loadPlayer = () => import("./listening/player").then((m) => m.Playe
 export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
   import("./listening/media").then((m) => m.connectMediaSession);
-// The scholars' table brings the Kotlin core: for a reader who opened an ayah, or turned on the lines under the words,
-// which come with the record of memorization too.
+// The scholars' table brings the Kotlin core: for a reader who turned on the lines under the words, which come with the
+// record of memorization too, and for one whose offline copy has no list of the ayahs with a card (similar/cards.ts).
 export const loadSimilarPlaces = () => import("./similar/table").then((m) => m.loadPlaces);
 export const loadSimilarMarks = () => import("./similar/marks").then((m) => m.loadMarks);
 export const loadSimilarSheet = () => import("./practice/similar").then((m) => m.SimilarSheet);

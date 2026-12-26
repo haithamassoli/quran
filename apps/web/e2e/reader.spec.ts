@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { reader } from "./reader";
+import { reader, similar } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -435,11 +435,10 @@ test("a tap on an underlined word opens the scholars' card, whose places compare
   page,
 }) => {
   await reader(page);
-  await page.route("**/api/similar/*", (route) =>
-    route.fulfill({
-      contentType: "text/plain",
-      body: "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
-    }),
+  await similar(
+    page,
+    "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
+    "111",
   );
   await page.route("**/api/mushaf/lookup", (route) =>
     route.fulfill({

@@ -64,11 +64,19 @@ export async function mushaf(page: Page, answers: Record<string, Answer> = {}) {
   });
 }
 
-export async function reader(page: Page) {
-  // The table of similar passages, without any of the synthetic page's ayahs.
+/** The scholars' [table] of similar passages, and which ayahs of surah 1 have a card in it: a digit for each. */
+export async function similar(page: Page, table: string, cards: string) {
   await page.route("**/api/similar/*", (route) =>
-    route.fulfill({ contentType: "text/plain", body: "1\t2:58:1-5/2.3,7:161:1-6/2.3.4\tضابط\n" }),
+    route.fulfill({
+      contentType: "text/plain",
+      body: route.request().url().endsWith("/cards") ? `${cards}\n${"0\n".repeat(113)}` : table,
+    }),
   );
+}
+
+export async function reader(page: Page) {
+  // Without any of the synthetic page's ayahs.
+  await similar(page, "1\t2:58:1-5/2.3,7:161:1-6/2.3.4\tضابط\n", "0");
   await mushaf(page, texts);
 }
 
