@@ -86,6 +86,7 @@ private val AppShortcut.icon: Int
     get() =
         when (this) {
             AppShortcut.SEARCH -> R.drawable.shortcut_search
+            AppShortcut.WIRD, AppShortcut.KHATMA -> R.drawable.shortcut_wird
             AppShortcut.DAILY -> R.drawable.shortcut_daily
             AppShortcut.LISTEN -> R.drawable.shortcut_listen
             AppShortcut.BOOKMARK -> R.drawable.shortcut_bookmark

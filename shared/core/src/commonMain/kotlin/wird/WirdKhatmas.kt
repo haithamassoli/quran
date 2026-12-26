@@ -65,6 +65,12 @@ private fun WirdKhatma.withPage(page: Int): WirdKhatma {
 /** Finished on [day] when nothing is left. */
 internal fun WirdKhatma.closed(day: Int) = copy(finished = if (left == 0) finished ?: day else null)
 
+/**
+ * The page the khatma under way goes on from. `null` without one, before the day it begins on and once it is finished: a
+ * pause is no end, and the page waits for the reader.
+ */
+fun WirdRecord.khatmaPage(today: Int): Int? = khatma?.takeIf { it.from <= today && it.finished == null }?.next
+
 /** Where [WirdRecord.khatma] stands. */
 @Serializable
 data class WirdKhatmaView(

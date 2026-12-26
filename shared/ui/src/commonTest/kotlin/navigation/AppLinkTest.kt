@@ -20,6 +20,14 @@ class AppLinkTest {
     }
 
     @Test
+    fun anIconShortcutKeepsTheIdItWasPinnedWith() {
+        val pinned = mapOf("search" to AppShortcut.SEARCH, "daily" to AppShortcut.DAILY, "listen" to AppShortcut.LISTEN)
+        val since =
+            mapOf("bookmark" to AppShortcut.BOOKMARK, "wird" to AppShortcut.WIRD, "khatma" to AppShortcut.KHATMA)
+        (pinned + since).forEach { (id, shortcut) -> assertEquals(shortcut, AppLink.of(id)) }
+    }
+
+    @Test
     fun aLinkToNothingIsRefusedInsteadOfOpeningSomethingElse() {
         listOf(
             "",
@@ -37,5 +45,19 @@ class AppLinkTest {
         ).forEach {
             assertNull(AppLink.of(it), it)
         }
+    }
+
+    @Test
+    fun theIconListsFourShortcutsByWhatTheReaderUses() {
+        fun listed(
+            khatma: Boolean = false,
+            hifz: Boolean = false,
+            bookmark: Boolean = false,
+        ) = shortcutsFor(khatma, hifz, bookmark).joinToString(" ") { it.id }
+
+        assertEquals("search wird listen daily", listed())
+        assertEquals("search wird listen bookmark", listed(bookmark = true))
+        assertEquals("search wird daily listen", listed(hifz = true))
+        assertEquals("search khatma daily bookmark", listed(khatma = true, hifz = true, bookmark = true))
     }
 }

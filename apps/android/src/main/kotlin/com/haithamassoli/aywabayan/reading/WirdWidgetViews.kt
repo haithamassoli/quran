@@ -9,7 +9,7 @@ import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.reminders.ReminderReceiver
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
-import com.haithamassoli.aywabayan.ui.navigation.WirdLink
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
@@ -42,7 +42,7 @@ internal class WirdWidgetViews(
         today: Int,
         size: Size,
     ): RemoteViews {
-        val open = context.linkIntent(WirdLink.id)
+        val open = context.linkIntent(AppShortcut.WIRD.id)
         val week = days?.weekOf(today)
         return when {
             days?.isEmpty() == true -> {

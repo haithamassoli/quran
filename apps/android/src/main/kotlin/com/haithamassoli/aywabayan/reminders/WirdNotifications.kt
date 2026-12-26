@@ -13,7 +13,7 @@ import android.os.Build
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
-import com.haithamassoli.aywabayan.ui.navigation.WirdLink
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
 import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import com.haithamassoli.aywabayan.ui.wird.WirdCenter
@@ -144,7 +144,7 @@ private suspend fun Context.showWird(notice: WirdNotice) {
             .setContentTitle(notice.title)
             .setContentText(notice.body)
             .setStyle(Notification.BigTextStyle().bigText(notice.body))
-            .setContentIntent(linkIntent(WirdLink.id))
+            .setContentIntent(linkIntent(AppShortcut.WIRD.id))
             .setCategory(Notification.CATEGORY_REMINDER)
             .setGroup(WIRD_TAG)
             .setAutoCancel(true)

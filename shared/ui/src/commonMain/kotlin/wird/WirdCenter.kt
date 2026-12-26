@@ -10,8 +10,10 @@ import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWirdCommand
 import com.haithamassoli.aywabayan.core.wird.encodeWirdCommand
+import com.haithamassoli.aywabayan.core.wird.khatmaPage
 import com.haithamassoli.aywabayan.core.wird.pauseOn
 import com.haithamassoli.aywabayan.core.wird.toComplete
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.undone
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
@@ -149,6 +151,13 @@ class WirdCenter internal constructor(
     /** The label of an answer's button. */
     @Throws(Exception::class)
     suspend fun label(answer: WirdAnswer): String = words.label(answer)
+
+    /** Where the khatma under way goes on from now, with what the widget counted since; `null` when there is none. */
+    internal suspend fun khatmaPage(): Int? {
+        logger.attempt("take in the taps of the wird's widget") { settle() }
+        val record = wird.record.first()
+        return record.khatmaPage(record.today(today()))
+    }
 
     private suspend fun paused(
         day: Int,

@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
-import com.haithamassoli.aywabayan.ui.navigation.WirdLink
 import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
@@ -124,7 +123,7 @@ data class ReminderEvent(
         get() =
             when (kind) {
                 ReminderKind.PORTION -> AppShortcut.DAILY.id
-                ReminderKind.WIRD -> WirdLink.id
+                ReminderKind.WIRD -> AppShortcut.WIRD.id
                 else -> null
             }
 }

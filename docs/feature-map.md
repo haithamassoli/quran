@@ -27,7 +27,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../account`, `shared/data/.../account`, `shared/core/.../sync`, `packages/backend` | «الحساب والمزامنة» on the phones and the web, and one change carried between two devices both ways, a deletion too |
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» as places a search result opens, and the current values of «وردي» and «خطة الحفظ», and the reader in the theme you chose |
-| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
+| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift`, `ReadingIntents.swift` | the app icon's shortcuts, the same from Spotlight and the Shortcuts app, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples in «أدوات الشاشة الرئيسية» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings, «ما الجديد» of a reader from before it |
@@ -128,14 +128,29 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader navigation.** Widgets and reminders open «الإشعارات والأذان». The fastest way to a page is a link («Links»
   above); by hand, tap the page, tap «البحث», type the page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
-- **App icon shortcuts (Android and iOS).** A long press on the app's icon lists «بحث» («ابحث في القرآن»),
-  «حفظي» («ورد الحفظ والمراجعة»), «استمع» («تابع الاستماع») and, once a bookmark is placed, the bookmark placed last
-  with its ayah («الفاصل الأحمر، البقرة: ٢٥٥»; on iOS the ayah is its subtitle). They appear after the first launch
-  and follow the bookmarks. «استمع» opens «وضع الاستماع» over the current screen and resumes the recitation, as the
-  player widget does. The others close the screens and sheets over the reader first: «بحث» opens the search over the
-  page, «حفظي» opens the record of memorization, and the bookmark
-  turns to its page and shows its ayah, or opens the tafsir it marks. Check each with the app running (from
-  Settings, and over a sheet of the memorization) and after ending it. On Android the reader stays one activity.
+- **App icon shortcuts (Android and iOS).** A long press on the app's icon lists four:
+  1. «بحث» («ابحث في القرآن»).
+  2. «وردي» («ورد القراءة والختمة»), or during a khatma «تابع ختمتي» with the page it goes on from («تابع ختمتي، ص ١٤٧»;
+     on iOS «الصفحة ١٤٧» is its subtitle). A khatma that has not begun yet or is finished shows «وردي»; a paused one
+     keeps «تابع ختمتي».
+  3. «حفظي» («احفظ وراجع») once there is a plan of memorization, else «استمع» («تابع الاستماع»).
+  4. The bookmark placed last with its ayah («الفاصل الأحمر، البقرة: ٢٥٥»; on iOS the ayah is its subtitle), else the one
+     of «استمع» and «حفظي» that is not in the third place.
+
+  They appear after the first launch and follow the khatma, the plan and the bookmarks while the app is on screen: read a
+  page of the khatma, leave at once, and the label names the next page. «استمع» opens «وضع الاستماع» over the current
+  screen and resumes the recitation, as the player widget does; «وردي» and «حفظي» open over it too. The others close the
+  screens and sheets over the reader first: «بحث» opens the search over the page, «تابع ختمتي» turns to the page the khatma
+  is on by then, which is further than the label says after the + of the widget, and the bookmark turns to its page and
+  shows its ayah, or opens the tafsir it marks. «تابع ختمتي» pinned to an Android home screen opens «وردي» after the
+  khatma. Check each with the app running (from Settings, and over a sheet of the memorization) and after ending it. On
+  Android the reader stays one activity: start the app from a shortcut, open a screen, go home and tap the icon, and that
+  screen is still there.
+- **Siri, Spotlight and the Action button (iOS).** «تابع ختمتي», «استمع», «وردي», «حفظي» and «بحث» are App Shortcuts, there from
+  the installation on for every reader («تابع ختمتي» opens «وردي» without a khatma): in the Shortcuts app under the app's
+  name, in Spotlight, as the shortcut of an iPhone's Action button, and by voice to an Arabic Siri with the
+  app's name, «تابع ختمتي في آي وبيان». Each opens the app where the icon's shortcut does. A simulator hears no Siri, and
+  the debug build is called «آي وبيان (تطوير)» there too.
 - **Tafsir mode and the text mushaf are remembered.** If the last session left one on, the app opens in it; tap the
   mode («وضع التفسير» or «المصحف النصي») and choose «المصحف» before checking the mushaf. A tafsir mode saved
   with the former «نص القرآن» choice of the tafsir picker opens as «المصحف النصي».

@@ -14,24 +14,37 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.links.QuranLink
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.wird.khatmaPage
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
+import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
 import com.haithamassoli.aywabayan.ui.bookmarks.lastPlaced
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.shortcut_bookmark_long
 import com.haithamassoli.aywabayan.ui.resources.shortcut_daily
 import com.haithamassoli.aywabayan.ui.resources.shortcut_daily_long
+import com.haithamassoli.aywabayan.ui.resources.shortcut_khatma
+import com.haithamassoli.aywabayan.ui.resources.shortcut_khatma_long
 import com.haithamassoli.aywabayan.ui.resources.shortcut_listen
 import com.haithamassoli.aywabayan.ui.resources.shortcut_listen_long
 import com.haithamassoli.aywabayan.ui.resources.shortcut_search
 import com.haithamassoli.aywabayan.ui.resources.shortcut_search_long
+import com.haithamassoli.aywabayan.ui.resources.shortcut_wird
+import com.haithamassoli.aywabayan.ui.resources.shortcut_wird_long
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -58,7 +71,6 @@ sealed interface AppLink {
                 id == SESSION_LINK -> SessionLink()
                 id.startsWith("$SESSION_LINK:") -> SessionLink(value)
                 id == WeakSpotsLink.id -> WeakSpotsLink
-                id == WirdLink.id -> WirdLink
                 id.startsWith("$WIRD_READ_LINK:") -> WirdReadLink.of(value)
                 else -> AppShortcut.of(id)
             }
@@ -115,11 +127,6 @@ data object WeakSpotsLink : AppLink {
     override val id: String get() = "weak"
 }
 
-/** «وردي», from its notification and its widget. */
-data object WirdLink : AppLink {
-    override val id: String get() = "wird"
-}
-
 /**
  * «تابع القراءة» of «وردي»: the mushaf, on the [page] a khatma goes on from or where the reader is, or the tafsir beside
  * it, for the time there counts for another wird.
@@ -144,9 +151,10 @@ private const val SESSION_LINK = "session"
 private const val COMPARE_LINK = "compare"
 
 /**
- * The shortcuts of a long press on the app's icon (Android's app shortcuts, iOS's Home Screen quick actions), in the
- * order the platforms list them. The app already opens on the last page read, so none of them only reopens it: each
- * skips the taps to something a reader does again and again.
+ * The shortcuts of a long press on the app's icon (Android's app shortcuts, iOS's Home Screen quick actions), of which
+ * [shortcutsFor] lists four. The app already opens on the last page read, so none of them only reopens it: each skips
+ * the taps to something a reader does again and again. Siri, Spotlight and the Action button of an iPhone lead to some of
+ * them too (`ReadingIntents.swift`).
  *
  * [id] is what the platform stores and hands back: keep it when renaming the entry, since a shortcut pinned to an
  * Android home screen keeps it across updates.
@@ -156,6 +164,15 @@ enum class AppShortcut(
 ) : AppLink {
     /** The search over the page, which also finds a surah, a juz or a page by its number. */
     SEARCH("search"),
+
+    /** «وردي», which the notification and the widget of the wird open too. */
+    WIRD("wird"),
+
+    /**
+     * The mushaf, on the page the khatma goes on from: often not the last page read. Worked out when it opens, as the
+     * page in the label is older than what was read by hand or counted by the widget since.
+     */
+    KHATMA("khatma"),
 
     /** «حفظي»: today's portion, or the first question of the plan before there is one. */
     DAILY("daily"),
@@ -185,9 +202,9 @@ class AppShortcutItem(
 
 /**
  * The link the reader chose (an icon shortcut, a widget or an address of the site), from the platform's launch until the
- * screen it opens takes it: the navigation for [AppShortcut.LISTEN], [AppShortcut.DAILY], [WirdLink] and a [WebLink] that
- * [listens][WebLink.listens], the reader for the others. Kept until then, so a cold launch
- * that first shows the pack's installation or the tour still opens it after them.
+ * screen it opens takes it: the navigation for [AppShortcut.LISTEN], the hubs, [AppShortcut.KHATMA] and a [WebLink]
+ * that [listens][WebLink.listens], the reader for the others. Kept until then, so a cold launch that first shows the
+ * pack's installation or the tour still opens it after them.
  */
 object AppShortcuts {
     private val requested = MutableStateFlow<AppLink?>(null)
@@ -202,6 +219,14 @@ object AppShortcuts {
 
     /** The [AppLink.id] of the link not opened yet, for the platform to keep across the end of its process. */
     val pending: String? get() = requested.value?.id
+
+    /** [link] turned out to lead [to] another one, which opens in its place; a newer request made meanwhile stays. */
+    internal fun lead(
+        link: AppLink,
+        to: AppLink,
+    ) {
+        requested.compareAndSet(link, to)
+    }
 
     /** Called once [link] has been opened; a newer request made meanwhile stays. */
     internal fun consume(link: AppLink) {
@@ -225,55 +250,107 @@ internal fun ClosedByAppShortcut(close: () -> Unit) {
  */
 internal expect fun publishAppShortcuts(items: List<AppShortcutItem>): Boolean
 
+/** What the shortcuts are chosen by, and the names of two of them. */
+private data class ShortcutFacts(
+    val khatmaPage: Int?,
+    val hifz: Boolean,
+    val bookmark: Bookmark?,
+)
+
 /**
- * Keeps the shortcuts in step with the bookmarks, while the app is on screen: Android limits how often an app in
- * the background may update them, and every change of a bookmark happens in the foreground anyway. Each return to
- * the app publishes the list again, which also retries a list the platform refused.
+ * The four shortcuts of a reader, as many as an iPhone lists. They change when a khatma, a plan of memorization or the
+ * first bookmark begins or ends, and not from day to day: a reader finds a shortcut by its place. That is also why none
+ * of them says what is left of today, which nobody would correct before the app is next opened.
+ */
+internal fun shortcutsFor(
+    khatma: Boolean,
+    hifz: Boolean,
+    bookmark: Boolean,
+): List<AppShortcut> =
+    listOf(
+        AppShortcut.SEARCH,
+        if (khatma) AppShortcut.KHATMA else AppShortcut.WIRD,
+        if (hifz) AppShortcut.DAILY else AppShortcut.LISTEN,
+        when {
+            bookmark -> AppShortcut.BOOKMARK
+            hifz -> AppShortcut.LISTEN
+            else -> AppShortcut.DAILY
+        },
+    )
+
+/**
+ * Keeps the shortcuts in step with the bookmarks, the khatma and the memorization, while the app is on screen: Android
+ * limits how often an app in the background may update them, and nearly every change happens in the foreground anyway.
+ * Each return to the app publishes the list again, which also retries a list the platform refused.
+ *
+ * Until the app is stopped and not only paused: the last pages read are written down as it pauses (`WirdCounter`), and
+ * the page of the khatma would stay behind them.
  */
 @Composable
 internal fun AppShortcutsEffect() {
     val bookmarks = koinInject<BookmarkRepository>()
+    val wird = koinInject<WirdRepository>()
+    val hifz = koinInject<HifzRepository>()
     val logger = koinInject<Logger>()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(bookmarks, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            bookmarks.bookmarks
-                .map { list -> list.lastPlaced() }
-                .catch { e ->
-                    // Without the bookmarks the three fixed shortcuts still go up.
-                    logger.w(e) { "Could not read the bookmarks for the app shortcuts" }
-                    emit(null)
-                }.distinctUntilChanged()
-                .collect { last ->
-                    val published =
-                        attemptOrNull({ publishAppShortcuts(shortcutItems(last)) }) { e ->
-                            logger.w(e) { "Could not publish the app shortcuts" }
-                        }
-                    if (published == false) logger.w { "The platform refused the app shortcuts" }
-                }
+    LaunchedEffect(bookmarks, wird, hifz, lifecycle) {
+        // What cannot be read counts as not there: the other shortcuts still go up.
+        fun <T> Flow<T>.orNone(what: String): Flow<T?> =
+            map<T, T?> { it }.catch { e ->
+                logger.w(e) { "Could not read $what for the app shortcuts" }
+                emit(null)
+            }
+        val facts =
+            combine(
+                combine(wird.record, localDays()) { record, day -> record.khatmaPage(record.today(day)) }
+                    .orNone("the wird"),
+                hifz.record.map { it.started }.orNone("the memorization"),
+                bookmarks.bookmarks.map { it.lastPlaced() }.orNone("the bookmarks"),
+            ) { page, started, last -> ShortcutFacts(page, started == true, last) }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            facts.distinctUntilChanged().collect {
+                val published =
+                    attemptOrNull({ publishAppShortcuts(shortcutItems(it)) }) { e ->
+                        logger.w(e) { "Could not publish the app shortcuts" }
+                    }
+                if (published == false) logger.w { "The platform refused the app shortcuts" }
+            }
         }
     }
 }
 
-private suspend fun shortcutItems(last: Bookmark?): List<AppShortcutItem> =
-    buildList {
-        add(fixed(AppShortcut.SEARCH, Res.string.shortcut_search, Res.string.shortcut_search_long))
-        add(fixed(AppShortcut.DAILY, Res.string.shortcut_daily, Res.string.shortcut_daily_long))
-        add(fixed(AppShortcut.LISTEN, Res.string.shortcut_listen, Res.string.shortcut_listen_long))
-        val placement = last?.placement
-        if (last != null && placement != null) {
-            val title = last.name ?: getString(last.color.fullName)
-            val where = placement.key.arabicReference()
-            add(
-                AppShortcutItem(
-                    AppShortcut.BOOKMARK,
-                    title = title,
-                    longTitle = getString(Res.string.shortcut_bookmark_long, title, where),
-                    subtitle = where,
-                ),
-            )
+private suspend fun shortcutItems(facts: ShortcutFacts): List<AppShortcutItem> =
+    shortcutsFor(facts.khatmaPage != null, facts.hifz, facts.bookmark?.placement != null).mapNotNull { shortcut ->
+        when (shortcut) {
+            AppShortcut.SEARCH -> fixed(shortcut, Res.string.shortcut_search, Res.string.shortcut_search_long)
+            AppShortcut.WIRD -> fixed(shortcut, Res.string.shortcut_wird, Res.string.shortcut_wird_long)
+            AppShortcut.KHATMA -> facts.khatmaPage?.let { khatma(it) }
+            AppShortcut.DAILY -> fixed(shortcut, Res.string.shortcut_daily, Res.string.shortcut_daily_long)
+            AppShortcut.LISTEN -> fixed(shortcut, Res.string.shortcut_listen, Res.string.shortcut_listen_long)
+            AppShortcut.BOOKMARK -> facts.bookmark?.let { bookmark(it) }
         }
     }
+
+private suspend fun khatma(page: Int): AppShortcutItem {
+    val number = page.toArabicIndicDigits()
+    return AppShortcutItem(
+        AppShortcut.KHATMA,
+        title = getString(Res.string.shortcut_khatma),
+        longTitle = getString(Res.string.shortcut_khatma_long, number),
+        subtitle = getString(Res.string.reader_page_number, number),
+    )
+}
+
+private suspend fun bookmark(last: Bookmark): AppShortcutItem? {
+    val where = last.placement?.key?.arabicReference() ?: return null
+    val title = last.name ?: getString(last.color.fullName)
+    return AppShortcutItem(
+        AppShortcut.BOOKMARK,
+        title = title,
+        longTitle = getString(Res.string.shortcut_bookmark_long, title, where),
+        subtitle = where,
+    )
+}
 
 private suspend fun fixed(
     shortcut: AppShortcut,
