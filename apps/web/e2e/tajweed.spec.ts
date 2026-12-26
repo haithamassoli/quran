@@ -56,11 +56,10 @@ async function chooseTajweed(page: Page) {
   await page.getByRole("button", { name: "الوضع: المصحف", exact: true }).click();
   await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
 }
-/** What the page says when its colours did not come. */
+/** What the page says when its colours did not come, in a live region that is there before it. */
 const failure = (page: Page) =>
   page
-    .locator("[data-page='1']")
-    .getByRole("status")
+    .locator("[data-page='1'] [role='status'] > div")
     .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
 
 test("a font that is not the reviewed one keeps the ordinary page, with a retry", async ({
@@ -68,15 +67,29 @@ test("a font that is not the reviewed one keeps the ordinary page, with a retry"
 }) => {
   await reader(page);
   let downloads = 0;
-  await page.route("https://verses.quran.foundation/**", (route) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("https://verses.quran.foundation/**", async (route) => {
     downloads++;
+    await held;
     return route.fulfill({ contentType: "font/ttf", body: "not the reviewed font" });
   });
   await page.goto("/surah/1");
   await chooseTajweed(page);
 
+  // A screen reader speaks what changes inside a live region it already knows, not one that comes with its text.
+  await expect(page.locator("[data-page='1'] [role='progressbar']")).toBeVisible();
+  const regions = page.locator("[data-page='1'] [role='status']");
+  await expect(regions).toHaveCount(1);
+  await expect(regions).toBeEmpty();
+  const region = await regions.elementHandle();
+  answer();
+
   const message = failure(page);
   await expect(message).toBeVisible();
+  expect(await region?.textContent()).toContain("تعذّر تحميل ألوان التجويد");
   expect(downloads).toBeGreaterThan(0);
   // The plain line images stay in place of the coloured lines.
   await expect(page.locator("[data-page='1'] .tajweed-run")).toHaveCount(0);

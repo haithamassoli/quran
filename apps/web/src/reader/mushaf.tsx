@@ -140,10 +140,14 @@ export function Mushaf(props: Props) {
       <TajweedPage page={page}>{(view) => <MushafPage {...props} colours={view} />}</TajweedPage>
     );
   // Code that did not arrive is told as a font that did not: the plain page, its message and the way to retry.
-  const status = failed !== undefined && failed !== dismissed && (
-    <TajweedStatus status="failed" retry={importTajweed} dismiss={() => dismiss(failed)} />
+  const status = (
+    <TajweedStatus
+      status={failed !== undefined && failed !== dismissed ? "failed" : undefined}
+      retry={importTajweed}
+      dismiss={() => dismiss(failed)}
+    />
   );
-  return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
+  return <MushafPage {...props} colours={{ line: () => undefined, status }} />;
 }
 
 /**

@@ -1146,15 +1146,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           )}
         </>
       )}
-      {studyTip.state !== "hidden" && (
-        <TipCard
-          state={studyTip.state}
-          onClose={studyTip.dismiss}
-          icon={<Pointer aria-hidden="true" className="size-7" />}
-        >
-          {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
-        </TipCard>
-      )}
+      <TipCard
+        state={studyTip.state}
+        onClose={studyTip.dismiss}
+        icon={<Pointer aria-hidden="true" className="size-7" />}
+      >
+        {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
+      </TipCard>
       {error ? (
         <Retry
           retry={() => {
