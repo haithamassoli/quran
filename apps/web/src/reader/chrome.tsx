@@ -91,6 +91,8 @@ export interface ReaderActions {
   wirdChip?: (rail: boolean, instead?: ReactNode) => ReactNode;
   /** «الأدوات» opened: what it leads to may be loaded. */
   tools: () => void;
+  /** Whether the toolbar or a low rail has something open beside it: the bars, which leave by themselves, stay for it. */
+  onUnfold: (open: boolean) => void;
   listen: () => void;
   scroll?: () => void;
   voice?: () => void;
@@ -338,6 +340,16 @@ function useTools(actions: ReaderActions): Tool[] {
 /** What the toolbar has opened above itself. */
 type Opened = "navigator" | "tools" | undefined;
 
+/** Tells the reader whether something is [open]. The bar that holds it may go first, when the window is turned. */
+function useUnfolded(open: boolean, { onUnfold }: ReaderActions) {
+  const tell = useEffectEvent(onUnfold);
+  useEffect(() => {
+    if (!open) return;
+    tell(true);
+    return () => tell(false);
+  }, [open]);
+}
+
 /**
  * Above the toolbar, opened by its surah chip: the surah before and the surah after around the surahs of the page,
  * its page and juz, over the page slider. The middle follows the slider's thumb while it is dragged, so the slider
@@ -540,6 +552,7 @@ export function BottomToolbar({
     reason === "trigger-hover" ? hush.current.still : performance.now() < hush.current.until;
   // The bars hid under it: nothing is left to return the focus to.
   if (!visible && opened) setOpened(undefined);
+  useUnfolded(Boolean(opened), actions);
   const close = () => setOpened(undefined);
   const toggle = (which: Opened) => setOpened((current) => (current === which ? undefined : which));
   return (
@@ -651,6 +664,7 @@ function Rails({
   const close = () => setOpened(false);
   // The rails hid under it, or the window grew and shows each tool.
   if (opened && !(visible && low)) close();
+  useUnfolded(opened, actions);
   return (
     <>
       <div className="reader-side start" inert={!visible}>

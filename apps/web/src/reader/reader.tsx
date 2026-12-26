@@ -441,6 +441,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const latest = useSteady({ apply });
   const [auto, setAuto] = useState<Auto>(null);
   const [modeMenu, setModeMenu] = useState(false);
+  // What the toolbar opens above itself, the card of the surahs or the tools.
+  const [unfolded, setUnfolded] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
   // and the dock show the same one, and it goes on while either closes.
   const [player, setPlayer] = useState<Player>();
@@ -942,12 +944,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const timer = setTimeout(() => rememberPage(page.page), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
-  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet or the menu of the modes that
-  // closes leaves them be: the reader closed it to reach for another button, which the page would otherwise take for a
-  // tap on itself. So does one that is still on its way, which the menu hangs on. The memorization's controls leave when
-  // the reader goes on recalling, not by themselves.
+  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet, the menu of the modes or what
+  // the toolbar holds that closes leaves them be: the reader closed it to reach for another button, which the page would
+  // otherwise take for a tap on itself. So does one that is still on its way, which the menu hangs on. The memorization's
+  // controls leave when the reader goes on recalling, not by themselves.
   const practicing = mode === "practice";
-  const opened = Boolean(overlay) || modeMenu || waiting > 0;
+  const opened = Boolean(overlay) || modeMenu || unfolded || waiting > 0;
   const wasOpened = useRef(false);
   useEffect(() => {
     const closed = wasOpened.current && !opened;
@@ -1129,6 +1131,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           )
         : undefined,
     tools: () => ahead([Hifz, WirdSheet]),
+    onUnfold: setUnfolded,
     listen: () => listen(),
     voice: (paged || mode === "text") && !voice.bar ? voice.entry : undefined,
     scroll:

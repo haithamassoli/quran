@@ -1200,15 +1200,33 @@ test("the panel of a word opens while its page is in the window, not once the re
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
+  /**
+   * Opens the reader on a clock that stands still but for the moments until [shown] is there. What the page does by
+   * itself a second or three later then waits for the test, however slow the machine.
+   */
+  async function openStill(page: Page, shown: Locator) {
+    const time = new Date("2026-03-12T08:00:00Z");
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(time.getTime() + 1000));
+    await page.goto("/#page-1");
+    await expect
+      .poll(
+        async () => {
+          await page.clock.runFor(20);
+          return shown.isVisible();
+        },
+        { intervals: [50] },
+      )
+      .toBe(true);
+  }
+
   test("the bars, which leave by themselves, stay for the menu of the modes and for its code", async ({
     page,
   }) => {
     await reader(page);
     const chunks = await holdChunks(page);
-    await page.clock.install();
-    await page.goto("/#page-1");
     const mode = button(page, "المصحف");
-    await expect(mode).toBeVisible();
+    await openStill(page, mode);
     chunks.start();
     await mode.tap();
     await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
@@ -1219,6 +1237,24 @@ test.describe("on a phone", () => {
     await page.clock.runFor(5000);
     await page.getByRole("menuitem", { name: "المصحف المجوّد" }).tap();
     await expect(button(page, "المصحف المجوّد")).toBeVisible();
+  });
+
+  test("the bars, which leave by themselves, stay for the tools opened in them", async ({
+    page,
+  }) => {
+    await reader(page);
+    const tools = button(page, "الأدوات");
+    await openStill(page, tools);
+    await tools.tap();
+    const scroll = button(page, "التمرير التلقائي");
+    await expect(scroll).toBeVisible();
+    await page.clock.runFor(5000);
+    // Closed, they leave the bars to the reader too, who may be reaching for another button.
+    await tools.tap();
+    await expect(scroll).toHaveCount(0);
+    await page.clock.runFor(5000);
+    await tools.tap();
+    await expect(scroll).toBeVisible();
   });
 
   test("the pages around the first one leave the connection to what is tapped", async ({
@@ -1233,9 +1269,7 @@ test.describe("on a phone", () => {
     });
     // The font of the ayah numbers, for which they wait as well, but not for long.
     await page.route("**/api/mushaf/fonts/**", () => {});
-    await page.clock.install();
-    await page.goto("/#page-1");
-    await expect(button(page, "الفهرس")).toBeVisible();
+    await openStill(page, button(page, "الفهرس"));
     chunks.start();
     await button(page, "الفهرس").tap();
     await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
