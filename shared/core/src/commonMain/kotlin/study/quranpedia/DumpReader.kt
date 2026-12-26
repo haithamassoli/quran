@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.core.study.quranpedia
 
 import com.haithamassoli.aywabayan.core.AyahKey
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -33,7 +32,7 @@ internal class DumpPage(
 private class DumpAyah(
     val surah: Int,
     val ayah: Int,
-    @SerialName("content") val content: List<DumpPage> = emptyList(),
+    val content: List<DumpPage> = emptyList(),
 )
 
 /** The file is not a dump this reader understands. The message never holds text of the book. */
@@ -70,9 +69,7 @@ internal class DumpReader(
         count: Int,
     ) {
         var i = 0
-        if (!inList) {
-            while (i < count && !inList) findList(bytes[i++])
-        }
+        while (i < count && !inList) findList(bytes[i++])
         while (i < count && !finished) i = readItems(bytes, i, count)
     }
 
@@ -92,7 +89,6 @@ internal class DumpReader(
                 else -> 0
             }
         inList = matched == ARRAY.size
-        if (inList) matched = 0
     }
 
     /** Scans up to the end of one object, or of [bytes]; returns where to go on. */
@@ -136,14 +132,12 @@ internal class DumpReader(
         val content = item.indexOf(CONTENT)
         if (content < 0) throw InvalidDumpException("An ayah without content")
         val current = entry
-        val key: AyahKey
         if (current != null && item.sameTail(content, previous, previousContent)) {
             // Only the numbers are read: closing the object where its content starts leaves valid JSON.
-            key = decode(item.text(content).trimEnd().removeSuffix(",") + "}").key()
-            current.ayahs += key
+            current.ayahs += decode(item.text(content).trimEnd().removeSuffix(",") + "}").key()
         } else {
             val ayah = decode(item.text(item.size))
-            key = ayah.key()
+            val key = ayah.key()
             current?.let(onEntry)
             entry = DumpEntry(ayah.content).also { it.ayahs += key }
         }

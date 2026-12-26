@@ -10,8 +10,8 @@ import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirIndexWriter
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirSourceIndex
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.toTafsirBook
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,12 +32,11 @@ import kotlin.coroutines.cancellation.CancellationException
  *
  * One coroutine follows the books ([DownloadedTafsirRepository.onDevice]) and drops the index of a book that goes; another
  * indexes the books without one, one after the other, so that a search can use the first while the largest is still being
- * read. Neither touches the installation of a book: a book can be read before it can be searched.
+ * read. Neither touches the installation of a book: a book can be read before it can be searched. The texts are read
+ * and indexed on [Dispatchers.Default], never on the main thread.
  *
  * A search holds [lock] ([read]), and so does closing an index: a book deleted under a search goes when the search is
  * done.
- *
- * @param compute where the texts are read and indexed: never the main thread.
  */
 internal class TafsirIndexer(
     private val texts: TafsirTexts,
@@ -45,7 +44,6 @@ internal class TafsirIndexer(
     private val bundledBooks: suspend () -> List<TafsirBook>,
     private val downloads: DownloadedTafsirRepository,
     private val scope: CoroutineScope,
-    private val compute: CoroutineDispatcher,
 ) {
     private val mutableBooks = MutableStateFlow<List<SearchableTafsir>>(emptyList())
 
@@ -61,7 +59,7 @@ internal class TafsirIndexer(
 
     /** Starts the work, or starts it again when there was no data pack the last time. */
     fun start() {
-        if (indexing?.isActive != true) indexing = scope.launch(compute) { keepIndexed() }
+        if (indexing?.isActive != true) indexing = scope.launch(Dispatchers.Default) { keepIndexed() }
     }
 
     /** Runs [block] on the indexes of the ready books, in the order of [books]; none of them goes meanwhile. */

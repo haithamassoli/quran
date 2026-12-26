@@ -239,7 +239,7 @@ data class QuranLink(
                 mode = LinkMode.of(values["mode"]),
                 tafsir = values["tafsir"]?.let(::tafsirOf),
                 word = values["word"]?.toPlainNumber()?.takeIf { single },
-                reciter = values["reciter"]?.takeIf { id -> Reciters.all.any { it.id == id } },
+                reciter = values["reciter"]?.let(Reciters::find)?.id,
             )
         }
 

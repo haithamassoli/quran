@@ -113,4 +113,12 @@ class AyahKeyTest {
             shuffled.sorted(),
         )
     }
+
+    @Test
+    fun stepsFromSurahToSurahAndStopsAtTheEndsOfTheMushaf() {
+        assertEquals(AyahKey(2, 1), AyahKey(1, 7).next())
+        assertEquals(AyahKey(1, 7), AyahKey(2, 1).previous())
+        assertNull(AyahKey(114, 6).next())
+        assertNull(AyahKey(1, 1).previous())
+    }
 }

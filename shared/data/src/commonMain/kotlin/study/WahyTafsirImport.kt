@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.SurahInfo
@@ -9,6 +10,23 @@ import com.haithamassoli.aywabayan.data.sqlite.dbKey
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+
+/** Makes [path] the database of [book], with the passages [fill] inserts: all of them or none. */
+internal inline fun writeTafsir(
+    book: DownloadableTafsir,
+    path: String,
+    fill: (SQLiteConnection) -> Unit,
+) {
+    BundledSQLiteDriver().open(path).use { db ->
+        // Only the repository's disposable .tmp file is open. Keep a crash from leaving sidecars
+        // beside it, where they could be picked up by a later download of the same slug.
+        db.execSQL("PRAGMA journal_mode = MEMORY")
+        db.execSQL("BEGIN")
+        db.createTafsir(book)
+        fill(db)
+        db.execSQL("COMMIT")
+    }
+}
 
 /** Keep the original read contract while storing a passage shared by several ayahs only once. */
 internal fun SQLiteConnection.createTafsir(book: DownloadableTafsir) {

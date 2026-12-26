@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.backup.WordMarkBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzPair
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
+import com.haithamassoli.aywabayan.core.hifz.activeDays
 import com.haithamassoli.aywabayan.core.wird.WirdFinished
 import com.haithamassoli.aywabayan.core.wird.WirdKhatma
 import kotlinx.serialization.KSerializer
@@ -100,10 +101,7 @@ internal object Kinds {
 
     val hifzPlan = SyncKind("hifz/plan", HifzPlanRow.serializer(), keepsBase = true) { mergedPlan() }
     val hifzDay = SyncKind("hifz/day", HifzDayRow.serializer()) { mergedHifzDay() }
-    val hifzActive =
-        SyncKind("hifz/active", ListSerializer(Int.serializer())) {
-            (local + remote).distinct().sorted().takeLast(KEPT_ACTIVE)
-        }
+    val hifzActive = SyncKind("hifz/active", ListSerializer(Int.serializer())) { activeDays(local + remote) }
     val hifzUnit = SyncKind("hifz/unit/", HifzUnit.serializer()) { mergedUnit() }
     val hifzTest = SyncKind("hifz/test/", HifzTest.serializer()) { local }
     val hifzPair = SyncKind("hifz/pair/", HifzPair.serializer()) { if (local.at > remote.at) local else remote }
@@ -146,9 +144,6 @@ internal object Kinds {
 
     fun of(key: String): SyncKind<*>? =
         all.firstOrNull { if (it.prefix.endsWith('/')) key.startsWith(it.prefix) else key == it.prefix }
-
-    /** As many days as the record itself keeps. */
-    private const val KEPT_ACTIVE = 400
 }
 
 internal fun keepsBase(key: String): Boolean = Kinds.of(key)?.keepsBase == true

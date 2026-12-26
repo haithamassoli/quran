@@ -19,7 +19,7 @@ fun SyncState.preparing(
         }
     val gone =
         rows.mapNotNull { (key, base) ->
-            if (key in held || base.hash == null || base.hash == NOT_HELD) null else SyncChange(key, base.rev, null)
+            if (key in held || base.hash.isNone) null else SyncChange(key, base.rev, null)
         }
     val all = (changed + gone).sortedWith(compareBy({ it.size > SYNC_BATCH_CHARS / 2 }, { it.key }))
     return if (all.isEmpty()) this else pushing(all.batch(), newId())
@@ -74,7 +74,7 @@ private class Receiving(
     fun result(): SyncReceived {
         for (sent in state.pending?.rows.orEmpty()) {
             val rev = answer.accepted[sent.key]
-            if (rev != null) bases[sent.key] = baseOf(sent.key, rev, sent.value?.let(::parsed))
+            if (rev != null) bases[sent.key] = baseOf(sent.key, rev, sent.value?.let { Json.parseToJsonElement(it) })
         }
         for (row in answer.rows) {
             val known = bases[row.key]
@@ -146,5 +146,3 @@ private fun baseOf(
     rev: Long,
     value: JsonElement?,
 ) = SyncBase(rev, value?.let(::fingerprint), value.takeIf { keepsBase(key) })
-
-private fun parsed(text: String): JsonElement = Json.parseToJsonElement(text)

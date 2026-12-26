@@ -105,7 +105,7 @@ internal fun WirdRecord.goals(kind: WirdKind): List<WirdGoal> =
 fun WirdRecord.goalOn(
     kind: WirdKind,
     day: Int,
-): WirdGoal? = goals(kind).lastOrNull { it.from <= day }?.takeUnless { it.ended }
+): WirdGoal? = goals(kind).inForce(day)
 
 internal fun WirdRecord.stand(
     kind: WirdKind,
@@ -123,7 +123,7 @@ internal fun WirdRecord.stand(
             goal == null -> WirdState.NONE
             goal.unit == WirdUnit.OPEN -> WirdState.OPEN
             target in 1..value -> WirdState.DONE
-            pauses.any { day in it } -> WirdState.PAUSED
+            pauseOn(day) != null -> WirdState.PAUSED
             target == 0 -> WirdState.REST
             else -> unfinished(value, day >= today || isFirst(kind, goal, day))
         }
@@ -159,7 +159,7 @@ private fun WirdRecord.isFirst(
     kind: WirdKind,
     goal: WirdGoal,
     day: Int,
-): Boolean = goal.from == day && goals(kind).lastOrNull { it.from < day }?.ended != false
+): Boolean = goal.from == day && goalOn(kind, day - 1) == null
 
 /** What the khatma asked of a day of reading: kept with the day, and for one that was missed as on the day before it. */
 private fun WirdRecord.askedOn(

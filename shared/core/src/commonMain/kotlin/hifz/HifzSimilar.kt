@@ -127,12 +127,10 @@ fun HifzSimilar.pairsToAsk(
         .shuffled(random)
         // The state of a place is the worst of its pairs: a pair not mixed may still stand in a place that is.
         .sortedBy { (id, state) ->
-            if (id in mixed) {
-                0
-            } else if (state == HifzPairState.SETTLED) {
-                2
-            } else {
-                1
+            when {
+                id in mixed -> 0
+                state == HifzPairState.SETTLED -> 2
+                else -> 1
             }
         }.map { it.first }
         .distinct()
@@ -165,5 +163,3 @@ fun lessonTwins(
 }
 
 private const val PHRASE = 5
-
-private val AyahKey.index get() = ayahIndex(surah, ayah)

@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.core.backup.WordMarkBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.toJson
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.sync.SyncPractice
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
@@ -28,18 +29,43 @@ import com.haithamassoli.aywabayan.data.settings.WordMark
 
 // The memorization settings, which the file carries field by field ([DeviceData] explains the mapping).
 
-internal fun MemorizationPreferences.toBackup(hifz: HifzRecord) =
-    MemorizationBackup(
+internal fun MemorizationPreferences.toBackup(hifz: HifzRecord): MemorizationBackup {
+    val practice = toSyncPractice()
+    return MemorizationBackup(
         tenths = tenths.coerceIn(1, BackupLimits.MAX_TENTHS),
         defaultColor = defaultColor.mappedTo<MarkColorBackup>(),
         byWord = byWord,
         pronunciation = pronunciation,
+        marks = practice.marks,
+        comparisons = practice.comparisons,
+        dailyPlan = dailyPlan?.toBackup(),
+        review = practice.review,
+        reports = practice.reports,
+        hideGuides = hideGuides,
+        hideNumbers = hideNumbers,
+        teacher = teacher,
+        vibration = vibration,
+        hifz = hifz.toJson(),
+        checks = checkGroups.map { it.id },
+        pages = practice.pages,
+    )
+}
+
+/** What the exercises left, which the reader's account keeps too. */
+internal fun MemorizationPreferences.toSyncPractice() =
+    SyncPractice(
         marks =
             marks
                 .filter { (word, mark) -> BackupIds.isWord(word) && Mushaf.isValidPage(mark.page) }
                 .mapValues { (_, mark) -> WordMarkBackup(mark.page, mark.color.mappedTo<MarkColorBackup>()) },
         comparisons = comparisons.filterKeys(BackupIds::isComparison),
-        dailyPlan = dailyPlan?.toBackup(),
+        pages =
+            pages
+                .filter { (page, result) -> Mushaf.isValidPage(page) && result.at > 0 && result.words > 0 }
+                .map { (page, result) ->
+                    PageResultBackup(page, result.at, result.words, result.mistakes, result.hints)
+                }.sortedBy { it.page },
+        reports = reports.take(MAX_REPORTS).mapNotNull { it.toBackup() },
         review =
             ReviewBackup(
                 peeks = review.peeks.filter { (word, n) -> BackupIds.isWord(word) && n >= 0 },
@@ -47,19 +73,6 @@ internal fun MemorizationPreferences.toBackup(hifz: HifzRecord) =
                 confirmed = review.confirmed.filter { BackupIds.isAyah(it) || BackupIds.isWord(it) },
                 mastered = review.mastered.filter(BackupIds::isAyah),
             ),
-        reports = reports.take(MAX_REPORTS).mapNotNull { it.toBackup() },
-        hideGuides = hideGuides,
-        hideNumbers = hideNumbers,
-        teacher = teacher,
-        vibration = vibration,
-        hifz = hifz.toJson(),
-        checks = checkGroups.map { it.id },
-        pages =
-            pages
-                .filter { (page, result) -> Mushaf.isValidPage(page) && result.at > 0 && result.words > 0 }
-                .map { (page, result) ->
-                    PageResultBackup(page, result.at, result.words, result.mistakes, result.hints)
-                }.sortedBy { it.page },
     )
 
 private fun DailyPlan.toBackup(): DailyPlanBackup? {
@@ -105,15 +118,27 @@ private fun PracticeReport.toBackup(): ReportBackup? {
 }
 
 internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
-    current.copy(
+    SyncPractice(marks, comparisons, pages.orEmpty(), reports, review).toDevice(current).copy(
         tenths = tenths,
-        marks = marks.mapValues { (_, mark) -> WordMark(mark.page, mark.color.mappedTo<MarkColor>()) },
         defaultColor = defaultColor.mappedTo<MarkColor>(),
         byWord = byWord,
         dailyPlan =
             dailyPlan?.let {
                 DailyPlan(it.startPage, it.startDay, it.fresh, it.near, it.far, it.checkedDay, it.checked.toSet())
             },
+        // An app without the option leaves it as a new install has it.
+        pronunciation = pronunciation ?: false,
+        hideGuides = hideGuides ?: false,
+        hideNumbers = hideNumbers ?: false,
+        teacher = teacher ?: false,
+        vibration = vibration ?: true,
+        checks = checks?.toSet(),
+    )
+
+/** [current] with this in the place of what its exercises left. */
+internal fun SyncPractice.toDevice(current: MemorizationPreferences) =
+    current.copy(
+        marks = marks.mapValues { (_, mark) -> WordMark(mark.page, mark.color.mappedTo<MarkColor>()) },
         comparisons = comparisons,
         review =
             ReviewBook(
@@ -146,12 +171,5 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
                     range = report.range?.let { ReportRange(it.surah, it.fromAyah, it.toAyah) },
                 )
             },
-        // An app without the option leaves it as a new install has it.
-        pronunciation = pronunciation ?: false,
-        hideGuides = hideGuides ?: false,
-        hideNumbers = hideNumbers ?: false,
-        teacher = teacher ?: false,
-        vibration = vibration ?: true,
-        checks = checks?.toSet(),
-        pages = pages.orEmpty().associate { it.page to PageResult(it.at, it.words, it.mistakes, it.hints) },
+        pages = pages.associate { it.page to PageResult(it.at, it.words, it.mistakes, it.hints) },
     )

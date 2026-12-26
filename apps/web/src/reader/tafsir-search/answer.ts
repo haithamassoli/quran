@@ -76,7 +76,7 @@ export async function answerFrom(
           Math.round(hit.score * 1000) / 1000,
         ]),
     hits,
-    expansions: results.expansions.map(({ asked, said }) => ({ asked, said })),
+    expansions: results.expansions.map(({ said }) => ({ said })),
     suggestion: offset ? null : (results.suggestion(text, snippets) ?? null),
   };
 }

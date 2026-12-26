@@ -145,21 +145,20 @@ class TafsirSnippet(
 
 /**
  * The snippet of passage [passage] of the entry [raw], around the words [query] found there: the window of about
- * [length] characters with the most different ones. Without any, the start of the passage. `null` when the entry has
- * no such passage any more (the book was replaced after it was indexed).
+ * [SNIPPET_LENGTH] characters with the most different ones. Without any, the start of the passage. `null` when the
+ * entry has no such passage any more (the book was replaced after it was indexed).
  */
 fun tafsirSnippet(
     raw: String,
     passage: Int,
     query: TafsirQuery,
-    length: Int = SNIPPET_LENGTH,
 ): TafsirSnippet? {
     val whole = tafsirPlainText(raw)
     val range = tafsirPassages(whole).getOrNull(passage) ?: return null
     val text = whole.substring(range.first, range.last + 1)
     val words = searchWords(text)
     val matches = query.matchesIn(words)
-    val window = bestWindow(words, matches, length)
+    val window = bestWindow(words, matches)
     val from = if (words.isEmpty()) 0 else words[window.first].start.takeIf { window.first > 0 } ?: 0
     val to = if (window.last >= words.lastIndex) text.length else words[window.last].end
     val shown = matches.filter { it in window }
@@ -177,15 +176,14 @@ fun tafsirSnippet(
     )
 }
 
-/** The run of [words] that fits in [length] characters and holds the most different stems among [matches]. */
+/** The run of [words] that fits in [SNIPPET_LENGTH] characters and holds the most different stems among [matches]. */
 private fun bestWindow(
     words: List<SearchWord>,
     matches: List<Int>,
-    length: Int,
 ): IntRange {
     fun endFrom(first: Int): Int {
         var last = first
-        while (last < words.lastIndex && words[last + 1].end - words[first].start <= length) last++
+        while (last < words.lastIndex && words[last + 1].end - words[first].start <= SNIPPET_LENGTH) last++
         return last
     }
     // maxBy keeps the first of equals, so the earliest mention wins a tie.
@@ -196,7 +194,7 @@ private fun bestWindow(
         } ?: return 0..if (words.isEmpty()) -1 else endFrom(0)
     // A few words before the match, so that it does not open the line. Near the end, as many as fill the window.
     val last = endFrom(first)
-    val lead = if (last == words.lastIndex) length - (words[last].end - words[first].start) else LEAD_IN
+    val lead = if (last == words.lastIndex) SNIPPET_LENGTH - (words[last].end - words[first].start) else LEAD_IN
     var start = first
     while (start > 0 && words[first].start - words[start - 1].start <= lead) start--
     return start..endFrom(start).coerceAtLeast(first)

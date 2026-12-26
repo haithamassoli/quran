@@ -76,14 +76,12 @@ val dataModule: Module =
         includes(platformDataModule())
         single<ListeningLibrary> { DiskListeningLibrary(get(), get(named(AUDIO_STORAGE_DIR))) }
         single<AyWaBayanDatabase> { get<RoomDatabase.Builder<AyWaBayanDatabase>>().buildAyWaBayanDatabase() }
-        single { get<AyWaBayanDatabase>().bookmarkDao() }
         single<SavedAyahRepository> { RoomSavedAyahRepository(get<AyWaBayanDatabase>().savedAyahDao(), get()) }
-        single<BookmarkRepository> { RoomBookmarkRepository(dao = get()) }
+        single<BookmarkRepository> { RoomBookmarkRepository(get<AyWaBayanDatabase>().bookmarkDao()) }
         single<TafsirAnnotationRepository> {
             RoomTafsirAnnotationRepository(get<AyWaBayanDatabase>().tafsirAnnotationDao(), get())
         }
-        single { get<AyWaBayanDatabase>().readingSessionDao() }
-        single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
+        single<ReadingHistoryRepository> { RoomReadingHistoryRepository(get<AyWaBayanDatabase>().readingSessionDao()) }
         single<SettingsRepository> { DataStoreSettingsRepository(get(), device = get(named(DEVICE_SETTINGS))) }
         single<HifzRepository> { DataStoreHifzRepository(get()) }
         single<WirdRepository> { DataStoreWirdRepository(get()) }

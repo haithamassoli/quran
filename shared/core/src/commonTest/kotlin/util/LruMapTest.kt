@@ -3,9 +3,7 @@ package com.haithamassoli.aywabayan.core.util
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class LruMapTest {
     @Test
@@ -18,10 +16,7 @@ class LruMapTest {
 
         map[3] = "three"
 
-        assertTrue(1 in map)
-        assertFalse(2 in map)
-        assertTrue(3 in map)
-        assertEquals(2, map.size)
+        assertEquals(listOf("one", null, "three"), (1..3).map { map[it] })
     }
 
     @Test
@@ -74,13 +69,10 @@ class LruMapTest {
         map[1]
 
         map.trimToSize(2)
+        assertEquals(listOf("one", null, "three"), (1..3).map { map[it] })
 
-        assertEquals(2, map.size)
-        assertTrue(1 in map)
-        assertTrue(3 in map)
-        assertFalse(2 in map)
         map.trimToSize(0)
-        assertEquals(0, map.size)
+        assertEquals(listOf(null, null, null), (1..3).map { map[it] })
     }
 
     @Test

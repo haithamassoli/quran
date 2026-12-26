@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteException
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
@@ -33,12 +31,7 @@ internal class WahyTafsirSource(
         if (bundled.has(slug)) return bundled.copyTo(slug, targetPath, onProgress)
 
         try {
-            BundledSQLiteDriver().open(targetPath).use { db ->
-                // Only the repository's disposable .tmp file is open. Keep a crash from leaving sidecars
-                // beside it, where they could be picked up by a later download of the same slug.
-                db.execSQL("PRAGMA journal_mode = MEMORY")
-                db.execSQL("BEGIN")
-                db.createTafsir(book)
+            writeTafsir(book, targetPath) { db ->
                 var count = 0
                 for (surah in Surahs.all) {
                     currentCoroutineContext().ensureActive()
@@ -48,7 +41,6 @@ internal class WahyTafsirSource(
                 }
                 // Some books omit whole surahs. Reject a partial response even if it was valid JSON.
                 if (count < book.ayahCount) invalidTafsir("Incomplete book: $slug ($count ayahs)")
-                db.execSQL("COMMIT")
             }
         } catch (e: SQLiteException) {
             throw TafsirFileException("Could not write $slug", e)

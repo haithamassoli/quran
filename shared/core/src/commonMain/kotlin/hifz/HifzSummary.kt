@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import com.haithamassoli.aywabayan.core.wird.ceilDiv
 import kotlin.math.ceil
 
 /** The whole view on [today]. Call it on a record that is [on] that day. */
@@ -143,7 +144,7 @@ private fun HifzRecord.goalView(today: Int): HifzGoalView? {
     val all = (goal.firstPage..goal.lastPage).flatMap(MushafUnits::ofPage)
     val left = all.sumOf { it.lines() } - all.sumOf { known[it.id]?.lines ?: 0 }
     val days = goal.day - today
-    val aDay = if (left == 0) 0 else (left + days.coerceAtLeast(1) - 1) / days.coerceAtLeast(1)
+    val aDay = ceilDiv(left, days.coerceAtLeast(1))
     return HifzGoalView(
         goal = goal,
         daysLeft = days,

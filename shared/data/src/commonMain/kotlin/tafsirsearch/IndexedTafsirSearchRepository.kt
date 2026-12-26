@@ -11,7 +11,6 @@ import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirSourceIndex
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirTextSearch
 import com.haithamassoli.aywabayan.core.tafsirsearch.tafsirSnippet
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -25,9 +24,8 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * [TafsirSearchRepository] over the indexes of the books ([TafsirIndexer]) and their [texts].
- *
- * @param compute where the search runs: never the main thread.
+ * [TafsirSearchRepository] over the indexes of the books ([TafsirIndexer]) and their [texts]. The search runs on
+ * [Dispatchers.Default], never on the main thread.
  */
 internal class IndexedTafsirSearchRepository(
     private val texts: TafsirTexts,
@@ -36,9 +34,8 @@ internal class IndexedTafsirSearchRepository(
     bundledBooks: suspend () -> List<TafsirBook>,
     downloads: DownloadedTafsirRepository,
     private val scope: CoroutineScope,
-    private val compute: CoroutineDispatcher = Dispatchers.Default,
 ) : TafsirSearchRepository {
-    private val indexer = TafsirIndexer(texts, files, bundledBooks, downloads, scope, compute)
+    private val indexer = TafsirIndexer(texts, files, bundledBooks, downloads, scope)
     override val books: StateFlow<List<SearchableTafsir>> = indexer.books
 
     /** Replaced when it fails, so that the next search tries again. Touched inside [TafsirIndexer.read] only. */
@@ -58,7 +55,7 @@ internal class IndexedTafsirSearchRepository(
         indexer.read { ready ->
             val search = engine()
             try {
-                withContext(compute) {
+                withContext(Dispatchers.Default) {
                     search.search(text, ready.filter { within == null || it.id in within }, surah, widened)
                 }
             } catch (e: CancellationException) {
@@ -67,7 +64,7 @@ internal class IndexedTafsirSearchRepository(
                 // An index damaged past its header, as by a power cut, fails wherever the bytes lead.
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                withContext(compute) { search.discardDamaged(text, ready) }
+                withContext(Dispatchers.Default) { search.discardDamaged(text, ready) }
                 throw e
             }
         }
@@ -106,7 +103,7 @@ internal class IndexedTafsirSearchRepository(
         range: IntRange,
         within: Set<String>?,
     ): List<TafsirMatch> =
-        withContext(compute) {
+        withContext(Dispatchers.Default) {
             val shelf = books.value.map { it.book }.filter { within == null || it.slug in within }
             results.hits.slice(range.first..minOf(range.last, results.hits.lastIndex)).mapNotNull { hit ->
                 currentCoroutineContext().ensureActive()
@@ -143,7 +140,7 @@ internal class IndexedTafsirSearchRepository(
 
     /** Apart from the callers' scopes: a search cancelled by the next letter must not throw away the topics' index. */
     private fun CoroutineScope.engine() =
-        async(compute, CoroutineStart.LAZY) {
+        async(Dispatchers.Default, CoroutineStart.LAZY) {
             val topicsText = searchTexts.topics()
             val topics = QuranTopics(topicsText)
             val version = "${topicsText.length}-${topicsText.hashCode()}"

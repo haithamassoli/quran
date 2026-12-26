@@ -18,8 +18,9 @@ import okio.Path.Companion.toPath
  */
 internal class TafsirIndexFiles(
     private val directory: suspend () -> String,
-    private val files: FileSystem = FileSystem.SYSTEM,
 ) {
+    private val files = FileSystem.SYSTEM
+
     /** An index and the file it reads; [close] it before the file goes. */
     class OpenIndex(
         val index: TafsirIndex,

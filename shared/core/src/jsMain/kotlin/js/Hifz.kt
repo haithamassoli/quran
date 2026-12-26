@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.core.hifz.duePairs
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.hifzSimilar
+import com.haithamassoli.aywabayan.core.hifz.index
 import com.haithamassoli.aywabayan.core.hifz.lessonTwins
 import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
@@ -43,9 +44,10 @@ import com.haithamassoli.aywabayan.core.hifz.hifzTest as test
 import com.haithamassoli.aywabayan.core.hifz.hifzView as view
 import com.haithamassoli.aywabayan.core.hifz.placement as place
 
-// The record crosses as the JSON the browser stores, and what is worked out from it as JSON too: the web app needs no
-// second copy of the model. Every field is written, so a view has no missing ones.
-private val json =
+// The records cross as the JSON the browser stores, and what is worked out from them as JSON too: the web app needs no
+// second copy of the model. Every field is written, `null` ones too, as in a backup: a view has no missing ones, and
+// the web's converters read both.
+internal val json =
     Json {
         encodeDefaults = true
         ignoreUnknownKeys = true

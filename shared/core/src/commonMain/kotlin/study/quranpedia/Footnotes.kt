@@ -51,7 +51,7 @@ internal fun insertNotes(
     notes: List<Note>,
     mark: FootnoteMark,
 ): String {
-    if (notes.isEmpty()) return if (body.indexOf(LINK) < 0) body else body.replace(LINK_MARK, "")
+    if (notes.isEmpty()) return body.withoutLinks()
     val out = StringBuilder(body.length + notes.sumOf { it.text.length + 2 })
     val left = mutableListOf<Note>()
     var copied = 0
@@ -77,8 +77,11 @@ internal fun insertNotes(
     }
     out.append(body, copied, body.length)
     left.forEach { out.appendNote(it) }
-    return out.toString().let { if (it.indexOf(LINK) < 0) it else it.replace(LINK_MARK, "") }
+    return out.toString().withoutLinks()
 }
+
+/** Without the marks no note was put at. Most pages have none, and the sign says so faster than the expression. */
+private fun String.withoutLinks(): String = if (LINK in this) replace(LINK_MARK, "") else this
 
 private fun StringBuilder.appendNote(note: Note) {
     val text = note.text.trim(' ', '=', '\n')

@@ -1,16 +1,14 @@
 package com.haithamassoli.aywabayan.data.mushaf
 
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.data.inFolder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import okio.ByteString.Companion.toByteString
 import okio.IOException
 import java.io.File
-import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -19,29 +17,24 @@ import kotlin.test.assertFailsWith
 class TajweedFontsTest {
     @Test
     fun verifiesBothCachedAndDownloadedPagesBeforeRendering() =
-        runTest {
-            val cache = createTempDirectory().toFile()
-            try {
-                val original = byteArrayOf(1, 2, 3)
-                val digest = original.toByteString().sha256().hex()
-                var calls = 0
-                val fonts =
-                    TajweedFonts(cache.path, downloads = { cache.resolve("kept").path }) { page ->
-                        assertEquals(3, page)
-                        calls++
-                        original.copyOf()
-                    }
-                fonts.page(3, digest).fill(0)
-                assertContentEquals(original, fonts.page(3, digest))
-                assertEquals(1, calls)
-                cache.resolve("qcf4/3.ttf").writeBytes(byteArrayOf(3, 2, 1))
-                assertContentEquals(original, fonts.page(3, digest))
-                assertEquals(2, calls)
-                assertFailsWith<IllegalStateException> { fonts.page(3, "wrong digest") }
-                assertFailsWith<IllegalArgumentException> { fonts.page(605, digest) }
-            } finally {
-                cache.deleteRecursively()
-            }
+        inFolder { cache ->
+            val original = byteArrayOf(1, 2, 3)
+            val digest = original.toByteString().sha256().hex()
+            var calls = 0
+            val fonts =
+                TajweedFonts(cache.path, downloads = { cache.resolve("kept").path }) { page ->
+                    assertEquals(3, page)
+                    calls++
+                    original.copyOf()
+                }
+            fonts.page(3, digest).fill(0)
+            assertContentEquals(original, fonts.page(3, digest))
+            assertEquals(1, calls)
+            cache.resolve("qcf4/3.ttf").writeBytes(byteArrayOf(3, 2, 1))
+            assertContentEquals(original, fonts.page(3, digest))
+            assertEquals(2, calls)
+            assertFailsWith<IllegalStateException> { fonts.page(3, "wrong digest") }
+            assertFailsWith<IllegalArgumentException> { fonts.page(605, digest) }
         }
 
     @Test
@@ -135,16 +128,6 @@ class TajweedFontsTest {
             asked.await()
             assertContentEquals(font(9), fonts.page(9, digests[8]))
             download.cancelAndJoin()
-        }
-
-    private fun inFolder(test: suspend TestScope.(File) -> Unit) =
-        runTest {
-            val root = createTempDirectory().toFile()
-            try {
-                test(root)
-            } finally {
-                root.deleteRecursively()
-            }
         }
 
     private fun fonts(

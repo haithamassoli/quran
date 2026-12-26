@@ -69,11 +69,10 @@ class JsTafsirHit internal constructor(
     val passages: Array<JsTafsirPassageHit>,
 )
 
-/** A word of the query and the words of the tafsirs that were searched with it. */
+/** The words of the tafsirs that were searched with a word of the query. */
 @JsExport
 @JsName("QueryExpansion")
 class JsQueryExpansion internal constructor(
-    val asked: String,
     val said: Array<String>,
 )
 
@@ -102,7 +101,7 @@ class JsTafsirResults internal constructor(
     val hits: Array<JsTafsirHit>,
 ) {
     val expansions: Array<JsQueryExpansion> =
-        query.expansions.map { JsQueryExpansion(it.asked, it.said.toTypedArray()) }.toTypedArray()
+        query.expansions.map { JsQueryExpansion(it.said.toTypedArray()) }.toTypedArray()
 
     /** The snippet of passage number [passage] of the entry [raw]; `null` when the entry has no such passage. */
     fun snippet(

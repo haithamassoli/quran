@@ -2,8 +2,7 @@
 
 package com.haithamassoli.aywabayan.core.js
 
-import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.hifz.index
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.quranpedia.QuranpediaImport
 import com.haithamassoli.aywabayan.core.study.quranpedia.TafsirChapter
@@ -34,11 +33,7 @@ class JsTafsirDump(
 ) {
     private val entry = DownloadableTafsirs.all.first { it.webId == book }
     private val source = requireNotNull(entry.quranpedia)
-
-    // Where each surah's first ayah is in the array.
-    private val offsets = Surahs.all.runningFold(0) { sum, surah -> sum + surah.ayahCount }
-    private val import =
-        QuranpediaImport(source) { key: AyahKey -> ayahTexts.getOrNull(offsets[key.surah - 1] + key.ayah - 1) }
+    private val import = QuranpediaImport(source) { ayahTexts.getOrNull(it.index) }
 
     /** Where to download the file; it is compressed with gzip. */
     val url: String = source.url

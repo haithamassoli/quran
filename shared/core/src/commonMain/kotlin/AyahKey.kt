@@ -21,6 +21,12 @@ data class AyahKey(
     /** The surah this ayah belongs to. */
     val surahInfo: SurahInfo get() = Surahs.all[surah - 1]
 
+    /** The ayah after this one, continuing into the next surah; `null` after the last ayah of the mushaf. */
+    fun next(): AyahKey? = of(surah, ayah + 1) ?: of(surah + 1, 1)
+
+    /** The ayah before this one, continuing into the end of the previous surah; `null` before 1:1. */
+    fun previous(): AyahKey? = of(surah, ayah - 1) ?: Surahs.ayahCount(surah - 1)?.let { of(surah - 1, it) }
+
     override fun compareTo(other: AyahKey): Int = compareValuesBy(this, other, AyahKey::surah, AyahKey::ayah)
 
     /** Formats the key as `surah:ayah` with ASCII digits; the inverse of [parse]. */

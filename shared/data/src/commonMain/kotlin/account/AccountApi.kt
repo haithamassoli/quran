@@ -4,7 +4,6 @@ import com.haithamassoli.aywabayan.core.sync.SYNC_VERSION
 import com.haithamassoli.aywabayan.core.sync.SyncAnswer
 import com.haithamassoli.aywabayan.core.sync.SyncRequest
 import io.ktor.client.HttpClient
-import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -19,7 +18,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -49,19 +47,14 @@ internal class AccountApi(
     suspend fun signIn(
         provider: AccountProvider,
         token: SystemToken,
-    ): Session = decode(call { client.post("$auth/sign-in/social") { json(signInBody(provider, token)) } })
+    ): Session = decode(client.postJson("$auth/sign-in/social") { signInBody(provider, token) })
 
     suspend fun link(
         session: Session,
         provider: AccountProvider,
         token: SystemToken,
     ) {
-        call {
-            client.post("$auth/link-social") {
-                bearerAuth(session.token)
-                json(signInBody(provider, token))
-            }
-        }
+        client.postJson("$auth/link-social", session.token) { signInBody(provider, token) }
     }
 
     /** The provider's page, which comes back to the app with a code for whoever has the secret of [challenge]. */
@@ -71,16 +64,10 @@ internal class AccountApi(
     ): String {
         val back = "${server.site}/phone/return?scheme=${server.scheme}&challenge=$challenge"
         val text =
-            call {
-                client.post("$auth/sign-in/social") {
-                    json(
-                        buildJsonObject {
-                            put("provider", provider.id)
-                            put("callbackURL", back)
-                            put("errorCallbackURL", back)
-                        },
-                    )
-                }
+            client.postJson("$auth/sign-in/social") {
+                put("provider", provider.id)
+                put("callbackURL", back)
+                put("errorCallbackURL", back)
             }
         return decode<Page>(text).url
     }
@@ -90,15 +77,9 @@ internal class AccountApi(
         secret: String,
     ): Session =
         decode(
-            call {
-                client.post("${server.site}/phone/session") {
-                    json(
-                        buildJsonObject {
-                            put("code", code)
-                            put("secret", secret)
-                        },
-                    )
-                }
+            client.postJson("${server.site}/phone/session") {
+                put("code", code)
+                put("secret", secret)
             },
         )
 
@@ -107,12 +88,7 @@ internal class AccountApi(
         session: Session,
         other: Session,
     ) {
-        call {
-            client.post("$auth/join-account") {
-                bearerAuth(session.token)
-                json(buildJsonObject { put("token", other.token) })
-            }
-        }
+        client.postJson("$auth/join-account", session.token) { put("token", other.token) }
     }
 
     /** What the functions of the server take for the session: good for an hour. */
@@ -124,19 +100,12 @@ internal class AccountApi(
         spaces: List<SyncRequest>,
     ): List<SyncAnswer> {
         val text =
-            call {
-                client.post("${server.cloud}/api/mutation") {
-                    bearerAuth(jwt)
-                    json(
-                        buildJsonObject {
-                            put("path", "sync:exchange")
-                            put("format", "json")
-                            putJsonObject("args") {
-                                put("format", SYNC_VERSION)
-                                put("spaces", json.encodeToJsonElement(spaces))
-                            }
-                        },
-                    )
+            client.postJson("${server.cloud}/api/mutation", jwt) {
+                put("path", "sync:exchange")
+                put("format", "json")
+                putJsonObject("args") {
+                    put("format", SYNC_VERSION)
+                    put("spaces", json.encodeToJsonElement(spaces))
                 }
             }
         val result = decode<Result>(text)
@@ -162,16 +131,9 @@ internal class AccountApi(
         code: String,
     ) {
         val bundle = server.bundle ?: return
-        call {
-            client.post("${server.site}/phone/apple-code") {
-                bearerAuth(jwt)
-                json(
-                    buildJsonObject {
-                        put("clientId", bundle)
-                        put("code", code)
-                    },
-                )
-            }
+        client.postJson("${server.site}/phone/apple-code", jwt) {
+            put("clientId", bundle)
+            put("code", code)
         }
     }
 
@@ -180,12 +142,7 @@ internal class AccountApi(
         session: Session,
         account: Boolean = false,
     ) {
-        call {
-            client.post(if (account) "$auth/delete-user" else "$auth/sign-out") {
-                bearerAuth(session.token)
-                json(JsonObject(emptyMap()))
-            }
-        }
+        client.postJson(if (account) "$auth/delete-user" else "$auth/sign-out", session.token)
     }
 
     private val auth get() = "${server.site}/api/auth"
@@ -213,6 +170,19 @@ internal class AccountApi(
 }
 
 private val json = Json { ignoreUnknownKeys = true }
+
+private suspend fun HttpClient.postJson(
+    url: String,
+    bearer: String? = null,
+    body: JsonObjectBuilder.() -> Unit = {},
+): String =
+    call {
+        post(url) {
+            if (bearer != null) bearerAuth(bearer)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject(body).toString())
+        }
+    }
 
 private suspend fun call(request: suspend () -> HttpResponse): String {
     val response = answered(request)
@@ -246,15 +216,10 @@ private inline fun <reified T> decode(text: String): T =
         throw AccountFailure(AccountFailure.Reason.SERVER, error)
     }
 
-private fun HttpRequestBuilder.json(body: JsonObject) {
-    contentType(ContentType.Application.Json)
-    setBody(body.toString())
-}
-
-private fun signInBody(
+private fun JsonObjectBuilder.signInBody(
     provider: AccountProvider,
     token: SystemToken,
-) = buildJsonObject {
+) {
     put("provider", provider.id)
     putJsonObject("idToken") {
         put("token", token.token)

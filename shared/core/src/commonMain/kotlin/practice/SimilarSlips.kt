@@ -181,8 +181,6 @@ private val Printed = compareBy(WordRef::ayah, WordRef::word)
 
 private operator fun WordRef.compareTo(other: WordRef) = Printed.compare(this, other)
 
-private fun AyahKey.next() = AyahKey.of(surah, ayah + 1) ?: AyahKey.of(surah + 1, 1)
-
 /** The tracker hears in windows of a few words, so it sees a place left or entered a little late. */
 private const val REACH = 2
 

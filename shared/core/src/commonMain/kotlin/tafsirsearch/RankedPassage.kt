@@ -5,9 +5,8 @@ import kotlin.math.ln
 // How passages are ranked. The weights were chosen on 100 questions written without looking at the search, and checked
 // on 213 questions of QuranQA 2023 they were not chosen on (docs/tafsir-search-plan.md).
 
-/** A passage found: [passage] in its index, [key] and [number] as they were added. */
+/** A passage found, with the [key] and the [number] it was added under. */
 internal class RankedPassage(
-    val passage: Int,
     val key: Int,
     val number: Int,
     val score: Double,
@@ -122,7 +121,7 @@ private class PassageScorer(
             inQuery.forEach {
                 val key = index.keyOf(it)
                 if (accepts(key)) {
-                    add(RankedPassage(it, key, index.numberOf(it), total[it], index.textOf(it), concepts[it]))
+                    add(RankedPassage(key, index.numberOf(it), total[it], index.textOf(it), concepts[it]))
                 }
             }
         }

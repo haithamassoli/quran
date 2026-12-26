@@ -76,7 +76,7 @@ class MemorizedAyahs internal constructor(
 
     val isEmpty: Boolean = ayahs.none { it }
 
-    operator fun contains(ayah: AyahKey): Boolean = ayahs[ayahIndex(ayah.surah, ayah.ayah)]
+    operator fun contains(ayah: AyahKey): Boolean = ayahs[ayah.index]
 
     override fun equals(other: Any?) = other is MemorizedAyahs && ayahs.contentEquals(other.ayahs)
 
@@ -139,9 +139,9 @@ private fun HifzPair?.after(
     // A take corrected after a later one was heard no longer has a say.
     if (this != null && at < this.at) return this
     val corrected = this?.at == at
-    val past = if (corrected) this?.before else this
+    val past = if (corrected) this.before else this
     // Correcting it another day must not make it of that day.
-    val day = if (corrected) this?.last ?: today else today
+    val day = if (corrected) this.last else today
     // A comparison saved after its pair was only found known starts as one nobody asked about.
     val known = past?.takeUnless { result.kept && it.foundKnown }
     val due = known?.due(day) ?: result.kept

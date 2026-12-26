@@ -17,7 +17,7 @@ import com.haithamassoli.aywabayan.core.backup.ShareScriptBackup
 import com.haithamassoli.aywabayan.core.backup.SharingBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
-import com.haithamassoli.aywabayan.data.hifz.setAsideUnreadable
+import com.haithamassoli.aywabayan.data.hifz.dropUnreadable
 import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.listeningOf
@@ -56,7 +56,7 @@ import com.haithamassoli.aywabayan.data.settings.dropUnreadablePractice
 import com.haithamassoli.aywabayan.data.settings.joinedSelection
 import com.haithamassoli.aywabayan.data.settings.practiceJson
 import com.haithamassoli.aywabayan.data.wird.WIRD
-import com.haithamassoli.aywabayan.data.wird.setAsideUnreadableWird
+import com.haithamassoli.aywabayan.data.wird.dropUnreadableWird
 import kotlinx.serialization.json.Json
 
 /**
@@ -85,8 +85,8 @@ internal fun MutablePreferences.applyBackup(
     this[TOPIC_SECTIONS] = display.topicSections
     setOrRemove(SIMILAR_MARKS, display.similarMarks)
     setOrRemove(SIMILAR_EVERYWHERE, display.similarEverywhere)
-    this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
-    this[TAFSIR_TEXT_SCALE] = display.tafsirTextScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
+    this[TEXT_MUSHAF_SCALE] = display.textMushafScale.withinScale()
+    this[TAFSIR_TEXT_SCALE] = display.tafsirTextScale.withinScale()
     this[VERTICAL_SCROLL] = display.verticalScroll
     setOrRemove(COMPACT_SPREAD, display.compactSpread)
     this[KEEP_AWAKE] = display.keepAwake
@@ -97,11 +97,11 @@ internal fun MutablePreferences.applyBackup(
     dropUnreadablePractice()
     this[MEMORIZATION] = Json.encodeToString(backup.memorization.toDevice(current))
     // A file made before the record leaves none, and the record starts again from the pages the file has.
-    setAsideUnreadable()
+    dropUnreadable()
     setOrRemove(HIFZ, backup.memorization.hifz?.toString())
     // A file of an app without the wird says nothing of it, so the device keeps its own.
     reading.wird?.let {
-        setAsideUnreadableWird()
+        dropUnreadableWird()
         this[WIRD] = it.toString()
     }
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())

@@ -32,14 +32,7 @@ internal class SqliteStudyRepository(
 
     override suspend fun ayah(key: AyahKey): AyahStudy? {
         val text = core.read { it.loadAyahText(key) } ?: return null
-        val texts = study.read { it.loadAyahStudyTexts(key) }
-        return AyahStudy(
-            key = key,
-            textUthmani = text,
-            irab = texts?.irab,
-            nozool = texts?.nozool,
-            tajweedNotes = texts?.tajweedNotes,
-        )
+        return study.read { it.loadAyahStudy(key, text) }
     }
 
     override suspend fun ayahTexts(
@@ -52,25 +45,18 @@ internal class SqliteStudyRepository(
     override suspend fun tafsirBooks(): List<TafsirBook> = study.read { it.cachedBooks() }
 
     override suspend fun tafsirs(key: AyahKey): List<TafsirEntry> =
-        study.read { connection ->
-            val booksById = connection.cachedBooks().associateBy { it.id }
-            connection.loadTafsirTexts(key).map { (book, text) ->
-                TafsirEntry(book = booksById.getValue(book), text = text)
-            }
-        }
+        study.read { it.loadTafsirTexts(key).toEntries(it.cachedBooks()) }
 
     override suspend fun tafsirs(
         key: AyahKey,
         books: Set<Int>,
-    ): List<TafsirEntry> {
-        if (books.isEmpty()) return emptyList()
-        return study.read { connection ->
-            val booksById = connection.cachedBooks().associateBy { it.id }
-            connection.loadTafsirTexts(key, books).map { (book, text) ->
-                TafsirEntry(book = booksById.getValue(book), text = text)
-            }
-        }
-    }
+    ): List<TafsirEntry> =
+        if (books.isEmpty()) emptyList() else study.read { it.loadTafsirTexts(key, books).toEntries(it.cachedBooks()) }
 
     private fun SQLiteConnection.cachedBooks(): List<TafsirBook> = books ?: loadTafsirBooks().also { books = it }
+}
+
+private fun List<Pair<Int, String>>.toEntries(books: List<TafsirBook>): List<TafsirEntry> {
+    val booksById = books.associateBy { it.id }
+    return map { (book, text) -> TafsirEntry(book = booksById.getValue(book), text = text) }
 }

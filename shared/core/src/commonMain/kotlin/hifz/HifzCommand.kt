@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.hifz
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -160,9 +161,7 @@ private fun HifzRecord.planned(
     val before = day?.takeIf { it.day == today }
     val known = units.mapTo(mutableSetOf()) { it.id }
     val kept = before?.items.orEmpty().filter { it.done && it.unit in known }
-    // 1970-01-01 was a Thursday.
-    val weekday = (today + THURSDAY).mod(DAYS_IN_WEEK)
-    val usual = if (weekday in plan.weekdays) HifzDayMode.NORMAL else HifzDayMode.REST
+    val usual = if (weekdayOf(today) in plan.weekdays) HifzDayMode.NORMAL else HifzDayMode.REST
     // A day the calendar chose follows a change of the weekdays; one the reader chose stays.
     val chosen =
         mode ?: before?.run { this.mode.takeIf { chosen || (it == HifzDayMode.NORMAL && kept.isNotEmpty()) } }
@@ -195,9 +194,12 @@ private fun HifzRecord.recited(
         units = (units.filter { it.id != unit.id } + listOfNotNull(after)).sortedBy { it.id },
         day = day?.copy(items = items),
         sweep = nextSweep(items),
-        active = (active + dated.day).distinct().sorted().takeLast(KEPT_DAYS),
+        active = activeDays(active + dated.day),
     )
 }
+
+/** What [HifzRecord.active] keeps of [days]. */
+internal fun activeDays(days: List<Int>): List<Int> = days.distinct().sorted().takeLast(KEPT_DAYS)
 
 /** Older than every result still kept, it is one of those the base holds already: it cannot be corrected any more. */
 private fun HifzRecord.folded(recitation: HifzRecitation): Boolean {
@@ -211,6 +213,7 @@ private fun HifzUnit?.learning(
     ayahs: IntRange,
     result: HifzResult,
 ): HifzUnit? {
+    val lost = result.grade <= HifzStrength.LOST
     // Learning it is no review of it: the first one is tomorrow.
     val new = HifzState(step = 0, last = result.day, since = result.day)
     // The latest lesson corrected: judged again from what the unit was before it.
@@ -222,23 +225,17 @@ private fun HifzUnit?.learning(
 
         this == null -> {
             // A lesson that did not hold stays a lesson.
-            if (result.grade <=
-                HifzStrength.LOST
-            ) {
-                null
-            } else {
-                HifzUnit(unit.id, ayahs.first, ayahs.last, new).with(result)
-            }
+            if (lost) null else HifzUnit(unit.id, ayahs.first, ayahs.last, new).with(result)
         }
 
         ayahs.first >= from && ayahs.last <= to -> {
             // Corrected to «لم أستحضرها» right after it was learned: it is a lesson again.
             val learned = base == new && results.singleOrNull()?.at == result.at
-            if (learned && result.grade <= HifzStrength.LOST) null else with(result)
+            if (learned && lost) null else with(result)
         }
 
         // More of a unit already begun: the early reviews start again, for the whole of it.
-        result.grade <= HifzStrength.LOST -> {
+        lost -> {
             this
         }
 
@@ -280,7 +277,7 @@ private fun HifzRecord.tested(test: HifzTest): HifzRecord {
     val missed = test.missed.mapNotNull(AyahKey::parse).groupBy({ MushafUnits.ofAyah(it).id }, { it.ayah })
     return copy(
         tests = (listOf(test) + tests.filter { it.at != test.at }).take(KEPT_TESTS),
-        active = (active + test.day).distinct().sorted().takeLast(KEPT_DAYS),
+        active = activeDays(active + test.day),
         units =
             units.map { unit ->
                 val ayahs = missed[unit.id] ?: return@map unit
@@ -289,7 +286,6 @@ private fun HifzRecord.tested(test: HifzTest): HifzRecord {
     )
 }
 
-private const val THURSDAY = 4
 private const val KEPT_DAYS = 400
 private const val KEPT_TESTS = 100
 private const val FAIR_SAMPLE = 8

@@ -34,21 +34,13 @@ internal fun WirdRecord.begun(
 ): WirdRecord {
     val free = freeFrom(today)
     val from = maxOf(command.from, free)
-    val before = khatma?.finished?.let { maxOf(it + 1, khatma.from) }
+    // From this day until it begins nothing is asked for. The day the one before was finished on stays done.
+    val gap = khatma?.finished?.let { maxOf(it + 1, khatma.from) } ?: free
     // A page read earlier today is not of the new one, until it is read again.
     val khatma = WirdKhatma(from, read = (1 until command.at.coerceIn(1, MUSHAF_PAGES)).toSet())
     return archived()
-        .run {
-            if (before != null &&
-                before < from
-            ) {
-                withGoal(WirdKind.KHATMA, WirdGoal(before, ended = true))
-            } else {
-                this
-            }
-        }.run {
-            if (before == null && from > today) ended(WirdKind.KHATMA, free) else this
-        }.copy(khatma = khatma, now = now.copy(ahead = emptySet()))
+        .run { if (gap < from) withGoal(WirdKind.KHATMA, WirdGoal(gap, ended = true)) else this }
+        .copy(khatma = khatma, now = now.copy(ahead = emptySet()))
         .scheduled(command.plan, from)
 }
 
@@ -117,7 +109,7 @@ internal fun WirdRecord.paused(
     today: Int,
     days: Int?,
 ): WirdRecord {
-    val from = pauses.lastOrNull { today in it }?.from ?: today
+    val from = pauseOn(today)?.from ?: today
     return resumed(today).run {
         copy(
             pauses =

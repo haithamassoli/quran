@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import com.haithamassoli.aywabayan.core.wird.ceilDiv
+
 /** Chooses the items of the portion of [today]; what is [taken] already is not chosen again. */
 internal class Picker(
     private val record: HifzRecord,
@@ -41,7 +43,7 @@ internal class Picker(
         record.units
             .filter { it.id !in taken && it.state.weak > 0 && it.overdue(it.state.weak) >= 1 }
             // What is nearest to memory comes back soonest, so it is repaired first.
-            .sortedWith(compareByDescending<HifzUnit> { it.nearness }.thenByDescending { it.overdue(it.state.weak) })
+            .sortedWith(compareByDescending<HifzUnit> { it.firmness }.thenByDescending { it.overdue(it.state.weak) })
             .upTo(lines)
             .map {
                 val state = it.state
@@ -65,7 +67,7 @@ internal class Picker(
     fun round(lines: Int): List<HifzItem> {
         if (pool.isEmpty() || lines <= 0) return emptyList()
         val at = pool.indexOfFirst { it.id >= record.sweep }.coerceAtLeast(0)
-        val week = (pool.sumOf { it.lines } + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
+        val week = ceilDiv(pool.sumOf { it.lines }, DAYS_IN_WEEK)
         return (tomorrow + pool.drop(at) + pool.take(at))
             .distinctBy { it.id }
             .filter { it.id !in taken }
@@ -117,9 +119,6 @@ internal class Picker(
     private fun HifzUnit.overdue(gap: Int): Double =
         state.last?.let { (today - it).toDouble() / gap } ?: Double.MAX_VALUE
 }
-
-private val HifzUnit.nearness: Int
-    get() = state.run { if (strength == HifzStrength.UNTESTED) claim ?: strength else strength }.ordinal
 
 private fun HifzUnit.item(
     part: HifzPart,

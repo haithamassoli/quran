@@ -11,7 +11,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
@@ -91,13 +90,12 @@ internal class RoomTafsirAnnotationRepository(
     /** Each change reads a row before it writes it: one at a time, so an undo cannot slip between the two. */
     private val writes = Mutex()
 
-    override fun all(): Flow<List<TafsirAnnotation>> = dao.observeAll().map { rows -> rows.map { it.toAnnotation() } }
+    override fun all(): Flow<List<TafsirAnnotation>> = dao.observeAll().toAnnotations()
 
-    override fun onPage(page: Int): Flow<List<TafsirAnnotation>> =
-        dao.observePage(page).map { rows -> rows.map { it.toAnnotation() } }
+    override fun onPage(page: Int): Flow<List<TafsirAnnotation>> = dao.observePage(page).toAnnotations()
 
     override fun forAyah(key: AyahKey): Flow<List<TafsirAnnotation>> =
-        dao.observeAyah(key.surah, key.ayah).map { rows -> rows.map { it.toAnnotation() } }
+        dao.observeAyah(key.surah, key.ayah).toAnnotations()
 
     override suspend fun save(
         id: String?,
@@ -108,43 +106,34 @@ internal class RoomTafsirAnnotationRepository(
         note: String?,
     ): String? =
         writes.withLock {
-            saveNow(id, key, source, passage, color, note)
-        }
-
-    @OptIn(ExperimentalUuidApi::class)
-    private suspend fun saveNow(
-        id: String?,
-        key: AyahKey,
-        source: String,
-        passage: AnnotationPassage,
-        color: AnnotationColor?,
-        note: String?,
-    ): String? {
-        require(
-            source.isNotBlank() && passage.count >= 1 && passage.quote.isNotBlank() && passage.quoteKey.isNotEmpty(),
-        )
-        val text = note?.trim()?.takeIf { it.isNotEmpty() }
-        if (color == null && text == null) {
-            id?.let { dao.remove(it) }
-            return null
-        }
-        val time = now()
-        val created = id?.let { dao.get(it) }?.let { Instant.fromEpochMilliseconds(it.createdAt) } ?: time
-        val saved =
-            TafsirAnnotation(
-                id = id ?: Uuid.random().toString(),
-                key = key,
-                page = mushaf.pageOf(key),
-                source = source,
-                passage = passage,
-                color = color,
-                note = text,
-                createdAt = created,
-                updatedAt = time,
+            require(
+                source.isNotBlank() &&
+                    passage.count >= 1 &&
+                    passage.quote.isNotBlank() &&
+                    passage.quoteKey.isNotEmpty(),
             )
-        dao.save(saved.toEntity())
-        return saved.id
-    }
+            val text = note?.trim()?.takeIf { it.isNotEmpty() }
+            if (color == null && text == null) {
+                id?.let { dao.remove(it) }
+                return@withLock null
+            }
+            val time = now()
+            val created = id?.let { dao.get(it) }?.let { Instant.fromEpochMilliseconds(it.createdAt) } ?: time
+            val saved =
+                TafsirAnnotation(
+                    id = id ?: Uuid.random().toString(),
+                    key = key,
+                    page = mushaf.pageOf(key),
+                    source = source,
+                    passage = passage,
+                    color = color,
+                    note = text,
+                    createdAt = created,
+                    updatedAt = time,
+                )
+            dao.save(saved.toEntity())
+            saved.id
+        }
 
     override suspend fun remove(id: String) = writes.withLock { dao.remove(id) }
 
@@ -195,6 +184,8 @@ private fun TafsirAnnotation.toEntity() =
         createdAt = createdAt.toEpochMilliseconds(),
         updatedAt = updatedAt.toEpochMilliseconds(),
     )
+
+private fun Flow<List<TafsirAnnotationEntity>>.toAnnotations() = map { rows -> rows.map { it.toAnnotation() } }
 
 private fun TafsirAnnotationEntity.toAnnotation() =
     TafsirAnnotation(
