@@ -51,6 +51,7 @@ test("the page of a link is asked for before anything is known of the mushaf", a
   // opens the place: only later, by the catalog or a search.
   await page.route(/\/api\/mushaf\/(?:catalog$|search\?)/, () => {});
   for (const [path, first] of [
+    ["/surah/18", 293],
     ["/surah/2/255-257", 42],
     ["/juz/30", 582],
     ["/hizb/60", 591],

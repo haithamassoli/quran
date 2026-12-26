@@ -11,7 +11,6 @@ import { fontVariables } from "@/lib/fonts";
 import { openGraph } from "@/lib/metadata";
 import { ReaderBoot } from "@/reader/boot";
 import { OrnamentsBoot } from "@/reader/ornaments/boot";
-import { surahStarts } from "@/reader/starts";
 import "./globals.css";
 
 /**
@@ -63,7 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <ReaderBoot starts={surahStarts()} />
+        <ReaderBoot />
         <OrnamentsBoot />
       </head>
       <body className="flex flex-col">

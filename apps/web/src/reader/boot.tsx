@@ -14,9 +14,8 @@
  *
  * The script picks the page as `start()` in reader.tsx does: that of an older `#page-N` or `#ayah-…`, else the one the
  * server named for the address (page-hint.ts), else the page last read on the home page. The offline shell is the home
- * page at every address and names none: there the path tells the page, or the surah's first one ([starts], or the
- * catalog when the site was built without the pack), or that of a juz or a hizb (the catalog). An installed mushaf
- * finds the page of an ayah without the network, so that search is left to the reader.
+ * page at every address and names none: there the path tells the page, or the catalog that of a surah, a juz or a hizb.
+ * An installed mushaf finds the page of an ayah without the network, so that search is left to the reader.
  *
  * It only fetches: [readData] takes the catalog, page and search responses over, qcf.ts the index
  * rows and the font (data.ts `takeEarly`), which it still verifies against the index before it uses it. The font is
@@ -42,9 +41,9 @@ import { defaultOrnaments, paintedStyles } from "./ornaments";
 import { pageHint } from "./page-hint";
 import { PART_PAGES } from "./tajweed/parts";
 
-const script = (starts: number[]) => `(function(){try{
+const script = `(function(){try{
 var m=/^\\/(?:(surah|page|juz|hizb)\\/([1-9]\\d{0,2})(?:\\/([1-9]\\d{0,2})(?:-\\d{1,3})?)?)?$/.exec(location.pathname);if(!m||m[3]&&m[1]!=="surah")return;
-var b=window.__readerBoot={},k=window.caches,s=${JSON.stringify(starts)};
+var b=window.__readerBoot={},k=window.caches;
 function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
@@ -70,8 +69,7 @@ if(l)page(+l[1]);
 else if(w)page(+w.content.split("=")[1]);
 else if(q){if(k)k.match("/api/mushaf/lookup",{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)find()},find);else find()}
 else if(m[1]==="page")page(+m[2]);
-else if(m[1]==="surah"){if(s[m[2]-1])page(s[m[2]-1]);else start(function(d){return d.surahs[m[2]-1]})}
-else if(m[1])start(function(d){return m[1]==="juz"?d.juz[m[2]-1]:d.quarters[(m[2]-1)*4]});
+else if(m[1])start(function(d){return m[1]==="surah"?d.surahs[m[2]-1]:m[1]==="juz"?d.juz[m[2]-1]:d.quarters[(m[2]-1)*4]});
 else{var n=Number(saved("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n:1)}
 }catch(e){}})()`;
 
@@ -79,14 +77,14 @@ else{var n=Number(saved("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n
  * The script as the guide "Preventing flash before hydration" writes an inline script: run by the browser from the
  * server's HTML, inert when React renders it on the client, which would otherwise warn about a script element.
  */
-export function ReaderBoot({ starts }: { starts: number[] }) {
+export function ReaderBoot() {
   return (
     <script
       type={typeof window === "undefined" ? "module" : "text/plain"}
       async
       suppressHydrationWarning
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only page numbers put into it.
-      dangerouslySetInnerHTML={{ __html: script(starts) }}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only this site's constants in it.
+      dangerouslySetInnerHTML={{ __html: script }}
     />
   );
 }
