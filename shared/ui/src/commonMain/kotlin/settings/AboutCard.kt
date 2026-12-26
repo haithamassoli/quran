@@ -17,23 +17,14 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.about_ayah
-import com.haithamassoli.aywabayan.ui.resources.about_cities
-import com.haithamassoli.aywabayan.ui.resources.about_mushaf
-import com.haithamassoli.aywabayan.ui.resources.about_reminder_audio
-import com.haithamassoli.aywabayan.ui.resources.about_surah
-import com.haithamassoli.aywabayan.ui.resources.about_topics
+import com.haithamassoli.aywabayan.ui.resources.about_description
 import com.haithamassoli.aywabayan.ui.resources.app_logo
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.settings_version
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * «عن التطبيق»: the app icon, the version and where the content comes from. The mushaf belongs to the King Fahd
- * Complex, and the page design and the study data were reused with the permission of the owners of the Ayah and
- * Surah apps, so the app says so.
- */
+/** «عن التطبيق»: the app icon, the name, the version and a short description; the store listings carry the rest. */
 @Composable
 internal fun AboutCard() {
     Surface(
@@ -59,19 +50,11 @@ internal fun AboutCard() {
                         stringResource(Res.string.app_name),
                         style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
                     )
-                    Text(stringResource(Res.string.settings_version, appVersionName()))
+                    // Isolated left to right: the parts of a version like "1.5.0-beta.1" would otherwise swap places.
+                    Text(stringResource(Res.string.settings_version, "\u2066${appVersionName()}\u2069"))
                 }
             }
-            listOf(
-                Res.string.about_mushaf,
-                Res.string.about_ayah,
-                Res.string.about_surah,
-                Res.string.about_topics,
-                Res.string.about_reminder_audio,
-                Res.string.about_cities,
-            ).forEach { credit ->
-                Text(stringResource(credit))
-            }
+            Text(stringResource(Res.string.about_description))
         }
     }
 }

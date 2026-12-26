@@ -367,7 +367,7 @@ function SectionRows({
   }
 }
 
-/** «عن التطبيق»: the app icon beside its name, what it is, and where its text and its pages come from. */
+/** «عن التطبيق»: the app icon beside its name, and a short description; the store listings carry the rest. */
 function About() {
   const t = useTranslations();
   return (
@@ -379,11 +379,6 @@ function About() {
         <span className="text-xl font-semibold">{t("Site.name")}</span>
       </div>
       <p>{t("Reader.aboutText")}</p>
-      {(["aboutMushaf", "aboutAyah", "aboutSurah"] as const).map((key) => (
-        <p key={key} className="text-muted-foreground text-sm">
-          {t(`ScrollNav.${key}`)}
-        </p>
-      ))}
     </div>
   );
 }
