@@ -362,7 +362,7 @@ progress ring and Arabic percentage show determinate progress.
   iPhone signing needs the same App Group as the other widgets.
 - **Android widgets, all but the players.** From Android 12 each kind has its look, for all its copies together: «السمة»
   of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is, and
-  a panel up to 30% see-through, whose tiles and texts stay solid, all texts then in the strongest colour of the look. Before Android 12 they are in the app's green. The
+  a panel up to 30% see-through, whose tiles and texts stay solid, the texts on it then in a stronger colour. Before Android 12 they are in the app's green. The
   digits are ١٢٣ or 123 on every Android, also in the players, but not in «الفواصل» and «آية اليوم», nor in the countdown and the
   clock of the city, which are in the launcher's digits. Change a look and take it back: nothing of it stays. With the app closed, night mode
   recolours each, and a new wallpaper those that wear it; one made dark stays dark by day, its bookmarks and ripples too.

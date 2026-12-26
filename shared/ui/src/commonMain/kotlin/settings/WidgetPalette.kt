@@ -36,8 +36,16 @@ data class WidgetPalette(
 )
 
 /** On a see-through panel every text has the strongest colour: the wallpaper can come near the others. */
-internal fun WidgetPalette.seeThrough(): WidgetPalette =
+fun WidgetColors.seeThrough(): WidgetColors = WidgetColors(light.seeThrough(), dark.seeThrough())
+
+private fun WidgetPalette.seeThrough(): WidgetPalette =
     copy(secondaryText = text, onPrimary = text, onSecondary = text, onTertiary = text)
+
+/**
+ * The same for the colours of the wallpaper, but for the texts on their containers: with the high contrast of Android
+ * 14 a container comes near the ordinary text, and only its own text stands out from it.
+ */
+private fun WidgetPalette.seeThroughWallpaper(): WidgetPalette = copy(secondaryText = text)
 
 /** A widget by day and by night. */
 data class WidgetColors(
@@ -103,11 +111,15 @@ internal fun rememberWidgetPalette(widget: HomeWidget): WidgetPalette {
             (if (phoneDark) DarkGreens else Greens).copy(decorAlpha = 0f)
         } else {
             // `null` is the wallpaper; without its colours a widget has those of the app.
-            val palette =
-                saved.colors(widget)?.on(phoneDark)
-                    ?: wallpaperPalette(look.shade.isDark(phoneDark))
-                    ?: widgetColors(OrnamentStyle.fromId(saved.app)).shaded(look.shade).on(phoneDark)
-            if (look.transparency > 0) palette.seeThrough() else palette
+            val colors = saved.colors(widget)
+            val wallpaper = if (colors == null) wallpaperPalette(look.shade.isDark(phoneDark)) else null
+            val seeThrough = look.transparency > 0
+            if (wallpaper != null) {
+                if (seeThrough) wallpaper.seeThroughWallpaper() else wallpaper
+            } else {
+                val own = colors ?: widgetColors(OrnamentStyle.fromId(saved.app)).shaded(look.shade)
+                (if (seeThrough) own.seeThrough() else own).on(phoneDark)
+            }
         }
     }
 }

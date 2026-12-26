@@ -158,8 +158,8 @@ class WidgetLooksTest {
     @Test
     fun theTextsOnAPanelCanBeReadOverAnyWallpaper() {
         for (style in OrnamentStyle.entries) {
-            val colors = widgetColors(style)
-            for (palette in listOf(colors.light.seeThrough(), colors.dark.seeThrough())) {
+            val colors = widgetColors(style).seeThrough()
+            for (palette in listOf(colors.light, colors.dark)) {
                 val grounds =
                     listOf(
                         palette.secondaryText to palette.panel,

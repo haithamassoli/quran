@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetPalette
+import com.haithamassoli.aywabayan.ui.settings.seeThrough
 import com.haithamassoli.aywabayan.ui.widgets.WidgetAppearance
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 
@@ -136,7 +137,7 @@ internal class WidgetPaint(
     widget: HomeWidget,
 ) {
     private val look = WidgetLooks.of(widget)
-    private val colors = WidgetLooks.colors(widget)
+    private val colors = WidgetLooks.colors(widget)?.let { if (look.transparency > 0) it.seeThrough() else it }
 
     /** The ground of the whole widget, the only part of it that is see-through. */
     fun panel(tone: WidgetTone) {
@@ -194,12 +195,13 @@ internal class WidgetPaint(
     private fun tint(
         id: Int,
         method: String,
-        role: WidgetTone,
+        tone: WidgetTone,
     ) {
-        // As `seeThrough` in WidgetPalette, for the wallpaper's colours too.
-        val tone = if (look.transparency > 0 && role in FAINTER_TEXTS) WidgetTone.TEXT else role
         if (colors == null) {
-            views.setColorStateList(id, method, tone.wallpaper.on(look.shade))
+            // As `seeThroughWallpaper` in WidgetPalette, which has the reason for this one only.
+            val faint = look.transparency > 0 && tone == WidgetTone.SECONDARY_TEXT
+            val shown = if (faint) WidgetTone.TEXT else tone
+            views.setColorStateList(id, method, shown.wallpaper.on(look.shade))
         } else {
             views.setColorStateList(id, method, tone.of(colors.light).tint(), tone.of(colors.dark).tint())
         }
@@ -207,9 +209,6 @@ internal class WidgetPaint(
 
     private fun Color.tint() = ColorStateList.valueOf(toArgb())
 }
-
-private val FAINTER_TEXTS =
-    setOf(WidgetTone.SECONDARY_TEXT, WidgetTone.ON_PRIMARY, WidgetTone.ON_SECONDARY, WidgetTone.ON_TERTIARY)
 
 /** `widget_background`, [transparency] percent see-through, to the nearest ten. */
 @DrawableRes
