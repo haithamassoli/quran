@@ -3,48 +3,45 @@ import UIKit
 import WidgetKit
 
 /// «الفواصل»: the bookmark placed last, or up to four of them, each leading to its own ayah.
-struct BookmarksWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.bookmarks.rawValue, provider: BookmarksProvider()) { entry in
-            BookmarksCard(cards: entry.cards).look(of: .bookmarks)
-        }
-        .configurationDisplayName("الفواصل")
-        .description("عُد إلى آيات فواصلك من الشاشة الرئيسية")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+enum BookmarksFace: WidgetFace {
+    static let kind = ReadingStore.Kind.bookmarks.rawValue
+    static let title = "الفواصل"
+    static let detail = "عُد إلى آيات فواصلك من الشاشة الرئيسية"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: BookmarksProvider { BookmarksProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .bookmarks }
+    static func card(_ entry: BookmarksProvider.Entry) -> some View { BookmarksCard(cards: entry.cards) }
 }
 
 /// «ورد الحفظ»: how much of today's portion of «حفظي» is done, and what to recite next. Its kind stays «wird», so
-/// that the widgets placed before «وردي» (`DailyWirdWidget`) existed stay in place.
-struct WirdWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.wird.rawValue, provider: WirdProvider()) { entry in
-            WirdCard(plan: entry.plan).look(of: .wird)
-        }
-        .configurationDisplayName("ورد الحفظ")
-        .description("تقدّمك في ورد الحفظ والمراجعة وما يليه")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+/// that the widgets placed before «وردي» (`DailyWirdFace`) existed stay in place.
+enum WirdFace: WidgetFace {
+    static let kind = ReadingStore.Kind.wird.rawValue
+    static let title = "ورد الحفظ"
+    static let detail = "تقدّمك في ورد الحفظ والمراجعة وما يليه"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: WirdProvider { WirdProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .wird }
+    static func card(_ entry: WirdProvider.Entry) -> some View { WirdCard(plan: entry.plan) }
 }
 
 /// «آية اليوم», in the mushaf's own font.
-struct AyahWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.ayah.rawValue, provider: AyahProvider()) { entry in
-            AyahCard(entry: entry).look(of: .ayah)
-        }
-        .configurationDisplayName("آية اليوم")
-        .description("آية تتجدّد كل يوم، واضغط لتفتحها في المصحف")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+enum AyahFace: WidgetFace {
+    static let kind = ReadingStore.Kind.ayah.rawValue
+    static let title = "آية اليوم"
+    static let detail = "آية تتجدّد كل يوم، واضغط لتفتحها في المصحف"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: AyahProvider { AyahProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .ayah }
+    static func card(_ entry: AyahProvider.Entry) -> some View { AyahCard(entry: entry) }
 }
 
 // MARK: - Timelines
 
-private struct BookmarksProvider: TimelineProvider {
+struct BookmarksProvider: TimelineProvider {
     struct Entry: TimelineEntry {
         let date = Date()
         /// `nil` until the app has run with this widget: the reader may have bookmarks it does not know of.
@@ -66,7 +63,7 @@ private struct BookmarksProvider: TimelineProvider {
 /// How many days a timeline of the plan or the ayah holds before WidgetKit asks for the next ones.
 private let timelineDays = 3
 
-private struct WirdProvider: TimelineProvider {
+struct WirdProvider: TimelineProvider {
     enum Plan {
         /// The app has not run since this widget exists, or not for longer than the days it wrote.
         case unknown
@@ -99,7 +96,7 @@ private struct WirdProvider: TimelineProvider {
     }
 }
 
-private struct AyahProvider: TimelineProvider {
+struct AyahProvider: TimelineProvider {
     struct Entry: TimelineEntry {
         let date: Date
         let ayah: SavedAyah?

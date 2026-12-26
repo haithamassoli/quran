@@ -17,20 +17,19 @@ struct AddTasbih: AppIntent {
 }
 
 @available(iOSApplicationExtension 17.0, *)
-struct TasbihWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: TasbihStore.kind, provider: TasbihProvider()) { entry in
-            TasbihCard(total: entry.total).panel().look(of: .tasbih)
-        }
-        .configurationDisplayName("المسبحة")
-        .description("سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+enum TasbihFace: WidgetFace {
+    static let kind = TasbihStore.kind
+    static let title = "المسبحة"
+    static let detail = "سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: TasbihProvider { TasbihProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .tasbih }
+    static func card(_ entry: TasbihProvider.Entry) -> some View { TasbihCard(total: entry.total).panel() }
 }
 
 @available(iOSApplicationExtension 17.0, *)
-private struct TasbihProvider: TimelineProvider {
+struct TasbihProvider: TimelineProvider {
     struct Entry: TimelineEntry {
         let date = Date()
         let total: Int

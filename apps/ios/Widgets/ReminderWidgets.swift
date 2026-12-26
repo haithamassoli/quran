@@ -1,75 +1,40 @@
 import SwiftUI
 import WidgetKit
 
-@main
-struct ReminderWidgets: WidgetBundle {
-    var body: some Widget {
-        PrayerWidget()
-        NextPrayerWidget()
-        BookmarksWidget()
-        WirdWidget()
-        AyahWidget()
-        DhikrWidget()
-        DuaWidget()
-        if #available(iOSApplicationExtension 17.0, *) {
-            TasbihWidget()
-            DailyWirdWidget()
-            WorshipActivityWidget()
-            RecitationWidget()
-        }
-    }
+enum PrayerFace: WidgetFace {
+    static let kind = "prayer"
+    static let title = "مواقيت الصلاة"
+    static let detail = "صلوات اليوم والوقت المتبقّي للصلاة القادمة"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: PrayerTimeline { PrayerTimeline(showPrayerTimes: true) }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .prayer }
+    static func card(_ entry: PrayerEntry) -> some View { DailyCard(kind: .prayer, entry: entry) }
 }
 
-private struct PrayerWidget: Widget {
-    var body: some WidgetConfiguration { DailyKind.prayer.configuration }
+enum DhikrFace: WidgetFace {
+    static let kind = "dhikr"
+    static let title = "الأذكار"
+    static let detail = "ذِكر كل يوم على شاشتك الرئيسية"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: PrayerTimeline { PrayerTimeline(showPrayerTimes: false) }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .dhikr }
+    static func card(_ entry: PrayerEntry) -> some View { DailyCard(kind: .dhikr, entry: entry) }
 }
 
-private struct DhikrWidget: Widget {
-    var body: some WidgetConfiguration { DailyKind.dhikr.configuration }
+enum DuaFace: WidgetFace {
+    static let kind = "dua"
+    static let title = "الأدعية"
+    static let detail = "دعاء كل يوم على شاشتك الرئيسية"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: PrayerTimeline { PrayerTimeline(showPrayerTimes: false) }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .dua }
+    static func card(_ entry: PrayerEntry) -> some View { DailyCard(kind: .dua, entry: entry) }
 }
 
-private struct DuaWidget: Widget {
-    var body: some WidgetConfiguration { DailyKind.dua.configuration }
-}
-
-private enum DailyKind: String {
-    case prayer, dhikr, dua
-
-    private var name: WidgetName {
-        switch self {
-        case .prayer: .prayer
-        case .dhikr: .dhikr
-        case .dua: .dua
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .prayer: "مواقيت الصلاة"
-        case .dhikr: "الأذكار"
-        case .dua: "الأدعية"
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .prayer: "صلوات اليوم والوقت المتبقّي للصلاة القادمة"
-        case .dhikr: "ذِكر كل يوم على شاشتك الرئيسية"
-        case .dua: "دعاء كل يوم على شاشتك الرئيسية"
-        }
-    }
-
-    @MainActor
-    var configuration: some WidgetConfiguration {
-        StaticConfiguration(kind: rawValue, provider: PrayerTimeline(showPrayerTimes: self == .prayer)) { entry in
-            DailyCard(kind: self, entry: entry).look(of: name)
-        }
-        .configurationDisplayName(title)
-        .description(detail)
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
-}
+private enum DailyKind { case prayer, dhikr, dua }
 
 private struct DailyCard: View {
     @Environment(\.tones) private var tones

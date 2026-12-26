@@ -8,16 +8,17 @@ import WidgetKit
 /// The extension cannot reach the record: the + counts in the App Group (`WirdTaps`) and the app takes the counts in
 /// when it next runs. See `SavedWirdDay`.
 @available(iOSApplicationExtension 17.0, *)
-struct DailyWirdWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: WirdStore.kind, provider: DailyWirdProvider()) { entry in
-            DailyWirdCard(entry: entry).look(of: .dailyWird)
-        }
-        .configurationDisplayName("وردي")
-        .description("وردك اليومي من القراءة، وأضف إليه بلمسة")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
-        .contentMarginsDisabled()
-    }
+enum DailyWirdFace: WidgetFace {
+    static let kind = WirdStore.kind
+    static let title = "وردي"
+    static let detail = "وردك اليومي من القراءة، وأضف إليه بلمسة"
+    static let families: [WidgetFamily] = [
+        .systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline
+    ]
+    static var provider: DailyWirdProvider { DailyWirdProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .dailyWird }
+    static func card(_ entry: DailyWirdProvider.Entry) -> some View { DailyWirdCard(entry: entry) }
 }
 
 /// One tap on the +: a step of what the day's wird counts, pages or minutes.
@@ -48,7 +49,7 @@ struct AddWird: AppIntent {
 // MARK: - Timeline
 
 @available(iOSApplicationExtension 17.0, *)
-private struct DailyWirdProvider: TimelineProvider {
+struct DailyWirdProvider: TimelineProvider {
     enum Plan {
         /// The app has not run since this widget exists, or not for longer than the days it wrote.
         case unknown

@@ -7,33 +7,33 @@ import WidgetKit
 /// controls) and «مسرح» (the cover large over its own colours). Its buttons run in the app, which plays the voice;
 /// tapping elsewhere opens the listening screen.
 @available(iOSApplicationExtension 17.0, *)
-struct RecitationWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: RecitationStore.kind, provider: RecitationProvider()) { entry in
-            RecitationView(entry: entry).look { family in
-                switch family {
-                case .systemSmall: .listeningCover
-                case .systemLarge: .listeningStage
-                default: .listeningBar
-                }
-            }
+enum RecitationFace: WidgetFace {
+    static let kind = RecitationStore.kind
+    static let title = "مشغّل التلاوة"
+    static let detail = "استمع إلى القرآن الكريم وتنقّل بين السور من الشاشة الرئيسية"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge]
+    static var provider: RecitationProvider { RecitationProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName {
+        switch family {
+        case .systemSmall: .listeningCover
+        case .systemLarge: .listeningStage
+        default: .listeningBar
         }
-        .configurationDisplayName("مشغّل التلاوة")
-        .description("استمع إلى القرآن الكريم وتنقّل بين السور من الشاشة الرئيسية")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-        .contentMarginsDisabled()
     }
+
+    static func card(_ entry: RecitationEntry) -> some View { RecitationView(entry: entry) }
 }
 
 @available(iOSApplicationExtension 17.0, *)
-private struct RecitationEntry: TimelineEntry {
+struct RecitationEntry: TimelineEntry {
     let date: Date
     let card: RecitationCard?
     let cover: UIImage?
 }
 
 @available(iOSApplicationExtension 17.0, *)
-private struct RecitationProvider: TimelineProvider {
+struct RecitationProvider: TimelineProvider {
     /// The app redraws the widget at every ayah while it plays. A card that still says «playing» long after that
     /// was left by an app that ended, and its pause button would do nothing.
     private static let playingFor: TimeInterval = 10 * 60

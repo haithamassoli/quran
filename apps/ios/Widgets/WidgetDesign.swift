@@ -52,10 +52,11 @@ extension EnvironmentValues {
 /// Gives a widget its look: the colours and the digits its parts read from the environment.
 private struct Look: ViewModifier {
     @Environment(\.widgetFamily) private var family
-    let name: @Sendable (WidgetFamily) -> WidgetName
+    let name: (WidgetFamily) -> WidgetName
+    let choice: WidgetChoice
 
     func body(content: Content) -> some View {
-        let style = SavedLooks.load().style(of: name(family), common: TasbihStore.westernDigits)
+        let style = SavedLooks.load().style(of: name(family), choice: choice, common: TasbihStore.westernDigits)
         content
             .environment(\.tones, Tones(style: style))
             .environment(\.westernDigits, style.western)
@@ -64,10 +65,13 @@ private struct Look: ViewModifier {
 }
 
 extension View {
-    func look(of name: WidgetName) -> some View { look { _ in name } }
-
-    /// The sizes of the player are widgets of their own in the app.
-    func look(of name: @escaping @Sendable (WidgetFamily) -> WidgetName) -> some View { modifier(Look(name: name)) }
+    /// `choice` is what the reader chose for this copy alone.
+    func look(
+        _ choice: WidgetChoice = .init(),
+        of name: @escaping (WidgetFamily) -> WidgetName
+    ) -> some View {
+        modifier(Look(name: name, choice: choice))
+    }
 }
 
 extension Color {
