@@ -80,6 +80,4 @@
         <item>رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ</item>
         <item>رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَتَوَفَّنَا مُسْلِمِينَ</item>
     </string-array>
-    <string name="about_cities">إحداثيات المدن ومناطقها الزمنية من GeoNames ‏(geonames.org) بترخيص CC BY 4.0.</string>
-    <string name="about_reminder_audio">مقاطع الأذان والنغمات والأذكار المسموعة من تطبيق جلاسيفاي.</string>
 </resources>

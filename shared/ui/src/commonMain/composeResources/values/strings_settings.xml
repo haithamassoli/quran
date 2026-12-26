@@ -26,7 +26,7 @@
     <string name="settings_downloads_summary">التلاوات والتفاسير والمصحف المجوّد على جهازك</string>
     <string name="settings_backup_summary">نقل بياناتك إلى جهاز آخر واستعادتها</string>
     <string name="settings_help">المساعدة وعن التطبيق</string>
-    <string name="settings_help_summary">جولة ومشاركة وملاحظات ومصادر المحتوى</string>
+    <string name="settings_help_summary">جولة ومشاركة وملاحظات ونبذة عن التطبيق</string>
 
     <string name="settings_search">البحث في الإعدادات</string>
     <string name="settings_search_hint">ابحث في الإعدادات</string>
@@ -84,7 +84,7 @@
     <string name="settings_similar_everywhere">في القرآن كله</string>
 
     <string name="settings_about">عن التطبيق</string>
-    <string name="settings_version">الإصدار %1$s</string>
+    <string name="about_description">آي وبيان تطبيق لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إلى تلاواته، مع التفاسير ومعاني الكلمات وأدوات المراجعة ومتابعة الورد اليومي.</string>
     <string name="settings_share_app">شارك التطبيق</string>
     <string name="settings_share_app_summary">أرسل رابط آي وبيان على الويب وآيفون وأندرويد.</string>
     <string name="share_app_text">آي وبيان: لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إليه.\n\nعلى الويب: %1$s\nعلى آيفون وآيباد: %2$s\nعلى أندرويد: %3$s</string>
@@ -117,10 +117,6 @@
     <string name="update_downloaded">نُزّل التحديث. أعد تشغيل التطبيق لتثبيته.</string>
     <string name="update_restart">أعد التشغيل</string>
 
-    <string name="about_mushaf">المصحف: نص مصحف المدينة النبوية وصور صفحاته من مجمع الملك فهد لطباعة المصحف الشريف.</string>
-    <string name="about_ayah">تصميم الصفحات: الزخارف والخطوط والألوان وتخطيط الصفحات من تطبيق آية، بإذن من أصحابه.</string>
-    <string name="about_surah">الدراسة: معاني الكلمات والإعراب والتصريف والرسم والقراءات والترجمة وتلاوة الكلمات والتفاسير من تطبيق سورة (surahapp.com)، بإذن من أصحابه.</string>
-    <string name="about_topics">موضوعات القرآن في البحث: الفهرس الموضوعي من الموسوعة القرآنية (quranpedia.net).</string>
     <string name="settings_keep_awake">إبقاء الشاشة مضاءة</string>
     <string name="settings_keep_awake_summary">منع انطفاء الشاشة أثناء القراءة والحفظ والتفسير.</string>
     <string name="settings_do_not_disturb">عدم الإزعاج أثناء القراءة</string>
