@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-<img src="docs/store/app-store/header/3840x1646.jpg" width="100%" alt="آي وبيان — اقرأ القرآن، وتدبّر آياته، وراجع حفظك">
+<img src="docs/store/app-store/header/3840x1646.jpg" width="100%" alt="آي وبيان — المصحف والتفسير والحفظ في تطبيق واحد">
 
 # آي وبيان
 
@@ -20,32 +20,32 @@
 
 <table>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/iphone/01-hero.jpg" alt="المصحف بمظاهره الثلاثة: الفاتح والداكن والأسود"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/02-tajweed.jpg" alt="المصحف المجوّد ومفتاح ألوان التجويد"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/03-tafsir.jpg" alt="وضع التفسير واختيار الكتب"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/04-study.jpg" alt="معنى الكلمة وقائمة الآية"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/05-marks.jpg" alt="الفواصل الملوّنة والمفضلة والملاحظات على الصفحة"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/01-hero.jpg" alt="سورة الرحمن في المصحف بالسمة السوداء الذهبية"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/02-wird.jpg" alt="حلقة الورد اليومي ودقائق القراءة"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/03-hifz.jpg" alt="خريطة صفحات الحفظ بحسب إتقانها"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/04-similar.jpg" alt="آيتان متشابهتان متقابلتان ومعهما الضابط"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/05-study.jpg" alt="معنى الكلمة وتبويبات القراءات والتصريف والإعراب"></td>
   </tr>
   <tr align="center">
     <td>آي وبيان</td>
-    <td>التجويد</td>
-    <td>التفسير</td>
+    <td>وردي</td>
+    <td>حفظي</td>
+    <td>المتشابهات</td>
     <td>تدبّر الكلمة</td>
-    <td>العلامات</td>
   </tr>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/iphone/06-memorize.jpg" alt="إخفاء الآيات وبطاقة تعليم الكلمة"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/07-recite.jpg" alt="التسميع على الجهاز والمتشابهات"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/08-listen.jpg" alt="وضع الاستماع وخلفياته"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/09-search.jpg" alt="فهرس السور ونتائج البحث"></td>
-    <td width="20%"><img src="docs/store/app-store/iphone/10-prayer.jpg" alt="مواقيت الصلاة والمسبحة وذكر اليوم"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/06-recite.jpg" alt="صفحة مخفية الآيات والتطبيق يستمع إلى القراءة"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/07-themes.jpg" alt="السمات التسع والمصحف المجوّد"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/08-listen.jpg" alt="مشغّل التلاوة واختيار القارئ"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/09-widgets.jpg" alt="أدوات مواقيت الصلاة والمسبحة"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/10-sync.jpg" alt="الحساب وما يُزامَن بين الأجهزة"></td>
   </tr>
   <tr align="center">
-    <td>الحفظ</td>
     <td>التسميع</td>
+    <td>السمات والتجويد</td>
     <td>الاستماع</td>
-    <td>البحث والفهرس</td>
     <td>الصلاة والأذكار</td>
+    <td>المزامنة</td>
   </tr>
 </table>
 
@@ -54,32 +54,32 @@
 
 <table>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/ipad/01-hero.jpg" alt="المصحف على iPad بمظاهره الثلاثة"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/02-facing.jpg" alt="صفحتان متقابلتان في الوضع الأفقي، فاتح وداكن"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/03-tajweed.jpg" alt="المصحف المجوّد في المظهر الداكن"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/04-tafsir.jpg" alt="وضع التفسير واختيار الكتب"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/05-study.jpg" alt="دراسة الكلمة وقائمة الآية"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/01-hero.jpg" alt="سورة الرحمن في المصحف بالسمة السوداء الذهبية على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/02-wird.jpg" alt="حلقة الورد اليومي ودقائق القراءة على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/03-hifz.jpg" alt="خريطة صفحات الحفظ بحسب إتقانها على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/04-similar.jpg" alt="آيتان متشابهتان متقابلتان ومعهما الضابط على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/05-study.jpg" alt="معنى الكلمة وتبويبات القراءات والتصريف والإعراب على iPad"></td>
   </tr>
   <tr align="center">
     <td>آي وبيان</td>
-    <td>صفحتان متقابلتان</td>
-    <td>التجويد</td>
-    <td>التفسير</td>
+    <td>وردي</td>
+    <td>حفظي</td>
+    <td>المتشابهات</td>
     <td>تدبّر الكلمة</td>
   </tr>
   <tr>
-    <td width="20%"><img src="docs/store/app-store/ipad/06-marks.jpg" alt="الفواصل والمفضلة والملاحظات مع الفهرس"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/07-memorize.jpg" alt="وضع الحفظ وتعليم الكلمات والمتشابهات"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/08-listen.jpg" alt="وضع الاستماع واختيار القارئ"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/09-search.jpg" alt="البحث في القرآن"></td>
-    <td width="20%"><img src="docs/store/app-store/ipad/10-prayer.jpg" alt="مواقيت الصلاة والمسبحة"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/06-recite.jpg" alt="صفحة مخفية الآيات والتطبيق يستمع إلى القراءة على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/07-themes.jpg" alt="السمات التسع والمصحف المجوّد على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/08-listen.jpg" alt="مشغّل التلاوة واختيار القارئ على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/09-widgets.jpg" alt="أدوات مواقيت الصلاة والمسبحة على iPad"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/10-sync.jpg" alt="الحساب وما يُزامَن بين الأجهزة على iPad"></td>
   </tr>
   <tr align="center">
-    <td>العلامات</td>
-    <td>الحفظ</td>
+    <td>التسميع</td>
+    <td>السمات والتجويد</td>
     <td>الاستماع</td>
-    <td>البحث</td>
     <td>الصلاة والأذكار</td>
+    <td>المزامنة</td>
   </tr>
 </table>
 
