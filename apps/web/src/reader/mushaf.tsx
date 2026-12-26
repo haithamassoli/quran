@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
   type MouseEvent,
+  memo,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -120,7 +121,12 @@ function markedRuns(words: Word[], marks: NonNullable<Props["marks"]>) {
   return { marked, runs };
 }
 
-export function Mushaf(props: Props) {
+/**
+ * Memoized: a page is some hundreds of elements, and what stands around it is drawn again several times while one page
+ * is scrolled past, at every tap, sheet and saved place. Whatever it is given has to stay the same object or function
+ * until the page should look otherwise (reader.tsx `presses`).
+ */
+export const Mushaf = memo(function Mushaf(props: Props) {
   const { page, tajweed, practice } = props;
   const active = Boolean(tajweed && !practice);
   const { TajweedPage, failed } = useSyncExternalStore(
@@ -148,7 +154,7 @@ export function Mushaf(props: Props) {
     />
   );
   return <MushafPage {...props} colours={{ line: () => undefined, status }} />;
-}
+});
 
 /**
  * Only a page taller than the window needs scrolling here: one enlarged, or the vertical ones on a phone on its side.

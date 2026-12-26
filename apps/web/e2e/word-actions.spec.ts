@@ -79,13 +79,18 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await expect.poll(() => shown(sheet, "نموذج: ١")).toBe(1);
   await expect(sheet).toHaveAccessibleName("نموذج: ١");
   const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  // On the page under the panel, which is drawn again only for what is given to it anew (mushaf.tsx).
+  const marked = (ayah: number) => page.locator(`[data-page='1'] [data-ayah='${ayah}'] svg`);
   await expect(place).toHaveAttribute("aria-pressed", "false");
+  await expect(marked(1001)).toHaveCount(0);
   await place.click();
   const remove = button(sheet, "إزالة الفاصل الأحمر من هذه الآية");
   await expect(remove).toHaveAttribute("aria-pressed", "true");
+  await expect(marked(1001)).toHaveCount(1);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
   await remove.click();
   await expect(place).toHaveAttribute("aria-pressed", "false");
+  await expect(marked(1001)).toHaveCount(0);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed).toBeUndefined();
 
   // Placed here, then the next word is in the second ayah: the same bookmark moves there.
@@ -94,6 +99,8 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await expect.poll(() => shown(sheet, "نموذج: ٢")).toBe(1);
   await button(sheet, "وضع الفاصل الأحمر على هذه الآية").click();
   await expect(button(sheet, "إزالة الفاصل الأحمر من هذه الآية")).toBeVisible();
+  await expect(marked(1002)).toHaveCount(1);
+  await expect(marked(1001)).toHaveCount(0);
   const slots = JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]");
   expect(slots[0].placed.key).toBe(1002);
   expect(slots.filter((slot: { placed?: unknown }) => slot.placed)).toHaveLength(1);

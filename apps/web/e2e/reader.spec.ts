@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { reader } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
@@ -117,6 +117,53 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
   await sliderAt(page, "٦٠٠");
 });
+
+/**
+ * Whether [element] is still as React built it now. React keeps on an element the props it was last built with: built
+ * again it has others, which nothing on the page shows.
+ */
+async function asBuilt(element: Locator) {
+  const props = await element.evaluateHandle((node) => {
+    const kept = Object.entries(node).find(([name]) => name.startsWith("__reactProps$"));
+    if (!kept) throw new Error("React keeps the props of an element elsewhere now");
+    return kept[1];
+  });
+  return () => element.evaluate((node, props) => Object.values(node).includes(props), props);
+}
+
+for (const [view, vertical] of [
+  ["scrolled", "1"],
+  ["turned", "0"],
+] as const) {
+  test(`a page ${view} to is built once: its turn, the saved place, the bars and a sheet leave it alone`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => localStorage.setItem("reader-vertical", value), vertical);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    await page.goto("/surah/1");
+    // Built beside the first page, before the reader comes to it.
+    const untouched = await asBuilt(page.locator("[data-page='2'] [data-word]"));
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("aywabayan.history")))
+      .toContain('"page":2');
+    expect(await untouched()).toBe(true);
+
+    const bars = page.locator(".reader-top");
+    for (const hidden of [true, false]) {
+      await page.mouse.click(195, 250);
+      await expect(bars).toHaveJSProperty("inert", hidden);
+    }
+    await button(page, "الفهرس").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await untouched()).toBe(true);
+  });
+}
 
 test("a phone on its side scrolls down a wide page, opens a link at its ayah and turns onto the same page", async ({
   page,

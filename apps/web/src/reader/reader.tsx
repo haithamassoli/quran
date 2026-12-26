@@ -76,6 +76,7 @@ import { recall, remember, usePreferences } from "./settings";
 import type { Way } from "./settings-sheet";
 import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
+import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
@@ -951,7 +952,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   });
-  const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
+  // Steady for the page that stands beside the tafsir, as the presses below are for the others.
+  const { onAyah } = useSteady({
+    onAyah: (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source }),
+  });
   /**
    * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
    * with nothing over it, the menu of the modes included. The text mushaf has the same gestures, and its own tip about
@@ -980,8 +984,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const onPlan = overlay === "hifz-plan" || overlay === "wird-edit";
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study = sheet?.type === "study" ? sheet : sheet?.type === "share" ? sheet.over : undefined;
-  // The presses of the drawn page and of the text mushaf alike, and the lines under words that one of them is about.
-  const presses = {
+  // The presses of the drawn page and of the text mushaf alike.
+  const presses = useSteady({
     onAyah: (ayah: Ayah, source: ReaderPage) => {
       studyTip.dismiss();
       onAyah(ayah, source);
@@ -993,12 +997,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     onSimilar: (word: Word, ayah: Ayah, source: ReaderPage) =>
       open({ type: "similar", word, ayah, source }),
     onToggle: toggle,
-    // A reader who recites to the microphone is not told what sets the ayah apart.
-    marks:
-      marking && !voice.bar
-        ? ((prefs.similarEverywhere ? undefined : memorizedMarks) ?? similar?.marks)
-        : undefined,
-  };
+  });
+  // The lines under the words `onSimilar` is about. A reader who recites to the microphone is not told what sets the
+  // ayah apart.
+  const marks =
+    marking && !voice.bar
+      ? ((prefs.similarEverywhere ? undefined : memorizedMarks) ?? similar?.marks)
+      : undefined;
   const mushaf = {
     catalog,
     page,
@@ -1009,6 +1014,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     voice: voice.mark,
     tajweed: mode === "tajweed",
     highlight: library.highlight,
+    marks,
     ...presses,
     reach: true,
   };
@@ -1241,6 +1247,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               highlight={library.highlight}
               column={column}
               onScrollTo={scrolledTo}
+              marks={marks}
               {...presses}
             />
           ) : (

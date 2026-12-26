@@ -2,7 +2,7 @@
 import type { PositionEvent } from "@tilawa/core";
 import { Mic, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { loadTake } from "./features";
 import { pageOf } from "./page-of";
@@ -119,8 +119,15 @@ export function useVoiceFollow({
   const visible = (key: number) =>
     page.words.some((w) => w.key === key) ||
     !!(facing && loadedPage(facing)?.words.some((w) => w.key === key));
-  const mark = position && voiceMark(position, visible);
-  const locked = mark?.locked ? mark.key : undefined;
+  const found = position && voiceMark(position, visible);
+  const marked = found?.key;
+  const locked = found?.locked ? marked : undefined;
+  // One object for as long as the mark stays where it is: this runs with everything that changes in the reader, and a
+  // page that is given another object is built again (mushaf.tsx).
+  const mark = useMemo(
+    () => (marked ? { key: marked, locked: locked !== undefined } : undefined),
+    [marked, locked],
+  );
   // A manual turn or scroll is left alone until the next distinct word. A new word, a lost lock or cancellation
   // also invalidates an outstanding lookup or page load before it can move the reader. The last printed word of a
   // page opens the next one (pageAfter), unless it is already open: the other page of the pair, or the centred one of

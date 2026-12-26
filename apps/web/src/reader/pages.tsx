@@ -254,6 +254,25 @@ export function Retry({ retry }: { retry: () => void }) {
 export type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
 
 /**
+ * What is selected, recited and heard, where [page] has it: the pages around it are not built again for an ayah they do
+ * not show (mushaf.tsx), as those of the text column are not (study/text-column.tsx).
+ */
+export function onPage(
+  page: Pick<ReaderPage, "ayahs" | "words">,
+  { selected, last, playing, voice }: Partial<PageProps>,
+) {
+  const has = (from?: number, to = from) =>
+    page.ayahs.some(({ key }) => from && to && from <= key && key <= to);
+  const tinted = has(selected, last);
+  return {
+    selected: tinted ? selected : undefined,
+    last: tinted ? last : undefined,
+    playing: has(playing) ? playing : undefined,
+    voice: voice && page.words.some(({ key }) => key === voice.key) ? voice : undefined,
+  };
+}
+
+/**
  * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
  * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
  * turns onto it or past it: no fade replayed, no page drawn again. Without [load] a page that is not loaded yet
@@ -295,7 +314,7 @@ export function Slot({
       current = false;
     };
   }, [number, shown, failed, load]);
-  if (shown) return <Mushaf {...props} page={shown} />;
+  if (shown) return <Mushaf {...props} {...onPage(shown, props)} page={shown} />;
   if (failed) return <Retry retry={() => fail(false)} />;
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }
