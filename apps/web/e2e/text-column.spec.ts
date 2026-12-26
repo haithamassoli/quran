@@ -85,16 +85,18 @@ test("the column goes on from page to page both ways, and a page asked for opens
   await expect(pageText(page, 50).getByText("الصفحة ٥٠")).toBeVisible();
 
   await page.mouse.move(200, 400);
+  // By default each try after the third waits a second, and these two dozen would take most of the test's thirty.
+  const wheel = { intervals: [250] };
   // On past the pages that were drawn at first, then back above them.
   await expect(async () => {
     await page.mouse.wheel(0, 600);
     await expect(pageText(page, 56)).toBeInViewport({ timeout: 50 });
-  }).toPass();
+  }).toPass(wheel);
   await expect(page).toHaveURL(/\/page\/5[56](\?|$)/);
   await expect(async () => {
     await page.mouse.wheel(0, -600);
     await expect(pageText(page, 45)).toBeInViewport({ timeout: 50 });
-  }).toPass();
+  }).toPass(wheel);
   await expect(page).toHaveURL(/\/page\/4[56](\?|$)/);
   // Only the pages around the one being read are kept, and leaving takes no line from under the reader's eyes.
   await expect.poll(async () => (await pagesDrawn(page)).length).toBeLessThanOrEqual(6);
