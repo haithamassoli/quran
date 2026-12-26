@@ -2,15 +2,56 @@
  * Loads what the reader is likely to open next, once the page they opened on is whole and the pages around it are here:
  * one thing after another, each when the browser has nothing else to do. A tap then opens it at once.
  *
- * First the messages of whatever opens over the page. They are for a reader whose browser asks to save data too: a
- * deployment that changes a message takes their file away, and a tab that was open meanwhile could open nothing more.
- * The code is not for that reader.
+ * First the messages of whatever opens over the page. They are for every reader: a deployment that changes a message
+ * takes their file away, and a tab that was open meanwhile could open nothing more. The code is not for one whose
+ * browser asks to save data, or whose connection is slow for the pages alone ([savesData]).
+ *
+ * The rest is large and for fewer readers: the memorization, «حفظي», «وردي», the listening screen. It comes when the
+ * menu that leads to it opens ([ahead]).
  */
 import { loadMessages } from "@/i18n/full";
 import { modeMenu, pageSlider } from "./chrome-parts";
+import { loadMediaSession, loadPlayer } from "./features";
+import type { Code } from "./opening";
 import { pagesSettled, whenOpened } from "./pages";
+import {
+  AutoScrollBar,
+  AyahSheet,
+  DisplaySheet,
+  IndexDrawer,
+  RecitationDock,
+  SearchSheet,
+  SettingsSheet,
+  StudySheet,
+  TafsirPage,
+  TafsirPicker,
+} from "./parts";
 
-const next = [modeMenu.ask, pageSlider.ask];
+const next = [
+  modeMenu.ask,
+  pageSlider.ask,
+  // The three are one file, and so are the next three.
+  IndexDrawer.ask,
+  SearchSheet.ask,
+  AyahSheet.ask,
+  StudySheet.ask,
+  TafsirPage.ask,
+  TafsirPicker.ask,
+  AutoScrollBar.ask,
+  DisplaySheet.ask,
+  RecitationDock.ask,
+  loadPlayer,
+  loadMediaSession,
+  SettingsSheet.ask,
+];
+
+/** Whether only what was asked for should be loaded: the browser saves data, or the connection is slow for a page alone. */
+function savesData() {
+  const { connection } = navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  };
+  return Boolean(connection?.saveData || connection?.effectiveType?.endsWith("2g"));
+}
 
 // Safari has no requestIdleCallback.
 const idle = () =>
@@ -24,11 +65,16 @@ export async function preload() {
   if (started) return;
   started = true;
   await whenOpened();
-  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  for (const load of connection?.saveData ? [loadMessages] : [loadMessages, ...next]) {
+  for (const load of savesData() ? [loadMessages] : [loadMessages, ...next]) {
     // The pages the reader has turned to meanwhile go first.
     await pagesSettled();
     await idle();
     await load().catch(() => {});
   }
+}
+
+/** Loads [parts] while the reader looks at the menu that leads to them, one after another. */
+export async function ahead(parts: Code[]) {
+  if (savesData()) return;
+  for (const part of parts) if (!part.current()) await part.ask().catch(() => {});
 }

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { savesData } from "./reader";
 
 interface Seen {
   made: boolean;
@@ -40,11 +41,13 @@ export async function watchRecitation(page: Page) {
 
 /**
  * Holds the code of every feature asked for between `start` and `release`: the player that «استماع» asks for stays
- * pending meanwhile. `held` lists the requests waiting, to show that one was.
+ * pending meanwhile. `held` lists the requests waiting, to show that one was. Before the page is opened, which would
+ * otherwise have loaded some of it ahead.
  */
 export async function holdChunks(page: Page) {
   const held: (() => void)[] = [];
   let holding = false;
+  await savesData(page);
   await page.route("**/_next/static/chunks/**", async (route) => {
     if (holding) await new Promise<void>((resolve) => held.push(resolve));
     await route.continue();

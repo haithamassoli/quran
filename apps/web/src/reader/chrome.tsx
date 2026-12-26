@@ -89,6 +89,8 @@ export interface ReaderActions {
    * reader without a record of it.
    */
   wirdChip?: (rail: boolean, instead?: ReactNode) => ReactNode;
+  /** «الأدوات» opened: what it leads to may be loaded. */
+  tools: () => void;
   listen: () => void;
   scroll?: () => void;
   voice?: { onClick: () => void; disabled: boolean };
@@ -594,7 +596,10 @@ export function BottomToolbar({
                         tools={tools}
                         open={opened === "tools"}
                         trigger={toolsButton}
-                        onToggle={() => toggle("tools")}
+                        onToggle={() => {
+                          toggle("tools");
+                          actions.tools();
+                        }}
                         onChoose={close}
                       />
                     </TipSide>
@@ -685,7 +690,10 @@ function Rails({
                     tools={tools}
                     open={opened}
                     trigger={trigger}
-                    onToggle={() => setOpened((open) => !open)}
+                    onToggle={() => {
+                      setOpened((open) => !open);
+                      actions.tools();
+                    }}
                     onChoose={close}
                   />
                 ) : (

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { lines, pageOf, reader, similar } from "./reader";
+import { lines, pageOf, reader, savesData, similar } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -1080,6 +1080,7 @@ test("a sheet whose code does not come leaves the reader as it was, and opens at
   page,
 }) => {
   await reader(page);
+  await savesData(page);
   let online = true;
   await page.route("**/_next/static/chunks/**", (route) =>
     online ? route.continue() : route.abort("internetdisconnected"),

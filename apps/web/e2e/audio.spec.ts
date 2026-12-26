@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { lines, mushaf as stub } from "./reader";
+import { lines, savesData, mushaf as stub } from "./reader";
 import { silence } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -236,6 +236,7 @@ test("a recitation asked for just before the memorization never starts behind it
 }) => {
   const timings = await surahFile(page, [0, 800, 1600]);
   const recitation = await watchRecitation(page);
+  await savesData(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   await expect(button(page, "استماع")).toBeVisible();

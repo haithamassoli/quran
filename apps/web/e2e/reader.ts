@@ -88,6 +88,15 @@ export async function reader(page: Page) {
   await mushaf(page, texts);
 }
 
+/**
+ * A reader who saves data, for whom nothing is loaded ahead (src/reader/preload.ts): the code that a test holds back is
+ * then still to come when it opens something.
+ */
+export const savesData = (page: Page) =>
+  page.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } }),
+  );
+
 /** Holds every answer for page [number] after the first [answered], until told to let them go. */
 export async function hold(page: Page, number: number, answered = 0) {
   let release = () => {};
