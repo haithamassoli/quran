@@ -5,7 +5,7 @@ import { readInstalled } from "./downloads";
 /** One tafsir's passages on a page, by ayah key. */
 export type BookText = Record<number, string>;
 
-/** Whether [book] is one of the pack's; the numbers above theirs are those of the downloaded ones. */
+/** Whether [book] is one of the pack's; the numbers above theirs are those of the downloaded ones. So in boot.tsx. */
 export const bundled = (book: number) => book <= 6;
 
 /**

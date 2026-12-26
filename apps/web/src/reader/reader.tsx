@@ -41,14 +41,13 @@ import {
   showsPages,
   showsText,
 } from "./modes";
-import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
 import { type Code, Coming, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
-import { askForNumbers, Continuous, loadPage, Retry } from "./pages";
+import { askForLetters, Continuous, loadPage, prefetchPage, Retry, Slot } from "./pages";
 import {
   AutoScrollBar,
   AyahSheet,
@@ -81,12 +80,13 @@ import { TwoPages } from "./sheet";
 import { split, useSplit } from "./split";
 import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
+import { loadText } from "./study/page-text";
 import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
 import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
-import { useWindowShape } from "./window-shape";
+import { spreadQuery, useWindowShape } from "./window-shape";
 import { hasWird, subscribeWird } from "./wird/present";
 import "./reader.css";
 
@@ -111,6 +111,13 @@ const modeParts: Partial<Record<Mode, Code>> = {
   practice: Practice,
   listening: Listening,
 };
+
+/**
+ * Whether [mode] draws the page itself. In the text and tafsir modes only a wide window does, beside the text
+ * (study/text-page.tsx): in another the page is read without its font, 113 KB. What draws it after all, once the mode or
+ * the window has changed, prepares it first (pages.tsx `Slot`).
+ */
+const drawsPage = (mode: Mode) => !showsText(mode) || matchMedia(spreadQuery).matches;
 
 /** The page and the ayah of a history entry the reader wrote, which Back returns to. */
 interface Entry {
@@ -218,10 +225,11 @@ async function start(surah?: number): Promise<Start | null> {
     address?.tafsir ? loadBookOfSlug(address.tafsir).catch(() => undefined) : undefined,
   ]);
   const number = found.page;
-  const page = await loadPage(
+  const mode = opensIn();
+  const page = await (drawsPage(mode) ? loadPage : loadText)(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
-  if (showsPages(savedMode(address?.mode ?? recall("reader-mode")))) askForNumbers();
+  askForLetters(showsText(mode) ? "Hafs" : "Markers");
   // The reader writes its page into the address as it turns them: a reload of that address is the same visit going
   // on, not a link.
   const linked = place !== undefined && !entry;
@@ -811,7 +819,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (how !== "follow") setError(undefined);
     // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
     if (how === "jump") close();
-    return loadPage(n).then(
+    return (drawsPage(mode) ? loadPage : loadText)(n).then(
       (next) => {
         loading = false;
         if (signal?.aborted || pending.current !== target) return true;
@@ -856,7 +864,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
       if (!opened) setError([n, key, book, passage]);
       if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
-      const source = await loadPage(n);
+      const source = await loadText(n);
       const ayah = source.ayahs.find((item) => item.key === key);
       if (ayah) open({ type: "study", ayah, source, book, passage });
     });
@@ -1190,7 +1198,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                 onPickTafsir: () => open("picker"),
                 onMenu: (menu) => {
                   setModeMenu(menu);
-                  if (menu) ahead([TafsirPage, TextMushaf, Listening, Practice]);
+                  if (!menu) return;
+                  if (!drawsPage(mode)) prefetchPage(page.page);
+                  ahead([TafsirPage, TextMushaf, Listening, Practice]);
                 },
               }}
             />
@@ -1310,7 +1320,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               {vertical ? (
                 <Continuous {...mushaf} onScrollTo={scrolledTo} jump={jumps} auto={scrolling} />
               ) : alone || !Pager ? (
-                <Mushaf key={page.page} {...mushaf} />
+                <Slot key={page.page} number={page.page} load onLoaded={() => {}} {...mushaf} />
               ) : (
                 <>
                   <Pager

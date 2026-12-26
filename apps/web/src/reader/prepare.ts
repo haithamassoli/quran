@@ -19,6 +19,10 @@ import type { ReaderPage } from "./types";
 /** The runs of each line of the pages prepared with their font, by page object. */
 const plainLines = new WeakMap<ReaderPage, TajweedRun[][]>();
 
+/** The pages ready to be drawn. One read for its text alone (study/page-text.ts) is not. */
+const prepared = new WeakSet<ReaderPage>();
+export const isPrepared = (page: ReaderPage) => prepared.has(page);
+
 /** The runs per line (0-based) of a page prepared with its font; absent where the line images draw it. */
 export function preparedLines(page: ReaderPage) {
   return plainLines.get(page);
@@ -61,6 +65,7 @@ export async function preparePage(page: ReaderPage, ways: Ways) {
       .map((line) => ways.decode(lineImage(page, line))),
   );
   if (lines) plainLines.set(page, lines);
+  prepared.add(page);
   return page;
 }
 

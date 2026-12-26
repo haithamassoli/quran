@@ -32,6 +32,11 @@
  * host has not answered [LINES_AFTER_MS] after the page's data came, or failed: then the opening page draws from
  * whichever arrives first (pages.tsx `prepare`). `lines/N` tells the reader which it was.
  *
+ * A visit in the text or the tafsir mode (reader.tsx `opensIn`) is shown text instead: the page's data, the font of its
+ * words, which the stylesheet asks for only once there are words to draw, and the chosen tafsirs of the pack
+ * (study/choices.ts, study/books.ts). The page's own drawing is left out there, 113 KB of font that nothing would show,
+ * except in a window wide enough to have the page beside the text.
+ *
  * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
  * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
  * script, and the reader then asks for everything itself as before.
@@ -40,19 +45,23 @@ import { LINES_AFTER_MS } from "./late";
 import { defaultOrnaments, paintedStyles } from "./ornaments";
 import { pageHint } from "./page-hint";
 import { PART_PAGES } from "./tajweed/parts";
+import { spreadQuery } from "./window-shape";
 
 /** A function, so that the browser's copy of this file, which never runs it, is built without its text. */
 const script = () => `(function(){try{
 var m=/^\\/(?:(surah|page|juz|hizb)\\/([1-9]\\d{0,2})(?:\\/([1-9]\\d{0,2})(?:-\\d{1,3})?)?)?$/.exec(location.pathname);if(!m||m[3]&&m[1]!=="surah")return;
-var b=window.__readerBoot={},k=window.caches;
+var b=window.__readerBoot={},k=window.caches,s=location.search,v=m[1]&&(/[?&]mode=(\\w+)/.exec(s)||[])[1]||!m[1]&&saved("reader-session")||saved("reader-mode"),t=v==="text"||v==="tafsir";
 function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
 function img(u,p){var i=new Image();i.crossOrigin="anonymous";if(p)i.fetchPriority=p;i.src="/api/mushaf/"+u}
 function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches}
+function text(n){var l=document.createElement("link");Object.assign(l,{rel:"preload",as:"font",type:"font/ttf",crossOrigin:"anonymous",href:"/api/mushaf/fonts/Hafs_18.ttf"});document.head.append(l);
+if(v==="tafsir"&&!/[?&]tafsir=/.test(s))(JSON.parse(saved("aywabayan.tafsir"))||{books:[1]}).books.forEach(function(i){if(i>0&&i<=6)get("tafsir/"+i+"/"+n)})}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
+if(t){try{text(n)}catch(e){}if(!matchMedia("${spreadQuery}").matches)return}
 Promise.all([p,keep(i,fetch("/api/"+i)).then(function(r){return r.clone().text()})]).then(function(a){
 var g=a[1].split("\\n").filter(function(w){return w.indexOf(n+" ")===0})[0].split(" ")[3].split(",");
 a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")img("lines/"+n+"/"+l.line+".png","high")})}).catch(function(){});
