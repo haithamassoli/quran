@@ -89,7 +89,7 @@ internal fun WidgetGallery(
     openLocation: () -> Unit,
 ) {
     val adder = rememberWidgetAdder()
-    val palette = rememberWidgetPalette()
+    val palette = rememberWidgetPalette(HomeWidget.PRAYER)
     SettingsNote(Res.string.widgets_gallery_hint)
     WidgetKind.offered().filter { kind == null || it == kind }.forEach { shown ->
         Setting(shown.setting) {
