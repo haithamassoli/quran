@@ -7,8 +7,8 @@ plugins {
 // the tafsir mode, measured on the `benchmarkRelease` build type of apps/android (release code, profileable). And
 // the generator of the app's baseline profile, which runs the same journeys on `nonMinifiedRelease`. Both build
 // types come from the baseline profile plugin. They run on a device or emulator only, against an app built with
-// the data pack (README, "Measuring performance"); tools/perf/android-bench.sh runs the benchmarks and summarises
-// the results.
+// the data pack (DEVELOPMENT.md, "Measuring performance"); tools/perf/android-bench.sh runs the benchmarks and
+// summarises the results.
 android {
     namespace = "com.haithamassoli.aywabayan.benchmark"
     targetProjectPath = ":apps:android"

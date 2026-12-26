@@ -246,3 +246,15 @@ A row is the id of the entry, its places, «الضابط» (how to tell them apa
 that says so. A place is `surah:ayah:first-last/word.word`: the words that resemble, numbered as the page prints them,
 then those that some other place lacks. The script stops at an entry that does not fit the mushaf, and `RealPackTest`
 checks the words that differ against the comparison the apps draw. Slips of the source are corrected in `CORRECTED`.
+
+### Topics of the Quran
+
+`shared/ui/src/commonMain/composeResources/files/search/topics.tsv` is the topical index of الموسوعة القرآنية
+([Quranpedia](https://quranpedia.net)) that the search uses. A row is the id of a topic, its parent's, its name and its
+ayahs. The licence asks for the credit and the version in the first lines of the file, and for a current copy: refresh
+it before a release.
+
+```sh
+python3 -I tools/quran-data/topics.py
+git diff --stat shared/ui/src/commonMain/composeResources/files/search/topics.tsv
+```

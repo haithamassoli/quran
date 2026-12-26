@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
  * Generates the app's baseline profile (apps/android/src/release/generated/baselineProfiles): the classes and
  * methods that the journeys of the benchmarks run, so that a fresh install compiles them ahead of time instead of
  * interpreting them while the reader waits. `./gradlew :apps:android:generateBaselineProfile` runs it on the
- * `nonMinifiedRelease` build of the app (README, "Measuring performance"); the benchmarks skip it.
+ * `nonMinifiedRelease` build of the app (DEVELOPMENT.md, "Measuring performance"); the benchmarks skip it.
  *
  * The journeys go where a reader goes, with the same helpers as the benchmarks. Each starts and leaves the app in the
  * mushaf mode on page [START_PAGE], with pages that turn sideways.

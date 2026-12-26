@@ -41,7 +41,7 @@ The answer names the data it is of (`epoch`). Once an account's data was deleted
 still names the old one is told to `restart`: it forgets its state and meets the account again.
 
 One space over its limit does not stop the others: the server takes nothing of that push and says why (`limit`), and the
-device drops the push, goes on, and ends the sync as failed. A push holds 200 rows and 512,000 characters at most, and a row
+device drops the push, goes on, and ends the sync as failed. A push holds 200 rows and 524,288 characters at most, and a row
 longer than half of that goes alone, after the rest: a note the server refuses for its length keeps nothing else back.
 
 Data and state must change together or not at all. That is why there are three **spaces**, each within one store:

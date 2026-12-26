@@ -17,11 +17,11 @@ when a change is done; this file says how to get there quickly.
 
 ## Where the time goes
 
-The tests themselves are quick: the 590 shared UI tests run in under 2 seconds on the Android host, the web unit
-tests in about 1.5. What takes minutes is around them: Android Lint (about a minute after a change in shared/ui),
-compiling and linking the Kotlin/Native test binaries for the iOS simulator, the Xcode build, and the web
-production build. So the local check runs the tests on one target and leaves those to CI, and deleting tests is
-never the way to make anything faster.
+The tests themselves are quick: the 800 or so shared UI tests run in about 5 seconds on the Android host, and the
+400 or so web unit tests take no longer. What takes minutes is around them: Android Lint (about a minute after a
+change in shared/ui), compiling and linking the Kotlin/Native test binaries for the iOS simulator, the Xcode build,
+and the web production build. So the local check runs the tests on one target and leaves those to CI, and deleting
+tests is never the way to make anything faster.
 
 ## Run the narrowest thing while you work
 

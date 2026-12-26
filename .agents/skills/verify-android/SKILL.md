@@ -36,8 +36,8 @@ nothing else.
 ## 3. Record what you will change
 
 Write down the app's language and the device's night mode before you change them, to put them back at the end.
-If you will change the app's own theme, also note what Settings shows for «المظهر» and «خلفية سوداء للمظهر
-الداكن».
+If you will change the app's own theme, also note what Settings shows for «المظهر», «السمة», «خلفية بيضاء للمظهر
+الفاتح» and «خلفية سوداء للمظهر الداكن».
 
 ```sh
 adb shell cmd locale get-app-locales com.haithamassoli.aywabayan.debug   # e.g. "... are [ar]", or [] for the default
@@ -70,9 +70,9 @@ adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.ayw
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
-- When you changed colours, check the three backgrounds: light, dark and black. With «المظهر» on «حسب النظام»,
-  `adb shell cmd uimode night yes|no` switches light and dark; black is dark plus «خلفية سوداء للمظهر الداكن» in
-  Settings.
+- When you changed colours, check the four backgrounds, light, white, dark and black, and the themes of «السمة». With
+  «المظهر» on «حسب النظام», `adb shell cmd uimode night yes|no` switches light and dark; white is light plus «خلفية
+  بيضاء للمظهر الفاتح» in Settings, and black dark plus «خلفية سوداء للمظهر الداكن».
 
 ## 6. Put the device back and report
 

@@ -137,7 +137,7 @@ QURAN_PACK_DIR=<main checkout>/build/quran-pack/quran-data sh tools/perf/ios-sce
   (`ios-memory-warning.swift`) and idles 10 s more; it warns when the app did not log "Received memory warning.".
   With `AWAY=1` as well, the settings open first, so the warning arrives while the reader is off screen.
 - `AGENT_DEVICE=<command>` drives the simulator with the `agent-device` command a harness bound to it (T3's
-  device panel), instead of `agent-device --session perf-ios --platform ios --udid <UDID>`.
+  device panel), instead of `agent-device --session perf-ios-<UDID> --platform ios --udid <UDID>`.
 - The script checks that search opened page 300 and, at the end, writes the page the swipes reached to
   `pages.txt` (320 when every swipe turned a page).
 - The last line is the result: `PERF footprint ... peakMib=… kernelPeakMib=… finalMib=…`. `peakMib` is the
