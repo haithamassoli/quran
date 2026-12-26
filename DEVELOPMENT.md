@@ -229,15 +229,15 @@ a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHu
 
 A Vercel function has no pack mount and a size limit, so the pack is split:
 
-- The two databases go into the function of `/api/mushaf`, and `quran-core.db` alone into the ones of the shared
-  ayahs, the pictures of links and the ayah pages. The workflow downloads them from the release named
+- The two databases go into the function of `/api/mushaf`, and `quran-core.db` alone into the ones of the pictures of
+  links and the ayah pages. The workflow downloads them from the release named
   by `PACK_RELEASE`, writes the index of the tafsirs beside them (`tafsir-index`) and builds with
   `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
   Such a build also writes the catalog (`/api/mushaf/catalog`) and the data of the 604 pages (`/api/mushaf/page/…`),
-  which every visit waits for, so that none of them depends on the function having started, and the texts that some
-  features need from the whole mushaf (`/api/mushaf/texts/…`). It writes the painted frames of «السمة»
-  (`/api/mushaf/frames/…`) as well, painted from the ornaments at `QURAN_ASSETS_URL`, and fails when it cannot read
-  them.
+  which every visit waits for, so that none of them depends on the function having started, the texts that some features
+  need from the whole mushaf (`/api/mushaf/texts/…`) and those of the share page (`/api/share/…`). It writes the
+  painted frames of «السمة» (`/api/mushaf/frames/…`) as well, painted from the ornaments at `QURAN_ASSETS_URL`, and
+  fails when it cannot read them.
 - The line images, ornaments and fonts are in the R2 bucket `aywabayan-pack`, one folder per pack release.
   `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites
   `/api/mushaf/{lines,ornaments,fonts}/…` to it, so pages, the stylesheet and the offline copy keep their
