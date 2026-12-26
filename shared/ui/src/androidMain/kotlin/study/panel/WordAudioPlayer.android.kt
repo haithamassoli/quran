@@ -41,8 +41,7 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
         }
 
     override fun toggle(url: String) {
-        val busy = mutableState.value == PlaybackState.LOADING || mutableState.value == PlaybackState.PLAYING
-        if (busy && url == currentUrl) stop() else play(url, 0, null)
+        if (mutableState.value.active && url == currentUrl) stop() else play(url, 0, null)
     }
 
     override fun play(
@@ -52,25 +51,13 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
     ) {
         this.start = start
         this.end = end
-        play(source)
-    }
-
-    override fun release() {
-        main.removeCallbacks(watch)
-        player?.release()
-        player = null
-        currentUrl = null
-        mutableState.value = PlaybackState.IDLE
-    }
-
-    private fun play(url: String) {
         val player = player ?: newPlayer().also { player = it }
         // reset() is legal in every state, including Error, and drops a pending prepareAsync.
         player.reset()
-        currentUrl = url
+        currentUrl = source
         mutableState.value = PlaybackState.LOADING
         try {
-            player.setDataSource(url)
+            player.setDataSource(source)
             player.prepareAsync()
         } catch (e: IOException) {
             fail()
@@ -79,6 +66,14 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
         } catch (e: IllegalArgumentException) {
             fail()
         }
+    }
+
+    override fun release() {
+        main.removeCallbacks(watch)
+        player?.release()
+        player = null
+        currentUrl = null
+        mutableState.value = PlaybackState.IDLE
     }
 
     private fun stop() {

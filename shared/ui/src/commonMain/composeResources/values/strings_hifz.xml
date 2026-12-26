@@ -224,7 +224,6 @@
     <string name="hifz_tests_need">أضف ما تحفظه أولًا، ثم اختبره.</string>
     <string name="hifz_missed">ما فاتك</string>
     <string name="hifz_missed_none">لم يفتك شيء.</string>
-    <string name="hifz_range_juz">الجزء %1$s</string>
     <string name="hifz_range_pages">الصفحات %1$s–%2$s</string>
     <string name="hifz_range_all">من محفوظي كله</string>
     <string name="hifz_setup_which">أي جزء؟</string>

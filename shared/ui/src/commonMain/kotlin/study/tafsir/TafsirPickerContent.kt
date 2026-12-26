@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -87,9 +84,7 @@ internal fun TafsirPickerContent(
         topBar = { TafsirTopBar(stringResource(Res.string.study_tafsir_picker_title), onBack) },
     ) { padding ->
         if (state == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                LoadingIndicator(color = colors.tint)
-            }
+            Loading(padding)
         } else {
             PickerList(state, onToggle, onReorder, onMoveBy, onOpenManager, padding)
         }
@@ -219,12 +214,7 @@ private fun LazyListScope.foundItems(
         }
     }
     items(found, key = { it.id }) { source ->
-        SourceRow(
-            title = source.title(),
-            subtitle = source.subtitle(),
-            checked = source.id in selectedIds,
-            onToggle = { onToggle(source.id) },
-        )
+        SourceRow(source, checked = source.id in selectedIds, onToggle = { onToggle(source.id) })
     }
 }
 
@@ -252,12 +242,7 @@ private fun LazyListScope.otherItems(
             // Disabled, not left out: a row keeps its key when it is unticked, and the library would still take that
             // key for a place to drop on.
             ReorderableItem(reorderState, key = source.id, enabled = false) {
-                SourceRow(
-                    title = source.title(),
-                    subtitle = source.subtitle(),
-                    checked = false,
-                    onToggle = { onToggle(source.id) },
-                )
+                SourceRow(source, checked = false, onToggle = { onToggle(source.id) })
             }
         }
     }

@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
@@ -164,7 +165,7 @@ private fun QuickAmounts(
     pages: Boolean,
     add: (Int) -> Unit,
 ) {
-    val amounts = if (pages) listOf(FIVE, TEN, PAGES_IN_JUZ) else listOf(FIVE, TEN, HALF_AN_HOUR)
+    val amounts = if (pages) QuickPages else QuickMinutes
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (amount in amounts) {
             Surface(
@@ -198,12 +199,7 @@ private fun ByHand(
 ) {
     val said = read.byHand(tafsir) ?: return
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(Res.string.wird_hand_already, said),
-            Modifier.weight(1f),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(stringResource(Res.string.wird_hand_already, said), Modifier.weight(1f))
         val all =
             if (tafsir) {
                 WirdCommand.Add(read.day, tafsir = -read.handTafsir)
@@ -250,7 +246,6 @@ private fun rememberAdded(send: (WirdCommand) -> Unit): (WirdCommand.Add) -> Uni
 
 private const val FIRST_MINUTES = 10
 internal const val MOST_MINUTES = 600
-private const val FIVE = 5
-private const val TEN = 10
-private const val HALF_AN_HOUR = 30
-private const val PAGES_IN_JUZ = 20
+internal const val PAGES_IN_JUZ = 20
+private val QuickPages = listOf(5, 10, PAGES_IN_JUZ)
+private val QuickMinutes = listOf(5, 10, 30)

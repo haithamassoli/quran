@@ -55,9 +55,7 @@ internal class PackImageCacheTest {
                     )
                 FakeImageBitmap(name.joinToString(" ")).also { decoded += it.name }
             },
-            // A supervisor, like the app's scope: one failed decode must not cancel the others.
-            scope =
-                CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)),
+            scope = supervisedScope(),
             pageCapacity = capacity,
         )
 
@@ -441,6 +439,10 @@ private class FakePackFiles : DataPackFiles {
 
     override suspend fun font(font: PackFont): ByteArray? = null
 }
+
+/** A supervisor, like the app's scope: one failed decode must not cancel the others. */
+internal fun TestScope.supervisedScope() =
+    CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job))
 
 /** Keeps each line's name in the atlas's, one per line ("" for an empty slot), and the sample after the last. */
 internal fun fakeStack(

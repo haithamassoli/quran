@@ -119,12 +119,14 @@ class PrayerSettingsTest {
 
     @Test
     fun theIqamaFollowsEachPrayerAndItsReminder() {
-        val settings = ReminderSettings(prayers = (0..4).toSet(), iqama = listOf(25, 10, 10, 0, 15), iqamaAlert = true)
-        val day = today(settings)
-        assertEquals(listOf(25L, 10L, 10L, 0L, 15L), day.prayers.map { (it.iqamaAtMillis - it.atMillis) / minute })
+        val minutes = listOf(25, 10, 10, 0, 15)
+        val settings = ReminderSettings(prayers = (0..4).toSet(), iqama = minutes, iqamaAlert = true)
+        // An iqama has the time of an adhan moved by as many minutes.
+        val moved = today(ReminderSettings(adjustments = minutes)).prayers
+        assertEquals(moved.map { it.time }, today(settings).prayers.map { it.iqamaTime })
         val reminders = PrayerPlanner(settings, labels).events(monday, 1).filter { it.sound == "dhikr_iqama" }
         // No reminder for an iqama at the adhan itself.
-        assertEquals(listOf(0, 1, 2, 4).map { day.prayers[it].iqamaAtMillis }, reminders.map { it.atMillis })
+        assertEquals(listOf(0, 1, 2, 4).map { moved[it].atMillis }, reminders.map { it.atMillis })
         val silent = PrayerPlanner(settings.copy(iqamaAlert = false), labels).events(monday, 1)
         assertTrue(silent.none { it.sound == "dhikr_iqama" })
     }

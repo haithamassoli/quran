@@ -21,8 +21,6 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.mushaf
 import com.haithamassoli.aywabayan.core.hifz.state
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_advice_ask
@@ -36,7 +34,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_check_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_check_start
 import com.haithamassoli.aywabayan.ui.resources.hifz_check_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_dismiss
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_juz_test
 import com.haithamassoli.aywabayan.ui.resources.hifz_juz_test_start
 import org.jetbrains.compose.resources.StringResource
@@ -57,7 +54,7 @@ internal fun Suggestions(
     val unsure = remember(now) { now.record.untestedJuzs() }
     when {
         // A reader who was away is welcomed back with a suggestion of its own.
-        view.today.paused || (view.away != null && view.today.done == 0) -> {
+        view.today.paused || view.welcomes -> {
             Unit
         }
 
@@ -71,17 +68,15 @@ internal fun Suggestions(
 
         unsure.isNotEmpty() && now.record.plan.path in setOf(HifzPath.CONTINUE, HifzPath.RESTORE) -> {
             Suggestion(Res.string.hifz_check_title, stringResource(Res.string.hifz_check_hint)) {
-                val first = stringResource(Res.string.hifz_juz, unsure.first().toArabicIndicDigits())
                 TextButton(onClick = { doors.open(HifzTestRoute(placementOf(unsure.first()))) }) {
-                    Text(stringResource(Res.string.hifz_check_start, first))
+                    Text(stringResource(Res.string.hifz_check_start, juzName(unsure.first())))
                 }
                 TextButton(onClick = { later = true }) { Text(stringResource(Res.string.hifz_dismiss)) }
             }
         }
 
         juz != null -> {
-            val name = stringResource(Res.string.hifz_juz, juz.toArabicIndicDigits())
-            Suggestion(null, stringResource(Res.string.hifz_juz_test, name)) {
+            Suggestion(null, stringResource(Res.string.hifz_juz_test, juzName(juz))) {
                 TextButton(onClick = { doors.open(HifzTestRoute(juzTestOf(juz))) }) {
                     Text(stringResource(Res.string.hifz_juz_test_start))
                 }
@@ -139,11 +134,7 @@ internal fun Suggestion(
 ) {
     HifzCard {
         if (title != null) Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-        Text(
-            line,
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(line)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
     }
 }

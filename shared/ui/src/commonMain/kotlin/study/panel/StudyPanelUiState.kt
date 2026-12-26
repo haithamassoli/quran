@@ -21,8 +21,7 @@ internal sealed interface Loadable<out T> {
     ) : Loadable<T>
 }
 
-internal fun <T : Any> T?.toLoadable(isPresent: (T) -> Boolean = { true }): Loadable<T> =
-    if (this != null && isPresent(this)) Loadable.Ready(this) else Loadable.Unavailable
+internal fun <T : Any> T?.toLoadable(): Loadable<T> = if (this == null) Loadable.Unavailable else Loadable.Ready(this)
 
 /** Keep pending or missing content as it is. A loaded item may still lack the requested word or tab. */
 private inline fun <T, R : Any> Loadable<T>.mapReady(transform: (T) -> R?): Loadable<R> =

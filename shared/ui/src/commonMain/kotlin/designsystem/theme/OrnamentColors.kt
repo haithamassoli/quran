@@ -531,12 +531,7 @@ private val GreenOrnamentColors =
     framed(
         OrnamentStyle.GREEN,
         day = FrameInks(header = Color(0xFF567A66), marker = Color(0xFF24312A), footer = Color(0xFF3F5C4B)),
-        night =
-            FrameInks(
-                header = Color(0xFF7F9A8A),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFF9DB3A5),
-            ),
+        night = nightInks(header = Color(0xFF7F9A8A), footer = Color(0xFF9DB3A5)),
     )
 
 /** «السمة الزرقاء» */
@@ -544,12 +539,7 @@ private val BlueOrnamentColors =
     coloured(
         OrnamentStyle.BLUE,
         day = FrameInks(header = Color(0xFF3A6E85), marker = Color(0xFF12303E), footer = Color(0xFF2B5A70)),
-        night =
-            FrameInks(
-                header = Color(0xFF7E9BA8),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFA3BAC6),
-            ),
+        night = nightInks(header = Color(0xFF7E9BA8), footer = Color(0xFFA3BAC6)),
         dayShades = BlueDay,
         nightShades = BlueNight,
         white = BlueWhite,
@@ -561,12 +551,7 @@ private val LapisOrnamentColors =
     coloured(
         OrnamentStyle.LAPIS,
         day = FrameInks(header = Color(0xFF835F26), marker = Color(0xFF14213F), footer = Color(0xFF374C7F)),
-        night =
-            FrameInks(
-                header = Color(0xFFAB926C),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFCDB283),
-            ),
+        night = nightInks(header = Color(0xFFAB926C), footer = Color(0xFFCDB283)),
         dayShades = LapisDay,
         nightShades = LapisNight,
         white = LapisWhite,
@@ -578,12 +563,7 @@ private val PurpleOrnamentColors =
     coloured(
         OrnamentStyle.PURPLE,
         day = FrameInks(header = Color(0xFF6D578A), marker = Color(0xFF312441), footer = Color(0xFF584573)),
-        night =
-            FrameInks(
-                header = Color(0xFF9D92AF),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFBAB1C7),
-            ),
+        night = nightInks(header = Color(0xFF9D92AF), footer = Color(0xFFBAB1C7)),
         dayShades = PurpleDay,
         nightShades = PurpleNight,
         white = PurpleWhite,
@@ -595,12 +575,7 @@ private val PinkOrnamentColors =
     coloured(
         OrnamentStyle.PINK,
         day = FrameInks(header = Color(0xFF894E65), marker = Color(0xFF401F2C), footer = Color(0xFF723B51)),
-        night =
-            FrameInks(
-                header = Color(0xFFAE8E9A),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFC7AEB7),
-            ),
+        night = nightInks(header = Color(0xFFAE8E9A), footer = Color(0xFFC7AEB7)),
         dayShades = PinkDay,
         nightShades = PinkNight,
         white = PinkWhite,
@@ -612,12 +587,7 @@ private val RedOrnamentColors =
     coloured(
         OrnamentStyle.RED,
         day = FrameInks(header = Color(0xFF944A48), marker = Color(0xFF42201F), footer = Color(0xFF7C3836)),
-        night =
-            FrameInks(
-                header = Color(0xFFB58D8A),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFCDADAB),
-            ),
+        night = nightInks(header = Color(0xFFB58D8A), footer = Color(0xFFCDADAB)),
         dayShades = RedDay,
         nightShades = RedNight,
         white = RedWhite,
@@ -629,12 +599,7 @@ private val OnyxOrnamentColors =
     coloured(
         OrnamentStyle.ONYX,
         day = FrameInks(header = Color(0xFF7D6030), marker = Color(0xFF1C1814), footer = Color(0xFF4F4536)),
-        night =
-            FrameInks(
-                header = Color(0xFFAD946A),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFCBB283),
-            ),
+        night = nightInks(header = Color(0xFFAD946A), footer = Color(0xFFCBB283)),
         dayShades = OnyxDay,
         nightShades = OnyxNight,
         white = OnyxWhite,
@@ -646,17 +611,18 @@ private val TurquoiseOrnamentColors =
     coloured(
         OrnamentStyle.TURQUOISE,
         day = FrameInks(header = Color(0xFF2F726D), marker = Color(0xFF0F3432), footer = Color(0xFF255A56)),
-        night =
-            FrameInks(
-                header = Color(0xFF7D9E9A),
-                marker = DarkAyahColors.quranMarkerText,
-                footer = Color(0xFFA3BDB9),
-            ),
+        night = nightInks(header = Color(0xFF7D9E9A), footer = Color(0xFFA3BDB9)),
         dayShades = TurquoiseDay,
         nightShades = TurquoiseNight,
         white = TurquoiseWhite,
         black = TurquoiseBlack,
     )
+
+/** By night the ayah's number keeps the app's own ink in every theme. */
+private fun nightInks(
+    header: Color,
+    footer: Color,
+) = FrameInks(header, marker = DarkAyahColors.quranMarkerText, footer)
 
 /** The app in its own cream and charcoal, with the frames of [style] and their inks on the page. */
 private fun framed(

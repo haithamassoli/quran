@@ -374,7 +374,7 @@ private fun timerLabels(
             )
         }
 
-        minutes == null || minutes == 0 -> {
+        minutes == 0 -> {
             TimerLabels(
                 stringResource(Res.string.listening_timer_ending),
                 stringResource(Res.string.listening_timer_ending_spoken),
@@ -390,12 +390,12 @@ private fun timerLabels(
     }
 }
 
-/** The minutes the timer has left, counted again every second while one with minutes is set. */
+/** The minutes the timer has left, counted again every second while one with minutes is set, and 0 without one. */
 @Composable
 internal fun rememberRemainingMinutes(
     controller: ListeningController,
     timer: SleepTimer,
-): Int? {
+): Int {
     val minutes by produceState(controller.remainingMinutes(), timer) {
         value = controller.remainingMinutes()
         while (timer.minutes > 0) {
@@ -403,7 +403,7 @@ internal fun rememberRemainingMinutes(
             value = controller.remainingMinutes()
         }
     }
-    return minutes.takeIf { timer.minutes > 0 }
+    return minutes ?: 0
 }
 
 /** The icon is over the label, or before it in a [wide] tile. */

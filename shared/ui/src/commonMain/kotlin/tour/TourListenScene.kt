@@ -112,7 +112,7 @@ private fun Playing(reduced: Boolean) {
                 stringResource(
                     Res.string.tour_listen_position,
                     PLAYED_AYAH.toArabicIndicDigits(),
-                    FATIHA_LENGTH.toArabicIndicDigits(),
+                    FATIHA_AYAHS.toArabicIndicDigits(),
                     1.toArabicIndicDigits(),
                 ),
                 style = MaterialTheme.typography.labelMedium,
@@ -200,5 +200,4 @@ private fun MissedWord(ayah: String?) {
 
 private const val PLAYED_AYAH = 4
 private const val PLAYED_SHARE = 0.5f
-private const val FATIHA_LENGTH = 7
 private const val MISSED_AYAH_WORDS = 3

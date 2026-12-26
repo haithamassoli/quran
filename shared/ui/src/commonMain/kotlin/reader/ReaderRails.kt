@@ -4,9 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,7 +86,7 @@ internal fun ReaderRails(
     openSearch: () -> Unit,
     openSettings: () -> Unit,
     onNavigateToPage: (Int) -> Unit,
-    modeButton: @Composable (closeTools: () -> Unit) -> Unit,
+    modeButton: @Composable (tools: RailTools) -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
     val edges = railEdges()
@@ -123,7 +121,7 @@ internal fun ReaderRails(
                 }
             },
             leaves = { LeavingButtons(tools, actions.index, openSearch, openSettings) },
-            mode = { modeButton(tools::close) },
+            mode = { modeButton(tools) },
             tools = tools,
             listen = { ListenButton(running, tools.closingBefore(actions.listen)) },
         )
@@ -268,9 +266,9 @@ private fun CoverRails(
     }
 }
 
-/** Slides in from its own edge and out to it, with the motion of the top and bottom bars. */
+/** Slides in from its own edge and out to it, with the motion of the top and bottom bars ([BarVisibility]). */
 @Composable
-private fun RailVisibility(
+internal fun RailVisibility(
     visible: Boolean,
     fromLeft: Boolean,
     modifier: Modifier = Modifier,
@@ -331,18 +329,15 @@ internal fun SessionRow(
     // A row that slides away keeps what it showed: nothing disappears under the finger.
     val held = remember { HeldSession() }
     if (session != null) held.session = session
-    val motion = MaterialTheme.motionScheme
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
-            AnimatedVisibility(
+            BarVisibility(
                 visible = session != null,
                 modifier =
                     Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = span.start)
                         .width(span.endInclusive - span.start),
-                enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
-                exit = slideOutVertically(motion.defaultSpatialSpec()) { it } + fadeOut(motion.defaultEffectsSpec()),
             ) {
                 Box(
                     Modifier.fillMaxWidth().padding(bottom = edges.bottom + FloatingBarMargin),

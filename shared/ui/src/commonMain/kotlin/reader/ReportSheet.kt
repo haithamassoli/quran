@@ -118,7 +118,7 @@ private class ReviewFacts(
 private fun rememberReviewFacts(review: TakeReview): ReviewFacts {
     val slips = rememberSlips(review)
     val comesBack = rememberMemorized()?.let { slipPairs(slips.orEmpty(), it).isNotEmpty() } == true
-    return ReviewFacts(slips, comesBack, rememberWordTexts(remember(review) { review.notes.map { it.warning } }))
+    return ReviewFacts(slips, comesBack, rememberWordTexts(remember(review) { review.notes.map { it.warning.word } }))
 }
 
 @Composable

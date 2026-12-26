@@ -70,6 +70,9 @@ internal data class DownloadState(
     /** Ayahs on the device. */
     val count: Int = saved.values.sum()
 
+    /** Every ayah of the mushaf is on the device. */
+    val complete: Boolean get() = count >= TOTAL_AYAHS
+
     /** Surahs on the device from their first ayah to their last. */
     val surahs: Int = saved.keys.count(::has)
 

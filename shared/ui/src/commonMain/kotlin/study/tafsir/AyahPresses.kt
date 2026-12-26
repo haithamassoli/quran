@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue

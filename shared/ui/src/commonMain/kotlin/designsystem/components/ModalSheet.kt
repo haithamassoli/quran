@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.toSize
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
@@ -52,6 +53,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
  *   finger and stayed. This one ends below the status bar instead, and keeps its height.
  * - **The sheet must learn how fast the finger left the body** ([BodyFlingToSheet]).
  *
+ * @param onBack the page before, while the sheet shows one of its inner pages: the system's back then goes there
+ *   instead of closing the sheet, as the arrow in the sheet does.
  * @param toBottomEdge the content reaches the bottom edge of the window, behind the navigation bar, and keeps clear
  *   of the bar by itself, inside its scroll: what does not fit then shows that it goes on.
  */
@@ -65,7 +68,7 @@ internal fun ModalSheet(
     contentColor: Color = contentColorFor(containerColor),
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: (@Composable () -> Unit)? = { SheetDragHandle() },
-    properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    onBack: (() -> Unit)? = null,
     toBottomEdge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -88,8 +91,9 @@ internal fun ModalSheet(
             SideEffect { aboveSheet.insets = insets.only(WindowInsetsSides.Top) }
             if (toBottomEdge) WindowInsets() else insets.only(WindowInsetsSides.Bottom)
         },
-        properties = properties,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = onBack == null),
     ) {
+        SystemBack(onBack)
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
         Column(Modifier.sheetEdge(containerColor).nestedScroll(bodyFling), content = content)
     }

@@ -162,7 +162,7 @@ private fun ColumnScope.Grading(
 ) {
     val ready = practice.words.isNotEmpty()
     PanelTitle(stringResource(Res.string.hifz_session_how), step.session)
-    StrengthChoices(Grades, { it.gradeLabel }, null, step.grade, radio = false)
+    StrengthChoices(Grades, { it.gradeLabel }, step.grade)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelButton(Res.string.hifz_session_recite, Res.drawable.ic_recite, primary = true, ready, actions.recite)
         PanelButton(

@@ -17,9 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
@@ -35,11 +32,11 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finish
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_kind_similar
 import com.haithamassoli.aywabayan.ui.resources.hifz_leave
 import com.haithamassoli.aywabayan.ui.resources.hifz_leave_hint
@@ -79,11 +76,7 @@ internal fun TestScreen(
     var leaving by rememberSaveable { mutableStateOf(false) }
     val finished = run?.finished(spec.kind) == true
     val underway = run != null && run.answers.isNotEmpty() && !finished
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = underway,
-        onBackCompleted = { leaving = true },
-    )
+    SystemBack({ leaving = true }.takeIf { underway })
     val back = { if (underway) leaving = true else doors.back() }
     SaveOnce(spec, run.takeIf { finished }, now, viewModel.changes)
     val texts = test.rows
@@ -208,11 +201,7 @@ private fun Explained(
 @Composable
 internal fun testTitle(spec: HifzTestSpec): String =
     spec.juz?.let {
-        stringResource(
-            Res.string.hifz_history_line,
-            stringResource(spec.kind.title),
-            stringResource(Res.string.hifz_juz, it.toArabicIndicDigits()),
-        )
+        stringResource(Res.string.hifz_history_line, stringResource(spec.kind.title), juzName(it))
     } ?: stringResource(if (spec.aboutSimilar) Res.string.hifz_kind_similar else spec.kind.title)
 
 private val HifzTestSpec.aboutSimilar: Boolean get() = request.kinds == listOf(HifzQuestionKind.SIMILAR)
@@ -231,19 +220,13 @@ private fun TestResult(
     val quiet = now.record.plan.quiet
     val scheme = MaterialTheme.colorScheme
     val following =
-        if (spec.kind !=
-            HifzTestKind.PLACEMENT
-        ) {
-            null
-        } else {
-            now.record.untestedJuzs().firstOrNull { it != juz }
-        }
+        if (spec.kind == HifzTestKind.PLACEMENT) now.record.untestedJuzs().firstOrNull { it != juz } else null
     HifzScaffold(
         stringResource(Res.string.hifz_result),
         doors.back,
         foot = {
             if (following != null) {
-                val name = stringResource(Res.string.hifz_juz, following.toArabicIndicDigits())
+                val name = juzName(following)
                 PrimaryButton(stringResource(Res.string.hifz_placed_next, name), { next(placementOf(following)) })
                 SecondaryButton(stringResource(Res.string.hifz_finish), doors.back, Modifier.fillMaxWidth())
             } else {
@@ -274,11 +257,7 @@ private fun headline(
 ): String =
     when {
         placed != null && juz != null -> {
-            stringResource(
-                Res.string.hifz_placed,
-                stringResource(Res.string.hifz_juz, juz.toArabicIndicDigits()),
-                stringResource(placed.label),
-            )
+            stringResource(Res.string.hifz_placed, juzName(juz), stringResource(placed.label))
         }
 
         // Neither strong nor weak by so few questions: the reader is told so, not given a score for it.

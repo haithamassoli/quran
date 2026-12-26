@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +17,6 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_again
@@ -83,13 +80,7 @@ internal fun TimeScreen(
             )
         },
     ) {
-        if (path == HifzPath.BEGIN) {
-            Text(
-                stringResource(Res.string.hifz_time_lesson),
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
+        if (path == HifzPath.BEGIN) Hint(stringResource(Res.string.hifz_time_lesson))
         PlanFields(plan) { change -> saved = saver.encodeToString(change(plan)) }
     }
 }
@@ -182,17 +173,13 @@ private fun GoalFields(
             stringResource(Res.string.hifz_goal_in),
             (goal.day - today).coerceAtLeast(1),
             FARTHEST_GOAL,
-            ListItemDefaults.shapes(),
             { stringResource(Res.string.hifz_goal_when, counted(it, DayForms), dateText(today + it)) },
         ) { days -> change(goal.copy(day = today + days)) }
         PageRows(goal.firstPage, goal.lastPage) { first, last -> change(goal.copy(firstPage = first, lastPage = last)) }
         if (goal.kind == HifzGoalKind.TARAWEEH) {
-            NumberRow(
-                stringResource(Res.string.hifz_goal_nights),
-                goal.nights,
-                DAYS_IN_MONTH,
-                ListItemDefaults.shapes(),
-            ) { nights -> change(goal.copy(nights = nights)) }
+            NumberRow(stringResource(Res.string.hifz_goal_nights), goal.nights, DAYS_IN_MONTH) { nights ->
+                change(goal.copy(nights = nights))
+            }
         }
     }
 }
@@ -204,12 +191,8 @@ internal fun PageRows(
     last: Int,
     change: (Int, Int) -> Unit,
 ) {
-    NumberRow(stringResource(Res.string.hifz_setup_from), first, Mushaf.PAGE_COUNT, ListItemDefaults.shapes()) {
-        change(it, maxOf(it, last))
-    }
-    NumberRow(stringResource(Res.string.hifz_setup_to), last, Mushaf.PAGE_COUNT, ListItemDefaults.shapes()) {
-        change(minOf(it, first), it)
-    }
+    NumberRow(stringResource(Res.string.hifz_setup_from), first, Mushaf.PAGE_COUNT) { change(it, maxOf(it, last)) }
+    NumberRow(stringResource(Res.string.hifz_setup_to), last, Mushaf.PAGE_COUNT) { change(minOf(it, first), it) }
 }
 
 private const val DAYS_IN_MONTH = 30

@@ -221,6 +221,24 @@ private fun WordButtons(
     }
 }
 
+/** The word's box on the page, in the page's own pixels. */
+private fun MushafPage.wordRect(
+    word: WordRef,
+    geometry: PageGeometry,
+): IntRect? {
+    for (line in lines) {
+        val box = line.words.firstOrNull { it.word == word } ?: continue
+        val top = geometry.imageTop + geometry.rowTop(line.number)
+        return IntRect(
+            left = geometry.imageLeft + (box.left * geometry.imageWidth).toInt(),
+            top = top,
+            right = geometry.imageLeft + (box.right * geometry.imageWidth).toInt(),
+            bottom = top + geometry.rowPitch,
+        )
+    }
+    return null
+}
+
 /**
  * Centred over [word] (relative to the page the popup is placed in), kept inside the window. The popup's own
  * padding keeps the card clear of the word and of the edges.
@@ -245,7 +263,7 @@ internal class NextToWord(
     }
 }
 
-/** The word as the Hafs font draws it, for the card of a long-pressed word; see [textOf]. */
+/** The word as the Hafs font draws it, for the card of a long-pressed word; see [rememberWordTexts]. */
 private suspend fun StudyRepository.displayTextOf(word: WordRef): String? =
     attemptOrNull({ word(word)?.displayText }) {
         // The card still says the ayah and the word's number.

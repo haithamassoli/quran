@@ -85,8 +85,8 @@ internal class ListeningStore(
             } else {
                 val rest = status.queue - surah
                 // The first one is being written, and stays first even when nobody picked it.
-                val (first, last) = rest.withIndex().partition { (place, number) -> place == 0 || number in picked }
-                first.map { it.value } + surah + last.map { it.value }
+                val (ahead, behind) = rest.drop(1).partition { it in picked }
+                rest.take(1) + ahead + surah + behind
             }
         enqueue(reciter, status.copy(queue = queue, picked = picked))
     }

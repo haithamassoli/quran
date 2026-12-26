@@ -52,7 +52,7 @@ internal fun BoxScope.ReaderControls(
     navigateToPage: (Int) -> Unit,
     sheetRequest: PracticeSheetRequest?,
     sheetRequestDone: () -> Unit,
-    portion: HifzStep? = null,
+    portion: HifzStep?,
 ) {
     val shape = LocalWindowShape.current
     val chrome = readerChrome(shape)
@@ -76,8 +76,8 @@ internal fun BoxScope.ReaderControls(
             openSearch = openSearch,
             openSettings = openSettings,
             onNavigateToPage = navigateToPage,
-        ) { closeTools ->
-            ModeRailButton(mode, onOpenTafsirPicker, selectMode, actions, stopScroll, closeTools, popups)
+        ) { tools ->
+            ModeRailButton(mode, onOpenTafsirPicker, selectMode, actions, stopScroll, tools, popups)
         }
     }
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
@@ -138,15 +138,10 @@ private fun BoxScope.ReadingFoot(
     } else {
         // In the tabletop pose centred in the lower half, below the fold, where the screen rests on the table and the
         // fingers reach it.
-        val split = tabletopSplit(shape)
         val lowerHalf =
-            if (split !=
-                null
-            ) {
+            tabletopSplit(shape)?.let { split ->
                 Modifier.height(shape.size.height - split.controlsStart).wrapContentHeight()
-            } else {
-                Modifier
-            }
+            } ?: Modifier
         ReaderBottomBar(
             visible = barsVisible,
             currentPage = { position.currentPage + 1 },

@@ -108,7 +108,7 @@ internal class TafsirViewModel(
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
             val bundled = Bundled(books.await().orEmpty(), entries.await().orEmpty(), study.await())
-            publish(bundled, DownloadedTafsirTexts(entries = emptyList()), downloadedRead = false)
+            publish(bundled, downloaded = null, downloadedRead = false)
             // collectLatest cancels a reload still running when the installed set changes again: it would
             // publish a stale set of books.
             combine(downloadedTafsirRepository.onDevice, attempts) { _, _ -> }.collectLatest {
@@ -117,12 +117,7 @@ internal class TafsirViewModel(
                 downloaded?.issues?.forEach { issue ->
                     log.w { "${issue.book.slug} not read for $ayah (damaged: ${issue.damaged}): ${issue.detail}" }
                 }
-                publish(
-                    bundled,
-                    downloaded ?: DownloadedTafsirTexts(entries = emptyList()),
-                    downloadedRead = true,
-                    downloadedKnown = downloaded != null,
-                )
+                publish(bundled, downloaded, downloadedRead = true)
             }
         }
     }
@@ -142,13 +137,13 @@ internal class TafsirViewModel(
         parseSelected()
     }
 
+    /** Shows [bundled] with the [downloaded] books, `null` before they are read and when they could not be. */
     private fun publish(
         bundled: Bundled,
-        downloaded: DownloadedTafsirTexts,
+        downloaded: DownloadedTafsirTexts?,
         downloadedRead: Boolean,
-        downloadedKnown: Boolean = false,
     ) {
-        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
+        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded?.entries.orEmpty())
 
         fun String.orNullIfMissing() = takeIf { id -> sections.any { it.source.id == id } }
         val requestedId = requested?.orNullIfMissing()
@@ -166,10 +161,12 @@ internal class TafsirViewModel(
                 ?: requestedId
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().source.id
-        val missing = requested?.takeIf { requestedId == null && !picked && downloadedKnown && isGone(it, downloaded) }
+        val missing =
+            requested?.takeIf { requestedId == null && !picked && downloaded != null && isGone(it, downloaded) }
+        val issues = downloaded?.issues.orEmpty()
         mutableState.value =
             TafsirUiState
-                .Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues, missingSource = missing)
+                .Loaded(bundled.study?.textUthmani, sections, selected, issues, missingSource = missing)
                 .withDocument()
         parseSelected()
     }

@@ -40,46 +40,38 @@ internal fun AboutCard() {
         color = settingsItemColors().containerColor,
         shape = MaterialTheme.shapes.large,
     ) {
-        AboutContent(appVersionName(), Modifier.fillMaxWidth().padding(16.dp))
-    }
-}
-
-@Composable
-private fun AboutContent(
-    version: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // The app icon, beside its name: decorative, so screen readers read the name alone.
-            Image(
-                painter = painterResource(Res.drawable.app_logo),
-                contentDescription = null,
-                modifier = Modifier.size(56.dp),
-            )
-            Column {
-                Text(
-                    stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The app icon, beside its name: decorative, so screen readers read the name alone.
+                Image(
+                    painter = painterResource(Res.drawable.app_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp),
                 )
-                Text(stringResource(Res.string.settings_version, version))
+                Column {
+                    Text(
+                        stringResource(Res.string.app_name),
+                        style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
+                    )
+                    Text(stringResource(Res.string.settings_version, appVersionName()))
+                }
             }
-        }
-        listOf(
-            Res.string.about_mushaf,
-            Res.string.about_ayah,
-            Res.string.about_surah,
-            Res.string.about_topics,
-            Res.string.about_reminder_audio,
-            Res.string.about_cities,
-        ).forEach { credit ->
-            Text(stringResource(credit))
+            listOf(
+                Res.string.about_mushaf,
+                Res.string.about_ayah,
+                Res.string.about_surah,
+                Res.string.about_topics,
+                Res.string.about_reminder_audio,
+                Res.string.about_cities,
+            ).forEach { credit ->
+                Text(stringResource(credit))
+            }
         }
     }
 }

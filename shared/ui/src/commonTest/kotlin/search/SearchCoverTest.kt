@@ -1,10 +1,8 @@
 package com.haithamassoli.aywabayan.ui.search
 
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.Fold
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,12 +14,8 @@ import kotlin.test.assertTrue
  * two panes the search keeps to the right one and the page always shows beside it.
  */
 internal class SearchCoverTest {
-    private val phone = WindowShape(DpSize(402.dp, 874.dp))
-    private val duoOpen =
-        WindowShape(
-            DpSize(951.dp, 669.dp),
-            Fold(DpRect(475.dp, 0.dp, 475.dp, 669.dp), vertical = true, halfOpen = false),
-        )
+    private val phone = window(402, 874)
+    private val duoOpen = window(951, 669, verticalFold(475, 669))
 
     private val covering =
         listOf(
@@ -42,26 +36,21 @@ internal class SearchCoverTest {
     @Test
     fun onOnePaneEveryOtherStateCoversThePage() {
         covering.forEach { assertTrue(it.coversPage(phone), "$it") }
-        covering.forEach { assertTrue(it.coversPage(WindowShape(DpSize(466.dp, 678.dp))), "$it") }
+        covering.forEach { assertTrue(it.coversPage(window(466, 678)), "$it") }
     }
 
     @Test
     fun onTwoPanesThePageShowsBesideEveryState() {
         covering.forEach { assertFalse(it.coversPage(duoOpen), "$it") }
-        covering.forEach { assertFalse(it.coversPage(WindowShape(DpSize(874.dp, 402.dp))), "$it") }
+        covering.forEach { assertFalse(it.coversPage(window(874, 402)), "$it") }
     }
 
     @Test
     fun theSearchPaneEndsAtTheFold() {
         assertNull(searchPaneWidth(phone))
-        assertNull(searchPaneWidth(WindowShape(DpSize(466.dp, 678.dp))))
+        assertNull(searchPaneWidth(window(466, 678)))
         assertEquals(476.dp, searchPaneWidth(duoOpen))
-        val hinge =
-            WindowShape(
-                DpSize(951.dp, 669.dp),
-                Fold(DpRect(470.dp, 0.dp, 481.dp, 669.dp), vertical = true, halfOpen = false),
-            )
-        assertEquals(470.dp, searchPaneWidth(hinge))
-        assertEquals(683.dp, searchPaneWidth(WindowShape(DpSize(1366.dp, 1024.dp))))
+        assertEquals(470.dp, searchPaneWidth(window(951, 669, verticalFold(470, 669, hinge = 11))))
+        assertEquals(683.dp, searchPaneWidth(window(1366, 1024)))
     }
 }

@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.SPOKEN
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -91,7 +92,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_tasbih
 import com.haithamassoli.aywabayan.ui.resources.reminders_through_day
 import com.haithamassoli.aywabayan.ui.resources.reminders_timing
 import com.haithamassoli.aywabayan.ui.resources.reminders_tone
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -140,8 +140,20 @@ internal fun PrayerSettings(
 private fun PrayerTiming(settings: ReminderSettings) {
     SettingsCategory(stringResource(Res.string.reminders_timing))
     Setting(SettingId.BEFORE_ADHAN) {
-        MinuteSetting(Res.string.reminders_before, settings.beforeMinutes) {
-            Reminders.save(settings.copy(beforeMinutes = it))
+        SegmentedListItem(
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            colors = settingsItemColors(),
+            trailingContent = {
+                Choice(settings.beforeMinutes, 0..MAX_MINUTES, { minutes ->
+                    if (minutes == 0) {
+                        stringResource(Res.string.reminders_off)
+                    } else {
+                        stringResource(Res.string.reminders_minutes, minutes.displayNumber())
+                    }
+                }) { Reminders.save(settings.copy(beforeMinutes = it)) }
+            },
+        ) {
+            Text(stringResource(Res.string.reminders_before))
         }
     }
     Setting(SettingId.IQAMA_ALERT) {
@@ -166,29 +178,6 @@ private val dailyLabels =
     )
 
 @Composable
-private fun MinuteSetting(
-    title: StringResource,
-    value: Int,
-    update: (Int) -> Unit,
-) {
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-        colors = settingsItemColors(),
-        trailingContent = {
-            Choice(value, 0..MAX_MINUTES, { minutes ->
-                if (minutes == 0) {
-                    stringResource(Res.string.reminders_off)
-                } else {
-                    stringResource(Res.string.reminders_minutes, minutes.displayNumber())
-                }
-            }, update)
-        },
-    ) {
-        Text(stringResource(title))
-    }
-}
-
-@Composable
 internal fun DhikrSettings(settings: ReminderSettings) {
     DailyDhikr(settings)
     Setting(SettingId.DHIKR_SOUND) {
@@ -197,7 +186,7 @@ internal fun DhikrSettings(settings: ReminderSettings) {
     Setting(SettingId.DHIKR_OVER_SILENT) {
         DhikrOverSilent(settings)
     }
-    Unfolding(settings.reminderSound == "spoken") { SettingsNote(Res.string.reminders_spoken_hint) }
+    Unfolding(settings.reminderSound == SPOKEN) { SettingsNote(Res.string.reminders_spoken_hint) }
     ScheduledAheadNote(settings)
 }
 
@@ -312,12 +301,12 @@ internal val TONES = 1..7
 private val tones = TONES.map { "tone_0$it" } + listOf("default", "silent")
 private val adhans = listOf("adhan_mishary", "adhan_qatami", "adhan_suraihi")
 private val prayerSounds = listOf(BY_PRAYER) + adhans + tones
-private val reminderSounds = listOf("spoken") + adhans + tones
+private val reminderSounds = listOf(SPOKEN) + adhans + tones
 
 @Composable
 private fun soundLabel(sound: String): String =
     when (sound) {
-        "spoken" -> stringResource(Res.string.reminders_spoken)
+        SPOKEN -> stringResource(Res.string.reminders_spoken)
         BY_PRAYER -> stringResource(Res.string.reminders_by_prayer)
         "adhan_mishary" -> stringResource(Res.string.reminders_mishary)
         "adhan_qatami" -> stringResource(Res.string.reminders_qatami)

@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
@@ -27,9 +26,9 @@ import androidx.compose.ui.unit.sp
  * Every call lays out and returns the size of its last layout, which the text node then reuses: a size remembered
  * from another call could go with a layout made for other constraints.
  *
- * [didOverflow] is the library's own check (foundation 1.14.0-alpha02 on Android, Compose Multiplatform 1.13.0 on
- * iOS), so "fits" means what it means to StepBased. Compare it with `AutoSizeStepBased` again when Compose is
- * upgraded.
+ * [didOverflow] is the library's own check for a line that ends in an ellipsis (foundation 1.14.0-alpha02 on Android,
+ * Compose Multiplatform 1.13.0 on iOS), so "fits" means what it means to StepBased. Compare it with
+ * `AutoSizeStepBased` again when Compose is upgraded.
  */
 internal data object SurahLineAutoSize : TextAutoSize {
     private val Largest = 18.sp
@@ -46,39 +45,6 @@ internal data object SurahLineAutoSize : TextAutoSize {
     }
 }
 
-/** `AutoSizeStepBased.didOverflow`, for every [TextOverflow]. */
+/** `AutoSizeStepBased.didOverflow` for `TextOverflow.Ellipsis`, the overflow of the surah line. */
 private fun didOverflow(result: TextLayoutResult): Boolean =
-    when (result.layoutInput.overflow) {
-        TextOverflow.Clip, TextOverflow.Visible -> {
-            didOverflowBounds(result)
-        }
-
-        TextOverflow.StartEllipsis, TextOverflow.MiddleEllipsis, TextOverflow.Ellipsis -> {
-            didOverflowByEllipsize(result)
-        }
-
-        else -> {
-            throw IllegalArgumentException("TextOverflow type ${result.layoutInput.overflow} is not supported.")
-        }
-    }
-
-private fun didOverflowBounds(result: TextLayoutResult): Boolean = result.didOverflowWidth || result.didOverflowHeight
-
-private fun didOverflowByEllipsize(result: TextLayoutResult): Boolean =
-    when (result.lineCount) {
-        0 -> {
-            false
-        }
-
-        1 -> {
-            result.isLineEllipsized(0)
-        }
-
-        else -> {
-            when (result.layoutInput.overflow) {
-                TextOverflow.StartEllipsis, TextOverflow.MiddleEllipsis -> didOverflowBounds(result)
-                TextOverflow.Ellipsis -> result.isLineEllipsized(result.lineCount - 1)
-                else -> false
-            }
-        }
-    }
+    result.lineCount > 0 && result.isLineEllipsized(result.lineCount - 1)

@@ -12,9 +12,8 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
  * A mushaf for the reader tests: every page is [page10Line3] renumbered, with the header surahs a test sets in
  * [headerSurahs]; [failingPages] throw, and so do the indexes once [failingIndexes] is set.
  */
-internal class FakeReaderMushafRepository(
-    private val surahNames: Map<Int, String> = mapOf(2 to "البقرة", 112 to "الإخلاص", 113 to "الفلق"),
-) : MushafRepository {
+internal class FakeReaderMushafRepository : MushafRepository {
+    private val surahNames = mapOf(2 to "البقرة", 112 to "الإخلاص", 113 to "الفلق")
     val failingPages = mutableSetOf<Int>()
     val headerSurahs = mutableMapOf<Int, List<Int>>()
     var failingIndexes = false

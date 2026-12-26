@@ -29,7 +29,7 @@ internal fun rememberRailTools(
     val open = remember(folded) { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) open.value = false }
     // Folded rails belong to low windows, whose mode menu leaves «وردي» out too: it joins what ⋯ opens.
-    val wird = actions.wird?.takeIf { folded }?.let { BarTool(Res.drawable.ic_history, Res.string.wird_title, it.open) }
+    val wird = actions.wird.takeIf { folded }?.let { BarTool(Res.drawable.ic_history, Res.string.wird_title, it.open) }
     val items = listOfNotNull(wird) + barTools(actions)
     return RailTools(items, actions.wird.takeUnless { folded }, folded, open, LocalLayoutDirection.current)
 }

@@ -407,8 +407,6 @@ internal class ListeningController(
             }
     }
 
-    private fun step() = step(current.key)
-
     private fun step(key: AyahKey): ListeningStep {
         val next = following().surah
         return listeningStep(
@@ -455,12 +453,15 @@ internal class ListeningController(
     }
 
     private fun ended(token: Int) {
-        val next = step()
         val key = current.key
+        val next = step(key)
         if (key.endsSurah) positions.remove(key.surah)
-        if (next.stop) setTimer(SleepTimer.OFF)
+        if (next.stop) {
+            setTimer(SleepTimer.OFF)
+            return switch(next.key, start = false)
+        }
         val clip = upcoming.firstOrNull()?.takeIf { it.first == next.key }?.second
-        if (!next.stop && clip != null && clip == heard) {
+        if (clip != null && clip == heard) {
             // An ayah with no time of its own in the surah file was just heard within the one before it.
             current = current.copy(key = next.key)
             upcoming = upcoming.drop(1)
@@ -468,16 +469,12 @@ internal class ListeningController(
             return ended(token)
         }
         val continued =
-            !next.stop &&
-                clip != null &&
-                player.continueTo(clip, title(next.key)) { if (generation == token) ended(token) }
+            clip != null && player.continueTo(clip, title(next.key)) { if (generation == token) ended(token) }
         if (continued) {
             heard = clip
             current = current.copy(key = next.key)
             save()
             fetchUpcoming()
-        } else if (next.stop) {
-            switch(next.key, start = false)
         } else {
             if (shuffled && key.endsSurah) drawnFrom += current.surahInVoice
             switch(next.key, start = true, voiceAfter(key))

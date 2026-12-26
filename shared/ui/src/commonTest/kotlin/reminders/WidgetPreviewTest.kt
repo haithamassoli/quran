@@ -18,7 +18,6 @@ class WidgetPreviewTest {
         counter.increment()
         assertEquals(33, counter.progress.count)
         assertEquals(1, counter.progress.round)
-        assertEquals(1f, counter.progress.fraction)
         counter.update(++saved)
         assertEquals(1, counter.progress.count)
         assertEquals(2, counter.progress.round)

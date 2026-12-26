@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,16 +9,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -61,32 +56,24 @@ import org.jetbrains.compose.resources.stringResource
 internal fun StrengthChoices(
     choices: List<HifzStrength>,
     label: (HifzStrength) -> StringResource,
-    selected: HifzStrength?,
     choose: (HifzStrength) -> Unit,
-    modifier: Modifier = Modifier,
-    radio: Boolean = true,
 ) {
-    Column(
-        if (radio) modifier.selectableGroup() else modifier,
-        verticalArrangement = Arrangement.spacedBy(GridGap),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(GridGap)) {
         choices.chunked(2).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(GridGap)) {
                 pair.forEach { strength ->
                     val look = strength.look()
-                    val chosen = strength == selected
-                    val shape = RoundedCornerShape(if (chosen) 26.dp else 16.dp)
                     Surface(
                         onClick = { choose(strength) },
-                        shape = shape,
+                        shape = RoundedCornerShape(16.dp),
                         color = look.fill,
                         contentColor = AyWaBayanThemeTokens.colors.text,
-                        border = if (chosen) BorderStroke(2.dp, look.ink) else null,
                         modifier =
-                            Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).semantics {
-                                role = if (radio) Role.RadioButton else Role.Button
-                                if (radio) this.selected = chosen
-                            },
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .heightIn(min = 52.dp)
+                                .semantics { role = Role.Button },
                     ) {
                         Row(
                             Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -119,14 +106,13 @@ internal fun NumberRow(
     title: String,
     value: Int,
     maximum: Int,
-    shapes: ListItemShapes,
     label: @Composable (Int) -> String = { it.toArabicIndicDigits() },
     change: (Int) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
     SegmentedListItem(
         onClick = { asking = true },
-        shapes = shapes,
+        shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
         trailingContent = { Text(label(value), style = MaterialTheme.typography.titleMedium) },

@@ -22,8 +22,6 @@ internal class FakeStudyRepository(
     private val tafsirTexts: Map<AyahKey, Map<Int, String>> = emptyMap(),
     private val surahs: Map<Int, SurahStudy> = emptyMap(),
     private val benefits: Map<Int, List<String>> = emptyMap(),
-    /** Imla'i texts by ayah; an ayah without one shares its Uthmani text. */
-    private val imlaei: Map<AyahKey, String> = emptyMap(),
     var failure: Exception? = null,
 ) : StudyRepository {
     override suspend fun word(ref: WordRef): WordStudy? = checked { words[ref] }
@@ -46,15 +44,14 @@ internal class FakeStudyRepository(
 
     override suspend fun ayah(key: AyahKey): AyahStudy? = checked { ayahs[key] }.also { ayahReads++ }
 
+    /** The Imla'i text of an ayah is its Uthmani one here. */
     override suspend fun ayahTexts(
         surah: Int,
         ayahs: IntRange,
     ): List<AyahTexts> =
         checked {
             ayahs.mapNotNull { number ->
-                this.ayahs[AyahKey(surah, number)]?.let {
-                    AyahTexts(it.key, it.textUthmani, imlaei = imlaei[it.key] ?: it.textUthmani)
-                }
+                this.ayahs[AyahKey(surah, number)]?.let { AyahTexts(it.key, it.textUthmani, imlaei = it.textUthmani) }
             }
         }
 

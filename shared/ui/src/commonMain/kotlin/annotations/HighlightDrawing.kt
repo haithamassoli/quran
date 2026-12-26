@@ -91,8 +91,19 @@ internal class ChunkLayout(
         layout = result
     }
 
-    /** The display offset where [segment] starts in this chunk's text, or `null` when it shows none of it. */
+    /**
+     * The display offset where [segment] starts in this chunk's text, as the chunk maps it: quotations spelled for the
+     * Hafs font and note markers move it. `null` when the chunk shows none of the segment.
+     */
     fun offsetOf(segment: Int): Int? = offsets?.range(segment, segment)?.first
+
+    /** How far below the chunk's top the line of [segment] starts; `null` before a layout, or when none of it shows. */
+    fun topOf(segment: Int): Float? {
+        val result = layout ?: return null
+        return offsetOf(segment)?.let { offset ->
+            result.getLineTop(result.getLineForOffset(offset.coerceAtMost(result.layoutInput.text.length)))
+        }
+    }
 
     override fun onRemembered() {
         registry[key] = this

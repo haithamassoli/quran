@@ -26,7 +26,7 @@ import kotlin.random.Random
 
 /*
  * The fixed palette of the scenes. Every scene is dark in every theme, so the text and controls drawn on it use these
- * colours instead of the theme's: the listening screen and the tour's listening lesson.
+ * colours instead of the theme's.
  */
 internal val Pearl = Color(0xFFFFF7DE)
 internal val Gold = Color(0xFFFFDA93)
@@ -281,7 +281,7 @@ private fun DrawScope.clouds(
  * Eight-pointed stars on a square grid, each a square over the same square turned by 45 degrees around a small ring:
  * the girih of Islamic tiling, in one path.
  */
-internal fun girih(
+private fun girih(
     size: Size,
     cell: Float,
 ): Path {

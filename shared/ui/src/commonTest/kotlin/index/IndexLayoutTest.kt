@@ -1,11 +1,10 @@
 package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.Fold
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,12 +12,6 @@ import kotlin.test.assertTrue
 
 /** Where the drawer's tabs go on each window, and where its rail starts. */
 class IndexLayoutTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
     @Test
     fun aPhoneHeldUprightKeepsItsTabsAtTheTop() {
         assertFalse(indexTabsAtSide(window(402, 874)))
@@ -30,7 +23,7 @@ class IndexLayoutTest {
             listOf(
                 window(874, 402),
                 window(466, 678),
-                window(951, 669, Fold(DpRect(475.dp, 0.dp, 475.dp, 669.dp), vertical = true, halfOpen = false)),
+                window(951, 669, verticalFold(475, 669)),
                 window(790, 820),
                 window(1366, 1024),
                 window(834, 1194),
@@ -40,14 +33,14 @@ class IndexLayoutTest {
 
     @Test
     fun theRailStaysUnderAHorizontalFold() {
-        val turned = window(669, 951, Fold(DpRect(0.dp, 470.dp, 669.dp, 481.dp), vertical = false, halfOpen = true))
+        val turned = window(669, 951, horizontalFold(470, 669, hinge = 11))
         assertEquals(481.dp, railTop(turned))
         assertEquals(0.dp, railTop(window(790, 820)))
     }
 
     @Test
     fun underAFoldTheRailDoesNotPadForTheStatusBarAgain() {
-        val turned = window(669, 951, Fold(DpRect(0.dp, 470.dp, 669.dp, 481.dp), vertical = false, halfOpen = true))
+        val turned = window(669, 951, horizontalFold(470, 669, hinge = 11))
         assertEquals(WindowInsetsSides.Right + WindowInsetsSides.Bottom, railSides(turned))
         assertEquals(WindowInsetsSides.Right + WindowInsetsSides.Vertical, railSides(window(790, 820)))
     }

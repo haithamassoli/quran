@@ -14,7 +14,6 @@ import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.core.practice.HeardStretch
 import com.haithamassoli.aywabayan.core.practice.SimilarSlip
 import com.haithamassoli.aywabayan.core.practice.isMemorizationNote
 import com.haithamassoli.aywabayan.core.practice.similarSlips
@@ -83,10 +82,7 @@ internal class TakeReview(
      * Where the reader went from one place to another like it. Asked for with the review, not with the take: the table
      * may still be on its way, and the order of the take, which tells a slip, is not kept in a saved result.
      */
-    fun slips(table: SimilarTable): List<SimilarSlip> {
-        val heard = evidence.path.map { HeardStretch(it.first, it.last) }
-        return similarSlips(table, heard, evidence.withdrawn, missed)
-    }
+    fun slips(table: SimilarTable): List<SimilarSlip> = similarSlips(table, evidence.path, evidence.withdrawn, missed)
 
     val report by derivedStateOf { summary.copy(warnings = standing.map(Warning::saved)) }
 

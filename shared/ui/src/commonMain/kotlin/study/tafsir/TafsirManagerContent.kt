@@ -349,39 +349,3 @@ private fun ProgressSlot(
         indicator()
     }
 }
-
-/** A file size split into its number, with ASCII digits and a dot, and its unit; see [fileSize]. */
-internal data class FileSize(
-    val amount: String,
-    val unit: SizeUnit,
-) {
-    enum class SizeUnit { KB, MB }
-}
-
-private const val BYTES_PER_KB = 1024L
-private const val BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
-
-/** Below this many megabytes a size keeps one decimal, so 1.2 MB does not read as 1 MB. */
-private const val DECIMAL_BELOW_MB = 10L
-private const val TENTHS_PER_UNIT = 10L
-
-/**
- * [bytes] in kilobytes under one megabyte, else in megabytes: with one decimal under [DECIMAL_BELOW_MB], whole
- * from there. Truncated rather than rounded, and in integer arithmetic, so a size reads the same on every
- * platform.
- */
-internal fun fileSize(bytes: Long): FileSize =
-    when {
-        bytes < BYTES_PER_MB -> {
-            FileSize((bytes / BYTES_PER_KB).toString(), FileSize.SizeUnit.KB)
-        }
-
-        bytes < DECIMAL_BELOW_MB * BYTES_PER_MB -> {
-            val tenths = bytes * TENTHS_PER_UNIT / BYTES_PER_MB
-            FileSize("${tenths / TENTHS_PER_UNIT}.${tenths % TENTHS_PER_UNIT}", FileSize.SizeUnit.MB)
-        }
-
-        else -> {
-            FileSize((bytes / BYTES_PER_MB).toString(), FileSize.SizeUnit.MB)
-        }
-    }

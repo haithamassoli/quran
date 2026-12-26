@@ -113,7 +113,7 @@ private fun AnnotatedChunk(
             chunkHighlights(entry.marks, selected, offsets) { colors.highlight(it).selection }
         }
     val flash = remember(flashed, offsets) { flashed?.let { offsets.range(it.first, it.last) } }
-    // Registered with the annotator while composed, for the collection's scroll to a passage (TafsirAnnotator.topOf).
+    // Registered with the annotator while composed, for the collection's scroll to a passage (ChunkLayout.topOf).
     val layout = remember(annotator, key, part.index) { ChunkLayout(annotator.layouts, key to part.index) }
     layout.offsets = offsets
     val bringIntoView = rememberPassageReveal(annotator, key, chunk, offsets, layout)
@@ -293,15 +293,9 @@ private fun chunkHighlights(
     background: (AnnotationColor) -> Color,
 ): List<Highlight> {
     if (marks.placed.isEmpty() && selection == null) return emptyList()
-    val pieces = offsets.pieces
-    val chunk = ChunkSpan(pieces.ordinals.first(), pieces.ordinals.last())
     val marked =
         marks.placed.mapNotNull { mark ->
-            val color =
-                mark.annotation.color?.takeIf {
-                    mark.id != selection?.id &&
-                        chunk.overlaps(mark.first, mark.last)
-                }
+            val color = mark.annotation.color?.takeIf { mark.id != selection?.id }
             color?.let { offsets.range(mark.first, mark.last) }?.let { range ->
                 Highlight(range.first, range.second, background(color), outlined = false)
             }
@@ -379,8 +373,6 @@ internal class NoteMarkers(
     positions: List<Int>,
 ) {
     private val positions = positions.sorted()
-
-    val isEmpty: Boolean get() = positions.isEmpty()
 
     /** [offset] of the plain text in the text with the markers; an [end] at a marker stays before it. */
     fun shift(

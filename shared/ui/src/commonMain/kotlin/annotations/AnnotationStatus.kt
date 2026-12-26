@@ -78,28 +78,24 @@ internal class AnnotationStatusReader(
     private suspend fun find(
         entry: EntryKey,
         annotations: List<TafsirAnnotation>,
-    ): Map<String, AnnotationStatus> {
-        val read = keys[entry]?.let(EntryText::Keys) ?: read(entry)
-        val statuses =
-            when (read) {
-                EntryText.NotInstalled -> {
-                    annotations.associate { it.id to AnnotationStatus.NotInstalled }
-                }
+    ): Map<String, AnnotationStatus> =
+        when (val read = keys[entry]?.let(EntryText::Keys) ?: read(entry)) {
+            EntryText.NotInstalled -> {
+                annotations.associate { it.id to AnnotationStatus.NotInstalled }
+            }
 
-                EntryText.Unreadable -> {
-                    annotations.associate { it.id to AnnotationStatus.Unreadable }
-                }
+            EntryText.Unreadable -> {
+                annotations.associate { it.id to AnnotationStatus.Unreadable }
+            }
 
-                is EntryText.Keys -> {
-                    keys[entry] = read.list
-                    val placed = resolveEntry(annotations, read.list).placed.mapTo(mutableSetOf()) { it.id }
-                    annotations.associate {
-                        it.id to if (it.id in placed) AnnotationStatus.Found else AnnotationStatus.Changed
-                    }
+            is EntryText.Keys -> {
+                keys[entry] = read.list
+                val placed = resolveEntry(annotations, read.list).placed.mapTo(mutableSetOf()) { it.id }
+                annotations.associate {
+                    it.id to if (it.id in placed) AnnotationStatus.Found else AnnotationStatus.Changed
                 }
             }
-        return statuses
-    }
+        }
 
     /** What reading an entry's text gave. */
     private sealed interface EntryText {

@@ -34,7 +34,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.reader.Memorization
 import com.haithamassoli.aywabayan.ui.reader.Passage
 import com.haithamassoli.aywabayan.ui.reader.Recitation
-import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.similar.rememberSimilarTable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -150,7 +149,6 @@ internal fun rememberHifzSession(): HifzSession {
 internal class HifzSessionViewModel(
     private val hifz: HifzRepository,
     private val logger: Logger,
-    private val clock: Clock = Clock.System,
 ) : ViewModel() {
     val record: StateFlow<HifzRecord?> =
         hifz.record
@@ -166,7 +164,7 @@ internal class HifzSessionViewModel(
         correcting: Long?,
         seconds: Int?,
     ): Long {
-        val at = correcting ?: clock.now().toEpochMilliseconds()
+        val at = correcting ?: Clock.System.now().toEpochMilliseconds()
         val recitation = HifzRecitation(item.unit, at, grade, from = item.from, to = item.to)
         viewModelScope.launch {
             logger.attempt("save a recitation") { hifz.apply(HifzCommand.Recite(listOf(recitation), seconds)) }

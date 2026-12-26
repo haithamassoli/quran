@@ -359,7 +359,6 @@ class RecitationTest {
         val state = lesson.recitation
         val words = lesson.words
         lesson.reveal(words[8])
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         // The engine doubts word 4 as word 5 is heard, and has not called it due: that never comes in a free take.
         engine.emit(Check("miss", 2, 6, 4, "omitted_word", confirmed = false, suspected = true))
         engine.emit(Heard(2, 6, 5, startWord = 5))
@@ -392,7 +391,6 @@ class RecitationTest {
     @Test
     fun theTeacherStopsAgainWhenTheRetryMissesTheWordAgain() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 5, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
@@ -407,7 +405,6 @@ class RecitationTest {
     fun skippingShowsTheWordAndWhatWasReadAfterItAndDoesNotStopThereAgain() {
         val lesson = teach()
         val state = lesson.recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 5, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Heard(2, 6, 6, startWord = 5))
@@ -424,7 +421,6 @@ class RecitationTest {
     fun theTeacherLetsGoOfAMistakenStopAndOfAReaderWhoGoesOn() {
         val lesson = teach()
         val state = lesson.recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 5, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
@@ -445,7 +441,6 @@ class RecitationTest {
     fun aSecondMissStopsTheReaderOnlyOnceWhatWasReadSinceTheFirstIsShown() {
         val lesson = teach()
         val state = lesson.recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Check("b", 2, 6, 13, "omitted_word", confirmed = false, suspected = true))
         for (word in 5..12) engine.emit(Heard(2, 6, word, startWord = 5))
@@ -461,7 +456,6 @@ class RecitationTest {
     @Test
     fun aDoubtThatTurnsIntoAnotherNoteNoLongerStopsTheReader() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         assertEquals(1, engine.alerts)
         // Another note on the word says nothing about the doubt.
@@ -477,7 +471,6 @@ class RecitationTest {
     fun aGoodRetryGoesOnWhenItsDecisionComesAfterTheLastWord() {
         val lesson = teach()
         val state = lesson.recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 5, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Heard(2, 6, 3, startWord = 3))
@@ -497,7 +490,6 @@ class RecitationTest {
     @Test
     fun aRetryHasToRunPastTheWordAndALaterMissWaitsForIt() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 7, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(Heard(2, 6, 3, startWord = 3))
@@ -518,7 +510,6 @@ class RecitationTest {
     @Test
     fun lettingGoOfAStopTintsNoWordWhileThePlaceIsUnknown() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Heard(2, 6, 5, startWord = 5))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         engine.emit(RecitationEvent.Searching())
@@ -530,7 +521,6 @@ class RecitationTest {
     @Test
     fun aNoteTheEngineTakesBackWhileFinishingIsNotInTheReview() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
         state.stop()
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
@@ -541,7 +531,6 @@ class RecitationTest {
     @Test
     fun nothingStopsTheReaderOnceTheTakeIsFinishing() {
         val state = teach().recitation
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, suspected = true))
         state.stop()
         for (word in 5..8) engine.emit(Heard(2, 6, word, startWord = 5))
@@ -574,7 +563,6 @@ class RecitationTest {
     @Test
     fun onlyAMissedOrWrongWordStopsTheReaderAndOnlyInTeacherMode() {
         val lesson = teach()
-        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         engine.emit(Check("extra", 2, 6, 2, "added_word", confirmed = true))
         engine.emit(Check("vowel", 2, 6, 2, "short_vowel", confirmed = true))
         // Confirmed ayahs later: too late to send the reader back.
@@ -643,12 +631,13 @@ class RecitationTest {
             assertTrue(watch.isCompleted)
         }
 
-    /** A take in teacher mode on one long ayah, already listening. */
+    /** A take in teacher mode on one long ayah, of which the first three words were heard. */
     private fun teach(): Memorization {
         val options = MemorizationPreferences(recordingIntroduced = true, teacher = true)
         return Memorization(1, words(2, 6, 16), options, save = {}).also {
             it.recitation.recite(engine)
             engine.emit(RecitationEvent.Listening)
+            for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
         }
     }
 

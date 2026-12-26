@@ -12,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -22,6 +21,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import org.jetbrains.compose.resources.DrawableResource
@@ -29,12 +29,10 @@ import org.jetbrains.compose.resources.painterResource
 
 /** Settings sit on the same two grouped surfaces as the study sheets, including in dark mode. */
 @Composable
-internal fun settingsItemColors(
-    container: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-): ListItemColors =
+internal fun settingsItemColors(): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = container,
-        supportingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+        containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        supportingContentColor = secondaryInk(),
         trailingContentColor = MaterialTheme.colorScheme.primary,
     )
 
@@ -150,7 +148,7 @@ internal fun UnavailableSwitchRow(
         colors = settingsItemColors(),
         supportingContent = {
             // The reason has to stay readable while the switch it explains is dimmed.
-            Text(reason, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f))
+            Text(reason, color = secondaryInk())
         },
         verticalAlignment = Alignment.CenterVertically,
         trailingContent = { AppSwitch(checked = false, enabled = false) },

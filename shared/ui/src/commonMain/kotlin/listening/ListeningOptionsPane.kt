@@ -12,9 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -33,14 +31,11 @@ internal fun ListeningOptionsPane(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
-    openDownloads: (() -> Unit)?,
+    openDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val picker = rememberSurahPicking()
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = { if (picker.reciter == null) dismiss() else picker.back() },
-    )
+    SystemBack { if (picker.reciter == null) dismiss() else picker.back() }
     val title = stringResource(sheet.title)
     Surface(
         modifier.semantics { paneTitle = title },

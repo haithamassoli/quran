@@ -23,17 +23,13 @@ import kotlin.test.assertTrue
 class LineMaskDecodeTest {
     @Test
     fun decodesAPalettePngToAnImmutableAlphaMask() {
-        val mask = decodeLineMask(PALETTE_PNG.hexToByteArray())
+        val mask = decodeLineMask(PalettePngs.LINE.hexToByteArray())
 
         assertEquals(ImageBitmapConfig.Alpha8, mask.config)
         assertEquals(4, mask.width)
         assertEquals(2, mask.height)
         // A mutable bitmap would be copied, and its texture uploaded again, on every draw.
         assertTrue(mask.asSkiaBitmap().isImmutable, "the mask must be immutable")
-
-        val pixels = IntArray(mask.width * mask.height)
-        mask.readPixels(pixels)
-        assertContentEquals(ALPHAS, pixels.map { it ushr 24 })
     }
 
     private fun alphas(png: String): List<Int> {
@@ -45,16 +41,16 @@ class LineMaskDecodeTest {
 
     @Test
     fun decodesEveryKindOfLineOfThePack() {
-        assertContentEquals(ALPHAS, alphas(PalettePngs.LINE))
-        assertContentEquals(ALPHAS, alphas(PalettePngs.LINE_IN_TWO_CHUNKS))
-        assertContentEquals(ALPHAS, alphas(PalettePngs.FOUR_BITS))
-        assertContentEquals(ALPHAS.take(6), alphas(PalettePngs.FOUR_BITS_ODD))
+        assertContentEquals(PalettePngs.ALPHAS, alphas(PalettePngs.LINE))
+        assertContentEquals(PalettePngs.ALPHAS, alphas(PalettePngs.LINE_IN_TWO_CHUNKS))
+        assertContentEquals(PalettePngs.ALPHAS, alphas(PalettePngs.FOUR_BITS))
+        assertContentEquals(PalettePngs.ALPHAS.take(6), alphas(PalettePngs.FOUR_BITS_ODD))
     }
 
     @Test
     fun decodesAnImageOfAnotherKindWithSkia() {
-        assertContentEquals(ALPHAS, alphas(PalettePngs.FILTERED))
-        assertContentEquals(ALPHAS, alphas(GRAY_ALPHA_PNG))
+        assertContentEquals(PalettePngs.ALPHAS, alphas(PalettePngs.FILTERED))
+        assertContentEquals(PalettePngs.ALPHAS, alphas(GRAY_ALPHA_PNG))
     }
 
     @Test
@@ -70,7 +66,7 @@ class LineMaskDecodeTest {
 
     @Test
     fun stacksThePageLinesInOneImmutableAtlasApartByTheGap() {
-        val line = { decodeLineMask(PALETTE_PNG.hexToByteArray()) }
+        val line = { decodeLineMask(PalettePngs.LINE.hexToByteArray()) }
         val lines = listOf(line(), null, line()) + List(12) { line() }
         val masks = stackLineMasks(page = 1, lines = lines, sample = 1)
         val atlas = assertNotNull(masks.atlas)
@@ -84,7 +80,7 @@ class LineMaskDecodeTest {
 
         val third = IntArray(8)
         atlas.readPixels(third, startY = 2 + ATLAS_GAP, height = 2)
-        assertContentEquals(ALPHAS, third.map { it ushr 24 })
+        assertContentEquals(PalettePngs.ALPHAS, third.map { it ushr 24 })
         val gap = IntArray(4 * ATLAS_GAP)
         atlas.readPixels(gap, startY = 2, height = ATLAS_GAP)
         assertTrue(gap.all { it ushr 24 == 0 }, "the gap must stay transparent")
@@ -92,7 +88,7 @@ class LineMaskDecodeTest {
 
     @Test
     fun aHalfSizeAtlasAveragesEachBlockOfFourPixels() {
-        val lines = List(15) { decodeLineMask(PALETTE_PNG.hexToByteArray()) }
+        val lines = List(15) { decodeLineMask(PalettePngs.LINE.hexToByteArray()) }
         val masks = stackLineMasks(page = 1, lines = lines, sample = 2)
         val atlas = assertNotNull(masks.atlas)
 
@@ -111,19 +107,7 @@ class LineMaskDecodeTest {
     }
 
     private companion object {
-        /** The alpha of each pixel, row by row; the `tRNS` chunk of [PALETTE_PNG] gives palette entry i alpha i. */
-        val ALPHAS = listOf(0, 255, 128, 37, 1, 200, 64, 254)
-
-        /**
-         * A 4×2 8-bit palette PNG with a `tRNS` chunk, the format of the pack's line images: pixel i uses palette
-         * entry i, whose colours vary (black, red, green, white) so that only the alpha may survive the decode.
-         */
-        const val PALETTE_PNG =
-            "89504e470d0a1a0a0000000d494844520000000400000002080300000048768d5100000018504c5445000000000000" +
-                "000000c81e1e000000147828000000ffffff8c7f505c0000000874524e5300ff802501c840febf3c9cbe00000012" +
-                "4944415478da6360606462666061656307000064001d3478b1770000000049454e44ae426082"
-
-        /** The same alphas in an image without a palette, which only Skia reads. */
+        /** [PalettePngs.ALPHAS] in an image without a palette, which only Skia reads. */
         const val GRAY_ALPHA_PNG =
             "89504e470d0a1a0a0000000d4948445200000004000000020804000000d5a1b5e80000001a4944415478da636060" +
                 "60f8cfd0c0a0cac0c0c87082c181e11f001b2303ac4fb9b9f60000000049454e44ae426082"

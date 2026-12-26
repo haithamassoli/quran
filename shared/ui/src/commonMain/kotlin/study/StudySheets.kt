@@ -57,7 +57,6 @@ import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.actions.TafsirActionsContent
 import com.haithamassoli.aywabayan.ui.study.panel.PANEL_HEIGHT_FRACTION
 import com.haithamassoli.aywabayan.ui.study.panel.PanelAyahActions
-import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
@@ -77,6 +76,7 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingPager
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTarget
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumn
 import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumnContent
@@ -182,34 +182,32 @@ private fun AyahActionsBody(
 }
 
 /**
- * Modal bottom sheet of the actions of one tafsir of [ayah] ([source], named [title]): a bookmark placed on it, its
- * own star and note, and «نسخ النص», which copies [text] with the ayah and the tafsir's name and closes the sheet.
- * Placing a bookmark closes it too. With [allBookmarksFirst] it opens on the list of every bookmark.
+ * Modal bottom sheet of the actions of one tafsir of an ayah ([target]): a bookmark placed on it, its own star and
+ * note, and «نسخ النص», which copies its text with the ayah and the tafsir's name and closes the sheet. Placing a
+ * bookmark closes it too. With [allBookmarksFirst] it opens on the list of every bookmark.
  */
 @Composable
 internal fun TafsirActionsSheet(
-    ayah: AyahKey,
-    source: String,
-    title: String,
-    text: String,
+    target: TafsirTarget,
     onDismiss: () -> Unit,
     allBookmarksFirst: Boolean = false,
 ) {
-    val owner = rememberSheetViewModelStoreOwner(ayah to source)
-    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, source) }
+    val owner = rememberSheetViewModelStoreOwner(target.key to target.source)
+    val viewModel =
+        koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(target.key, target.source) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val copy = rememberCopier()
     val copied = stringResource(Res.string.tafsir_mark_copied)
     StudySheet(onDismiss = onDismiss) {
         TafsirActionsContent(
             state = state,
-            source = source,
-            title = title,
+            source = target.source,
+            title = target.title,
             allBookmarksFirst = allBookmarksFirst,
             onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
             onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
             onCopy = {
-                copy(tafsirCopyText(ayah, state.ayahText, title, text), copied)
+                copy(tafsirCopyText(target.key, state.ayahText, target.title, target.text), copied)
                 onDismiss()
             },
         )
@@ -250,7 +248,7 @@ internal fun StudyPanelSheet(
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     // Two voices at once would drown the word the reader asked to hear.
     val listening = koinInject<ListeningController>()
-    val speaking = playback == PlaybackState.LOADING || playback == PlaybackState.PLAYING
+    val speaking = playback.active
     LaunchedEffect(speaking) { if (speaking) listening.pause() }
 
     val ayah = state.focus.ayah

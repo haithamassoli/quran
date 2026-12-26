@@ -291,14 +291,14 @@ private fun AppShortcutEffect(
     val scope = rememberCoroutineScope()
 
     suspend fun take(chosen: AppLink) {
-        if (chosen is WebLink && chosen.listens) {
-            if (backStack.none { it is ListeningRoute }) listeningScreen.lend()
-            backStack.openListening()
-            scope.launch { listening.cue(chosen.link.place.start, chosen.link.reciter?.let(Reciters::find)) }
-            AppShortcuts.consume(chosen)
-            return
-        }
         when (chosen) {
+            is WebLink if chosen.listens -> {
+                if (backStack.none { it is ListeningRoute }) listeningScreen.lend()
+                backStack.openListening()
+                scope.launch { listening.cue(chosen.link.place.start, chosen.link.reciter?.let(Reciters::find)) }
+                AppShortcuts.consume(chosen)
+            }
+
             AppShortcut.LISTEN -> {
                 backStack.openListening()
                 scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }

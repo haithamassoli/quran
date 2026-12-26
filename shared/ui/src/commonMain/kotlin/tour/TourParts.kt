@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,9 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Scrolls a step that is taller than a small phone, and lets [arrangement] place it when it is not.
@@ -54,23 +57,31 @@ internal fun StepColumn(
     }
 }
 
-/** The title and the line under it, as every lesson opens. */
+/** The title of a step and the two lines under it. */
 @Composable
-internal fun LessonIntro(
-    title: String,
-    body: String,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun StepWords(step: TourStep) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
-            title,
+            stringResource(step.title),
             Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineMediumEmphasized,
+            style =
+                if (step == TourStep.WELCOME) {
+                    MaterialTheme.typography.headlineLargeEmphasized
+                } else {
+                    MaterialTheme.typography.headlineMediumEmphasized
+                },
             color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
         )
         Text(
-            body,
+            stringResource(step.body),
             style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

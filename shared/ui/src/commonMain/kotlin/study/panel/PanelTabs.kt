@@ -93,12 +93,6 @@ internal fun WordStudy.textOf(tab: WordTab): String? =
         WordTab.STATS -> null
     }.present()
 
-/** [WordStudy.qiraatNote] when it has content. */
-internal val WordStudy.presentQiraatNote: String? get() = qiraatNote.present()
-
-/** [WordStudy.root] when it has content. */
-internal val WordStudy.presentRoot: String? get() = root.present()
-
 /** The id of المختصر in `tafsir_book`: it gets its own tab, the other books share التفسير. */
 internal const val MUKHTASAR_BOOK = 1
 

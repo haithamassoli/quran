@@ -61,7 +61,7 @@ internal fun List<BookmarkSlot>.lastUsed(): BookmarkSlot? =
 
 /**
  * The bookmark placed most recently, or `null` when none marks an ayah: what the bookmark's icon shortcut names and
- * opens. Unlike [lastUsed], never a bookmark that marks nothing.
+ * opens, and of the ones on a tafsir the one its button shows. Unlike [lastUsed], never a bookmark that marks nothing.
  */
 internal fun List<Bookmark>.lastPlaced(): Bookmark? =
     mapNotNull { bookmark -> bookmark.placement?.let { bookmark to it.placedAt } }.maxByOrNull { it.second }?.first

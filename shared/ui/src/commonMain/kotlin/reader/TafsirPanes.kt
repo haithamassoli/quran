@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
@@ -164,10 +162,8 @@ private fun tafsirListPadding(): PaddingValues {
 
 @Composable
 private fun listRoom(): TafsirListRoom {
-    val density = LocalDensity.current
-    val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
-    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return tafsirListRoom(readerChrome(LocalWindowShape.current), top, bottom)
+    val edges = railEdges()
+    return tafsirListRoom(readerChrome(LocalWindowShape.current), edges.top, edges.bottom)
 }
 
 /**

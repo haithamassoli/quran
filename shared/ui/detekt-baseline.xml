@@ -2,7 +2,6 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:ReaderBars.kt:guide != null &amp;&amp; previous != null &amp;&amp; page != null &amp;&amp; guide.crossesSurah(previous, page)</ID>
     <ID>ComplexCondition:SystemBars.ios.kt:SystemBarsHost$holding &amp;&amp; visible &amp;&amp; statusBars.covers(shownStatusBars, density, layoutDirection) &amp;&amp; navigationBars.covers(shownNavigationBars, density, layoutDirection)</ID>
     <ID>CompositionLocalAllowlist:Colors.kt:internal val LocalAyahColors = staticCompositionLocalOf { LightAyahColors }</ID>
     <ID>CompositionLocalAllowlist:SystemBars.ios.kt:/** * The [SystemBarsHost] of the Compose view controller, provided by `MainViewController`; `null` where nothing * hosts the system bars (tests), and then the reader leaves them alone. */ internal val LocalSystemBarsHost: ProvidableCompositionLocal&lt;SystemBarsHost?&gt; = staticCompositionLocalOf { null }</ID>
@@ -19,7 +18,6 @@
     <ID>MagicNumber:PageGeometry.kt:PageGeometry.Companion$0.027f</ID>
     <ID>MagicNumber:PageGeometry.kt:PageGeometry.Companion$0.03f</ID>
     <ID>MagicNumber:StudyPanelContent.kt:180f</ID>
-    <ID>MatchingDeclarationName:IndexBottomBar.kt:IndexTab</ID>
     <ID>MatchingDeclarationName:IndexListSwitch.kt:IndexListKind</ID>
     <ID>MatchingDeclarationName:PageHitTest.kt:PageHit</ID>
     <ID>MatchingDeclarationName:RecentReadings.kt:RecentReading</ID>
@@ -49,7 +47,5 @@
     <ID>TooManyFunctions:IndexLists.kt:com.haithamassoli.aywabayan.ui.index.IndexLists.kt</ID>
     <ID>TooManyFunctions:PageDrawing.kt:com.haithamassoli.aywabayan.ui.reader.rendering.PageDrawing.kt</ID>
     <ID>TooManyFunctions:StudyPanelViewModel.kt:StudyPanelViewModel : ViewModelStudyPanelActions</ID>
-    <ID>ViewModelForwarding:MushafPager.kt:PageContent( number = number, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, measurer = measurer, showSections = showSections, bookmarkColors = bookmarkColors, selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah, reportsFirstDraw = number == firstPage, isCurrent = { state.currentPage == index }, onTap = onTap, onLongPress = { hit -&gt; onLongPress(PageSelection(number, hit)) }, logger = logger, )</ID>
-    <ID>ViewModelForwarding:ReaderScreen.kt:MushafPager( state = pagerState, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, showSections = showSections, bookmarkColors = bookmarkColors, selection = selection, onTap = viewModel::toggleBars, onLongPress = { target -&gt; haptics.performHapticFeedback(HapticFeedbackType.LongPress) viewModel.select(target) }, logger = logger, )</ID>
   </CurrentIssues>
 </SmellBaseline>

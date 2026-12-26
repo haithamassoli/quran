@@ -65,9 +65,11 @@ private fun juzRequest(
     count: Int,
 ): HifzRequest = MushafUnits.pagesOfJuz(juz).let { HifzRequest(it.first, it.last, kinds, count) }
 
+/** The juz that is exactly [pages], when one is. */
+internal fun juzOf(pages: IntRange): Int? = (1..MushafUnits.JUZS).firstOrNull { MushafUnits.pagesOfJuz(it) == pages }
+
 /** The juz a test is about, when it is about one. */
-internal val HifzTestSpec.juz: Int?
-    get() = (1..MushafUnits.JUZS).firstOrNull { MushafUnits.pagesOfJuz(it) == request.firstPage..request.lastPage }
+internal val HifzTestSpec.juz: Int? get() = juzOf(request.firstPage..request.lastPage)
 
 /** A test under way: its questions stay the same when the app is closed and opened again in the middle. */
 @Serializable

@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -312,7 +311,6 @@ private fun Imported(
 }
 
 /** While the data is written or read: it cannot be stopped half way, so the dialog cannot be dismissed. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Busy() {
     val label = stringResource(Res.string.backup_busy)

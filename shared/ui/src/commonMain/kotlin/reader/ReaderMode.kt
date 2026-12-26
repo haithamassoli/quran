@@ -24,7 +24,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,7 +76,6 @@ import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode_summary
 import com.haithamassoli.aywabayan.ui.resources.wird_summary
 import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
-import com.haithamassoli.aywabayan.ui.wird.TAFSIR
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -135,13 +133,7 @@ internal enum class ReaderMode(
         fun current(
             mode: PageMode,
             practice: Boolean,
-        ) = when {
-            practice -> PRACTICE
-            mode == PageMode.TAFSIR -> TAFSIR
-            mode == PageMode.TEXT -> TEXT
-            mode == PageMode.TAJWEED -> TAJWEED
-            else -> READING
-        }
+        ) = if (practice) PRACTICE else entries.first { it.saved == mode }
     }
 }
 
@@ -212,15 +204,7 @@ internal fun ModeTitle(
                 }
                 Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(rotation))
             }
-            ModeMenu(
-                open,
-                mode,
-                { open = false },
-                actions,
-            ) { choice ->
-                open = false
-                if (choice != mode) select(choice)
-            }
+            ModeMenu(open, mode, { open = false }, actions, select = select)
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(actions.tajweedKey)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
@@ -239,7 +223,7 @@ internal fun ModeRailButton(
     select: (ReaderMode) -> Unit,
     actions: ReaderActions,
     onOpenMenu: () -> Unit,
-    closeTools: () -> Unit,
+    tools: RailTools,
     popups: ReaderPopups,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -250,11 +234,11 @@ internal fun ModeRailButton(
         Box {
             LabelledOnLongPress(stringResource(Res.string.reader_mode)) {
                 FilledTonalIconButton(
-                    onClick = {
-                        closeTools()
-                        onOpenMenu()
-                        open = true
-                    },
+                    onClick =
+                        tools.closingBefore {
+                            onOpenMenu()
+                            open = true
+                        },
                     modifier =
                         Modifier.size(width = 48.dp, height = 56.dp).semantics { contentDescription = described },
                     shapes = IconButtonDefaults.shapes(),
@@ -271,29 +255,11 @@ internal fun ModeRailButton(
                     }
                 }
             }
-            ModeMenu(
-                open,
-                mode,
-                { open = false },
-                actions,
-                beside = true,
-            ) { choice ->
-                open = false
-                if (choice != mode) select(choice)
-            }
+            ModeMenu(open, mode, { open = false }, actions, beside = true, select)
         }
-        if (mode == ReaderMode.TAJWEED) {
-            val openKey = {
-                closeTools()
-                actions.tajweedKey()
-            }
-            TajweedKeyButton(openKey)
-        }
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(tools.closingBefore(actions.tajweedKey))
         if (mode == ReaderMode.TAFSIR) {
-            val pickTafsirs = {
-                closeTools()
-                openTafsirs()
-            }
+            val pickTafsirs = tools.closingBefore(openTafsirs)
             ToolbarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, pickTafsirs, tint = true)
         }
     }
@@ -333,7 +299,10 @@ private fun ModeMenu(
                 SelectableDropdownMenuItem(
                     selected = chosen,
                     colors = itemColors,
-                    onClick = { select(mode) },
+                    onClick = {
+                        dismiss()
+                        if (!chosen) select(mode)
+                    },
                     text = { Text(stringResource(mode.label)) },
                     supportingText = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
                     shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),
@@ -349,7 +318,7 @@ private fun ModeMenu(
                 DropdownMenuItem(
                     onClick = {
                         dismiss()
-                        actions.wird?.open?.invoke()
+                        actions.wird.open()
                     },
                     text = { Text(stringResource(Res.string.wird_title)) },
                     supportingText = { Text(stringResource(Res.string.wird_summary)) },

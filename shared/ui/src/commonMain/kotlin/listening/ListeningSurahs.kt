@@ -143,11 +143,10 @@ private fun DownloadableSurahs(
     val surahs = remember(query) { searchSurahs(query) }
     val downloads = state.downloads[reciter] ?: DownloadState()
     var removing by remember { mutableStateOf<SurahInfo?>(null) }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = (first - 1 - CONTEXT_ROWS).coerceAtLeast(0))
+    val start = (first - 1 - CONTEXT_ROWS).coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
     // Every letter typed changes the matches, and the best ones are at the top.
-    LaunchedEffect(query) {
-        if (query.isEmpty()) list.scrollToItem((first - 1 - CONTEXT_ROWS).coerceAtLeast(0)) else list.scrollToItem(0)
-    }
+    LaunchedEffect(query) { list.scrollToItem(if (query.isEmpty()) start else 0) }
     // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
     Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ListSearchField(

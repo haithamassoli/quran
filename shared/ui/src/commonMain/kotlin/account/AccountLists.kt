@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.data.account.AccountProvider
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_data_hifz
 import com.haithamassoli.aywabayan.ui.resources.account_data_marks
@@ -157,7 +158,7 @@ internal fun SignOutRow(
 ) {
     SegmentedListItem(
         onClick = onClick,
-        shapes = if (alone) ListItemDefaults.segmentedShapes(0, 1) else ListItemDefaults.segmentedShapes(0, 2),
+        shapes = ListItemDefaults.segmentedShapes(0, if (alone) 1 else 2),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {

@@ -132,9 +132,7 @@ internal fun Path.roundCorners(radius: Float): Path {
                 closeContour()
             }
 
-            PathSegment.Type.Done -> {
-                Unit
-            }
+            PathSegment.Type.Done -> {}
         }
     }
     closeContour()

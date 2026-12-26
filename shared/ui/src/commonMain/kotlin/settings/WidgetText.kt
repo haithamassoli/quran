@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

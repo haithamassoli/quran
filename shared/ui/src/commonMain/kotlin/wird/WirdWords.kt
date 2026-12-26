@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
@@ -89,7 +90,7 @@ internal class WirdWords(
             WirdState.PAUSED -> say(Res.string.wird_paused)
             WirdState.DONE -> say(Res.string.wird_done)
             WirdState.OPEN -> say(if (pages) Res.string.wird_open_pages else Res.string.wird_open_minutes)
-            else -> say(Res.string.wird_of_minutes, amountAfter(target, pages))
+            else -> say(Res.string.wird_of_minutes, counted(target, formsAfter(pages)))
         }
 
     /** What each of the coming days asks for, while it has not got it. */
@@ -121,7 +122,7 @@ internal class WirdWords(
                         WirdKind.READING -> Res.string.wird_alert_reading
                         WirdKind.TAFSIR -> Res.string.wird_alert_tafsir
                     }
-                say(part, amount(it.target, it.pages))
+                say(part, counted(it.target, formsOf(it.pages)))
             }.reduce { all, next -> say(Res.string.wird_alert_and, all, next) }
 
     suspend fun label(answer: WirdAnswer): String =
@@ -152,23 +153,18 @@ internal class WirdWords(
         days: Int,
         undo: String,
     ) = WirdReply(
-        say(Res.string.wird_answered_pause, say(DayForms.of(days), days.toArabicIndicDigits())),
+        say(Res.string.wird_answered_pause, counted(days, DayForms)),
         say(Res.string.wird_paused_until, dayName(today + days, today)),
-        listOfNotNull(WirdAnswer.WEEK.takeIf { days < DAYS_IN_A_WEEK }, WirdAnswer.UNDO),
+        listOfNotNull(WirdAnswer.WEEK.takeIf { days < DAYS_IN_WEEK }, WirdAnswer.UNDO),
         day,
         undo,
     )
 
     /** «١٥ دقيقة», «٤ صفحات». */
-    private suspend fun amount(
+    private suspend fun counted(
         n: Int,
-        pages: Boolean,
-    ): String = say(formsOf(pages).of(n), n.toArabicIndicDigits())
-
-    private suspend fun amountAfter(
-        n: Int,
-        pages: Boolean,
-    ): String = say(formsAfter(pages).of(n), n.toArabicIndicDigits())
+        forms: CountForms,
+    ): String = say(forms.of(n), n.toArabicIndicDigits())
 
     /** «الأحد» for a day of the coming week, «غدًا» for the next one, and the date for one further off or past. */
     private suspend fun dayName(
@@ -186,7 +182,6 @@ internal const val PAGES = "pages"
 internal const val MINUTES = "minutes"
 internal const val TAFSIR = "tafsir"
 private const val MINUTES_A_TAP = 5
-private const val DAYS_IN_A_WEEK = 7
 
 /** As far as the reminders are planned. */
 private const val DAYS_AHEAD = 40

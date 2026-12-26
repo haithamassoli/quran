@@ -17,10 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,7 +64,6 @@ import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_cell_state
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_map
 import com.haithamassoli.aywabayan.ui.resources.hifz_map_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_map_hint
@@ -100,12 +97,8 @@ internal fun ColumnScope.PageMap(
     val shown = if (all) (1..MushafUnits.JUZS).toList() else known
     SectionTitle(Res.string.hifz_map)
     Quiet(stringResource(Res.string.hifz_map_hint))
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        shown.forEachIndexed { index, juz ->
-            JuzRow(juz, view, juz == opened, joinedShape(index, shown.size), choose) {
-                opened = juz.takeIf { it != opened }
-            }
-        }
+    JoinedRows(shown) { juz, shape ->
+        JuzRow(juz, view, juz == opened, shape, choose) { opened = juz.takeIf { it != opened } }
     }
     if (known.size < MushafUnits.JUZS) {
         TextButton(onClick = { all = !all }) {
@@ -125,7 +118,6 @@ private fun JuzRow(
 ) {
     val pages = MushafUnits.pagesOfJuz(juz)
     val known = counted(view.juzs[juz - 1].known, PageForms)
-    val name = stringResource(Res.string.hifz_juz, juz.toArabicIndicDigits())
     Surface(shape = shape, color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground) {
         Column {
             Row(
@@ -138,7 +130,7 @@ private fun JuzRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(name, Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.titleSmall)
+                Text(juzName(juz), Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.titleSmall)
                 PageBars(pages.map { view.pages[it - 1] }, Modifier.weight(1f).height(24.dp))
             }
             Unfolding(open) {
@@ -233,15 +225,12 @@ internal fun PageSheet(
     doors: HifzDoors,
     close: () -> Unit,
 ) {
-    val ids = MushafUnits.ofPage(page).map { it.id }
+    val parts = MushafUnits.ofPage(page)
+    val ids = parts.map { it.id }
     val units = now.record.units.filter { it.id in ids }
     ModalSheet(onDismiss = close, containerColor = AyWaBayanThemeTokens.colors.groupedBackground) {
         SheetTitle(
-            stringResource(
-                Res.string.hifz_place,
-                surahName(MushafUnits.ofPage(page).first().surah),
-                page.toArabicIndicDigits(),
-            ),
+            stringResource(Res.string.hifz_place, surahName(parts.first().surah), page.toArabicIndicDigits()),
             Modifier.padding(horizontal = 20.dp),
         )
         Column(
@@ -270,7 +259,7 @@ internal fun PageSheet(
             )
             PrimaryButton(
                 stringResource(Res.string.hifz_page_open),
-                { doors.read(AyahLink(MushafUnits.ofPage(page).first().run { AyahKey(surah, firstAyah) })) },
+                { doors.read(AyahLink(parts.first().run { AyahKey(surah, firstAyah) })) },
             )
             if (units.isNotEmpty()) {
                 TextButton(

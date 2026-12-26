@@ -9,13 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,13 +30,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.hifz.HifzStep
 import com.haithamassoli.aywabayan.ui.hifz.SessionTopHeight
-import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
@@ -56,7 +47,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_title
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Never wait for page metadata to enter the mode: even the loading state hides all the words. */
@@ -111,33 +101,31 @@ internal class PracticeControls(
  * upper half, above the fold ([practiceLayout]).
  */
 @Composable
-internal fun practicePadding(portion: HifzStep? = null): PaddingValues {
-    val density = LocalDensity.current
-    val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
-    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+internal fun practicePadding(portion: HifzStep?): PaddingValues {
+    val edges = railEdges()
     val shape = LocalWindowShape.current
     return when (val layout = practiceLayout(shape)) {
         is PracticeLayout.Panes -> {
-            val page = layout.page(shape.size.width, railEdges().right)
+            val page = layout.page(shape.size.width, edges.right)
             PaddingValues.Absolute(
                 left = page.start,
-                top = top + FloatingBarMargin,
+                top = edges.top + FloatingBarMargin,
                 right = shape.size.width - page.endInclusive,
-                bottom = bottom + FloatingBarMargin,
+                bottom = edges.bottom + FloatingBarMargin,
             )
         }
 
         is PracticeLayout.Tabletop -> {
-            PaddingValues(top = top, bottom = shape.size.height - layout.pageEnd)
+            PaddingValues(top = edges.top, bottom = shape.size.height - layout.pageEnd)
         }
 
         PracticeLayout.Rows -> {
             if (portion == null) {
-                rowsPadding(top, bottom)
+                rowsPadding(edges.top, edges.bottom)
             } else {
                 PaddingValues(
-                    top = top + SessionTopHeight,
-                    bottom = bottom + portion.session.panelHeight + PracticeRowGap,
+                    top = edges.top + SessionTopHeight,
+                    bottom = edges.bottom + portion.session.panelHeight + PracticeRowGap,
                 )
             }
         }
@@ -157,14 +145,7 @@ private fun rowsPadding(
 
 /** The top row's height: 56dp, or its title and padding when the text size makes them taller. */
 @Composable
-private fun practiceTopHeight(): Dp {
-    val line =
-        with(LocalDensity.current) {
-            MaterialTheme.typography.titleSmallEmphasized.lineHeight
-                .toDp()
-        }
-    return maxOf(PracticeTopHeight, line + PracticeTopPadding * 2)
-}
+private fun practiceTopHeight(): Dp = maxOf(PracticeTopHeight, titleLine() + PracticeTopPadding * 2)
 
 /**
  * The row at the top of the memorization's controls: ✕ on the right leaves the mode, the mode's name in the middle of
@@ -222,28 +203,15 @@ private fun WholePageToggle(
     practice: Memorization,
     enabled: Boolean,
 ) {
-    val name = stringResource(Res.string.practice_show_page)
     val shown = practice.wholePageShown
-    val scheme = MaterialTheme.colorScheme
-    LabelledOnLongPress(name) {
-        FilledTonalIconToggleButton(
-            checked = shown,
-            onCheckedChange = { practice.toggleWholePage() },
-            enabled = enabled && practice.words.isNotEmpty(),
-            shapes = IconButtonDefaults.toggleableShapes(),
-            colors =
-                IconButtonDefaults.filledTonalIconToggleButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = AyWaBayanThemeTokens.colors.secondaryText,
-                    checkedContainerColor = scheme.primaryContainer,
-                    checkedContentColor = scheme.onPrimaryContainer,
-                ),
-            // The name sits on the toggle, not on its icon: on iOS a named icon is a second element after the switch.
-            modifier = Modifier.size(PracticeTopButton).semantics { contentDescription = name },
-        ) {
-            Icon(painterResource(if (shown) Res.drawable.ic_visibility else Res.drawable.ic_visibility_off), null)
-        }
-    }
+    DockToggle(
+        if (shown) Res.drawable.ic_visibility else Res.drawable.ic_visibility_off,
+        stringResource(Res.string.practice_show_page),
+        shown,
+        practice::toggleWholePage,
+        tint = AyWaBayanThemeTokens.colors.secondaryText,
+        enabled = enabled && practice.words.isNotEmpty(),
+    )
 }
 
 /**
@@ -319,7 +287,7 @@ private val PracticeTopHeight = 56.dp
 private val PracticeTopPadding = 4.dp
 private val PracticeTopGap = 2.dp
 
-/** As wide as a [DockIcon], which the other buttons of the top row are. */
+/** As wide as a [DockIcon], which the buttons of the top row are. */
 private val PracticeTopButton = 48.dp
 internal val StepRowHeight = 48.dp
 internal val PracticeRowGap = 6.dp

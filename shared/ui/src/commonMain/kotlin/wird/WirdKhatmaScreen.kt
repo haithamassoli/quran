@@ -112,12 +112,9 @@ internal fun WirdKhatmaScreen(
                 colors = settingsItemColors(),
                 supportingContent = { Weekdays(draft.weekdays) { draft = draft.copy(weekdays = it) } },
             ) { Text(stringResource(Res.string.wird_khatma_days)) }
-            NumberRow(
-                stringResource(Res.string.wird_khatma_at),
-                draft.at,
-                Mushaf.PAGE_COUNT,
-                ListItemDefaults.shapes(),
-            ) { draft = draft.copy(at = it) }
+            NumberRow(stringResource(Res.string.wird_khatma_at), draft.at, Mushaf.PAGE_COUNT) {
+                draft = draft.copy(at = it)
+            }
         }
         if (current != null) EndWird(WirdKind.KHATMA) { viewModel.send(WirdCommand.End(WirdKind.KHATMA), back) }
     }
@@ -148,13 +145,7 @@ private fun draftOf(
 
 /** The first of Ramadan, or today when that has passed. */
 private fun KhatmaDraft.begins(today: Int): Int =
-    if (dated &&
-        ramadan
-    ) {
-        maxOf(today, nextRamadan(today).first)
-    } else {
-        today
-    }
+    if (dated && ramadan) maxOf(today, nextRamadan(today).first) else today
 
 @Composable
 private fun Dates(
@@ -198,7 +189,6 @@ private fun Dates(
             stringResource(Res.string.wird_khatma_in),
             days.coerceAtLeast(1),
             FARTHEST_END,
-            ListItemDefaults.shapes(),
             { counted(it, DayForms) },
         ) { change(draft.copy(end = today + it - 1, ramadan = false)) }
     }
@@ -222,5 +212,4 @@ private fun Outcome(
     )
 }
 
-private const val PAGES_IN_JUZ = 20
 private const val FARTHEST_END = 999

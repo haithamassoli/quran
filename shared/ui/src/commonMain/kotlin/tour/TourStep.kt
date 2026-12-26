@@ -7,6 +7,8 @@ import com.haithamassoli.aywabayan.ui.resources.tour_memorize
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_body
 import com.haithamassoli.aywabayan.ui.resources.tour_read
 import com.haithamassoli.aywabayan.ui.resources.tour_read_body
+import com.haithamassoli.aywabayan.ui.resources.tour_setup
+import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_study
 import com.haithamassoli.aywabayan.ui.resources.tour_study_body
 import com.haithamassoli.aywabayan.ui.resources.tour_welcome
@@ -21,10 +23,10 @@ import org.jetbrains.compose.resources.StringResource
  * to practise anything. Only the last page has controls, and the welcome a way in for who has an account.
  */
 
-/** One page of the tour, in order. The setup page has its own title inside its controls. */
+/** One page of the tour, in order, with its title and the lines under it. */
 internal enum class TourStep(
-    val title: StringResource? = null,
-    val body: StringResource? = null,
+    val title: StringResource,
+    val body: StringResource,
 ) {
     WELCOME(Res.string.tour_welcome, Res.string.tour_welcome_body),
     READ(Res.string.tour_read, Res.string.tour_read_body),
@@ -32,5 +34,5 @@ internal enum class TourStep(
     WIRD(Res.string.tour_wird, Res.string.tour_wird_body),
     MEMORIZE(Res.string.tour_memorize, Res.string.tour_memorize_body),
     LISTEN(Res.string.tour_listen, Res.string.tour_listen_body),
-    SETUP,
+    SETUP(Res.string.tour_setup, Res.string.tour_setup_body),
 }

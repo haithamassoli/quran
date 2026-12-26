@@ -20,7 +20,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,8 +39,7 @@ import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
-import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
-import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.components.MenuChoice
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -102,11 +100,11 @@ private fun BooksChip(
     }) {
         val count = books.size + 1
         // It stays open: several books are chosen one after the other, over the results they change.
-        FilterItem(stringResource(Res.string.search_all_books), chosen.isEmpty(), 0, count) {
+        MenuChoice(stringResource(Res.string.search_all_books), chosen.isEmpty(), 0, count) {
             onChange(emptySet())
         }
         books.forEachIndexed { index, book ->
-            FilterItem(book.nameArabic, book.slug in chosen, index + 1, count) {
+            MenuChoice(book.nameArabic, book.slug in chosen, index + 1, count) {
                 onChange(if (book.slug in chosen) chosen - book.slug else chosen + book.slug)
             }
         }
@@ -122,12 +120,12 @@ private fun SurahChip(
     val all = stringResource(Res.string.search_all_surahs)
     val label = surahs.firstOrNull { it.number == chosen }?.nameArabic ?: all
     MenuChip(stringResource(Res.string.search_surah), label, active = chosen != null) { close ->
-        FilterItem(all, chosen == null, 0, surahs.size + 1) {
+        MenuChoice(all, chosen == null, 0, surahs.size + 1) {
             close()
             onChange(null)
         }
         surahs.forEachIndexed { index, surah ->
-            FilterItem(surah.nameArabic, surah.number == chosen, index + 1, surahs.size + 1) {
+            MenuChoice(surah.nameArabic, surah.number == chosen, index + 1, surahs.size + 1) {
                 close()
                 onChange(surah.number)
             }
@@ -193,24 +191,6 @@ private fun MenuChip(
             }
         }
     }
-}
-
-@Composable
-private fun FilterItem(
-    name: String,
-    chosen: Boolean,
-    index: Int,
-    count: Int,
-    onClick: () -> Unit,
-) {
-    SelectableDropdownMenuItem(
-        selected = chosen,
-        colors = selectedMenuItemColors(),
-        shapes = MenuDefaults.itemShape(index, count),
-        text = { Text(name) },
-        trailingContent = { MenuCheck(chosen) },
-        onClick = onClick,
-    )
 }
 
 private val BOOKS =

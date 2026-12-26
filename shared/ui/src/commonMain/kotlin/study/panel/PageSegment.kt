@@ -17,18 +17,16 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tab_benefits
+import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.stringResource
 
 /** الصفحة, with one tab: its benefits. Translations are left out for now. */
 @Composable
 internal fun PageSegment(page: Loadable<PagePart>) {
-    val tabs = listOf(stringResource(Res.string.study_tab_benefits))
     SegmentBody(
         loadable = page,
-        tabs = { tabs },
-        selectedTab = { 0 },
-        onSelectTab = { _, _ -> },
+        tabs = { StudyTabRow(listOf(stringResource(Res.string.study_tab_benefits)), selectedIndex = 0, onSelect = {}) },
     ) { part ->
         GroupedCard {
             part.benefits.forEachIndexed { index, benefit ->

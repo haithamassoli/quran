@@ -145,7 +145,7 @@ private fun ScrollToCurrentRow(
 
 /** The heading scrolls with the rows, leaving room for the current page. */
 @Composable
-internal fun DrawerTitle(text: String) {
+private fun DrawerTitle(text: String) {
     Text(
         text = text,
         color = AyWaBayanThemeTokens.colors.main,

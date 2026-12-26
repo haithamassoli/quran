@@ -45,25 +45,18 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -76,7 +69,6 @@ import com.haithamassoli.aywabayan.ui.resources.tour_next
 import com.haithamassoli.aywabayan.ui.resources.tour_previous
 import com.haithamassoli.aywabayan.ui.resources.tour_progress
 import com.haithamassoli.aywabayan.ui.resources.tour_progress_named
-import com.haithamassoli.aywabayan.ui.resources.tour_setup
 import com.haithamassoli.aywabayan.ui.resources.tour_skip
 import com.haithamassoli.aywabayan.ui.resources.tour_start
 import kotlinx.coroutines.CoroutineScope
@@ -112,13 +104,9 @@ internal fun AppTour(
     val isFirst = page == 0
     val isLast = page == steps.lastIndex
     val go = { to: Int -> scope.goTo(pager, to, reduced) }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        // On the first launch Back on the welcome is taken and ignored, so it cannot leave the app half set up.
-        // A replay lets it through to Settings.
-        isBackEnabled = !isFirst || !replay,
-        onBackCompleted = { if (!isFirst) go(page - 1) },
-    )
+    // On the first launch Back on the welcome is taken and ignored, so it cannot leave the app half set up. A replay
+    // lets it through to Settings.
+    SystemBack({ if (!isFirst) go(page - 1) }.takeIf { !isFirst || !replay })
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -182,26 +170,13 @@ private fun TourPager(
         pageSpacing = 20.dp,
     ) { index ->
         when (val step = steps[index]) {
-            TourStep.WELCOME -> {
-                // The keyboard's focus stays off the link while another page shows, as it does off the setup's controls.
-                StepColumn(arrangement = Arrangement.Bottom, focusable = pager.settledPage == 0) {
-                    Column(
-                        Modifier.fillMaxWidth().onSizeChanged { onWelcomeWords(it.height) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        StepWords(step)
-                        if (onSignIn != null) AccountLink(onSignIn)
-                    }
-                }
-            }
-
-            TourStep.SETUP -> {
-                SetupStep(verses, shown = pager.settledPage == steps.lastIndex)
-            }
-
-            else -> {
-                FeaturePage(step, verses, reduced)
-            }
+            TourStep.WELCOME -> WelcomePage(shown = pager.settledPage == 0, onWelcomeWords, onSignIn)
+            TourStep.READ -> FeaturePage(step) { ReadScene(verses) }
+            TourStep.STUDY -> FeaturePage(step) { StudyScene(verses) }
+            TourStep.WIRD -> FeaturePage(step) { WirdScene() }
+            TourStep.MEMORIZE -> FeaturePage(step) { MemorizeScene(verses) }
+            TourStep.LISTEN -> FeaturePage(step) { ListenScene(verses, reduced) }
+            TourStep.SETUP -> SetupStep(verses, shown = pager.settledPage == steps.lastIndex)
         }
     }
 }
@@ -240,61 +215,18 @@ private fun CoroutineScope.goTo(
     launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
 }
 
-/** The picture of one feature, its title and two lines under it. Only the words reach screen readers. */
+/** The [picture] of one feature, its title and two lines under it. Only the words reach screen readers. */
 @Composable
 private fun FeaturePage(
     step: TourStep,
-    verses: Map<Int, String>,
-    reduced: Boolean,
+    picture: @Composable () -> Unit,
 ) {
     StepColumn(
         arrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-            when (step) {
-                TourStep.READ -> ReadScene(verses)
-                TourStep.STUDY -> StudyScene(verses)
-                TourStep.WIRD -> WirdScene()
-                TourStep.MEMORIZE -> MemorizeScene(verses)
-                TourStep.LISTEN -> ListenScene(verses, reduced)
-                TourStep.WELCOME, TourStep.SETUP -> Unit
-            }
-        }
+        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) { picture() }
         StepWords(step)
-    }
-}
-
-/** The title of a step and the two lines under it. */
-@Composable
-private fun StepWords(step: TourStep) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        step.title?.let {
-            Text(
-                stringResource(it),
-                Modifier.semantics { heading() },
-                style =
-                    if (step == TourStep.WELCOME) {
-                        MaterialTheme.typography.headlineLargeEmphasized
-                    } else {
-                        MaterialTheme.typography.headlineMediumEmphasized
-                    },
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-        }
-        step.body?.let {
-            Text(
-                stringResource(it),
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
     }
 }
 
@@ -378,7 +310,7 @@ private fun PageDots(
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val count = steps.size
-    val title = (steps[index].title ?: Res.string.tour_setup).let { stringResource(it) }
+    val title = stringResource(steps[index].title)
     val position =
         stringResource(Res.string.tour_progress, (index + 1).toArabicIndicDigits(), count.toArabicIndicDigits())
     val announcement = stringResource(Res.string.tour_progress_named, position, title)

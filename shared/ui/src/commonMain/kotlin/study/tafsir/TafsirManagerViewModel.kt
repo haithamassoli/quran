@@ -3,8 +3,6 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
-import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.TafsirOperationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 internal data class TafsirManagerUiState(
-    val items: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
+    val items: List<ManagedTafsir>,
     /** A failure to tell the reader about once; the screen calls [TafsirManagerViewModel.messageShown] after. */
     val message: TafsirManagerMessage? = null,
 )

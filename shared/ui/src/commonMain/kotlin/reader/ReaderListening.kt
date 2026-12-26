@@ -118,14 +118,14 @@ internal class ReaderListening(
     fun controls(
         navigateToPage: (Int) -> Unit,
         openListening: () -> Unit,
-    ): (@Composable (morph: ListenMorph?) -> Unit)? {
+    ): SessionControls? {
         if (ayah == null) return null
         val returnToAyah = {
             following = true
             page?.let(navigateToPage)
             Unit
         }
-        return { ListeningBar(this, returnToAyah, openListening, it) }
+        return SessionControls(listening = true) { ListeningBar(this, returnToAyah, openListening, it) }
     }
 
     fun close() = controller.close()

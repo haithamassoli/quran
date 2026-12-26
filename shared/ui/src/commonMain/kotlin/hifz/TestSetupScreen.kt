@@ -36,11 +36,10 @@ import com.haithamassoli.aywabayan.core.hifz.mushaf
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
+import com.haithamassoli.aywabayan.ui.designsystem.decimalLabel
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
-import com.haithamassoli.aywabayan.ui.reader.decimalLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_juz_exam
 import com.haithamassoli.aywabayan.ui.resources.hifz_kind_complete
 import com.haithamassoli.aywabayan.ui.resources.hifz_kind_continue
@@ -95,7 +94,7 @@ private fun JuzSetup(
         ) {
             for (juz in 1..MushafUnits.JUZS) {
                 if (now.view.juzs[juz - 1].known == 0) continue
-                val name = stringResource(Res.string.hifz_juz, juz.toArabicIndicDigits())
+                val name = juzName(juz)
                 Surface(
                     onClick = { start(juzTestOf(juz)) },
                     shape = RoundedCornerShape(18.dp),
@@ -161,12 +160,8 @@ private fun RangeSetup(
                 first = from
                 last = to
             }
-            NumberRow(stringResource(Res.string.hifz_setup_count), count, MOST_QUESTIONS, ListItemDefaults.shapes()) {
-                count = it
-            }
-            NumberRow(stringResource(Res.string.hifz_setup_lines), lines, MOST_LINES, ListItemDefaults.shapes()) {
-                lines = it
-            }
+            NumberRow(stringResource(Res.string.hifz_setup_count), count, MOST_QUESTIONS) { count = it }
+            NumberRow(stringResource(Res.string.hifz_setup_lines), lines, MOST_LINES) { lines = it }
             if (exam) {
                 MarkRow(Res.string.hifz_setup_prompt, PromptMarks, prompt) { prompt = it }
                 MarkRow(Res.string.hifz_setup_opening, OpeningMarks, opening) { opening = it }

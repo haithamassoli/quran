@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.search.searchSurahs
@@ -89,7 +88,7 @@ internal sealed interface CarChoice {
     }
 }
 
-/** The words of the lists, read from the resources once per listing, so that [carItems] needs none. */
+/** The words of the lists, read from the resources once, so that [carItems] needs none. */
 internal class CarLabels(
     val surahs: String,
     val reciters: String,
@@ -107,15 +106,15 @@ internal class CarLabels(
 )
 
 /**
- * The rows of [folder] for [state], or null for an identifier no folder has. [remembered] is where each surah was
- * left, see [ListeningController.rememberedAyahs].
+ * The rows of [folder] for [state], none for an identifier no folder has. [remembered] is where each surah was left,
+ * see [ListeningController.rememberedAyahs].
  */
 internal fun carItems(
     folder: String,
     state: ListeningState,
     remembered: Map<Int, Int>,
     labels: CarLabels,
-): List<CarItem>? =
+): List<CarItem> =
     when (folder) {
         CarFolder.ROOT -> {
             listOf(
@@ -138,7 +137,7 @@ internal fun carItems(
         }
 
         else -> {
-            null
+            emptyList()
         }
     }
 
@@ -191,7 +190,7 @@ private fun voiceItem(
     return CarItem(CarChoice.Voice(reciter).id, reciter.name, subtitle, playable = true, current = current)
 }
 
-private fun ListeningState.isOffline(reciter: Reciter) = (downloads[reciter]?.count ?: 0) >= TOTAL_AYAHS
+private fun ListeningState.isOffline(reciter: Reciter) = downloads[reciter]?.complete == true
 
 /**
  * What a spoken request asks for: «شغّل سورة الكهف», "play Surah Al-Kahf", «المنشاوي». The surah wins when the words

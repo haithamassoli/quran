@@ -191,9 +191,7 @@ internal class ReaderShortcutTarget(
                 viewModel.readWird(link)
             }
 
-            AppShortcut.LISTEN, AppShortcut.DAILY, AppShortcut.WIRD, AppShortcut.KHATMA -> {
-                Unit
-            }
+            AppShortcut.LISTEN, AppShortcut.DAILY, AppShortcut.WIRD, AppShortcut.KHATMA -> {}
         }
     }
 

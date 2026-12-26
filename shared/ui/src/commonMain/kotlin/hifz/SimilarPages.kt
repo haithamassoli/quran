@@ -50,7 +50,6 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzSimilarRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
@@ -270,11 +269,7 @@ private fun PhraseRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    line,
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Hint(line)
             }
             trailing()
         }
@@ -317,9 +312,5 @@ private fun StateMark(state: HifzPairState) {
 private fun NothingSimilar() =
     HifzCard {
         Text(stringResource(Res.string.hifz_similar_empty), style = MaterialTheme.typography.titleMedium)
-        Text(
-            stringResource(Res.string.hifz_similar_empty_hint),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(stringResource(Res.string.hifz_similar_empty_hint))
     }

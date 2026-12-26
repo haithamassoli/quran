@@ -1,20 +1,17 @@
 package com.haithamassoli.aywabayan.ui.wird
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
-import com.haithamassoli.aywabayan.ui.hifz.ReminderTimeRows
+import com.haithamassoli.aywabayan.ui.hifz.PlanReminder
+import com.haithamassoli.aywabayan.ui.hifz.ReminderRows
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_hint
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.stringResource
 
 /** The reminder where a new wird is looked at, for its first week. After that it is one of the plans' settings. */
 @Composable
@@ -39,22 +36,11 @@ internal fun WirdReminderRows(
     asksAccess: Boolean = true,
 ) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
-    Column {
-        SettingsSwitchRow(
-            stringResource(Res.string.wird_reminder),
-            stringResource(Res.string.wird_reminder_hint),
-            settings.wird,
-            { Reminders.save(settings.copy(wird = it)) },
-            icon = icon,
-        )
-        ReminderTimeRows(
-            settings.wird,
-            settings.wirdPrayer,
-            settings.wirdMinute,
-            asksAccess,
-            indented = icon != null,
-        ) { prayer, minute ->
-            Reminders.save(settings.copy(wirdPrayer = prayer, wirdMinute = minute))
-        }
-    }
+    ReminderRows(
+        Res.string.wird_reminder,
+        Res.string.wird_reminder_hint,
+        settings.run { PlanReminder(wird, wirdPrayer, wirdMinute) },
+        icon,
+        asksAccess,
+    ) { Reminders.save(settings.copy(wird = it.on, wirdPrayer = it.prayer, wirdMinute = it.minute)) }
 }

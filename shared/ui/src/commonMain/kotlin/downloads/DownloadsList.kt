@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ButtonDefaults
@@ -160,9 +159,7 @@ internal fun LazyListScope.tafsirItems(
             saved,
             // A search lists its best match first, whatever its category.
             if (searching) {
-                mapOf(
-                    null to rest,
-                )
+                mapOf(null to rest)
             } else {
                 TafsirShelves.grouped(rest) { it.first.slug }.mapKeys { it.key.title }
             },

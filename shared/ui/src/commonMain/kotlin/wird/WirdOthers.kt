@@ -9,12 +9,9 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
@@ -32,7 +29,6 @@ import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_open
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
-import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
 import com.haithamassoli.aywabayan.ui.resources.wird_rest
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -84,21 +80,9 @@ internal fun OtherWirds(
 @Composable
 private fun WirdStand.line(): String =
     when (state) {
-        WirdState.DUE, WirdState.PART, WirdState.MISSED -> {
-            stringResource(
-                Res.string.wird_progress_of,
-                value.toArabicIndicDigits(),
-                counted(target, formsAfter(pages)),
-            )
-        }
-
-        WirdState.OPEN -> {
-            counted(value, formsOf(pages))
-        }
-
-        else -> {
-            detail()
-        }
+        WirdState.DUE, WirdState.PART, WirdState.MISSED -> progressText(value, target, pages)
+        WirdState.OPEN -> counted(value, formsOf(pages))
+        else -> detail()
     }
 
 @Composable

@@ -11,8 +11,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -53,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ColumnScope.WirdStart(
     now: WirdShown,
-    send: (WirdCommand, () -> Unit) -> Unit,
+    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
 ) {
     Column(
@@ -75,7 +73,7 @@ internal fun ColumnScope.WirdStart(
             textAlign = TextAlign.Center,
         )
     }
-    WirdChoices(now, WirdKind.entries, { send(it) {} }, doors)
+    WirdChoices(now, WirdKind.entries, send, doors)
     Text(
         stringResource(Res.string.wird_start_later),
         Modifier.fillMaxWidth().padding(top = 8.dp),

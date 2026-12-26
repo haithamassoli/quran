@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.HeardStretch
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import kotlin.time.Clock
 import kotlin.time.TimeMark
@@ -17,13 +18,13 @@ internal class TakeMetrics(
     private val heard = linkedSetOf<AyahKey>()
 
     /** The stretches read, each as long as the tracker's windows overlapped: whole pages in a few entries. */
-    private val stretches = mutableListOf<ClosedWords>()
+    private val stretches = mutableListOf<HeardStretch>()
 
     /**
      * Where the voice went, in order, also outside the passage of the take: a reader who mixes two places goes on in the
      * other. Each as the tracker named it, since going back over words read before tells a slip from a search.
      */
-    private val path = mutableListOf<ClosedWords>()
+    private val path = mutableListOf<HeardStretch>()
 
     /** Words Tilawa took back once it knew the place better, until they are heard again. */
     private val withdrawn = mutableSetOf<WordRef>()
@@ -64,13 +65,13 @@ internal class TakeMetrics(
         last: WordRef,
     ) {
         observe(first.ayah, last.ayah)
-        val span = ClosedWords(first, last)
+        val span = HeardStretch(first, last)
         withdrawn.removeAll { it in span }
         val latest = stretches.lastOrNull()
         if (latest != null && (first in latest || latest.first in span)) {
             // A reader who goes back some words has still read those further on.
             stretches[stretches.lastIndex] =
-                ClosedWords(
+                HeardStretch(
                     if (latest.first.after(first)) first else latest.first,
                     if (last.after(latest.last)) last else latest.last,
                 )
@@ -84,7 +85,7 @@ internal class TakeMetrics(
         first: WordRef,
         last: WordRef,
     ) {
-        val span = ClosedWords(first, last)
+        val span = HeardStretch(first, last)
         withdrawn.removeAll { it in span }
         val latest = path.lastOrNull()
         // The tracker sends a stretch again as it grows.
@@ -106,7 +107,7 @@ internal class TakeMetrics(
      * Whether a word of [ayah] still stands in this stretch. One that runs on past the ayah does not know its length:
      * then [end], the last word taken back, is its end, since Tilawa names every word it showed there.
      */
-    private fun ClosedWords.reads(
+    private fun HeardStretch.reads(
         ayah: AyahKey,
         end: Int,
     ): Boolean {
@@ -121,19 +122,7 @@ internal class TakeMetrics(
         first: AyahKey,
         last: AyahKey,
     ) {
-        if (first > last) return
-        var key = last
-        heard.add(last)
-        while (key != first) {
-            key =
-                if (key.ayah > 1) {
-                    AyahKey(key.surah, key.ayah - 1)
-                } else {
-                    val previous = AyahKey(key.surah - 1, 1)
-                    previous.copy(ayah = previous.surahInfo.ayahCount)
-                }
-            heard.add(key)
-        }
+        heard += generateSequence(first, AyahKey::next).takeWhile { it <= last }
     }
 
     fun range(): Passage? {
@@ -157,23 +146,17 @@ internal class TakeMetrics(
     }
 }
 
-/** The words [first] to [last] of the mushaf, both included. */
-internal data class ClosedWords(
-    val first: WordRef,
-    val last: WordRef,
-) {
-    operator fun contains(word: WordRef) = !first.after(word) && !word.after(last)
-}
+private operator fun HeardStretch.contains(word: WordRef) = !first.after(word) && !word.after(last)
 
 /**
  * The words read in a take, those the reader uncovered by hand, and the [path] of the voice, as the tracker named it and
  * also outside the passage of the take.
  */
 internal class TakeEvidence(
-    val stretches: List<ClosedWords>,
+    val stretches: List<HeardStretch>,
     val hints: Set<WordRef>,
     val withdrawn: Set<WordRef>,
-    val path: List<ClosedWords>,
+    val path: List<HeardStretch>,
     /** The first and the last ayah of them, or `null` when nothing was recognized. */
     val ayahs: ClosedRange<AyahKey>?,
 ) {

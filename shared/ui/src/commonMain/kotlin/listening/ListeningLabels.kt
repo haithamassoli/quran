@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
@@ -21,7 +20,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_saved_few
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_many
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_one
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_two
-import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_few
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_many
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_one
@@ -51,7 +49,6 @@ private fun countLabel(
 
 internal val ayahsWords =
     CountForms(
-        // No surah has none; the form only completes the table.
         one = Res.string.listening_ayahs_one,
         two = Res.string.listening_ayahs_two,
         few = Res.string.listening_ayahs_few,
@@ -77,12 +74,10 @@ private val savedWords =
 
 private val minutesWords =
     CountForms(
-        // The timer says it is ending instead once no minute is left; the form only completes the table.
         one = Res.string.listening_timer_left_one,
         two = Res.string.listening_timer_left_two,
         few = Res.string.listening_timer_left_few,
         many = Res.string.listening_timer_left_many,
-        none = Res.string.listening_timer_ending_spoken,
     )
 
 /** The juz [key] is in: the last one starting at or before it. `null` while the pack's table is missing. */
@@ -104,7 +99,7 @@ internal sealed interface VoiceSource {
 
 internal fun DownloadState.source(): VoiceSource =
     when {
-        count >= TOTAL_AYAHS -> VoiceSource.Offline
+        complete -> VoiceSource.Offline
         active -> VoiceSource.Downloading(percent)
         else -> VoiceSource.Streaming
     }

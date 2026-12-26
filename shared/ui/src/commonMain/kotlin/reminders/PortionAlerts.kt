@@ -49,11 +49,11 @@ internal class PortionAlerts(
                 .toInstant(zone)
                 .toEpochMilliseconds()
         } else {
-            day.prayers[prayer].atMillis + AFTER_PRAYER_DELAY * MINUTE
+            day.prayers[prayer].atMillis + AFTER_PRAYER_DELAY * MINUTE_MILLIS
         }
 
     /** No recording speaks of the portions. */
-    private fun unspoken() = if (settings.reminderSound == "spoken") "default" else settings.reminderSound
+    private fun unspoken() = if (settings.reminderSound == SPOKEN) "default" else settings.reminderSound
 
     /** Silent on the days off, and once the portion is done: a reminder of it then would only nag. */
     private fun portion(day: ReminderDay): ReminderEvent? {
@@ -72,5 +72,3 @@ internal class PortionAlerts(
         )
     }
 }
-
-private const val MINUTE = 60_000L

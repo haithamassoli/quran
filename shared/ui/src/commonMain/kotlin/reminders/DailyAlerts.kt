@@ -97,6 +97,9 @@ internal fun spokenClip(
     return if (take == 0) "dhikr_$clip" else "dhikr_${clip}_${take + 1}"
 }
 
+/** The reminder sound that says what each reminder is about instead of one tone for all. */
+internal const val SPOKEN = "spoken"
+
 /** The prayer sound that names each prayer instead of an adhan. */
 internal const val BY_PRAYER = "by_prayer"
 private val prayerClips = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
@@ -111,7 +114,7 @@ private const val ADHKAR_DELAY = 15
 private const val BEDTIME = 22
 private const val FRIDAY_HOUR = 10
 internal const val MINUTES_PER_HOUR = 60
-private const val MINUTE = 60_000L
+internal const val MINUTE_MILLIS = 60_000L
 private const val MORNING_START = 8 * 60
 private const val ACTIVE_MINUTES = 14 * 60
 
@@ -124,7 +127,7 @@ internal class DailyAlerts(
     private fun sound(
         clip: String,
         occurrence: Long = 0,
-    ) = if (settings.reminderSound == "spoken") spokenClip(clip, occurrence) else settings.reminderSound
+    ) = if (settings.reminderSound == SPOKEN) spokenClip(clip, occurrence) else settings.reminderSound
 
     private fun dhikr(
         at: Long,
@@ -155,7 +158,7 @@ internal class DailyAlerts(
                 if (settings.afterPrayer) {
                     add(
                         alert(
-                            prayer.atMillis + AFTER_PRAYER_DELAY * MINUTE,
+                            prayer.atMillis + AFTER_PRAYER_DELAY * MINUTE_MILLIS,
                             Res.string.reminders_after_prayer,
                             Res.string.alert_after,
                             "after",
@@ -166,7 +169,7 @@ internal class DailyAlerts(
             if (settings.morning) {
                 add(
                     alert(
-                        day.prayers.first().atMillis + ADHKAR_DELAY * MINUTE,
+                        day.prayers.first().atMillis + ADHKAR_DELAY * MINUTE_MILLIS,
                         Res.string.reminders_morning,
                         Res.string.alert_morning,
                         "morning",
@@ -176,7 +179,7 @@ internal class DailyAlerts(
             if (settings.evening) {
                 add(
                     alert(
-                        day.prayers[2].atMillis + ADHKAR_DELAY * MINUTE,
+                        day.prayers[2].atMillis + ADHKAR_DELAY * MINUTE_MILLIS,
                         Res.string.reminders_evening,
                         Res.string.alert_evening,
                         "evening",
@@ -203,7 +206,7 @@ internal class DailyAlerts(
                 body: String,
                 clip: String,
             ) = ReminderEvent(
-                at + minutes * MINUTE,
+                at + minutes * MINUTE_MILLIS,
                 title,
                 body,
                 sound(clip),

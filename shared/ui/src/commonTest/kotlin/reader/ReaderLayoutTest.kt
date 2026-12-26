@@ -2,10 +2,11 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.Fold
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -14,25 +15,6 @@ import kotlin.test.assertTrue
 
 /** The windows the reader is laid out for, in dp (points on iOS), and where its bars and pages go in each. */
 class ReaderLayoutTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
-    private fun verticalFold(
-        at: Int,
-        height: Int,
-        halfOpen: Boolean = false,
-        hinge: Int = 0,
-    ) = Fold(DpRect(at.dp, 0.dp, (at + hinge).dp, height.dp), vertical = true, halfOpen = halfOpen)
-
-    private fun horizontalFold(
-        at: Int,
-        width: Int,
-        halfOpen: Boolean,
-    ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
-
     private val phone = window(402, 874)
     private val phoneSideways = window(874, 402)
     private val cover = window(466, 678)

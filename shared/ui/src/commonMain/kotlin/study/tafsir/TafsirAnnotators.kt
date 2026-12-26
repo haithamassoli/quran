@@ -25,7 +25,6 @@ import com.haithamassoli.aywabayan.ui.annotations.AnnotationSelection
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
-import com.haithamassoli.aywabayan.ui.annotations.offsetOf
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotatedEntries
 import com.haithamassoli.aywabayan.ui.annotations.rememberTafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.selected
@@ -128,28 +127,10 @@ internal fun RevealFocus(
         val chunk = entry.segments.chunksOf(passage.first).firstOrNull() ?: return@LaunchedEffect
         listState.scrollToItem(beforeParts + chunk)
         // Down to the passage's first line inside its part, clear of the pinned tabs.
-        val top = withFrameNanos { annotator.topOf(entry, chunk, passage.first) } ?: 0f
+        val top = withFrameNanos { annotator.layouts[entry.key to chunk]?.topOf(passage.first) } ?: 0f
         val clearance = with(density) { FOCUS_CLEARANCE.toPx() }
         listState.animateScrollBy(top - clearance)
         annotator.flash(passage, reducedMotion)
-    }
-}
-
-/**
- * How far below the top of chunk [chunk] of [entry] the line of [segment] starts, once that chunk is laid out; `null`
- * while it is not on screen.
- */
-private fun TafsirAnnotator.topOf(
-    entry: AnnotatedEntry,
-    chunk: Int,
-    segment: Int,
-): Float? {
-    val result = layouts[entry.key to chunk]?.layout
-    val offset = offsetOf(entry.key, chunk, segment)
-    return if (result == null || offset == null) {
-        null
-    } else {
-        result.getLineTop(result.getLineForOffset(offset.coerceAtMost(result.layoutInput.text.length)))
     }
 }
 

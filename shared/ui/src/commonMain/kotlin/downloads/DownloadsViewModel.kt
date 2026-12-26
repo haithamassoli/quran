@@ -32,7 +32,7 @@ internal data class ReciterDownload(
     /** Some of it is on the device, or it is on its way there. */
     val onDevice: Boolean get() = status.active || status.count > 0
 
-    val complete: Boolean get() = status.count >= TOTAL_AYAHS
+    val complete: Boolean get() = status.complete
 }
 
 /**
@@ -115,7 +115,7 @@ internal class DownloadsViewModel(
 }
 
 /** The bytes found on the disk when the reciter's download rested with the ayahs of [saved], by surah. */
-internal data class Measured(
+private data class Measured(
     val saved: Map<Int, Int>,
     val bytes: Long,
 )
@@ -124,7 +124,7 @@ internal data class Measured(
  * What a reciter takes on the device: the measure taken with its current ayahs, else the catalog's size in proportion
  * to the ayahs it has (a running download, or one whose measure has not come yet).
  */
-internal fun reciterBytes(
+private fun reciterBytes(
     reciter: Reciter,
     status: DownloadState,
     measured: Measured?,

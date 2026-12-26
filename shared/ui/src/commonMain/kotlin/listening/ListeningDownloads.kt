@@ -51,25 +51,26 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. [openDownloads] leads to
- * «إدارة التنزيلات», where the tafsirs' space is managed too; the link is left out without it. [pick] opens the
- * surahs of a reciter ([SurahPicker]).
+ * «إدارة التنزيلات», where the tafsirs' space is managed too. [pick] opens the surahs of a reciter ([SurahPicker]).
  */
 @Composable
 internal fun ListeningDownloads(
     state: ListeningState,
     controller: ListeningController,
     place: DownloadsPlace,
-    openDownloads: (() -> Unit)?,
+    openDownloads: () -> Unit,
     pick: (Reciter) -> Unit,
 ) {
     val query = place.field.text.toString()
     val order = remember(query, place) { downloadOrder(searchReciters(query), state.reciter, place.opened) }
     Column(Modifier.verticalScroll(place.scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-        openDownloads?.let { open ->
-            FilledTonalButton(onClick = open, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.downloads_open))
-            }
+        FilledTonalButton(
+            onClick = openDownloads,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(Res.string.downloads_open))
         }
         ReciterSearch(place.field, none = order.isEmpty())
         order.forEach { reciter ->
@@ -85,7 +86,6 @@ private fun DownloadRow(
     controller: ListeningController,
     pick: () -> Unit,
 ) {
-    val name = reciter.name
     var deleting by remember { mutableStateOf(false) }
     Column(
         Modifier
@@ -114,7 +114,7 @@ private fun DownloadRow(
     if (deleting) {
         AppDialog(
             onDismissRequest = { deleting = false },
-            title = { Text(stringResource(Res.string.listening_remove_confirm, name)) },
+            title = { Text(stringResource(Res.string.listening_remove_confirm, reciter.name)) },
             dismissButton = {
                 TextButton(onClick = { deleting = false }) { Text(stringResource(Res.string.saved_cancel)) }
             },
@@ -144,7 +144,7 @@ private fun downloadNote(
             stringResource(Res.string.downloads_downloading, status.percent.toArabicIndicDigits())
         }
 
-        status.count == TOTAL_AYAHS -> {
+        status.complete -> {
             stringResource(Res.string.listening_download_complete)
         }
 
@@ -183,7 +183,7 @@ private fun DownloadActions(
                 TextButton(onClick = { controller.cancelDownload(reciter) }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(Res.string.listening_download_cancel))
                 }
-            } else if (status.count < TOTAL_AYAHS) {
+            } else if (!status.complete) {
                 val label =
                     if (status.count > 0) Res.string.listening_download_rest else Res.string.listening_download
                 TextButton(onClick = { controller.download(reciter) }, shapes = ButtonDefaults.shapes()) {

@@ -159,7 +159,7 @@ private fun RowScope.Swatch(
     val name = stringResource(color.label)
     val description =
         stringResource(if (active) Res.string.annotation_swatch_current else Res.string.annotation_swatch, name)
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val size by animateDpAsState(if (active) 28.dp else 24.dp, spec)
     val corner by animateDpAsState(if (active) 9.dp else 14.dp, spec)
     Item(name, description, compact, onClick) {

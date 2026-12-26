@@ -219,7 +219,6 @@ private fun measureArtwork(
                 fontFamily = title.labelFont,
                 fontWeight = if (title.labelFont == null) FontWeight.Bold else null,
                 fontSize = sp(side * 0.078f),
-                color = Pearl,
             ),
             density = density,
         )

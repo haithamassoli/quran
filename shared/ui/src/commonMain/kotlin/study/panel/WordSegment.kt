@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tab_rasm
 import com.haithamassoli.aywabayan.ui.resources.study_tab_sarf
 import com.haithamassoli.aywabayan.ui.resources.study_tab_stats
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,9 +57,7 @@ internal fun WordSegment(
 ) {
     SegmentBody(
         loadable = word,
-        tabs = { part -> part.tabs.map { stringResource(it.title) } },
-        selectedTab = { part -> part.tabs.indexOf(part.selected) },
-        onSelectTab = { part, index -> actions.selectWordTab(part.tabs[index]) },
+        tabs = { part -> SegmentTabs(part.tabs, part.selected, WordTab::title, actions::selectWordTab) },
     ) { part ->
         WordInAyah(part)
         WordTitle(part.study, playback, actions::togglePlayback)
@@ -75,13 +74,8 @@ private fun WordInAyah(part: WordPart) {
             buildAnnotatedString {
                 part.ayahWords.forEachIndexed { index, word ->
                     if (index > 0) append(' ')
-                    val style =
-                        if (word.ref == part.study.ref) {
-                            SpanStyle(color = colors.tafsirReference)
-                        } else {
-                            SpanStyle(color = colors.secondaryText)
-                        }
-                    withStyle(style) { append(word.displayText) }
+                    val color = if (word.ref == part.study.ref) colors.tafsirReference else colors.secondaryText
+                    withStyle(SpanStyle(color = color)) { append(word.displayText) }
                 }
             }
         }
@@ -130,8 +124,7 @@ private fun PlayButton(
     onClick: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val playing = playback == PlaybackState.LOADING || playback == PlaybackState.PLAYING
-    val label = stringResource(if (playing) Res.string.study_stop_word else Res.string.study_play_word)
+    val label = stringResource(if (playback.active) Res.string.study_stop_word else Res.string.study_play_word)
     Box(
         modifier =
             Modifier
@@ -170,7 +163,7 @@ private fun WordTabBody(
         WordTab.QIRAAT -> {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 study.textOf(WordTab.QIRAAT)?.let { QiraatView(parseQiraat(it)) }
-                study.presentQiraatNote?.let { note ->
+                study.qiraatNote.present()?.let { note ->
                     Text(
                         text = stringResource(Res.string.study_qiraat_note),
                         fontSize = 15.sp,

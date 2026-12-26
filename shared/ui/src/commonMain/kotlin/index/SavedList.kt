@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -163,7 +164,6 @@ private fun SavedRows(
     val zone = remember { TimeZone.currentSystemDefault() }
     val groups = remember(entries, pages, zone) { savedGroups(entries, pages, zone) }
     val active = selected?.takeIf { it in groups }
-    val all = stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days)
     Column {
         ConnectedChoices(
             labels = listOf(stringResource(Res.string.saved_date), stringResource(Res.string.saved_page)),
@@ -177,7 +177,7 @@ private fun SavedRows(
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text((active?.let { groupLabel(it, pages) } ?: all) + " ▾")
+            Text(groupLabel(active, pages) + " ▾")
         }
         if (choosing) {
             SavedFilterDialog(
@@ -193,7 +193,7 @@ private fun SavedRows(
         }
         val visible = remember(groups, active) { groups[active] ?: groups.values.flatten() }
         val arriving = Modifier.fadesInOn(pages to active)
-        androidx.compose.runtime.key(pages, active) {
+        key(pages, active) {
             LazyColumn(arriving, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.rowKey }) { entry ->
                     val open = {
@@ -237,21 +237,22 @@ private fun SavedFilterDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSelect(null) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days))
+                Text(groupLabel(null, pages))
             }
         },
     )
 }
 
+/** The page or the day [value], or every one of them for `null`. */
 @Composable
 private fun groupLabel(
-    value: Int,
+    value: Int?,
     pages: Boolean,
 ): String =
-    if (pages) {
-        stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
-    } else {
-        formatDate(LocalDate.fromEpochDays(value))
+    when {
+        value == null -> stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days)
+        pages -> stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
+        else -> formatDate(LocalDate.fromEpochDays(value))
     }
 
 @Composable

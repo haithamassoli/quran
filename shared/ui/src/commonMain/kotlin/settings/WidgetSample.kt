@@ -252,6 +252,5 @@ internal fun connectedTile(
 
 private val PanelShape = RoundedCornerShape(24.dp)
 internal val WideWidth = 400.dp
-internal val SmallHeight = 176.dp
 private const val MOST_TEXT = 1.15f
 private const val BADGE_PADDING = 0.26f

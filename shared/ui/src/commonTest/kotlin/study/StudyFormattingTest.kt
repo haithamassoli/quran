@@ -7,7 +7,6 @@ import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.study.panel.WordTab
 import com.haithamassoli.aywabayan.ui.study.panel.availableTabs
-import com.haithamassoli.aywabayan.ui.study.panel.presentQiraatNote
 import com.haithamassoli.aywabayan.ui.study.panel.textOf
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirSections
@@ -49,7 +48,6 @@ internal class StudyFormattingTest {
 
         assertEquals(WordTab.entries, word.availableTabs())
         assertNull(word.textOf(WordTab.QIRAAT))
-        assertEquals("note", word.presentQiraatNote)
         assertEquals(WordTab.entries - WordTab.QIRAAT, word.copy(qiraatNote = " - ").availableTabs())
     }
 

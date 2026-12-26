@@ -86,12 +86,12 @@ internal fun WirdScreen(
 
         now.fresh -> {
             HifzScaffold(stringResource(Res.string.wird_title), doors.back) {
-                WirdStart(now, viewModel::send, doors)
+                WirdStart(now, { viewModel.send(it) }, doors)
             }
         }
 
         else -> {
-            Hub(now, viewModel::send, doors)
+            Hub(now, { viewModel.send(it) }, doors)
         }
     }
 }
@@ -99,7 +99,7 @@ internal fun WirdScreen(
 @Composable
 private fun Hub(
     now: WirdShown,
-    send: (WirdCommand, () -> Unit) -> Unit,
+    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
 ) {
     var section by rememberSaveable { mutableStateOf(WirdSection.TODAY) }
@@ -132,9 +132,7 @@ private fun Hub(
                 Modifier.padding(bottom = 12.dp),
             )
         },
-        foot =
-            wirdFoot(now, { send(it) {} }, doors) { sheet = it }
-                .takeIf { section == WirdSection.TODAY },
+        foot = wirdFoot(now, send, doors) { sheet = it }.takeIf { section == WirdSection.TODAY },
     ) {
         Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (section) {
@@ -150,15 +148,15 @@ private fun Hub(
 private fun WirdSheets(
     sheet: WirdSheet?,
     now: WirdShown,
-    send: (WirdCommand, () -> Unit) -> Unit,
+    send: (WirdCommand) -> Unit,
     open: (WirdSheet) -> Unit,
     close: () -> Unit,
 ) {
     // A sheet covers where a notification or a widget leads.
     ClosedByAppShortcut(close)
     when (sheet) {
-        is WirdSheet.Hand -> HandSheet(now, sheet, { send(it) {} }, close)
-        is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) {} }, close)
+        is WirdSheet.Hand -> HandSheet(now, sheet, send, close)
+        is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) }, close)
         is WirdSheet.Day -> DaySheet(now, sheet.day, open, close)
         null -> Unit
     }

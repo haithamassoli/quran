@@ -55,7 +55,6 @@ internal class HifzViewModel(
     private val hifz: HifzRepository,
     private val settings: SettingsRepository,
     private val logger: Logger,
-    clock: Clock = Clock.System,
 ) : ViewModel() {
     private val kept = settings.memorization.map { it.comparisons.keys }.distinctUntilChanged()
 
@@ -69,7 +68,7 @@ internal class HifzViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
 
     /** What the parts of a screen change the record with, so that they need not know the view model. */
-    val changes = HifzChanges(hifz, settings, viewModelScope, logger, clock)
+    val changes = HifzChanges(hifz, settings, viewModelScope, logger, Clock.System)
 
     /** The pages the plan of an earlier version has gone over, offered when the reader says what they know. */
     suspend fun previousPlan(): IntRange? {

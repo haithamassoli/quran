@@ -1,8 +1,8 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import kotlinx.coroutines.delay
@@ -34,15 +34,7 @@ internal fun localDays(): Flow<Int> =
 
 /** [localDays] for a screen without a view model. */
 @Composable
-internal fun rememberLocalDay(): Int {
-    val today by produceState(localDay()) {
-        while (true) {
-            delay(1.minutes)
-            value = localDay()
-        }
-    }
-    return today
-}
+internal fun rememberLocalDay(): Int = remember { localDays() }.collectAsState(localDay()).value
 
 /** Tells an item of the portion from the others: two lessons can be of one unit. */
 internal val HifzItem.key: String get() = "$unit:$from"

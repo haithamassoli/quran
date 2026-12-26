@@ -2,10 +2,8 @@ package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -106,8 +104,9 @@ data class AyahLink(
 }
 
 /**
- * Today's portion of «حفظي», recited over the mushaf, from the [item] chosen on the hub or from the first one left.
- * These last three are links so that a session asked for just before the system ends the process still opens.
+ * Today's portion of «حفظي», recited over the mushaf, from the [item] chosen on the hub or from the first one left. It,
+ * [CompareLink] and [WeakSpotsLink] are links so that a session asked for just before the system ends the process still
+ * opens.
  */
 data class SessionLink(
     val item: String? = null,

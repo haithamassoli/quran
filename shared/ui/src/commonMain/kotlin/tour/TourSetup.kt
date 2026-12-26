@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
@@ -42,9 +43,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
-import com.haithamassoli.aywabayan.ui.resources.tour_setup
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_awake_summary
-import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_side
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_up
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_theme_system
@@ -71,7 +70,7 @@ internal fun SetupStep(
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val awake by viewModel.keepAwake.collectAsStateWithLifecycle()
     StepColumn(focusable = shown) {
-        LessonIntro(stringResource(Res.string.tour_setup), stringResource(Res.string.tour_setup_body))
+        SetupIntro()
         PagePreview(verses, vertical)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SetupLabel(stringResource(Res.string.settings_theme))
@@ -111,6 +110,24 @@ internal fun SetupStep(
             awake,
             viewModel::setKeepAwake,
             Modifier.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp)),
+        )
+    }
+}
+
+/** The title and the line under it, at the start over the controls instead of centred under a picture. */
+@Composable
+private fun SetupIntro() {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(TourStep.SETUP.title),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineMediumEmphasized,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            stringResource(TourStep.SETUP.body),
+            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -177,7 +194,7 @@ private fun PagePreview(
 @Composable
 private fun SwitchRow(
     title: String,
-    summary: String?,
+    summary: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -199,13 +216,11 @@ private fun SwitchRow(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (summary != null) {
-                Text(
-                    summary,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                summary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         AppSwitch(checked)
     }

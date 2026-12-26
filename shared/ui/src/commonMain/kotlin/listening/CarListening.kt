@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.car_downloads
@@ -38,12 +37,13 @@ object CarListening {
     suspend fun items(folder: String): List<CarItem> {
         val controller = controller
         val state = controller.state.first { it.ready }
-        return carItems(folder, state, controller.rememberedAyahs(), labels()).orEmpty()
+        return carItems(folder, state, controller.rememberedAyahs(), labels())
     }
 
     /** The row [id] names, or null if none does. */
-    suspend fun item(id: String): CarItem? {
-        val choice = CarChoice.of(id) ?: return null
+    suspend fun item(id: String): CarItem? = CarChoice.of(id)?.let { item(it) }
+
+    internal suspend fun item(choice: CarChoice): CarItem {
         val controller = controller
         val state = controller.state.first { it.ready }
         return carItem(choice, state, controller.rememberedAyahs(), labels())
@@ -67,10 +67,10 @@ object CarListening {
     }
 
     /** The row a spoken request names, see [carSearch], without playing it. */
-    internal suspend fun search(query: String): CarItem? = carSearch(query)?.let { item(it.id) }
+    internal suspend fun search(query: String): CarItem? = carSearch(query)?.let { item(it) }
 
     /** The surahs, then the voices, whose names hold [query]: what a car shows for words typed into its search. */
-    internal suspend fun searchItems(query: String): List<CarItem> = carMatches(query).mapNotNull { item(it.id) }
+    internal suspend fun searchItems(query: String): List<CarItem> = carMatches(query).map { item(it) }
 
     /** What CarPlay says in place of a folder with no rows: the downloads, before any. */
     suspend fun emptyText(folder: String): String? =
@@ -87,20 +87,13 @@ object CarListening {
      * stopping, a download completed or removed. Not at each ayah, which would redraw a car's list every few
      * seconds. Cancel the returned watch when the car disconnects.
      */
-    fun watch(onChange: () -> Unit): CarWatch {
-        val controller = controller
-        val job =
-            MainScope().launch {
-                controller.state
-                    .map { state ->
-                        val offline = state.downloads.filterValues { it.count >= TOTAL_AYAHS }.keys
-                        listOf(state.ready, state.key.surah, state.reciter, state.playing, offline)
-                    }.distinctUntilChanged()
-                    .drop(1)
-                    .collect { onChange() }
-            }
-        return CarWatch(job)
-    }
+    fun watch(onChange: () -> Unit): CarWatch =
+        controller.watch(
+            { state ->
+                val offline = state.downloads.filterValues { it.complete }.keys
+                listOf(state.ready, state.key.surah, state.reciter, state.playing, offline)
+            },
+        ) { onChange() }
 
     private suspend fun labels(): CarLabels =
         labels ?: run {
@@ -131,6 +124,21 @@ class CarWatch internal constructor(
 ) {
     fun cancel() = job.cancel()
 }
+
+/** Calls [onChange] with what [read] takes from the state each time that changes, and not with what it is now. */
+internal fun <T> ListeningController.watch(
+    read: (ListeningState) -> T,
+    onChange: (T) -> Unit,
+): CarWatch =
+    CarWatch(
+        MainScope().launch {
+            state
+                .map { read(it) }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { onChange(it) }
+        },
+    )
 
 internal fun ListeningController.choose(choice: CarChoice) {
     val current = state.value

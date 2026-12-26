@@ -35,11 +35,11 @@ internal class ReaderActions(
     val display: () -> Unit,
     /** The key of the tajweed colours, beside the mode. */
     val tajweedKey: () -> Unit,
-    val follow: (() -> Unit)? = null,
+    val follow: (() -> Unit)?,
     /** «حفظي», over the reader, on today's portion or on its tests. */
-    val hifz: (tests: Boolean) -> Unit = {},
+    val hifz: (tests: Boolean) -> Unit,
     /** «وردي», over the reader, and how far it is today. */
-    val wird: WirdDoor? = null,
+    val wird: WirdDoor,
 )
 
 /** What is open over the page or runs on it. Saved: a rotation or a visit to another screen brings it back. */
@@ -90,7 +90,7 @@ internal class ReaderPanels(
 
 /** @param practicing whether the reader opens in memorization, as the last session left it. */
 @Composable
-internal fun rememberReaderPanels(practicing: Boolean = false): ReaderPanels {
+internal fun rememberReaderPanels(practicing: Boolean): ReaderPanels {
     val searching = rememberSaveable { mutableStateOf(false) }
     val practicing = rememberSaveable { mutableStateOf(practicing) }
     val display = rememberSaveable { mutableStateOf(false) }
@@ -117,6 +117,12 @@ internal class ReaderSessions(
     /** The page moves by itself: the tips wait rather than cover the lines being read. */
     val moving get() = scroll.active || voice.running
 
+    /**
+     * Something plays, moves the page or listens, which the store's review prompt must not interrupt. Not while reading
+     * aloud is introduced or failed either: both show a dialog.
+     */
+    val busy get() = voice.phase != VoiceFollow.Phase.IDLE || moving || listening.playing
+
     /** The recited ayah: the voice's while it is followed, not the paused recitation's. */
     val recited get() = if (voice.running) voice.selection else listening.selection
 
@@ -126,23 +132,19 @@ internal class ReaderSessions(
         openListening: () -> Unit,
     ): SessionControls? =
         voiceControls()
-            ?: scroll.controls(autoScroll)?.let { bar -> SessionControls(listening = false) { bar() } }
-            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }?.let {
-                SessionControls(listening = true, it)
-            }
+            ?: scroll.controls(autoScroll)
+            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
 
     private fun voiceControls(): SessionControls? =
         if (voice.running) SessionControls(listening = false) { VoiceFollowBar(voice) } else null
 
     fun listen(from: AyahKey) {
-        scroll.end()
-        voice.end()
+        yieldToRecitation()
         listening.listen(from)
     }
 
     fun openListeningMode(open: () -> Unit) {
-        scroll.end()
-        voice.end()
+        yieldToRecitation()
         open()
     }
 
@@ -171,7 +173,7 @@ internal class ReaderSessions(
         listening.close()
     }
 
-    /** The paused recitation plays again without [listen]: whatever else moves the page gives way to it. */
+    /** What else moves the page gives way to the recitation, also when a paused one plays again without [listen]. */
     fun yieldToRecitation() {
         scroll.end()
         voice.end()

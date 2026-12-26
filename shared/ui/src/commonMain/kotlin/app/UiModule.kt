@@ -25,7 +25,6 @@ import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import com.haithamassoli.aywabayan.ui.wird.WirdCounter
 import com.haithamassoli.aywabayan.ui.wird.WirdViewModel
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -54,13 +53,11 @@ val uiModule: Module =
         // Out of the screen that began the sign-in: the browser may come back to a new process.
         single { SignInReturns(get(), get()) }
         viewModelOf(::AppViewModel)
-        // Not viewModelOf either: their clock keeps its default.
-        viewModel { HifzViewModel(get(), get(), get()) }
-        viewModel { HifzSessionViewModel(get(), get()) }
+        viewModelOf(::HifzViewModel)
+        viewModelOf(::HifzSessionViewModel)
         viewModelOf(::WirdViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::AccountViewModel)
         viewModelOf(::DownloadsViewModel)
-        // Not viewModelOf: it would look up the time zone, which keeps its default.
-        viewModel { BackupViewModel(get(), get(), get()) }
+        viewModelOf(::BackupViewModel)
     }

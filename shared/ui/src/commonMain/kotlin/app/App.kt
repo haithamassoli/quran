@@ -105,9 +105,7 @@ private fun AppContent(
     val account by koinInject<AccountRepository>().state.collectAsStateWithLifecycle()
     PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
         when {
-            completed == null -> {
-                Unit
-            }
+            completed == null -> {}
 
             completed == false && !cameByLink -> {
                 AppTour(

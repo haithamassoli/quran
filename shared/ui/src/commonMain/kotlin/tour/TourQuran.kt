@@ -31,8 +31,8 @@ import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import org.koin.compose.koinInject
 
 /**
- * The ayahs of Al-Fatiha the lessons practise on, read from the pack like every other Quran text of the app. Empty
- * while loading and without a pack; the lessons then draw abstract lines, as the earlier tour did.
+ * The ayahs of Al-Fatiha the pictures show, read from the pack like every other Quran text of the app. Empty while
+ * loading and without a pack; the pictures then draw abstract lines.
  */
 @Composable
 internal fun rememberFatiha(): Map<Int, String> {
@@ -41,8 +41,8 @@ internal fun rememberFatiha(): Map<Int, String> {
     val verses by produceState(emptyMap<Int, String>(), study) {
         val loaded = mutableMapOf<Int, String>()
         for (ayah in 1..FATIHA_AYAHS) {
-            val key = AyahKey.of(1, ayah) ?: continue
-            val text = logger.loadOrNull("tour ayah") { study.ayah(key)?.textUthmani?.withoutQuranMarks() }
+            val text =
+                logger.loadOrNull("tour ayah") { study.ayah(AyahKey(1, ayah))?.textUthmani?.withoutQuranMarks() }
             if (text != null) loaded[ayah] = text
         }
         value = loaded
@@ -50,7 +50,7 @@ internal fun rememberFatiha(): Map<Int, String> {
     return verses
 }
 
-/** The style of Quran text in the lessons: the pack's Hafs font, or the default one while it loads. */
+/** The style of Quran text in the tour: the pack's Hafs font, or the default one while it loads. */
 @Composable
 internal fun quranStyle(size: TextUnit = 19.sp): TextStyle {
     val hafs: FontFamily? = rememberQuranFont()
@@ -118,7 +118,7 @@ internal fun SampleLines(
     }
 }
 
-private const val FATIHA_AYAHS = 7
+internal const val FATIHA_AYAHS = 7
 private const val SAMPLE_ALPHA = 0.38f
 private const val SAMPLE_UNITS = 32
 private const val SAMPLE_WIDTHS = 5

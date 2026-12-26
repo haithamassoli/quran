@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
@@ -67,11 +66,11 @@ internal class PageComparisons(
     /** The cards of [ayah] with their texts, in the order they matter to what was [asked]. */
     fun cards(
         ayah: AyahKey,
-        asked: ComparisonRequest?,
+        asked: ComparisonRequest,
     ): List<ExcerptedCard> {
-        val word = asked?.word?.takeIf { it.ayah == ayah }
+        val word = asked.word?.takeIf { it.ayah == ayah }
         val cards = if (word == null) table?.of(ayah) else table?.of(word)
-        return cards.orEmpty().sortedBy { it != asked?.card }.map { card ->
+        return cards.orEmpty().sortedBy { it != asked.card }.map { card ->
             ExcerptedCard(card, card.excerpts(ayah) { byKey[it]?.text })
         }
     }

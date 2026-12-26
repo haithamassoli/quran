@@ -35,8 +35,6 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_used
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_kb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_mb
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
-import com.haithamassoli.aywabayan.ui.study.tafsir.FileSize
-import com.haithamassoli.aywabayan.ui.study.tafsir.fileSize
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,25 +139,30 @@ private fun Legend(
     }
 }
 
-/**
- * A size on the device in Arabic digits, e.g. «١٫٢ ميغابايت»: kilobytes or megabytes ([fileSize]), gigabytes with a
- * tenth from one gigabyte up.
- */
+/** A size on the device in Arabic digits, e.g. «١٫٢ ميغابايت». */
 @Composable
 internal fun storageSize(bytes: Long): String {
-    if (bytes >= BYTES_PER_GB) {
-        val tenths = bytes * TENTHS / BYTES_PER_GB
-        val amount = if (tenths % TENTHS == 0L) "${tenths / TENTHS}" else "${tenths / TENTHS}.${tenths % TENTHS}"
-        return stringResource(Res.string.downloads_size_gb, amount.arabicNumber())
-    }
-    val size = fileSize(bytes)
-    val unit =
-        when (size.unit) {
-            FileSize.SizeUnit.KB -> Res.string.study_tafsir_manager_size_kb
-            FileSize.SizeUnit.MB -> Res.string.study_tafsir_manager_size_mb
-        }
-    return stringResource(unit, size.amount.arabicNumber())
+    val (amount, unit) = fileSize(bytes)
+    return stringResource(unit, amount.arabicNumber())
 }
+
+/**
+ * [bytes] as a number, with ASCII digits and a dot, and the text of its unit. A few megabytes keep a tenth, so 1.2 MB
+ * does not read as 1 MB, and so do gigabytes unless they are whole. Truncated rather than rounded, and in integer
+ * arithmetic, so a size reads the same on every platform.
+ */
+internal fun fileSize(bytes: Long): Pair<String, StringResource> =
+    when {
+        bytes < MEGABYTE -> "${bytes / KILOBYTE}" to Res.string.study_tafsir_manager_size_kb
+        bytes < FEW_MEGABYTES -> tenths(bytes, MEGABYTE) to Res.string.study_tafsir_manager_size_mb
+        bytes < GIGABYTE -> "${bytes / MEGABYTE}" to Res.string.study_tafsir_manager_size_mb
+        else -> tenths(bytes, GIGABYTE).removeSuffix(".0") to Res.string.downloads_size_gb
+    }
+
+private fun tenths(
+    bytes: Long,
+    unit: Long,
+): String = (bytes * TENTHS / unit).let { "${it / TENTHS}.${it % TENTHS}" }
 
 /**
  * What a book that is not on the device costs. Its download is named only when it is far larger than the space the
@@ -175,7 +178,10 @@ internal fun bookSize(book: DownloadableTafsir): String {
 
 internal const val PERCENT = 100
 private const val TENTHS = 10L
-private const val BYTES_PER_GB = 1024L * 1024L * 1024L
+private const val KILOBYTE = 1024L
+private const val MEGABYTE = 1024 * KILOBYTE
+private const val FEW_MEGABYTES = 10 * MEGABYTE
+private const val GIGABYTE = 1024 * MEGABYTE
 
 /** The smallest part of the bar a kind with anything on the device takes, so a few megabytes are still seen. */
 private const val MIN_SHARE = 0.04f

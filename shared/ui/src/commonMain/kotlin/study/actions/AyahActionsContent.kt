@@ -23,9 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
@@ -36,6 +33,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
 import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.bookmarks.title
 import com.haithamassoli.aywabayan.ui.bookmarks.unusedColor
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
@@ -122,11 +120,7 @@ internal fun AyahActionsContent(
             modifier = Modifier.fadesInOn(allBookmarks),
             columnGap = 0.dp,
             columnPadding = inside,
-            first = {
-                if (bookmarks != null) {
-                    GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
-                }
-            },
+            first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
             second = {
                 val listen =
                     onListen?.let {
@@ -185,11 +179,7 @@ internal fun TafsirActionsContent(
             modifier = Modifier.fadesInOn(allBookmarks),
             columnGap = 0.dp,
             columnPadding = inside,
-            first = {
-                if (bookmarks != null) {
-                    GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
-                }
-            },
+            first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
             second = {
                 val copy = stringResource(Res.string.tafsir_mark_copy)
                 SavedActions(
@@ -249,16 +239,24 @@ private fun AllBookmarkRows(
     )
 }
 
-/** The bookmark placed last, ready to move onto this ayah in one tap, and «فاصل آخر…» for the others. */
+/**
+ * The bookmark placed last, ready to move onto this ayah in one tap, and «فاصل آخر…» for the others; nothing until the
+ * [bookmarks] are read.
+ */
 @Composable
-private fun QuickBookmarkRows(
-    bookmarks: List<BookmarkSlot>,
+private fun QuickBookmarkCard(
+    bookmarks: List<BookmarkSlot>?,
     onToggleBookmark: (id: Long) -> Unit,
     onOther: () -> Unit,
 ) {
+    if (bookmarks == null) return
     val quick = bookmarks.lastUsed()
-    if (quick != null) BookmarkRow(slot = quick, title = quick.fullTitle(), onClick = { onToggleBookmark(quick.id) })
-    BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
+    GroupedCard {
+        if (quick != null) {
+            BookmarkRow(slot = quick, title = quick.fullTitle(), onClick = { onToggleBookmark(quick.id) })
+        }
+        BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
+    }
 }
 
 /**
@@ -275,11 +273,7 @@ private fun AyahActionsTop(
     onCopy: () -> Unit,
 ) {
     // The system back gesture follows the arrow: out of the list first, then back to the word.
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = inList,
-        onBackCompleted = closeList,
-    )
+    SystemBack(closeList.takeIf { inList })
     AyahActionsHeader(
         title = state.ayah.arabicReference(),
         onBack = if (inList) closeList else onBack,

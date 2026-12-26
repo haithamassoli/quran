@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_grade_fair
 import com.haithamassoli.aywabayan.ui.resources.hifz_grade_lost
 import com.haithamassoli.aywabayan.ui.resources.hifz_grade_strong
 import com.haithamassoli.aywabayan.ui.resources.hifz_grade_weak
+import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_juzs_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_juzs_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_juzs_one
@@ -67,7 +68,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_questions_one
 import com.haithamassoli.aywabayan.ui.resources.hifz_questions_other
 import com.haithamassoli.aywabayan.ui.resources.hifz_questions_two
 import com.haithamassoli.aywabayan.ui.resources.hifz_range_all
-import com.haithamassoli.aywabayan.ui.resources.hifz_range_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_range_pages
 import com.haithamassoli.aywabayan.ui.resources.hifz_strong
 import com.haithamassoli.aywabayan.ui.resources.hifz_surahs_few
@@ -97,6 +97,7 @@ import org.jetbrains.compose.resources.stringResource
  * How «حفظي» says things in Arabic: counted nouns, places in the mushaf, days and the reason of each review.
  */
 
+/** Two is «يومين», as after a preposition: days need no second set, unlike [PageForms] and [MinuteForms]. */
 internal val DayForms =
     CountForms(
         Res.string.hifz_days_one,
@@ -191,6 +192,10 @@ internal fun counted(
 ): String = countString(n, forms, n.toArabicIndicDigits())
 
 internal fun surahName(surah: Int): String = Surahs.all[surah - 1].nameArabic
+
+/** «الجزء ٢». */
+@Composable
+internal fun juzName(juz: Int): String = stringResource(Res.string.hifz_juz, juz.toArabicIndicDigits())
 
 /** A place in the mushaf, worked out before any string is read, so the widgets can say it outside the composition. */
 internal class HifzPlace(
@@ -318,10 +323,10 @@ internal fun rangeText(
     firstPage: Int,
     lastPage: Int,
 ): String {
-    val juz = (1..MushafUnits.JUZS).firstOrNull { MushafUnits.pagesOfJuz(it) == firstPage..lastPage }
+    val juz = juzOf(firstPage..lastPage)
     return when {
         juz != null -> {
-            stringResource(Res.string.hifz_range_juz, juz.toArabicIndicDigits())
+            juzName(juz)
         }
 
         firstPage == 1 && lastPage == MushafUnits.all.last().page -> {

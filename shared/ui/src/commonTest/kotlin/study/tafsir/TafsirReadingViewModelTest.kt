@@ -172,12 +172,10 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         val first = AyahKey(3, 1)
         val page =
             TafsirPage(
-                number = 50,
-                ayahs =
-                    listOf(
-                        TafsirPageAyah(AyahKey(2, 286), "text", listOf(TafsirText(mokhtasar, "m"))),
-                        TafsirPageAyah(first, "الٓمٓ", emptyList()),
-                    ),
+                listOf(
+                    TafsirPageAyah(AyahKey(2, 286), "text", listOf(TafsirText(mokhtasar, "m"))),
+                    TafsirPageAyah(first, "الٓمٓ", emptyList()),
+                ),
             )
 
         val m = StudyCardPart.Text(StudyChunk(listOf(StudySpan("m", StudySpanKind.PLAIN))), index = 0)
@@ -203,8 +201,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     fun aLongTafsirIsCutIntoPartsWithOneCardAroundThem() {
         val ayah = AyahKey(2, 196)
         val long = List(4) { "فقرة رقم $it ".repeat(60).trim() }.joinToString("\n") + " ¬حاشية¥"
-        val page =
-            TafsirPage(number = 30, ayahs = listOf(TafsirPageAyah(ayah, "text", listOf(TafsirText(saadi, long)))))
+        val page = TafsirPage(listOf(TafsirPageAyah(ayah, "text", listOf(TafsirText(saadi, long)))))
 
         val rows = tafsirRows(page, listOf(saadi))
         val parts = rows.filterIsInstance<TafsirRow.TafsirPart>()
@@ -223,12 +220,10 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         val next = AyahKey(2, 197)
         val page =
             TafsirPage(
-                number = 30,
-                ayahs =
-                    listOf(
-                        TafsirPageAyah(AyahKey(2, 196), "text", listOf(TafsirText(saadi, long))),
-                        TafsirPageAyah(next, "text", emptyList()),
-                    ),
+                listOf(
+                    TafsirPageAyah(AyahKey(2, 196), "text", listOf(TafsirText(saadi, long))),
+                    TafsirPageAyah(next, "text", emptyList()),
+                ),
             )
 
         val rows = tafsirRows(page, listOf(saadi))
@@ -241,7 +236,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     @Test
     fun theBasmalaStandsAboveEverySurahButAlFatihahAndAtTawbah() {
         val surahs = listOf(1, 2, 9, 114)
-        val page = TafsirPage(1, surahs.map { TafsirPageAyah(AyahKey(it, 1), "text", emptyList()) }, basmala = "b")
+        val page = TafsirPage(surahs.map { TafsirPageAyah(AyahKey(it, 1), "text", emptyList()) }, basmala = "b")
 
         val rows = tafsirRows(page, emptyList(), quranTextOnly = true)
 
@@ -284,7 +279,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
 
     @Test
     fun theQuranTextAloneIsTheAyahsWithoutAPromptToChoose() {
-        val page = TafsirPage(number = 50, ayahs = listOf(TafsirPageAyah(AyahKey(3, 1), "الٓمٓ", emptyList())))
+        val page = TafsirPage(listOf(TafsirPageAyah(AyahKey(3, 1), "الٓمٓ", emptyList())))
 
         assertEquals(
             listOf(TafsirRow.SurahTitle(3), TafsirRow.Ayah(page.ayahs[0])),

@@ -1,9 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -17,9 +14,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
+import com.haithamassoli.aywabayan.ui.designsystem.PendingAnswer
+import com.haithamassoli.aywabayan.ui.listening.HeadphonesWatch
 import com.haithamassoli.aywabayan.ui.listening.speechAttributes
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -38,7 +35,7 @@ internal actual fun rememberTakePlayer(path: String): TakePlayer {
  * speaker. It does not go on by itself afterwards.
  */
 private class AndroidTakePlayer(
-    private val context: Context,
+    context: Context,
     path: String,
 ) : TakePlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -50,24 +47,7 @@ private class AndroidTakePlayer(
             .setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener({ if (it < 0) pause() }, Handler(Looper.getMainLooper()))
             .build()
-    private val headphones =
-        object : BroadcastReceiver() {
-            override fun onReceive(
-                context: Context,
-                intent: Intent,
-            ) {
-                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) pause()
-            }
-        }
-
-    init {
-        ContextCompat.registerReceiver(
-            context,
-            headphones,
-            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-    }
+    private val headphones = HeadphonesWatch(context) { pause() }.apply { start() }
 
     /** Prepared at once: the file is short and local. `null` when it does not play. */
     private var player: MediaPlayer? =
@@ -103,7 +83,7 @@ private class AndroidTakePlayer(
     }
 
     fun release() {
-        context.unregisterReceiver(headphones)
+        headphones.stop()
         audio.abandonAudioFocusRequest(focus)
         player?.release()
         player = null
@@ -115,7 +95,7 @@ internal actual fun rememberTakeSaver(): TakeSaver {
     val context = LocalContext.current.applicationContext
     val saver = remember(context) { AndroidTakeSaver(context) }
     val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4")) { saver.chosen(it) }
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/mp4"), saver.chosen::answer)
     SideEffect { saver.choose = picker::launch }
     return remember(saver) { saver::save }
 }
@@ -124,22 +104,13 @@ private class AndroidTakeSaver(
     private val context: Context,
 ) {
     var choose: (fileName: String) -> Unit = {}
-    private var pending: CompletableDeferred<Uri?>? = null
-
-    fun chosen(target: Uri?) {
-        pending?.complete(target)
-        pending = null
-    }
+    val chosen = PendingAnswer<Uri?>(null)
 
     suspend fun save(
         path: String,
         fileName: String,
     ): Boolean? {
-        val answer = CompletableDeferred<Uri?>()
-        pending?.complete(null)
-        pending = answer
-        choose(fileName)
-        val target = answer.await() ?: return null
+        val target = chosen.ask { choose(fileName) } ?: return null
         return withContext(Dispatchers.IO) { copy(File(path), target) }
     }
 

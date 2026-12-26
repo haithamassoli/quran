@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.hifz
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -185,23 +183,21 @@ private fun Spots(
     val spots = now.view.spots
     if (spots.isEmpty()) return
     SectionTitle(Res.string.hifz_spots)
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        spots.forEachIndexed { index, spot ->
-            val ayah = AyahKey(spot.surah, spot.ayah)
-            HifzRow(
-                recitationPlace(ayah),
-                stringResource(Res.string.hifz_spot, counted(spot.times, TimesForms), dayText(spot.last, now.today)),
-                onClick = { doors.read(AyahLink(ayah)) },
-                shape = joinedShape(index, spots.size),
-                trailing = {
-                    DockIcon(
-                        Res.drawable.ic_similar,
-                        stringResource(Res.string.hifz_spot_compare),
-                        { doors.read(CompareLink(ayah)) },
-                        AyWaBayanThemeTokens.colors.tint,
-                    )
-                },
-            )
-        }
+    JoinedRows(spots) { spot, shape ->
+        val ayah = AyahKey(spot.surah, spot.ayah)
+        HifzRow(
+            recitationPlace(ayah),
+            stringResource(Res.string.hifz_spot, counted(spot.times, TimesForms), dayText(spot.last, now.today)),
+            onClick = { doors.read(AyahLink(ayah)) },
+            shape = shape,
+            trailing = {
+                DockIcon(
+                    Res.drawable.ic_similar,
+                    stringResource(Res.string.hifz_spot_compare),
+                    { doors.read(CompareLink(ayah)) },
+                    AyWaBayanThemeTokens.colors.tint,
+                )
+            },
+        )
     }
 }

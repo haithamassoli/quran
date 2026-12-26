@@ -10,8 +10,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -42,21 +40,21 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ColumnScope.WirdToday(
     now: WirdShown,
-    send: (WirdCommand, () -> Unit) -> Unit,
+    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
     open: (WirdSheet) -> Unit,
 ) {
     val main = now.on.main
-    val change: (WirdCommand) -> Unit = { send(it) {} }
-    if (now.khatma?.finished != null) FinishedKhatma { doors.open(WirdKhatmaRoute) }
+    val khatma = now.khatma
+    if (khatma?.finished != null) FinishedKhatma { doors.open(WirdKhatmaRoute) }
     when {
         now.on.paused -> Paused(now)
         main != null -> WirdHero(now, main, open)
-        now.khatma?.let { it.finished == null } == true -> ComingKhatma(now)
-        now.khatma == null -> Quiet(stringResource(Res.string.wird_none_now))
+        khatma == null -> Quiet(stringResource(Res.string.wird_none_now))
+        khatma.finished == null -> ComingKhatma(khatma.from, now.today)
     }
     if (now.kinds.isEmpty()) {
-        WirdChoices(now, WirdKind.entries, change, doors)
+        WirdChoices(now, WirdKind.entries, send, doors)
         return
     }
     OtherWirds(now, doors, open)
@@ -121,11 +119,13 @@ private fun Paused(now: WirdShown) {
 }
 
 @Composable
-private fun ComingKhatma(now: WirdShown) {
-    val khatma = now.khatma ?: return
+private fun ComingKhatma(
+    from: Int,
+    today: Int,
+) {
     Banner(
         stringResource(Res.string.wird_khatma),
-        stringResource(Res.string.wird_khatma_starts, dayLabel(khatma.from, now.today)),
+        stringResource(Res.string.wird_khatma_starts, dayLabel(from, today)),
     )
 }
 

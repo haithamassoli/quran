@@ -51,7 +51,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_known_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_known_clear
 import com.haithamassoli.aywabayan.ui.resources.hifz_known_edit
@@ -217,7 +216,7 @@ internal enum class KnownTab(
     @Composable
     fun name(number: Int): String =
         when (this) {
-            JUZS -> stringResource(Res.string.hifz_juz, number.toArabicIndicDigits())
+            JUZS -> juzName(number)
             SURAHS -> surahName(number)
             PAGES -> stringResource(Res.string.hifz_page, number.toArabicIndicDigits())
         }
@@ -229,11 +228,7 @@ private fun Shortcuts(
     change: (KnownPicks) -> Unit,
 ) {
     Column {
-        Text(
-            stringResource(Res.string.hifz_known_hint),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(stringResource(Res.string.hifz_known_hint))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ChoiceButton(Res.string.hifz_known_all) { change(KnownPicks.everything) }
             if (previous != null) {

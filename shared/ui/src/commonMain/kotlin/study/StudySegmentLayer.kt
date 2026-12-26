@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.study
 import androidx.compose.runtime.Immutable
 import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.core.study.studySegments
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 
 // Where the segments a reader highlights (shared/core studySegments) fall in the text on screen. The segments are cut
@@ -247,7 +246,7 @@ private class Projector(
         for (span in chunk.spans) {
             if (span.kind == StudySpanKind.FOOTNOTE) {
                 footnote++
-                val length = footnoteMarkerLength(footnote)
+                val length = footnoteMarker(footnote).length
                 runs += Run(cursor, cursor, display, hafsDisplay, length, length, footnote = true)
                 display += length
                 hafsDisplay += length
@@ -316,16 +315,8 @@ private class Pieces {
         segmentEnd: Int,
         hafs: Boolean,
     ) {
-        startAt(from.map(maxOf(segmentStart, from.start), hafs))
-        endAt(if (to.footnote) to.displayEnd(hafs) else to.map(minOf(segmentEnd, to.end), hafs))
-    }
-
-    private fun startAt(offset: Int) {
-        starts += offset
-    }
-
-    private fun endAt(offset: Int) {
-        ends += offset
+        starts += from.map(maxOf(segmentStart, from.start), hafs)
+        ends += if (to.footnote) to.displayEnd(hafs) else to.map(minOf(segmentEnd, to.end), hafs)
     }
 
     fun starts() = starts.toIntArray()
@@ -340,8 +331,6 @@ private fun quotationLengthInHafs(span: String): Int {
     val words = span.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE")
     return span.length - words.length + words.forHafs().length
 }
-
-private fun footnoteMarkerLength(number: Int): Int = number.toArabicIndicDigits().length + 2
 
 private const val NUMBERED_END_SIGN = '۝'
 private val WHITESPACE_RUN = Regex("""\s+""")
