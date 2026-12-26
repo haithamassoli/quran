@@ -6,8 +6,13 @@
     -->
     <string name="shortcut_search">بحث</string>
     <string name="shortcut_search_long">ابحث في القرآن</string>
+    <string name="shortcut_wird">وردي</string>
+    <string name="shortcut_wird_long">ورد القراءة والختمة</string>
+    <!-- In place of «وردي» during a khatma, with the page it goes on from. -->
+    <string name="shortcut_khatma">تابع ختمتي</string>
+    <string name="shortcut_khatma_long">تابع ختمتي، ص %1$s</string>
     <string name="shortcut_daily">حفظي</string>
-    <string name="shortcut_daily_long">ورد الحفظ والمراجعة</string>
+    <string name="shortcut_daily_long">احفظ وراجع</string>
     <string name="shortcut_listen">استمع</string>
     <string name="shortcut_listen_long">تابع الاستماع</string>
     <!-- «الفاصل الأحمر، البقرة: ٢٥٥»: the bookmark placed last and the ayah it marks. -->

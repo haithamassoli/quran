@@ -373,4 +373,15 @@ class WirdTest {
         assertEquals(WirdGoal(5, WirdUnit.MINUTES, listOf(600, 0, 0, 0, 0, 0, 0)), read.reading.single())
         assertEquals(setOf(1, 2, 3, 9), read.khatma?.read)
     }
+
+    @Test
+    fun aKhatmaGoesOnFromItsPageOnlyWhileItIsUnderWay() {
+        val khatma = khatma(from = SATURDAY + 1, today = SATURDAY, at = 583)
+        assertNull(khatma.khatmaPage(SATURDAY))
+        assertEquals(583, khatma.khatmaPage(SUNDAY))
+        assertEquals(583, khatma.after(WirdCommand.Pause(), SUNDAY).khatmaPage(SUNDAY))
+        assertEquals(585, khatma.pages(SUNDAY, 583..584).khatmaPage(SUNDAY))
+        assertNull(khatma.pages(SUNDAY, 583..604).khatmaPage(SUNDAY))
+        assertNull(khatma.after(WirdCommand.End(WirdKind.KHATMA), SUNDAY).khatmaPage(SUNDAY))
+    }
 }

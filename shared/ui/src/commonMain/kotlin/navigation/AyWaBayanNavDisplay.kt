@@ -20,10 +20,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.ui.app.LentSession
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
 import com.haithamassoli.aywabayan.ui.hifz.HifzDoors
@@ -61,6 +63,7 @@ import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import com.haithamassoli.aywabayan.ui.tour.NewsEffect
+import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import com.haithamassoli.aywabayan.ui.wird.WirdDoors
 import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
@@ -265,9 +268,10 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
 
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
- * the play button of a widget does, «حفظي» and «وردي» their hubs; an address of the site for the listening mode opens that screen
- * without a sound, on its ayah. The others belong to the reader, so whatever screen is over it closes and
- * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
+ * the play button of a widget does, «حفظي» and «وردي» their hubs; an address of the site for the listening mode opens
+ * that screen without a sound, on its ayah. «تابع ختمتي» becomes the link to the page the khatma is on by now. The
+ * others belong to the reader, so whatever screen is over it closes and the reader takes the request
+ * (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
  */
 @Composable
 private fun AppShortcutEffect(
@@ -276,6 +280,8 @@ private fun AppShortcutEffect(
 ) {
     val shortcut by AppShortcuts.request.collectAsStateWithLifecycle()
     val listening = koinInject<ListeningController>()
+    val wird = koinInject<WirdCenter>()
+    val logger = koinInject<Logger>()
     // Not the effect's own scope: consuming the request restarts the effect, which must not cancel the play.
     val scope = rememberCoroutineScope()
     LaunchedEffect(shortcut) {
@@ -299,9 +305,15 @@ private fun AppShortcutEffect(
                 AppShortcuts.consume(chosen)
             }
 
-            WirdLink -> {
+            AppShortcut.WIRD -> {
                 backStack.openHub(WirdRoute)
                 AppShortcuts.consume(chosen)
+            }
+
+            AppShortcut.KHATMA -> {
+                val page = logger.loadOrNull("the page of the khatma") { wird.khatmaPage() }
+                // Without a khatma any more, on a shortcut kept from before, «وردي» offers the next one.
+                AppShortcuts.lead(chosen, to = page?.let { WirdReadLink(it) } ?: AppShortcut.WIRD)
             }
 
             else -> {

@@ -106,6 +106,13 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(4 to 4, host.today().run { value to tapped })
         }
 
+    @Test
+    fun theKhatmaGoesOnAfterThePagesTheWidgetCounted() =
+        runTest {
+            host.taps = listOf(WirdTapped(TODAY, pages = 4, minutes = 0, tafsir = 0))
+            assertEquals(5, center.khatmaPage())
+        }
+
     // The widget of iOS counts apart: «قرأت من مصحفي» means what is left after its taps.
     @Test
     fun anAnswerCountsWhatTheWidgetHasNotTold() =
