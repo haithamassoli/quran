@@ -102,7 +102,8 @@ const wirdPart = split(loadWird);
 // The words with a line under them, asked for only once a page has them to show.
 const similarMarks = split(() => loadSimilarMarks().then((load) => load()));
 const turnsPages = () =>
-  recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
+  recall("reader-vertical") === "0" &&
+  showsPages(savedMode(parseAddress(location)?.mode ?? recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
 const PAGER_WAIT_MS = 2000;
 // How long the listening screen that the last visit left open may take to come, before the page is shown instead.
