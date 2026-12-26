@@ -52,13 +52,14 @@ internal enum class HifzSection(
 @Composable
 internal fun HifzScreen(
     doors: HifzDoors,
+    tests: Boolean = false,
     viewModel: HifzViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
     when {
         now == null -> HifzScaffold(stringResource(Res.string.hifz_title), doors.back) {}
         !now.record.started -> StartScreen(doors.back) { doors.open(questionAfter(it)) }
-        else -> Hub(now, viewModel.changes, doors)
+        else -> Hub(now, viewModel.changes, doors, if (tests) HifzSection.TESTS else HifzSection.TODAY)
     }
 }
 
@@ -67,8 +68,9 @@ private fun Hub(
     now: HifzNow,
     changes: HifzChanges,
     doors: HifzDoors,
+    first: HifzSection,
 ) {
-    var section by rememberSaveable { mutableStateOf(HifzSection.TODAY) }
+    var section by rememberSaveable { mutableStateOf(first) }
     HifzScaffold(
         stringResource(Res.string.hifz_title),
         doors.back,

@@ -3,9 +3,11 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +33,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
+import com.haithamassoli.aywabayan.ui.resources.ic_test
 import com.haithamassoli.aywabayan.ui.resources.listen_title
 import com.haithamassoli.aywabayan.ui.resources.practice_train
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_badge
@@ -42,120 +45,138 @@ import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_other
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_two
 import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.tools_review
+import com.haithamassoli.aywabayan.ui.resources.tools_test
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The «تدرّب» section of the memorization tools: its three cards, in the tools sheet and, on two panes, in the panel
+ * The «تدرّب» section of the memorization tools: its four cards, in the tools sheet and, on two panes, in the panel
  * beside the page.
  */
 
-/** «تدرّب»: three cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
+/**
+ * «تدرّب»: the weak-spot review first and tinted, with how many ayahs wait for it, and under it three cards of a kind: to
+ * listen, to recite and to be tested.
+ */
 @Composable
 internal fun TrainSection(
     weak: Int,
     select: (PracticeTool) -> Unit,
     reciteRange: () -> Unit,
+    test: () -> Unit,
     enabled: Boolean = true,
     compact: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
         SectionTitle(Res.string.practice_train)
-        TrainCard(
-            Res.drawable.ic_bookmark_outline,
-            Res.string.tools_review,
-            RoundedCornerShape(22.dp, 22.dp, 8.dp, 8.dp),
-            modifier = Modifier.fillMaxWidth(),
-            badge = weak,
-            enabled = enabled,
-            compact = compact,
-            onClick = { select(PracticeTool.REVIEW) },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TrainCard(
+        ReviewCard(weak, { select(PracticeTool.REVIEW) }, enabled, compact)
+        // As high as the highest: at a large text size one name can take two lines and the others one.
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val cards = Modifier.weight(1f).fillMaxHeight()
+            TrainTile(
                 Res.drawable.ic_headphones,
                 Res.string.listen_title,
                 RoundedCornerShape(8.dp, 8.dp, 8.dp, 22.dp),
-                modifier = Modifier.weight(1f),
-                enabled = enabled,
-                compact = compact,
-                onClick = { select(PracticeTool.LISTEN) },
+                { select(PracticeTool.LISTEN) },
+                enabled,
+                compact,
+                cards,
             )
-            TrainCard(
+            TrainTile(
                 Res.drawable.ic_recite,
                 Res.string.recite_range,
+                RoundedCornerShape(8.dp),
+                reciteRange,
+                enabled,
+                compact,
+                cards,
+            )
+            TrainTile(
+                Res.drawable.ic_test,
+                Res.string.tools_test,
                 RoundedCornerShape(8.dp, 8.dp, 22.dp, 8.dp),
-                modifier = Modifier.weight(1f),
-                enabled = enabled,
-                compact = compact,
-                onClick = reciteRange,
+                test,
+                enabled,
+                compact,
+                cards,
+            )
+        }
+    }
+}
+
+/** One of three tools in a row: its icon over its name, both in the middle, so that a third of a phone is enough. */
+@Composable
+private fun TrainTile(
+    icon: DrawableResource,
+    label: StringResource,
+    shape: Shape,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = shape,
+        color = scheme.surfaceContainerLowest,
+        contentColor = scheme.onSurface,
+        modifier = modifier.heightIn(min = if (compact) 76.dp else 92.dp),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = scheme.primary)
+            Text(
+                stringResource(label),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
 /**
- * A training tool, as a card with its icon over its name. The weak-spot review is tinted and carries how many
- * ayahs wait, «١٠ للمراجعة», so the count is not taken for the marked words of «راجع»; a screen reader says it
- * after the name.
+ * «راجع مواضع ضعفي», tinted, with how many ayahs wait, «١٠ للمراجعة», so the count is not taken for the marked words of
+ * «راجع»; a screen reader says it after the name.
  */
 @Composable
-private fun TrainCard(
-    icon: DrawableResource,
-    label: StringResource,
-    shape: Shape,
+private fun ReviewCard(
+    weak: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badge: Int? = null,
-    enabled: Boolean = true,
-    compact: Boolean = false,
+    enabled: Boolean,
+    compact: Boolean,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val tinted = badge != null
-    val count = badge?.let { countString(it, WeakSpotsForms, it.toArabicIndicDigits()) }
+    val count = countString(weak, WeakSpotsForms, weak.toArabicIndicDigits())
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
-        color = if (tinted) scheme.tertiaryContainer else scheme.surfaceContainerLowest,
-        contentColor = if (tinted) scheme.onTertiaryContainer else scheme.onSurface,
+        shape = RoundedCornerShape(22.dp, 22.dp, 8.dp, 8.dp),
+        color = scheme.tertiaryContainer,
+        contentColor = scheme.onTertiaryContainer,
         modifier =
-            modifier.heightIn(min = if (compact) 60.dp else 92.dp).semantics {
-                count?.let { stateDescription = it }
+            Modifier.fillMaxWidth().heightIn(min = if (compact) 60.dp else 72.dp).semantics {
+                stateDescription = count
             },
     ) {
-        val iconTint = if (tinted) scheme.tertiary else scheme.primary
-        if (compact) {
-            // In the tools sheet the icon stands beside the name, as in a row, so the cards take two short rows;
-            // the badge keeps its place at the far end. The panel of two panes has room for the taller cards.
-            Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(icon), null, Modifier.size(22.dp), tint = iconTint)
-                Text(
-                    stringResource(label),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                )
-                if (badge != null && badge > 0) WeakBadge(badge)
-            }
-            return@Surface
-        }
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The badge shares the icon's row, so a longer label or a larger text size never lays it over the icon.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(icon), null, Modifier.size(24.dp), tint = iconTint)
-                Spacer(Modifier.weight(1f))
-                if (badge != null && badge > 0) WeakBadge(badge)
-            }
-            Text(stringResource(label), style = MaterialTheme.typography.titleSmallEmphasized)
+            Icon(painterResource(Res.drawable.ic_bookmark_outline), null, Modifier.size(24.dp), tint = scheme.tertiary)
+            Text(
+                stringResource(Res.string.tools_review),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+            )
+            if (weak > 0) WeakBadge(weak)
         }
     }
 }

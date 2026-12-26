@@ -72,9 +72,11 @@ internal data class DownloadsRoute(
     val tafsirs: Boolean = false,
 ) : Route
 
-/** «حفظي», the hub of the memorization. */
+/** «حفظي», the hub of the memorization, on today's portion or on its [tests]. */
 @Serializable
-internal data object HifzRoute : Route
+internal data class HifzRoute(
+    val tests: Boolean = false,
+) : Route
 
 /** «أين أنت من الحفظ؟» again, for a reader who starts over. */
 @Serializable

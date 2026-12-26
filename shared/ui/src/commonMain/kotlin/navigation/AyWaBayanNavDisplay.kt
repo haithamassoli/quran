@@ -138,7 +138,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                     ),
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute) },
-                onOpenHifz = backStack::openHifz,
+                onOpenHifz = { tests -> backStack.openHub(HifzRoute(tests)) },
                 onOpenWird = { backStack.openHub(WirdRoute) },
             )
         }
@@ -202,7 +202,7 @@ private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<N
 
 private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {
     val doors = HifzDoors(back = { backStack.pop() }, open = { backStack.add(it) }, read = { AppShortcuts.open(it.id) })
-    entry<HifzRoute> { HifzScreen(doors) }
+    entry<HifzRoute> { route -> HifzScreen(doors, route.tests) }
     entry<HifzStartRoute> { StartScreen(doors.back) { backStack.add(questionAfter(it)) } }
     entry<HifzKnownRoute> { route ->
         KnownScreen(route.path, doors.back, { picks ->
@@ -306,11 +306,17 @@ private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
 }
 
 /** The hub on top: the one already open, without what was opened from it, or a new one. */
-private fun NavBackStack<NavKey>.openHifz() = openHub(HifzRoute)
+private fun NavBackStack<NavKey>.openHifz() = openHub(HifzRoute())
 
 private fun NavBackStack<NavKey>.openHub(hub: Route) {
-    val at = indexOf(hub)
-    if (at < 0) add(hub) else while (lastIndex > at) removeAt(lastIndex)
+    val at = indexOfFirst { it::class == hub::class }
+    if (at < 0) {
+        add(hub)
+        return
+    }
+    while (lastIndex > at) removeAt(lastIndex)
+    // «حفظي» is open on another of its sections than the one asked for.
+    if (this[at] != hub) this[at] = hub
 }
 
 /** Removes the top entry, but never the start destination. */

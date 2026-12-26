@@ -36,8 +36,8 @@ internal class ReaderActions(
     /** The key of the tajweed colours, beside the mode. */
     val tajweedKey: () -> Unit,
     val follow: (() -> Unit)? = null,
-    /** «حفظي», over the reader. */
-    val hifz: () -> Unit = {},
+    /** «حفظي», over the reader, on today's portion or on its tests. */
+    val hifz: (tests: Boolean) -> Unit = {},
     /** «وردي», over the reader, and how far it is today. */
     val wird: WirdDoor? = null,
 )
