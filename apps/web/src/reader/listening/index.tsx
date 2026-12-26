@@ -337,7 +337,7 @@ export function Listening({
         </button>
       </header>
       <AyahStages
-        catalog={catalog}
+        player={player}
         page={page}
         state={state}
         name={info?.name ?? ""}

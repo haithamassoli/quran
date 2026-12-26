@@ -18,7 +18,7 @@ import { AyahWords, restCaptionSize } from "@/lib/quran";
 import { pageOf } from "../page-of";
 import { loadText } from "../study/page-text";
 import type { Ayah, Catalog, ReaderPage } from "../types";
-import type { RecitationState } from "./player";
+import type { Player, RecitationState } from "./player";
 
 /** The ayahs of the page that [surah]:[ayah] is on. */
 async function pageAyahs(catalog: Catalog, surah: number, ayah: number) {
@@ -37,9 +37,10 @@ const withAyahs = (texts: ReadonlyMap<number, string>, ayahs: Ayah[]) =>
 /**
  * The texts around the ayah being heard, keyed `surah * 1000 + ayah`, from the data of the pages they are on: a few
  * kilobytes each, which the reader often has already. What the voice comes to next is asked for with it, so that its
- * text is here before the voice.
+ * text is here before the voice, in another surah too: where that one was left, or one drawn by lot.
  */
-function useVerses(catalog: Catalog, page: ReaderPage, { surah, ayah }: RecitationState) {
+function useVerses(player: Player, page: ReaderPage, state: RecitationState) {
+  const { surah, ayah } = state;
   const [texts, setTexts] = useState(() => withAyahs(new Map(), page.ayahs));
   const [failed, setFailed] = useState<number>();
   const heard = surah * 1000 + ayah;
@@ -48,20 +49,26 @@ function useVerses(catalog: Catalog, page: ReaderPage, { surah, ayah }: Recitati
     if (!asking) return;
     let current = true;
     const read = async (...place: [surah: number, ayah: number]) => {
-      const ayahs = await pageAyahs(catalog, ...place);
+      const ayahs = await pageAyahs(player.catalog, ...place);
       if (current) setTexts((texts) => withAyahs(texts, ayahs));
     };
     read(surah, ayah).catch(() => {
       if (current) setFailed(heard);
     });
-    // One of these that fails is asked for again when it is the one heard.
-    const last = ayah === catalog.surahs[surah - 1]?.count;
-    (last ? read(surah + 1, 1) : read(surah, ayah + 1)).catch(() => {});
     if (ayah > 1) read(surah, ayah - 1).catch(() => {});
     return () => {
       current = false;
     };
-  }, [asking, catalog, surah, ayah, heard]);
+  }, [asking, player, surah, ayah, heard]);
+  // Another order, voice or timer changes what comes next within the ayah. One that fails is asked for again when it is
+  // the one heard.
+  useEffect(() => {
+    const next = player.upcoming(state);
+    pageAyahs(player.catalog, next.surah, next.ayah).then(
+      (ayahs) => setTexts((texts) => withAyahs(texts, ayahs)),
+      () => {},
+    );
+  }, [player, state]);
   return {
     text: (key: number) => texts.get(key),
     failed: !asking,
@@ -133,19 +140,19 @@ function useFit(room: RefObject<HTMLElement | null>, text: string | undefined, r
 }
 
 export function AyahStages({
-  catalog,
+  player,
   page,
   state,
   name,
   resting,
 }: {
-  catalog: Catalog;
+  player: Player;
   page: ReaderPage;
   state: RecitationState;
   name: string;
   resting: boolean;
 }) {
-  const verses = useVerses(catalog, page, state);
+  const verses = useVerses(player, page, state);
   const t = useTranslations("ListeningUi");
   const r = useTranslations("Reader");
   const key = state.surah * 1000 + state.ayah;

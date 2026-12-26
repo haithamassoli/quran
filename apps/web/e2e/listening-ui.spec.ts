@@ -229,8 +229,11 @@ test("the ayah on the next page is asked for before the voice gets there, and ag
     route.fulfill({
       json: {
         ...catalog,
-        surahs: [{ surah: 1, name: "الأولى", page: 1, end: 2, count: 3, title: 0, place: 0 }],
-        pages: [2, 1],
+        surahs: [
+          { surah: 1, name: "الأولى", page: 1, end: 2, count: 7, title: 0, place: 0 },
+          { surah: 2, name: "الثانية", page: 50, end: 604, count: 286, title: 0, place: 1 },
+        ],
+        pages: Array.from({ length: 604 }, (_, i) => ({ 1: 2, 2: 5, 50: 286 })[i + 1] ?? 0),
       },
     }),
   );
@@ -238,12 +241,17 @@ test("the ayah on the next page is asked for before the voice gets there, and ag
   let asked = 0;
   await page.route("**/api/mushaf/page/2", (route) => {
     asked++;
-    const ayah = { surah: 1, ayah: 3, key: 1003, page: 2, text: "خاتمة الأولى", section: 1 };
+    const ayahs = ["ثالثة الأولى", "رابعة", "خامسة", "سادسة", "خاتمة الأولى"].map((text, i) => ({
+      surah: 1,
+      ayah: i + 3,
+      key: 1003 + i,
+      page: 2,
+      text,
+      section: 1,
+    }));
     return offline
       ? route.abort("internetdisconnected")
-      : route.fulfill({
-          json: pageOf("2", { ayahs: [ayah], lines: lines(), words: [], markers: [] }),
-        });
+      : route.fulfill({ json: pageOf("2", { ayahs, lines: lines(), words: [], markers: [] }) });
   });
   // The pages say it all: nothing downloads the text of the whole Quran for this.
   const whole: string[] = [];
@@ -258,12 +266,21 @@ test("the ayah on the next page is asked for before the voice gets there, and ag
   await button(page, "الآية التالية").click();
   await expect(verse).toContainText("ثانية الأولى");
   await expect.poll(() => asked).toBeGreaterThan(before);
+  // The recitation is to end with the surah: for now nothing comes after its last ayah.
+  await button(page, "مؤقّت النوم").click();
+  await button(page, "نهاية السورة").click();
   await button(page, "الآية التالية").click();
   const retry = page.locator(".listen-stage").getByRole("button", { name: /إعادة المحاولة/ });
   await expect(retry).toBeVisible();
   offline = false;
   await retry.click();
+  await expect(verse).toContainText("ثالثة الأولى");
+  for (let ayah = 4; ayah <= 7; ayah++) await button(page, "الآية التالية").click();
   await expect(verse).toContainText("خاتمة الأولى");
+  const nextSurah = page.waitForRequest("**/api/mushaf/page/50");
+  await button(page, "مؤقّت النوم، حتى نهاية السورة").click();
+  await button(page, "بدون مؤقّت").click();
+  await nextSurah;
   expect(whole).toEqual([]);
 });
 

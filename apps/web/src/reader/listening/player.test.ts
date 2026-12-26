@@ -105,6 +105,7 @@ describe("Player", () => {
     player.playFrom(1, 7);
     await settle();
     expect(player.snapshot()).toMatchObject({ surah: 1, ayah: 7, phase: "playing" });
+    expect(player.upcoming()).toMatchObject({ surah: 2, ayah: 1 });
     audio().finish();
     await settle();
     expect(player.snapshot()).toMatchObject({ surah: 2, ayah: 1, phase: "playing", page: 2 });
@@ -116,6 +117,7 @@ describe("Player", () => {
     const player = new Player(catalog, 1);
     player.tune(1);
     await settle();
+    expect(player.upcoming()).toMatchObject({ surah: 2, ayah: 255 });
     audio().finish();
     await settle();
     expect(player.snapshot()).toMatchObject({ surah: 2, ayah: 255 });
@@ -143,10 +145,13 @@ describe("Player", () => {
     expect(drawn.reader).not.toBe("husary");
     player.skip((whole.surahs[drawn.surah - 1]?.count ?? 0) - 1);
     await settle();
+    const { surah, ayah, reader } = player.upcoming();
     audio().finish();
     await settle();
     const next = player.snapshot();
-    expect(next).toMatchObject({ ayah: 1, phase: "playing", moved: "voice" });
+    // The one that was drawn for the screen, which asks for its text ahead.
+    expect(next).toMatchObject({ surah, ayah, reader, phase: "playing", moved: "voice" });
+    expect(next.ayah).toBe(1);
     expect(next.surah).not.toBe(drawn.surah);
     expect(next.reader).not.toBe(drawn.reader);
     player.skipSurah(-1);

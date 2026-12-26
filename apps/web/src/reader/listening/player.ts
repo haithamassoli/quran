@@ -230,9 +230,12 @@ export class Player {
     return this.following;
   }
 
-  /** What is heard after this ayah. `within` its surah, or another one: a draw may recite the same surah again. */
-  private next() {
-    const { surah, ayah, timer, reader } = this.state;
+  /**
+   * What is heard after the ayah of [state]. `within` its surah, or another one: a draw may recite the same surah
+   * again.
+   */
+  upcoming(state = this.state) {
+    const { surah, ayah, timer, reader } = state;
     const after = this.after();
     const step = listeningStep(
       surah,
@@ -256,7 +259,7 @@ export class Player {
   /** The ayah is over: on to the next one, which may be in another surah or not at all. */
   private ended() {
     const { surah, reader, shuffle } = this.state;
-    const next = this.next();
+    const next = this.upcoming();
     if (surah !== next.surah) remember(positionKey(surah), "1");
     if (next.stop) this.update({ timer: "off" });
     else if (!next.within && shuffle !== "off") this.drawnFrom.push({ surah, reader });
@@ -274,7 +277,7 @@ export class Player {
     const heard = spans[this.state.ayah - 1];
     for (;;) {
       const { surah } = this.state;
-      const next = this.next();
+      const next = this.upcoming();
       const within = !next.stop && next.within;
       const skipped = within && spans[next.ayah - 1] === heard;
       if (within && (skipped || !fileEnded)) {
@@ -517,7 +520,7 @@ export class Player {
 
   /** Warms what comes next: one ayah clip, or the timings of the next surah near the end of this one. */
   private prefetch(signal: AbortSignal) {
-    const next = this.next();
+    const next = this.upcoming();
     if (next.stop) return;
     const { reader } = next;
     if (reciterKind(reader) === "surah") {
