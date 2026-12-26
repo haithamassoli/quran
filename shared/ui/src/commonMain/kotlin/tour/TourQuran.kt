@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
@@ -39,13 +38,8 @@ internal fun rememberFatiha(): Map<Int, String> {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
     val verses by produceState(emptyMap<Int, String>(), study) {
-        val loaded = mutableMapOf<Int, String>()
-        for (ayah in 1..FATIHA_AYAHS) {
-            val text =
-                logger.loadOrNull("tour ayah") { study.ayah(AyahKey(1, ayah))?.textUthmani?.withoutQuranMarks() }
-            if (text != null) loaded[ayah] = text
-        }
-        value = loaded
+        val texts = logger.loadOrNull("tour ayahs") { study.ayahTexts(1, 1..FATIHA_AYAHS) }.orEmpty()
+        value = texts.associate { it.key.ayah to it.uthmani.withoutQuranMarks() }
     }
     return verses
 }

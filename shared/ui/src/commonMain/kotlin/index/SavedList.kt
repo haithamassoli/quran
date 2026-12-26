@@ -89,24 +89,23 @@ internal fun SavedList(
     val repository = koinInject<SavedAyahRepository>()
     val annotations = koinInject<TafsirAnnotationRepository>()
     val notes = tab == IndexTab.NOTES
-    val entries by remember(repository, annotations, notes) {
+    val list by remember(repository, annotations, notes) {
         if (notes) {
-            combine(repository.entries(notes = true), annotations.all(), ::allNotes)
+            combine(repository.entries(notes = true), annotations.all()) { saved, all ->
+                Loaded(allNotes(saved, all), all.groupBy { EntryKey(it.key, it.source) })
+            }
         } else {
-            repository.entries(notes = false).map { it.map(SavedEntry::Mark) }
+            repository.entries(notes = false).map { Loaded(it.map(SavedEntry::Mark)) }
         }
     }.collectAsStateWithLifecycle(null)
-    // Every annotation, the plain highlights too: a passage's status depends on the others of its entry.
-    val siblings by remember(annotations) {
-        annotations.all().map { all -> all.groupBy { EntryKey(it.key, it.source) } }
-    }.collectAsStateWithLifecycle(emptyMap())
+    val siblings = list?.siblings.orEmpty()
     val passages = PassageRows(rememberAnnotationStatusReader(), siblings, rememberAnnotationRemover(annotations))
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val titles = rememberTafsirTitles()
     Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         if (edits.failed && editing == null) IndexMessage(stringResource(Res.string.saved_error))
-        val loaded = entries
+        val loaded = list?.entries
         when {
             loaded == null -> {
                 CenteredProgress()
@@ -130,6 +129,12 @@ internal fun SavedList(
         }
     }
 }
+
+private class Loaded(
+    val entries: List<SavedEntry>,
+    /** Every annotation, the plain highlights too: a passage's status depends on the others of its entry. */
+    val siblings: Map<EntryKey, List<TafsirAnnotation>> = emptyMap(),
+)
 
 /**
  * What the rows of notes on passages need: the [status] of the passage, and a way to [remove]
