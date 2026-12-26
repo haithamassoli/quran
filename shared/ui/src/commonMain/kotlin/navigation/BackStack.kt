@@ -34,6 +34,11 @@ internal fun MutableList<NavKey>.openHub(hub: Route) {
     if (this[at] != hub) this[at] = hub
 }
 
+/** The listening screen on top, unless the reader is on it already. */
+internal fun MutableList<NavKey>.openListening() {
+    if (lastOrNull() !is ListeningRoute) add(ListeningRoute())
+}
+
 /**
  * «حفظي» after a plan was begun, in place of the questions that led to it. The settings open them without the hub under
  * them, and going back into an answered question would begin the plan again.

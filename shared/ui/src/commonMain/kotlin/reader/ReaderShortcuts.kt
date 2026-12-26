@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.links.LinkMode
@@ -30,6 +32,9 @@ import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
 import com.haithamassoli.aywabayan.ui.navigation.WebLink
 import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
@@ -101,13 +106,17 @@ internal class LinkTargets(
  */
 @Composable
 internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) {
-    val link by AppShortcuts.request.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val targets = koinInject<LinkTargets>()
     val currentOpen by rememberUpdatedState(open)
-    LaunchedEffect(link) {
-        val chosen = link?.takeUnless { it.isNavigations } ?: return@LaunchedEffect
-        currentOpen(chosen, targets.find(chosen))
-        AppShortcuts.consume(chosen)
+    // The requests themselves and not a state of them, as in the navigation's own effect (`AppShortcutEffect`).
+    LaunchedEffect(targets, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            AppShortcuts.request.filterNotNull().filterNot { it.isNavigations }.collectLatest { chosen ->
+                currentOpen(chosen, targets.find(chosen))
+                AppShortcuts.consume(chosen)
+            }
+        }
     }
 }
 

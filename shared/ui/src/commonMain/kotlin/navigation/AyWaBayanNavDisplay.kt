@@ -11,7 +11,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -69,6 +72,8 @@ import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdPlansScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdScreen
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
@@ -101,7 +106,7 @@ internal fun AyWaBayanNavDisplay(
     val openListening by ListeningLink.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openListening) {
         if (openListening) {
-            if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
+            backStack.openListening()
             ListeningLink.consumeOpen()
         }
     }
@@ -278,24 +283,24 @@ private fun AppShortcutEffect(
     backStack: NavBackStack<NavKey>,
     listeningScreen: LentSession,
 ) {
-    val shortcut by AppShortcuts.request.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val listening = koinInject<ListeningController>()
     val wird = koinInject<WirdCenter>()
     val logger = koinInject<Logger>()
-    // Not the effect's own scope: consuming the request restarts the effect, which must not cancel the play.
+    // Not the effect's own scope: the next request, or the app going to the background, must not cancel the play.
     val scope = rememberCoroutineScope()
-    LaunchedEffect(shortcut) {
-        val chosen = shortcut ?: return@LaunchedEffect
+
+    suspend fun take(chosen: AppLink) {
         if (chosen is WebLink && chosen.listens) {
             if (backStack.none { it is ListeningRoute }) listeningScreen.lend()
-            if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
+            backStack.openListening()
             scope.launch { listening.cue(chosen.link.place.start, chosen.link.reciter?.let(Reciters::find)) }
             AppShortcuts.consume(chosen)
-            return@LaunchedEffect
+            return
         }
         when (chosen) {
             AppShortcut.LISTEN -> {
-                if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
+                backStack.openListening()
                 scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }
                 AppShortcuts.consume(chosen)
             }
@@ -319,6 +324,13 @@ private fun AppShortcutEffect(
             else -> {
                 while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             }
+        }
+    }
+    // The requests themselves and not a state of them: the page of a khatma takes a moment to find, and the same
+    // shortcut chosen again after the app left meanwhile would look like no change.
+    LaunchedEffect(backStack, listeningScreen, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            AppShortcuts.request.filterNotNull().collectLatest { take(it) }
         }
     }
 }
