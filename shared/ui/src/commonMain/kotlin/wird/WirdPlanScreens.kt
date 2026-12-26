@@ -139,7 +139,7 @@ internal fun WirdShown.asks(kind: WirdKind): String? {
 
 /** What the reader is changing, until it is saved. */
 @Serializable
-private data class GoalDraft(
+internal data class GoalDraft(
     val unit: WirdUnit,
     /** By weekday, from Sunday. */
     val amounts: List<Int>,
@@ -179,7 +179,7 @@ internal fun WirdGoalScreen(
         ConnectedChoices(
             units.map { stringResource(it.label) },
             units.indexOf(draft.unit),
-            { draft = draft.of(units[it]) },
+            { draft = draft.of(units[it], kind) },
         )
         if (draft.unit == WirdUnit.OPEN) {
             Quiet(
@@ -203,10 +203,16 @@ private fun draftOf(
     return GoalDraft(goal?.unit ?: WirdUnit.MINUTES, amounts, each = amounts.toSet().size > 1)
 }
 
-/** Another unit begins with its own usual amount: 60 minutes on a Friday are not 60 pages. */
-private fun GoalDraft.of(next: WirdUnit): GoalDraft =
+/**
+ * Another unit begins with its own usual amount: 60 minutes on a Friday are not 60 pages. The tafsir is only ever
+ * counted in minutes, so its amounts are still there after «مفتوح».
+ */
+internal fun GoalDraft.of(
+    next: WirdUnit,
+    kind: WirdKind,
+): GoalDraft =
     when {
-        next == unit || next == WirdUnit.OPEN -> copy(unit = next)
+        next == unit || next == WirdUnit.OPEN || kind == WirdKind.TAFSIR -> copy(unit = next)
         next == WirdUnit.PAGES -> GoalDraft(next, List(DAYS_IN_WEEK) { USUAL_PAGES }, each = false)
         else -> GoalDraft(next, List(DAYS_IN_WEEK) { READING_MINUTES }, each = false)
     }
