@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 
@@ -48,8 +48,14 @@ type Answer = (id: string, key: string, query: URLSearchParams) => unknown;
  *
  * It fails the test when a message is missing, a feature drawn without the messages it needs (src/i18n/full.tsx) for
  * one: the reader sees a key in place of the text, and next-intl says so on the console alone.
+ *
+ * A test that lets the service worker run gives the [context] of the page: only its routes see the worker's requests.
  */
-export async function mushaf(page: Page, answers: Record<string, Answer> = {}) {
+export async function mushaf(
+  page: Page,
+  answers: Record<string, Answer> = {},
+  context: Page | BrowserContext = page,
+) {
   page.on("console", (message) =>
     expect.soft(message.text()).not.toMatch(/MISSING_MESSAGE|FORMATTING_ERROR/),
   );
@@ -58,7 +64,7 @@ export async function mushaf(page: Page, answers: Record<string, Answer> = {}) {
     page: (id) => pageOf(id),
     ...answers,
   };
-  await page.route("**/api/mushaf/**", (route) => {
+  await context.route("**/api/mushaf/**", (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     const [, , , name = "", id = "", key = ""] = pathname.split("/");
     if (name === "lines" || name === "ornaments" || name === "frames")

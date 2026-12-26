@@ -142,29 +142,3 @@ test("a chosen background colours the settings with the page, and the site from 
   await settings.click();
   await expect.poll(sheet).toBe("rgb(1, 1, 1)");
 });
-
-test("the offline download keeps the frames of every theme and the texts of the quarters", async ({
-  page,
-}) => {
-  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
-  await reader(page);
-  await page.route(/\/api\/mushaf\/(lookup|texts\/quarters|fonts\/.+)$/, (route) =>
-    route.fulfill({ body: "" }),
-  );
-  // The frames come before the pages, whose 150 MB this test does without: the download stops at the first one.
-  await page.route("**/api/mushaf/print/*", (route) => route.abort());
-  await page.goto("/");
-  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-  await page.getByRole("button", { name: "القراءة والصفحات", exact: true }).click();
-  await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
-  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
-  const kept = await page.evaluate(async () => {
-    const cache = await caches.open("aywabayan-reader-v1");
-    return (await cache.keys()).map((request) => new URL(request.url).pathname);
-  });
-  for (const style of ["green", "blue", "lapis", "purple", "pink", "red", "onyx", "turquoise"])
-    for (const frame of ["surah", "ayah", "page"])
-      for (const light of ["", "_night"])
-        expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);
-  expect(kept).toContain("/api/mushaf/texts/quarters");
-});

@@ -892,7 +892,7 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });
 
-test("an offline download in a tab older than the site keeps the messages of the new one", async ({
+test("an offline download in a tab older than the site keeps all the code of the new one", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
@@ -901,41 +901,51 @@ test("an offline download in a tab older than the site keeps the messages of the
     route.fulfill({ body: "" }),
   );
   // The code comes before the pages, whose 150 MB this test does without: the download stops at the first one.
-  await page.route("**/api/mushaf/print/*", (route) => route.abort());
-  // The file of the messages, known by one that no first screen shows.
-  const messages = page.waitForResponse(
-    async (response) =>
-      response.url().endsWith(".js") && (await response.text()).includes("تعذّر التنزيل"),
-  );
+  let pages = 0;
+  await page.route("**/api/mushaf/print/*", (route) => {
+    pages++;
+    return route.abort();
+  });
   await page.goto("/");
-  const file = new URL((await messages).url()).pathname;
   await button(page, "الإعدادات").click();
   await button(page, "القراءة والصفحات").click();
-  // The site changes under the open tab: the scripts of the shell it takes name other files. Its own still run.
-  await page.route("**/_next/static/chunks/*.js", async (route) => {
-    if (route.request().resourceType() !== "fetch") return route.fallback();
-    const response = await route.fetch();
+  // The site changes under the open tab: its page names other files, and so do those files. The tab goes on with its
+  // own, of which the server has nothing left to give.
+  await page.route(/\/$|\/_next\/static\/chunks\//, async (route) => {
+    const url = route.request().url();
+    if (url.includes("/chunks/") && !url.includes("/new-"))
+      return route.request().resourceType() === "fetch"
+        ? route.fulfill({ status: 404 })
+        : route.fallback();
+    const response = await route.fetch({ url: url.replace("/new-", "/") });
     const code = await response.text();
     await route.fulfill({
       response,
       body: code.replaceAll("static/chunks/", "static/chunks/new-"),
     });
   });
-  await page.route("**/_next/static/chunks/new-*", (route) => route.fulfill({ body: "" }));
   await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
   await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
-  const kept = await page.evaluate(async () => {
-    const cache = await caches.open("aywabayan-reader-v1");
-    return (await cache.keys()).map((request) => new URL(request.url).pathname);
-  });
-  expect(kept).toContain(file.replace("chunks/", "chunks/new-"));
+  expect(pages).toBe(1);
+  const missing = await page.evaluate(
+    async (texts) => {
+      const cache = await caches.open("aywabayan-reader-v1");
+      const files = (await cache.keys()).filter(({ url }) => url.includes("/chunks/new-"));
+      const code = await Promise.all(files.map(async (file) => (await cache.match(file))?.text()));
+      return texts.filter((text) => !code.some((file) => file?.includes(text)));
+    },
+    // The messages, by one that no first screen shows, and the worker that searches the downloaded tafsirs, whose files
+    // only another feature's name.
+    ["تعذّر التنزيل", "/tafsir-search/dictionary"],
+  );
+  expect(missing).toEqual([]);
 });
 
 /** Simulates an already installed reader. */
 async function installReader(page: Page) {
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "15" } }));
   });
 }
 

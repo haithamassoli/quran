@@ -11,13 +11,9 @@
 import { split } from "./split";
 import { railsQuery } from "./window-shape";
 
-export const loadTooltip = () => import("./tooltip").then((m) => m.Tooltip);
-export const loadModeMenu = () => import("./mode-menu").then((m) => m.ModeMenu);
-export const loadPageSlider = () => import("./page-slider-input").then((m) => m.PageSliderInput);
-
-export const tooltip = split(loadTooltip);
-export const modeMenu = split(loadModeMenu);
-export const pageSlider = split(loadPageSlider);
+export const tooltip = split(() => import("./tooltip").then((m) => m.Tooltip));
+export const modeMenu = split(() => import("./mode-menu").then((m) => m.ModeMenu));
+export const pageSlider = split(() => import("./page-slider-input").then((m) => m.PageSliderInput));
 
 /** Asks for what the controls show at once in this window; resolves without delay when that is nothing. */
 export async function askAtOnce() {

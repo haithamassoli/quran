@@ -220,13 +220,18 @@ async function start(surah?: number): Promise<Start | null> {
   const left = leftPage();
   const address = parseAddress(location);
   const place = address?.place ?? (surah && ({ kind: "surah", number: surah } as const));
+  const slug = address?.tafsir;
   const [found, book] = await Promise.all([
     place
       ? locate(place, catalog)
       : // Back on the home page's address, from a page that was reloaded meanwhile: the page it was left on.
         { page: entry?.page ?? left, key: entry?.key },
     // A link whose tafsir is not known here, or cannot be looked up, still opens its place.
-    address?.tafsir ? loadBookOfSlug(address.tafsir).catch(() => undefined) : undefined,
+    slug
+      ? loadBookOfSlug()
+          .then((find) => find(slug))
+          .catch(() => undefined)
+      : undefined,
   ]);
   const number = found.page;
   const mode = opensIn();
