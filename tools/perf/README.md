@@ -81,10 +81,11 @@ times (`withFrameNanos`) there.
   ```
 
   `<device>` is the phone as `xcrun devicectl list devices` names it. The script finds the app's process from
-  its bundle id (`ios-hitches.py pid`), so nothing about one phone is written in it. The gesture coordinates
-  default to an iPhone 11's screen in points; on another phone set `CENTRE`, `SLIDER_X`, `SLIDER_Y` and `SWIPE`
-  (`sh tools/perf/ios-hitches.sh` lists them). Each run ends with a line `PERF hitches run=scrub1 hitches=…
-  totalMs=… maxMs=…`, and for a scrub the page the slider ended on, which should be the same in every run.
+  its bundle id (`ios-hitches.py pid`), so nothing about one phone is written in it. The scrub opens the
+  card of the page slider and reads where its track is; the tap that shows the bars and the swipes default to an
+  iPhone 11's screen in points, so on another phone set `CENTRE` and `SWIPE` (`sh tools/perf/ios-hitches.sh` lists
+  them). Each run ends with a line `PERF hitches run=scrub1 hitches=… totalMs=… maxMs=…`, and for a scrub the page
+  the slider ended on, which should be the same in every run.
 
 ## Simulator
 
