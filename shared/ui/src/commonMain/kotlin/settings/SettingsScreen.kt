@@ -239,6 +239,7 @@ private fun rememberSettingsSupport(
         playerWidgets = HomeWidget.LISTENING_COVER.offered,
         liveActivities = activities != ActivityAccess.UNSUPPORTED,
         colouredPage = ornaments.coloursPage,
+        appIcon = appIcons() != null,
         undo = undo,
         account = account != AccountState.Unavailable,
         signedIn = account is AccountState.SignedIn,

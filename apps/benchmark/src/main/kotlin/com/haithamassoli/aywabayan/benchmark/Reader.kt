@@ -17,8 +17,8 @@ import androidx.test.uiautomator.Until
 // they install next to the store copy.
 internal const val PACKAGE = "com.haithamassoli.aywabayan.perf"
 
-// The activity keeps the class name of the code, not the build's ID: `$PACKAGE/.MainActivity` would not resolve.
-private const val ACTIVITY = "$PACKAGE/com.haithamassoli.aywabayan.MainActivity"
+// The activity keeps the class name of the code, not the build's ID: `$PACKAGE/.AppActivity` would not resolve.
+private const val ACTIVITY = "$PACKAGE/com.haithamassoli.aywabayan.AppActivity"
 
 /** The page the jank tests start on: in the middle of the mushaf, with full pages on both sides. */
 internal const val START_PAGE = 300

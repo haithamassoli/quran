@@ -18,11 +18,12 @@ class SettingsCatalogTest {
             playerWidgets = false,
             liveActivities = false,
             colouredPage = false,
+            appIcon = false,
             undo = false,
             account = false,
             signedIn = false,
         )
-    private val everything = SettingsSupport(true, true, true, true, true, true, true, true, true, true, true)
+    private val everything = SettingsSupport(true, true, true, true, true, true, true, true, true, true, true, true)
 
     @Test
     fun everySettingThePhonesOfferHasItsNameInTheSearch() {
@@ -44,6 +45,7 @@ class SettingsCatalogTest {
                 SettingId.PLAYER_WIDGETS,
                 SettingId.LIVE_ACTIVITIES,
                 SettingId.CREAM_BACKGROUND,
+                SettingId.APP_ICON,
                 SettingId.BACKUP_UNDO,
                 SettingId.SYNC_NOW,
                 SettingId.SIGN_OUT,

@@ -7,6 +7,9 @@ APP_DISPLAY_NAME = آي وبيان
 BUNDLE_ID = com.haithamassoli.aywabayan
 APP_ICON_NAME = AppIcon
 
+// The icons a reader can choose in Settings instead (AppIcon in shared/ui), in every configuration.
+APP_ICON_ALTERNATES = AppIcon-brown AppIcon-blue AppIcon-lapis AppIcon-purple AppIcon-pink AppIcon-red AppIcon-onyx AppIcon-turquoise
+
 // Debug builds are a separate app, so a developer keeps the App Store copy they read with next to the one Xcode
 // installs, each with its own data. The widgets' ID and the App Group follow BUNDLE_ID. The name and the orange
 // icon tell them apart, as in the Android debug build.

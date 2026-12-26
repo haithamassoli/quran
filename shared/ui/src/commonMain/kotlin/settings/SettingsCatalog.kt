@@ -106,6 +106,7 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_tasbih
 import com.haithamassoli.aywabayan.ui.resources.reminders_through_day
 import com.haithamassoli.aywabayan.ui.resources.reminders_tone
 import com.haithamassoli.aywabayan.ui.resources.settings_about
+import com.haithamassoli.aywabayan.ui.resources.settings_app_icon
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread
@@ -177,6 +178,8 @@ internal data class SettingsSupport(
     val liveActivities: Boolean,
     /** «السمة» gives the light page a colour of its own, so it can be cream instead. */
     val colouredPage: Boolean,
+    /** The system lets an app change its icon. */
+    val appIcon: Boolean,
     val undo: Boolean,
     /** This build has a server to sync with. */
     val account: Boolean,
@@ -204,6 +207,8 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
         SettingId.LIVE_ACTIVITIES -> support.liveActivities
 
         SettingId.CREAM_BACKGROUND -> support.colouredPage
+
+        SettingId.APP_ICON -> support.appIcon
 
         SettingId.BACKUP_UNDO -> support.undo
 
@@ -268,6 +273,7 @@ private val appTexts: Map<SettingId, SettingTexts> =
             SettingTexts(Res.string.settings_ornaments, null, OrnamentStyle.entries.map { it.title }),
         SettingId.CREAM_BACKGROUND to
             texts(Res.string.settings_cream_background, Res.string.settings_cream_background_summary),
+        SettingId.APP_ICON to SettingTexts(Res.string.settings_app_icon, null, AppIcon.entries.map { it.title }),
         SettingId.VERTICAL_SCROLL to
             texts(Res.string.settings_vertical_scroll, Res.string.settings_vertical_scroll_summary),
         SettingId.COMPACT_SPREAD to

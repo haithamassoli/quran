@@ -17,6 +17,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.icons.AndroidAppIcons
 import com.haithamassoli.aywabayan.reminders.reminderIntent
 import com.haithamassoli.aywabayan.reminders.reminderWork
 import com.haithamassoli.aywabayan.shortcuts.LinkActivity
@@ -56,6 +57,7 @@ internal fun checkDoNotDisturb() {
 @RequiresApi(Build.VERSION_CODES.Q)
 internal class AndroidDoNotDisturb(
     private val context: Context,
+    private val icons: AndroidAppIcons,
 ) : DoNotDisturbHost {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val alarms = context.getSystemService(AlarmManager::class.java)
@@ -72,6 +74,7 @@ internal class AndroidDoNotDisturb(
     override fun openAccess() {
         val list = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
         try {
+            icons.visitsAnother()
             context.startActivity(list.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
             // Some devices have no such screen, and then no other way to allow it.

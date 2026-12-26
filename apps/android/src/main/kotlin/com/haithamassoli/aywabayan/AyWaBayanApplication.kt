@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan
 import android.app.Application
 import android.os.Build
 import com.haithamassoli.aywabayan.data.account.AccountServer
+import com.haithamassoli.aywabayan.icons.AndroidAppIcons
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
 import com.haithamassoli.aywabayan.reading.AndroidDoNotDisturb
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
@@ -16,6 +17,7 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
 import com.haithamassoli.aywabayan.ui.reader.DoNotDisturbHost
 import com.haithamassoli.aywabayan.ui.reader.deleteLeftRecordings
+import com.haithamassoli.aywabayan.ui.settings.AppIcons
 import com.haithamassoli.aywabayan.ui.settings.WidgetColorHost
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
@@ -47,6 +49,7 @@ class AyWaBayanApplication : Application() {
                 module {
                     single { AndroidListeningWidgets(get()) } bind RecitationWidgetHost::class
                     single { AndroidAppShortcuts(get()) } bind AppShortcutHost::class
+                    single { AndroidAppIcons(get(), get()) } bind AppIcons::class
                     single { AndroidWirdWidgets(get()) } bind WirdWidgetHost::class
                     single { AndroidReadingWidgets(get(), get()) } bind ReadingWidgetHost::class
                     single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
@@ -58,7 +61,7 @@ class AyWaBayanApplication : Application() {
                     // Before Android 10 an app could only change the whole phone's mode, with no way to tell its own
                     // change from the owner's when taking it back. Without a host the setting is not offered.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        single { AndroidDoNotDisturb(get()) } bind DoNotDisturbHost::class
+                        single { AndroidDoNotDisturb(get(), get()) } bind DoNotDisturbHost::class
                     }
                 },
             )

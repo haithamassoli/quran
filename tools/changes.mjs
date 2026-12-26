@@ -54,6 +54,8 @@ const RULES = {
     /^config\//,
     // The shared/data JVM tests build their fixture databases from the frozen schemas of the pack builder.
     /^tools\/quran-data\/schema\//,
+    // AppIconFilesTest of the Android app compares the icons in the shared code with those of the iOS app.
+    /^apps\/ios\/(Configuration\/Config\.xcconfig$|iosApp\/Assets\.xcassets\/AppIcon-)/,
   ],
   ios: [...GRADLE, /^shared\//, /^apps\/ios\//],
   // ruff.toml has no "include", so ruff checks every Python file of the repository.

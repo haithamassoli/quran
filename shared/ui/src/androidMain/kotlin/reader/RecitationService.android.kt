@@ -16,6 +16,7 @@ import android.os.PowerManager
 import androidx.core.app.ServiceCompat
 import androidx.core.content.getSystemService
 import com.haithamassoli.aywabayan.ui.R
+import com.haithamassoli.aywabayan.ui.navigation.openAppIntent
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_background_channel
 import com.haithamassoli.aywabayan.ui.resources.recite_background_notice
@@ -30,6 +31,9 @@ private const val CHANNEL = "recitation"
 private const val FINISH = "finish"
 private const val START_LIMIT_MS = 3000L
 private const val WAKE_LIMIT_MS = 3 * 60 * 60 * 1000L
+
+/** Whether a take goes on with the app off the screen: closing its activity would end it. */
+fun recitesInBackground(): Boolean = RecitationService.holds
 
 /**
  * Holds the microphone of one take open while the phone is locked or another app is in front («متابعة الاستماع والشاشة
@@ -126,6 +130,8 @@ internal class RecitationService : Service() {
         @SuppressLint("StaticFieldLeak")
         private var active: Hold? = null
 
+        val holds: Boolean get() = active != null
+
         suspend fun hold(
             context: Context,
             finish: () -> Unit,
@@ -138,10 +144,7 @@ internal class RecitationService : Service() {
                 )
             context.getSystemService<NotificationManager>()?.createNotificationChannel(channel)
             val stop = Intent(context, RecitationService::class.java).setAction(FINISH)
-            val open =
-                context.packageManager
-                    .getLaunchIntentForPackage(context.packageName)
-                    ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val open = context.openAppIntent()
             val builder =
                 Notification
                     .Builder(context, CHANNEL)

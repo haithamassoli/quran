@@ -3,6 +3,15 @@
     <!-- quranBackground of the light theme in shared/ui, so the first frame matches the mushaf page. -->
     <color name="window_background">#FFF9F2</color>
     <color name="ic_launcher_background">#1B6B4F</color>
+    <!-- The other icons a reader can choose: AppIcon in shared/ui shows the same colours in Settings. -->
+    <color name="ic_launcher_brown">#6A4A2F</color>
+    <color name="ic_launcher_blue">#1F6A8C</color>
+    <color name="ic_launcher_lapis">#1D3F7C</color>
+    <color name="ic_launcher_purple">#5E4285</color>
+    <color name="ic_launcher_pink">#9A3F5D</color>
+    <color name="ic_launcher_red">#7F2529</color>
+    <color name="ic_launcher_onyx">#24211D</color>
+    <color name="ic_launcher_turquoise">#0B7471</color>
     <!-- The icons of the app's shortcuts. -->
     <color name="shortcut_ground">#DCEEE3</color>
     <color name="shortcut_icon">#115E47</color>

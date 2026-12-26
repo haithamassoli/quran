@@ -172,3 +172,16 @@ dependencies {
         capabilities { requireCapability("org.jetbrains.kotlin:kotlin-test-framework-junit") }
     }
 }
+
+// AppIconFilesTest compares the icons of the code with the files that the systems take them from.
+tasks.withType<Test>().configureEach {
+    val manifest = layout.projectDirectory.file("src/main/AndroidManifest.xml").asFile
+    val ios = rootProject.layout.projectDirectory.dir("apps/ios")
+    val iosFiles =
+        ios.asFileTree.matching {
+            include("Configuration/Config.xcconfig", "iosApp/Assets.xcassets/AppIcon-*/**")
+        }
+    inputs.files(manifest, iosFiles).withPropertyName("appIconFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("aywabayan.manifest", manifest.absolutePath)
+    systemProperty("aywabayan.ios", ios.asFile.absolutePath)
+}

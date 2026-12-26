@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,10 +17,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.about_description
-import com.haithamassoli.aywabayan.ui.resources.app_logo
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.settings_version
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** «عن التطبيق»: the app icon, the name, the version and a short description; the store listings carry the rest. */
@@ -40,11 +37,7 @@ internal fun AboutCard() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The app icon, beside its name: decorative, so screen readers read the name alone.
-                Image(
-                    painter = painterResource(Res.drawable.app_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp),
-                )
+                AppIconPicture(AppIcon.GREEN, Modifier.size(56.dp))
                 Column {
                     Text(
                         stringResource(Res.string.app_name),

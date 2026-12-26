@@ -6,15 +6,15 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.core.net.toUri
-import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.AppActivity
 import com.haithamassoli.aywabayan.core.links.QuranLink
 import com.haithamassoli.aywabayan.ui.navigation.AppLink
 
 /**
  * Takes the addresses of the site that Android opens in the app (App Links: the manifest's filter, verified against the
- * site's `/.well-known/assetlinks.json`) and hands them to [MainActivity] as a shortcut is. It shows nothing itself.
+ * site's `/.well-known/assetlinks.json`) and hands them to [AppActivity] as a shortcut is. It shows nothing itself.
  *
- * Not a filter of [MainActivity]: the app that holds the link would start a second reader inside its own task, and Back
+ * Not a filter of [AppActivity]: the app that holds the link would start a second reader inside its own task, and Back
  * would return from it into that app while the first reader waits behind the launcher's icon.
  *
  * The system's page of the mode «قراءة القرآن» (AndroidDoNotDisturb) opens the app through here for the same reason.
@@ -40,7 +40,7 @@ class LinkActivity : Activity() {
     private fun open(address: Uri) {
         val link = AppLink.of(address.toString())
         if (link == null && openInBrowser(address)) return
-        val app = link?.let { openIntent(this, it.id) } ?: Intent(this, MainActivity::class.java)
+        val app = link?.let { openIntent(this, it.id) } ?: Intent(this, AppActivity::class.java)
         startActivity(app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

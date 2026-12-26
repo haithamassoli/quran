@@ -115,6 +115,7 @@ private fun AppearanceRows(viewModel: SettingsViewModel = koinViewModel()) {
         )
     }
     Setting(SettingId.ORNAMENTS) { OrnamentStyleGrid() }
+    appIcons()?.let { icons -> Setting(SettingId.APP_ICON) { AppIconGrid(icons) } }
 }
 
 /** «القراءة والصفحات»: how the pages move, then what helps while reading them. */
