@@ -45,7 +45,8 @@ export interface Catalog {
     quarter: number;
     name: string;
     page: number;
-    text: string;
+    /** What it begins with, only in a catalog kept from before that had an address of its own (`useQuarterTexts`). */
+    text?: string;
     surah: number;
     ayah: number;
     juz: number;

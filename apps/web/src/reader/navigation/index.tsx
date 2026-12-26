@@ -7,7 +7,7 @@ import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { railsQuery, useMedia } from "../window-shape";
 import { Bookmarks } from "./bookmarks";
-import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
+import { Choice, QuarterEntry, StorageError, SurahEntry, useQuarterTexts } from "./common";
 import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
 import { Favorites, Notes } from "./saved";
@@ -96,6 +96,7 @@ function startKey(entry: { surah: number; ayah?: number }) {
 function IndexLists({ page, catalog, goTo }: NavigationProps) {
   const t = useTranslations("Navigation");
   const [quarters, setQuarters] = useState(false);
+  const textOf = useQuarterTexts(catalog);
   const first = page.ayahs[0]?.key ?? 0;
   const last = page.ayahs.at(-1)?.key ?? 0;
   const focus = `${first}-${quarters}`;
@@ -130,6 +131,7 @@ function IndexLists({ page, catalog, goTo }: NavigationProps) {
                         <QuarterEntry
                           key={q.quarter}
                           quarter={q}
+                          text={textOf(q)}
                           catalog={catalog}
                           onClick={() => goTo(q.page)}
                           current={startKey(q) <= last && (!next || startKey(next) > first)}

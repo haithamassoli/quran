@@ -6,8 +6,10 @@ import { openPack, type Pack, packHeaders } from "@/reader/pack";
 const bundled = env.QURAN_PACK_BUNDLE === "1";
 
 const texts = {
-  /** Every ayah, for the features that need them all and do not search: 370 KB, where the index of the search is 620. */
+  /** Every ayah, for the features that need them all and do not search: 370 KB, where the search's index is 620. */
   ayahs: (pack: Pack) => pack.ayahs(),
+  /** What each quarter begins with, for the index and the search: 5 KB that every visit waited for in the catalog. */
+  quarters: (pack: Pack) => pack.quarterTexts(),
 };
 
 export function generateStaticParams() {
@@ -19,9 +21,10 @@ export function generateStaticParams() {
  * pages (../../page/[page]); any other server reads its pack as each request comes.
  */
 export async function GET(_request: Request, { params }: RouteContext<"/api/mushaf/texts/[of]">) {
-  if (!bundled) await connection();
   const { of } = await params;
+  if (!Object.hasOwn(texts, of)) return new Response(null, { status: 404 });
+  if (!bundled) await connection();
   const pack = openPack();
-  if (!pack || !Object.hasOwn(texts, of)) return new Response(null, { status: 404 });
+  if (!pack) return new Response(null, { status: 404 });
   return Response.json(texts[of as keyof typeof texts](pack), { headers: packHeaders });
 }

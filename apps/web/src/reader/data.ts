@@ -1,7 +1,8 @@
 /**
- * Reads the reader's data from /api/mushaf, or from the installed mushaf (offline.tsx) for the search index and
- * searches. The search itself is a split point (features.ts): it normalizes with the Kotlin core, which nothing on
- * the reader's first load needs, so it loads only for a search over an installed mushaf.
+ * Reads the reader's data from /api/mushaf, or from the installed mushaf (offline.tsx) for the search index, searches
+ * and texts, which public/sw.js leaves to this file. The search itself is a split point (features.ts): it normalizes
+ * with the Kotlin core, which nothing on the reader's first load needs, so it loads only for a search over an installed
+ * mushaf.
  */
 import { loadSearchAyahs } from "./features";
 import type { SearchEntry } from "./search";
@@ -36,14 +37,16 @@ export function clearIndex() {
   index = undefined;
 }
 
-/** The index of the installed mushaf, kept once it was read; none without one. */
+/** What the installed mushaf has at [path]; nothing without one. */
+async function installed(path: string) {
+  if (!("caches" in window)) return undefined;
+  return caches.match(`/api/mushaf/${path}`, { cacheName: offlineCache }).catch(() => undefined);
+}
+
+/** The index of the installed mushaf, kept once it was read. */
 async function installedIndex() {
-  if (!index && "caches" in window) {
-    const saved = await caches
-      .match("/api/mushaf/lookup", { cacheName: offlineCache })
-      .catch(() => null);
-    if (saved) index = await saved.json();
-  }
+  const saved = index ? undefined : await installed("lookup");
+  if (saved) index = await saved.json();
   return index;
 }
 
@@ -57,12 +60,13 @@ async function get<T>(path: string, signal?: AbortSignal, priority?: RequestPrio
   return response.json();
 }
 
-// Every ayah: several features need them all, and to read them takes a phone a moment. Asked for once a visit.
-let ayahs: Promise<unknown> | undefined;
+// The texts of the whole mushaf (`texts/…`): several features need the same one, and to read every ayah takes a phone a
+// moment. Each is asked for once a visit.
+const texts = new Map<string, Promise<unknown>>();
 
 /**
  * [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). The [signal] of who asks for
- * `texts/ayahs` ends nothing: others may wait for the same answer.
+ * `texts/…` ends nothing: others may wait for the same answer.
  */
 export async function readData<T>(
   path: string,
@@ -79,12 +83,12 @@ export async function readData<T>(
       return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
     }
   }
-  if (path !== "texts/ayahs") return get(path, signal, priority);
-  if (!ayahs) {
-    ayahs = get(path);
-    ayahs.catch(() => {
-      ayahs = undefined;
-    });
+  if (!path.startsWith("texts/")) return get(path, signal, priority);
+  let answer = texts.get(path);
+  if (!answer) {
+    answer = installed(path).then((saved) => (saved ? saved.json() : get(path)));
+    texts.set(path, answer);
+    answer.catch(() => texts.delete(path));
   }
-  return ayahs as Promise<T>;
+  return answer as Promise<T>;
 }

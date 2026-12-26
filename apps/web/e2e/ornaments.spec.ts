@@ -143,10 +143,14 @@ test("a chosen background colours the settings with the page, and the site from 
   await expect.poll(sheet).toBe("rgb(1, 1, 1)");
 });
 
-test("the offline download keeps the frames of every theme", async ({ page }) => {
+test("the offline download keeps the frames of every theme and the texts of the quarters", async ({
+  page,
+}) => {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await reader(page);
-  await page.route(/\/api\/mushaf\/(lookup|fonts\/.+)$/, (route) => route.fulfill({ body: "" }));
+  await page.route(/\/api\/mushaf\/(lookup|texts\/quarters|fonts\/.+)$/, (route) =>
+    route.fulfill({ body: "" }),
+  );
   // The frames come before the pages, whose 150 MB this test does without: the download stops at the first one.
   await page.route("**/api/mushaf/print/*", (route) => route.abort());
   await page.goto("/");
@@ -162,4 +166,5 @@ test("the offline download keeps the frames of every theme", async ({ page }) =>
     for (const frame of ["surah", "ayah", "page"])
       for (const light of ["", "_night"])
         expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);
+  expect(kept).toContain("/api/mushaf/texts/quarters");
 });

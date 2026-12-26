@@ -67,7 +67,7 @@ export class Pack {
       juz: rows(this.core, "SELECT juz,name_ar name,page,surah,ayah FROM juz ORDER BY juz"),
       quarters: rows(
         this.core,
-        "SELECT quarter,title_ar name,page,start_text text,surah,ayah,juz FROM quarter ORDER BY quarter",
+        "SELECT quarter,title_ar name,page,surah,ayah,juz FROM quarter ORDER BY quarter",
       ),
       books: rows(
         this.study,
@@ -124,6 +124,14 @@ export class Pack {
   /** Every ayah, as the pages have them. */
   ayahs(): Ayah[] {
     return rows(this.core, `SELECT ${ayahFields} FROM ayah ORDER BY ayah_key`);
+  }
+
+  /** What each quarter begins with, from the first on. */
+  quarterTexts(): string[] {
+    return rows<{ text: string }>(
+      this.core,
+      "SELECT start_text text FROM quarter ORDER BY quarter",
+    ).map(({ text }) => text);
   }
 
   searchIndex() {

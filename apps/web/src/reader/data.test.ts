@@ -25,6 +25,21 @@ it("asks for the texts of all ayahs once, even when who asked first does not wai
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+it("takes the texts of the quarters from the installed mushaf, without the network", async () => {
+  const caches = {
+    match: async (url: string, { cacheName }: MultiCacheQueryOptions) =>
+      url === "/api/mushaf/texts/quarters" && cacheName === "aywabayan-reader-v1"
+        ? Response.json(["بداية"])
+        : undefined,
+  };
+  vi.stubGlobal("window", { caches });
+  vi.stubGlobal("caches", caches);
+  vi.stubGlobal("fetch", async () => {
+    throw new TypeError("Failed to fetch");
+  });
+  expect(await readData("texts/quarters")).toEqual(["بداية"]);
+});
+
 it("asks for the texts of all ayahs again after it failed", async () => {
   vi.stubGlobal("fetch", async () => new Response(null, { status: 503 }));
   await expect(readData("texts/ayahs")).rejects.toThrow("503");

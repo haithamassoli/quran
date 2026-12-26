@@ -105,6 +105,7 @@ async function installReader() {
     const urls = new Set<string>([
       `${path}catalog`,
       `${path}lookup`,
+      `${path}texts/quarters`,
       `${path}fonts/quran_numbers.ttf`,
       `${path}fonts/Hafs_18.ttf`,
       // The surah titles of a shared image and of the listening artwork.

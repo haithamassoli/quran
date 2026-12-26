@@ -11,7 +11,15 @@ import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
 import { useTafsirSearch } from "../tafsir-search/use-tafsir-search";
-import { Entry, QuarterEntry, reference, rowClass, SurahEntry, surahNames } from "./common";
+import {
+  Entry,
+  QuarterEntry,
+  reference,
+  rowClass,
+  SurahEntry,
+  surahNames,
+  useQuarterTexts,
+} from "./common";
 import type { NavigationProps } from "./library";
 import {
   SearchedWords,
@@ -37,6 +45,7 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
   const t = useTranslations("Navigation");
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const textOf = useQuarterTexts(props.catalog);
   const search = parseSearchQuery(query);
   useEffect(() => {
     input.current?.focus();
@@ -90,6 +99,7 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
             goTo={props.goTo}
             openTafsir={props.openTafsir}
             tafsir={props.tafsir}
+            textOf={textOf}
             onSearch={setQuery}
             {...search}
           />
@@ -105,12 +115,14 @@ function Results({
   goTo,
   openTafsir,
   tafsir,
+  textOf,
   onSearch,
   text,
   page,
   needsText,
 }: Pick<NavigationProps, "catalog" | "goTo" | "openTafsir"> & {
   tafsir: Tafsir;
+  textOf: ReturnType<typeof useQuarterTexts>;
   /** Searches for another text, in the field too. */
   onSearch: (text: string) => void;
 } & ReturnType<typeof parseSearchQuery>) {
@@ -148,6 +160,7 @@ function Results({
       ? []
       : catalog.surahs.filter((s) => selected.includes(s.surah));
   const juz = page ? catalog.juz[page - 1] : undefined;
+  const juzText = juz && textOf(catalog.quarters.find((q) => q.juz === juz.juz));
   const quarters = page ? catalog.quarters.filter((q) => Math.ceil(q.quarter / 4) === page) : [];
   const groups: Record<Group, number> = {
     pages: page ? 1 : 0,
@@ -296,9 +309,11 @@ function Results({
                 <Entry
                   title={juz.name}
                   detail={
-                    <span className="quran-font">
-                      {catalog.quarters.find((q) => q.juz === juz.juz)?.text}
-                    </span>
+                    juzText ? (
+                      <span className="quran-font leading-none">{juzText}</span>
+                    ) : (
+                      reference(catalog, juz.surah * 1000 + juz.ayah)
+                    )
                   }
                   onClick={() => goTo(juz.page)}
                 />
@@ -309,6 +324,7 @@ function Results({
                     key={q.quarter}
                     catalog={catalog}
                     quarter={q}
+                    text={textOf(q)}
                     onClick={() => goTo(q.page)}
                   />
                 ))}
