@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { reader, similar } from "./reader";
+import { lines, pageOf, reader, similar } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -383,16 +383,13 @@ test("a missing line fails the whole page until retry succeeds", async ({ page }
 
 test("compare and recall a saved pair without revealing the page", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: ["نص تجريبي أول", "نص تجريبي ثان", "نص تجريبي أول", "تكملة"].map((text, i) => ({
-        key: 1001 + i,
-        surah: 1,
-        ayah: i + 1,
-        text,
-      })),
-    }),
-  );
+  const ayahs = ["نص تجريبي أول", "نص تجريبي ثان", "نص تجريبي أول", "تكملة"].map((text, i) => ({
+    key: 1001 + i,
+    surah: 1,
+    ayah: i + 1,
+    text,
+  }));
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.fulfill({ json: ayahs }));
   await enterPractice(page);
   await page.locator(".practice-stage [data-ayah]").click({ delay: 650 });
   await expect(page.getByText(/النص متطابق/)).toBeVisible();
@@ -407,12 +404,13 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await button(page, "حفظ").click();
   await button(page, "إغلاق").click();
   await expect(page.locator(".ink")).toHaveCount(0);
-  // The installed reader has the lookup in Cache Storage. A network request for it must not be needed.
-  await page.evaluate(async () => {
+  // The installed reader has the texts in Cache Storage, in the index of the search. A network request for them must
+  // not be needed.
+  await page.evaluate(async (index) => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.add("/api/mushaf/lookup");
-  });
-  await page.route("**/api/mushaf/lookup", (route) => route.abort());
+    await cache.put("/api/mushaf/lookup", Response.json(index));
+  }, ayahs);
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.abort());
   await page.reload();
   await enterPractice(page);
   await button(page, "أدوات الحفظ").click();
@@ -440,7 +438,7 @@ test("a tap on an underlined word opens the scholars' card, whose places compare
     "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
     "111",
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
+  await page.route("**/api/mushaf/texts/ayahs", (route) =>
     route.fulfill({
       json: ["نص تجريبي أول", "نص تجريبي ثان", "كلام ثالث"].map((text, i) => ({
         key: 1001 + i,
@@ -543,7 +541,7 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
 
 async function trainingPage(page: Page) {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) =>
+  await page.route("**/api/mushaf/texts/ayahs", (route) =>
     route.fulfill({
       json: [{ key: 1001, surah: 1, ayah: 1, page: 1, text: "نص تجريبي", section: 1 }],
     }),
@@ -805,6 +803,22 @@ test("listen and repeat still says it needs the network for an interrupted downl
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toBeVisible();
 });
 
+/** The first pages, a surah on each: what some of its ayahs say, by their numbers. */
+const writtenPages = (page: Page, ...surahs: Record<number, string>[]) =>
+  page.route("**/api/mushaf/page/*", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+    const surah = Number(id);
+    const ayahs = Object.entries(surahs[surah - 1] ?? {}).map(([ayah, text]) => ({
+      surah,
+      ayah: Number(ayah),
+      key: surah * 1000 + Number(ayah),
+      page: surah,
+      text,
+      section: 1,
+    }));
+    return route.fulfill({ json: pageOf(id, { ayahs, lines: lines(), words: [], markers: [] }) });
+  });
+
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
   await button(page, "الوضع: المصحف").click();
@@ -820,8 +834,8 @@ test("listening follows the selected reciter and resumes each station at its own
     route.fulfill({
       json: {
         surahs: [
-          { surah: 1, name: "الأولى", page: 1, count: 7 },
-          { surah: 2, name: "الثانية", page: 2, count: 286 },
+          { surah: 1, name: "الأولى", page: 1, end: 1, count: 7 },
+          { surah: 2, name: "الثانية", page: 2, end: 2, count: 286 },
         ],
         juz: [],
         quarters: [],
@@ -829,16 +843,7 @@ test("listening follows the selected reciter and resumes each station at its own
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: [
-        { key: 1001, text: "أولى" },
-        { key: 1007, text: "الأخيرة" },
-        { key: 2001, text: "افتتاح" },
-        { key: 2002, text: "محفوظة" },
-      ],
-    }),
-  );
+  await writtenPages(page, { 1: "أولى", 7: "الأخيرة" }, { 1: "افتتاح", 2: "محفوظة" });
   const urls: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     const url = route.request().url();
@@ -897,7 +902,6 @@ async function installReader(page: Page) {
 
 test("a saved recording plays offline and can be removed", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
   await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(32000)));
   await enterListening(page);
   await installReader(page);
@@ -932,7 +936,6 @@ test("one surah downloads from the list, plays offline and is deleted", async ({
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
   const fetched: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     fetched.push(new URL(route.request().url()).pathname.slice(-10));
@@ -972,21 +975,14 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
   await page.route("**/api/mushaf/catalog", (route) =>
     route.fulfill({
       json: {
-        surahs: [{ surah: 1, page: 1, name: "نموذج", count: 7 }],
+        surahs: [{ surah: 1, page: 1, end: 1, name: "نموذج", count: 7 }],
         juz: [],
         quarters: [],
         books: [],
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: [
-        { key: 1001, text: "البداية" },
-        { key: 1002, text: "الثانية" },
-      ],
-    }),
-  );
+  await writtenPages(page, { 1: "البداية", 2: "الثانية" });
   await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(16000)));
   await enterListening(page);
   await button(page, "مؤقّت النوم").click();

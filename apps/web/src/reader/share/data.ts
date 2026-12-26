@@ -1,17 +1,17 @@
 /**
  * Where the share page reads its texts. A surah's ayahs, in both spellings, come from `/api/share/[surah]` once and
  * are kept for the visit, so stepping through a range asks nothing more. Offline, where that route is not cached,
- * the reader's offline search index still gives the Uthmani text: the image and an Uthmani text can be shared, the
- * other scripts wait for the network. That fallback is never kept, so the next opening asks the network again.
+ * the installed mushaf still gives the Uthmani text: the image and an Uthmani text can be shared, the other scripts
+ * wait for the network. That fallback is never kept, so the next opening asks the network again.
  *
  * Tafsirs are read the way the tafsir mode reads them: the bundled books by page from the mushaf route, downloaded
  * ones from the browser's database.
  */
 import { opensWithBasmala } from "../basmala";
 import { readData } from "../data";
-import type { SearchEntry } from "../search";
 import { bundled } from "../study/books";
 import { readInstalled } from "../study/downloads";
+import type { Ayah } from "../types";
 import type { ShareAyah } from "./text";
 
 export interface SurahTexts {
@@ -44,14 +44,12 @@ async function fetchSurah(surah: number): Promise<SurahTexts> {
 }
 
 async function offlineSurah(surah: number): Promise<SurahTexts> {
-  const index = await readData<SearchEntry[]>("lookup");
-  const ayahs = index
-    .filter((entry) => entry.surah === surah)
+  const rows = await readData<Ayah[]>("texts/ayahs");
+  const ayahs = rows
+    .filter((row) => row.surah === surah)
     .map(({ ayah, page, text }) => ({ ayah, page, uthmani: text }));
   if (!ayahs.length) throw new Error("No texts");
-  const basmala = opensWithBasmala(surah)
-    ? index.find((entry) => entry.key === 1001)?.text
-    : undefined;
+  const basmala = opensWithBasmala(surah) ? rows.find((row) => row.key === 1001)?.text : undefined;
   return { ayahs, basmala };
 }
 

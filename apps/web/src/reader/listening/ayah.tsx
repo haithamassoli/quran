@@ -15,25 +15,57 @@ import {
 } from "react";
 import { formatNumber } from "@/lib/format";
 import { AyahWords, restCaptionSize } from "@/lib/quran";
-import { readData } from "../data";
-import type { Ayah, ReaderPage } from "../types";
-import { useRead } from "../use-read";
+import { pageOf } from "../page-of";
+import { loadText } from "../study/page-text";
+import type { Ayah, Catalog, ReaderPage } from "../types";
 import type { RecitationState } from "./player";
 
-/** The text of every ayah, keyed `surah * 1000 + ayah`, from the reader's lookup (cached for offline use). */
-function useVerses(page: ReaderPage) {
-  const {
-    data: index,
-    failed,
-    retry,
-  } = useRead(async (signal) => {
-    const rows = await readData<Ayah[]>("lookup", signal);
-    return new Map(rows.map((row) => [row.key, row.text]));
-  });
+/** The ayahs of the page that [surah]:[ayah] is on. */
+async function pageAyahs(catalog: Catalog, surah: number, ayah: number) {
+  const number = await pageOf(catalog, surah, ayah);
+  const ayahs = number ? (await loadText(number)).ayahs : [];
+  if (!ayahs.some((row) => row.surah === surah && row.ayah === ayah)) throw new Error("No text");
+  return ayahs;
+}
+
+/** [texts] with those of [ayahs]: the same map if it has them all, so that nothing is drawn again. */
+const withAyahs = (texts: ReadonlyMap<number, string>, ayahs: Ayah[]) =>
+  ayahs.every(({ key }) => texts.has(key))
+    ? texts
+    : new Map([...texts, ...ayahs.map(({ key, text }) => [key, text] as const)]);
+
+/**
+ * The texts around the ayah being heard, keyed `surah * 1000 + ayah`, from the data of the pages they are on: a few
+ * kilobytes each, which the reader often has already. What the voice comes to next is asked for with it, so that its
+ * text is here before the voice.
+ */
+function useVerses(catalog: Catalog, page: ReaderPage, { surah, ayah }: RecitationState) {
+  const [texts, setTexts] = useState(() => withAyahs(new Map(), page.ayahs));
+  const [failed, setFailed] = useState<number>();
+  const heard = surah * 1000 + ayah;
+  const asking = failed !== heard;
+  useEffect(() => {
+    if (!asking) return;
+    let current = true;
+    const read = async (...place: [surah: number, ayah: number]) => {
+      const ayahs = await pageAyahs(catalog, ...place);
+      if (current) setTexts((texts) => withAyahs(texts, ayahs));
+    };
+    read(surah, ayah).catch(() => {
+      if (current) setFailed(heard);
+    });
+    // One of these that fails is asked for again when it is the one heard.
+    const last = ayah === catalog.surahs[surah - 1]?.count;
+    (last ? read(surah + 1, 1) : read(surah, ayah + 1)).catch(() => {});
+    if (ayah > 1) read(surah, ayah - 1).catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [asking, catalog, surah, ayah, heard]);
   return {
-    text: (key: number) => index?.get(key) ?? page.ayahs.find((row) => row.key === key)?.text,
-    settled: failed || index !== undefined,
-    retry,
+    text: (key: number) => texts.get(key),
+    failed: !asking,
+    retry: () => setFailed(undefined),
   };
 }
 
@@ -101,17 +133,19 @@ function useFit(room: RefObject<HTMLElement | null>, text: string | undefined, r
 }
 
 export function AyahStages({
+  catalog,
   page,
   state,
   name,
   resting,
 }: {
+  catalog: Catalog;
   page: ReaderPage;
   state: RecitationState;
   name: string;
   resting: boolean;
 }) {
-  const verses = useVerses(page);
+  const verses = useVerses(catalog, page, state);
   const t = useTranslations("ListeningUi");
   const r = useTranslations("Reader");
   const key = state.surah * 1000 + state.ayah;
@@ -145,7 +179,7 @@ export function AyahStages({
             <p className="listen-verse quran-font" aria-live="polite">
               {written}
             </p>
-          ) : verses.settled ? (
+          ) : verses.failed ? (
             <button type="button" className="listen-retry" onClick={verses.retry}>
               {t("unavailable")} · {r("retry")}
             </button>
@@ -162,7 +196,7 @@ export function AyahStages({
         <div className="listen-ayah" key={key} data-lit={lit} style={arriving}>
           {written ? (
             <p className="listen-verse quran-font">{written}</p>
-          ) : verses.settled ? (
+          ) : verses.failed ? (
             <p>{t("unavailable")}</p>
           ) : null}
         </div>

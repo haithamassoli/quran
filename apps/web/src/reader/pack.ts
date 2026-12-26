@@ -5,7 +5,7 @@ import { normalizeArabic } from "@/lib/quran";
 import type { SearchEntry } from "./search";
 import type { TafsirAnswer, TafsirQuery, Unavailable } from "./tafsir-search/query";
 import { PackTafsirSearch, readDictionary } from "./tafsir-search/server";
-import type { Catalog, ReaderPage } from "./types";
+import type { Ayah, Catalog, ReaderPage } from "./types";
 
 // Only the server opens the two read-only databases. No pack files are copied into Next's static output.
 export function packRoot() {
@@ -119,6 +119,11 @@ export class Pack {
       .prepare(`SELECT word_key,text FROM word WHERE word_key IN (${keys.map(() => "?")})`)
       .all(...keys);
     return Object.fromEntries(records.map((w) => [w.word_key, w.text]));
+  }
+
+  /** Every ayah, as the pages have them. */
+  ayahs(): Ayah[] {
+    return rows(this.core, `SELECT ${ayahFields} FROM ayah ORDER BY ayah_key`);
   }
 
   searchIndex() {

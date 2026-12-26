@@ -36,26 +36,18 @@ export function clearIndex() {
   index = undefined;
 }
 
-/** [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). */
-export async function readData<T>(
-  path: string,
-  signal?: AbortSignal,
-  priority: RequestPriority = "auto",
-): Promise<T> {
-  if ((path === "lookup" || path.startsWith("search?")) && "caches" in window) {
-    if (!index) {
-      const saved = await caches
-        .match("/api/mushaf/lookup", { cacheName: offlineCache })
-        .catch(() => null);
-      if (saved) index = await saved.json();
-    }
-    if (index) {
-      if (path === "lookup") return index as T;
-      const params = new URLSearchParams(path.slice(7));
-      const searchAyahs = await loadSearchAyahs();
-      return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
-    }
+/** The index of the installed mushaf, kept once it was read; none without one. */
+async function installedIndex() {
+  if (!index && "caches" in window) {
+    const saved = await caches
+      .match("/api/mushaf/lookup", { cacheName: offlineCache })
+      .catch(() => null);
+    if (saved) index = await saved.json();
   }
+  return index;
+}
+
+async function get<T>(path: string, signal?: AbortSignal, priority?: RequestPriority): Promise<T> {
   const url = `/api/mushaf/${path}`;
   const early = takeEarly(path);
   const response = await (early
@@ -63,4 +55,36 @@ export async function readData<T>(
     : fetch(url, { signal, priority }));
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
+}
+
+// Every ayah: several features need them all, and to read them takes a phone a moment. Asked for once a visit.
+let ayahs: Promise<unknown> | undefined;
+
+/**
+ * [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). The [signal] of who asks for
+ * `texts/ayahs` ends nothing: others may wait for the same answer.
+ */
+export async function readData<T>(
+  path: string,
+  signal?: AbortSignal,
+  priority: RequestPriority = "auto",
+): Promise<T> {
+  const search = path.startsWith("search?");
+  if (search || path === "lookup" || path === "texts/ayahs") {
+    const index = await installedIndex();
+    if (index && !search) return index as T;
+    if (index) {
+      const params = new URLSearchParams(path.slice(7));
+      const searchAyahs = await loadSearchAyahs();
+      return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
+    }
+  }
+  if (path !== "texts/ayahs") return get(path, signal, priority);
+  if (!ayahs) {
+    ayahs = get(path);
+    ayahs.catch(() => {
+      ayahs = undefined;
+    });
+  }
+  return ayahs as Promise<T>;
 }

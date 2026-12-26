@@ -34,7 +34,7 @@ import { useWords } from "./words";
  */
 async function readAyahs(similar: boolean, signal: AbortSignal) {
   const [rows, book] = await Promise.all([
-    readData<Ayah[]>("lookup", signal),
+    readData<Ayah[]>("texts/ayahs", signal),
     similar ? loadTable().catch(() => undefined) : undefined,
   ]);
   return { rows, table: book && tableOf(book, rows) };

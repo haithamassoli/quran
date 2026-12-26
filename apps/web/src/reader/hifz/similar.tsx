@@ -20,7 +20,7 @@ const ASKED = 5;
 /** The table, and the ayahs to begin the rows with; without them the places are named alone. */
 async function readSources(signal: AbortSignal) {
   const [rows, table] = await Promise.all([
-    readData<Ayah[]>("lookup", signal).catch((): Ayah[] => []),
+    readData<Ayah[]>("texts/ayahs", signal).catch((): Ayah[] => []),
     loadTable(),
   ]);
   return { table, texts: rows.length === ayahCount ? rows.map(({ text }) => text) : [] };

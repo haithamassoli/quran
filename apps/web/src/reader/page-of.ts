@@ -13,8 +13,8 @@ function counted({ surahs }: Catalog, pages: number[], surah: number, ayah: numb
 }
 
 // For a catalog without the counts of its pages, of a mushaf downloaded before they were added or still in the
-// browser's cache: the page of every ayah from the index of the search, which that download has. Loaded once, when a
-// page is first needed that such a catalog does not give, and read at once after that.
+// browser's cache: the page of every ayah from the texts of them all, which that download has. Loaded once, when a page
+// is first needed that such a catalog does not give, and read at once after that.
 let pageIndex: Promise<Map<number, number>> | undefined;
 let pageTable: Map<number, number> | undefined;
 export function pageOf(
@@ -27,7 +27,7 @@ export function pageOf(
   // A surah starts on its page, and one that ends there has all its ayahs on it.
   if (info && (ayah === 1 || info.end === info.page)) return info.page;
   if (pageTable) return pageTable.get(surah * 1000 + ayah);
-  pageIndex ??= readData<Ayah[]>("lookup").then(
+  pageIndex ??= readData<Ayah[]>("texts/ayahs").then(
     (rows) => {
       pageTable = new Map(rows.map((row) => [row.key, row.page]));
       return pageTable;

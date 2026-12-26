@@ -34,7 +34,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** The ayahs of the search index, the same lookup that is downloaded for offline search, and what they resemble. */
+/** The ayahs of the Quran, and what they resemble. */
 function lookupOf(rows: Ayah[]) {
   const index = new PassageIndex(rows.map((row) => row.text));
   const at = new Map(rows.map((row, i) => [row.key, i]));
@@ -94,7 +94,7 @@ function resembling(
 /** The whole table and the ayahs. The table may be missing (an older download, offline): the wording still answers. */
 function useSimilar() {
   const { data, failed, retry } = useRead((signal) =>
-    readData<Ayah[]>("lookup", signal).then(lookupOf),
+    readData<Ayah[]>("texts/ayahs", signal).then(lookupOf),
   );
   const [book, setBook] = useState<SimilarBook | null>();
   const asking = book === undefined;

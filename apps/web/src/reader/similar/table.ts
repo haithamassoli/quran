@@ -98,7 +98,7 @@ export interface Heard {
   withdrawn: number[];
 }
 
-/** The whole table, its excerpts in the text of [rows], the ayahs of the search index. */
+/** The whole table, its excerpts in the text of [rows], the ayahs of the Quran. */
 export type SimilarTable = ReturnType<typeof tableOf>;
 export function tableOf(book: SimilarBook, rows: Ayah[]) {
   const texts = new Map(rows.map(({ key, text }) => [key, text]));
@@ -137,6 +137,6 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
 export const loadTable = () => load("table");
 /** The table with the ayahs, for whoever has neither. */
 export const loadTableOfAyahs = () =>
-  Promise.all([loadTable(), readData<Ayah[]>("lookup")]).then(([book, rows]) =>
+  Promise.all([loadTable(), readData<Ayah[]>("texts/ayahs")]).then(([book, rows]) =>
     tableOf(book, rows),
   );

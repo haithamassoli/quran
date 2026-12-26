@@ -17,21 +17,28 @@ const catalog = {
   books: [],
 };
 
+const texts: Record<number, string[]> = {
+  1: ["أولى الأولى", "ثانية الأولى"],
+  2: ["افتتاح الثانية", "ثانية الثانية"],
+  3: ["نص"],
+};
+
 async function stub(page: Page) {
   await mushaf(page, {
     catalog: () => catalog,
-    lookup: () => [
-      { key: 1001, text: "أولى الأولى" },
-      { key: 1002, text: "ثانية الأولى" },
-      { key: 2001, text: "افتتاح الثانية" },
-      { key: 2002, text: "ثانية الثانية" },
-    ],
     page: (id) => {
       const number = Number(id);
       const surah = Math.min(3, number);
       return pageOf(id, {
         surahs: [surah],
-        ayahs: [{ surah, ayah: 1, key: surah * 1000 + 1, page: number, text: "نص", section: 1 }],
+        ayahs: texts[surah]?.map((text, i) => ({
+          surah,
+          ayah: i + 1,
+          key: surah * 1000 + i + 1,
+          page: number,
+          text,
+          section: 1,
+        })),
         lines: lines(),
         words: [],
         markers: [],
@@ -212,6 +219,52 @@ test.describe("a screen nobody touches", () => {
     await expect.poll(() => size(verse)).toBeGreaterThan(before);
     await expect.poll(offMiddle).toBeLessThanOrEqual(1);
   });
+});
+
+test("the ayah on the next page is asked for before the voice gets there, and again after it failed", async ({
+  page,
+}) => {
+  await stub(page);
+  await page.route("**/api/mushaf/catalog", (route) =>
+    route.fulfill({
+      json: {
+        ...catalog,
+        surahs: [{ surah: 1, name: "الأولى", page: 1, end: 2, count: 3, title: 0, place: 0 }],
+        pages: [2, 1],
+      },
+    }),
+  );
+  let offline = true;
+  let asked = 0;
+  await page.route("**/api/mushaf/page/2", (route) => {
+    asked++;
+    const ayah = { surah: 1, ayah: 3, key: 1003, page: 2, text: "خاتمة الأولى", section: 1 };
+    return offline
+      ? route.abort("internetdisconnected")
+      : route.fulfill({
+          json: pageOf("2", { ayahs: [ayah], lines: lines(), words: [], markers: [] }),
+        });
+  });
+  // The pages say it all: nothing downloads the text of the whole Quran for this.
+  const whole: string[] = [];
+  page.on("request", (request) => {
+    if (/\/(?:lookup|texts\/ayahs)$/.test(request.url())) whole.push(request.url());
+  });
+  await enterListening(page);
+  const verse = page.locator(".listen-stage .listen-verse");
+  await expect(verse).toContainText("أولى الأولى");
+  // The reader warmed the page beside its own before this.
+  const before = asked;
+  await button(page, "الآية التالية").click();
+  await expect(verse).toContainText("ثانية الأولى");
+  await expect.poll(() => asked).toBeGreaterThan(before);
+  await button(page, "الآية التالية").click();
+  const retry = page.locator(".listen-stage").getByRole("button", { name: /إعادة المحاولة/ });
+  await expect(retry).toBeVisible();
+  offline = false;
+  await retry.click();
+  await expect(verse).toContainText("خاتمة الأولى");
+  expect(whole).toEqual([]);
 });
 
 test("the listening screen puts the ayah beside the controls in a wide window without overflowing", async ({

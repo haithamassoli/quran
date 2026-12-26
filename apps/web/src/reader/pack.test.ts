@@ -82,4 +82,13 @@ describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
       .filter(({ surah, ayah, page }) => pageOf(catalog, surah, ayah) !== page);
     expect(wrong.map(({ key }) => key)).toEqual([]);
   });
+  it("writes the texts of all ayahs as the index of an installed mushaf has them", () => {
+    const pack = new Pack(root);
+    const texts = pack.ayahs();
+    const wrong = pack
+      .searchIndex()
+      .filter(({ normalized: _, ...ayah }, i) => JSON.stringify(ayah) !== JSON.stringify(texts[i]));
+    expect(texts).toHaveLength(6236);
+    expect(wrong.map(({ key }) => key)).toEqual([]);
+  });
 });
