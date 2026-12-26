@@ -41,7 +41,8 @@ import { defaultOrnaments, paintedStyles } from "./ornaments";
 import { pageHint } from "./page-hint";
 import { PART_PAGES } from "./tajweed/parts";
 
-const script = `(function(){try{
+/** A function, so that the browser's copy of this file, which never runs it, is built without its text. */
+const script = () => `(function(){try{
 var m=/^\\/(?:(surah|page|juz|hizb)\\/([1-9]\\d{0,2})(?:\\/([1-9]\\d{0,2})(?:-\\d{1,3})?)?)?$/.exec(location.pathname);if(!m||m[3]&&m[1]!=="surah")return;
 var b=window.__readerBoot={},k=window.caches;
 function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
@@ -84,7 +85,7 @@ export function ReaderBoot() {
       async
       suppressHydrationWarning
       // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only this site's constants in it.
-      dangerouslySetInnerHTML={{ __html: script }}
+      dangerouslySetInnerHTML={{ __html: typeof window === "undefined" ? script() : "" }}
     />
   );
 }

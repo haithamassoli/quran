@@ -14,7 +14,9 @@ const named = ornamentStyles.filter((style) => style !== defaultOrnaments);
 // The names are constants, but JSON leaves `<` as it is and a `</script>` among them would end the script: escaped, as in
 // json-ld.tsx, which also answers CodeQL's js/bad-code-sanitization.
 const list = (names: readonly string[]) => JSON.stringify(names).replace(/</g, "\\u003c");
-const script = `(function(){try{var d=document.documentElement.dataset,o=localStorage.getItem("reader-ornaments"),b=${list(backgrounds)}.filter(function(n){return localStorage.getItem("reader-"+n)==="1"}).join(" ");if(${list(named)}.includes(o))d.ornaments=o;if(b)d.background=b}catch(e){}})()`;
+/** A function, so that the browser's copy of this file, which never runs it, is built without its text. */
+const script = () =>
+  `(function(){try{var d=document.documentElement.dataset,o=localStorage.getItem("reader-ornaments"),b=${list(backgrounds)}.filter(function(n){return localStorage.getItem("reader-"+n)==="1"}).join(" ");if(${list(named)}.includes(o))d.ornaments=o;if(b)d.background=b}catch(e){}})()`;
 
 /**
  * Names the stored «السمة» and background on <html> while the HTML is still being parsed, as next-themes does for
@@ -50,7 +52,7 @@ export function OrnamentsBoot() {
       blocking="render"
       suppressHydrationWarning
       // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only the names of the themes put into it.
-      dangerouslySetInnerHTML={{ __html: script }}
+      dangerouslySetInnerHTML={{ __html: typeof window === "undefined" ? script() : "" }}
     />
   );
 }
