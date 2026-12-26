@@ -127,9 +127,23 @@ const entryOf = (state: unknown): Entry | undefined => {
   return entry?.reader === true && entry.page ? (entry as Entry) : undefined;
 };
 
+/** The mode this visit opens in: the one a link asks for, the session left open, or else the view chosen last. */
+function opensIn(): Mode {
+  const address = parseAddress(location);
+  const linked = address !== undefined && !entryOf(window.history.state);
+  return (
+    address?.mode ??
+    reopenedSession(recall("reader-session"), linked) ??
+    savedMode(recall("reader-mode"))
+  );
+}
 if (typeof window !== "undefined") {
   if (turnsPages()) pager.ask().catch(() => {});
   chromeParts.ask().catch(() => {});
+  // Beside the page's data, not after it.
+  const mode = opensIn();
+  modeParts[mode]?.ask().catch(() => {});
+  if (mode === "listening") loadPlayer().catch(() => {});
 }
 
 /** The page [place] starts on and the ayah to select there; no page for an ayah the mushaf does not have. */
