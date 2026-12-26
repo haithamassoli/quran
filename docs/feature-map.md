@@ -1160,6 +1160,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   mushaf and tafsir survive a reload (the last two only online). So do memorization and listening, after a reload or
   a new visit to the home page, also once a page was turned; a link to a surah, a page or an ayah opens it to read
   instead, and ends them. Leaving either returns to «المصحف».
+- **What is still on its way.** The mushaf and its controls answer before the code of what they open is here. A sheet or
+  a mode asked for in the first seconds on a slow line shows a thin line along the top of the window (a screen reader
+  says «جارٍ التحميل…») and opens by itself; until then the page stays in use, and another choice or a turned page drops
+  the first. When it cannot come, a short message says «تعذّر الفتح. تحقّق من الاتصال بالإنترنت، أو أعد تحميل الصفحة.».
 - **Reading.** A first visit scrolls the pages in one column («عمودية»; «التمرير العمودي» in the settings), each page
   as high as itself with a thin margin to the next: the wheel, a finger, PageDown, Space and the arrows up and down
   scroll (PageDown and Space a window at a time), and the left arrow goes to the next page. Tab reaches the words of

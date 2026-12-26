@@ -1,7 +1,6 @@
 "use client";
 
 import { Pointer } from "lucide-react";
-import dynamic from "next/dynamic";
 import {
   type ReactNode,
   useEffect,
@@ -20,33 +19,12 @@ import { askAtOnce } from "./chrome-parts";
 import { readData } from "./data";
 import {
   loadAccount,
-  loadAutoScrollBar,
-  loadAyahSheet,
   loadBookOfSlug,
-  loadDisplaySheet,
-  loadDownloadOffer,
-  loadHifz,
-  loadIndexDrawer,
-  loadListening,
   loadMediaSession,
-  loadNews,
   loadPager,
   loadPlayer,
-  loadPractice,
-  loadRecitationDock,
-  loadSearchSheet,
-  loadSettingsSheet,
-  loadSharePage,
   loadSimilarMarks,
-  loadSimilarSheet,
-  loadStudySheet,
-  loadTafsirPage,
-  loadTafsirPicker,
-  loadTajweedKey,
-  loadTextMushaf,
-  loadTour,
   loadWird,
-  loadWirdSheet,
 } from "./features";
 import { greeting, NEWS } from "./greeting";
 import type { Portion } from "./hifz/portion";
@@ -66,9 +44,33 @@ import {
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
+import { type Code, Coming, useOpening } from "./opening";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import { askForNumbers, Continuous, loadPage, Retry } from "./pages";
+import {
+  AutoScrollBar,
+  AyahSheet,
+  DisplaySheet,
+  DownloadOffer,
+  Hifz,
+  IndexDrawer,
+  Listening,
+  News,
+  Practice,
+  RecitationDock,
+  SearchSheet,
+  SettingsSheet,
+  SharePage,
+  SimilarSheet,
+  StudySheet,
+  TafsirPage,
+  TafsirPicker,
+  TajweedKey,
+  TextMushaf,
+  Tour,
+  WirdSheet,
+} from "./parts";
 import { leftPage, rememberPage } from "./place";
 import { preload } from "./preload";
 import { within } from "./prepare";
@@ -87,30 +89,6 @@ import { useWindowShape } from "./window-shape";
 import { hasWird, subscribeWird } from "./wird/present";
 import "./reader.css";
 
-const DownloadOffer = dynamic(loadDownloadOffer);
-const Listening = dynamic(loadListening);
-const Practice = dynamic(loadPractice);
-const Hifz = dynamic(loadHifz);
-const WirdSheet = dynamic(loadWirdSheet);
-const StudySheet = dynamic(loadStudySheet);
-const TafsirPicker = dynamic(loadTafsirPicker);
-const TafsirPage = dynamic(loadTafsirPage);
-const IndexDrawer = dynamic(loadIndexDrawer);
-const SearchSheet = dynamic(loadSearchSheet);
-const AyahSheet = dynamic(loadAyahSheet);
-const TextMushaf = dynamic(loadTextMushaf);
-const TajweedKey = dynamic(loadTajweedKey);
-const DisplaySheet = dynamic(loadDisplaySheet);
-const AutoScrollBar = dynamic(loadAutoScrollBar);
-const RecitationDock = dynamic(loadRecitationDock);
-const SharePage = dynamic(loadSharePage);
-const SimilarSheet = dynamic(loadSimilarSheet);
-// Each in a Suspense boundary of its own: the tour opens with the reader on a first visit, which would otherwise
-// wait for its code too.
-const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
-const Tour = dynamic(loadTour, { loading: () => null });
-const News = dynamic(loadNews, { loading: () => null });
-
 // The page does not wait for the turning pages, which a reader who chose them draws it with, nor for what the controls
 // show at once with a mouse (chrome-parts.ts). Both are asked for as soon as this file runs: on a later visit the browser
 // has them, and they are here before the page. While either is missing, a slow connection or a lost one, the reader
@@ -125,10 +103,13 @@ const turnsPages = () =>
   recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
 // How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
 const PAGER_WAIT_MS = 2000;
-if (typeof window !== "undefined") {
-  if (turnsPages()) pager.ask().catch(() => {});
-  chromeParts.ask().catch(() => {});
-}
+/** The code of the modes that are not the mushaf's own. */
+const modeParts: Partial<Record<Mode, Code>> = {
+  text: TextMushaf,
+  tafsir: TafsirPage,
+  practice: Practice,
+  listening: Listening,
+};
 
 /** The page and the ayah of a history entry the reader wrote, which Back returns to. */
 interface Entry {
@@ -145,6 +126,11 @@ const entryOf = (state: unknown): Entry | undefined => {
   const entry = state as Partial<Entry> | null;
   return entry?.reader === true && entry.page ? (entry as Entry) : undefined;
 };
+
+if (typeof window !== "undefined") {
+  if (turnsPages()) pager.ask().catch(() => {});
+  chromeParts.ask().catch(() => {});
+}
 
 /** The page [place] starts on and the ayah to select there; no page for an ayah the mushaf does not have. */
 async function locate(
@@ -334,6 +320,32 @@ type Overlay =
   | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
   | { type: "share"; ayah: Ayah; source: ReaderPage; over?: AyahOverlay };
 
+/** The code behind each of them. The dialog of the voice follow comes with the reader (voice-follow.tsx). */
+const sheets: Record<
+  Extract<Overlay, string> | Exclude<Overlay, string>["type"],
+  Code | undefined
+> = {
+  index: IndexDrawer,
+  search: SearchSheet,
+  settings: SettingsSheet,
+  account: SettingsSheet,
+  picker: TafsirPicker,
+  voice: undefined,
+  tour: Tour,
+  news: News,
+  display: DisplaySheet,
+  hifz: Hifz,
+  "hifz-tests": Hifz,
+  "hifz-plan": Hifz,
+  wird: WirdSheet,
+  "wird-edit": WirdSheet,
+  "tajweed-key": TajweedKey,
+  ayah: AyahSheet,
+  study: StudySheet,
+  similar: SimilarSheet,
+  share: SharePage,
+};
+
 /** The automatic scroll while it runs; `null` when it does not. */
 type Auto = { paused: boolean } | null;
 
@@ -395,6 +407,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     return savedMode(stored);
   });
   const [overlay, setOverlay] = useState<Overlay | undefined>(initial.back ? "account" : opening);
+  const { waiting, waitFor, whenHere, forget } = useOpening();
+  // For what runs once some code is here: the page may have turned since it was asked for.
+  const latest = useSteady({ apply });
   const [auto, setAuto] = useState<Auto>(null);
   const [modeMenu, setModeMenu] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
@@ -511,6 +526,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     facing: spread ? (page.page === first ? first + 1 : first) : undefined,
     onStart: () => {
       request.current++;
+      forget();
       player?.pause();
       setAuto(null);
       select(undefined);
@@ -540,10 +556,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   };
   // Whatever opens over the page pauses the automatic scroll; it never resumes on its own.
   const open = (next: Overlay) => {
-    setOverlay(next);
     setAuto((current) => current && { paused: true });
+    whenHere(sheets[typeof next === "string" ? next : next.type], () => setOverlay(next));
   };
-  const close = () => setOverlay(undefined);
+  const close = () => {
+    forget();
+    setOverlay(undefined);
+  };
   // The tour has shown a new reader what the news would tell.
   const endTour = () => {
     remember("reader-tour", "1");
@@ -569,6 +588,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     }
   }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
+  // Where the recitation goes on once its screen closes.
+  useEffect(() => {
+    if (engaged) RecitationDock.ask().catch(() => {});
+  }, [engaged]);
   const titles = useFirstTranslations("Surah");
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
@@ -599,26 +622,19 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     );
     return making.current;
   }
-  /**
-   * Runs [then] once the player is made, unless the reader moved on meanwhile: a later action that waits for it, a
-   * change of mode or leaving the reader voids it, so a recitation never starts behind the memorization or after
-   * the reader is gone.
-   */
-  function withPlayer(then: (made: Player) => void) {
-    const token = ++request.current;
-    makePlayer().then(
-      (made) => {
-        if (live.current && token === request.current) then(made);
-      },
-      () => {},
-    );
-  }
+  /** The player, made once the code of [part] is here too, which shows it. */
+  const playerFor = (part: Code) =>
+    Promise.all([part.ask(), loadPlayer()]).then(() => makePlayer());
+  const listeningScreen: Code = {
+    current: () => player && Listening.current(),
+    ask: () => playerFor(Listening).then(() => {}),
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, on the first render; a later one must not open the listening screen again.
   useEffect(() => {
     if (!reopening) return;
     // Nothing else can ask for the player behind the loading line, so no later request voids this one. A player that
     // does not load (offline, a new deployment) leaves the reader in its view.
-    makePlayer()
+    playerFor(Listening)
       .then(
         (made) => {
           if (!live.current) return;
@@ -634,7 +650,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         if (live.current) setReopening(false);
       });
   }, []);
-  /** Recites from [ayah], the first of the page by default, in the dock at the foot of the page. */
+  /**
+   * Recites from [ayah], the first of the page by default, in the dock at the foot of the page. A later action that
+   * takes the player, a change of mode or leaving the reader voids it while the player and the dock are on their way:
+   * a recitation never starts behind the memorization or after the reader is gone, nor plays without its pause.
+   */
   function listen(ayah = page.ayahs[0]) {
     close();
     if (!ayah) return;
@@ -642,13 +662,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
     if (auto) endAuto();
-    // The dock's code, fetched beside the player's: «استماع», moving into the dock, waits for it (chrome.tsx).
-    void loadRecitationDock();
-    withPlayer((made) => {
-      following.start();
-      made.playFrom(ayah.surah, ayah.ayah, ayah.page);
-      morph(true, () => dock(true));
-    });
+    const token = ++request.current;
+    waitFor(
+      playerFor(RecitationDock),
+      () => token === request.current,
+      (made) => {
+        following.start();
+        made.playFrom(ayah.surah, ayah.ayah, ayah.page);
+        morph(true, () => dock(true));
+      },
+    );
   }
   /** [keep] opens the next visit in this mode too, unless a link asked for it. */
   function apply(value: Mode, keep = true) {
@@ -707,10 +730,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     apply(portion.mode, !portion.lent);
     open("hifz");
   }
-  function choose(value: Mode) {
+  /** Goes to the mode [value] once its code is here, and with the player for the listening screen; [keep] as in [apply]. */
+  function choose(value: Mode, keep = true) {
     if (value === mode) return;
-    if (value === "listening") withPlayer(() => apply(value));
-    else apply(value);
+    // The later action wins: a recitation still waiting for its player does not start in the meantime.
+    request.current++;
+    whenHere(value === "listening" ? listeningScreen : modeParts[value], () =>
+      latest.apply(value, keep),
+    );
   }
   /** Where Settings leads outside itself. */
   function leaveSettings(way: Way) {
@@ -719,8 +746,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     else if (way === "TESTS") open("hifz-tests");
     else if (way === "TAFSIRS") open("picker");
     else
-      withPlayer(() => {
-        apply("listening");
+      whenHere(listeningScreen, () => {
+        latest.apply("listening");
         setChoosing(true);
       });
   }
@@ -829,9 +856,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (mode === "listening") leaveListening();
     void openPage(found.page, found.key, "jump").then((opened) => {
       const asked = entry ? undefined : address?.mode;
-      if (!opened || !asked || asked === mode) return;
-      if (asked === "listening") withPlayer(() => apply(asked, false));
-      else apply(asked, false);
+      if (opened && asked) choose(asked, false);
     });
   });
   useEffect(() => {
@@ -1059,8 +1084,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             request.current++;
             player?.pause();
             voice.end();
-            setAuto({ paused: false });
-            show(false);
+            whenHere(AutoScrollBar, () => {
+              setAuto({ paused: false });
+              show(false);
+            });
           }
         : undefined,
     zoom: zoomable ? { zoomed: isZoomed, toggle: () => zoom(!isZoomed) } : undefined,
@@ -1483,6 +1510,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         )}
       </TwoPages>
       <Notices />
+      {waiting && <Coming />}
       {offer && (
         <DownloadOffer
           receipt={offer}

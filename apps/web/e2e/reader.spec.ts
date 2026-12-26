@@ -1052,6 +1052,49 @@ test("without the code of the turning pages the page stays, alone, and still tur
   await expect(page.locator("[data-page='2'] .ink")).toBeVisible();
 });
 
+test("the reader goes on while the code of a sheet is on its way, and the sheet opens with it", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  await expect(button(page, "الفهرس")).toBeVisible();
+  chunks.start();
+  await button(page, "الفهرس").click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  const coming = page.getByRole("status").filter({ hasText: "جارٍ التحميل" });
+  await expect(coming).toHaveCount(1);
+  // The page still answers: a tap on it hides the bars.
+  await page
+    .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
+    .first()
+    .click({ position: { x: 5, y: 60 } });
+  for (const bar of await page.locator(".reader-side").all())
+    await expect(bar).toHaveAttribute("inert");
+  chunks.release();
+  await expect(page.getByRole("dialog", { name: "الفهرس" })).toBeVisible();
+  await expect(coming).toHaveCount(0);
+});
+
+test("a sheet whose code does not come leaves the reader as it was, and opens at a later tap", async ({
+  page,
+}) => {
+  await reader(page);
+  let online = true;
+  await page.route("**/_next/static/chunks/**", (route) =>
+    online ? route.continue() : route.abort("internetdisconnected"),
+  );
+  await page.goto("/#page-1");
+  await expect(button(page, "العرض")).toBeVisible();
+  online = false;
+  await button(page, "العرض").click();
+  await expect(page.getByText(/تعذّر الفتح/)).toBeVisible();
+  await expect(page.locator("[data-page='1'] .ink")).toBeVisible();
+  online = true;
+  await button(page, "العرض").click();
+  await expect(page.getByRole("dialog", { name: "العرض" })).toBeVisible();
+});
+
 test("a recitation started before the bars have come has its dock, and the bars come later", async ({
   page,
 }) => {

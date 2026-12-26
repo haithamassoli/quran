@@ -439,6 +439,36 @@
 .settles {
   animation: settle 0.3s var(--gentle);
 }
+/*
+ * What the reader asked for is on its way (opening.tsx): a line along the top of the window, running to the left as the
+ * page reads. It waits a moment itself, since most code is here by then.
+ */
+.coming {
+  inset: env(safe-area-inset-top) 0 auto;
+  width: 100%;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--primary) 20%, transparent);
+  animation: appear 0.2s 0.2s both;
+}
+.coming::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: var(--primary);
+  animation: coming 1.2s infinite ease-in-out;
+}
+@keyframes coming {
+  from {
+    translate: 100%;
+  }
+  to {
+    translate: -250%;
+  }
+}
 /* Text that joins a line must stay on it. */
 .appears {
   animation: appear 0.4s ease-out;

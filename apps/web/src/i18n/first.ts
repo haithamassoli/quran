@@ -32,6 +32,8 @@ const firstKeys = {
     "loading",
     "missing",
     "error",
+    "coming",
+    "openFailed",
     "retry",
     "close",
     "settings",
