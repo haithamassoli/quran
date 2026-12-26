@@ -1,8 +1,8 @@
 import { surahCount } from "@/lib/quran";
+import { loadImportDump } from "../features";
 import { forgetBook, prepareBooks } from "../tafsir-search/client";
 import type { Ayah, Catalog } from "../types";
 import { type ExtraBook, isFromQuranpedia } from "./catalog";
-import { importDump } from "./quranpedia";
 import { alone, chapters, complete, installedBooks, result, transaction } from "./tafsir-db";
 import { type Chapter, parseChapter } from "./wahy";
 
@@ -95,7 +95,7 @@ async function saveBook(
 ) {
   const isWhole = isFromQuranpedia(book)
     ? // The source corrects its books, so a few ayahs may move; a book cut short loses far more.
-      (await importDump(book, saveChapter, progress)) >= coverage * 0.95
+      (await (await loadImportDump())(book, saveChapter, progress)) >= coverage * 0.95
     : (await downloadChapters(book, catalog, progress)) >= coverage;
   if (!isWhole) throw new Error("Incomplete book");
 }
