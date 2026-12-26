@@ -14,6 +14,7 @@ import { askAtOnce } from "./chrome-parts";
 import { offlineCache, readData, takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
+import { askedFirst } from "./opening";
 import { decodeImage, isPrepared, lineImage, preparedLines, preparePage, within } from "./prepare";
 import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
 import type { ReaderPage } from "./types";
@@ -107,15 +108,12 @@ export function askForLetters(family: "Markers" | "Hafs") {
 }
 
 /**
- * Settles when what the reader opened on is whole, its ayah numbers and its controls included, so that what comes next
- * may load: the fonts of the three pages around, asked for in the same moment, kept the numbers away for two seconds on
- * a slow connection.
+ * Settles when what the reader opened on is whole, its ayah numbers and its controls included, and what they tapped
+ * meanwhile is here, so that what comes next may load: the fonts of the three pages around, asked for in the same moment,
+ * kept the numbers away for two seconds on a slow connection.
  */
 export function whenOpened() {
-  whole ??= within(Promise.all([letters, askAtOnce()]), REST_WAIT_MS).then(
-    () => {},
-    () => {},
-  );
+  whole ??= within(Promise.all([letters, askAtOnce()]), REST_WAIT_MS).then(askedFirst, askedFirst);
   return whole.then(() => {
     opened = true;
   });

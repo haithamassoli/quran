@@ -12,6 +12,17 @@ import type { split } from "./split";
 /** Whether something is here, and how to ask for it. */
 export type Code = Pick<ReturnType<typeof split<unknown>>, "current" | "ask">;
 
+// What the reader asked for that is still on its way, dropped wishes too: they take their part of the connection.
+const asked = new Set<Promise<unknown>>();
+
+/**
+ * Settles when nothing the reader asked for is on its way. What they will only probably want waits for that: the fonts
+ * of the pages around the first one (pages.tsx) kept a slow connection from the code of the first tap for two seconds.
+ */
+export async function askedFirst() {
+  while (asked.size) await Promise.allSettled(asked);
+}
+
 export function useOpening() {
   const t = useFirstTranslations("Reader");
   const [waiting, setWaiting] = useState(0);
@@ -26,16 +37,18 @@ export function useOpening() {
   /** Shows that [loading] is waited for. Then runs [then] with it, or says that it did not come, if it is still [wanted]. */
   function waitFor<T>(loading: Promise<T>, wanted: () => boolean, then: (value: T) => void) {
     setWaiting((count) => count + 1);
+    asked.add(loading);
+    const settled = () => {
+      asked.delete(loading);
+      if (live.current) setWaiting((count) => count - 1);
+      return live.current && wanted();
+    };
     loading.then(
       (value) => {
-        if (!live.current) return;
-        setWaiting((count) => count - 1);
-        if (wanted()) then(value);
+        if (settled()) then(value);
       },
       () => {
-        if (!live.current) return;
-        setWaiting((count) => count - 1);
-        if (wanted()) notify(t("openFailed"));
+        if (settled()) notify(t("openFailed"));
       },
     );
   }

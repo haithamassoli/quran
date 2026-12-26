@@ -1138,6 +1138,33 @@ test.describe("on a phone", () => {
     await page.getByRole("menuitem", { name: "المصحف المجوّد" }).tap();
     await expect(button(page, "المصحف المجوّد")).toBeVisible();
   });
+
+  test("the pages around the first one leave the connection to what is tapped", async ({
+    page,
+  }) => {
+    await reader(page);
+    const chunks = await holdChunks(page);
+    const around: string[] = [];
+    await page.route(/\/api\/mushaf\/page\/[23]$/, (route) => {
+      around.push(route.request().url());
+      return route.fallback();
+    });
+    // The font of the ayah numbers, for which they wait as well, but not for long.
+    await page.route("**/api/mushaf/fonts/**", () => {});
+    await page.clock.install();
+    await page.goto("/#page-1");
+    await expect(button(page, "الفهرس")).toBeVisible();
+    chunks.start();
+    await button(page, "الفهرس").tap();
+    await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+    await page.clock.runFor(5000);
+    // Answered after whatever was asked for until now.
+    await page.evaluate(() => fetch("/api/mushaf/page/9").then((answer) => answer.text()));
+    expect(around).toEqual([]);
+    chunks.release();
+    await expect(page.getByRole("dialog", { name: "الفهرس" })).toBeVisible();
+    await expect.poll(() => around.length).toBe(2);
+  });
 });
 
 test("a sheet whose code does not come leaves the reader as it was, and opens at a later tap", async ({

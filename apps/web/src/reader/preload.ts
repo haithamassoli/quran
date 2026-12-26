@@ -12,7 +12,7 @@
 import { loadMessages } from "@/i18n/full";
 import { modeMenu, pageSlider } from "./chrome-parts";
 import { loadMediaSession, loadPlayer } from "./features";
-import type { Code } from "./opening";
+import { askedFirst, type Code } from "./opening";
 import { pagesSettled, whenOpened } from "./pages";
 import {
   AutoScrollBar,
@@ -70,8 +70,9 @@ export async function preload() {
   started = true;
   await whenOpened();
   for (const load of savesData() ? [loadMessages] : [loadMessages, ...next]) {
-    // The pages the reader has turned to meanwhile go first.
+    // The pages the reader has turned to meanwhile go first, and what they have tapped.
     await pagesSettled();
+    await askedFirst();
     await idle();
     await load().catch(() => {});
   }
@@ -80,5 +81,9 @@ export async function preload() {
 /** Loads [parts] while the reader looks at the menu that leads to them, one after another. */
 export async function ahead(parts: Code[]) {
   if (savesData()) return;
-  for (const part of parts) if (!part.current()) await part.ask().catch(() => {});
+  for (const part of parts) {
+    // The one that was chosen in the menu.
+    await askedFirst();
+    if (!part.current()) await part.ask().catch(() => {});
+  }
 }
