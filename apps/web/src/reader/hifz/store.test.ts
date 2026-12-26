@@ -1,17 +1,10 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+import { dayNumber } from "../days";
+import { fakeBrowser } from "../fake-browser";
 import type { Ayah, Word } from "../types";
 import type { Answer, Command, Grade, HifzRecord } from "./model";
 
-const stored = new Map<string, string>();
-beforeEach(() => {
-  stored.clear();
-  vi.resetModules();
-  vi.stubGlobal("window", new EventTarget());
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-  });
-});
+const stored = fakeBrowser();
 /** The store of a tab of its own. */
 async function tab() {
   vi.resetModules();
@@ -21,6 +14,18 @@ const know = (...units: number[]) => ({
   type: "know" as const,
   known: units.map((unit) => ({ unit, strength: "strong" as const })),
 });
+/** The last page recited whole, as memorization keeps it. */
+const recite604 = () =>
+  stored.set(
+    "aywabayan.practice",
+    JSON.stringify({
+      color: "orange",
+      byWord: false,
+      seconds: 1,
+      marks: {},
+      pages: { 604: { at: Date.UTC(2026, 11, 1, 12), words: 60, mistakes: 0, hints: 0 } },
+    }),
+  );
 const ids = ({ units }: HifzRecord) => units.map(({ id }) => id);
 
 it("adds to what another tab wrote meanwhile", async () => {
@@ -45,17 +50,7 @@ it("copies a record it cannot read aside, before the first change takes its plac
 });
 
 it("starts from the pages recited before there was a record, and keeps them with the first change", async () => {
-  const at = Date.UTC(2026, 11, 1, 12);
-  stored.set(
-    "aywabayan.practice",
-    JSON.stringify({
-      color: "orange",
-      byWord: false,
-      seconds: 1,
-      marks: {},
-      pages: { 604: { at, words: 60, mistakes: 0, hints: 0 } },
-    }),
-  );
+  recite604();
   const { hifzRecord, sendHifz } = await tab();
   // The last page holds three surahs.
   expect(hifzRecord().units.map(({ results }) => results[0]?.grade)).toEqual(
@@ -73,6 +68,16 @@ it("goes on in memory when the browser refuses to store", async () => {
   expect(sendHifz(know(4))).toBe(false);
   expect(sendHifz(know(6))).toBe(false);
   expect(ids(hifzRecord())).toEqual([4, 6]);
+});
+
+it("keeps what it could not store when a page is recited after it", async () => {
+  const { hifzRecord, sendHifz } = await tab();
+  localStorage.setItem = () => {
+    throw new Error("QuotaExceededError");
+  };
+  expect(sendHifz(know(4))).toBe(false);
+  recite604();
+  expect(ids(hifzRecord())).toEqual([4]);
 });
 
 it("counts from a take only the units recited whole, by the lines that went wrong", async () => {
@@ -189,7 +194,7 @@ it("keeps the similar ayahs a take mixed until every note of them is dismissed",
 });
 
 it("keeps what a test says of similar ayahs, and asks again about a comparison the reader saved", async () => {
-  const { dayNumber, hifzRecord, keepTest, memorizedBook, scoreTest, sendHifz } = await tab();
+  const { hifzRecord, keepTest, memorizedBook, scoreTest, sendHifz } = await tab();
   const { pairsRequest, testPairs } = await import("./pairs");
   const saved = { color: "orange", byWord: false, seconds: 1, marks: {} };
   stored.set("aywabayan.practice", JSON.stringify({ ...saved, comparisons: { "2058|7161": "" } }));

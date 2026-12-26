@@ -138,5 +138,5 @@ internal fun LabelledOnLongPress(
     )
 }
 
-internal val ActionHeight = 48.dp
+private val ActionHeight = 48.dp
 private val ActionSpacing = 8.dp

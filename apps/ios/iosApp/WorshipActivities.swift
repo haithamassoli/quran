@@ -128,11 +128,6 @@ enum WorshipActivities {
 }
 
 @available(iOS 17.0, *)
-private extension Activity<WorshipActivity> {
-    var isRunning: Bool { activityState != .ended && activityState != .dismissed }
-}
-
-@available(iOS 17.0, *)
 private extension LivePrayer {
     var key: String { "\(date.timeIntervalSince1970) \(city)" }
 }

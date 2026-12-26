@@ -42,7 +42,6 @@ private struct DailyCard: View {
     let kind: DailyKind
     let entry: PrayerEntry
 
-    @ViewBuilder
     var body: some View {
         if let day = entry.today, let next = entry.next {
             switch kind {
@@ -55,15 +54,11 @@ private struct DailyCard: View {
                     title: "ذكر اليوم", text: day.dhikr, icon: Image(systemName: "star.fill"),
                     color: tones.onSecondary, onColor: tones.secondary
                 )
-                .foregroundStyle(tones.onSecondary)
-                .panel(tones.secondary, decor: tones.onSecondary)
             case .dua:
                 QuoteCard(
                     title: "دعاء اليوم", text: day.dua, icon: Image("raised-hands"), color: tones.onTertiary,
                     onColor: tones.tertiary
                 )
-                .foregroundStyle(tones.onTertiary)
-                .panel(tones.tertiary, decor: tones.onTertiary)
             }
         } else {
             OpenAppCard().panel()
@@ -71,7 +66,8 @@ private struct DailyCard: View {
     }
 }
 
-/// The text of the day, as large as it fits, under its badge.
+/// The text of the day, as large as it fits, under its badge: in `color` on a panel of `onColor`, the badge the other
+/// way round.
 private struct QuoteCard: View {
     let title: String
     let text: String
@@ -91,6 +87,8 @@ private struct QuoteCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .padding(Metric.textPadding)
+        .foregroundStyle(color)
+        .panel(onColor, decor: color)
     }
 }
 

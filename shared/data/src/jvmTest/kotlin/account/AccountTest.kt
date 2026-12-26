@@ -24,7 +24,7 @@ import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.hifz.HIFZ_UNREADABLE
-import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
@@ -357,8 +357,9 @@ class AccountTest {
         val hifz = DataStoreHifzRepository(store)
         val wird = DataStoreWirdRepository(store)
         val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
-        val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
-        val passages = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
+        private val mushaf = OnePageMushaf(42)
+        val saved = RoomSavedAyahRepository(database.savedAyahDao(), mushaf)
+        val passages = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), mushaf)
         val account =
             LocalAccountRepository(
                 api = server.api(),
@@ -366,7 +367,7 @@ class AccountTest {
                 device = InMemoryPreferencesDataStore(),
                 stores =
                     listOf(
-                        LibrarySyncStore(database, PageOf::pageOf),
+                        LibrarySyncStore(database, mushaf::pageOf),
                         PassageSyncStore(database),
                         RecordSyncStore(store),
                     ),
@@ -452,18 +453,6 @@ class AccountTest {
             scope.cancel()
             database.close()
         }
-    }
-
-    private object PageOf : MushafRepository {
-        override suspend fun pageOf(ayah: AyahKey): Int = 42
-
-        override suspend fun page(number: Int) = error("unused")
-
-        override suspend fun surahs() = error("unused")
-
-        override suspend fun juzs() = error("unused")
-
-        override suspend fun quarters() = error("unused")
     }
 
     private companion object {

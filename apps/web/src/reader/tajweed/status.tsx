@@ -20,20 +20,27 @@ export function TajweedStatus({
 }) {
   const t = useTranslations("Tajweed");
   const close = useTranslations("Reader")("close");
-  if (!status) return null;
-  if (status === "loading")
-    return <div className="tajweed-progress" role="progressbar" aria-label={t("loading")} />;
   return (
-    <div className="tajweed-status" role="status">
-      <p className="min-w-0 flex-1">{t(status === "failed" ? "failed" : "unsupported")}</p>
-      {status === "failed" && (
-        <button type="button" className="tajweed-action" onClick={retry}>
-          {t("retry")}
-        </button>
+    <>
+      {status === "loading" && (
+        <div className="tajweed-progress" role="progressbar" aria-label={t("loading")} />
       )}
-      <button type="button" className="tajweed-close" aria-label={close} onClick={dismiss}>
-        <X aria-hidden="true" className="size-5" />
-      </button>
-    </div>
+      {/* The live region stays mounted, so that screen readers hear the message when it arrives in it. */}
+      <div role="status">
+        {status && status !== "loading" && (
+          <div className="tajweed-status">
+            <p className="min-w-0 flex-1">{t(status)}</p>
+            {status === "failed" && (
+              <button type="button" className="tajweed-action" onClick={retry}>
+                {t("retry")}
+              </button>
+            )}
+            <button type="button" className="tajweed-close" aria-label={close} onClick={dismiss}>
+              <X aria-hidden="true" className="size-5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

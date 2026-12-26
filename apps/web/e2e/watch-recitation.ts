@@ -37,3 +37,26 @@ export async function watchRecitation(page: Page) {
     started: async () => (await seen()).started,
   };
 }
+
+/**
+ * Holds the code of every feature asked for between `start` and `release`: the player that «استماع» asks for stays
+ * pending meanwhile. `held` lists the requests waiting, to show that one was.
+ */
+export async function holdChunks(page: Page) {
+  const held: (() => void)[] = [];
+  let holding = false;
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    if (holding) await new Promise<void>((resolve) => held.push(resolve));
+    await route.continue();
+  });
+  return {
+    held,
+    start: () => {
+      holding = true;
+    },
+    release: () => {
+      holding = false;
+      for (const go of held.splice(0)) go();
+    },
+  };
+}

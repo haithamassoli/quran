@@ -208,7 +208,7 @@ internal class StudyPanelViewModel(
         ayahJobs +=
             viewModelScope.launch {
                 val words = log.loadOrNull("words of $ayah") { studyRepository.wordsOf(ayah) }
-                content.update { it.copy(ayahWords = words.toLoadable { list -> list.isNotEmpty() }) }
+                content.update { it.copy(ayahWords = words?.ifEmpty { null }.toLoadable()) }
             }
         ayahJobs +=
             viewModelScope.launch {
@@ -238,7 +238,7 @@ internal class StudyPanelViewModel(
         pageJob =
             viewModelScope.launch {
                 val benefits = log.loadOrNull("benefits of page $page") { studyRepository.pageBenefits(page) }
-                content.update { it.copy(page = benefits.toLoadable { list -> list.isNotEmpty() }) }
+                content.update { it.copy(page = benefits?.ifEmpty { null }.toLoadable()) }
             }
     }
 
@@ -257,9 +257,8 @@ internal class StudyPanelViewModel(
     }
 
     private fun stopPlayback() {
-        val playing = player.state.value == PlaybackState.LOADING || player.state.value == PlaybackState.PLAYING
         val word = state.value.word as? Loadable.Ready
-        if (playing && word != null) player.toggle(word.value.study.audioUrl)
+        if (player.state.value.active && word != null) player.toggle(word.value.study.audioUrl)
     }
 
     override fun onCleared() {

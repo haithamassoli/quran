@@ -88,10 +88,7 @@ fun hifzDeck(
     texts: List<String>,
     random: Random = Random.Default,
     similar: SimilarTable? = null,
-): List<HifzQuestion> {
-    val asker = Asker(record, request, texts, random, similar)
-    return asker.deck()
-}
+): List<HifzQuestion> = Asker(record, request, texts, random, similar).deck()
 
 private class Asker(
     record: HifzRecord,
@@ -127,7 +124,7 @@ private class Asker(
     private fun paired(): List<HifzQuestion> =
         request.pairs.mapNotNull(::pairOf).map { pair ->
             val both = pair.toList().shuffled(random).sortedBy { it !in memorized }
-            val (asked, other) = both.map { ayahIndex(it.surah, it.ayah) }
+            val (asked, other) = both.map { it.index }
             HifzQuestion(HifzQuestionKind.SIMILAR, other, asked, asked)
         }
 
@@ -167,8 +164,7 @@ private class Asker(
         val state = states[MushafUnits.ofAyah(AllAyahs[ayah]).id]?.state
         return when {
             !request.leaning || state == null -> 1.0
-            AllAyahs[ayah] in mixed -> WEAK_WEIGHT
-            state.weak > 0 -> WEAK_WEIGHT
+            state.weak > 0 || AllAyahs[ayah] in mixed -> WEAK_WEIGHT
             state.last == null || state.strength == HifzStrength.FAIR -> UNSURE_WEIGHT
             else -> 1.0
         }
@@ -289,7 +285,7 @@ private class Twins(
     private val partners by lazy { QuizPartners(texts) }
     private val asked = record.pairs.associateBy { it.id }
 
-    fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah).takeIf { it >= 0 && asks(AllAyahs[it]) }
+    fun of(ayah: Int): Int? = tabled(AllAyahs[ayah]) ?: partners.of(ayah)?.takeIf { asks(AllAyahs[it]) }
 
     private fun asks(ayah: AyahKey) = memorized.isEmpty || ayah in memorized
 
@@ -317,15 +313,8 @@ private class Twins(
             .filter { it.places.size <= CHOICES }
             .flatMap { card -> card.others(ayah, ::asks).map { it to card.pair(ayah, it) } }
             .sortedBy { (other) -> rank(ayah, other) }
-            .map { (_, pair) -> pair }
-            .firstOrNull { pair -> pair.tellsApart(ayah) { texts[it.index] } }
-            ?.let {
-                it.places
-                    .last()
-                    .ayah.index
-            }
-
-    private val AyahKey.index get() = ayahIndex(surah, ayah)
+            .firstOrNull { (_, pair) -> pair.tellsApart(ayah) { texts[it.index] } }
+            ?.let { (other) -> other.index }
 }
 
 private val AllAyahs: List<AyahKey> by lazy {
@@ -339,6 +328,8 @@ fun ayahIndex(
     surah: Int,
     ayah: Int,
 ): Int = SurahStarts[surah - 1] + ayah - 1
+
+internal val AyahKey.index: Int get() = ayahIndex(surah, ayah)
 
 /** The ayah at [index] of the list of all of them. */
 fun ayahAt(index: Int): AyahKey = AllAyahs[index]

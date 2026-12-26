@@ -32,11 +32,10 @@ export function ByHand({
   done: () => void;
 }) {
   const { t, amountAfter } = words;
-  const [pages, setPages] = useState(startWithPages && !tafsir);
-  const [value, setValue] = useState<number>(
-    first[startWithPages && !tafsir ? "pages" : "minutes"],
-  );
-  const unit = pages ? "pages" : "minutes";
+  const start = startWithPages && !tafsir ? "pages" : "minutes";
+  const [unit, setUnit] = useState<keyof typeof first>(start);
+  const [value, setValue] = useState<number>(first[start]);
+  const pages = unit === "pages";
   const complete = tafsir ? null : book.toComplete(today);
   const { handPages, handMinutes, handTafsir } = on.read;
   const added = tafsir
@@ -55,14 +54,14 @@ export function ByHand({
       {!tafsir && (
         <Segmented
           label={t("handTitle")}
-          className="wird-tabs"
+          className="plan-tabs"
           value={unit}
           choices={[
             { value: "pages", label: t("pages") },
             { value: "minutes", label: t("minutes") },
           ]}
           onChange={(next) => {
-            setPages(next === "pages");
+            setUnit(next);
             setValue(first[next]);
           }}
         />
@@ -108,7 +107,7 @@ export function ByHand({
           </button>
         </div>
       )}
-      <div className="wird-foot">
+      <div className="plan-foot">
         <button
           type="button"
           className="primary-btn wird-main flex-1"

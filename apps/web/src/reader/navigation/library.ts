@@ -62,8 +62,10 @@ export const validSlot = (v: Slot) =>
   typeof v.name === "string" &&
   (v.placed === undefined || validSaved(v.placed));
 
-/** Separate storage keys keep routine page turns from rewriting every saved note. */
-/** [local]: rows that no account keeps, nor anything else that is lost with them. */
+/**
+ * Separate storage keys keep routine page turns from rewriting every saved note.
+ * [local]: rows that no account keeps, nor anything else that is lost with them.
+ */
 function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = [], local = false) {
   /** `undefined` for what cannot be read. */
   function stored() {
@@ -188,9 +190,7 @@ export function allNotes(saved: Saved[], annotations: readonly Annotation[]): No
 
 /** The bookmark placed last on exactly this place: the ayah [key] itself, or its tafsir [book]. */
 export function slotOn(slots: Slot[], key: number, book?: number) {
-  return slots
-    .filter((slot) => slot.placed?.key === key && slot.placed.book === book)
-    .toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0))[0];
+  return lastUsedSlot(slots.filter((slot) => isOn(slot, key, book)));
 }
 
 /** A place for a bookmark or a saved row; a JSON row carries `book` only when it marks a tafsir. */
@@ -206,17 +206,17 @@ export function lastUsedSlot(slots: Slot[]): Slot | undefined {
   return slots.toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0))[0];
 }
 
-/** Whether [slot] sits on the ayah [key] itself, not on one of its tafsirs. */
-export function isOnAyah(slot: Slot, key: number) {
-  return slot.placed?.key === key && slot.placed.book === undefined;
+/** Whether [slot] sits on the ayah [key] itself, not on one of its tafsirs; with a [book], whether on that one. */
+export function isOn(slot: Slot, key: number, book?: number) {
+  return slot.placed?.key === key && slot.placed.book === book;
 }
 
 /**
- * [slot] toggled on [ayah]: taken off when it sits on the ayah itself, placed there otherwise. A bookmark on one of
- * the ayah's tafsirs moves to the ayah instead of coming off.
+ * [slot] toggled on [ayah], or on its tafsir [book]: taken off when it sits there, placed there otherwise. A bookmark
+ * on one of the ayah's tafsirs moves to the ayah instead of coming off.
  */
-export function toggledOn(slot: Slot, ayah: Location, at = Date.now()): Slot {
-  return { ...slot, placed: isOnAyah(slot, ayah.key) ? undefined : placeOn(ayah, undefined, at) };
+export function toggledOn(slot: Slot, ayah: Location, book?: number, at = Date.now()): Slot {
+  return { ...slot, placed: isOn(slot, ayah.key, book) ? undefined : placeOn(ayah, book, at) };
 }
 
 export function upsertAyah(items: Saved[], entry: Saved) {

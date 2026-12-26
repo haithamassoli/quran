@@ -1,10 +1,9 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.Fold
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -13,25 +12,6 @@ import kotlin.test.assertTrue
 
 /** Where the memorization puts its page and its controls in each window, in dp (points on iOS). */
 class PracticeLayoutTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
-    private fun verticalFold(
-        at: Int,
-        height: Int,
-        hinge: Int = 0,
-        halfOpen: Boolean = false,
-    ) = Fold(DpRect(at.dp, 0.dp, (at + hinge).dp, height.dp), vertical = true, halfOpen = halfOpen)
-
-    private fun horizontalFold(
-        at: Int,
-        width: Int,
-        halfOpen: Boolean,
-    ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
-
     @Test
     fun phonesHeldUprightAndTheCoverScreenKeepTheRows() {
         listOf(

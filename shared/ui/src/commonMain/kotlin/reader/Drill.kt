@@ -10,6 +10,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -32,18 +34,18 @@ internal fun Drill(
     val logger = koinInject<Logger>()
     val weak = remember { practice.weakSpots().toSet() }
     var failed by remember { mutableStateOf(false) }
-    val deck by produceState<Questions?>(null, failed) {
+    val deck by produceState<List<SearchableAyah>?>(null, failed) {
         if (!failed) {
             value =
                 logger.loadOrNull("prepare questions") {
                     val rows = search.searchableAyahs()
-                    withContext(Dispatchers.Default) { Questions(rows, weak) }
+                    withContext(Dispatchers.Default) { rows.toReview(weak) }
                 }
             failed = value == null
         }
     }
     val questions = deck
-    if (questions != null && questions.order.isNotEmpty()) {
+    if (!questions.isNullOrEmpty()) {
         QuestionSheet(questions, practice, close, recite)
     } else {
         PracticeSheet(Res.string.tools_review, close) {
@@ -55,3 +57,7 @@ internal fun Drill(
         }
     }
 }
+
+/** The ayahs that wait for a review, in the order to ask them. */
+internal fun List<SearchableAyah>.toReview(weak: Set<AyahKey>): List<SearchableAyah> =
+    filter { it.key in weak }.shuffled()

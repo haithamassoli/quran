@@ -206,9 +206,9 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             let enabled = allowed && Reminders.shared.enabled
             let plan = await ReminderPlan.make(enabled: enabled)
             guard !Task.isCancelled else { return }
-            if let data = plan.widgetData, let file = WidgetDay.file {
+            if let data = plan.widgetData {
                 do {
-                    try data.write(to: file, options: .atomic)
+                    try AppGroup.save(data, to: WidgetDay.file)
                     WidgetCenter.shared.reloadAllTimelines()
                 } catch {
                     reminderLog.error("Could not update widget schedule: \(error)")

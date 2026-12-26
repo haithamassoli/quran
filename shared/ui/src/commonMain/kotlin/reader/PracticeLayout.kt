@@ -80,7 +80,7 @@ internal fun PracticeLayout.Panes.panel(leftInset: Dp): ClosedRange<Dp> {
 }
 
 /** Room the step rail takes at the right edge: the cutout or navigation bar there, its margin, itself and a gap. */
-internal fun stepRailRoom(inset: Dp): Dp = inset + StepRailMargin + RailWidth + RailGap
+private fun stepRailRoom(inset: Dp): Dp = inset + StepRailMargin + RailWidth + RailGap
 
 /** Between the page and the fold, as between the facing pages and theirs ([SpreadGutter]), and as in [tabletopSplit]. */
 private val PaneGutter = SpreadGutter

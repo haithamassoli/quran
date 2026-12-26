@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.sync
 
+import com.haithamassoli.aywabayan.core.wird.MINUTES_IN_DAY
 import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdFinished
 import com.haithamassoli.aywabayan.core.wird.WirdGoal
@@ -135,5 +136,3 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
     val ahead = local.now?.ahead.orEmpty() + remote.now?.ahead.orEmpty()
     return WirdDayRow(read, WirdNow(seen, ahead).takeUnless { local.now == null && remote.now == null })
 }
-
-private const val MINUTES_IN_DAY = 24 * 60

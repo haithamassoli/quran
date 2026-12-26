@@ -5,8 +5,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,7 +55,7 @@ private fun SignInButton(
     Button(
         // Not disabled while the other works: the grey of a disabled button is neither provider's colour.
         onClick = { if (enabled) onClick() },
-        modifier = Modifier.fillMaxWidth().heightIn(min = AccountButtonHeight),
+        modifier = Modifier.wide(),
         shape = RoundedCornerShape(AccountButtonHeight / 2),
         colors = ButtonDefaults.buttonColors(containerColor = look.container, contentColor = look.content),
         border = BorderStroke(1.dp, look.border),

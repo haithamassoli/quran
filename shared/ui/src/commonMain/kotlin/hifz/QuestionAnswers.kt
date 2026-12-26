@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -159,17 +158,15 @@ internal fun PlaceAnswer(
     choose: (Boolean) -> Unit,
 ) {
     QuranCard(row.text)
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        question.options.forEachIndexed { index, surah ->
-            val right = chosen != null && surah == row.key.surah
-            HifzRow(
-                surahName(surah),
-                null,
-                onClick = { choose(surah == row.key.surah) }.takeIf { chosen == null },
-                shape = joinedShape(index, question.options.size),
-                trailing = { if (right) RightMark() },
-            )
-        }
+    JoinedRows(question.options) { surah, shape ->
+        val right = chosen != null && surah == row.key.surah
+        HifzRow(
+            surahName(surah),
+            null,
+            onClick = { choose(surah == row.key.surah) }.takeIf { chosen == null },
+            shape = shape,
+            trailing = { if (right) RightMark() },
+        )
     }
 }
 

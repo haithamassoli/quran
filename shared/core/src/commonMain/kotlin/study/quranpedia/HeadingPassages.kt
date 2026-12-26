@@ -20,7 +20,7 @@ internal fun headingPassages(
     val sections =
         starts.mapIndexed { index, start ->
             val from = if (index == 0) Place(0, 0) else start.at
-            Section(start.heading, cut(pages, from, starts.getOrNull(index + 1)?.at ?: endOf(pages)))
+            Section(start, cut(pages, from, starts.getOrNull(index + 1)?.at ?: endOf(pages)))
         }
     val loose = entries.mapNotNull { assignReaders(it, sections, isSelective) }
     // An edition can come back to ayahs that already have a passage. That text belongs with the first one.
@@ -38,15 +38,15 @@ private fun starts(
     pages: List<Page>,
     isSelective: Boolean,
     ayahText: (AyahKey) -> String?,
-): List<Start> {
-    val headings = headings(entries, pages).map { Start(it.at, it) }
+): List<Heading> {
+    val headings = headings(entries, pages)
     if (isSelective) return headings.sortedBy { it.at }
     // المائدة has no headings in the edition of الثعلبي.
-    val surahs = headings.mapTo(mutableSetOf()) { it.heading.first.surah }
+    val surahs = headings.mapTo(mutableSetOf()) { it.first.surah }
     val bare = entries.filter { entry -> entry.isPrinted && entry.ayahs.none { it.surah in surahs } }
     val openings =
         openings(bare, pages, hasNumbers = false, ayahText)
-            .map { Start(it.at, Heading(it.at, it.ayahs.first(), it.ayahs.last().ayah)) }
+            .map { Heading(it.at, it.ayahs.first(), it.ayahs.last().ayah) }
     return (headings + openings).sortedBy { it.at }
 }
 
@@ -82,11 +82,6 @@ private fun List<Section>.nearest(key: AyahKey): Section? =
 
 private fun List<Section>.covering(key: AyahKey): Section? = filter { key.ayah <= it.heading.last }.nearest(key)
 
-private class Start(
-    val at: Place,
-    val heading: Heading,
-)
-
 /** The heading of a passage, and the ayahs it names. */
 private class Heading(
     val at: Place,
@@ -110,15 +105,12 @@ private fun headings(
         while (start < text.length) {
             val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
             if (end - start <= HEADING_LENGTH) {
-                val at = Place(index, start)
-                val heading = heading(text.substring(start, end), at)
+                val heading = heading(text.substring(start, end), Place(index, sectionStart(text, start)))
                 val current = headings.lastOrNull()
-                if (heading != null) {
-                    if (current != null && current.isRepeatedBy(heading)) {
-                        current.last = maxOf(current.last, heading.last)
-                    } else if (ayahsOn.getValue(page.number).any { heading.isNear(it) }) {
-                        headings += Heading(Place(index, sectionStart(text, start)), heading.first, heading.last)
-                    }
+                when {
+                    heading == null -> Unit
+                    current != null && current.isRepeatedBy(heading) -> current.last = maxOf(current.last, heading.last)
+                    ayahsOn.getValue(page.number).any { heading.isNear(it) } -> headings += heading
                 }
             }
             start = end + 1

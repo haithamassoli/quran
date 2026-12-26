@@ -134,7 +134,7 @@ internal fun nearestCity(
  * Fold the spellings a reader may type for the same name: hamza on alif, taa marbuta, alif maqsura, tatweel and
  * diacritics, and Latin case.
  */
-internal fun searchKey(text: String): String =
+private fun searchKey(text: String): String =
     buildString(text.length) {
         for (char in text.lowercase()) {
             when (char) {

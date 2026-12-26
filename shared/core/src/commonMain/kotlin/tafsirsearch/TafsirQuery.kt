@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.tafsirsearch
 
+import com.haithamassoli.aywabayan.core.search.isOneSlipAway
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 
 /** One way to say a concept of the query: every one of [stems] in one passage, preferably as [exact]. */
@@ -9,9 +10,8 @@ internal class TermChoice(
     val weight: Double,
 )
 
-/** A word of the query and what the tafsirs say for it, for «بحثنا أيضًا عن». */
+/** What the tafsirs say for a word of the query, for «بحثنا أيضًا عن». */
 class QueryExpansion(
-    val asked: String,
     val said: List<String>,
 )
 
@@ -102,7 +102,7 @@ internal class QueryReader(
         val asked = text.substring(words[at].start, words[at + count - 1].end)
         // «بر الوالدين» is among what the books say for it too, and the reader knows they searched that.
         val also = entry.said.filter { ArabicNormalizer.normalize(it) != ArabicNormalizer.normalize(asked) }
-        if (also.isNotEmpty()) expansions += QueryExpansion(asked, also)
+        if (also.isNotEmpty()) expansions += QueryExpansion(also)
     }
 
     /** Searches the stems one slip away from word [at] too, when hardly a passage has it. */
@@ -150,36 +150,6 @@ internal class QueryReader(
         const val MIN_REPAIRED = 3
         const val MAX_REPAIRS = 3
         const val MAX_REPAIRED_WORDS = 5
-    }
-}
-
-/** Whether [a] becomes [b] with one letter added, dropped, changed, or swapped with its neighbour. */
-internal fun isOneSlipAway(
-    a: String,
-    b: String,
-): Boolean {
-    val (short, long) = if (a.length <= b.length) a to b else b to a
-    val same = short.commonPrefixWith(long).length
-
-    // Whether the two read the same from these places on.
-    fun restMatches(
-        inShort: Int,
-        inLong: Int,
-    ) = short.substring(minOf(inShort, short.length)) == long.substring(minOf(inLong, long.length))
-    return when (long.length - short.length) {
-        0 -> {
-            val swapped =
-                same + 1 < short.length && short[same] == long[same + 1] && short[same + 1] == long[same]
-            a != b && (restMatches(same + 1, same + 1) || (swapped && restMatches(same + 2, same + 2)))
-        }
-
-        1 -> {
-            restMatches(same, same + 1)
-        }
-
-        else -> {
-            false
-        }
     }
 }
 

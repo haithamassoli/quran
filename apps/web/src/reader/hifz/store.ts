@@ -1,4 +1,3 @@
-import { useTranslations } from "next-intl";
 import { useMemo, useSyncExternalStore } from "react";
 import {
   emptyHifz,
@@ -11,25 +10,22 @@ import {
   readHifz,
   seededHifz,
 } from "@/lib/quran";
-import { setAside } from "../aside";
-import { currentTab } from "../backup/tabs";
 import { dayNumber, useToday } from "../days";
-import { notify } from "../notice";
 import type { PageResult } from "../practice/progress";
 import { practicePreferences, track } from "../practice/settings";
+import { recordStore, useKept } from "../record";
+import { pack } from "../similar/ids";
+import { subscribeTo } from "../stored";
 import type { Answer, Command, HifzRecord, Request, Test, TestKind, View } from "./model";
 
 /**
- * The record of memorization in the browser. It has a key of its own, apart from the options of memorization: it is
- * the one thing here a reader cannot make again. A text that cannot be read is copied aside before anything is
- * written in its place.
+ * The record of memorization in the browser (record.ts). It has a key of its own, apart from the options of
+ * memorization: it is the one thing here a reader cannot make again.
  */
 export const hifzKey = "aywabayan.hifz";
 
-export { dayNumber, useToday } from "../days";
-
 /** The first record: what the reader recited whole before there was one. */
-export function seedFrom(pages: Record<number, PageResult> = {}) {
+function seedFrom(pages: Record<number, PageResult> = {}) {
   const rows = Object.entries(pages);
   return seededHifz(
     rows.map(([page]) => Number(page)),
@@ -40,60 +36,16 @@ export function seedFrom(pages: Record<number, PageResult> = {}) {
   );
 }
 
-/**
- * The book in hand and the text it was read from: another text in the store means another tab wrote since. A [seed] is
- * what there would be to start a record from, and no record yet.
- */
-let held: { book: HifzBook; text: string | null; pages?: unknown; seed?: boolean } | undefined;
-
-function latest(): HifzBook {
-  let text: string | null;
-  try {
-    text = localStorage.getItem(hifzKey);
-  } catch {
-    // Storage disabled: the record lasts as long as the page.
-    held ??= { book: emptyHifz(), text: null };
-    return held.book;
-  }
-  const { pages } = practicePreferences();
-  // Until there is a record, a page recited meanwhile belongs to its seed.
-  if (held && held.text === text && (text !== null || held.pages === pages)) return held.book;
-  const read = text === null ? null : readHifz(text);
-  held = { book: read ?? seedFrom(pages), text, pages, seed: !read };
-  return held.book;
-}
+// Until there is a record, a page recited meanwhile belongs to its seed.
+const store = recordStore(hifzKey, readHifz, seedFrom, () => practicePreferences().pages);
+export const { keepUnreadable } = store;
+export const sendHifz: (...commands: Command[]) => boolean = store.send;
+export const subscribeHifz = subscribeTo(hifzKey);
 
 /** The record of a reader who memorized something; `undefined` for one who keeps none, whose screens stay as they are. */
 export function memorizedBook(): HifzBook | undefined {
-  const book = latest();
-  return held?.seed || book.nothingMemorized ? undefined : book;
-}
-
-/** Never over a text no version could read: a later one may. */
-export function keepUnreadable() {
-  const text = localStorage.getItem(hifzKey);
-  if (text !== null && !readHifz(text)) setAside(hifzKey, "record");
-}
-
-/** Applies [commands] to the record as it is stored now, whoever wrote it last. False when it could not be kept. */
-export function sendHifz(...commands: Command[]) {
-  const today = dayNumber();
-  let saved = true;
-  let book = latest();
-  for (const command of commands) book = book.after(JSON.stringify(command), today);
-  try {
-    if (!currentTab()) return false;
-    keepUnreadable();
-    const text = book.stored();
-    localStorage.setItem(hifzKey, text);
-    held = { book, text };
-  } catch {
-    // The page goes on with it; the stored one stays as it was.
-    held = { book, text: held?.text ?? null, pages: held?.pages };
-    saved = false;
-  }
-  window.dispatchEvent(new Event(hifzKey));
-  return saved;
+  const book = store.kept();
+  return book?.nothingMemorized ? undefined : book;
 }
 
 /**
@@ -103,39 +55,16 @@ export function sendHifz(...commands: Command[]) {
  */
 export function keepTest(test: Test, ...before: Command[]) {
   const saved = sendHifz(...before, { type: "test", test });
-  const missed = test.missed.map((id) => {
-    const [surah = 0, ayah = 0] = id.split(":").map(Number);
-    return (surah * 1000 + ayah) * 1000;
-  });
+  // Word zero is the whole ayah.
+  const missed = test.missed.map((id) => pack(id) * 1000);
   return (!missed.length || track("confirm", ...missed)) && saved;
-}
-
-export function subscribeHifz(notify: () => void) {
-  function sync(event: StorageEvent) {
-    if (event.key === null || event.key === hifzKey) notify();
-  }
-  window.addEventListener("storage", sync);
-  window.addEventListener(hifzKey, notify);
-  return () => {
-    window.removeEventListener("storage", sync);
-    window.removeEventListener(hifzKey, notify);
-  };
 }
 
 /** The record as it is now, for what happens outside a render. */
 export function hifzRecord(today = dayNumber()): HifzRecord {
-  return JSON.parse(latest().on(today).record());
+  return JSON.parse(store.latest().on(today).record());
 }
 
-/** [keep], telling the reader when it could not be kept. */
-function useKept<T extends unknown[]>(keep: (...what: T) => boolean) {
-  const t = useTranslations("Navigation");
-  return (...what: T) => {
-    const saved = keep(...what);
-    if (!saved) notify(t("storageError"));
-    return saved;
-  };
-}
 export const useSendHifz = () => useKept(sendHifz);
 export const useKeepTest = () => useKept(keepTest);
 
@@ -147,14 +76,14 @@ export const useMemorizedBook = () =>
 export const useQuiet = () =>
   useSyncExternalStore(
     subscribeHifz,
-    () => latest().quiet,
+    () => store.latest().quiet,
     () => false,
   );
 
 export function useHifz() {
   const send = useSendHifz();
   const today = useToday();
-  const stored = useSyncExternalStore(subscribeHifz, latest, emptyHifz);
+  const stored = useSyncExternalStore(subscribeHifz, store.latest, emptyHifz);
   const { book, record, view } = useMemo(() => {
     const book = stored.on(today);
     return {
@@ -165,6 +94,7 @@ export function useHifz() {
   }, [stored, today]);
   return { book, record, view, today, send };
 }
+export type Hifz = ReturnType<typeof useHifz>;
 
 export interface UnitInfo
   extends Pick<HifzUnitInfo, "page" | "surah" | "firstAyah" | "lastAyah" | "lines"> {
@@ -187,8 +117,15 @@ export function allUnits(): readonly UnitInfo[] {
 export const unitsOfPages = (first: number, last = first) =>
   allUnits().filter(({ page }) => page >= first && page <= last);
 
-export const unitOfAyah = (surah: number, ayah: number) =>
-  allUnits().find((u) => u.surah === surah && ayah >= u.firstAyah && ayah <= u.lastAyah);
+/** The page of the ayah [key], by the web's numbers. */
+export function pageOfAyah(key: number) {
+  const surah = Math.floor(key / 1000);
+  const ayah = key % 1000;
+  const unit = allUnits().find(
+    (u) => u.surah === surah && ayah >= u.firstAyah && ayah <= u.lastAyah,
+  );
+  return unit?.page ?? 1;
+}
 
 export function pagesOfJuz(juz: number): [first: number, last: number] {
   const [first = 1, last = 604] = juzPages(juz);

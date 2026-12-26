@@ -56,8 +56,7 @@ class DrillTest {
     @Test
     fun theReviewAsksOnlyAboutTheWeakSpots() {
         val rows = listOf(first, second, third).mapIndexed { i, key -> SearchableAyah(key, i + 1, "a b", "a b") }
-        val deck = Questions(rows, setOf(first, third))
-        assertEquals(setOf(first, third), deck.order.map { deck.rows[it].key }.toSet())
+        assertEquals(setOf(first, third), rows.toReview(setOf(first, third)).map { it.key }.toSet())
     }
 
     @Test

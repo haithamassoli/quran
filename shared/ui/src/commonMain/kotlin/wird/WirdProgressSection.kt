@@ -45,7 +45,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
+import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
+import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -229,7 +231,7 @@ private fun Figures(progress: WirdProgress) {
                     stringResource(Res.string.wird_percent, percent.toArabicIndicDigits()),
                     stringResource(
                         Res.string.wird_commitment_days,
-                        counted(progress.done, DayForms),
+                        counted(progress.done, DayFormsSubject),
                         progress.asked.toArabicIndicDigits(),
                     ),
                 )
@@ -253,7 +255,7 @@ private fun RowScope.Figure(
 ) {
     HifzCard(Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {}) {
         Text(value, style = MaterialTheme.typography.headlineSmallEmphasized.asPlain())
-        Text(line, color = AyWaBayanThemeTokens.colors.secondaryText, style = MaterialTheme.typography.bodyMedium)
+        Hint(line)
     }
 }
 
@@ -347,8 +349,8 @@ private fun WirdKhatmaView.expectedText(today: Int): String? {
     val on = dateText(day, today)
     val late = end?.let { day - it } ?: 0
     return when {
-        late > 0 -> stringResource(Res.string.wird_khatma_late, on, counted(late, DayFormsAfter))
-        late < 0 -> stringResource(Res.string.wird_khatma_early, on, counted(-late, DayFormsAfter))
+        late > 0 -> stringResource(Res.string.wird_khatma_late, on, counted(late, DayForms))
+        late < 0 -> stringResource(Res.string.wird_khatma_early, on, counted(-late, DayForms))
         else -> stringResource(Res.string.wird_khatma_expected, on)
     }
 }

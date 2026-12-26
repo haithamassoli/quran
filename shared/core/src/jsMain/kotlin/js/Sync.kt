@@ -33,13 +33,6 @@ import com.haithamassoli.aywabayan.core.sync.bookmarkIds as idsOfBookmarks
 // The sync of the reader's data with their account (docs/sync.md), for the web app: it keeps the stores and sends the
 // requests, and what is compared and merged stays here. The data crosses in the backup's shapes, as JSON text.
 
-// Every field written, `null` ones too, as in a backup: the web's converters read both.
-private val json =
-    Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
-
 // The server's validator refuses a `null` where a field may only be missing.
 private val requestJson =
     Json {

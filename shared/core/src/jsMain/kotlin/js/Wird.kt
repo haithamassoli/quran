@@ -22,16 +22,8 @@ import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.core.wird.wirdWeek
-import kotlinx.serialization.json.Json
 import com.haithamassoli.aywabayan.core.wird.WirdClock as Clock
 import com.haithamassoli.aywabayan.core.wird.nextRamadan as ramadan
-
-// As with the record of memorization, what crosses is JSON with every field written.
-private val json =
-    Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
 
 /** The record of the daily portions, in memory between calls. Days are days since 1970-01-01, local. */
 @JsExport

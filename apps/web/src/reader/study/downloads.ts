@@ -1,12 +1,10 @@
 import { surahCount } from "@/lib/quran";
 import { forgetBook, prepareBooks } from "../tafsir-search/client";
 import type { Ayah, Catalog } from "../types";
-import { type extraBooks, isFromQuranpedia } from "./catalog";
+import { type ExtraBook, isFromQuranpedia } from "./catalog";
 import { importDump } from "./quranpedia";
 import { alone, chapters, complete, installedBooks, result, transaction } from "./tafsir-db";
 import { type Chapter, parseChapter } from "./wahy";
-
-export { installedBooks } from "./tafsir-db";
 
 /** A downloaded book's passages for [ayahs], by ayah key; it fails when a chapter is not on this device. */
 export async function readInstalled(
@@ -68,11 +66,9 @@ function saveChapter(book: number, surah: number, data: Chapter) {
   );
 }
 
-type Book = (typeof extraBooks)[number];
-
 /** Installs a book, or leaves nothing of it behind. Its search index is built after it, on its own time. */
 export async function downloadBook(
-  entry: Book,
+  entry: ExtraBook,
   catalog: Catalog,
   progress: (percent: number) => void,
 ) {
@@ -93,7 +89,7 @@ export async function downloadBook(
 }
 
 async function saveBook(
-  { book, coverage }: Book,
+  { book, coverage }: ExtraBook,
   catalog: Catalog,
   progress: (percent: number) => void,
 ) {

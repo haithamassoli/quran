@@ -1,20 +1,18 @@
 import { BookOpen, Mic, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { placeName } from "../similar/card";
 import type { Catalog, GoTo } from "../types";
-import { grades, pageLook, type Strength } from "./model";
+import { allStrengths, grades, pageLook, type Strength } from "./model";
 import { Choices, Rows, Section, StrengthIcon } from "./parts";
-import { juzs, pagesOfJuz, unitOfAyah, unitsOfPages, type useHifz } from "./store";
+import { type Hifz, juzs, pageOfAyah, pagesOfJuz, unitsOfPages } from "./store";
 import { useWords, type Words } from "./words";
-
-type Hifz = ReturnType<typeof useHifz>;
-const shown = ["strong", "fair", "weak", "lost", "untested"] as const satisfies Strength[];
 
 /** What the colours mean, by the shapes of the small map or the [signs] of the large cells. */
 function Legend({ words, signs }: { words: Words; signs?: boolean }) {
   return (
     <ul className="hifz-legend">
-      {shown.map((strength) => (
+      {allStrengths.map((strength) => (
         <li key={strength}>
           {signs ? (
             <i className="hifz-sign" data-strength={strength} aria-hidden>
@@ -60,7 +58,7 @@ export function Progress({
           {totals.known > 0 && (
             <>
               <div className="hifz-bar" aria-hidden>
-                {shown.map(
+                {allStrengths.map(
                   (strength) =>
                     totals[strength] > 0 && (
                       <i
@@ -72,7 +70,7 @@ export function Progress({
                 )}
               </div>
               <ul className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1 text-sm">
-                {shown.map(
+                {allStrengths.map(
                   (strength) =>
                     totals[strength] > 0 && (
                       <li key={strength} className="flex items-center gap-1.5">
@@ -108,9 +106,9 @@ export function Progress({
           <Section title={t("spots")}>
             <Rows>
               {spots.map(({ surah, ayah, times, last }) => {
-                const page = unitOfAyah(surah, ayah)?.page ?? 1;
                 const key = surah * 1000 + ayah;
-                const name = `${words.surah(surah)} ${formatNumber(ayah)}`;
+                const page = pageOfAyah(key);
+                const name = placeName(catalog, key);
                 return (
                   <div key={key} className="hifz-row">
                     <button
@@ -209,28 +207,24 @@ export function JuzPages({
   const strength = pageLook(view.pages[page - 1] ?? 0)?.strength;
   // What the reader said of it stands until a recitation tells more.
   const claim = strength === "untested" ? own.find(({ base }) => base.claim)?.base.claim : null;
+  const heard = own.flatMap(({ results }) => results.filter(({ probe }) => !probe));
   const recited = Math.max(
-    ...own.map(({ base, results }) =>
-      Math.max(base.last ?? -1, ...results.filter((r) => !r.probe).map((r) => r.day)),
-    ),
     -1,
+    ...own.map(({ base }) => base.last ?? -1),
+    ...heard.map(({ day }) => day),
   );
-  const heard = own.some(({ results }) => results.some((result) => !result.probe));
   const surahs = [...new Set(units.map(({ surah }) => words.surah(surah)))].join("، ");
 
   /** Of a page known in part only that part is said again: the other surahs of it are still to be memorized. */
   function set(strength: Strength) {
-    const said = own.length ? own.map(({ id, from, to }) => ({ id, from, to })) : units;
     send({
       type: "know",
-      known: said.map(({ id, ...unit }) => ({
-        unit: id,
-        strength,
-        ...("from" in unit && { from: unit.from, to: unit.to }),
-      })),
+      known: own.length
+        ? own.map(({ id, from, to }) => ({ unit: id, strength, from, to }))
+        : units.map(({ id }) => ({ unit: id, strength })),
     });
   }
-  const choices: Strength[] = heard ? [...grades] : [...grades, "untested"];
+  const choices: readonly Strength[] = heard.length ? grades : allStrengths;
   return (
     <>
       <Legend words={words} signs />
@@ -276,7 +270,7 @@ export function JuzPages({
             }`}
         </p>
         <Choices<Strength>
-          className={heard ? "four" : "five"}
+          className={heard.length ? "four" : "five"}
           label={t("setStrength")}
           choices={choices.map((value) => ({ value, label: t(`say.${value}`) }))}
           value={claim ?? strength}

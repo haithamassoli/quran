@@ -33,9 +33,9 @@ private struct NextPrayerCard: View {
             default: rectangle(day, next)
             }
         } else if family == .accessoryCircular {
-            Image(systemName: "book.closed").accessibilityLabel("افتح آي وبيان لتحديث الأداة")
+            Image(systemName: "book.closed").accessibilityLabel(OpenAppCard.text)
         } else {
-            Text("افتح آي وبيان لتحديث الأداة").lineLimit(family == .accessoryInline ? 1 : 2)
+            Text(OpenAppCard.text).lineLimit(family == .accessoryInline ? 1 : 2)
         }
     }
 

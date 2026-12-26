@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 
 /**
  * The sheets the prayer rows open. Each edits a draft of the settings and saves it once, when it closes, so that a
- * row of taps on ＋ reschedules the alerts once; the card and the preview inside the sheet already show the draft.
+ * row of taps on ＋ reschedules the alerts once; the preview inside the sheet already shows the draft.
  */
 internal enum class PrayerSheet { LOCATION, METHOD, ADJUST, IQAMA }
 

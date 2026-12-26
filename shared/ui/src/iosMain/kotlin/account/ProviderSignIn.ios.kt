@@ -50,6 +50,7 @@ private class IosProviderSignIn(
     // The system holds its delegates weakly: these stay alive until the reader answers.
     private var sheet: AppleSheet? = null
     private var browser: ASWebAuthenticationSession? = null
+    private val anchor = BrowserAnchor(window)
 
     override suspend fun token(
         provider: AccountProvider,
@@ -73,13 +74,11 @@ private class IosProviderSignIn(
             ASWebAuthenticationSession(NSURL(string = page), callbackURLScheme = scheme) { url, _ ->
                 address.complete(url?.absoluteString)
             }
-        val anchor = BrowserAnchor(window)
         session.presentationContextProvider = anchor
         browser = session
         // False when another one is open, or the app is not in front.
         check(session.start()) { "The browser did not open" }
-        // The anchor too is held weakly: naming it here keeps it until the answer.
-        return address.await().also { anchor.close() }
+        return address.await()
     }
 }
 
@@ -130,16 +129,12 @@ private class AppleSheet(
 }
 
 private class BrowserAnchor(
-    private var window: (() -> UIWindow)?,
+    private val window: () -> UIWindow,
 ) : NSObject(),
     ASWebAuthenticationPresentationContextProvidingProtocol {
     override fun presentationAnchorForWebAuthenticationSession(
         session: ASWebAuthenticationSession,
-    ): ASPresentationAnchor = window?.invoke() ?: UIWindow()
-
-    fun close() {
-        window = null
-    }
+    ): ASPresentationAnchor = window()
 }
 
 private fun UIViewController.window(): UIWindow = view.window ?: UIWindow()

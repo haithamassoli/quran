@@ -26,6 +26,7 @@ import { hasAccount, server } from "@/account/present";
 import { formatNumber } from "@/lib/format";
 import { OrnamentsChoice } from "./ornaments/choice";
 import type { Preferences } from "./settings";
+import { dots, letters } from "./share/logo";
 import { Sheet } from "./sheet";
 import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
@@ -217,7 +218,7 @@ function Scene({ page }: { page: Exclude<Page, "setup"> }) {
 }
 
 /** Words of the page drawn as rounded strokes, the widths in tenths of the line. */
-function Lines({ rows, className = "bg-foreground/25" }: { rows: number[][]; className?: string }) {
+function Lines({ rows }: { rows: number[][] }) {
   return (
     <div className="grid gap-3">
       {rows.map((row, i) => (
@@ -227,7 +228,7 @@ function Lines({ rows, className = "bg-foreground/25" }: { rows: number[][]; cla
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a fixed picture whose words never move.
               key={j}
-              className={`h-2.5 rounded-full ${className}`}
+              className="h-2.5 rounded-full bg-foreground/25"
               style={{ width: `${width * 0.6}rem` }}
             />
           ))}
@@ -250,12 +251,13 @@ function Note({
   icon,
   title,
   body,
-  className = "",
+  className,
 }: {
   icon: ReactNode;
   title: string;
   body: string;
-  className?: string;
+  /** Where it stands in the picture. */
+  className: string;
 }) {
   return (
     <div
@@ -275,11 +277,6 @@ function Note({
 /** The eight-pointed star of two crossed squares, its points 10 from the middle. */
 const STAR =
   "M10 0L7.07 2.93L7.07 7.07L2.93 7.07L0 10L-2.93 7.07L-7.07 7.07L-7.07 2.93L-10 0L-7.07 -2.93L-7.07 -7.07L-2.93 -7.07L-0 -10L2.93 -7.07L7.07 -7.07L7.07 -2.93Z";
-/** The «آي» of the app icon and its gold dots (docs/store/icon.svg). */
-const LETTERS =
-  "M58.25 42.04C58.83 40.3 59.51 37.93 59.51 35.87C59.51 32.5 57.46 31.02 54.45 31.02C47.76 31.02 39.48 38.24 39.48 46.94C39.48 51.05 41.33 53.58 45.7 54.53L56.51 56.85C51.71 58.86 42.96 60.65 37.01 60.65C31.26 60.65 26.36 58.49 26.36 51.53C26.36 49.26 27.1 45.99 27.89 43.04H26.83C24.93 48.26 24.09 53.48 24.09 57.12C24.09 66.76 30.05 70.61 37.27 70.61C43.33 70.61 51.24 67.87 55.67 64.5L57.67 55.59C58.25 53 57.35 48.95 51.19 47.52L40.33 45.04L40.59 44.73C41.75 43.41 47.29 39.62 51.98 39.62C53.82 39.62 55.88 40.2 57.51 42.04ZM70.85 25.38H69.79L65 31.29L66.79 63.13H67.84L70.64 54.48C71.27 52.48 71.59 50.42 71.59 48.31V38.4L73.69 35.93Z";
-const DOTS =
-  "M45.55 79.57C45.6 79.52 45.6 78.83 45.55 78.78L41.12 74.35L37.16 78.31L33.21 74.35L28.73 78.83V79.52L33.21 84L37.16 80.05L41.12 84ZM60.99 21.53 61.57 22.11 64.21 20.85C65.79 20.85 68.69 23.12 70.8 23.12C73.27 23.12 74.43 21.06 75.91 16.47L75.17 16C74.12 17.9 73.17 19.06 71.8 19.06C69.85 19.06 67.63 16.69 65.63 16.69C64.84 16.69 64.1 17.05 63.42 18.06Z";
 
 /** The radius of a star of the pattern, and the middles of the ones that show in a tile of two by two. */
 const RADIUS = 22;
@@ -342,8 +339,8 @@ function Welcome() {
           <path d={STAR} transform={`scale(${RADIUS * 0.264})`} />
         </g>
         <g transform="scale(.84) translate(-50 -50)">
-          <path d={LETTERS} fill="#fff8e7" />
-          <path d={DOTS} fill="#e2c27a" />
+          <path d={letters} fill="#fff8e7" />
+          <path d={dots} fill="#e2c27a" />
         </g>
       </svg>
     </svg>

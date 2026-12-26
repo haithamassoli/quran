@@ -112,13 +112,12 @@ internal class DownloadedTafsirDisk(
     }
 
     /** Whether [error], met while reading a book, says the file is wrong or only that this read failed. */
-    fun classify(error: SQLiteException): Check {
+    private fun classify(error: SQLiteException): Check {
         val message = error.message.orEmpty()
         return if (DEFINITE_ERRORS.any { it in message }) Check.Wrong(message) else Check.Unreadable(message)
     }
 
-    /** Deletes [path] if it can; for leftovers whose removal must not hide the error being reported. */
-    fun deleteQuietly(path: String) {
+    private fun deleteQuietly(path: String) {
         try {
             files.delete(path)
         } catch (_: TafsirFileException) {

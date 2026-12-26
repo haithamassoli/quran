@@ -16,7 +16,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ButtonLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.ReviewHeading
 import com.haithamassoli.aywabayan.ui.reader.TakeReview
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -25,7 +24,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_take_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_take_new
 import com.haithamassoli.aywabayan.ui.resources.hifz_take_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -49,7 +47,7 @@ internal fun TakeGrades(
                         Grades.indexOf(result.recitation.grade),
                         { review.grade(result.part, Grades[it]) },
                     )
-                    Hint(Res.string.hifz_take_hint)
+                    Hint(stringResource(Res.string.hifz_take_hint))
                 } else {
                     NewPart(place) { review.add(result.part) }
                 }
@@ -71,20 +69,10 @@ private fun NewPart(
     ) {
         Column(if (largeText) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
             Text(place, style = MaterialTheme.typography.titleSmall)
-            Hint(Res.string.hifz_take_new)
+            Hint(stringResource(Res.string.hifz_take_new))
         }
         FilledTonalButton(onClick = add, shapes = ButtonDefaults.shapes(), colors = tonalColors()) {
             ButtonLabel(Res.drawable.ic_add, stringResource(Res.string.hifz_take_add))
         }
     }
-}
-
-/** At the edge of the title over it, where [Quiet] stands a little inside. */
-@Composable
-private fun Hint(text: StringResource) {
-    Text(
-        stringResource(text),
-        color = AyWaBayanThemeTokens.colors.secondaryText,
-        style = MaterialTheme.typography.bodyMedium,
-    )
 }

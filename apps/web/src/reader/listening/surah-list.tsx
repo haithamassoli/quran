@@ -21,10 +21,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { type CatalogReciter, searchSurahNumbers } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
-import { recall } from "../settings";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import type { Player } from "./player";
@@ -40,15 +39,10 @@ import {
 } from "./saved";
 import { useSize } from "./size";
 import { SurahDownloadButton, SurahMark, useDownloadNote } from "./surah-download";
+import "./surah-list.css";
 
 /** Rows above the current surah left in view, so it is not pinned to the top edge. */
 const contextRows = 2;
-
-/** Where [surah] would start again: the player keeps each surah's ayah as `listening-ayah-<surah>`. */
-function rememberedAyah(surah: number) {
-  const saved = Number(recall(`listening-ayah-${surah}`));
-  return Number.isInteger(saved) && saved > 1 ? saved : 1;
-}
 
 /** Three bars that rise and fall while the voice is heard; with reduced motion they stand at uneven heights. */
 function Equalizer() {
@@ -62,12 +56,12 @@ function Equalizer() {
 }
 
 /** «مكية · ١١٠ آيات». */
-function useSurahDetails(catalog: Catalog) {
+export function useSurahDetails(catalog: Catalog) {
   const t = useTranslations("Surah");
   return (surah: number) => {
     const info = catalog.surahs[surah - 1];
     const count = info?.count ?? 0;
-    return `${t(info?.place ? "revelation.madinah" : "revelation.makkah")} · ${t("ayahs", { count, formatted: formatNumber(count) })}`;
+    return `${t(info?.place ? "revelation.madinah" : "revelation.makkah")} · ${t("ayahs", counted(count))}`;
   };
 }
 
@@ -95,8 +89,8 @@ export function SurahList({
   // no longer left part way.
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the recitation reaches another surah.
   const remembered = useMemo(
-    () => new Map(catalog.surahs.map((s) => [s.surah, rememberedAyah(s.surah)])),
-    [catalog, current],
+    () => new Map(catalog.surahs.map((s) => [s.surah, player.resumeAt(s.surah)])),
+    [catalog, player, current],
   );
   const note = (surah: number): Note => {
     if (surah === current && playing)
@@ -108,7 +102,7 @@ export function SurahList({
   return (
     <Sheet title={t("surahsTitle")} onClose={onClose} size="full">
       <DownloadableSurahs reciter={findReciter(reader)} catalog={catalog} first={current}>
-        {({ surah, download, press, asking }) => {
+        {({ surah, name, download, press, asking }) => {
           const chosen = surah === current;
           return (
             <>
@@ -118,11 +112,11 @@ export function SurahList({
                 aria-current={chosen || undefined}
                 onClick={() => onChoose(surah)}
               >
-                <SurahText catalog={catalog} surah={surah} download={download} note={note(surah)} />
+                <SurahText surah={surah} name={name} download={download} note={note(surah)} />
                 {chosen && playing && <Equalizer />}
               </button>
               <SurahDownloadButton
-                name={catalog.surahs[surah - 1]?.name ?? ""}
+                name={name}
                 download={download}
                 asking={asking}
                 onPress={press}
@@ -157,7 +151,7 @@ export function SurahPicker({
       back={{ label: t("backToDownloads"), onBack }}
     >
       <DownloadableSurahs reciter={reciter} catalog={catalog} first={1}>
-        {({ surah, download, press, asking }) => (
+        {({ surah, name, download, press, asking }) => (
           <button
             type="button"
             className="listen-row"
@@ -165,12 +159,12 @@ export function SurahPicker({
             onClick={press}
           >
             <SurahText
-              catalog={catalog}
               surah={surah}
+              name={name}
               download={download}
               note={{ text: details(surah) }}
             />
-            <SurahMark name={catalog.surahs[surah - 1]?.name ?? ""} download={download} />
+            <SurahMark name={name} download={download} />
           </button>
         )}
       </DownloadableSurahs>
@@ -186,13 +180,13 @@ interface Note {
 
 /** The surah's number and name over its own note, unless its download has something to say in its place. */
 function SurahText({
-  catalog,
   surah,
+  name,
   download,
   note,
 }: {
-  catalog: Catalog;
   surah: number;
+  name: string;
   download: SurahDownload;
   note: Note;
 }) {
@@ -204,7 +198,7 @@ function SurahText({
         {formatNumber(surah)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-base">{catalog.surahs[surah - 1]?.name}</span>
+        <span className="block font-semibold text-base">{name}</span>
         <span className="listen-note block text-sm" data-tone={tone}>
           {text}
         </span>
@@ -216,6 +210,7 @@ function SurahText({
 /** What a row draws: a surah, its download, and `press`, which starts it, stops it, or asks before deleting it. */
 interface Row {
   surah: number;
+  name: string;
   download: SurahDownload;
   press: () => void;
   /** The question before the deletion is open under the row. */
@@ -311,20 +306,18 @@ function DownloadableSurahs({
       )}
       <ol ref={list} className="listen-surahs" aria-label={t("surahsTitle")}>
         {matches.map((surah) => {
+          const name = catalog.surahs[surah - 1]?.name ?? "";
           const download = surahDownload(job, catalog, surah);
           const asking = removing === surah && download.kind === "saved";
           return (
             <li key={surah} className="display-row">
               <div className="listen-item">
-                {children({ surah, download, asking, press: () => press(surah, download) })}
+                {children({ surah, name, download, asking, press: () => press(surah, download) })}
               </div>
               {asking && reciter && (
                 <div className="listen-question">
                   <p className="flex-1">
-                    {audio("surahRemoveConfirm", {
-                      name: catalog.surahs[surah - 1]?.name ?? "",
-                      reciter: reciter.name,
-                    })}
+                    {audio("surahRemoveConfirm", { name, reciter: reciter.name })}
                   </p>
                   <button type="button" className="pill" onClick={() => setRemoving(undefined)}>
                     {audio("keep")}

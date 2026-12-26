@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +25,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
+import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
@@ -140,16 +139,14 @@ private fun NewsSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SheetTitle(stringResource(Res.string.news_title), Modifier.padding(horizontal = 4.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                items.forEachIndexed { index, item ->
-                    HifzRow(
-                        stringResource(item.title),
-                        stringResource(item.line),
-                        onClick = { onOpen(item.route) },
-                        shape = joinedShape(index, items.size),
-                        leading = { IconTile(item.icon) },
-                    )
-                }
+            JoinedRows(items) { item, shape ->
+                HifzRow(
+                    stringResource(item.title),
+                    stringResource(item.line),
+                    onClick = { onOpen(item.route) },
+                    shape = shape,
+                    leading = { IconTile(item.icon) },
+                )
             }
         }
     }

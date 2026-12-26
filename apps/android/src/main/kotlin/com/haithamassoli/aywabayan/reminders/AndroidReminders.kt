@@ -17,8 +17,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import com.haithamassoli.aywabayan.MainActivity
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
+import com.haithamassoli.aywabayan.shortcuts.actionIntent
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
 import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.LocationProblem
@@ -225,13 +225,7 @@ private fun Context.backgroundAccess(): BackgroundAccess {
 internal fun AlarmManager.exactAllowed(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S || canScheduleExactAlarms()
 
-internal fun Context.remindersLink(): PendingIntent =
-    PendingIntent.getActivity(
-        this,
-        0,
-        Intent(this, MainActivity::class.java).setAction(OPEN).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_IMMUTABLE,
-    )
+internal fun Context.remindersLink(): PendingIntent = actionIntent(OPEN)
 
 internal fun Intent.openRemindersIfRequested() {
     if (action == OPEN) Reminders.open()

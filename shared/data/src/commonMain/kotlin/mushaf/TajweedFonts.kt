@@ -107,19 +107,16 @@ class TajweedFonts internal constructor(
                     null
                 }
             currentCoroutineContext().ensureActive()
-            disk.withLock {
-                if (bytes == null) {
-                    files.writeAtomically(folder / (name + CHANGED), ByteArray(0))
-                } else {
-                    files.writeAtomically(folder / name, bytes)
-                    runCatchingIo { files.delete(cached(number)) }
-                }
-            }
             saved =
-                if (bytes == null) {
-                    saved.copy(changed = saved.changed + 1)
-                } else {
-                    saved.copy(pages = saved.pages + 1, bytes = saved.bytes + bytes.size)
+                disk.withLock {
+                    if (bytes == null) {
+                        files.writeAtomically(folder / (name + CHANGED), ByteArray(0))
+                        saved.copy(changed = saved.changed + 1)
+                    } else {
+                        files.writeAtomically(folder / name, bytes)
+                        runCatchingIo { files.delete(cached(number)) }
+                        saved.copy(pages = saved.pages + 1, bytes = saved.bytes + bytes.size)
+                    }
                 }
             progress(saved)
         }

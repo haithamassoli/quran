@@ -1,29 +1,24 @@
 import { Check, Minus, Pause, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
-import { Lead } from "../hifz/parts";
 import type { Bar, Kind, Stand, WirdRecord } from "./model";
 import { kinds } from "./model";
 import { Ring } from "./ring";
 import type { WirdWords } from "./words";
 import { weekdayOf } from "./words";
 
-export { Lead };
+const goalsOf = (record: WirdRecord, kind: Kind) => record[kind === "khatma" ? "khatmaDays" : kind];
 
 /** The wirds the reader has now, the khatma first: the last version of each is not one they gave up. */
-export function wirdsOf(record: WirdRecord): Kind[] {
-  const lists = { khatma: record.khatmaDays, reading: record.reading, tafsir: record.tafsir };
-  return kinds.filter((kind) => {
-    const last = lists[kind].at(-1);
+export const wirdsOf = (record: WirdRecord) =>
+  kinds.filter((kind) => {
+    const last = goalsOf(record, kind).at(-1);
     return last !== undefined && !last.ended;
   });
-}
 
 /** The wirds the reader ever had, to look back at. */
-export function pastWirdsOf(record: WirdRecord): Kind[] {
-  const lists = { khatma: record.khatmaDays, reading: record.reading, tafsir: record.tafsir };
-  return kinds.filter((kind) => lists[kind].length > 0);
-}
+export const pastWirdsOf = (record: WirdRecord) =>
+  kinds.filter((kind) => goalsOf(record, kind).length > 0);
 
 /** How much of a stand is read, for its ring: an open wird has no end to fill towards. */
 export const shareOf = ({ state, value, target }: Pick<Stand, "state" | "value" | "target">) =>
@@ -44,7 +39,7 @@ export function DayMark({ bar, today, words }: { bar: Bar; today: number; words:
   else if (bar.state === "rest") mark = <Minus className="wird-day-rest" aria-hidden />;
   else if (bar.state === "paused") mark = <Pause className="wird-day-rest" aria-hidden />;
   else if (bar.state === "none") mark = <span className="wird-day-none" />;
-  else mark = <Ring share={bar.target ? bar.value / bar.target : 0} size={30} stroke={3} />;
+  else mark = <Ring share={shareOf(bar)} size={30} stroke={3} />;
   return (
     <li
       className="wird-day"

@@ -67,25 +67,8 @@ struct WirdShown: Equatable, Sendable {
 
 /// The days the app wrote, from the Saturday of the week to weeks ahead.
 enum WirdStore {
-    /// The widget's kind. The memorization widget keeps «wird» (`ReadingStore.Kind.wird`), so placed ones survive.
-    static let kind = "daily-wird"
-
-    private static var file: URL? { AppGroup.folder?.appendingPathComponent("reading/daily-wird.json") }
-
     /// Nil before the app wrote any, or for a file of another version; empty without a wird.
-    static func load() -> [SavedWirdDay]? {
-        guard let file, let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode([SavedWirdDay].self, from: data)
-    }
-
-    static func save(_ days: [SavedWirdDay]) throws {
-        guard let file else { return }
-        try FileManager.default.createDirectory(
-            at: file.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        // Atomic: the extension may read while the app writes.
-        try JSONEncoder().encode(days).write(to: file, options: .atomic)
-    }
+    static func load() -> [SavedWirdDay]? { ReadingStore.load(.dailyWird) }
 
     /// The day `day` among those saved, and the week it belongs to, Saturday first: nil for a day not written.
     static func week(of day: Int, in days: [SavedWirdDay]) -> (today: SavedWirdDay, week: [SavedWirdDay?])? {
@@ -142,12 +125,5 @@ enum WirdTaps {
             let counts = Dictionary(uniqueKeysWithValues: kinds.map { ($0, count(day: day, tap: $0, in: defaults)) })
             return counts.values.contains { $0 > 0 } ? (day, counts) : nil
         }
-    }
-}
-
-extension AppGroup {
-    /// The settings shared with the extension; the app's own outside a group (the unit tests).
-    static var defaults: UserDefaults {
-        identifier.flatMap { UserDefaults(suiteName: $0) } ?? .standard
     }
 }

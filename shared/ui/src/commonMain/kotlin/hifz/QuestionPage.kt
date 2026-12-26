@@ -39,7 +39,6 @@ import com.haithamassoli.aywabayan.core.hifz.PLACEMENT_ROUND
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_complete
@@ -105,19 +104,15 @@ internal fun QuestionPage(
             }
         },
     ) {
-        Text(
+        Hint(
             stringResource(
                 Res.string.hifz_question,
                 (run.answers.size + 1).toArabicIndicDigits(),
                 asked(run, spec.kind).toArabicIndicDigits(),
             ),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
         )
         Text(
-            if (cue !=
-                null
-            ) {
+            if (cue != null) {
                 instruction(cue)
             } else {
                 instruction(question, spec, rows, repeats.size, after = before != null)
@@ -169,13 +164,7 @@ private fun ColumnScope.Answering(
 
         else -> {
             Text(stringResource(Res.string.hifz_how_answer), style = MaterialTheme.typography.titleSmall)
-            StrengthChoices(
-                Grades,
-                { it.gradeLabel },
-                null,
-                { answer(HifzAnswer(question, it)) },
-                radio = false,
-            )
+            StrengthChoices(Grades, { it.gradeLabel }) { answer(HifzAnswer(question, it)) }
         }
     }
 }
@@ -186,10 +175,7 @@ private fun PairGrades(answer: (HifzStrength) -> Unit) =
     StrengthChoices(
         listOf(HifzStrength.STRONG, HifzStrength.FAIR),
         { if (it == HifzStrength.STRONG) Res.string.hifz_pair_right else Res.string.hifz_pair_mixed },
-        null,
-        { answer(if (it == HifzStrength.STRONG) it else HifzStrength.WEAK) },
-        radio = false,
-    )
+    ) { answer(if (it == HifzStrength.STRONG) it else HifzStrength.WEAK) }
 
 private val HifzQuestion.choosing: Boolean
     get() =

@@ -4,19 +4,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { server } from "@/account/present";
 import { FEEDBACK_ADDRESS } from "@/lib/feedback";
-import { openGraph } from "@/lib/metadata";
+import { textPageMetadata } from "@/lib/metadata";
 
-const path = "/account/delete";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("DeleteAccount");
-  const [title, description] = [t("title"), t("description")];
-  return {
-    title,
-    description,
-    alternates: { canonical: path },
-    openGraph: await openGraph({ title, description, url: path }),
-  };
+export function generateMetadata(): Promise<Metadata> {
+  return textPageMetadata("DeleteAccount", "/account/delete");
 }
 
 /**

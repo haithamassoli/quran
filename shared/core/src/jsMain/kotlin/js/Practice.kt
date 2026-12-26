@@ -3,7 +3,6 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.practice.RepeatStep
-import com.haithamassoli.aywabayan.core.practice.quizOrder as order
 import com.haithamassoli.aywabayan.core.practice.recitationUrl as recording
 import com.haithamassoli.aywabayan.core.practice.repeatStep as step
 import com.haithamassoli.aywabayan.core.practice.weaknessDue as due
@@ -36,14 +35,9 @@ fun repeatStep(
     index: Int,
 ): PlaybackStep? = step(from, to, each, rounds, index)?.let(::PlaybackStep)
 
-/** Zero-based prompt indices relative to the supplied range. */
+/** The [places] to ask about, in the order drawn for them. */
 @JsExport
-fun quizOrder(
-    kind: String,
-    texts: Array<String>,
-    pages: Array<Int>,
-    weak: Array<Int>,
-): Array<Int> = order(kind, texts.toList(), pages.toList(), weak.toList()).toTypedArray()
+fun quizOrder(places: Array<Int>): Array<Int> = places.toList().shuffled().toTypedArray()
 
 /** Whether to offer practice for this item since it was last mastered. */
 @JsExport

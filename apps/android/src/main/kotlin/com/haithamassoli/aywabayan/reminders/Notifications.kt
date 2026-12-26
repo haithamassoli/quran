@@ -75,7 +75,7 @@ internal suspend fun Context.previewNotification(
 }
 
 /** The ringer mutes notifications but not alarms. A reminder the reader wants without sound stays a notification. */
-internal val ReminderEvent.playsAsAlarm: Boolean get() = overSilent && sound != "silent"
+private val ReminderEvent.playsAsAlarm: Boolean get() = overSilent && sound != "silent"
 
 /**
  * A reminder for a silenced phone goes to a channel without sound, and [AlarmSound] plays its clip. Android never
@@ -94,11 +94,7 @@ private var legacyRemoved = false
 
 internal suspend fun Context.showReminder(event: ReminderEvent) {
     val manager = getSystemService(NotificationManager::class.java)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) {
-        return
-    }
+    if (!mayNotify()) return
     removeLegacyChannels(manager)
     val channel = channel(event)
     manager.createNotificationChannel(channel)
@@ -139,6 +135,11 @@ internal suspend fun Context.showReminder(event: ReminderEvent) {
         AlarmSound.play(this, sound)
     }
 }
+
+/** Android 13 and later show nothing until the reader allowed it. */
+internal fun Context.mayNotify(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 /** System settings would keep listing them, unused. Runs once a process, on the reminder queue. */
 private fun removeLegacyChannels(manager: NotificationManager) {

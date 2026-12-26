@@ -17,34 +17,23 @@ import { formatNumber } from "@/lib/format";
 import { AyahWords, restCaptionSize } from "@/lib/quran";
 import { readData } from "../data";
 import type { Ayah, ReaderPage } from "../types";
-import type { Player } from "./player";
-
-type State = ReturnType<Player["snapshot"]>;
+import { useRead } from "../use-read";
+import type { RecitationState } from "./player";
 
 /** The text of every ayah, keyed `surah * 1000 + ayah`, from the reader's lookup (cached for offline use). */
 function useVerses(page: ReaderPage) {
-  const [index, set] = useState<Map<number, string>>();
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    if (failed || index) return;
-    const controller = new AbortController();
-    readData<Ayah[]>("lookup", controller.signal).then(
-      (rows) => {
-        if (!controller.signal.aborted) set(new Map(rows.map((row) => [row.key, row.text])));
-      },
-      () => {
-        if (!controller.signal.aborted) fail(true);
-      },
-    );
-    return () => controller.abort();
-  }, [failed, index]);
+  const {
+    data: index,
+    failed,
+    retry,
+  } = useRead(async (signal) => {
+    const rows = await readData<Ayah[]>("lookup", signal);
+    return new Map(rows.map((row) => [row.key, row.text]));
+  });
   return {
     text: (key: number) => index?.get(key) ?? page.ayahs.find((row) => row.key === key)?.text,
     settled: failed || index !== undefined,
-    retry: () => {
-      fail(false);
-      set(undefined);
-    },
+    retry,
   };
 }
 
@@ -118,7 +107,7 @@ export function AyahStages({
   resting,
 }: {
   page: ReaderPage;
-  state: State;
+  state: RecitationState;
   name: string;
   resting: boolean;
 }) {

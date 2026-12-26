@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.haithamassoli.aywabayan.ui.designsystem.PendingAnswer
 import com.haithamassoli.aywabayan.ui.designsystem.shareFile
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -33,9 +33,7 @@ internal actual fun rememberImageSharer(): ImageSharer {
     // Android 8 and 9 write to the shared Pictures folder only with the storage permission; later versions add to
     // the gallery through MediaStore without one.
     val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            sharer.permissionAnswered(granted)
-        }
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), sharer.permission::answer)
     SideEffect { sharer.askPermission = { permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) } }
     return sharer
 }
@@ -44,12 +42,7 @@ private class AndroidImageSharer(
     private val context: Context,
 ) : ImageSharer {
     var askPermission: () -> Unit = {}
-    private var pendingPermission: CompletableDeferred<Boolean>? = null
-
-    fun permissionAnswered(granted: Boolean) {
-        pendingPermission?.complete(granted)
-        pendingPermission = null
-    }
+    val permission = PendingAnswer(none = false)
 
     override suspend fun share(
         png: ByteArray,
@@ -66,7 +59,7 @@ private class AndroidImageSharer(
         name: String,
     ): SaveResult {
         val legacy = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-        if (legacy && !hasStoragePermission() && !requestStoragePermission()) return SaveResult.DENIED
+        if (legacy && !hasStoragePermission() && !permission.ask(askPermission)) return SaveResult.DENIED
         return withContext(Dispatchers.IO) {
             try {
                 if (legacy) writeToPictures(png, name) else insertIntoGallery(png, name)
@@ -82,14 +75,6 @@ private class AndroidImageSharer(
     private fun hasStoragePermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
             PackageManager.PERMISSION_GRANTED
-
-    private suspend fun requestStoragePermission(): Boolean {
-        val answer = CompletableDeferred<Boolean>()
-        pendingPermission?.complete(false)
-        pendingPermission = answer
-        askPermission()
-        return answer.await()
-    }
 
     /** Android 10 and later: a pending MediaStore row, filled, then published, so the gallery never lists half a file. */
     @RequiresApi(Build.VERSION_CODES.Q)

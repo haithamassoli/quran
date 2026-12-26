@@ -22,6 +22,10 @@ fun hifzGrade(
 /** Where the unit stands now. */
 val HifzUnit.state: HifzState get() = results.fold(base, HifzState::after)
 
+/** How firm it is by all that is known: as recited, or as the reader said while nothing was. */
+internal val HifzUnit.firmness: HifzStrength
+    get() = state.run { if (strength == HifzStrength.UNTESTED) claim ?: strength else strength }
+
 val HifzUnit.mushaf: MushafUnit get() = MushafUnits.all[id]
 
 val HifzUnit.lines: Int get() = mushaf.lines(from, to)

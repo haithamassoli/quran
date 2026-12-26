@@ -2,11 +2,10 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -15,18 +14,6 @@ import kotlin.time.Duration.Companion.nanoseconds
 
 /** The drawer fills the right pane of a window of two panes, and keeps Ayah's width everywhere else. */
 class IndexDrawerHostTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
-    private fun verticalFold(
-        left: Int,
-        right: Int,
-        height: Int,
-    ) = Fold(DpRect(left.dp, 0.dp, right.dp, height.dp), vertical = true, halfOpen = false)
-
     private fun width(shape: WindowShape) = indexDrawerWidth(shape, shape.size.width)
 
     @Test
@@ -45,17 +32,17 @@ class IndexDrawerHostTest {
 
     @Test
     fun theOpenIphoneDuoGetsTheRightHalfUpToItsFold() {
-        assertEquals(476.dp, width(window(951, 669, verticalFold(475, 475, 669))))
+        assertEquals(476.dp, width(window(951, 669, verticalFold(475, 669))))
     }
 
     @Test
     fun aHingeKeepsTheDrawerOnItsRightSide() {
-        assertEquals(470.dp, width(window(951, 669, verticalFold(470, 481, 669))))
+        assertEquals(470.dp, width(window(951, 669, verticalFold(470, 669, hinge = 11))))
     }
 
     @Test
     fun theOpenPixelFoldGetsItsRightHalf() {
-        assertEquals(395.dp, width(window(790, 820, verticalFold(395, 395, 820))))
+        assertEquals(395.dp, width(window(790, 820, verticalFold(395, 820))))
     }
 
     @Test
@@ -66,7 +53,7 @@ class IndexDrawerHostTest {
 
     @Test
     fun thePageBesideTheDrawerStaysReadable() {
-        val open = window(951, 669, verticalFold(475, 475, 669))
+        val open = window(951, 669, verticalFold(475, 669))
         assertTrue(indexDrawerScrim(open).alpha < 0.2f)
         assertTrue(indexDrawerScrim(window(874, 402)).alpha < 0.2f)
     }

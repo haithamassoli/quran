@@ -1,7 +1,10 @@
 package com.haithamassoli.aywabayan.ui.tour
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
@@ -11,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clipToBounds
@@ -29,6 +33,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -256,9 +261,32 @@ private const val CENTER_SHARE = 0.48f
 private const val LETTERS_SHARE = 1.27f
 private const val EIGHTH_TURN = 45f
 
+/**
+ * The words of the welcome, at the foot of the page under [WelcomePattern], and the way in for who has an account.
+ *
+ * @param onWords told their height in pixels, which the pattern ends above.
+ */
+@Composable
+internal fun WelcomePage(
+    shown: Boolean,
+    onWords: (Int) -> Unit,
+    onSignIn: (() -> Unit)?,
+) {
+    // The keyboard's focus stays off the link while another page shows, as it does off the setup's controls.
+    StepColumn(arrangement = Arrangement.Bottom, focusable = shown) {
+        Column(
+            Modifier.fillMaxWidth().onSizeChanged { onWords(it.height) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            StepWords(TourStep.WELCOME)
+            if (onSignIn != null) AccountLink(onSignIn)
+        }
+    }
+}
+
 /** «لديك حساب؟», under the words of the welcome: quiet, for the few who have one. */
 @Composable
-internal fun AccountLink(onClick: () -> Unit) {
+private fun AccountLink(onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),

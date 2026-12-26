@@ -24,16 +24,14 @@ class JsBackupCheck internal constructor(
     val json: String?,
     /** `"not-json"`, `"not-a-backup"`, `"newer-version"` or `"damaged"`; `null` for a backup. */
     val problem: String?,
-    /** What was wrong, for the console; never shown to the reader. */
-    val detail: String?,
 )
 
 /** Checks [text] as a backup file, before anything is written. */
 @JsExport
 fun readBackup(text: String): JsBackupCheck =
     when (val reading = decodeBackup(text)) {
-        is BackupReading.Valid -> JsBackupCheck(encodeBackup(reading.backup), null, null)
-        is BackupReading.Invalid -> JsBackupCheck(null, reading.problem.id, reading.detail)
+        is BackupReading.Valid -> JsBackupCheck(encodeBackup(reading.backup), null)
+        is BackupReading.Invalid -> JsBackupCheck(null, reading.problem.id)
     }
 
 /** The name of a backup made on [date], the device's own day as `YYYY-MM-DD`. */

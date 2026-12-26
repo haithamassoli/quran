@@ -59,13 +59,13 @@ internal class PrayerPlanner(
             )
         }
 
-    /** [count] local days from [first] days after today: -1 starts with yesterday. */
+    /** [count] local days from [first] days after today: 1 starts with tomorrow. */
     fun days(
         nowMillis: Long,
         count: Int,
         first: Int = 0,
     ): List<ReminderDay> {
-        val today = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
+        val today = local(nowMillis).date
         return List(count) { offset -> day(today.plus(first + offset, DateTimeUnit.DAY)) }
     }
 
@@ -73,7 +73,7 @@ internal class PrayerPlanner(
         nowMillis: Long,
         count: Int,
     ): LivePrayers {
-        val today = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
+        val today = local(nowMillis).date
         // Isha of the previous civil day can still be ahead at high latitudes.
         val prayers =
             generateSequence(today.plus(-1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }
@@ -98,7 +98,7 @@ internal class PrayerPlanner(
                 val at = instant.toEpochMilliseconds()
                 val iqama = at + settings.iqama[i] * MINUTE_MILLIS
                 val name = if (friday && i == DHUHR) text.string(Res.string.prayer_jumuah) else text.prayers[i]
-                PrayerTime(at, name, label(at), iqama, label(iqama))
+                PrayerTime(at, name, label(at), label(iqama))
             },
             text.adhkar[index.mod(text.adhkar.size)],
             text.duas[index.mod(text.duas.size)],
@@ -122,22 +122,18 @@ internal class PrayerPlanner(
             PrayerTimes(Coordinates(latitude, place.coordinates.longitude), parts, parameters)
         }
 
-    private fun label(millis: Long) =
-        Instant
-            .fromEpochMilliseconds(millis)
-            .toLocalDateTime(zone)
-            .time
-            .clockLabel(am, pm, western = western)
+    private fun local(millis: Long) = Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone)
+
+    private fun label(millis: Long) = local(millis).time.clockLabel(am, pm, western = western)
 
     fun events(
         nowMillis: Long,
         count: Int,
         limit: Int = Int.MAX_VALUE,
     ): List<ReminderEvent> {
-        if (!settings.enabled) return emptyList()
         val alerts = DailyAlerts(settings, zone, text)
         // An Isha follow-up may belong to the previous civil day at high latitudes.
-        val today = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
+        val today = local(nowMillis).date
         val horizon = today.plus(count, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds()
         // Complete each local day before stopping. A dense schedule can fill the iOS queue
         // in a day or two, whereas a Friday-only schedule needs the full horizon.
@@ -159,7 +155,6 @@ private const val DHUHR = 1
 
 // The sun rises and sets every day up to about 65.7° (the polar circle plus refraction); 65° keeps a margin.
 private const val POLAR_LATITUDE = 65.0
-private const val MINUTE_MILLIS = 60_000L
 
 /** Today's times for settings not saved yet: the preview of a sheet. */
 internal fun todayTimes(

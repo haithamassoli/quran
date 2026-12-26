@@ -57,7 +57,6 @@ export interface Topic {
 }
 
 export interface Expansion {
-  asked: string;
   said: string[];
 }
 

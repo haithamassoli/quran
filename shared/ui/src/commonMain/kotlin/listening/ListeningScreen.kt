@@ -96,7 +96,7 @@ import kotlin.time.Duration.Companion.minutes
 internal fun ListeningScreen(
     onBack: () -> Unit,
     onOpenDownloads: () -> Unit,
-    first: ListeningSheet? = null,
+    first: ListeningSheet?,
 ) {
     val controller = koinInject<ListeningController>()
     val state by controller.state.collectAsStateWithLifecycle()

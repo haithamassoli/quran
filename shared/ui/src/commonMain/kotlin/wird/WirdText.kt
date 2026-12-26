@@ -10,17 +10,13 @@ import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.MinuteFormsAfter
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
+import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.hifz_days_few
-import com.haithamassoli.aywabayan.ui.resources.hifz_days_many
-import com.haithamassoli.aywabayan.ui.resources.hifz_days_one
-import com.haithamassoli.aywabayan.ui.resources.hifz_days_other
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_one
 import com.haithamassoli.aywabayan.ui.resources.wird_date
 import com.haithamassoli.aywabayan.ui.resources.wird_date_year
-import com.haithamassoli.aywabayan.ui.resources.wird_days_two_after
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_few
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_many
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_one
@@ -42,6 +38,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_month_9
 import com.haithamassoli.aywabayan.ui.resources.wird_page
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pages_two_after
+import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
 import com.haithamassoli.aywabayan.ui.resources.wird_short_hours
 import com.haithamassoli.aywabayan.ui.resources.wird_short_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_short_time
@@ -56,16 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // How «وردي» says amounts and days.
 
-/** After a preposition, where two is «يومين». */
-internal val DayFormsAfter =
-    CountForms(
-        Res.string.hifz_days_one,
-        Res.string.wird_days_two_after,
-        Res.string.hifz_days_few,
-        Res.string.hifz_days_many,
-        Res.string.hifz_days_other,
-    )
-
+/** [PageForms] after a preposition. */
 private val PageFormsAfter =
     CountForms(
         Res.string.hifz_pages_one,
@@ -95,6 +83,14 @@ internal fun formsOf(pages: Boolean): CountForms = if (pages) PageForms else Min
 
 /** After a preposition, where two is «دقيقتين» and «صفحتين». */
 internal fun formsAfter(pages: Boolean): CountForms = if (pages) PageFormsAfter else MinuteFormsAfter
+
+/** «١٠ من ١٥ دقيقة». */
+@Composable
+internal fun progressText(
+    value: Int,
+    target: Int,
+    pages: Boolean,
+): String = stringResource(Res.string.wird_progress_of, value.toArabicIndicDigits(), counted(target, formsAfter(pages)))
 
 /** The noun alone, under a number that is drawn apart from it: «دقائق» after three to ten, «دقيقة» after any other. */
 @Composable

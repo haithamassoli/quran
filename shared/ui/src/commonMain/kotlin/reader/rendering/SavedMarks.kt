@@ -80,7 +80,7 @@ internal fun DrawScope.drawSavedSymbol(
     symbol: Painter,
     rect: IntRect,
     swatch: BookmarkSwatch,
-    alpha: Float = 1f,
+    alpha: Float,
 ) {
     val side = rect.height * SYMBOL_SCALE
     val left = rect.left + (rect.width - side) / 2f

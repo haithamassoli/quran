@@ -1,11 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -14,24 +14,6 @@ import kotlin.test.assertTrue
 
 /** Where the tafsir mode puts its list and its page in the windows the reader is laid out for, in dp. */
 class TafsirLayoutTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
-    private fun verticalFold(
-        at: Int,
-        height: Int,
-        hinge: Int = 0,
-    ) = Fold(DpRect(at.dp, 0.dp, (at + hinge).dp, height.dp), vertical = true, halfOpen = false)
-
-    private fun horizontalFold(
-        at: Int,
-        width: Int,
-        halfOpen: Boolean,
-    ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
-
     /** What a rail takes at an edge without a system bar or a cutout there: [railRoom] of no inset. */
     private val rail = railRoom(0.dp)
 

@@ -20,10 +20,7 @@ import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.appleMajorVersion
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.reminders_counter
 import com.haithamassoli.aywabayan.ui.resources.reminders_done
-import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
-import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_android
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios_edit
@@ -33,18 +30,11 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_ios_player
 import com.haithamassoli.aywabayan.ui.resources.widgets_name_dhikr
 import com.haithamassoli.aywabayan.ui.resources.widgets_name_dua
-import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_pin_done
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
-import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_any
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_large
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_medium
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_small
-import com.haithamassoli.aywabayan.ui.resources.widgets_wird
-import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.widgets.isCustomizable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -176,9 +166,7 @@ private fun WidgetSteps(
             stringResource(Res.string.widgets_how_ios_lock, name)
         } else if (Reminders.isIos) {
             val open =
-                if (appleMajorVersion >=
-                    IOS_EDIT_MENU
-                ) {
+                if (appleMajorVersion >= IOS_EDIT_MENU) {
                     Res.string.widgets_how_ios_edit
                 } else {
                     Res.string.widgets_how_ios_plus
@@ -208,21 +196,14 @@ private fun WidgetSteps(
 private val HomeWidget.pickerName: StringResource
     get() =
         when (this) {
-            HomeWidget.PRAYER -> Res.string.widgets_prayer
-            HomeWidget.NEXT_PRAYER -> Res.string.widgets_next_prayer
-            HomeWidget.BOOKMARKS -> Res.string.widgets_bookmarks
-            HomeWidget.WIRD -> Res.string.widgets_wird
-            HomeWidget.DAILY_WIRD -> Res.string.wird_title
-            HomeWidget.AYAH -> Res.string.widgets_ayah
             HomeWidget.DHIKR -> Res.string.widgets_name_dhikr
             HomeWidget.DUA -> Res.string.widgets_name_dua
-            HomeWidget.TASBIH -> Res.string.reminders_counter
-            HomeWidget.LISTENING_COVER -> player(Res.string.widgets_player_cover)
-            HomeWidget.LISTENING_BAR -> player(Res.string.widgets_player_bar)
-            HomeWidget.LISTENING_STAGE -> player(Res.string.widgets_player_stage)
+            HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE -> playerName
+            else -> title
         }
 
-private fun player(android: StringResource) = if (Reminders.isIos) Res.string.widgets_ios_player else android
+private val HomeWidget.playerName: StringResource
+    get() = if (Reminders.isIos) Res.string.widgets_ios_player else title
 
 /** iOS's player is one widget in three sizes; the picker pages through them. */
 private val HomeWidget.iosSize: StringResource

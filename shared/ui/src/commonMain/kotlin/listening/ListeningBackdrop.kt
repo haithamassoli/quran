@@ -20,8 +20,8 @@ import kotlinx.coroutines.delay
 
 /**
  * The reader's chosen background behind the listening screen and its thumbnails. The artwork is the design
- * system's [NightSky], which the app tour draws too; this maps the stored choice to its scene, and moves the
- * surah's colours into the next surah's instead of switching them at once.
+ * system's [NightSky]; this maps the stored choice to its scene, and moves the surah's colours into the next surah's
+ * instead of switching them at once.
  *
  * While it is [moving] the scene lives: its lights wander, its clouds pass and its stars twinkle. It stops where it is
  * and goes on from there, so pausing the recitation does not make it jump. With reduced motion it is a still picture.

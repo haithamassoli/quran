@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -65,7 +64,6 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 /**

@@ -216,7 +216,7 @@ internal class SearchViewModel(
 }
 
 /** The search with what it needs to describe its hits: the index tables. */
-internal class SearchIndex(
+private class SearchIndex(
     private val search: QuranSearch,
     private val surahs: List<SurahEntry>,
     private val juzs: List<JuzEntry>,

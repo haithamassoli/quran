@@ -6,6 +6,7 @@
  * refuse. It goes along as `Authorization: Bearer` and is good for a year. The sync itself takes a token of an hour,
  * which stays in memory.
  */
+import { subscribeTo } from "@/reader/stored";
 import { accountKey, beganKey, server } from "./present";
 
 export type Provider = "apple" | "google";
@@ -59,18 +60,8 @@ export function keepAccount(account: Account | undefined) {
   window.dispatchEvent(new Event(accountKey));
 }
 
-/** Calls [notify] when this tab or another one signs in or out. */
-export function subscribeAccount(notify: () => void) {
-  function stored(event: StorageEvent) {
-    if (event.key === null || event.key === accountKey) notify();
-  }
-  window.addEventListener("storage", stored);
-  window.addEventListener(accountKey, notify);
-  return () => {
-    window.removeEventListener("storage", stored);
-    window.removeEventListener(accountKey, notify);
-  };
-}
+/** Calls back when this tab or another one signs in or out. */
+export const subscribeAccount = subscribeTo(accountKey);
 
 /** Long enough for a server that wakes up, and no longer than a reader waits. */
 const patience = 30_000;

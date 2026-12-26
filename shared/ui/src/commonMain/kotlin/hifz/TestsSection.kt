@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -165,24 +164,22 @@ private fun History(
     }
     val quiet = now.record.plan.quiet
     var opened by rememberSaveable { mutableStateOf<Long?>(null) }
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        tests.take(SHOWN_TESTS).forEachIndexed { index, test ->
-            HifzRow(
-                stringResource(
-                    Res.string.hifz_history_line,
-                    stringResource(test.kind.title),
-                    rangeText(test.firstPage, test.lastPage),
-                ),
-                stringResource(
-                    Res.string.hifz_history_line,
-                    dayText(test.day, now.today),
-                    counted(test.asked, QuestionForms),
-                ),
-                onClick = { opened = test.at },
-                shape = joinedShape(index, minOf(tests.size, SHOWN_TESTS)),
-                leading = { if (!quiet) Score(test.score) },
-            )
-        }
+    JoinedRows(tests.take(SHOWN_TESTS)) { test, shape ->
+        HifzRow(
+            stringResource(
+                Res.string.hifz_history_line,
+                stringResource(test.kind.title),
+                rangeText(test.firstPage, test.lastPage),
+            ),
+            stringResource(
+                Res.string.hifz_history_line,
+                dayText(test.day, now.today),
+                counted(test.asked, QuestionForms),
+            ),
+            onClick = { opened = test.at },
+            shape = shape,
+            leading = { if (!quiet) Score(test.score) },
+        )
     }
     val test = tests.firstOrNull { it.at == opened } ?: return
     ModalSheet(
@@ -217,15 +214,8 @@ internal fun Missed(
         return
     }
     SectionTitle(Res.string.hifz_missed)
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        missed.forEachIndexed { index, ayah ->
-            HifzRow(
-                recitationPlace(ayah),
-                null,
-                onClick = { doors.read(AyahLink(ayah)) },
-                shape = joinedShape(index, missed.size),
-            )
-        }
+    JoinedRows(missed) { ayah, shape ->
+        HifzRow(recitationPlace(ayah), null, onClick = { doors.read(AyahLink(ayah)) }, shape = shape)
     }
 }
 

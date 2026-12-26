@@ -67,7 +67,7 @@ data class WordMark(
 enum class MarkColor { ORANGE, BLUE, GREEN, GRAY }
 
 /** Whether this version can read the stored practice options. */
-internal fun readsAsPractice(text: String): Boolean =
+private fun readsAsPractice(text: String): Boolean =
     try {
         practiceJson.decodeFromString<MemorizationPreferences>(text)
         true
@@ -75,17 +75,9 @@ internal fun readsAsPractice(text: String): Boolean =
         false
     }
 
-/**
- * Marks a fixed version could still read are set aside rather than overwritten by the defaults; false when this version
- * reads them.
- */
-internal fun MutablePreferences.dropUnreadablePractice(): Boolean {
-    val unread = this[MEMORIZATION]?.takeUnless(::readsAsPractice) ?: return false
-    this[MEMORIZATION_UNREADABLE] = unread
-    remove(MEMORIZATION)
-    remove(SYNC_RECORD)
-    return true
-}
+/** Marks a fixed version could still read are set aside rather than overwritten by the defaults. */
+internal fun MutablePreferences.dropUnreadablePractice() =
+    setAsideUnreadable(MEMORIZATION, MEMORIZATION_UNREADABLE, ::readsAsPractice)
 
 /** [this] with what [stored] has and [from] did not know, and without what it no longer has. The options are [this]'s. */
 internal fun MemorizationPreferences.over(

@@ -70,11 +70,11 @@ internal actual fun platformDataModule(): Module =
             val folder = BackupExcludedFolder("tafsir-indexes")
             suspend { folder.path() }
         }
-        // Development builds may supply local copies through QURAN_TAFSIRS_DIR.
         // Next to the database and settings it can put back, so the device's backup keeps it with them.
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
             suspend { "${applicationSupportDirectory()}/backup" }
         }
+        // Development builds may supply local copies through QURAN_TAFSIRS_DIR.
         single<TafsirSource> {
             val bundled =
                 DirectoryTafsirSource(files = get()) {

@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.data.backup
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.haithamassoli.aywabayan.core.AyahKey
@@ -222,10 +221,9 @@ internal class LocalUserDataBackup(
         // than falling back to the defaults the repositories show for a file they cannot read.
         val rows =
             database.withReadTransaction {
-                DeviceData(dao.bookmarks(), dao.saved(), dao.annotations(), dao.sessions(), emptyPreferences())
+                DeviceRows(dao.bookmarks(), dao.saved(), dao.annotations(), dao.sessions())
             }
-        val preferences = settings.data.first()
-        return DeviceData(rows.bookmarks, rows.saved, rows.annotations, rows.sessions, preferences)
+        return DeviceData(rows, settings.data.first())
     }
 
     private suspend fun replaceWith(backup: Backup) {

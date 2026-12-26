@@ -12,6 +12,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -25,12 +26,16 @@ import kotlin.test.assertTrue
 internal class ListeningStoreTest : MainDispatcherTest() {
     private val library = SlowToStopLibrary(TestLibrary())
     private val reciter = Reciters.all.first()
+    private val state = MutableStateFlow(ListeningState())
+
+    private fun TestScope.store(disk: ListeningLibrary = library) = ListeningStore(disk, backgroundScope, state)
+
+    private fun shown() = state.value.downloads.getValue(reciter)
 
     @Test
     fun aDownloadResumedRightAfterACancelWaitsForTheCancelledWriter() =
         runTest {
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(library, backgroundScope, state)
+            val store = store()
             store.download(reciter)
             runCurrent()
             store.cancel(reciter)
@@ -47,8 +52,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     @Test
     fun aDownloadCancelledWhileWaitingStillHoldsBackTheNextOne() =
         runTest {
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(library, backgroundScope, state)
+            val store = store()
             store.download(reciter)
             runCurrent()
             // The second download is cancelled while it waits for the first, still stopping; the third must wait too.
@@ -68,34 +72,28 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     @Test
     fun aSecondDownloadWhileOneRunsStartsNothing() =
         runTest {
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(library, backgroundScope, state)
+            val store = store()
             store.download(reciter)
             store.download(reciter)
             runCurrent()
             assertEquals(1, library.started)
             store.cancel(reciter)
             runCurrent()
-            assertFalse(
-                state.value.downloads
-                    .getValue(reciter)
-                    .active,
-            )
+            assertFalse(shown().active)
         }
 
     @Test
     fun aFileFinishedJustBeforeACancelIsCountedOnceTheWriterStops() =
         runTest {
             val disk = UnreportedLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
+            val store = store(disk)
             store.download(reciter)
             runCurrent()
             // The writer renamed a whole file, but its report never reached the store before the cancel.
             disk.onDisk = mapOf(1 to 3)
             store.cancel(reciter)
             runCurrent()
-            assertEquals(DownloadState(mapOf(1 to 3)), state.value.downloads.getValue(reciter))
+            assertEquals(DownloadState(mapOf(1 to 3)), shown())
         }
 
     @Test
@@ -103,8 +101,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
         runTest {
             // A disk that counts 12 ayahs: a recount published after the removal would show them again.
             val disk = SlowToStopLibrary(InventoryLibrary(folders = null, failing = emptySet()))
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
+            val store = store(disk)
             store.download(reciter)
             runCurrent()
             store.cancel(reciter)
@@ -112,18 +109,14 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             advanceTimeBy(STOPPING_MS * 2)
             runCurrent()
             assertEquals(1, disk.mostWriters)
-            assertEquals(DownloadState(), state.value.downloads.getValue(reciter))
+            assertEquals(DownloadState(), shown())
         }
 
     @Test
     fun surahsAreDownloadedOneAfterTheOtherInTheOrderAskedFor() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
-
-            fun shown() = state.value.downloads.getValue(reciter)
-
+            val store = store(disk)
             listOf(18, 1, 36).forEach { store.download(reciter, it) }
             runCurrent()
             assertEquals(listOf(18), disk.started)
@@ -148,8 +141,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     fun aSurahAskedForDuringAWholeDownloadComesNextAndTheRestFollows() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
+            val store = store(disk)
             store.download(reciter)
             runCurrent()
             store.download(reciter, 36)
@@ -160,28 +152,15 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             }
             assertEquals(listOf(1, 36, 18, 2, 3), disk.started.take(5))
             assertEquals(TOTAL_SURAHS, disk.started.size)
-            assertEquals(
-                TOTAL_SURAHS,
-                state.value.downloads
-                    .getValue(reciter)
-                    .surahs,
-            )
-            assertFalse(
-                state.value.downloads
-                    .getValue(reciter)
-                    .active,
-            )
+            assertEquals(TOTAL_SURAHS, shown().surahs)
+            assertFalse(shown().active)
         }
 
     @Test
     fun aFailureStopsTheQueueAndMarksTheSurahsAskedFor() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
-
-            fun shown() = state.value.downloads.getValue(reciter)
-
+            val store = store(disk)
             store.download(reciter, 18)
             store.download(reciter, 36)
             runCurrent()
@@ -201,11 +180,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     fun aCountTakenBeforeASurahWasDeletedNeverBringsItBack() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
-
-            fun shown() = state.value.downloads.getValue(reciter)
-
+            val store = store(disk)
             store.download(reciter, 18)
             store.download(reciter, 36)
             disk.finish(18)
@@ -227,8 +202,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     fun aSurahAskedForWhileTheRecitationIsDeletedIsDownloadedAfterIt() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
+            val store = store(disk)
             store.download(reciter, 18)
             disk.finish(18)
             disk.finish(36)
@@ -240,18 +214,14 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             assertEquals(listOf(18), disk.started)
             disk.removing?.complete(Unit)
             runCurrent()
-            assertEquals(DownloadState(mapOf(36 to 83)), state.value.downloads.getValue(reciter))
+            assertEquals(DownloadState(mapOf(36 to 83)), shown())
         }
 
     @Test
     fun aDeletionThatFailedSaysSoUntilOneWorks() =
         runTest {
             val disk = SurahLibrary()
-            val state = MutableStateFlow(ListeningState())
-            val store = ListeningStore(disk, backgroundScope, state)
-
-            fun shown() = state.value.downloads.getValue(reciter)
-
+            val store = store(disk)
             store.download(reciter, 18)
             disk.finish(18)
             runCurrent()
@@ -272,8 +242,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             val alafasy = Reciters.require("alafasy")
             val disk =
                 InventoryLibrary(folders = setOf("husary", "alafasy", "recent", "timing"), failing = setOf("alafasy"))
-            val state = MutableStateFlow(ListeningState())
-            ListeningStore(disk, backgroundScope, state)
+            store(disk)
             runCurrent()
             assertEquals(listOf("alafasy", "husary"), disk.counted.sorted())
             val downloads = state.value.downloads
@@ -288,8 +257,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
     fun withoutTheListingEveryReciterIsCounted() =
         runTest {
             val disk = InventoryLibrary(folders = null, failing = emptySet())
-            val state = MutableStateFlow(ListeningState())
-            ListeningStore(disk, backgroundScope, state)
+            store(disk)
             runCurrent()
             assertEquals(Reciters.all.map { it.id }.sorted(), disk.counted.sorted())
             assertTrue(

@@ -12,8 +12,8 @@ import com.haithamassoli.aywabayan.core.backup.decodeBackup
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.data.backup.UserDataBackup
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,8 +22,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -36,7 +38,6 @@ internal class BackupViewModel(
     private val backup: UserDataBackup,
     private val listening: ListeningController,
     logger: Logger,
-    private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
     private val logger = logger.withTag("Backup")
     private val mutableStep = MutableStateFlow<BackupStep?>(null)
@@ -58,11 +59,7 @@ internal class BackupViewModel(
     fun export(share: suspend (ByteArray, String) -> Unit) =
         run(onFailure = BackupStep.Message(BackupMessage.EXPORT_FAILED)) {
             val text = backup.export()
-            val day =
-                Clock.System
-                    .now()
-                    .toLocalDateTime(zone())
-                    .date
+            val day = Clock.System.todayIn(TimeZone.currentSystemDefault())
             val bytes = text.encodeToByteArray()
             // No app could open it again.
             check(bytes.size <= MAX_BACKUP_BYTES) { "The backup is ${bytes.size} bytes" }
@@ -76,19 +73,12 @@ internal class BackupViewModel(
         viewModelScope.launch {
             // No busy dialog under the system's picker: only once a file is chosen.
             val bytes =
-                try {
-                    pick() ?: return@launch
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (
+                attemptOrNull(pick) { error ->
                     // The platforms' pickers and providers throw their own errors (a SecurityException, an
                     // IOException, a file too large); for the reader each is a file that cannot be imported.
-                    @Suppress("TooGenericExceptionCaught") error: Exception,
-                ) {
                     if (error !is BackupFileTooLarge) logger.e(error) { "Could not read the chosen file" }
                     mutableStep.value = BackupStep.Message(BackupMessage.NOT_A_BACKUP)
-                    return@launch
-                }
+                } ?: return@launch
             run(onFailure = BackupStep.Message(BackupMessage.NOT_A_BACKUP)) {
                 when (val reading = withContext(Dispatchers.Default) { decodeBackup(bytes) }) {
                     is BackupReading.Invalid -> {
@@ -108,9 +98,8 @@ internal class BackupViewModel(
     fun confirmImport() {
         val file = pending ?: return
         run(onFailure = BackupStep.Message(BackupMessage.IMPORT_FAILED)) {
-            backup.restore(file)
+            listening.replaceSaved { backup.restore(file) }
             pending = null
-            listening.reload()
             val missing = backup.missing(file.downloads)
             BackupStep.Imported(
                 tafsirs = missing.tafsirs.mapNotNull { DownloadableTafsirs.find(it)?.nameArabic },
@@ -125,8 +114,7 @@ internal class BackupViewModel(
 
     fun undo() =
         run(onFailure = BackupStep.Message(BackupMessage.UNDO_FAILED)) {
-            backup.undo()
-            listening.reload()
+            listening.replaceSaved { backup.undo() }
             BackupStep.Undone
         }
 
@@ -136,7 +124,7 @@ internal class BackupViewModel(
     }
 
     private fun Backup.preview(): BackupStep.ConfirmImport {
-        val date = Instant.fromEpochMilliseconds(exportedAt).toLocalDateTime(zone()).date
+        val date = Instant.fromEpochMilliseconds(exportedAt).toLocalDateTime(TimeZone.currentSystemDefault()).date
         return BackupStep.ConfirmImport(
             source = source,
             date = date,
@@ -155,19 +143,12 @@ internal class BackupViewModel(
         if (mutableStep.value == BackupStep.Busy) return
         mutableStep.value = BackupStep.Busy
         viewModelScope.launch {
-            mutableStep.value =
-                try {
-                    work()
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (
-                    // A BackupFailure from the data, or the platform's own error from the share sheet: either way
-                    // the step failed and the reader is told so.
-                    @Suppress("TooGenericExceptionCaught") error: Exception,
-                ) {
-                    logger.e(error) { "Backup step failed" }
-                    onFailure
-                }
+            attemptOrNull({ mutableStep.value = work() }) { error ->
+                // A BackupFailure from the data, or the platform's own error from the share sheet: either way the
+                // step failed and the reader is told so.
+                logger.e(error) { "Backup step failed" }
+                mutableStep.value = onFailure
+            }
         }
     }
 }
@@ -181,7 +162,7 @@ internal sealed interface BackupStep {
 
     data class ConfirmImport(
         val source: BackupPlatform,
-        val date: kotlinx.datetime.LocalDate,
+        val date: LocalDate,
         val bookmarks: Int,
         val stars: Int,
         val notes: Int,

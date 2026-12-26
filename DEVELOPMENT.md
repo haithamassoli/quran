@@ -63,6 +63,8 @@ packages/backend/                       the server of the accounts and the sync,
 packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
+tools/prayer-cities/                    makes the list of cities of the prayer times (Python)
+tools/release_android.py                signs and checks an Android release (docs/android-release.md)
 tools/check-public-files.sh             checks file sizes in the index (CI, pre-commit)
 tools/check-rtl.sh                      the right-to-left rules a pattern can recognise (CI, pre-commit)
 tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
@@ -71,11 +73,12 @@ AGENTS.md, CLAUDE.md, docs/,
 .agents/skills/                         guide, topic docs and skills for coding agents
 package.json, pnpm-workspace.yaml,
 turbo.json, biome.json                  pnpm workspace root
-.github/workflows/ci.yml                CI
+config/                                 settings of detekt and Android Lint, a Biome rule of our own
+.github/                                CI, the deployment of the web app, the Android release
 renovate.json, lefthook.yml             dependency updates, git hooks
 ```
 
-The repository is two workspaces laid over the same tree: a Gradle build (`shared/*`, `apps/android`, `build-logic`) and a pnpm workspace (`apps/web`, `packages/*`, `shared/core`). `shared/core` belongs to both.
+The repository is two workspaces laid over the same tree: a Gradle build (`shared/*`, `apps/android`, `apps/benchmark`, `build-logic`) and a pnpm workspace (`apps/web`, `packages/*`, `shared/core`). `shared/core` belongs to both.
 
 ### Kotlin packages
 
@@ -83,41 +86,60 @@ The source folders of `shared/*` leave out the root package that every file of t
 
 ```
 shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
-                mushaf, study   mushaf pages, index and word study models
-                text, search    Arabic normalisation and digits, surah and Quran text search
+                mushaf, study   mushaf pages, index and painted frames; word study and the
+                                catalog of the tafsirs (study.quranpedia reads some of them)
+                text, search    Arabic normalisation and digits; surah and Quran text search,
+                                similar passages
+                tafsirsearch    the search inside the tafsirs: index, query, dictionary, topics
+                listening, practice
+                                shuffle, sky and steps of the listening mode; reciters, review
+                                and checks of a recitation
+                hifz, wird      the records of memorization and of the daily portion, their rules
+                backup, sync    the backup file; merging a reader's devices (docs/sync.md)
+                links, settings the addresses of the site; the search of Settings
                 util            LruMap
                 js              the facade exported to TypeScript (jsMain only)
-shared/data     mushaf, study,  read-only pack repositories
-                search
-                bookmarks, history, settings
+shared/data     mushaf, study, search, tafsirsearch
+                                read-only pack repositories, the downloaded tafsirs, their indexes
+                bookmarks, saved, annotations, history, hifz, wird, settings
                                 the user's data: Room and DataStore repositories
-                network         HTTP clients for audio and tafsir downloads
+                account, backup the account and its sync; the user's data in a file
+                listening       the recitations, streamed and downloaded, and their timings
+                network, update HTTP client of the downloads; the App Store's newest version
                 pack, db, sqlite, di
 shared/ui       app             App, the pack gate, Koin, the iOS entry point
-                navigation      routes and the nav display
+                navigation      routes, the nav display and the shortcuts into the app
                 designsystem    theme, and the components and formatting the features share
                 pack            fonts and images of the data pack
-                index, bookmarks, settings
-                search          the reader's search: pages, surahs, ajza', ayahs and quarters
-                reader          the mushaf pager and its bars; reader.rendering draws
-                                and hit-tests a page and does not depend on reader
+                index, bookmarks, saved, downloads, settings, account, backup, tour
+                search          the reader's search: pages, surahs, ajza', ayahs, quarters,
+                                topics and tafsirs
+                reader          the mushaf pager and its bars, memorization and recitation;
+                                reader.rendering draws and hit-tests a page
+                listening       the listening mode, its player, the car and the player's widgets
+                hifz, wird      the screens of memorization and of the daily portion
+                reminders, widgets
+                                prayer times, adhan and adhkar; what the reading widgets show
+                annotations, similar
+                                highlights and notes in the tafsirs; cards of similar passages
                 study           the study sheets: panel (word, ayah, page, surah),
-                                actions (the ayah long-press sheet), tafsir (the
-                                tafsir sheet, manager, picker and the reader's tafsir mode)
+                                actions (the ayah long-press sheet), share (the page that
+                                shares an ayah), tafsir (the tafsir sheet, manager, picker,
+                                the reader's tafsir mode and text mushaf)
 ```
 
 Android and JVM share the tafsir file implementation in `shared/data/src/jvmAndAndroidMain` and its contract tests in `shared/data/src/jvmAndAndroidTest`. Both targets include these directories through `shared/data/build.gradle.kts`. iOS uses its own file implementation.
 
-Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks` is the exception: the reader, the index and the ayah sheet all show and edit bookmarks, so they use its rows, dialog and slot helpers. The root of `study` holds what its three sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.
+Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks`, `saved`, `annotations` and `similar` are the exceptions: the reader, the index and the study sheets show the same marks and similar passages, so they use their rows, dialogs and helpers. The root of `study` holds what its sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.
 
 ## Prerequisites
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
 | JDK | 21 | Everything that runs Gradle, including the web build |
-| Android SDK | platform 37 | Android, and any Gradle invocation (Gradle configures the Android projects every time) |
+| Android SDK | platform 37.2 | Android, and any Gradle invocation (Gradle configures the Android projects every time) |
 | Xcode | 27 | iOS |
-| Python | 3.11 or newer, standard library only | Building the data pack |
+| Python | 3.11 or newer, with Pillow | Building the data pack |
 | Node.js | 26 (exact version in `.node-version`) | Web |
 | pnpm | 12 (exact version in `packageManager` in `package.json`) | Web |
 
@@ -173,8 +195,9 @@ skips the pages already kept. Only an incompatible page format needs another cac
 `apps/web/public/sw.js`, `apps/web/src/reader/data.ts` and `apps/web/src/reader/boot.tsx`. An installed copy
 keeps its pages until it is removed and downloaded again. Downloaded commentaries
 use IndexedDB separately, and so do their search indexes, which a worker builds in the browser. The six server books, study panels and word audio require a connection.
-The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
-downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.
+The recitation picker loads Tilawa on demand, with its evidence recording and telemetry disabled; the page itself
+records the take, in memory, for the review. The model is downloaded after microphone permission. Keep ONNX Runtime
+Web aligned with the Tilawa WASM release.
 
 #### Recitation models
 
@@ -208,7 +231,8 @@ a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHu
 
 A Vercel function has no pack mount and a size limit, so the pack is split:
 
-- The two databases go into the function of `/api/mushaf`. The workflow downloads them from the release named
+- The two databases go into the function of `/api/mushaf`, and `quran-core.db` alone into the ones of the shared
+  ayahs, the pictures of links and the ayah pages. The workflow downloads them from the release named
   by `PACK_RELEASE`, writes the index of the tafsirs beside them (`tafsir-index`) and builds with
   `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
   Such a build also writes the data of the 604 pages (`/api/mushaf/page/…`), which every visit waits for, so that
@@ -236,12 +260,13 @@ vercel env add QURAN_ASSETS_URL --environment production --value <public URL>/<r
 vercel env add QURAN_ASSETS_URL --environment preview --value <public URL>/<release> --no-sensitive --force
 ```
 
-Then set `PACK_RELEASE` and `PACK_SHA256` in the workflow. Without `QURAN_ASSETS_URL` and
-`QURAN_PACK_BUNDLE`, the build reads the pack from disk as described above.
+Then set `PACK_RELEASE` and `PACK_SHA256` in the workflow. `ci.yml` has the same two, `android-release.yml` the
+address and checksum of the pack, and both READMEs and [docs/android-release.md](docs/android-release.md) a link to it.
+Without `QURAN_ASSETS_URL` and `QURAN_PACK_BUNDLE`, the build reads the pack from disk as described above.
 
 ### Data pack
 
-Build the data pack first. It needs Python 3.11 or newer and the local, git-ignored source folders described in [tools/quran-data/README.md](tools/quran-data/README.md):
+Build the data pack first. It needs Python 3.11 or newer with Pillow, and the local, git-ignored source folders described in [tools/quran-data/README.md](tools/quran-data/README.md):
 
 ```sh
 python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-data
@@ -271,7 +296,7 @@ Both sources write a temporary file. Installation checks SQLite integrity (`quic
 
 #### Reciters
 
-Android and iOS offer 57 Hafs reciters, listed in `shared/core/.../practice/Reciters.kt`; the web keeps the first six. Eleven play one [EveryAyah](https://everyayah.com/data/) file per ayah. The others play the whole-surah files of the [Wahy catalog](https://web.wahy.net/api/catalog), cut at each ayah by the timings the app requests from `web.wahy.net/api/verse-timing/<id>/<surah>` (or `api/timing/<id>/<surah>` for quran.com recordings) and keeps under `recitations/timing/`. A reciter was left out when its files or timings did not cover all 114 surahs and 6,236 ayahs; up to three ayahs of a surah without a time of their own are heard with the ayah before them. Append new reciters, keep the ids: they are saved as the reader's choice and name the download folders. Sizes are measured from the files and shown before a download.
+All three apps offer 57 Hafs reciters, listed in `shared/core/.../practice/Reciters.kt`. Eleven play one [EveryAyah](https://everyayah.com/data/) file per ayah. The others play the whole-surah files of the [Wahy catalog](https://web.wahy.net/api/catalog), cut at each ayah by the timings the app requests from `web.wahy.net/api/verse-timing/<id>/<surah>` (or `api/timing/<id>/<surah>` for quran.com recordings) and keeps under `recitations/timing/`; the browser asks for them through `/api/recitation/timing` of our server and keeps them in Cache Storage. A reciter was left out when its files or timings did not cover all 114 surahs and 6,236 ayahs; up to three ayahs of a surah without a time of their own are heard with the ayah before them. Append new reciters, keep the ids: they are saved as the reader's choice and name the download folders. Sizes are measured from the files and shown before a download.
 
 ### Android
 
@@ -301,8 +326,9 @@ The names and colours are resources in `apps/android/src/debug/res`, `src/beta/r
 
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
 itself fully drawn once the first page has its images), and the frame times of turning pages fast, scrubbing the
-page slider, flinging the index lists, the search results and the tafsir mode, and the first visit to the screens
-around the page (`ScreensBenchmark`, compiled with the baseline profile only, as an install from the store is). `StartupBenchmark#coldIntoListening` starts an app that was closed on the listening screen: no line of the
+page slider, flinging the index lists, the search results, the tafsir mode and the text mushaf, pinching the text of
+the last two, and the first visit to the screens around the page (`ScreensBenchmark`, compiled with the baseline
+profile only, as an install from the store is). `StartupBenchmark#coldIntoListening` starts an app that was closed on the listening screen: no line of the
 mushaf should decode there. `SearchBenchmark#pageLookup` measures memory after typing 300 in a fresh reader and
 waiting for the page result with the keyboard open.
 Keep the same saved reader page across builds. The benchmarks measure the `benchmarkRelease`
@@ -320,16 +346,15 @@ The script runs `./gradlew :apps:benchmark:connectedBenchmarkReleaseAndroidTest`
 afterwards. `PERF_ITERATIONS=2` runs fewer iterations, to check the harness rather than measure. The tests drive the
 app the way a reader does (docs/feature-map.md), so they leave it on page 300 or so, in the mushaf mode. To compare
 two builds, run both on the same device, several times each, and compare medians; numbers from an emulator compare
-builds on that emulator, nothing more. The trace sections the app emits (`decodePage`, `stackLines`,
-`layoutPageTexts`, `layoutFooterTexts`, `rasterInk`, `IndexState`) are in `shared/ui`'s `traceSection` calls; keep
-their names, the tests look them up.
+builds on that emulator, nothing more. The trace sections the app emits are in `shared/ui`'s `traceSection` calls;
+keep the names `decodePage`, `stackLines`, `layoutPageTexts` and `rasterInk`, the tests look them up.
 
 The app ships a baseline profile, `apps/android/src/release/generated/baselineProfiles/` (class and method names
 only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it
-by running cold start, page turning, the slider, the index, the search, the tafsir mode and the screens around the
-page on the `nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and
-commit the result (the beta build uses the same files). It needs the pack and leaves the app in the mushaf mode on
-page 300:
+by running cold start, page turning, the slider, the index, the search, the tafsir mode, the text mushaf and the
+screens around the page on the `nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to
+those paths, and commit the result (the beta build uses the same files). It needs the pack and leaves the app in the
+mushaf mode on page 300:
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \
@@ -405,22 +430,22 @@ Swift, Python and the workflows (tools installed separately; CI pins their versi
 | Command | What it does |
 | --- | --- |
 | `swiftlint lint --strict` | Lint the Swift code of `apps/ios` with `.swiftlint.yml` |
-| `ruff check .` / `ruff format .` | Lint / format the Python code (`tools/quran-data`) with `ruff.toml`; `uvx ruff@<version> ...` without installing it |
+| `ruff check .` / `ruff format .` | Lint / format the Python code (`tools`) with `ruff.toml`; `uvx ruff@<version> ...` without installing it |
 | `actionlint` | Check the GitHub Actions workflows (with shellcheck on their scripts) |
 | `zizmor .github` | Security audit of the workflows |
 
 ## The Kotlin to TypeScript package
 
-`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes two files:
+`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes the compiled module, and copies the package entry, two files written by hand in `shared/core/src/jsMain/entry`, next to it:
 
 ```
-shared/core/build/dist/js/productionLibrary/aywabayan-core.mjs
-shared/core/build/dist/js/productionLibrary/aywabayan-core.d.mts
+shared/core/build/dist/js/productionLibrary/aywabayan-core-kotlin.mjs, aywabayan-core-kotlin.d.mts
+shared/core/build/dist/js/productionLibrary/aywabayan-core.mjs, aywabayan-core.d.mts
 ```
 
-`shared/core/package.json` makes that directory a pnpm workspace package named `@aywabayan/core`: its `exports` point at the two files and its `build` script runs the Gradle task. `apps/web` depends on it with `"@aywabayan/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
+`shared/core/package.json` makes that directory a pnpm workspace package named `@aywabayan/core`: its `exports` point at the entry and its `build` script runs the Gradle task. `apps/web` depends on it with `"@aywabayan/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
 
-What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js/AyWaBayanCore.kt`: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
+What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js`, `AyWaBayanCore.kt` and a file for each larger feature: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
 
 ### Adding an exported function
 
@@ -430,7 +455,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun juzOf(surah: Int, ayah: Int): Int? = TODO()
    ```
 
-2. Expose it to JavaScript in `AyWaBayanCore.kt`. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
+2. Expose it to JavaScript in the facade, in `AyWaBayanCore.kt` or the file of its feature. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
 
    ```kotlin
    /** The juz that contains the ayah, or `null` when there is no such ayah. */
@@ -465,8 +490,8 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 | Spotless + ktlint | One Kotlin formatter, enforced in CI |
 | detekt + compose-rules | Static analysis of the Kotlin code, Compose conventions included (`config/detekt/detekt.yml`) |
 | Android Lint | Android API, resource and Compose checks (`config/lint/lint.xml`, `build-logic/src/main/kotlin/AndroidLint.kt`) |
-| SwiftLint | Lint of the Swift app shell (`.swiftlint.yml`) |
-| ruff | Linter and formatter of the Python data pack builder (`ruff.toml`) |
+| SwiftLint | Lint of the Swift app shell and the widgets (`.swiftlint.yml`) |
+| ruff | Linter and formatter of the Python scripts in `tools` (`ruff.toml`) |
 | actionlint, zizmor | Correctness and security of the GitHub Actions workflows |
 | CodeQL | Security analysis of the TypeScript, Python and workflow code (`.github/workflows/codeql.yml`) |
 | Next.js (App Router) | Server-rendered pages for content that should be indexable and load fast |
@@ -499,11 +524,11 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | --- | --- | --- | --- |
 | `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no unexpectedly large file in the repository |
 | `rtl` | Ubuntu | always | `tools/check-rtl.sh`: the right-to-left rules of [docs/rtl.md](docs/rtl.md) that a pattern can recognise |
-| `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
+| `tools` | Ubuntu | any Python file, `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
-| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
-| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, the Android app's unit tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
+| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig`, `docs/privacy.md` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
+| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, `.editorconfig`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, the Android app's unit tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
 | `real-pack` | Ubuntu | as `kotlin` | `RealPackTest` against the released data pack (`PACK_RELEASE`, cached, checksum verified) |
 | `ios-kotlin` | macOS with Xcode 27 | `shared`, Gradle setup | iOS simulator tests of the shared modules, next to the `ios` job |
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | unsigned simulator build and the Swift tests (`iosAppTests`) with `xcodebuild test` |
@@ -511,7 +536,7 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 
 Apart from the `real-pack` job, CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves there, and the apps they build report the pack as missing.
 
-A change to the workflow file runs every job. So does starting the workflow by hand.
+A change to the workflow file or to `tools/changes.mjs` runs every job. So does starting the workflow by hand.
 
 Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `main` and only read elsewhere.
 
@@ -523,4 +548,4 @@ Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `m
 
 ## Dependency updates
 
-Renovate (`renovate.json`) opens grouped pull requests once a week for npm packages, the Gradle version catalog and wrapper, the pinned GitHub Actions, and the linter versions CI downloads (ruff, zizmor, SwiftLint, actionlint). It waits two days after a release before proposing it, the same delay pnpm enforces on install. Only patch and digest updates of development tooling are merged automatically.
+Renovate (`renovate.json`) opens grouped pull requests once a week for npm packages, the Gradle version catalog and wrapper, the pinned GitHub Actions, the linter versions CI downloads (ruff, zizmor, SwiftLint, actionlint), and the Vercel CLI of the deployment. It waits two days after a release before proposing it, the same delay pnpm enforces on install. Only patch and digest updates of development tooling are merged automatically.

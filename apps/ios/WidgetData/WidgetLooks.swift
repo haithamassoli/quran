@@ -19,7 +19,7 @@ enum WidgetName: String, Sendable {
 /// What the reader chose for one placed copy with «تعديل الأداة»; nil follows what the app chose for all of them.
 struct WidgetChoice: Equatable, Sendable {
     enum Shade: String, Sendable { case auto, light, dark }
-    enum Digits: Sendable { case arabic, western }
+    enum Digits: String, Sendable { case arabic, western }
 
     var theme: String?
     var shade: Shade?
@@ -100,8 +100,7 @@ struct SavedLooks: Codable, Equatable, Sendable {
     static func save(_ snapshot: String) throws -> Bool {
         let data = Data(snapshot.utf8)
         guard let file, (try? Data(contentsOf: file)) != data else { return false }
-        // Atomic: the extension may read while the app writes.
-        try data.write(to: file, options: .atomic)
+        try AppGroup.save(data, to: file)
         return true
     }
 }

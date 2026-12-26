@@ -53,7 +53,7 @@ import kotlin.math.ln
  * graphics layer around the fingers, [pivot]), which costs no layout at all; at most half a step, so the text never
  * runs far past the edges. When the fingers lift, the drawing springs back to the last step.
  *
- * A list keeps the line under the fingers in place as the text grows ([keepUnderPinch]), so the reader does not lose
+ * A list keeps the line under the fingers in place as the text grows ([KeepUnderPinch]), so the reader does not lose
  * the ayah they are looking at.
  *
  * @param onCommit saves a new size: once per pinch, when the fingers lift, or once per step of [stepBy].
@@ -355,7 +355,7 @@ internal fun textZoomActions(zoom: TextZoom): List<CustomAccessibilityAction> {
  * expected to give it (a paragraph grows in width and in line height, so by the square of the ratio); [settleAnchor]
  * then corrects for the size it really took.
  */
-internal fun LazyListState.anchorUnder(
+private fun LazyListState.anchorUnder(
     pivotY: Float,
     ratio: Float,
 ): ListAnchor? {
@@ -370,21 +370,20 @@ internal fun LazyListState.anchorUnder(
 }
 
 /** The item [index] had [fraction] of its height above [y] (in item offsets) before a step of the text size. */
-internal data class ListAnchor(
+private data class ListAnchor(
     val index: Int,
     val fraction: Float,
     val y: Float,
 )
 
 /**
- * Puts [anchor] back under the fingers once the list has laid the new size out; false while the item is not laid
- * out yet. The error left by the guess of [anchorUnder] is a few pixels on a short item, more on a long paragraph.
+ * Puts [anchor] back under the fingers once the list has laid the new size out, if its item is on screen. The error
+ * left by the guess of [anchorUnder] is a few pixels on a short item, more on a long paragraph.
  */
-internal fun LazyListState.settleAnchor(anchor: ListAnchor): Boolean {
-    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchor.index } ?: return false
+private fun LazyListState.settleAnchor(anchor: ListAnchor) {
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == anchor.index } ?: return
     val delta = item.offset + anchor.fraction * item.size - anchor.y
     if (abs(delta) >= 1f) dispatchRawDelta(delta)
-    return true
 }
 
 // Half a step past the ends: the text gives a little, then springs back.

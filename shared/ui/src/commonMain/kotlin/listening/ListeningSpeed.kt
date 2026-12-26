@@ -42,9 +42,9 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
 import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
+import com.haithamassoli.aywabayan.ui.designsystem.decimalLabel
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
-import com.haithamassoli.aywabayan.ui.reader.decimalLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove

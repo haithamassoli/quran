@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.core.hifz
 
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -29,9 +28,8 @@ fun HifzRecord.toJson(): JsonObject = hifzJson.encodeToJsonElement(HifzRecord.se
 fun decodeHifz(text: String): HifzRecord? =
     try {
         hifzJson.decodeFromString(HifzRecord.serializer(), text).repaired()
-    } catch (_: SerializationException) {
-        null
     } catch (_: IllegalArgumentException) {
+        // SerializationException is one.
         null
     }
 

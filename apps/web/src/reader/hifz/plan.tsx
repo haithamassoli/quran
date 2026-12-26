@@ -1,9 +1,11 @@
 import { type ReactNode, useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { DayInput, Weekdays } from "../plan-days";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
 import type { Goal, Plan } from "./model";
+import { Numbers, Rows } from "./parts";
 import { useWords } from "./words";
 
 const minutes = [10, 20, 40];
@@ -34,7 +36,7 @@ export function PlanFields({
   plan: Plan;
   onChange: (plan: Plan) => void;
 }) {
-  const { t, n, weekday } = useWords(catalog);
+  const { t, n } = useWords(catalog);
   const [other, setOther] = useState(!minutes.includes(plan.minutes));
   const set = (changes: Partial<Plan>) => onChange({ ...plan, ...changes });
   const maintains = plan.path === "maintain";
@@ -49,7 +51,6 @@ export function PlanFields({
         <Field title={t("cycle")} hint={t(plan.cycle ? "cycleHint" : "minutesHint")}>
           <Segmented
             label={t("cycle")}
-            className="hifz-tabs"
             value={plan.cycle ? "cycle" : "minutes"}
             choices={[
               { value: "cycle", label: t("byCycle") },
@@ -58,14 +59,12 @@ export function PlanFields({
             onChange={(by) => set({ cycle: by === "cycle" ? 30 : null })}
           />
           {plan.cycle && (
-            <Segmented
+            <Numbers
               label={t("cycleDays")}
-              value={String(plan.cycle)}
-              choices={cycles.map((days) => ({
-                value: String(days),
-                label: t("days", n(days)),
-              }))}
-              onChange={(days) => set({ cycle: Number(days) })}
+              value={plan.cycle}
+              choices={cycles}
+              name={(days) => t("days", n(days))}
+              onChange={(cycle) => set({ cycle })}
             />
           )}
         </Field>
@@ -96,32 +95,11 @@ export function PlanFields({
         </Field>
       )}
       <Field title={t("weekdays")}>
-        <div className="hifz-days">
-          {Array.from({ length: 7 }, (_, place) => {
-            // The week begins on Saturday here, and with 0 for Sunday in a plan.
-            const day = (place + 6) % 7;
-            const on = plan.weekdays.includes(day);
-            return (
-              <button
-                key={weekday(day)}
-                type="button"
-                aria-label={weekday(day)}
-                aria-pressed={on}
-                // A plan without a day would never have a portion: pausing says that better.
-                disabled={on && plan.weekdays.length === 1}
-                onClick={() =>
-                  set({
-                    weekdays: on
-                      ? plan.weekdays.filter((d) => d !== day)
-                      : [...plan.weekdays, day].sort(),
-                  })
-                }
-              >
-                {t(`weekday.${String(day) as "0"}`)}
-              </button>
-            );
-          })}
-        </div>
+        <Weekdays
+          days={plan.weekdays}
+          initial={(day) => t(`weekday.${String(day) as "0"}`)}
+          onChange={(weekdays) => set({ weekdays })}
+        />
       </Field>
       {!maintains && (
         <Field title={t("newLines")} hint={t("newLinesHint")}>
@@ -139,7 +117,7 @@ export function PlanFields({
       )}
       {!maintains && plan.newLines > 0 && (
         <Field title={t("order")}>
-          <div className="hifz-rows">
+          <Rows>
             {orders.map((value) => (
               <label key={value} className="hifz-row cursor-pointer">
                 <input
@@ -155,7 +133,7 @@ export function PlanFields({
                 {t(`orders.${value}`)}
               </label>
             ))}
-          </div>
+          </Rows>
           {order === "from" && (
             <NumberField
               label={t("startPage")}
@@ -169,8 +147,6 @@ export function PlanFields({
     </>
   );
 }
-
-const isoDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
 
 /** «هدف»: a test on some pages by a day, or the nights that recite them. */
 export function GoalForm({
@@ -195,7 +171,6 @@ export function GoalForm({
       <div className="hifz-field">
         <Segmented
           label={t("goal")}
-          className="hifz-tabs"
           value={draft.kind}
           choices={(["exam", "taraweeh"] as const).map((value) => ({
             value,
@@ -209,18 +184,12 @@ export function GoalForm({
             {/* The field has the digits of the browser's own language. */}
             <span className="block text-sm text-muted-foreground">{day(draft.day, today)}</span>
           </label>
-          <input
+          <DayInput
             id={id}
-            type="date"
             required
-            className="hifz-date"
-            min={isoDay(goal ? Math.min(goal.day, today) : today)}
-            value={isoDay(draft.day)}
-            onChange={(e) => {
-              // An emptied field keeps the day it had.
-              const at = Date.parse(e.target.value);
-              if (!Number.isNaN(at)) set({ day: at / 86400000 });
-            }}
+            day={draft.day}
+            from={goal ? Math.min(goal.day, today) : today}
+            onChange={(day) => set({ day })}
           />
         </div>
         <NumberField

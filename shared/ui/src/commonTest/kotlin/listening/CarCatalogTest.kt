@@ -25,7 +25,7 @@ class CarCatalogTest {
     @Test
     fun everyRowACarSendsBackNamesWhatItShowed() {
         val state = ListeningState(ready = true)
-        val rows = CarFolder.all.flatMap { carItems(it, state.withDownloads(), emptyMap(), labels).orEmpty() }
+        val rows = CarFolder.all.flatMap { carItems(it, state.withDownloads(), emptyMap(), labels) }
         assertEquals(1 + Surahs.all.size + Reciters.all.size + 1, rows.size)
         for (row in rows) {
             val choice = CarChoice.of(row.id)
@@ -49,18 +49,18 @@ class CarCatalogTest {
         )) {
             assertNull(CarChoice.of(id), id)
         }
-        assertNull(carItems("surah/2", ListeningState(ready = true), emptyMap(), labels))
+        assertEquals(emptyList(), carItems("surah/2", ListeningState(ready = true), emptyMap(), labels))
     }
 
     @Test
     fun theListsLeadWithWhatIsBeingHeard() {
         val voice = Reciters.require("alafasy")
         val state = ListeningState(ready = true, key = AyahKey(18, 10), reciter = voice, playing = true)
-        val root = carItems(CarFolder.ROOT, state, emptyMap(), labels)!!
+        val root = carItems(CarFolder.ROOT, state, emptyMap(), labels)
         assertEquals(CarFolder.all, root.map { it.id })
         assertTrue(root.none { it.playable })
 
-        val surahs = carItems(CarFolder.SURAHS, state, mapOf(2 to 255), labels)!!
+        val surahs = carItems(CarFolder.SURAHS, state, mapOf(2 to 255), labels)
         assertEquals(CarChoice.Resume.id, surahs.first().id)
         assertEquals("الكهف ١٠ ${voice.name}", surahs.first().subtitle)
         assertEquals(listOf("surah/18"), surahs.filter { it.current }.map { it.id })
@@ -68,7 +68,7 @@ class CarCatalogTest {
         assertEquals("عند ٢٥٥", surahs.single { it.id == "surah/2" }.subtitle)
         assertEquals("7 آية", surahs.single { it.id == "surah/1" }.subtitle)
 
-        val voices = carItems(CarFolder.RECITERS, state, emptyMap(), labels)!!
+        val voices = carItems(CarFolder.RECITERS, state, emptyMap(), labels)
         assertEquals(
             listOf(voice.id),
             voices.filter { it.current }.map {
@@ -81,25 +81,22 @@ class CarCatalogTest {
 
         // Paused, nothing is marked as heard.
         val paused = state.copy(playing = false)
-        assertTrue(carItems(CarFolder.SURAHS, paused, emptyMap(), labels)!!.none { it.current })
+        assertTrue(carItems(CarFolder.SURAHS, paused, emptyMap(), labels).none { it.current })
         assertEquals(
             "عند ١٠",
-            carItems(CarFolder.SURAHS, paused, emptyMap(), labels)!!.single { it.id == "surah/18" }.subtitle,
+            carItems(CarFolder.SURAHS, paused, emptyMap(), labels).single { it.id == "surah/18" }.subtitle,
         )
     }
 
     @Test
     fun onlyAVoiceDownloadedInFullIsListedForTheRoad() {
         val state = ListeningState(ready = true).withDownloads()
-        val rows = carItems(CarFolder.DOWNLOADS, state, emptyMap(), labels)!!
+        val rows = carItems(CarFolder.DOWNLOADS, state, emptyMap(), labels)
         assertEquals(listOf("reciter/minshawi"), rows.map { it.id })
         assertEquals("دون اتصال", rows.single().subtitle)
         assertEquals(
             "",
-            carItems(CarFolder.RECITERS, state, emptyMap(), labels)!!
-                .single {
-                    it.id == "reciter/husary"
-                }.subtitle,
+            carItems(CarFolder.RECITERS, state, emptyMap(), labels).single { it.id == "reciter/husary" }.subtitle,
         )
     }
 

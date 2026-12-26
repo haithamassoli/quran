@@ -1,12 +1,12 @@
 import {
   type AyahSpan,
   recitationUrl,
-  reciterCatalog,
   surahAudioUrl,
   surahTimingUrl,
   timingKind,
 } from "@/lib/quran";
 import type { Catalog } from "../types";
+import { findReciter } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
 import { parseTiming } from "./timing";
 
@@ -27,7 +27,7 @@ const keep = 100;
 
 /** How a voice is cut into ayahs; an unknown id plays as the ayah clips it would have. */
 export function reciterKind(reader: string) {
-  return reciterCatalog().find(({ id }) => id === reader)?.kind ?? "ayah";
+  return findReciter(reader)?.kind ?? "ayah";
 }
 
 async function fetchAudio(url: string, signal: AbortSignal, timeout: number) {

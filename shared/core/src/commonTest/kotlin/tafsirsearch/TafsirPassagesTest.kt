@@ -36,8 +36,6 @@ class TafsirPassagesTest {
         val filler = List(30) { "كلام طويل قبل الموضع المقصود." }.joinToString(" ")
         val target = "حرم الله الرِّبَا على عباده."
         val raw = "$filler $target $filler"
-        val writer = TafsirIndexWriter()
-        writer.addPassage(1001, 0, "الربا")
         val query = search().search("ربا", emptyList()).query
         val passage = tafsirPassages(tafsirPlainText(raw)).indexOfFirst { target in tafsirPlainText(raw).substring(it) }
         val snippet = assertNotNull(tafsirSnippet(raw, passage, query))

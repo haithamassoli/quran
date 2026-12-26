@@ -37,12 +37,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * One page of the tafsir mode: the ayahs that end on mushaf page [number], each with the chosen tafsirs, and the
+ * One page of the tafsir mode: the ayahs that end on that page of the mushaf, each with the chosen tafsirs, and the
  * [basmala] when a surah that opens with it starts among them (`null` also when it could not be read).
  */
 @Immutable
 internal data class TafsirPage(
-    val number: Int,
     val ayahs: List<TafsirPageAyah>,
     val basmala: String? = null,
 )
@@ -194,11 +193,7 @@ internal fun tafsirRows(
     buildList {
         if (sources.isEmpty() && !quranTextOnly) add(TafsirRow.NoneChosen)
         page.ayahs.forEach { ayah ->
-            val surah = ayah.key.surah
-            if (ayah.key.ayah == 1) {
-                add(TafsirRow.SurahTitle(surah))
-                if (page.basmala != null && opensWithBasmala(surah)) add(TafsirRow.Basmala(surah, page.basmala))
-            }
+            addSurahOpening(ayah.key, page.basmala)
             add(TafsirRow.Ayah(ayah))
             ayah.tafsirs.forEach { tafsir ->
                 // Every card names its source, even the only one chosen: its marks and «…» sit beside the name.
@@ -211,6 +206,16 @@ internal fun tafsirRows(
             if (ayah.tafsirs.isEmpty() && sources.isNotEmpty()) add(TafsirRow.NoText(ayah.key))
         }
     }
+
+/** Adds the surah's name over its first [ayah], and the [basmala] when the surah opens with it. */
+internal fun MutableList<TafsirRow>.addSurahOpening(
+    ayah: AyahKey,
+    basmala: String?,
+) {
+    if (ayah.ayah != 1) return
+    add(TafsirRow.SurahTitle(ayah.surah))
+    if (basmala != null && opensWithBasmala(ayah.surah)) add(TafsirRow.Basmala(ayah.surah, basmala))
+}
 
 /**
  * Data of the reader's tafsir mode and text mushaf: the chosen tafsirs ([selection]), the pages ([loadPage]), the
@@ -330,7 +335,7 @@ internal class TafsirReadingViewModel(
             }
         val opening = keys.any { it.ayah == 1 && opensWithBasmala(it.surah) }
         val basmala = if (opening) log.loadOrNull("basmala") { studyRepository.basmala() } else null
-        return TafsirPage(number, ayahs, basmala)
+        return TafsirPage(ayahs, basmala)
     }
 
     /** The Uthmani texts of [keys], one query for the ayahs of each surah; an ayah not read is left out. */

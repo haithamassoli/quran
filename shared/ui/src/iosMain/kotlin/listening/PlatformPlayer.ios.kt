@@ -93,6 +93,8 @@ private class IosPlayer(
     private val loading = BackgroundTask { remote.giveUpLoading() }
     private var title = ""
     private var artist = ""
+
+    /** Only a stretch that has started is paused: the controller stops one that still loads. */
     private var paused = false
     private val artwork = NowPlayingArtwork { publish() }
 
@@ -115,11 +117,8 @@ private class IosPlayer(
         center.addObserverForName(AVAudioSessionInterruptionNotification, session, NSOperationQueue.mainQueue) {
             onInterruption(it?.userInfo)
         }
-        center.addObserverForName(AVAudioSessionRouteChangeNotification, session, NSOperationQueue.mainQueue) {
-            val reason = (it?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongLongValue
-            // The recitation must not move to the speaker.
-            if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) pauseByReader()
-        }
+        // The recitation must not move to the speaker.
+        observeHeadphonesGone(pauseByReader)
     }
 
     override var speed = 1f
@@ -197,13 +196,8 @@ private class IosPlayer(
 
     override fun resume() {
         interrupted = false
-        val current = stretch
-        if (current == null || current.stage != Stage.PLAYING) {
-            // Still loading: the stretch starts by itself once it can.
-            paused = false
-        } else if (!startPlayback(current.audio)) {
-            fail(PlaybackFailure.BUSY)
-        }
+        val current = stretch ?: return
+        if (!startPlayback(current.audio)) fail(PlaybackFailure.BUSY)
     }
 
     override fun stop() {
@@ -350,10 +344,10 @@ private class IosPlayer(
             }
         }
 
-        /** Seeks to the stretch once the item can, unless paused meanwhile. */
+        /** Seeks to the stretch once the item can. */
         private fun load() {
             if (++ticks > LOADING_TIMEOUT_TICKS) return fail()
-            if (item.status != AVPlayerItemStatusReadyToPlay || paused) return
+            if (item.status != AVPlayerItemStatusReadyToPlay) return
             stage = Stage.SEEKING
             if (clip.start <= 0) {
                 begin()
@@ -368,12 +362,7 @@ private class IosPlayer(
 
         private fun begin() {
             stage = Stage.STARTING
-            if (paused) {
-                // Paused while it loaded: it waits, ready, for resume().
-                stage = Stage.PLAYING
-            } else if (!startPlayback(audio)) {
-                fail(PlaybackFailure.BUSY)
-            }
+            if (!startPlayback(audio)) fail(PlaybackFailure.BUSY)
         }
 
         private fun starting() {
@@ -381,7 +370,7 @@ private class IosPlayer(
                 stage = Stage.PLAYING
                 // The speed setter leaves a starting player alone: it was started at the speed of that moment, and
                 // the reader may have moved the slider since.
-                if (!paused && audio.rate != speed) audio.rate = speed
+                if (audio.rate != speed) audio.rate = speed
                 ticks = 0
                 loading.end()
                 publish()
@@ -459,6 +448,20 @@ private class IosPlayer(
         const val LOADING_TIMEOUT_TICKS = 1000
     }
 }
+
+/**
+ * Calls [action] on the main thread whenever the voice loses what it was heard through (headphones unplugged, a
+ * speaker out of reach), until the returned observer is removed.
+ */
+internal fun observeHeadphonesGone(action: () -> Unit): NSObjectProtocol =
+    NSNotificationCenter.defaultCenter.addObserverForName(
+        AVAudioSessionRouteChangeNotification,
+        AVAudioSession.sharedInstance(),
+        NSOperationQueue.mainQueue,
+    ) {
+        val reason = (it?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongLongValue
+        if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) action()
+    }
 
 /** Lets the next ayah load with the screen locked; when iOS ends it first, [onExpired] stops waiting. */
 private class BackgroundTask(

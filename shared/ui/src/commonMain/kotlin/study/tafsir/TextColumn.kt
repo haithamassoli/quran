@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.study.PrintedAyah
-import com.haithamassoli.aywabayan.ui.study.opensWithBasmala
 
 /**
  * The rows of the text mushaf in one column: every page of the Quran under the last, each opening with its number.
@@ -45,11 +44,7 @@ internal class ColumnRows(
                 for (ayah in ayahs) {
                     while (page < ayah.page) firstRows[++page] = size
                     if (firstRows[page] == size) add(TafsirRow.PageStart(page))
-                    val surah = ayah.key.surah
-                    if (ayah.key.ayah == 1) {
-                        add(TafsirRow.SurahTitle(surah))
-                        if (basmala != null && opensWithBasmala(surah)) add(TafsirRow.Basmala(surah, basmala))
-                    }
+                    addSurahOpening(ayah.key, basmala)
                     ayahRows[ayah.key] = size
                     add(TafsirRow.Ayah(TafsirPageAyah(ayah.key, ayah.text, tafsirs = emptyList())))
                     pageLengths[page] += ayah.text.length

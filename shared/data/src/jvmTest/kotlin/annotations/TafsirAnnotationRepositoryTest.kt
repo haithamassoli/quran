@@ -5,7 +5,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
-import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
@@ -23,7 +23,7 @@ class TafsirAnnotationRepositoryTest {
     private val repository =
         RoomTafsirAnnotationRepository(
             database.tafsirAnnotationDao(),
-            PageOf,
+            OnePageMushaf(PAGE),
             now = { Instant.fromEpochMilliseconds(time) },
         )
     private val key = AyahKey(2, 30)
@@ -106,18 +106,6 @@ class TafsirAnnotationRepositoryTest {
                 repository.all().first().single(),
             )
         }
-
-    private object PageOf : MushafRepository {
-        override suspend fun pageOf(ayah: AyahKey): Int = PAGE
-
-        override suspend fun page(number: Int) = error("unused")
-
-        override suspend fun surahs() = error("unused")
-
-        override suspend fun juzs() = error("unused")
-
-        override suspend fun quarters() = error("unused")
-    }
 
     private companion object {
         const val PAGE = 6

@@ -39,7 +39,6 @@ internal class PrayerPlace(
     val zone: String,
     /** The method «تلقائي» picks here. */
     val method: String,
-    val device: Boolean,
 )
 
 internal fun ReminderSettings.place(): PrayerPlace {
@@ -54,9 +53,8 @@ internal fun ReminderSettings.place(): PrayerPlace {
             coordinates = coordinates,
             zone = position.zone,
             method = nearest.method,
-            device = true,
         )
     }
     val chosen = locations[city] ?: locations.getValue(ReminderSettings().city)
-    return PrayerPlace(chosen.name, chosen.country, chosen.coordinates, chosen.zone, chosen.method, device = false)
+    return PrayerPlace(chosen.name, chosen.country, chosen.coordinates, chosen.zone, chosen.method)
 }

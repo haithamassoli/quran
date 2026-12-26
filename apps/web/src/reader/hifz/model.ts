@@ -7,6 +7,8 @@ export type Strength = (typeof strengths)[number];
 /** How a recitation went, best first, as the reader is asked. */
 export const grades = ["strong", "fair", "weak", "lost"] as const;
 export type Grade = (typeof grades)[number];
+/** Every strength in the same order, as the reader sees them. */
+export const allStrengths: readonly Strength[] = [...grades, "untested"];
 
 export type Path = "begin" | "continue" | "restore" | "maintain";
 

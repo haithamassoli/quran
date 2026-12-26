@@ -146,7 +146,6 @@ private fun MinuteRows(
             stringResource(Res.string.hifz_time_review),
             plan.minutes,
             MOST_MINUTES,
-            ListItemDefaults.shapes(),
             { counted(it, MinuteForms) },
         ) { minutes -> change { it.copy(minutes = minutes) } }
     }
@@ -188,12 +187,9 @@ private fun NewRows(
         ListItemDefaults.shapes(),
     )
     if (plan.order == HifzOrder.FORWARD) {
-        NumberRow(
-            stringResource(Res.string.hifz_order_page),
-            plan.start,
-            Mushaf.PAGE_COUNT,
-            ListItemDefaults.shapes(),
-        ) { page -> change { it.copy(start = page) } }
+        NumberRow(stringResource(Res.string.hifz_order_page), plan.start, Mushaf.PAGE_COUNT) { page ->
+            change { it.copy(start = page) }
+        }
     }
 }
 
@@ -234,11 +230,10 @@ internal fun Weekdays(
     }
 }
 
-private const val FEW_LINES = 3
 private const val MOST_MINUTES = 180
 private val Minutes = listOf(10, 20, 40)
 private val Cycles = listOf(7, 10, 15, 30)
-private val NewLines = listOf(0, FEW_LINES, 8, 15)
+private val NewLines = listOf(0, 3, 8, 15)
 internal val WeekFromSaturday = listOf(6, 0, 1, 2, 3, 4, 5)
 
 /** By [HifzPlan.weekdays], which count from Sunday. */

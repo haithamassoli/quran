@@ -11,6 +11,7 @@ import { type Beside, Sheet } from "../sheet";
 import { CardOfTable, FirstFew, PlaceRow, Rules, Source } from "../similar/card";
 import { indexOf, loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import { useRead } from "../use-read";
 import { practicePreferences, usePracticeSettings } from "./settings";
 
 type Pair = [Ayah, Ayah];
@@ -92,21 +93,10 @@ function resembling(
 
 /** The whole table and the ayahs. The table may be missing (an older download, offline): the wording still answers. */
 function useSimilar() {
-  const [data, setData] = useState<Lookup>();
-  const [failed, setFailed] = useState(false);
+  const { data, failed, retry } = useRead((signal) =>
+    readData<Ayah[]>("lookup", signal).then(lookupOf),
+  );
   const [book, setBook] = useState<SimilarBook | null>();
-  useEffect(() => {
-    if (failed) return;
-    const controller = new AbortController();
-    readData<Ayah[]>("lookup", controller.signal)
-      .then((rows) => {
-        if (!controller.signal.aborted) setData(lookupOf(rows));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [failed]);
   const asking = book === undefined;
   useEffect(() => {
     if (!asking) return;
@@ -124,7 +114,7 @@ function useSimilar() {
     data: asking ? undefined : data,
     table,
     failed,
-    retry: () => setFailed(false),
+    retry,
     // Asked for again, it keeps what is on screen until it is here.
     retryTable:
       book === null

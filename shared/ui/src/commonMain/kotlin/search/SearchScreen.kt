@@ -57,7 +57,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +68,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBeside
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.search_clear
@@ -215,11 +215,13 @@ private fun SearchPane(
                 }
 
                 SearchUiState.Loading -> {
-                    Message { LoadingIndicator() }
+                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
+                        LoadingIndicator()
+                    }
                 }
 
                 SearchUiState.Failed -> {
-                    Message { MessageText(stringResource(Res.string.search_failed)) }
+                    ResultMessage(stringResource(Res.string.search_failed))
                 }
 
                 is SearchUiState.Results -> {
@@ -292,8 +294,8 @@ private fun SearchField(
         textStyle = MaterialTheme.typography.bodyLarge,
         colors =
             SearchBarDefaults.inputFieldColors(
-                focusedPlaceholderColor = scheme.onSurface.copy(alpha = 0.76f),
-                unfocusedPlaceholderColor = scheme.onSurface.copy(alpha = 0.76f),
+                focusedPlaceholderColor = secondaryInk(),
+                unfocusedPlaceholderColor = secondaryInk(),
                 focusedContainerColor = scheme.surfaceContainerLowest,
                 unfocusedContainerColor = scheme.surfaceContainerLowest,
             ),
@@ -324,21 +326,6 @@ private fun ClearButton(onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurface,
         )
     }
-}
-
-@Composable
-private fun Message(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground).padding(24.dp),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        content()
-    }
-}
-
-@Composable
-private fun MessageText(text: String) {
-    Text(text = text, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
 }
 
 /**

@@ -1,16 +1,8 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
+import { fakeBrowser } from "../fake-browser";
 import type { WirdRecord } from "./model";
 
-const stored = new Map<string, string>();
-beforeEach(() => {
-  stored.clear();
-  vi.resetModules();
-  vi.stubGlobal("window", new EventTarget());
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-  });
-});
+const stored = fakeBrowser();
 /** The store of a tab of its own. */
 async function tab() {
   vi.resetModules();

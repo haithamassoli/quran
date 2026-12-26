@@ -201,11 +201,12 @@ internal class TafsirAnnotatorTest {
             layout.offsets = ChunkOffsets(pieces, hafs = true, NoteMarkers(listOf(pieces.end(0, hafs = true))))
             layout.onRemembered()
             val last = pieces.size - 1
+            val shown = annotator.layouts[key to 0]?.offsetOf(pieces.ordinals[last])
             // One character less for the end sign, one more for the marker before it.
-            assertEquals(pieces.start(last, hafs = false), annotator.offsetOf(key, 0, pieces.ordinals[last]))
-            assertEquals(pieces.start(last, hafs = true) + 1, annotator.offsetOf(key, 0, pieces.ordinals[last]))
+            assertEquals(pieces.start(last, hafs = false), shown)
+            assertEquals(pieces.start(last, hafs = true) + 1, shown)
             layout.onForgotten()
-            assertNull(annotator.offsetOf(key, 0, pieces.ordinals[last]))
+            assertNull(annotator.layouts[key to 0])
         }
 
     private class MemoryAnnotations : TafsirAnnotationRepository {

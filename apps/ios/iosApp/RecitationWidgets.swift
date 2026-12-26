@@ -11,11 +11,8 @@ final class RecitationWidgets: @preconcurrency RecitationWidgetHost {
     /// Call once Koin has started.
     func start() {
         RecitationActions.perform = { action in
-            do {
-                try await RecitationRemote.shared.perform(command: action.command)
-            } catch {
-                // The command is lost with its process; the widget shows what the controller reports next.
-            }
+            // A command that throws is lost with its process; the widget shows what the controller reports next.
+            try? await RecitationRemote.shared.perform(command: action.command)
         }
         if let card = RecitationStore.load() {
             // A process that just started recites nothing. A card the last one left on «playing» would offer a

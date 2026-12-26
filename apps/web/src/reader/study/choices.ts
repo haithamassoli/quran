@@ -5,8 +5,8 @@ import { downloadedTafsirAuthor } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
 import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
-import { installedBooks } from "./downloads";
 import { sortShelved } from "./shelves";
+import { installedBooks } from "./tafsir-db";
 
 /**
  * The chosen tafsirs, in the reader's order, stored as `{ books }`. An older version also stored `only: true` for

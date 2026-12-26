@@ -21,7 +21,7 @@ internal val STAGE_CELLS = Size(350, 400)
 internal const val LOW = 150
 
 /** In dp: below it, one cell of a phone held sideways, the padding of the panel is halved for what stands in it. */
-internal const val TINY = 64
+private const val TINY = 64
 
 /** In dp: from it on a widget is three cells high, and what stood side by side fits under each other. */
 internal const val TALL = 300

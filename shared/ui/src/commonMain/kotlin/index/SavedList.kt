@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -88,24 +89,23 @@ internal fun SavedList(
     val repository = koinInject<SavedAyahRepository>()
     val annotations = koinInject<TafsirAnnotationRepository>()
     val notes = tab == IndexTab.NOTES
-    val entries by remember(repository, annotations, notes) {
+    val list by remember(repository, annotations, notes) {
         if (notes) {
-            combine(repository.entries(notes = true), annotations.all(), ::allNotes)
+            combine(repository.entries(notes = true), annotations.all()) { saved, all ->
+                Loaded(allNotes(saved, all), all.groupBy { EntryKey(it.key, it.source) })
+            }
         } else {
-            repository.entries(notes = false).map { it.map(SavedEntry::Mark) }
+            repository.entries(notes = false).map { Loaded(it.map(SavedEntry::Mark)) }
         }
     }.collectAsStateWithLifecycle(null)
-    // Every annotation, the plain highlights too: a passage's status depends on the others of its entry.
-    val siblings by remember(annotations) {
-        annotations.all().map { all -> all.groupBy { EntryKey(it.key, it.source) } }
-    }.collectAsStateWithLifecycle(emptyMap())
+    val siblings = list?.siblings.orEmpty()
     val passages = PassageRows(rememberAnnotationStatusReader(), siblings, rememberAnnotationRemover(annotations))
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val titles = rememberTafsirTitles()
     Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         if (edits.failed && editing == null) IndexMessage(stringResource(Res.string.saved_error))
-        val loaded = entries
+        val loaded = list?.entries
         when {
             loaded == null -> {
                 CenteredProgress()
@@ -129,6 +129,12 @@ internal fun SavedList(
         }
     }
 }
+
+private class Loaded(
+    val entries: List<SavedEntry>,
+    /** Every annotation, the plain highlights too: a passage's status depends on the others of its entry. */
+    val siblings: Map<EntryKey, List<TafsirAnnotation>> = emptyMap(),
+)
 
 /**
  * What the rows of notes on passages need: the [status] of the passage, and a way to [remove]
@@ -163,7 +169,6 @@ private fun SavedRows(
     val zone = remember { TimeZone.currentSystemDefault() }
     val groups = remember(entries, pages, zone) { savedGroups(entries, pages, zone) }
     val active = selected?.takeIf { it in groups }
-    val all = stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days)
     Column {
         ConnectedChoices(
             labels = listOf(stringResource(Res.string.saved_date), stringResource(Res.string.saved_page)),
@@ -177,7 +182,7 @@ private fun SavedRows(
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text((active?.let { groupLabel(it, pages) } ?: all) + " ▾")
+            Text(groupLabel(active, pages) + " ▾")
         }
         if (choosing) {
             SavedFilterDialog(
@@ -193,7 +198,7 @@ private fun SavedRows(
         }
         val visible = remember(groups, active) { groups[active] ?: groups.values.flatten() }
         val arriving = Modifier.fadesInOn(pages to active)
-        androidx.compose.runtime.key(pages, active) {
+        key(pages, active) {
             LazyColumn(arriving, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.rowKey }) { entry ->
                     val open = {
@@ -237,21 +242,22 @@ private fun SavedFilterDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSelect(null) }, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days))
+                Text(groupLabel(null, pages))
             }
         },
     )
 }
 
+/** The page or the day [value], or every one of them for `null`. */
 @Composable
 private fun groupLabel(
-    value: Int,
+    value: Int?,
     pages: Boolean,
 ): String =
-    if (pages) {
-        stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
-    } else {
-        formatDate(LocalDate.fromEpochDays(value))
+    when {
+        value == null -> stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days)
+        pages -> stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
+        else -> formatDate(LocalDate.fromEpochDays(value))
     }
 
 @Composable

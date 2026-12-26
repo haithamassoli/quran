@@ -2,14 +2,14 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { downloadedTafsirAuthor, type TafsirCategory } from "@/lib/quran";
 import { ChoiceGroup } from "../choice-group";
 import { SearchField } from "../search-field";
 import { Sheet } from "../sheet";
 import { createStore } from "../store";
 import type { Catalog } from "../types";
-import { extraBooks } from "./catalog";
+import { type ExtraBook, extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
 import { downloadBook, removeBook } from "./downloads";
 import { categoryOf, groupShelved, searchShelved } from "./shelves";
@@ -25,7 +25,7 @@ function update(book: number, state?: Progress) {
 }
 
 let queue = Promise.resolve();
-function enqueue(entry: (typeof extraBooks)[number], catalog: Catalog, remove: boolean) {
+function enqueue(entry: ExtraBook, catalog: Catalog, remove: boolean) {
   const { book } = entry;
   update(book, "queued");
   queue = queue.then(async () => {
@@ -74,17 +74,16 @@ export function Manager({
   const shelves = groupShelved(books);
   const searching = query.trim() !== "";
   const found = searching ? searchShelved(books, query) : [];
-  const row = ({ extra, ...entry }: Listed) => (
+  const row = (entry: Listed) => (
     <Row
       key={entry.book}
       entry={entry}
-      extra={extra}
       installed={tafsir.installed.includes(entry.book)}
       state={progress[entry.book]}
       category={searching}
       confirming={confirm === entry.book}
       onConfirm={setConfirm}
-      onEnqueue={(remove) => extra && enqueue(extra, catalog, remove)}
+      onEnqueue={(remove) => entry.extra && enqueue(entry.extra, catalog, remove)}
     />
   );
   return (
@@ -125,10 +124,7 @@ export function Manager({
         )}
         {/* Here before its first text: a screen reader may miss a status that comes together with its words. */}
         <p role="status" className={searching && !found.length ? "py-6 text-center" : "sr-only"}>
-          {searching &&
-            (found.length
-              ? t("bookMatches", { count: found.length, formatted: formatNumber(found.length) })
-              : t("noBookMatch"))}
+          {searching && (found.length ? t("bookMatches", counted(found.length)) : t("noBookMatch"))}
         </p>
         {searching
           ? found.length > 0 && <div className={card}>{found.map(row)}</div>
@@ -148,15 +144,13 @@ export function Manager({
   );
 }
 
-type Extra = (typeof extraBooks)[number];
-type Listed = { book: number; name: string; author: string; extra?: Extra };
+type Listed = { book: number; name: string; author: string; extra?: ExtraBook };
 
 const card = "divide-y rounded-2xl bg-card px-4";
 
 /** One book: its name and author, and its download, progress or deletion, or that the app has it ([extra] missing). A result also says its [category]. */
 function Row({
   entry,
-  extra,
   installed,
   state,
   category,
@@ -164,8 +158,7 @@ function Row({
   onConfirm,
   onEnqueue,
 }: {
-  entry: Omit<Listed, "extra">;
-  extra?: Extra;
+  entry: Listed;
   installed: boolean;
   state?: Progress;
   category: boolean;
@@ -174,7 +167,7 @@ function Row({
   onEnqueue: (remove: boolean) => void;
 }) {
   const t = useTranslations("Study");
-  const { book, name, author } = entry;
+  const { book, name, author, extra } = entry;
   const deleting = confirming && installed;
   return (
     <div className="flex min-h-15 items-center justify-between gap-2 py-2">

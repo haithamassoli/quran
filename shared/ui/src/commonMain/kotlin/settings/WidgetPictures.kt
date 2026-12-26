@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_dua
@@ -43,10 +42,9 @@ internal fun HomeWidgetPicture(
 ) {
     val palette = rememberWidgetPalette(widget)
     val saved by WidgetLooks.state.collectAsStateWithLifecycle()
-    val look = saved.of(widget)
-    val seeThrough = if (WidgetLooks.host?.transparency == true) look.transparency else 0
+    val seeThrough = if (WidgetLooks.host?.transparency == true) saved.of(widget).transparency else 0
     val ground = widget.ground(palette).let { it.copy(alpha = it.alpha * (100 - seeThrough) / 100) }
-    val western = if (widget.hasDigits) look.western ?: ReminderDigits.western else null
+    val western = if (widget.hasDigits) saved.western(widget) else null
     CompositionLocalProvider(LocalWidgetDigits provides western) {
         WidgetPicture(ground, modifier.height(widget.pictureHeight), onClick) { Contents(widget, days, palette) }
     }

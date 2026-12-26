@@ -12,8 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,9 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
@@ -45,9 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
@@ -94,7 +87,6 @@ internal fun BoxScope.ReaderBottomBar(
     session: SessionControls? = null,
     header: (@Composable () -> Unit)? = null,
 ) {
-    val motion = MaterialTheme.motionScheme
     val showing = visible || session != null
     val last = remember { LastShown() }
     if (showing) {
@@ -107,12 +99,7 @@ internal fun BoxScope.ReaderBottomBar(
     // A bar that hides takes what it opened with it: it comes back closed.
     LaunchedEffect(visible) { if (!visible) open = BarMenu.NONE }
     if (open != BarMenu.NONE) ClosedByTapOrBack { open = BarMenu.NONE }
-    AnimatedVisibility(
-        visible = showing,
-        modifier = modifier,
-        enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
-        exit = slideOutVertically(motion.defaultSpatialSpec()) { it } + fadeOut(motion.defaultEffectsSpec()),
-    ) {
+    BarVisibility(showing, modifier) {
         SharedTransitionLayout {
             Column(
                 Modifier
@@ -160,11 +147,7 @@ internal enum class BarMenu { NONE, SURAH, TOOLS }
 @Composable
 internal fun BoxScope.ClosedByTapOrBack(close: () -> Unit) {
     Box(Modifier.matchParentSize().clearAndSetSemantics {}.pointerInput(Unit) { detectTapGestures { close() } })
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = true,
-        onBackCompleted = close,
-    )
+    SystemBack(close)
 }
 
 /** What the toolbar shows besides a session's controls, folding away while only they stay. */

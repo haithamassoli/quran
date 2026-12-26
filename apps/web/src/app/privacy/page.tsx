@@ -1,21 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { openGraph } from "@/lib/metadata";
+import { textPageMetadata } from "@/lib/metadata";
 import { parsePolicy, type Span } from "@/lib/policy";
 
-const path = "/privacy";
-
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Privacy");
-  const [title, description] = [t("title"), t("description")];
-  return {
-    title,
-    description,
-    alternates: { canonical: path },
-    openGraph: await openGraph({ title, description, url: path }),
-  };
+export function generateMetadata(): Promise<Metadata> {
+  return textPageMetadata("Privacy", "/privacy");
 }
 
 /** The privacy policy, from docs/privacy.md as it was at the build: the apps, both stores and Google link here. */

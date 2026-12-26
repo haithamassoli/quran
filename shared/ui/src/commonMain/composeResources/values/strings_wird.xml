@@ -141,7 +141,6 @@
     <string name="wird_short_pages">%1$s ص</string>
     <!-- After a preposition -->
     <string name="wird_pages_two_after">صفحتين</string>
-    <string name="wird_days_two_after">يومين</string>
     <string name="wird_tomorrow">غدًا</string>
     <!-- «٣ أسابيع» after «كل» -->
     <string name="wird_weeks_one">أسبوع</string>

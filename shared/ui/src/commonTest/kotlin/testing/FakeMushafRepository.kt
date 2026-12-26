@@ -17,14 +17,12 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
  * With [failing] set every call throws, like a broken pack.
  */
 internal class FakeMushafRepository(
-    private val surahs: List<SurahEntry> = TestIndex.surahs,
-    private val juzs: List<JuzEntry> = TestIndex.juzs,
-    private val quarters: List<QuarterEntry> = TestIndex.quarters,
     private val pages: Map<Int, List<AyahKey>> = emptyMap(),
     /** The printed words of the pages whose lines a test reads. */
     private val words: Map<Int, List<WordRef>> = emptyMap(),
-    var failing: Boolean = false,
 ) : MushafRepository {
+    var failing = false
+
     override suspend fun page(number: Int): MushafPage {
         check(!failing) { "broken pack" }
         return MushafPage(
@@ -44,11 +42,11 @@ internal class FakeMushafRepository(
         )
     }
 
-    override suspend fun surahs(): List<SurahEntry> = surahs.also { check(!failing) { "broken pack" } }
+    override suspend fun surahs(): List<SurahEntry> = TestIndex.surahs.also { check(!failing) { "broken pack" } }
 
-    override suspend fun juzs(): List<JuzEntry> = juzs.also { check(!failing) { "broken pack" } }
+    override suspend fun juzs(): List<JuzEntry> = TestIndex.juzs.also { check(!failing) { "broken pack" } }
 
-    override suspend fun quarters(): List<QuarterEntry> = quarters.also { check(!failing) { "broken pack" } }
+    override suspend fun quarters(): List<QuarterEntry> = TestIndex.quarters.also { check(!failing) { "broken pack" } }
 
     override suspend fun pageOf(ayah: AyahKey): Int {
         check(!failing) { "broken pack" }

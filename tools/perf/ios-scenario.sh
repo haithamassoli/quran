@@ -7,7 +7,8 @@
 # <UDID> is a simulator that is already booted, normally one leased with `simpilot acquire`; the script never
 # boots, erases or shuts one down. The scenario:
 #
-#   1. launch the app from scratch, wait for the reader and turn tafsir mode off if the last session left it on;
+#   1. launch the app from scratch, wait for the reader and leave the tafsir mode or the text mushaf if the last
+#      session left it in one;
 #   2. open page 300 through search, as a reader does and as every earlier measurement did;
 #   3. 20 fast swipes from left to right, the next page each time (page 1 is at the right);
 #   4. 10 s idle; with MEMORY_WARNING=1, a simulated memory warning and another 10 s idle. With AWAY=1 as well,
@@ -170,7 +171,7 @@ done
 mark launched
 
 # 2. The start page through search.
-# The field by its placeholder, which is also its accessibility label (strings.xml, search_placeholder).
+# The field by its placeholder, which is also its accessibility label (strings_search.xml, search_hint).
 search_field='label="ابحث أو أدخل رقم صفحة"'
 # The bars may start hiding between the wait and the tap, so a tap that opened no field is tried again.
 opened=0

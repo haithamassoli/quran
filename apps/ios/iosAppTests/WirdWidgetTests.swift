@@ -8,9 +8,9 @@ struct WirdWidgetTests {
     /// A Sunday: 2026-12-20, as in `WirdCenterTest`.
     private static let sunday = 20_807
 
-    private static func day(value: Int, tapped: Int, state: String = "part") -> SavedWirdDay {
+    private static func day(_ day: Int = sunday, value: Int, tapped: Int, state: String = "part") -> SavedWirdDay {
         SavedWirdDay(
-            day: sunday, state: state, value: value, target: 15, detail: "من ١٥ دقيقة", done: "أتممت وردك",
+            day: day, state: state, value: value, target: 15, detail: "من ١٥ دقيقة", done: "أتممت وردك",
             tap: "minutes", step: 5, tapped: tapped, alone: true
         )
     }
@@ -44,10 +44,7 @@ struct WirdWidgetTests {
     @Test("The widget picks today among the days written, and a dash for the days of its week not written")
     func picksTheDay() throws {
         let first = Self.sunday
-        let days = (first...first + 3).map {
-            SavedWirdDay(day: $0, state: "due", value: 0, target: 15, detail: "", done: "", tap: "minutes", step: 5,
-                         tapped: 0, alone: true)
-        }
+        let days = (first...first + 3).map { Self.day($0, value: 0, tapped: 0, state: "due") }
         let (today, week) = try #require(WirdStore.week(of: first + 2, in: days))
         #expect(today.day == first + 2)
         let written: [Int?] = [nil, first, first + 1, first + 2, first + 3, nil, nil]

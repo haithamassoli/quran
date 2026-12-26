@@ -39,7 +39,7 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-        <!-- Hands an ayah image to the app the reader shares it with (ImageSharer.android.kt). -->
+        <!-- Hands an ayah image or a backup to the app the reader shares it with (TextSharer.android.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

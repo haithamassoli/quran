@@ -1,5 +1,5 @@
-# Ruff (https://docs.astral.sh/ruff/): linter and formatter of the Python code, which is the data pack
-# builder in tools/quran-data. The version CI runs is pinned in .github/workflows/ci.yml (RUFF_VERSION).
+# Ruff (https://docs.astral.sh/ruff/): linter and formatter of the Python code, which is the scripts in
+# tools. The version CI runs is pinned in .github/workflows/ci.yml (RUFF_VERSION).
 #
 #   ruff check .           lint            ruff check --fix .   apply the safe fixes
 #   ruff format .          format          (uvx ruff@<version> ... without a local install)

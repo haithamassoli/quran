@@ -38,9 +38,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch
@@ -50,6 +47,7 @@ import com.haithamassoli.aywabayan.data.account.AccountRepository
 import com.haithamassoli.aywabayan.data.account.AccountState
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -126,22 +124,17 @@ internal fun SettingsScreen(
             closePage = { opened = null },
             clearSearch = query::clearText,
         )
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = step != null,
-        onBackCompleted = { step?.invoke() },
-    )
+    SystemBack(step)
     val back = step ?: doors.back
 
-    val list: @Composable () -> Unit = {
-        DirectoryOrResults(query, section.takeIf { panes != null }, panes != null, ::open)
-    }
+    val beside = section ?: DEFAULT_SECTION
+    val list: @Composable () -> Unit = { DirectoryOrResults(query, beside.takeIf { panes != null }, ::open) }
     val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, doors) }
     CompositionLocalProvider(LocalSettingsReveal provides reveal) {
         if (panes != null) {
             SettingsListDetail(
                 panes,
-                section ?: DEFAULT_SECTION,
+                beside,
                 back,
                 directory,
                 { SettingsSearchField(query) },
@@ -209,8 +202,7 @@ private fun SettingsSearchField(query: TextFieldState) {
 @Composable
 private fun DirectoryOrResults(
     query: TextFieldState,
-    section: SettingsSection?,
-    beside: Boolean,
+    chosen: SettingsSection?,
     onOpen: (SettingsTarget) -> Unit,
 ) {
     val support = rememberSettingsSupport()
@@ -220,7 +212,7 @@ private fun DirectoryOrResults(
     }
     val typed = query.text.toString()
     if (typed.isBlank()) {
-        SettingsDirectory(support, if (beside) section ?: DEFAULT_SECTION else null, onOpen)
+        SettingsDirectory(support, chosen, onOpen)
     } else {
         val results = remember(search, typed) { search?.find(typed) }
         // Null only until the strings are read, for a query restored with the screen.

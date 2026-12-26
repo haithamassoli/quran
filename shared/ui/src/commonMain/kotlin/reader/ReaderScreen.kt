@@ -21,13 +21,11 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
@@ -155,7 +153,7 @@ private fun Reader(
     val popups = remember { ReaderPopups() }
     // Plain reading, for the store's review prompt: not memorization, reading aloud, listening, the automatic scroll,
     // the search, the drawer, a sheet or a popup.
-    ReviewPromptEffect(calm = overlays.plainReading(practicing, sessions.busy(voice, listening), popups))
+    ReviewPromptEffect(calm = overlays.plainReading(practicing, sessions.busy, popups))
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -212,7 +210,7 @@ private fun Reader(
     }
     val portion = rememberPortion(panels, practice, navigateToPage, leaveHifz)
     ReaderRestEffect(portion, drawerState, sessions)
-    ReaderBack(panels.backFrom(leaveHifz) ?: voice::end.takeIf { voice.running })
+    SystemBack(panels.backFrom(leaveHifz) ?: voice::end.takeIf { voice.running })
     ReaderShortcutEffect { chosen, target ->
         viewModel.clearSelection()
         ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
@@ -413,16 +411,17 @@ private fun SelectionSheet(
                 open(ComparisonRequest(page, ayah))
             }
         }
+    val openTafsir = { ayah: AyahKey ->
+        dismiss()
+        onOpenTafsir(ayah)
+    }
     when (val hit = selection.hit) {
         is PageHit.Word -> {
             StudyPanelSheet(
                 word = hit.word,
                 page = selection.page,
                 onDismiss = dismiss,
-                onOpenTafsir = { key ->
-                    dismiss()
-                    onOpenTafsir(key)
-                },
+                onOpenTafsir = openTafsir,
                 onListen = onListen,
                 onSimilar = openSimilar,
                 mode = mode,
@@ -433,10 +432,7 @@ private fun SelectionSheet(
             AyahActionsSheet(
                 hit.ayah,
                 onDismiss = dismiss,
-                onOpenTafsir = { key ->
-                    dismiss()
-                    onOpenTafsir(key)
-                },
+                onOpenTafsir = openTafsir,
                 onListen = onListen,
                 onSimilar = openSimilar,
                 mode = mode,
@@ -524,16 +520,6 @@ val readerModule: Module =
             )
         }
     }
-
-/** Back leaves what is open over the page first; with nothing open it is the system's. */
-@Composable
-private fun ReaderBack(close: (() -> Unit)?) {
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = close != null,
-        onBackCompleted = { close?.invoke() },
-    )
-}
 
 /** Drawer gestures can start only on an unobstructed reader. A visible overlay pauses timed practice. */
 private class ReaderOverlays(

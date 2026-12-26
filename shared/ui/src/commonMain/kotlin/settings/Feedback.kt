@@ -54,7 +54,7 @@ internal data class Mail(
 private fun String.toCrlf() = replace("\r\n", "\n").replace("\n", "\r\n")
 
 /** Every byte but the unreserved characters of RFC 3986 as `%XX`: spaces as `%20`, never `+`. */
-internal fun percentEncode(text: String): String =
+private fun percentEncode(text: String): String =
     buildString {
         for (byte in text.encodeToByteArray()) {
             val code = byte.toInt() and BYTE

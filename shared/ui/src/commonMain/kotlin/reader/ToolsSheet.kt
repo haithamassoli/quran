@@ -63,7 +63,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The tools sheet of the memorization mode, «أدوات الحفظ», opened from «الأدوات» ([PracticeTools]).
+ * The tools sheet of the memorization mode, «أدوات الحفظ», opened from «الأدوات» ([PracticeTool.MENU]).
  */
 
 /**
@@ -77,11 +77,12 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ToolsSheet(
     practice: Memorization,
-    close: () -> Unit,
-    select: (PracticeTool) -> Unit,
-    actions: ToolActions,
-    besidePanel: Boolean = false,
+    sheets: PracticeSheetState,
+    exits: PracticeExits,
+    besidePanel: Boolean,
 ) {
+    val close = { sheets.tool = null }
+    val select: (PracticeTool) -> Unit = { sheets.tool = it }
     // Each entry leaves the sheet for what it opens, as the menu it replaces did.
     val then: (() -> Unit) -> () -> Unit = { action ->
         {
@@ -96,10 +97,10 @@ internal fun ToolsSheet(
     PracticeSheet(Res.string.tools_title, close, toBottomEdge = true) {
         val foot = practiceSheetFoot()
         val review: @Composable ColumnScope.() -> Unit = {
-            ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
+            ReviseSection(practice, select, then { sheets.marks = true }, then { practice.compare() })
             if (!besidePanel) StepSection(practice)
             TeacherSection(practice)
-            FootButtons(then(actions.settings), then(actions.exit))
+            FootButtons(then(exits.openSettings), then(exits.exit))
         }
         if (besidePanel) {
             Column(
@@ -114,8 +115,14 @@ internal fun ToolsSheet(
                 columnGap = 16.dp,
                 columnPadding = foot,
                 first = {
-                    HifzToolCard(compact = true, open = then(actions.hifz))
-                    TrainSection(weak, select, then(actions.reciteRange), then(actions.test), compact = true)
+                    HifzToolCard(compact = true, open = then { exits.openHifz(false) })
+                    TrainSection(
+                        weak,
+                        select,
+                        then(practice::reciteRange),
+                        test = then { exits.openHifz(true) },
+                        compact = true,
+                    )
                 },
                 second = review,
             )

@@ -20,12 +20,11 @@ internal class TafsirTexts(
     private val study: ReadOnlyDatabase,
     private val studyPath: suspend () -> String,
     private val storage: DownloadedTafsirStorage,
-    private val files: FileSystem = FileSystem.SYSTEM,
 ) {
     /** Tells one text of [book] from another: its file's size and time, which a reinstall and an app update change. */
     suspend fun version(book: TafsirBook): String {
         val path = if (book.isBundled) studyPath() else storage.pathFor(book.slug)
-        val file = files.metadata(path.toPath())
+        val file = FileSystem.SYSTEM.metadata(path.toPath())
         return "${file.size}-${file.lastModifiedAtMillis}"
     }
 

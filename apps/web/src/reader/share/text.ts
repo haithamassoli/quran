@@ -6,7 +6,7 @@
  */
 import { formatNumber } from "@/lib/format";
 import { partialDiacritics, withoutDiacritics } from "@/lib/quran";
-import { parseStudyText, present } from "../study/text";
+import { parseStudyText } from "../study/text";
 
 /** «الرسم العثماني», «تشكيل كامل», «تشكيل جزئي» or «بلا تشكيل»: how the ayahs are spelled when sent as text. */
 export const scripts = ["uthmani", "full", "partial", "none"] as const;
@@ -72,8 +72,7 @@ export function shareText(
   let text = `﴿${quote}﴾ [${rangeReference(surah.name, first.ayah, last.ayah)}]`;
   const notes = tafsir
     ? ayahs.flatMap((ayah) => {
-        const raw = tafsir.texts[surah.number * 1000 + ayah.ayah];
-        const plain = raw && present(raw) ? plainStudyText(raw) : "";
+        const plain = plainStudyText(tafsir.texts[surah.number * 1000 + ayah.ayah] ?? "");
         return plain ? [{ ayah: ayah.ayah, plain }] : [];
       })
     : [];

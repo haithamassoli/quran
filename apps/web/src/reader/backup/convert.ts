@@ -20,18 +20,12 @@ import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
-import { ayahId, pack, pairId, savedPairId } from "../similar/ids";
+import { ayahId, pack, pairId, savedPairId, wordId } from "../similar/ids";
 import { type Focus, toFocus } from "../tajweed/layout";
 import { wirdKey } from "../wird/present";
 
-/** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
-type HifzJson = Record<string, unknown>;
-/** The record of «وردي», carried the same way and read by `readWird` alone. */
-type WirdJson = Record<string, unknown>;
-
 type PageBackup = PageResult & { page: number };
 
-const wordId = (key: number) => `${ayahId(Math.floor(key / 1000))}:${key % 1000}`;
 /** A book the file cannot name (one no longer offered) leaves its rows out, as on the phones. */
 const source = (book: number) => backupSourceOfBook(book) ?? null;
 function place({ key, page, book, at }: Saved) {
@@ -85,7 +79,10 @@ export function annotationIn(
   return book === null ? null : { ...row, key: pack(ayah), book };
 }
 
-/** A record of shared/core as its own reader writes it again, or `null` for none or one it cannot read. */
+/**
+ * A record of shared/core, «حفظي»'s or «وردي»'s, as its own reader writes it again, or `null` for none or one it cannot
+ * read. It is carried as it is: nothing else here knows what is in it.
+ */
 function carried(
   text: string | null,
   read: (text: string) => { stored(): string } | null | undefined,
@@ -114,7 +111,7 @@ function memorization(p: Preferences, record: string | null) {
     pronunciation: (checks.length > 0) as boolean | null,
     checks: checks as string[] | null,
     // Left out when there is none, or none that can be read: whoever imports the file starts it from the pages.
-    hifz: carried(record, readHifz) as HifzJson | null,
+    hifz: carried(record, readHifz),
     pages: Object.entries(pages).map(([page, result]) => ({
       page: Number(page),
       ...result,
@@ -301,7 +298,7 @@ export function collect(
         updatedAt: at,
       })),
       // Left out when there is none, or none that can be read.
-      wird: carried(get(wirdKey), readWird) as WirdJson | null,
+      wird: carried(get(wirdKey), readWird),
     },
     memorization: memorization(json("practice", defaults), get("aywabayan.hifz")),
     listening: {

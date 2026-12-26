@@ -229,8 +229,8 @@
   margin-inline: 2px;
   background: var(--border);
 }
-/* A narrow window: the names go, the titles stay as tooltips. */
-@media (width < 320px) {
+/* A narrow window, or a phone on its side (below): the names go, the titles stay as tooltips. */
+@media (width < 320px), (max-height: 479.98px) and (min-width: 560.02px) {
   .annotation-tool-label {
     position: absolute;
     width: 1px;
@@ -397,8 +397,8 @@ dialog:has(> .annotation-toolbar) > .overflow-y-auto {
   inset-inline: 50% 0;
 }
 /*
- * A phone on its side (the short landscape of reader.css): a lower bar closer to the edge, the names left to the
- * tooltips, so it covers less of the few lines the window shows.
+ * A phone on its side (the short landscape of reader.css): a lower bar closer to the edge, so it covers less of the few
+ * lines the window shows.
  */
 @media (max-height: 479.98px) and (min-width: 560.02px) {
   .annotation-toolbar,
@@ -410,13 +410,6 @@ dialog:has(> .annotation-toolbar) > .overflow-y-auto {
   }
   .annotation-tool {
     height: 44px;
-  }
-  .annotation-tool-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   :is(body, .reader):has(> .annotation-toolbar) .reader-text {
     padding-block-end: calc(var(--reader-foot) + 4.5rem);

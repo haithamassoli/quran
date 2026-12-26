@@ -152,11 +152,7 @@ internal fun List<Entry>.printedPages(): List<Page> =
         .distinctBy { it.number to it.content.text }
         .toList()
 
-internal fun joined(pages: List<Page>): String =
-    StringBuilder()
-        .apply {
-            pages.forEach { appendPage(it.content) }
-        }.toString()
+internal fun joined(pages: List<Page>): String = buildString { pages.forEach { appendPage(it.content) } }
 
 /** Adds a page, on a line of its own only when the page before ended a sentence. */
 internal fun StringBuilder.appendPage(

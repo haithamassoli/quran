@@ -223,14 +223,7 @@ private fun WirdRecord.with(day: WirdDay): WirdRecord {
         }
     val at = days.binarySearchBy(day.day) { it.day }
     val next = day.copy(asked = asked)
-    return copy(
-        days =
-            if (at >= 0) {
-                days.toMutableList().apply { this[at] = next }
-            } else {
-                days.toMutableList().apply { add(-at - 1, next) }
-            },
-    )
+    return copy(days = days.toMutableList().apply { if (at >= 0) this[at] = next else add(-at - 1, next) })
 }
 
-private const val MINUTES_IN_DAY = 24 * 60
+internal const val MINUTES_IN_DAY = 24 * 60

@@ -177,10 +177,7 @@ fun wirdWeek(
     return WirdWeek(
         minutes,
         pages.roundToInt(),
-        pages
-            .takeIf {
-                it > 0
-            }?.let { (MUSHAF_PAGES * DAYS_IN_WEEK / it).roundToInt() },
+        khatma = if (pages > 0) (MUSHAF_PAGES * DAYS_IN_WEEK / pages).roundToInt() else null,
     )
 }
 

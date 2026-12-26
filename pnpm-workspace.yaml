@@ -23,6 +23,7 @@ catalog:
   babel-plugin-react-compiler: ^1.0.0
   better-auth: ~1.7.31
   class-variance-authority: ^0.7.1
+  # shadcn/ui's own, in place of clsx and tailwind-merge: joins class names, the later of two that conflict wins.
   cn: ^0.5.2
   convex: ^1.52.0
   convex-test: ^0.0.76

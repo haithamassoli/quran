@@ -3,12 +3,11 @@ package com.haithamassoli.aywabayan.ui.backup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
+import com.haithamassoli.aywabayan.ui.designsystem.DocumentPicker
 import com.haithamassoli.aywabayan.ui.designsystem.presentShareSheet
+import com.haithamassoli.aywabayan.ui.designsystem.toByteArray
 import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
-import kotlinx.coroutines.CompletableDeferred
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
@@ -17,13 +16,10 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
-import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
 import platform.UniformTypeIdentifiers.UTTypeJSON
 import platform.UniformTypeIdentifiers.UTTypePlainText
-import platform.darwin.NSObject
-import platform.posix.memcpy
 
 @Composable
 internal actual fun rememberBackupFiles(): BackupFiles {
@@ -35,8 +31,7 @@ internal actual fun rememberBackupFiles(): BackupFiles {
 private class IosBackupFiles(
     private val viewController: UIViewController,
 ) : BackupFiles {
-    // The picker holds its delegate weakly: this keeps it alive until the reader answers.
-    private var delegate: PickerDelegate? = null
+    private val picker = DocumentPicker(viewController)
 
     override suspend fun share(
         content: ByteArray,
@@ -54,18 +49,12 @@ private class IosBackupFiles(
     }
 
     override suspend fun pick(): ByteArray? {
-        val answer = CompletableDeferred<NSURL?>()
-        delegate?.answer?.complete(null)
-        val delegate = PickerDelegate(answer).also { delegate = it }
         // A copy in the app's own folder: no security-scoped access to keep open while the file is read. JSON, and
         // plain text for a file a chat app saved under .txt.
-        val picker =
+        val controller =
             UIDocumentPickerViewController(forOpeningContentTypes = listOf(UTTypeJSON, UTTypePlainText), asCopy = true)
-        picker.delegate = delegate
-        picker.allowsMultipleSelection = false
-        viewController.presentViewController(picker, animated = true, completion = null)
-        val url = answer.await()
-        if (this.delegate === delegate) this.delegate = null
+        controller.allowsMultipleSelection = false
+        val url = picker.ask(controller)?.firstOrNull() as? NSURL
         return url?.let(::readCopy)
     }
 
@@ -93,27 +82,3 @@ private fun readCopy(url: NSURL): ByteArray =
 private fun fileSize(path: String): Long? =
     (NSFileManager.defaultManager.attributesOfItemAtPath(path, error = null)?.get(NSFileSize) as? NSNumber)
         ?.longLongValue
-
-private class PickerDelegate(
-    val answer: CompletableDeferred<NSURL?>,
-) : NSObject(),
-    UIDocumentPickerDelegateProtocol {
-    override fun documentPicker(
-        controller: UIDocumentPickerViewController,
-        didPickDocumentsAtURLs: List<*>,
-    ) {
-        answer.complete(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
-    }
-
-    override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
-        answer.complete(null)
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun NSData.toByteArray(): ByteArray {
-    val size = length.toInt()
-    val bytes = ByteArray(size)
-    if (size > 0) bytes.usePinned { pinned -> memcpy(pinned.addressOf(0), this.bytes, length) }
-    return bytes
-}

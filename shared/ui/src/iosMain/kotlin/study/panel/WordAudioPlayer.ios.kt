@@ -48,19 +48,10 @@ private class AvWordAudioPlayer : WordAudioPlayer {
     private var currentUrl: String? = null
 
     override fun toggle(url: String) {
-        val busy = mutableState.value == PlaybackState.LOADING || mutableState.value == PlaybackState.PLAYING
-        if (busy && url == currentUrl) {
-            tearDown()
-            mutableState.value = PlaybackState.IDLE
-        } else {
-            play(url, 0, null)
-        }
+        if (mutableState.value.active && url == currentUrl) release() else play(url, 0, null)
     }
 
-    override fun release() {
-        tearDown()
-        mutableState.value = PlaybackState.IDLE
-    }
+    override fun release() = finish(PlaybackState.IDLE)
 
     override fun play(
         source: String,
@@ -86,13 +77,11 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         val center = NSNotificationCenter.defaultCenter
         notificationObservers +=
             center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                tearDown()
-                mutableState.value = PlaybackState.IDLE
+                finish(PlaybackState.IDLE)
             }
         notificationObservers +=
             center.addObserverForName(AVPlayerItemFailedToPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                tearDown()
-                mutableState.value = PlaybackState.FAILED
+                finish(PlaybackState.FAILED)
             }
         var polls = 0
         var seeking = start > 0
@@ -110,8 +99,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
 
                     // A stalled network keeps the player waiting with no error; give up as MediaPlayer would.
                     item.status == AVPlayerItemStatusFailed || polls > LOADING_TIMEOUT_POLLS -> {
-                        tearDown()
-                        mutableState.value = PlaybackState.FAILED
+                        finish(PlaybackState.FAILED)
                     }
 
                     player.timeControlStatus == AVPlayerTimeControlStatusPlaying -> {
@@ -126,6 +114,11 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         NSRunLoop.mainRunLoop.addTimer(timer, NSRunLoopCommonModes)
         pollTimer = timer
         if (!seeking) player.play()
+    }
+
+    private fun finish(state: PlaybackState) {
+        tearDown()
+        mutableState.value = state
     }
 
     private fun tearDown() {

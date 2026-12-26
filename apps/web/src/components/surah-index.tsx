@@ -11,7 +11,7 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { surahPath } from "@/lib/links";
 import type { Surah } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
@@ -41,10 +41,9 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SurahSearch>();
 
-  // Until the search has loaded, a query shows the whole list, as an empty one does.
+  // Until the search has loaded, a query shows the whole list, as an empty one does. The matches are best first.
   const matches = search?.hasSearchTerm(query) ? search.searchSurahNumbers(query) : undefined;
-  const searching = matches !== undefined;
-  const visible = matches ? pickSurahs(surahs, matches) : surahs;
+  const visible = matches ? matches.flatMap((number) => surahs[number - 1] ?? []) : surahs;
 
   function prepareSearch() {
     if (!search) loadSurahSearch().then(setSearch, () => undefined);
@@ -110,12 +109,7 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
       </search>
 
       <p role="status" className="mt-3 min-h-6 text-sm text-muted-foreground">
-        {searching
-          ? t("resultCount", {
-              count: visible.length,
-              formatted: formatNumber(visible.length),
-            })
-          : null}
+        {matches ? t("resultCount", counted(visible.length)) : null}
       </p>
 
       {visible.length === 0 ? (
@@ -142,18 +136,9 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
   );
 }
 
-/** Keeps the order returned by the search, which is best match first. */
-function pickSurahs(surahs: Surah[], numbers: number[]): Surah[] {
-  const byNumber = new Map(surahs.map((surah) => [surah.number, surah]));
-  return numbers.flatMap((number) => byNumber.get(number) ?? []);
-}
-
 function SurahRow({ surah }: { surah: Surah }) {
   const t = useTranslations("Surah");
-  const ayahs = t("ayahs", {
-    count: surah.ayahCount,
-    formatted: formatNumber(surah.ayahCount),
-  });
+  const ayahs = t("ayahs", counted(surah.ayahCount));
   const revelation = t(`revelation.${surah.revelationPlace}`);
 
   return (

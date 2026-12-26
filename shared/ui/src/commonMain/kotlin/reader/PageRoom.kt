@@ -1,10 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -23,7 +20,7 @@ internal fun pagePadding(
     practice: Memorization?,
     tafsir: Boolean,
     docked: Boolean,
-    portion: HifzStep? = null,
+    portion: HifzStep?,
 ): PaddingValues? {
     val shape = LocalWindowShape.current
     val split = tabletopSplit(shape)
@@ -51,12 +48,10 @@ private fun dockedBarPadding(
     portion: HifzStep?,
 ): PaddingValues {
     if (practice != null) return practicePadding(portion)
-    val density = LocalDensity.current
-    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return PaddingValues(top = statusBarRoom(tafsir), bottom = bottom + sessionBarHeight() + FloatingBarMargin)
+    val bottom = railEdges().bottom + sessionBarHeight() + FloatingBarMargin
+    return PaddingValues(top = statusBarRoom(tafsir), bottom = bottom)
 }
 
 /** The status bar's height above a mushaf page, shown or hidden; none over the [tafsir] list, which pads itself. */
 @Composable
-private fun statusBarRoom(tafsir: Boolean): Dp =
-    if (tafsir) 0.dp else with(LocalDensity.current) { WindowInsets.stableStatusBars.getTop(this).toDp() }
+private fun statusBarRoom(tafsir: Boolean): Dp = if (tafsir) 0.dp else railEdges().top

@@ -108,14 +108,11 @@ class SimilarTable(
      */
     fun marked(known: (AyahKey) -> Boolean): Map<AyahKey, Set<Int>> =
         entries
-            .flatMap { entry ->
-                entry.places
-                    .takeIf { it.size <= MARKED_PLACES }
-                    .orEmpty()
-                    .filter { known(it.ayah) }
-                    .takeIf { it.size > 1 }
-                    .orEmpty()
-            }.groupingBy { it.ayah }
+            .filter { it.places.size <= MARKED_PLACES }
+            .map { entry -> entry.places.filter { known(it.ayah) } }
+            .filter { it.size > 1 }
+            .flatten()
+            .groupingBy { it.ayah }
             .fold(emptySet()) { words, place -> words + place.different }
 
     /**
@@ -272,11 +269,11 @@ private fun Passage.cue(
     val here = place.ayah
     val words = upTo(shared)
     val rivals = ayahsWith(words.joinToString(" "), here.surah, text) - here
-    val before = here.previous()
+    val before = here.previousInSurah()
     val cue = (if (startsLate) "… " else "") + words.joinToString(" ")
     return when {
         rivals.isEmpty() -> SimilarCue(cue, before = null)
-        before == null || rivals.any { it.previous()?.let(text) == text(before) } -> null
+        before == null || rivals.any { it.previousInSurah()?.let(text) == text(before) } -> null
         else -> SimilarCue(cue, before)
     }
 }
@@ -293,7 +290,7 @@ fun ayahsWith(
         .toList()
 }
 
-private fun AyahKey.previous() = AyahKey.of(surah, ayah - 1)
+private fun AyahKey.previousInSurah() = AyahKey.of(surah, ayah - 1)
 
 /** The first words of [here] in the card: what a list names it by. */
 fun SimilarCard.phrase(

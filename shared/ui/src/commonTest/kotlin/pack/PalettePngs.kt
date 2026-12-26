@@ -8,7 +8,10 @@ internal object PalettePngs {
     /** The alphas of the 4×2 pixels, row by row. */
     val ALPHAS = listOf(0, 255, 128, 37, 1, 200, 64, 254)
 
-    /** A 4×2 palette PNG of 8 bits a pixel, the format of the pack's lines: pixel i has the alpha of entry i. */
+    /**
+     * A 4×2 palette PNG of 8 bits a pixel, the format of the pack's lines: pixel i has the alpha of entry i. The
+     * entries differ in colour too (black, red, green, white, brown), so that only the alpha may survive the decode.
+     */
     const val LINE =
         "89504e470d0a1a0a0000000d494844520000000400000002080300000048768d5100000018504c5445000000000000" +
             "c81e1e000000147828000000ffffff8c7f50096317900000000874524e5300ff802501c840febf3c9cbe00000012" +

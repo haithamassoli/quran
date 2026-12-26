@@ -3,9 +3,11 @@
     <!-- «حفظي»: the record of memorization, its daily portion, its map and its tests (the package `hifz`) -->
     <string name="hifz_title">حفظي</string>
     <string name="hifz_summary">وردك ومراجعتك واختباراتك</string>
-    <!-- Counted nouns. Days and lines always follow a preposition, so their two is «يومين» -->
+    <!-- Counted nouns. Days and lines follow a preposition, so their two is «يومين», but for days that are the
+         subject («التزامك: يومان من ٧») -->
     <string name="hifz_days_one">يوم</string>
     <string name="hifz_days_two">يومين</string>
+    <string name="hifz_days_two_subject">يومان</string>
     <string name="hifz_days_few">%1$s أيام</string>
     <string name="hifz_days_many">%1$s يومًا</string>
     <string name="hifz_days_other">%1$s يوم</string>
@@ -224,7 +226,6 @@
     <string name="hifz_tests_need">أضف ما تحفظه أولًا، ثم اختبره.</string>
     <string name="hifz_missed">ما فاتك</string>
     <string name="hifz_missed_none">لم يفتك شيء.</string>
-    <string name="hifz_range_juz">الجزء %1$s</string>
     <string name="hifz_range_pages">الصفحات %1$s–%2$s</string>
     <string name="hifz_range_all">من محفوظي كله</string>
     <string name="hifz_setup_which">أي جزء؟</string>

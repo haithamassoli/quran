@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
+import com.haithamassoli.aywabayan.ui.bookmarks.lastPlaced
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
@@ -103,14 +104,7 @@ internal fun TafsirMarkButtons(
         NoteDialog(marks, target.title) { editing = false }
     }
     if (bookmarks) {
-        TafsirActionsSheet(
-            ayah = target.key,
-            source = target.source,
-            title = target.title,
-            text = target.text,
-            onDismiss = { bookmarks = false },
-            allBookmarksFirst = true,
-        )
+        TafsirActionsSheet(target, onDismiss = { bookmarks = false }, allBookmarksFirst = true)
     }
 }
 
@@ -145,7 +139,7 @@ internal fun RowScope.TafsirCardMarks(
         NoteDialog(marks, target.title) { editing = false }
     }
     if (actions) {
-        TafsirActionsSheet(target.key, target.source, target.title, target.text, onDismiss = { actions = false })
+        TafsirActionsSheet(target, onDismiss = { actions = false })
     }
 }
 
@@ -247,14 +241,12 @@ internal fun rememberBookmarkOn(
     source: String,
 ): Bookmark? {
     val repository = koinInject<BookmarkRepository>()
-    val color by remember(repository, key, source) {
+    val bookmark by remember(repository, key, source) {
         repository.bookmarks.map { all ->
-            all
-                .filter { it.placement?.let { p -> p.key == key && p.source == source } == true }
-                .maxByOrNull { it.placement!!.placedAt }
+            all.filter { it.placement?.key == key && it.placement?.source == source }.lastPlaced()
         }
     }.collectAsStateWithLifecycle(null)
-    return color
+    return bookmark
 }
 
 /** The star of a tafsir: outlined, then filled while it is a favorite. Disabled until the favorites are read. */

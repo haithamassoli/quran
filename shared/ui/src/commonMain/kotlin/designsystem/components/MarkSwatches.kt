@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /** The strong colour of a mark: its dot in lists. */
-internal fun AyahColors.markTint(color: MarkColor): Color =
+private fun AyahColors.markTint(color: MarkColor): Color =
     when (color) {
         MarkColor.ORANGE -> bookmarkOrange.icon
         MarkColor.BLUE -> bookmarkBlue.icon
@@ -78,7 +78,7 @@ internal val MarkColor.label: StringResource
         }
 
 /** The colour's name alone, «برتقالي», beside its swatch. */
-internal val MarkColor.shortLabel: StringResource
+private val MarkColor.shortLabel: StringResource
     get() =
         when (this) {
             MarkColor.ORANGE -> Res.string.practice_color_orange

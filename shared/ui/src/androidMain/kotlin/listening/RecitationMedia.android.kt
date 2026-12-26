@@ -110,7 +110,7 @@ internal class RecitationLibraryService : MediaLibraryService() {
 }
 
 /** What the system shows of the recitation; null when there is none. */
-internal data class NowPlaying(
+internal class NowPlaying(
     val surah: Int,
     val title: String,
     val artist: String,
@@ -125,11 +125,7 @@ internal data class NowPlaying(
     val speed: Float,
     /** See [RemoteControls.shuffled]. */
     val shuffled: Boolean,
-) {
-    override fun equals(other: Any?) = this === other
-
-    override fun hashCode() = System.identityHashCode(this)
-}
+)
 
 /**
  * The recitation as a Media3 [Player]. It plays nothing itself: [AndroidPlayer] does, through the controller, and
@@ -425,8 +421,7 @@ private object RecitationLibrary : MediaLibrarySession.Callback {
         isForPlayback: Boolean,
     ): ListenableFuture<MediaItemsWithStartPosition> =
         later {
-            val row = CarListening.item(CarChoice.Resume.id) ?: error("The resume row always exists")
-            MediaItemsWithStartPosition(listOf(mediaItem(row)), 0, C.TIME_UNSET)
+            MediaItemsWithStartPosition(listOf(mediaItem(CarListening.item(CarChoice.Resume))), 0, C.TIME_UNSET)
         }
 
     private fun mediaItem(row: CarItem): MediaItem =

@@ -10,6 +10,7 @@
 import { opensWithBasmala } from "../basmala";
 import { readData } from "../data";
 import type { SearchEntry } from "../search";
+import { bundled } from "../study/books";
 import { readInstalled } from "../study/downloads";
 import type { ShareAyah } from "./text";
 
@@ -55,8 +56,8 @@ async function offlineSurah(surah: number): Promise<SurahTexts> {
 }
 
 /**
- * The texts [book] has for [ayahs] of [surah], by ayah key. The bundled books (1 to 6) are read page by page, the
- * downloaded ones from the browser.
+ * The texts [book] has for [ayahs] of [surah], by ayah key. The bundled books are read page by page, the downloaded
+ * ones from the browser.
  */
 export async function rangeTafsir(
   book: number,
@@ -64,7 +65,7 @@ export async function rangeTafsir(
   ayahs: ShareAyah[],
   signal: AbortSignal,
 ): Promise<Record<number, string>> {
-  if (book > 6) {
+  if (!bundled(book)) {
     return readInstalled(book, {
       ayahs: ayahs.map(({ ayah }) => ({ key: surah * 1000 + ayah, surah, ayah })),
     });

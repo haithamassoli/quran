@@ -20,10 +20,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.hifz.joinedShape
@@ -74,7 +76,7 @@ internal fun SavedReview(
     report: PracticeReport,
 ) {
     val notes = remember(report) { report.warnings.mapNotNull(ReportWarning::asWarning).sortedWith(WarningOrder) }
-    val texts = rememberWordTexts(notes)
+    val texts = rememberWordTexts(notes.map { it.word })
     LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         notesHeading(notes.size, report.ayahs > 0)
         itemsIndexed(notes) { index, note ->
@@ -113,16 +115,20 @@ internal fun ReviewHeading(
     )
 }
 
-/** The words of the notes; one whose text is not there shows by its place alone. */
+/** The words of a list; one whose text is not there shows by its place alone. */
 @Composable
-internal fun rememberWordTexts(notes: List<Warning>): Map<WordRef, String> {
+internal fun rememberWordTexts(words: List<WordRef>): Map<WordRef, String> {
     val study = koinInject<StudyRepository>()
-    val words = notes.map { it.word }
     val texts by produceState(emptyMap(), words) {
         value = words.mapNotNull { word -> study.textOf(word)?.let { word to it } }.toMap()
     }
     return texts
 }
+
+private suspend fun StudyRepository.textOf(word: WordRef): String? =
+    attemptOrNull({ word(word)?.let(WordStudy::text) }) {
+        // The list still names the surah and the ayah; the word itself is only a convenience.
+    }
 
 private fun ReportWarning.asWarning(): Warning? {
     val key = AyahKey.parse(ayah) ?: return null
@@ -132,7 +138,7 @@ private fun ReportWarning.asWarning(): Warning? {
 /** In the order of the mushaf, not of the engine's decisions. */
 internal val WarningOrder = compareBy<Warning>({ it.word.ayah }, { it.word.word })
 
-internal fun failureMessage(failure: Failure?) =
+private fun failureMessage(failure: Failure?) =
     when (failure) {
         Failure.DENIED -> Res.string.recite_denied
         Failure.MICROPHONE -> Res.string.recite_mic_error

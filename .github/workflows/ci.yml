@@ -106,8 +106,8 @@ jobs:
 
       - run: sh tools/check-rtl.sh
 
-  # Lint and the unit tests of the data-pack builder. The tests need none of its
-  # local inputs and only the standard library.
+  # Lint of every Python file, and the unit tests of the data-pack builder. The
+  # tests need none of its local inputs and only the standard library.
   tools:
     name: Pack builder
     needs: changes
@@ -217,12 +217,12 @@ jobs:
       #     Terms of Use. Free for public repositories. It keeps one entry per
       #     job and de-duplicates the content between them.
       #   basic: MIT-licensed wrapper around actions/cache with a single key per
-      #     OS, a hash of the build files. This workflow has two Linux jobs that
-      #     resolve different dependencies (Kotlin/JS here, Android in the kotlin
-      #     job) and cache entries are immutable, so with one shared key the job
-      #     that finishes first would decide what the other can restore.
+      #     OS, a hash of the build files. The jobs of this workflow resolve
+      #     different dependencies (Kotlin/JS here, Android in the kotlin job)
+      #     and cache entries are immutable, so with one shared key the job that
+      #     finishes first would decide what the others can restore.
       # This repository is public, so "enhanced" costs nothing and is the better
-      # fit. It is written out so the choice is visible; change all three
+      # fit. It is written out so the choice is visible; change all five
       # setup-gradle steps to "basic" if the repository goes private or the
       # terms become a problem.
       #

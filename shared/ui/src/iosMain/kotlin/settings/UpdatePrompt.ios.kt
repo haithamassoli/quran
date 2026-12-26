@@ -75,7 +75,7 @@ internal actual fun AppUpdateEffect(settings: SettingsRepository) {
                 offer = null
                 // A reader who saw the store and left without updating is not asked again at the next launch; one
                 // who updated has nothing left to be offered. A store that did not open at all leaves the offer.
-                store.show(opened = { putOff() })
+                store.show(opened = putOff)
             },
             onLater = {
                 offer = null
@@ -96,10 +96,7 @@ private val SETTLING = 1.days
 private suspend fun latestRelease(): AppStoreRelease? {
     val region = (NSLocale.currentLocale.objectForKey(NSLocaleCountryCode) as? String)?.lowercase()
     val countries = listOfNotNull(region, FALLBACK_COUNTRY).distinct()
-    for (country in countries) {
-        appStoreRelease(AppLinks.APP_STORE_ID, country)?.let { return it }
-    }
-    return null
+    return countries.firstNotNullOfOrNull { appStoreRelease(AppLinks.APP_STORE_ID, it) }
 }
 
 private const val FALLBACK_COUNTRY = "us"

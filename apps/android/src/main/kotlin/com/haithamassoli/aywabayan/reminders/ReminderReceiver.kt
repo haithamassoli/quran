@@ -28,7 +28,7 @@ internal const val INCREMENT = "increment"
 
 // Serialise changes to the pending alarm and the counter, including rapid taps or permission changes.
 // No thread is held while idle. goAsync keeps the process alive until the receiver finishes.
-// Only the reading widgets' drawing suspends, which lets the next work run meanwhile.
+// Work that suspends, as drawing the ayah or answering for the wird does, lets the next run meanwhile.
 private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
 internal fun reminderWork(block: suspend () -> Unit) {

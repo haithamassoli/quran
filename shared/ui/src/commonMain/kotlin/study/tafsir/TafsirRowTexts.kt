@@ -96,7 +96,7 @@ internal fun PageStart(
 
 internal fun ayahFontSize(large: Boolean) = if (large) 28.sp else 24.sp
 
-/** None of the chosen tafsirs has text for this page. */
+/** None of the chosen tafsirs has text for this ayah. */
 @Composable
 internal fun NoTextCard(scale: Float) {
     TafsirCard {
@@ -126,8 +126,8 @@ internal fun TafsirName(
 }
 
 @Composable
-internal fun Loading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+internal fun Loading(contentPadding: PaddingValues = PaddingValues()) {
+    Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
         LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
     }
 }

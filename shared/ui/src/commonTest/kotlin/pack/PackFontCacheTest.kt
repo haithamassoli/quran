@@ -2,11 +2,8 @@ package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
-import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.job
+import com.haithamassoli.aywabayan.ui.testing.FakeDataPackFiles
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -28,8 +25,7 @@ internal class PackFontCacheTest {
                 loaded += font
                 FontFamily.Serif
             },
-            scope =
-                CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)),
+            scope = supervisedScope(),
         )
 
     @Test
@@ -63,16 +59,6 @@ internal class PackFontCacheTest {
 }
 
 /** A pack that has every font but Hafs. */
-private class FontFiles : DataPackFiles {
-    override suspend fun lineImage(
-        page: Int,
-        line: Int,
-    ): ByteArray? = null
-
-    override suspend fun ornament(
-        name: Ornament,
-        night: Boolean,
-    ): ByteArray? = null
-
+private class FontFiles : DataPackFiles by FakeDataPackFiles() {
     override suspend fun font(font: PackFont): ByteArray? = if (font == PackFont.HAFS) null else byteArrayOf(1)
 }

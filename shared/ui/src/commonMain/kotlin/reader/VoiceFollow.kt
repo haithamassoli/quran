@@ -135,14 +135,8 @@ internal class VoiceFollow(
 
     private fun prepare() {
         begin()
-        // A retry starts afresh: the failed take's word is no longer where the reader is, and its late events are
-        // dropped.
-        take++
-        word = null
-        page = null
-        failure = null
-        progress = 0f
-        searching = false
+        // A retry starts afresh: the failed take's word is no longer where the reader is.
+        reset()
         phase = Phase.LOADING
         pending = true
     }
@@ -155,19 +149,24 @@ internal class VoiceFollow(
         engine.start(TakeRequest(passage = null)) { event -> if (take == id) receive(event) }
     }
 
-    /** ✕, Back, another session or mode, or the app leaving the screen. Late events of the take are dropped. */
+    /** ✕, Back, another session or mode, or the app leaving the screen. */
     fun end() {
-        take++
+        reset()
         pending = false
         engine?.cancel()
         engine = null
         begin = {}
+        phase = Phase.IDLE
+    }
+
+    /** Leaves nothing of the last take, whose late events are dropped. */
+    private fun reset() {
+        take++
         word = null
         page = null
         searching = false
         failure = null
         progress = 0f
-        phase = Phase.IDLE
     }
 
     fun located(

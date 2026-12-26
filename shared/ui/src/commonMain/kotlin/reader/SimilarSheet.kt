@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,9 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
@@ -122,8 +117,6 @@ internal fun ReadingSimilarSheet(
     SimilarSheet(
         request,
         KeptComparisons(notes, viewModel.comparisons.save),
-        hint = Res.string.similar_hint,
-        place = SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth),
         close = { panels.similar = null },
     )
 }
@@ -153,21 +146,15 @@ internal fun HifzSimilarSheet(
                 alone = true,
             )
         }
-    SimilarSheet(
-        request,
-        KeptComparisons(notes, comparisons.save),
-        hint = Res.string.similar_hint,
-        place = SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth),
-        close = close,
-    )
+    SimilarSheet(request, KeptComparisons(notes, comparisons.save), close = close)
 }
 
 @Composable
 private fun SimilarSheet(
     request: ComparisonRequest,
     kept: KeptComparisons,
-    hint: StringResource,
-    place: SheetPlace,
+    hint: StringResource = Res.string.similar_hint,
+    place: SheetPlace = SheetPlace(),
     close: () -> Unit,
 ) {
     var retry by remember { mutableIntStateOf(0) }
@@ -182,14 +169,8 @@ private fun SimilarSheet(
         maxWidth = place.maxWidth,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = back == null),
+        onBack = back,
     ) {
-        // The system's back goes where the arrow does.
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = back != null,
-            onBackCompleted = { back?.invoke() },
-        )
         Column(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             SheetTitle(
                 stringResource(Res.string.similar_title),
@@ -240,13 +221,12 @@ private class Browsing(
             }
 
     fun start(data: PageComparisons) {
+        if (started) return
         val pair = data.pair(request.start, request.with)
-        if (!started) {
-            if (pair != null) {
-                open = OpenPairs(listOf(pair), 0, suggested = !data.hasCard(pair))
-            } else {
-                request.start?.let { show(it, data) }
-            }
+        if (pair != null) {
+            open = OpenPairs(listOf(pair), 0, suggested = !data.hasCard(pair))
+        } else {
+            request.start?.let { show(it, data) }
         }
         started = true
     }

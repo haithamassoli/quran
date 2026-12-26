@@ -60,13 +60,7 @@ internal fun ReaderTopBar(
     modifier: Modifier = Modifier,
     title: @Composable () -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
-        exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
-    ) {
+    BarVisibility(visible, modifier, fromTop = true) {
         TopBarRow(
             onOpenIndex,
             onOpenSearch,
@@ -80,6 +74,24 @@ internal fun ReaderTopBar(
             title,
         )
     }
+}
+
+/** Slides in from the foot of the screen, or [fromTop] from its head, and out to it. */
+@Composable
+internal fun BarVisibility(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    fromTop: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    val side = if (fromTop) -1 else 1
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(motion.defaultSpatialSpec()) { side * it } + fadeIn(motion.defaultEffectsSpec()),
+        exit = slideOutVertically(motion.defaultSpatialSpec()) { side * it } + fadeOut(motion.defaultEffectsSpec()),
+    ) { content() }
 }
 
 /**

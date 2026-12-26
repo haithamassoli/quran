@@ -17,25 +17,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
-import com.haithamassoli.aywabayan.data.study.StudyRepository
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asQuranWord
-import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.practice_mark_label
@@ -45,25 +37,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_unmark
 import com.haithamassoli.aywabayan.ui.resources.tools_review
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-
-/** The word's box on the page, in the page's own pixels. */
-internal fun MushafPage.wordRect(
-    word: WordRef,
-    geometry: PageGeometry,
-): IntRect? {
-    for (line in lines) {
-        val box = line.words.firstOrNull { it.word == word } ?: continue
-        val top = geometry.imageTop + geometry.rowTop(line.number)
-        return IntRect(
-            left = geometry.imageLeft + (box.left * geometry.imageWidth).toInt(),
-            top = top,
-            right = geometry.imageLeft + (box.right * geometry.imageWidth).toInt(),
-            bottom = top + geometry.rowPitch,
-        )
-    }
-    return null
-}
 
 /**
  * Every marked word of the mushaf, in reading order. A row names the word itself (from the study data, when it
@@ -76,14 +49,11 @@ internal fun MarksSheet(
     review: () -> Unit,
     close: () -> Unit,
 ) {
-    val study = koinInject<StudyRepository>()
     val marks =
         practice.options.marks.entries
             .mapNotNull { (key, mark) -> MarkedWord.of(key, mark) }
-            .sortedWith(compareBy({ it.word.ayah.surah }, { it.word.ayah.ayah }, { it.word.word }))
-    val texts by produceState(emptyMap<WordRef, String>(), marks.map { it.word }) {
-        value = marks.mapNotNull { marked -> study.textOf(marked.word)?.let { marked.word to it } }.toMap()
-    }
+            .sortedWith(compareBy({ it.word.ayah }, { it.word.word }))
+    val texts = rememberWordTexts(marks.map { it.word })
     PracticeSheet(Res.string.practice_marks, close) {
         TextButton(onClick = {
             close()
@@ -165,20 +135,9 @@ private class MarkedWord(
             key: String,
             mark: WordMark,
         ): MarkedWord? {
-            val ayah = AyahKey.parse(key.substringBeforeLast(':'))
+            val ayah = AyahKey.parse(key.substringBeforeLast(':')) ?: return null
             val word = key.substringAfterLast(':').toIntOrNull()?.takeIf { it >= 1 }
-            return if (ayah == null ||
-                word == null
-            ) {
-                null
-            } else {
-                MarkedWord(key, WordRef(ayah, word), mark.page, mark.color)
-            }
+            return word?.let { MarkedWord(key, WordRef(ayah, it), mark.page, mark.color) }
         }
     }
 }
-
-internal suspend fun StudyRepository.textOf(word: WordRef): String? =
-    attemptOrNull({ word(word)?.let(WordStudy::text) }) {
-        // The list still names the surah, ayah and page; the word itself is only a convenience.
-    }

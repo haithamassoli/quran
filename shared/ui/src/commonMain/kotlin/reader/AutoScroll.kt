@@ -275,8 +275,8 @@ internal class ScrollSession(
     }
 
     /** The controls of the running session, for the foot of the page. */
-    fun controls(scroll: AutoScroll?): (@Composable () -> Unit)? =
-        scroll?.takeIf { active }?.let { { AutoScrollBar(it, ::end) } }
+    fun controls(scroll: AutoScroll?): SessionControls? =
+        if (scroll != null && active) SessionControls(listening = false) { AutoScrollBar(scroll, ::end) } else null
 
     @Composable
     fun StartEffect(scroll: AutoScroll?) {

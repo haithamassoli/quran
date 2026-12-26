@@ -1,4 +1,5 @@
 import { wahyBooks } from "@/reader/study/catalog";
+import { askUpstream, relayed } from "../../../relay";
 
 // Wahy's public reader doesn't grant cross-origin access. Only forward a catalog
 // ID and canonical chapter number. No reader queries, credentials or pack data.
@@ -9,18 +10,10 @@ export async function GET(request: Request, context: RouteContext<"/api/tafsir/[
     return new Response(null, { status: 404 });
   }
   try {
-    const result = await fetch(`https://web.wahy.net/api/source/${book.book}/${surah}`, {
-      redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(60_000)]),
-    });
+    const url = `https://web.wahy.net/api/source/${book.book}/${surah}`;
+    const result = await askUpstream(request, url, 60_000);
     if (result.ok && result.headers.get("content-type")?.startsWith("application/json")) {
-      return new Response(result.body, {
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=86400",
-          "X-Content-Type-Options": "nosniff",
-        },
-      });
+      return relayed(result.body, "application/json", 86400);
     }
   } catch {
     // The UI offers a retry without exposing upstream errors.

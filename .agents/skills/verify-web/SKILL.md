@@ -8,14 +8,19 @@ description: Run the Ay wa Bayan web app and look at a change in a real browser,
 Typecheck and unit tests do not show a page. Open the pages your change touches and look at them. Do not report
 PASS for a page you did not see rendered.
 
-The web app does not use the data pack; it gets its data from `@aywabayan/core`. There is no "pack missing" state
-to check here. [docs/feature-map.md](../../../docs/feature-map.md) lists the pages, what each one must show and
-which pages a change reaches: it is the list your PASS is measured against.
+[docs/feature-map.md](../../../docs/feature-map.md) lists the pages, what each one must show and which pages a
+change reaches: it is the list your PASS is measured against.
+
+The server reads the mushaf from the data pack, `build/quran-pack` of the main checkout; a git worktree has none, so
+start its server with `QURAN_PACK_DIR=<main checkout>/build/quran-pack`. Without a pack the site only shows «لا تتضمن
+هذه النسخة بيانات المصحف», the index of surahs and the facts of each one, which is enough to check those pages and
+nothing else.
 
 Gotchas:
 
-- The surah pages show a card saying the ayah text is not published yet. That is the current product, not a bug.
-- Surah 1 has no previous link and surah 114 no next link; a pager change needs both ends.
+- The first visit to `/` opens the tour, and every page of the script below is a first visit: look at another address,
+  such as `/page/50`, or set `reader-tour` to `1` in `localStorage`.
+- Without a pack, surah 1 has no previous link and surah 114 no next link; a pager change needs both ends.
 - `/surah/115` and unknown paths must answer 404, so the script below reports them as a problem: expected there.
 
 ## 1. Get a server for this checkout
@@ -56,10 +61,12 @@ no other browser tool is needed.
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-    await page.goto(base);
-    await page.getByRole("link", { name: /البقرة/ }).click(); // the flow under test
-    await page.waitForURL(`${base}/surah/2`);
-    await page.screenshot({ path: `${out}/surah-phone-light.png`, fullPage: true });
+    await page.goto(`${base}/page/20`);
+    await page.getByRole("button", { name: "البحث", exact: true }).click(); // the flow under test
+    await page.getByRole("textbox").fill("٦٠٠");
+    await page.getByRole("textbox").press("Enter");
+    await page.waitForURL(`${base}/page/600`);
+    await page.screenshot({ path: `${out}/page-phone-light.png`, fullPage: true });
     console.log("errors:", errors);
     await browser.close();
   })();
@@ -71,7 +78,7 @@ no other browser tool is needed.
   screenshots and look at them.
 
   ```sh
-  node .agents/skills/verify-web/scripts/screenshots.mjs "http://localhost:$PORT" <scratch dir> / /surah/2
+  node .agents/skills/verify-web/scripts/screenshots.mjs "http://localhost:$PORT" <scratch dir> /page/50 /surah/2
   ```
 
 - If you cannot drive the flow, say so in the report: a screenshot alone is not a PASS for a flow.
@@ -84,9 +91,11 @@ Check, for each page the change touches:
 - **Direction.** Every page is right to left: margins, icons and alignment sit on the right side for it. See
   [docs/rtl.md](../../../docs/rtl.md), section "Web app".
 - **Widths.** A phone (390 px), a tablet (768 px) and a desktop (1280 px): the Tailwind `sm`, `md` and `lg`
-  breakpoints. Nothing scrolls sideways, nothing overlaps.
+  breakpoints. Nothing scrolls sideways, nothing overlaps. In the reader also a phone on its side (844 × 390), which
+  the script does not take.
 - **Themes.** «فاتح» and «داكن»; the script sets each through `localStorage`. «حسب النظام»
-  follows `prefers-color-scheme`: check it, and the theme menu itself, when you changed either.
+  follows `prefers-color-scheme`: check it, and where the theme is chosen, when you changed either. When you changed
+  colours, also the white and the black background and the themes of «السمة», in the settings.
 
 Save screenshots in your scratch directory.
 

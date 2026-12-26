@@ -26,7 +26,6 @@ data class TasbihProgress(
 ) {
     val round = (total - 1).coerceAtLeast(0) / ROUND_SIZE + 1
     val count = total - (round - 1) * ROUND_SIZE
-    internal val fraction = count.toFloat() / ROUND_SIZE
 }
 
 private const val ROUND_SIZE = 33

@@ -35,14 +35,10 @@ internal fun HifzRecord.knowing(known: List<HifzKnown>): HifzRecord {
         val to = (part.to ?: unit.lastAyah).coerceIn(from, unit.lastAyah)
         val before = next[unit.id]
         next[unit.id] =
-            when {
-                before == null -> {
-                    HifzUnit(unit.id, from, to, claimed(part.strength))
-                }
-
-                else -> {
-                    before.said(part.strength).copy(from = minOf(before.from, from), to = maxOf(before.to, to))
-                }
+            if (before == null) {
+                HifzUnit(unit.id, from, to, claimed(part.strength))
+            } else {
+                before.said(part.strength).copy(from = minOf(before.from, from), to = maxOf(before.to, to))
             }
     }
     return copy(units = next.values.sortedBy { it.id })

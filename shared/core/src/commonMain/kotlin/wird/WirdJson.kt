@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.core.wird
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -39,9 +38,8 @@ fun WirdRecord.toJson(): JsonObject = wirdJson.encodeToJsonElement(WirdRecord.se
 fun decodeWird(text: String): WirdRecord? =
     try {
         wirdJson.decodeFromString(WirdRecord.serializer(), text).repaired()
-    } catch (_: SerializationException) {
-        null
     } catch (_: IllegalArgumentException) {
+        // SerializationException is one.
         null
     }
 

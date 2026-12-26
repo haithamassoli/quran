@@ -1,8 +1,10 @@
 package com.haithamassoli.aywabayan.ui.designsystem
 
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,24 +12,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WindowShapeTest {
-    private fun window(
-        width: Int,
-        height: Int,
-        fold: Fold? = null,
-    ) = WindowShape(DpSize(width.dp, height.dp), fold)
-
-    private fun verticalFold(
-        at: Int,
-        height: Int,
-        halfOpen: Boolean = false,
-    ) = Fold(DpRect(at.dp, 0.dp, at.dp, height.dp), vertical = true, halfOpen = halfOpen)
-
-    private fun horizontalFold(
-        at: Int,
-        width: Int,
-        halfOpen: Boolean = true,
-    ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
-
     @Test
     fun aPhoneHeldUprightKeepsItsBarsAcrossOnePane() {
         val phone = window(402, 874)
@@ -104,7 +88,7 @@ class WindowShapeTest {
         assertNull(tabletop.spine)
         val flat = window(669, 951, horizontalFold(475, 669, halfOpen = false))
         assertFalse(flat.tabletop)
-        val hinge = Fold(DpRect(0.dp, 465.dp, 669.dp, 485.dp), vertical = false, halfOpen = true)
+        val hinge = horizontalFold(465, 669, hinge = 20)
         assertEquals(WindowShape.Halves(465.dp, 485.dp), window(669, 951, hinge).halves, "a hinge band")
         assertNull(window(951, 669, verticalFold(475, 669)).halves, "a vertical fold")
     }
@@ -127,7 +111,7 @@ class WindowShapeTest {
         assertNull(window(669, 951, horizontalFold(475, 669)).panes, "tabletop")
         assertEquals(WindowShape.Panes(475.dp, 475.dp, onFold = true), window(951, 669, verticalFold(475, 669)).panes)
         assertEquals(WindowShape.Panes(395.dp, 395.dp, onFold = true), window(790, 820, verticalFold(395, 820)).panes)
-        val hinge = Fold(DpRect(470.dp, 0.dp, 490.dp, 700.dp), vertical = true, halfOpen = false)
+        val hinge = verticalFold(470, 700, hinge = 20)
         assertEquals(WindowShape.Panes(470.dp, 490.dp, onFold = true), window(960, 700, hinge).panes)
         assertEquals(WindowShape.Panes(590.dp, 590.dp, onFold = false), window(1180, 820).panes, "tablet sideways")
         assertEquals(WindowShape.Panes(437.dp, 437.dp, onFold = false), window(874, 402).panes, "large phone sideways")

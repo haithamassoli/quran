@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.copy_failed
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -35,15 +34,12 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Stable
 internal class Notices(
-    val host: SnackbarHostState,
+    private val host: SnackbarHostState,
     val scope: CoroutineScope,
 ) {
     /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
     fun say(message: String) {
-        scope.launch {
-            host.currentSnackbarData?.dismiss()
-            host.showSnackbar(message)
-        }
+        scope.launch { show(message) }
     }
 
     /**
@@ -58,10 +54,33 @@ internal class Notices(
         onAction: suspend () -> Unit,
     ) {
         scope.launch {
-            host.currentSnackbarData?.dismiss()
-            val result = host.showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Long)
+            val result = show(message, action, SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
+    }
+
+    /** Puts [clip] on the [clipboard] and says [confirmation], if there is one, or that the copy [failed]. */
+    fun copy(
+        clipboard: Clipboard,
+        clip: ClipEntry,
+        confirmation: String?,
+        failed: String,
+    ) {
+        scope.launch {
+            var message = confirmation
+            // The platforms throw their own errors (a SecurityException, a full binder): each is a failed copy.
+            attemptOrNull({ clipboard.setClipEntry(clip) }) { message = failed }
+            message?.let { show(it) }
+        }
+    }
+
+    private suspend fun show(
+        message: String,
+        action: String? = null,
+        duration: SnackbarDuration = SnackbarDuration.Short,
+    ): SnackbarResult {
+        host.currentSnackbarData?.dismiss()
+        return host.showSnackbar(message, actionLabel = action, duration = duration)
     }
 }
 
@@ -114,34 +133,7 @@ internal fun rememberCopier(): (text: String, confirmation: String) -> Unit {
     val label = stringResource(Res.string.app_name)
     return remember(clipboard, notices, failed, label) {
         { text, confirmation ->
-            notices.copy(clipboard, plainTextClip(text, label), if (systemConfirmsCopy) null else confirmation, failed)
-        }
-    }
-}
-
-private fun Notices?.copy(
-    clipboard: Clipboard,
-    clip: ClipEntry,
-    confirmation: String?,
-    failed: String,
-) {
-    val scope = this?.scope ?: return
-    scope.launch {
-        val message =
-            try {
-                clipboard.setClipEntry(clip)
-                confirmation
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                // The platforms throw their own errors (a SecurityException, a full binder): each is a failed copy.
-                @Suppress("TooGenericExceptionCaught") _: Exception,
-            ) {
-                failed
-            }
-        if (message != null) {
-            host.currentSnackbarData?.dismiss()
-            host.showSnackbar(message)
+            notices?.copy(clipboard, plainTextClip(text, label), if (systemConfirmsCopy) null else confirmation, failed)
         }
     }
 }

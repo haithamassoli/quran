@@ -43,7 +43,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 /** The long-pressed target on [page], highlighted while its sheet is open. */
@@ -76,9 +75,8 @@ internal class ReaderViewModel(
     hifz: HifzRepository,
     similar: SimilarTables,
     private val logger: Logger,
-    clock: Clock = Clock.System,
 ) : ViewModel() {
-    private val sessions = ReadingSessionTracker(history, clock)
+    private val sessions = ReadingSessionTracker(history)
     private val mutableStartPage = MutableStateFlow<Int?>(null)
 
     /** The page to open the pager on; `null` until the last read page has been read from storage. */
@@ -209,11 +207,7 @@ internal class ReaderViewModel(
     var recitationIntroduced: Boolean
         get() = practiceOptions.recitationIntroduced
         set(seen) {
-            if (seen !=
-                practiceOptions.recitationIntroduced
-            ) {
-                savePractice(practiceOptions.copy(recitationIntroduced = seen))
-            }
+            if (seen != recitationIntroduced) savePractice(practiceOptions.copy(recitationIntroduced = seen))
         }
 
     /** The pages of the mushaf with their header text, for the pager. */

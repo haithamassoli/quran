@@ -174,7 +174,7 @@ private class Word(
     private fun isSlipOf(other: Word): Boolean =
         minOf(bare.length, other.bare.length) >= MIN_LOOSE &&
             bare.none { it.isDigit() } &&
-            differByOneSlip(bare, other.bare)
+            isOneSlipAway(bare, other.bare)
 
     private companion object {
         const val ARTICLE = 5
@@ -212,23 +212,28 @@ private fun wordsOf(text: String): List<Word> =
         .filter { it.isNotEmpty() }
         .map(::Word)
 
-/** Whether one letter added, dropped, replaced or swapped with its neighbour turns [a] into [b]. */
-private fun differByOneSlip(
+/** Whether [a] becomes [b] with one letter added, dropped, changed, or swapped with its neighbour. */
+internal fun isOneSlipAway(
     a: String,
     b: String,
 ): Boolean {
-    val (short, long) = listOf(a, b).sortedBy { it.length }
-    val start = short.commonPrefixWith(long).length
-    val restOfShort = short.drop(start)
-    val restOfLong = long.drop(start)
+    val (short, long) = if (a.length <= b.length) a to b else b to a
+    val same = short.commonPrefixWith(long).length
+
+    // Whether the two read the same from these places on.
+    fun restMatches(
+        inShort: Int,
+        inLong: Int,
+    ) = short.substring(minOf(inShort, short.length)) == long.substring(minOf(inLong, long.length))
     return when (long.length - short.length) {
         0 -> {
-            val swapped = restOfShort.take(2).reversed() == restOfLong.take(2)
-            restOfShort.drop(1) == restOfLong.drop(1) || (swapped && restOfShort.drop(2) == restOfLong.drop(2))
+            val swapped =
+                same + 1 < short.length && short[same] == long[same + 1] && short[same + 1] == long[same]
+            a != b && (restMatches(same + 1, same + 1) || (swapped && restMatches(same + 2, same + 2)))
         }
 
         1 -> {
-            restOfShort == restOfLong.drop(1)
+            restMatches(same, same + 1)
         }
 
         else -> {

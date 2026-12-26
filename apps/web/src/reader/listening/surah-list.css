@@ -1,0 +1,230 @@
+/*
+ * The list of surahs (surah-list.tsx): the search, the rows and the picture of each download. Its own file, because
+ * «اختيار سور» also opens over the reader, from the downloads offered after a restore, where listening mode and its
+ * stylesheet are not loaded.
+ */
+.listen-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--muted);
+}
+.listen-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding-inline: 1rem 0.25rem;
+  border-radius: 999px;
+  background: var(--background);
+}
+.listen-field:focus-within {
+  outline: 2px solid var(--primary);
+}
+.listen-field > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.listen-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+  outline: none;
+  font-size: 1rem;
+}
+.listen-surahs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 1rem 1rem;
+  list-style: none;
+}
+.listen-surahs li {
+  overflow: hidden;
+  flex: none;
+  background: var(--background);
+}
+.listen-surahs li:has(> .listen-item > .listen-row[aria-current]) {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+/* The row, and the download button beside it: a button cannot hold another. */
+.listen-item {
+  display: flex;
+  align-items: center;
+}
+.listen-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+}
+.listen-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.listen-row:not([aria-current]):hover {
+  background: var(--accent);
+}
+/* «بصوت …»: whose surahs the buttons download. */
+.listen-by {
+  padding: 0 0.5rem 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.listen-note {
+  color: var(--muted-foreground);
+}
+.listen-note[data-tone="accent"] {
+  color: var(--primary);
+}
+.listen-row[aria-current] .listen-note {
+  color: inherit;
+}
+.listen-note[data-tone="error"] {
+  color: var(--destructive);
+}
+/* The picture of a surah's download: a button beside the row, or a mark inside a row that is the button. */
+.listen-download {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--muted-foreground);
+}
+.listen-item > .listen-download {
+  width: 3rem;
+  height: 3rem;
+  margin-inline-end: 0.5rem;
+}
+.listen-row[aria-current] + .listen-download {
+  color: inherit;
+}
+.listen-download svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.listen-kept {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  animation: listen-kept-in 0.25s var(--spatial);
+}
+.listen-kept svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 3;
+}
+.listen-arriving {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+}
+.listen-arriving > * {
+  grid-area: 1 / 1;
+}
+.listen-arriving > svg:first-child {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.listen-arriving > svg:last-child {
+  width: 1rem;
+  height: 1rem;
+}
+.listen-arriving circle {
+  stroke: color-mix(in srgb, currentColor 22%, transparent);
+}
+.listen-arriving path {
+  stroke: currentColor;
+  transition: stroke-dasharray 0.3s;
+}
+.listen-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+}
+@keyframes listen-kept-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+.listen-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--muted);
+  font-weight: 600;
+}
+[aria-current] > .listen-tile {
+  border-radius: 0.875rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.listen-equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.listen-bar {
+  flex: 1;
+  height: 35%;
+  border-radius: 2px;
+  background: var(--primary);
+  animation: listen-beat 0.45s ease-in-out infinite alternate;
+}
+.listen-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.listen-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes listen-beat {
+  to {
+    height: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listen-kept {
+    animation: none;
+  }
+  .listen-arriving path {
+    transition: none;
+  }
+  /* Still at uneven heights: the row's words already say it plays. */
+  .listen-bar {
+    animation: none;
+    height: 60%;
+  }
+  .listen-bar:nth-child(2) {
+    height: 100%;
+  }
+  .listen-bar:nth-child(3) {
+    height: 80%;
+  }
+}

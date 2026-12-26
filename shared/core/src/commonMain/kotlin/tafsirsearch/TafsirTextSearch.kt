@@ -52,7 +52,6 @@ class TafsirTextSearch(
         sources: List<TafsirSourceIndex>,
         surah: Int? = null,
         widened: Boolean = true,
-        limit: Int = MAX_HITS,
     ): TafsirResults {
         val indexes = sources.map { it.index } + topicsIndex
         val query = QueryReader(text, indexes).read(dictionary.takeIf { widened })
@@ -73,7 +72,7 @@ class TafsirTextSearch(
                 .filter { it.signature.isNotEmpty() || sources.any { source -> source.index.has(it.key) } }
                 .sortedWith(compareByDescending<Candidate> { it.score }.thenBy { it.key })
         val hits =
-            ordered.withoutRepeats().take(limit).map { candidate ->
+            ordered.withoutRepeats().take(MAX_HITS).map { candidate ->
                 TafsirHit(
                     ayah = AyahKey(candidate.key / KEY_BASE, candidate.key % KEY_BASE),
                     score = candidate.score,

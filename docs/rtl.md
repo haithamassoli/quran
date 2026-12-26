@@ -43,7 +43,7 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
    `withContentDirection` in `designsystem/theme/AyWaBayanTheme.kt` sets this on every typography style, and
    `MaterialTheme` hands it to every `Text`.
 7. **`BasicText` and text drawn with a `TextMeasurer` do not read the theme.** Set
-   `textDirection = TextDirection.Content` on their `TextStyle` yourself (see the surah names in `ReaderBars.kt`).
+   `textDirection = TextDirection.Content` on their `TextStyle` yourself (see the surah names in `SurahCard.kt`).
 8. **Alignment names a side of the screen.** The theme aligns text with `TextAlign.Right` in the RTL layout, not
    `TextAlign.Start`: `Start` and `End` follow the paragraph direction, so they move Latin text to the other edge.
    When a text must sit at one edge of a row, write `TextAlign.Left` or `TextAlign.Right` (see the value column in

@@ -55,8 +55,10 @@ enum LocalDay {
 }
 
 enum ReadingStore {
+    /// Names a widget and the file it reads. «wird» stays with the memorization widget, so placed ones survive.
     enum Kind: String {
         case bookmarks, wird, ayah
+        case dailyWird = "daily-wird"
     }
 
     /// The two shapes an ayah is drawn in, for the small and the medium widget. The pack's font draws it in the app,
@@ -79,17 +81,10 @@ enum ReadingStore {
 
     private static func file(_ kind: Kind) -> URL? { folder?.appendingPathComponent("\(kind.rawValue).json") }
 
-    /// Nil before the app wrote any, or for a file of another version: the widget then asks for the app.
-    static func load<Card: Decodable>(_ kind: Kind) -> Card? {
-        guard let file = file(kind), let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode(Card.self, from: data)
-    }
+    static func load<Card: Decodable>(_ kind: Kind) -> Card? { AppGroup.load(file(kind)) }
 
     static func save<Card: Encodable>(_ card: Card, as kind: Kind) throws {
-        guard let folder, let file = file(kind) else { return }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Atomic: the extension may read while the app writes.
-        try JSONEncoder().encode(card).write(to: file, options: .atomic)
+        try AppGroup.save(JSONEncoder().encode(card), to: file(kind))
     }
 
     /// Named after the edition too, so that a cycle being replaced never shows an ayah over another's reference.
@@ -98,9 +93,7 @@ enum ReadingStore {
     }
 
     static func savePicture(_ png: Data, _ index: Int, _ shape: Shape, edition: Int) throws {
-        guard let folder, let file = picture(index, shape, edition: edition) else { return }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try png.write(to: file, options: .atomic)
+        try AppGroup.save(png, to: picture(index, shape, edition: edition))
     }
 
     static func removePictures(exceptOf edition: Int) {

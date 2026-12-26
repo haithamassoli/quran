@@ -28,32 +28,22 @@ internal data class Place(
 }
 
 internal fun endOf(pages: List<Page>): Place =
-    if (pages.isEmpty()) {
-        Place(0, 0)
-    } else {
-        Place(
-            pages.lastIndex,
-            pages
-                .last()
-                .content.text.length,
-        )
-    }
+    pages.lastOrNull()?.let { Place(pages.lastIndex, it.content.text.length) } ?: Place(0, 0)
 
 internal fun cut(
     pages: List<Page>,
     start: Place,
     end: Place,
 ): String =
-    StringBuilder()
-        .apply {
-            for (index in start.page..end.page) {
-                val text = pages[index].content.text
-                val from = if (index == start.page) start.offset else 0
-                val to = if (index == end.page) end.offset else text.length
-                // Also for an end at the top of a page: the last footnote may go on at its foot.
-                appendPage(pages[index].content, from, to)
-            }
-        }.toString()
+    buildString {
+        for (index in start.page..end.page) {
+            val text = pages[index].content.text
+            val from = if (index == start.page) start.offset else 0
+            val to = if (index == end.page) end.offset else text.length
+            // Also for an end at the top of a page: the last footnote may go on at its foot.
+            appendPage(pages[index].content, from, to)
+        }
+    }
 
 internal class Opening(
     val ayahs: List<AyahKey>,

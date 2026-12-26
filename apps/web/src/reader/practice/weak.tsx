@@ -26,12 +26,7 @@ export function WeakSpots({
   const { track } = usePracticeSettings();
   // Drawn once: judging an ayah takes it out of what is due.
   const [order] = useState(() =>
-    quizOrder(
-      "weak",
-      rows.map((row) => row.text),
-      rows.map((row) => row.page),
-      rows.flatMap((row, i) => (due.has(row.key) ? [i] : [])),
-    ),
+    quizOrder(rows.flatMap((row, i) => (due.has(row.key) ? [i] : []))),
   );
   const [index, setIndex] = useState(0);
   const [score, setScore] = useState(0);

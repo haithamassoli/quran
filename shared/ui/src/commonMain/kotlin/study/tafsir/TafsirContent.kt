@@ -35,12 +35,10 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
-import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
 import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
-import com.haithamassoli.aywabayan.ui.annotations.selected
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
@@ -65,7 +63,6 @@ import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.cardParts
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
-import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -108,9 +105,7 @@ internal fun TafsirContent(
     ) { padding ->
         when (state) {
             TafsirUiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    LoadingIndicator(color = colors.tint)
-                }
+                Loading(padding)
             }
 
             TafsirUiState.Unavailable -> {
@@ -156,10 +151,9 @@ private fun TafsirBody(
     val entryKey = EntryKey(ayah, section.source.id)
     val annotator = rememberSectionAnnotator(entryKey, state)
     val listState = rememberLazyListState()
+    val hasIssues = state.issues.isNotEmpty() || state.missingSource != null
     // The items before the text's first part: the ayah, the issues, the tabs, the author's slice.
-    val beforeParts =
-        listOf(state.ayahText != null, state.issues.isNotEmpty() || state.missingSource != null, true, headed)
-            .count { it }
+    val beforeParts = listOf(state.ayahText != null, hasIssues, true, headed).count { it }
     if (focus != null && focus.entry == entryKey) RevealFocus(focus, annotator, listState, beforeParts)
     val toolbarBottom = padding.calculateBottomPadding() + 24.dp
     Box(Modifier.fillMaxSize()) {
@@ -183,7 +177,7 @@ private fun TafsirBody(
                     AyahCard(text, ayah, Modifier.padding(top = 16.dp, bottom = 16.dp))
                 }
             }
-            if (state.issues.isNotEmpty() || state.missingSource != null) {
+            if (hasIssues) {
                 item(key = "issues", contentType = "issues") { Box(Modifier.padding(bottom = 16.dp)) { issues() } }
             }
             stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
@@ -199,13 +193,7 @@ private fun TafsirBody(
             }
             sectionText(state, parts, styles, headed, annotator, entryKey)
         }
-        AnnotationToolbar(
-            annotator,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = toolbarBottom)
-                .padding(horizontal = 16.dp),
-        )
+        BottomToolbar(annotator, toolbarBottom)
     }
     AnnotationSheets(annotator)
 }

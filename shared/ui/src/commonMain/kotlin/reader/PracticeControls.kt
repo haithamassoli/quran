@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -58,7 +59,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
@@ -393,6 +393,38 @@ internal fun DockIcon(
     }
 }
 
+/** A [DockIcon] that is on or off, tinted while on. */
+@Composable
+internal fun DockToggle(
+    icon: DrawableResource,
+    name: String,
+    checked: Boolean,
+    onClick: () -> Unit,
+    tint: Color = AyWaBayanThemeTokens.colors.text,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    LabelledOnLongPress(name) {
+        FilledTonalIconToggleButton(
+            checked = checked,
+            onCheckedChange = { onClick() },
+            enabled = enabled,
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors =
+                IconButtonDefaults.filledTonalIconToggleButtonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = tint,
+                    checkedContainerColor = scheme.primaryContainer,
+                    checkedContentColor = scheme.onPrimaryContainer,
+                ),
+            // The name sits on the toggle, not on its icon: on iOS a named icon is a second element after the switch.
+            modifier = Modifier.size(48.dp).semantics { contentDescription = name },
+        ) {
+            Icon(painterResource(icon), null)
+        }
+    }
+}
+
 /** «سمّع»: the microphone starts a take that follows the voice across the mushaf. */
 @Composable
 internal fun ReciteButton(
@@ -433,7 +465,7 @@ internal fun ReciteButton(
 }
 
 /** The bar's height: a 48dp button with a little room around it. */
-internal val DockHeight: Dp = 60.dp
+private val DockHeight = 60.dp
 private val DockPadding = 6.dp
 private val StepButtonHeight = 40.dp
 

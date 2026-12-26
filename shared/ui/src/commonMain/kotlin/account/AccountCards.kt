@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +31,7 @@ import com.haithamassoli.aywabayan.data.account.AccountProvider
 import com.haithamassoli.aywabayan.data.account.AccountUser
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_hero_text
 import com.haithamassoli.aywabayan.ui.resources.account_hero_title
@@ -170,10 +170,6 @@ internal fun WideTonalButton(
 }
 
 internal fun Modifier.wide() = fillMaxWidth().heightIn(min = AccountButtonHeight)
-
-/** As the summaries of the settings rows. */
-@Composable
-internal fun secondaryInk(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f)
 
 /** The tiles of the design: a square with corners a good third of its side. */
 private const val BADGE_ROUNDING = 0.36f

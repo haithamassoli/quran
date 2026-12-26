@@ -28,6 +28,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_failed_title
 import com.haithamassoli.aywabayan.ui.resources.pack_missing_body
@@ -123,7 +124,7 @@ private fun Preparing(progress: Float?) {
     if (progress != null) {
         Text(
             text = stringResource(Res.string.pack_progress, (progress * 100).toInt().toArabicIndicDigits()),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+            color = secondaryInk(),
             fontSize = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
@@ -144,7 +145,7 @@ private fun Problem(
     )
     Text(
         text = body,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+        color = secondaryInk(),
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
     )

@@ -10,18 +10,6 @@ import type { Chapter } from "./wahy";
 export const chapters = "chapters";
 export const complete = "complete";
 
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("aywabayan-tafsir", 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(chapters);
-      request.result.createObjectStore(complete);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
 export function result<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -29,34 +17,36 @@ export function result<T>(request: IDBRequest<T>) {
   });
 }
 
-/** Runs [run] in one transaction of the database [open] opens, and resolves once it is complete. */
-export async function transactionIn<T>(
-  open: () => Promise<IDBDatabase>,
-  stores: string[],
-  mode: IDBTransactionMode,
-  run: (tx: IDBTransaction) => Promise<T>,
-) {
-  const db = await open();
-  try {
-    const tx = db.transaction(stores, mode);
-    const done = new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-    });
-    const [value] = await Promise.all([run(tx), done]);
-    return value;
-  } finally {
-    db.close();
-  }
+/**
+ * The `transaction` of the database [name], version 1 with [stores]: it runs [run] in one transaction of the stores
+ * [used], and resolves once it is complete.
+ */
+export function transactionsOf(name: string, stores: string[]) {
+  return async <T>(
+    used: string[],
+    mode: IDBTransactionMode,
+    run: (tx: IDBTransaction) => Promise<T>,
+  ) => {
+    const request = indexedDB.open(name, 1);
+    request.onupgradeneeded = () => {
+      for (const store of stores) request.result.createObjectStore(store);
+    };
+    const db = await result(request);
+    try {
+      const tx = db.transaction(used, mode);
+      const done = new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+      const [value] = await Promise.all([run(tx), done]);
+      return value;
+    } finally {
+      db.close();
+    }
+  };
 }
 
-export function transaction<T>(
-  stores: string[],
-  mode: IDBTransactionMode,
-  run: (tx: IDBTransaction) => Promise<T>,
-) {
-  return transactionIn(openDatabase, stores, mode, run);
-}
+export const transaction = transactionsOf("aywabayan-tafsir", [chapters, complete]);
 
 export async function installedBooks() {
   const keys = await transaction([complete], "readonly", (tx) =>

@@ -280,8 +280,8 @@ export function plan(areas, files, options, machine) {
     // leased for this run (or any booted simulator handed over); without it but with simpilot installed, each
     // check leases one for its run; with neither, the checks that need a simulator cannot run.
     const simulator = Boolean(machine.simulator || machine.has("simpilot"));
-    const noSimulator = (skip) =>
-      skip.optional || skip.requested || skip.missing
+    const needsSimulator = (skip) =>
+      simulator || skip.optional || skip.requested || skip.missing
         ? skip
         : { missing: "needs a simulator: export SIMPILOT_UDID=<UDID of a booted simulator>" };
     const onSimulator = (command) => {
@@ -312,7 +312,7 @@ export function plan(areas, files, options, machine) {
           "--continue",
           "-Paywabayan.iosTestDevice={udid}",
         ]),
-        simulator ? skipUnless(kotlinOnIos) : noSimulator(skipUnless(kotlinOnIos)),
+        needsSimulator(skipUnless(kotlinOnIos)),
       );
     }
     // The app with its widgets, and the Swift tests (iosAppTests), which need a simulator: "test" builds
@@ -338,7 +338,7 @@ export function plan(areas, files, options, machine) {
       add("xcode build and swift tests", onSimulator(xcodebuild("id={udid}", "test")), skip);
     } else {
       add("xcode build", xcodebuild("generic/platform=iOS Simulator", "build"), skip);
-      add("swift tests", [], noSimulator(skip));
+      add("swift tests", [], needsSimulator(skip));
     }
   }
 

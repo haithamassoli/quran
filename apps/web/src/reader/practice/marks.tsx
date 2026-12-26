@@ -93,16 +93,15 @@ export function Marks({
     return () => abort.abort();
   }, [keys]);
 
-  const rows = Object.keys(marks).map(Number);
+  const rows = Object.entries(marks);
   return (
     <Sheet title={t("marks")} onClose={onClose}>
       <button type="button" className="primary-btn m-3" onClick={review}>
         {training("review")}
       </button>
       {!rows.length && <p className="p-4 text-muted-foreground">{t("empty")}</p>}
-      {rows.map((key) => {
-        const item = marks[key];
-        if (!item) return null;
+      {rows.map(([id, item]) => {
+        const key = Number(id);
         const surah = Math.floor(key / 1_000_000);
         return (
           <div key={key} className="flex items-center gap-2 border-b px-3 py-1">

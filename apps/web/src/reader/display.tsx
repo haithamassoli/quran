@@ -42,86 +42,65 @@ export function DisplaySheet({
   onClose,
 }: Props) {
   const t = useTranslations("Reader");
-  return (
-    <Sheet title={t("display")} beside="left" onClose={onClose}>
-      <div className="settings grid grid-cols-1 gap-0.5 p-4">
-        <DisplayRows
-          preferences={preferences}
-          scale={scale}
-          memorized={memorized}
-          scrolling={scrolling}
-          endScroll={endScroll}
-        />
-      </div>
-    </Sheet>
-  );
-}
-
-function DisplayRows({
-  preferences,
-  scale,
-  memorized,
-  scrolling,
-  endScroll,
-}: Omit<Props, "onClose">) {
-  const t = useTranslations("Reader");
   const h = useTranslations("Header");
   const s = useTranslations("ScrollNav");
   const { resolvedTheme } = useTheme();
   const { prefs, toggle } = preferences;
   return (
-    <>
-      {scale && (
-        <Row>
-          <TextSize title={t("textSize")} scale={scale} preferences={preferences} />
-        </Row>
-      )}
-      {/* The tafsir mode has one direction: its pages turn. */}
-      {scale !== "tafsirScale" && (
+    <Sheet title={t("display")} beside="left" onClose={onClose}>
+      <div className="settings grid grid-cols-1 gap-0.5 p-4">
+        {scale && (
+          <Row>
+            <TextSize title={t("textSize")} scale={scale} preferences={preferences} />
+          </Row>
+        )}
+        {/* The tafsir mode has one direction: its pages turn. */}
+        {scale !== "tafsirScale" && (
+          <Row column>
+            <Legend>{t("direction")}</Legend>
+            <Segmented
+              label={t("direction")}
+              value={prefs.vertical || (scrolling && !scale) ? "vertical" : "horizontal"}
+              choices={[
+                { value: "horizontal", label: t("horizontal") },
+                { value: "vertical", label: t("verticalChoice") },
+              ]}
+              onChange={(choice) => {
+                endScroll();
+                if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
+              }}
+            />
+          </Row>
+        )}
         <Row column>
-          <Legend>{t("direction")}</Legend>
-          <Segmented
-            label={t("direction")}
-            value={prefs.vertical || (scrolling && !scale) ? "vertical" : "horizontal"}
-            choices={[
-              { value: "horizontal", label: t("horizontal") },
-              { value: "vertical", label: t("verticalChoice") },
-            ]}
-            onChange={(choice) => {
-              endScroll();
-              if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
-            }}
-          />
+          <Legend>{h("theme")}</Legend>
+          <ThemeChoice />
         </Row>
-      )}
-      <Row column>
-        <Legend>{h("theme")}</Legend>
-        <ThemeChoice />
-      </Row>
-      <Row column>
-        <Legend>{t("ornaments")}</Legend>
-        <OrnamentsChoice preferences={preferences} row />
-      </Row>
-      {resolvedTheme === "light" && (
-        <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />
-      )}
-      {resolvedTheme === "dark" && (
-        <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
-      )}
-      {!scale && (
-        <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
-      )}
-      {scale !== "tafsirScale" && (
-        <Switch
-          label={t("similarMarks")}
-          summary={s("similarMarksSummary")}
-          checked={prefs.similarMarks}
-          onChange={() => toggle("similarMarks")}
-        >
-          {prefs.similarMarks && memorized && <SimilarScope preferences={preferences} />}
-        </Switch>
-      )}
-    </>
+        <Row column>
+          <Legend>{t("ornaments")}</Legend>
+          <OrnamentsChoice preferences={preferences} row />
+        </Row>
+        {resolvedTheme === "light" && (
+          <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />
+        )}
+        {resolvedTheme === "dark" && (
+          <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
+        )}
+        {!scale && (
+          <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
+        )}
+        {scale !== "tafsirScale" && (
+          <Switch
+            label={t("similarMarks")}
+            summary={s("similarMarksSummary")}
+            checked={prefs.similarMarks}
+            onChange={() => toggle("similarMarks")}
+          >
+            {prefs.similarMarks && memorized && <SimilarScope preferences={preferences} />}
+          </Switch>
+        )}
+      </div>
+    </Sheet>
   );
 }
 

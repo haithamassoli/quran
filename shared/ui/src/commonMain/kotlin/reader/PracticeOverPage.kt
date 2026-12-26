@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,10 +38,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +47,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -94,13 +89,7 @@ internal fun BoxScope.PracticeOverPage(
     val reciting = practice.recitation.active
     val shown = controls.shown && !reciting
     HideWhileRecalling(practice, reciting, controls.hide)
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = shown,
-        modifier = Modifier.align(Alignment.TopCenter),
-        enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
-        exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
-    ) {
+    BarVisibility(shown, Modifier.align(Alignment.TopCenter), fromTop = true) {
         PracticeTopRow(practice, exits, Modifier.background(AyWaBayanThemeTokens.colors.quranBars).edgedBelow())
     }
     Column(
@@ -112,6 +101,7 @@ internal fun BoxScope.PracticeOverPage(
             .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = FloatingBarMargin),
         verticalArrangement = Arrangement.spacedBy(PracticeRowGap),
     ) {
+        val motion = MaterialTheme.motionScheme
         AnimatedVisibility(
             visible = shown,
             enter = slideInVertically(motion.defaultSpatialSpec()) { it / 2 } + fadeIn(motion.defaultEffectsSpec()),
@@ -152,13 +142,13 @@ internal fun Modifier.practiceBar(): Modifier =
  * them taller. The page keeps this much room under it ([practicePadding]).
  */
 @Composable
-internal fun practiceBarHeight(): Dp {
-    val line =
-        with(LocalDensity.current) {
-            MaterialTheme.typography.titleSmallEmphasized.lineHeight
-                .toDp()
-        }
-    return maxOf(BarHeight, line * 2 + PracticeBarPadding * 2)
+internal fun practiceBarHeight(): Dp = maxOf(BarHeight, titleLine() * 2 + PracticeBarPadding * 2)
+
+/** One line of what the bars say, at the reader's text size. */
+@Composable
+internal fun titleLine(): Dp {
+    val style = MaterialTheme.typography.titleSmallEmphasized
+    return with(LocalDensity.current) { style.lineHeight.toDp() }
 }
 
 /** «سمّع», ＋, − and «⋯». */
@@ -244,25 +234,7 @@ private fun ForwardButton(
 /** «⋯» brings the controls over the page and, tinted, sends them away. No ✕: the one at the top leaves the mode. */
 @Composable
 private fun MoreButton(controls: PracticeControls) {
-    val name = stringResource(Res.string.practice_more)
-    val scheme = MaterialTheme.colorScheme
-    LabelledOnLongPress(name) {
-        FilledTonalIconToggleButton(
-            checked = controls.shown,
-            onCheckedChange = { controls.toggle() },
-            shapes = IconButtonDefaults.toggleableShapes(),
-            colors =
-                IconButtonDefaults.filledTonalIconToggleButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = AyWaBayanThemeTokens.colors.text,
-                    checkedContainerColor = scheme.primaryContainer,
-                    checkedContentColor = scheme.onPrimaryContainer,
-                ),
-            modifier = Modifier.size(RecallButtonHeight).semantics { contentDescription = name },
-        ) {
-            Icon(painterResource(Res.drawable.ic_more_horiz), null)
-        }
-    }
+    DockToggle(Res.drawable.ic_more_horiz, stringResource(Res.string.practice_more), controls.shown, controls.toggle)
 }
 
 /** «الأدوات», and the page between its arrows: the row covers the number the page prints. */

@@ -22,9 +22,7 @@ internal fun SurahSegment(
 ) {
     SegmentBody(
         loadable = surah,
-        tabs = { part -> part.tabs.map { stringResource(it.title) } },
-        selectedTab = { part -> part.tabs.indexOf(part.selected) },
-        onSelectTab = { part, index -> actions.selectSurahTab(part.tabs[index]) },
+        tabs = { part -> SegmentTabs(part.tabs, part.selected, SurahTab::title, actions::selectSurahTab) },
     ) { part ->
         val study = part.study
         when (part.selected ?: return@SegmentBody) {

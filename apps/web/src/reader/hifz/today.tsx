@@ -7,7 +7,7 @@ import type { Catalog } from "../types";
 import type { Part, Plan, Run } from "./model";
 import { useKeptPairs } from "./pairs";
 import { Lead, Ring, Row, Rows, Section } from "./parts";
-import type { useHifz } from "./store";
+import type { Hifz } from "./store";
 import { useWords } from "./words";
 
 const parts: Part[] = ["night", "recent", "weak", "round", "new"];
@@ -60,7 +60,7 @@ export function Today({
   open,
 }: {
   catalog: Catalog;
-  hifz: ReturnType<typeof useHifz>;
+  hifz: Hifz;
   /** Recites what is left of the portion, from a run of it. */
   begin: (run?: Run) => void;
   add: () => void;
@@ -159,30 +159,20 @@ export function Today({
     );
   }
 
-  const headline = paused
-    ? t("paused")
+  const [headline, under] = paused
+    ? [t("paused"), t("pausedHint")]
     : empty
-      ? t("nothingYet")
+      ? [t("nothingYet"), t("nothingYetHint")]
       : finished
-        ? t("finished")
+        ? [t("finished"), t("finishedHint")]
         : resting
-          ? t("rest")
-          : !total
-            ? t("nothingDue")
-            : minutes === 0
-              ? t("lessonLeft")
-              : t("minutesLeft", n(minutes));
-  const under = paused
-    ? t("pausedHint")
-    : empty
-      ? t("nothingYetHint")
-      : finished
-        ? t("finishedHint")
-        : resting
-          ? t("restHint")
+          ? [t("rest"), t("restHint")]
           : next
-            ? t("next", { run: words.run(next) })
-            : t("nothingDueHint");
+            ? [
+                minutes === 0 ? t("lessonLeft") : t("minutesLeft", n(minutes)),
+                t("next", { run: words.run(next) }),
+              ]
+            : [t("nothingDue"), t("nothingDueHint")];
   const goal = view.goal;
   return (
     <>
@@ -287,7 +277,7 @@ export function Today({
           )}
         </div>
       </div>
-      <div className="hifz-foot">
+      <div className="plan-foot">
         {paused ? (
           <button
             type="button"

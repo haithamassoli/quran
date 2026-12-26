@@ -18,8 +18,6 @@ class LruMap<K, V : Any>(
     // first key is the least recently used one.
     private val entries = LinkedHashMap<K, V>()
 
-    val size: Int get() = entries.size
-
     /** The value of [key], which becomes the most recently used entry; `null` when absent. */
     operator fun get(key: K): V? = entries.remove(key)?.also { entries[key] = it }
 
@@ -46,8 +44,6 @@ class LruMap<K, V : Any>(
     ) {
         if (entries[key] == value) entries.remove(key)
     }
-
-    operator fun contains(key: K): Boolean = key in entries
 
     /** Evicts the least recently used entries until at most [size] are left, e.g. when memory runs low. */
     fun trimToSize(size: Int) {

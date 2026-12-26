@@ -17,14 +17,11 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +29,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -133,7 +127,8 @@ private val ListeningBackground.label: StringResource
 /**
  * The choices in a sheet over the screen that opened it. The listening screen wraps it in [ListeningSheetTheme], and
  * the reader's recitation row leaves it in the app's theme: its colours, the content's and the scrim's come from the
- * theme around it.
+ * theme around it. Only [ListeningSheet.DOWNLOADS] leads on with [openDownloads]: the row, which opens the voices
+ * alone, leaves it out.
  */
 @Composable
 internal fun ListeningOptions(
@@ -141,7 +136,7 @@ internal fun ListeningOptions(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
-    openDownloads: (() -> Unit)? = null,
+    openDownloads: () -> Unit = {},
 ) {
     val picker = rememberSurahPicking()
     ModalSheet(
@@ -151,14 +146,8 @@ internal fun ListeningOptions(
         // system bars' icons are made light or dark from it.
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = picker.reciter == null),
+        onBack = if (picker.reciter == null) null else picker::back,
     ) {
-        // The system's back goes where the arrow does.
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = picker.reciter != null,
-            onBackCompleted = picker::back,
-        )
         OptionsContent(
             sheet,
             state,
@@ -183,7 +172,7 @@ internal fun OptionsContent(
     controller: ListeningController,
     picker: SurahPicking,
     dismiss: () -> Unit,
-    openDownloads: (() -> Unit)?,
+    openDownloads: () -> Unit,
     modifier: Modifier = Modifier,
     close: @Composable () -> Unit = {},
 ) {
@@ -192,94 +181,81 @@ internal fun OptionsContent(
     val place = remember(scroll, field) { DownloadsPlace(scroll, field, state.downloads) }
     val picking = picker.reciter
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        // The lists of surahs are lazy ones of their own: they cannot sit in the scrolling column of the others.
-        when {
-            picking != null -> {
-                SheetTitle(
-                    stringResource(Res.string.listening_pick_surahs),
-                    start = { BackButton(picker::back) },
-                    action = close,
-                )
-                VoiceLine(picking)
-                SurahPicker(picking, state, controller)
-            }
-
-            sheet == ListeningSheet.SURAHS -> {
-                SheetTitle(stringResource(sheet.title), action = close)
-                VoiceLine(state.reciter)
-                SurahList(state, controller) {
-                    controller.chooseSurah(it)
-                    dismiss()
+        if (picking != null) {
+            SheetTitle(
+                stringResource(Res.string.listening_pick_surahs),
+                start = { BackButton(picker::back) },
+                action = close,
+            )
+            VoiceLine(picking)
+            SurahPicker(picking, state, controller)
+        } else {
+            SheetTitle(stringResource(sheet.title), action = close)
+            // Each scrolls by itself: the lists of surahs are lazy ones, which cannot sit in a scrolling column.
+            when (sheet) {
+                ListeningSheet.SHUFFLE -> {
+                    Shuffles(state.shuffle) {
+                        controller.setShuffle(it)
+                        dismiss()
+                    }
                 }
-            }
 
-            else -> {
-                SheetTitle(stringResource(sheet.title), action = close)
-                if (sheet == ListeningSheet.DOWNLOADS) {
+                ListeningSheet.TIMER -> {
+                    Timers(state, controller) {
+                        controller.setTimer(it)
+                        dismiss()
+                    }
+                }
+
+                ListeningSheet.VOICE -> {
+                    Voices(state, controller, dismiss)
+                }
+
+                ListeningSheet.BACKGROUND -> {
+                    Backgrounds(state) {
+                        controller.setBackground(it)
+                        dismiss()
+                    }
+                }
+
+                ListeningSheet.DOWNLOADS -> {
                     ListeningDownloads(state, controller, place, openDownloads, picker::open)
-                } else {
-                    Settings(sheet, state, controller, dismiss)
+                }
+
+                ListeningSheet.SURAHS -> {
+                    VoiceLine(state.reciter)
+                    SurahList(state, controller) {
+                        controller.chooseSurah(it)
+                        dismiss()
+                    }
                 }
             }
         }
     }
 }
 
+/** The speed and the reciters: side by side on a phone on its side, where the list would start below the fold. */
 @Composable
-private fun Settings(
-    sheet: ListeningSheet,
+private fun Voices(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
 ) {
-    if (sheet == ListeningSheet.VOICE) {
-        // The speed and the reciters side by side on a phone on its side, where the list would start below the fold.
-        val sideways = LocalWindowShape.current.sideways
-        SheetColumns(
-            gap = 14.dp,
-            columnGap = 24.dp,
-            first = {
-                SpeedChoices(state.speed, controller::setSpeed, compact = sideways)
-                if (!sideways) HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
-            },
-            second = {
-                Reciters(state) {
-                    controller.selectReciter(it)
-                    dismiss()
-                }
-            },
-        )
-        return
-    }
-    Column(
-        Modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        when (sheet) {
-            ListeningSheet.SHUFFLE -> {
-                Shuffles(state.shuffle) {
-                    controller.setShuffle(it)
-                    dismiss()
-                }
+    val sideways = LocalWindowShape.current.sideways
+    SheetColumns(
+        gap = 14.dp,
+        columnGap = 24.dp,
+        first = {
+            SpeedChoices(state.speed, controller::setSpeed, compact = sideways)
+            if (!sideways) HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
+        },
+        second = {
+            Reciters(state) {
+                controller.selectReciter(it)
+                dismiss()
             }
-
-            ListeningSheet.TIMER -> {
-                Timers(state, controller) {
-                    controller.setTimer(it)
-                    dismiss()
-                }
-            }
-
-            ListeningSheet.BACKGROUND -> {
-                Backgrounds(state) {
-                    controller.setBackground(it)
-                    dismiss()
-                }
-            }
-
-            ListeningSheet.VOICE, ListeningSheet.SURAHS, ListeningSheet.DOWNLOADS -> {}
-        }
-    }
+        },
+    )
 }
 
 /** Each draw, and the order of the mushaf after them. Choosing the running draw again draws anew. */
@@ -290,7 +266,7 @@ private fun Shuffles(
     chosen: ListeningShuffle,
     choose: (ListeningShuffle) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(stringResource(Res.string.listening_shuffle_detail), style = MaterialTheme.typography.bodyMedium)
         ChoiceGrid(
             shuffleOrder,
@@ -332,7 +308,7 @@ private fun Timers(
     choose: (SleepTimer) -> Unit,
 ) {
     val left = state.key.surahInfo.ayahCount - state.key.ayah
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (state.timer == SleepTimer.OFF) {
             Text(stringResource(Res.string.listening_timer_detail), style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -372,12 +348,12 @@ private fun TimerStatus(
         if (surah) {
             left.toFloat() / state.key.surahInfo.ayahCount
         } else {
-            (minutes ?: 0).toFloat() / state.timer.minutes
+            minutes.toFloat() / state.timer.minutes
         }
     val headline =
         when {
             surah -> stringResource(Res.string.listening_timer_end_detail)
-            minutes == null || minutes == 0 -> stringResource(Res.string.listening_timer_finishing)
+            minutes == 0 -> stringResource(Res.string.listening_timer_finishing)
             else -> stringResource(Res.string.listening_timer_remaining, minutes.toArabicIndicDigits())
         }
     Row(
@@ -401,7 +377,7 @@ private fun TimerStatus(
                 if (surah) {
                     left.toArabicIndicDigits()
                 } else {
-                    stringResource(Res.string.listening_timer_minutes_short, (minutes ?: 0).toArabicIndicDigits())
+                    stringResource(Res.string.listening_timer_minutes_short, minutes.toArabicIndicDigits())
                 },
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
@@ -441,7 +417,7 @@ private fun Backgrounds(
     state: ListeningState,
     choose: (ListeningBackground) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.listening_background_detail), style = MaterialTheme.typography.bodyMedium)
         // Separate pieces, whose chosen one is rounder than the others.
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {

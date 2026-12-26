@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -86,7 +85,7 @@ internal fun WidgetBeads(
 ) {
     Spacer(
         modifier.drawWithCache {
-            val side = min(size.width, size.height)
+            val side = size.minDimension
             onDrawBehind {
                 repeat(BEADS) {
                     val angle = TURN * it / BEADS

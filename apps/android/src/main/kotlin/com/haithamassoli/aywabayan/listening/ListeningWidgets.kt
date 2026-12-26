@@ -20,6 +20,7 @@ import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
 import com.haithamassoli.aywabayan.widgets.STAGE_CELLS
 import com.haithamassoli.aywabayan.widgets.TWO_CELLS
+import com.haithamassoli.aywabayan.widgets.provider
 import com.haithamassoli.aywabayan.widgets.update
 import org.koin.core.context.GlobalContext
 import java.io.File
@@ -55,6 +56,8 @@ internal abstract class ListeningWidget : AppWidgetProvider() {
         GlobalContext.get().get<AndroidListeningWidgets>().refresh()
     }
 }
+
+internal val PLAYERS = setOf(HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE)
 
 internal const val OPEN_LISTENING = "com.haithamassoli.aywabayan.OPEN_LISTENING"
 
@@ -147,14 +150,12 @@ internal class AndroidListeningWidgets(
         render()
     }
 
-    private fun ids(): List<Pair<Int, IntArray>> {
+    /** The widgets of each kind that is placed. */
+    private fun ids(): Map<HomeWidget, IntArray> {
         val manager = AppWidgetManager.getInstance(context)
-        return listOf(
-            R.layout.widget_listening_cover to CoverWidget::class.java,
-            R.layout.widget_listening_bar to BarWidget::class.java,
-            R.layout.widget_listening_stage to StageWidget::class.java,
-        ).map { (layout, provider) -> layout to manager.getAppWidgetIds(ComponentName(context, provider)) }
-            .filter { it.second.isNotEmpty() }
+        return PLAYERS
+            .associateWith { manager.getAppWidgetIds(ComponentName(context, it.provider)) }
+            .filterValues { it.isNotEmpty() }
     }
 
     /** What is known already, on the main thread: unlike [refresh] it asks the controller for nothing. */
@@ -165,12 +166,12 @@ internal class AndroidListeningWidgets(
         val snapshot = live ?: restore()
         val cover = snapshot?.let { coverOf(it.surah) }
         val manager = AppWidgetManager.getInstance(context)
-        for ((layout, ids) in placed) {
-            val (widget, usual) =
-                when (layout) {
-                    R.layout.widget_listening_cover -> HomeWidget.LISTENING_COVER to TWO_CELLS
-                    R.layout.widget_listening_stage -> HomeWidget.LISTENING_STAGE to STAGE_CELLS
-                    else -> HomeWidget.LISTENING_BAR to FOUR_CELLS
+        for ((widget, ids) in placed) {
+            val (layout, usual) =
+                when (widget) {
+                    HomeWidget.LISTENING_COVER -> R.layout.widget_listening_cover to TWO_CELLS
+                    HomeWidget.LISTENING_STAGE -> R.layout.widget_listening_stage to STAGE_CELLS
+                    else -> R.layout.widget_listening_bar to FOUR_CELLS
                 }
             val western = WidgetLooks.western(widget)
             manager.update(ids, usual) { views.of(layout, it, snapshot, cover, western) }

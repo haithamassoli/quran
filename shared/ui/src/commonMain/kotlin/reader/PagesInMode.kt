@@ -27,7 +27,6 @@ import com.haithamassoli.aywabayan.ui.similar.rememberSimilarMarks
 import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.module.dsl.viewModel
 
 /**
  * The pages in the chosen mode. They collect what only they draw, so a new bookmark leaves the bars alone.

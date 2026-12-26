@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { catalog, lines, mushaf, pageOf, texts } from "./reader";
 
 // The text mushaf a page at a time and the tafsir mode's text size, on synthetic pages: CI has no data pack. The
 // column of all the pages, the default direction, has its own file (text-column.spec.ts).
@@ -7,73 +8,25 @@ async function reader(page: Page) {
     localStorage.setItem("reader-tour", "1");
     localStorage.setItem("reader-vertical", "0");
   });
-  await page.route("**/api/mushaf/**", async (route) => {
-    const url = new URL(route.request().url());
-    const [, , , name, id] = url.pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 2, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
-        },
-      });
-    if (name === "page") {
-      const number = Number(id);
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [1],
-          juz: 1,
-          ayahs: [
-            { surah: 1, ayah: 1, key: 1001, page: number, text: "نص تجريبي", section: 1 },
-            { surah: 1, ayah: 2, key: 1002, page: number, text: "آية ثانية", section: 1 },
-          ],
-          lines: Array.from({ length: 15 }, (_, i) => ({
-            line: i + 1,
-            type: 3,
-            empty: Number(i !== 7 && i !== 8),
-          })),
-          words: [
-            {
-              key: 1001001,
-              surah: 1,
-              ayah: 1,
-              word: 1,
-              line: 8,
-              text: "نص",
-              left: 0.4,
-              right: 0.6,
-            },
-            {
-              key: 1002001,
-              surah: 1,
-              ayah: 2,
-              word: 1,
-              line: 9,
-              text: "آية",
-              left: 0.4,
-              right: 0.6,
-            },
-          ],
-          rects: [],
-          markers: [
-            { key: 1001, line: 8, x: 0.3, y: 0.5 },
-            { key: 1002, line: 9, x: 0.3, y: 0.5 },
-          ],
-          headers: [],
-        },
-      });
-    }
-    if (name === "lines" || name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
-      });
-    if (name === "fonts") return route.abort();
-    if (name === "tafsir") return route.fulfill({ json: { 1001: "تفسير تجريبي" } });
-    return route.fulfill({ status: 404 });
+  await mushaf(page, {
+    catalog: () => catalog(2),
+    page: (id) =>
+      pageOf(id, {
+        ayahs: [
+          { surah: 1, ayah: 1, key: 1001, page: Number(id), text: "نص تجريبي", section: 1 },
+          { surah: 1, ayah: 2, key: 1002, page: Number(id), text: "آية ثانية", section: 1 },
+        ],
+        lines: lines(8, 9),
+        words: [
+          { key: 1001001, surah: 1, ayah: 1, word: 1, line: 8, text: "نص", left: 0.4, right: 0.6 },
+          { key: 1002001, surah: 1, ayah: 2, word: 1, line: 9, text: "آية", left: 0.4, right: 0.6 },
+        ],
+        markers: [
+          { key: 1001, line: 8, x: 0.3, y: 0.5 },
+          { key: 1002, line: 9, x: 0.3, y: 0.5 },
+        ],
+      }),
+    tafsir: texts.tafsir,
   });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });

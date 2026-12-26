@@ -2,6 +2,7 @@ import { listSurahs, SimilarBook, type SimilarCardInfo } from "@/lib/quran";
 import { readData } from "../data";
 import { keptText } from "../kept-text";
 import type { Ayah } from "../types";
+import { wordId } from "./ids";
 import { type SimilarPart, similarUrl } from "./parts";
 
 /**
@@ -19,8 +20,6 @@ export function keyOf(index: number) {
   const surah = starts.findLastIndex((start) => start <= index);
   return (surah + 1) * 1000 + index - (starts[surah] ?? 0) + 1;
 }
-const wordId = (key: number) =>
-  `${Math.floor(key / 1_000_000)}:${Math.floor(key / 1000) % 1000}:${key % 1000}`;
 
 /** The page on screen comes first: reading the table takes some 20 ms on a computer, a few times that on a phone. */
 const idle = () =>

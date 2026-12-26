@@ -81,10 +81,11 @@ times (`withFrameNanos`) there.
   ```
 
   `<device>` is the phone as `xcrun devicectl list devices` names it. The script finds the app's process from
-  its bundle id (`ios-hitches.py pid`), so nothing about one phone is written in it. The gesture coordinates
-  default to an iPhone 11's screen in points; on another phone set `CENTRE`, `SLIDER_X`, `SLIDER_Y` and `SWIPE`
-  (`sh tools/perf/ios-hitches.sh` lists them). Each run ends with a line `PERF hitches run=scrub1 hitches=…
-  totalMs=… maxMs=…`, and for a scrub the page the slider ended on, which should be the same in every run.
+  its bundle id (`ios-hitches.py pid`), so nothing about one phone is written in it. The scrub opens the
+  card of the page slider and reads where its track is; the tap that shows the bars and the swipes default to an
+  iPhone 11's screen in points, so on another phone set `CENTRE` and `SWIPE` (`sh tools/perf/ios-hitches.sh` lists
+  them). Each run ends with a line `PERF hitches run=scrub1 hitches=… totalMs=… maxMs=…`, and for a scrub the page
+  the slider ended on, which should be the same in every run.
 
 ## Simulator
 
@@ -137,7 +138,7 @@ QURAN_PACK_DIR=<main checkout>/build/quran-pack/quran-data sh tools/perf/ios-sce
   (`ios-memory-warning.swift`) and idles 10 s more; it warns when the app did not log "Received memory warning.".
   With `AWAY=1` as well, the settings open first, so the warning arrives while the reader is off screen.
 - `AGENT_DEVICE=<command>` drives the simulator with the `agent-device` command a harness bound to it (T3's
-  device panel), instead of `agent-device --session perf-ios --platform ios --udid <UDID>`.
+  device panel), instead of `agent-device --session perf-ios-<UDID> --platform ios --udid <UDID>`.
 - The script checks that search opened page 300 and, at the end, writes the page the swipes reached to
   `pages.txt` (320 when every swipe turned a page).
 - The last line is the result: `PERF footprint ... peakMib=… kernelPeakMib=… finalMib=…`. `peakMib` is the

@@ -1,8 +1,10 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -303,3 +305,7 @@ internal fun AyahColors.highlight(color: AnnotationColor): BookmarkSwatch =
         AnnotationColor.Question -> highlightQuestion
         AnnotationColor.Review -> highlightReview
     }
+
+/** What stands beside something more important, as the summary under the name of a setting. */
+@Composable
+internal fun secondaryInk(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f)

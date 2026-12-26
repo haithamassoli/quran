@@ -61,13 +61,13 @@ struct RingNumber: View {
 struct RingArc: Shape {
     let start: Double
     let end: Double
-    var radius = 0.43
     var wave = 0.0
 
     /// A clock's hands turn the same way in a right-to-left layout. Before iOS 17 no shape is mirrored.
     @available(iOSApplicationExtension 17.0, *)
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
+    private static let radius = 0.43
     /// A whole number of waves: a full ring meets itself.
     private static let waves = 10.0
 
@@ -77,7 +77,7 @@ struct RingArc: Shape {
         var path = Path()
         for step in 0...steps {
             let angle = 2 * Double.pi * (start + (end - start) * Double(step) / Double(steps))
-            let reach = (radius + wave * cos(Self.waves * angle)) * side
+            let reach = (Self.radius + wave * cos(Self.waves * angle)) * side
             let point = CGPoint(x: rect.midX + reach * sin(angle), y: rect.midY - reach * cos(angle))
             if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
         }

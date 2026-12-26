@@ -181,7 +181,7 @@ private fun emphasisEnd(
 
 private const val FOOTNOTE_OPEN = '¬'
 private const val FOOTNOTE_CLOSE = '¥'
-private val CARRIAGE_RETURN = Regex("""\r\n?""")
+internal val CARRIAGE_RETURN = Regex("""\r\n?""")
 internal const val QURAN_OPEN = '﴿'
 internal const val QURAN_CLOSE = '﴾'
 private val BREAK_TAG = Regex("""[ \t]*<br\s*/?>[ \t]*""", RegexOption.IGNORE_CASE)

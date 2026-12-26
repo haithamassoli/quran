@@ -11,9 +11,9 @@ import com.haithamassoli.aywabayan.core.hifz.decodeHifz
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
-import com.haithamassoli.aywabayan.data.settings.SYNC_RECORD
 import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.readPreferences
+import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -63,28 +63,11 @@ private fun seeded(preferences: Preferences): HifzRecord =
         },
     )
 
-/**
- * A text this version cannot read may be years of a reader's work: it is kept before another takes its place. The
- * account is met anew after that, now or at the next sign-in: compared with what both had, all that the new text lacks
- * would pass for deleted, and go from every device.
- */
-internal fun MutablePreferences.setAsideUnreadable() {
-    this[HIFZ]?.takeIf { decodeHifz(it) == null }?.let {
-        this[HIFZ_UNREADABLE] = it
-        remove(SYNC_RECORD)
-    }
-}
-
-/** Leaves no record in the place of one this version cannot read, which is set aside; false when it can. */
-internal fun MutablePreferences.dropUnreadable(): Boolean {
-    if (this[HIFZ]?.let(::decodeHifz) != null || this[HIFZ] == null) return false
-    setAsideUnreadable()
-    remove(HIFZ)
-    return true
-}
+/** Leaves no record in the place of one this version cannot read, which is set aside. */
+internal fun MutablePreferences.dropUnreadable() = setAsideUnreadable(HIFZ, HIFZ_UNREADABLE) { decodeHifz(it) != null }
 
 private fun MutablePreferences.write(record: HifzRecord) {
-    setAsideUnreadable()
+    dropUnreadable()
     this[HIFZ] = encodeHifz(record)
 }
 

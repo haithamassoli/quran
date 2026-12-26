@@ -6,8 +6,9 @@ import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { AyahActions, AyahHeaderActions } from "../navigation/actions";
+import { useSlotName } from "../navigation/bookmarks";
 import { reference, StorageError } from "../navigation/common";
-import { isOnAyah, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
+import { isOn, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
 import { type Beside, Sheet } from "../sheet";
 import type { Ayah, Catalog, Passage, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
@@ -200,13 +201,12 @@ function QuickBookmark({
   onPin: (id: number) => void;
 }) {
   const t = useTranslations("Study");
-  const n = useTranslations("Navigation");
+  const slotName = useSlotName();
   const slot = library.slots.find((item) => item.id === pinned) ?? lastUsedSlot(library.slots);
   // No bookmark at all: «فاصل آخر…» of «خيارات الآية» makes one.
   if (!slot) return null;
-  const on = isOnAyah(slot, ayah.key);
-  const name = slot.name || n("bookmark", { color: n(`color.${slot.color}`) });
-  const label = t(on ? "quickBookmarkRemove" : "quickBookmarkPlace", { name });
+  const on = isOn(slot, ayah.key);
+  const label = t(on ? "quickBookmarkRemove" : "quickBookmarkPlace", { name: slotName(slot) });
   const color = `var(--bookmark-${slot.color})`;
   // The bookmark's hue in both states, so the reader knows which bookmark a tap moves: outlined while it is
   // elsewhere, filled once it marks this ayah. The icon's shade is the one that keeps 3:1 (navigation/bookmarks.css).

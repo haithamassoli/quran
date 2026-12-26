@@ -1,9 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -16,15 +13,14 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.text.font.createFontFamilyResolver
-import androidx.core.content.ContextCompat
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.context.GlobalContext
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer =
@@ -58,15 +54,7 @@ private class AndroidPlayer(
             .setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener(::onFocusChange, Handler(Looper.getMainLooper()))
             .build()
-    private val headphones =
-        object : BroadcastReceiver() {
-            override fun onReceive(
-                context: Context,
-                intent: Intent,
-            ) {
-                if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) remote.pause()
-            }
-        }
+    private val headphones = HeadphonesWatch(context) { remote.pause() }
 
     // MediaPlayer holds its own lock only during playback. Bridge the network and decoder gap between ayahs,
     // with a timeout in case a cancelled or stalled request never reaches play().
@@ -152,12 +140,7 @@ private class AndroidPlayer(
         buffering.acquire(BUFFER_TIMEOUT_MILLIS)
         release()
         if (session == null) {
-            ContextCompat.registerReceiver(
-                context,
-                headphones,
-                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+            headphones.start()
             session = AndroidSession(context, remote)
         }
         session?.prepare(title, artist, surah)
@@ -176,7 +159,7 @@ private class AndroidPlayer(
                 val image = attempt { artworks.image(surah, artworkFonts) } ?: return@launch
                 if (artworkSurah != surah) return@launch
                 val bitmap = image.asAndroidBitmap()
-                val png = withContext(Dispatchers.Default) { bitmap.png() } ?: return@launch
+                val png = attempt { withContext(Dispatchers.Default) { image.encodeToPng() } } ?: return@launch
                 if (artworkSurah != surah) return@launch
                 artwork = Triple(surah, bitmap, png)
                 session?.showArtwork(bitmap, png)
@@ -259,7 +242,7 @@ private class AndroidPlayer(
         if (buffering.isHeld) buffering.release()
         release()
         audio.abandonAudioFocusRequest(focus)
-        if (session != null) context.unregisterReceiver(headphones)
+        if (session != null) headphones.stop()
         session?.close()
         session = null
     }
@@ -436,12 +419,3 @@ private class StreamingLock(
         if (lock.isHeld) lock.release()
     }
 }
-
-/** The cover as Media3 carries it. Null for a bitmap Android cannot encode, which leaves the controls without one. */
-private fun Bitmap.png(): ByteArray? {
-    val out = ByteArrayOutputStream()
-    return if (compress(Bitmap.CompressFormat.PNG, LOSSLESS, out)) out.toByteArray() else null
-}
-
-/** PNG ignores the quality; the highest says so. */
-private const val LOSSLESS = 100

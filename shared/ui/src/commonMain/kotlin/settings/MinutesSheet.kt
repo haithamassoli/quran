@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -17,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,7 +30,7 @@ import com.haithamassoli.aywabayan.ui.reminders.NO_ADJUSTMENTS
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
-import com.haithamassoli.aywabayan.ui.reminders.displayDigits
+import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.todayTimes
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reminders_adjust
@@ -54,8 +54,9 @@ internal fun MinutesSheet(
     iqama: Boolean,
     close: () -> Unit,
 ) {
-    // Only the list this sheet edits: a position found while it is open stays when it saves.
-    var values by remember { mutableStateOf(if (iqama) settings.iqama else settings.adjustments) }
+    // Only the list this sheet edits: a position found while it is open stays when it saves. Saveable, as the sheet
+    // itself comes back when Android makes the screen again (a new font size) and saves only once closed.
+    var values by rememberSerializable { mutableStateOf(if (iqama) settings.iqama else settings.adjustments) }
 
     fun ReminderSettings.edited() = if (iqama) copy(iqama = values) else copy(adjustments = values)
     val finish = {
@@ -68,12 +69,6 @@ internal fun MinutesSheet(
     val draft = settings.edited()
     val prayers = remember(draft) { todayTimes(draft, Clock.System.now().toEpochMilliseconds()) }
 
-    fun set(
-        index: Int,
-        value: Int,
-    ) {
-        values = values.toMutableList().also { it[index] = value }
-    }
     SettingsSheet(
         title = if (iqama) Res.string.reminders_iqama_times else Res.string.reminders_adjust,
         close = finish,
@@ -99,7 +94,7 @@ internal fun MinutesSheet(
         ) {
             prayers.forEachIndexed { index, prayer ->
                 MinutesRow(prayer, values[index], iqama, ListItemDefaults.segmentedShapes(index, prayers.size)) {
-                    set(index, it)
+                    values = values.toMutableList().also { list -> list[index] = it }
                 }
             }
         }
@@ -125,9 +120,7 @@ private fun MinutesRow(
                 if (iqama) prayer.iqamaTime else prayer.time,
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 color =
-                    if (iqama ||
-                        value != 0
-                    ) {
+                    if (iqama || value != 0) {
                         AyWaBayanThemeTokens.colors.tint
                     } else {
                         MaterialTheme.colorScheme.onSurface
@@ -151,5 +144,4 @@ private fun MinutesRow(
 }
 
 @Composable
-private fun minutesLabel(minutes: Int) =
-    stringResource(Res.string.reminders_minutes, minutes.toString().displayDigits())
+private fun minutesLabel(minutes: Int) = stringResource(Res.string.reminders_minutes, minutes.displayNumber())

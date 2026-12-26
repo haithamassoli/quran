@@ -12,7 +12,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Block, type Run, segmentCount, segmented } from "../study/segments";
+import { scrollerOf } from "../study/scroller";
+import { type Block, segmentCount, segmented } from "../study/segments";
+import type { Run } from "../study/text";
 import {
   annotationState,
   clearSelection,
@@ -51,7 +53,7 @@ export function PassageText({ text }: { text: string }) {
   );
 }
 
-/** One tafsir entry with its run styled ([Styled]) and nothing to annotate it with: the word panel's texts. */
+/** One run of a study text in its style, whole or the part [text] of it. */
 export function Styled({ run, text = run.text }: { run: Run; text?: string }) {
   switch (run.kind) {
     case "quote":
@@ -114,11 +116,11 @@ function wasTap(root: HTMLElement) {
   return !selection || selection.isCollapsed || !root.contains(selection.anchorNode);
 }
 
-/** Moves the focus to the toolbar's first colour, once it is drawn. */
-/*
- * Focus moves to the toolbar once it is drawn, without scrolling to it. A tapped passage near the bottom would stay
- * under the toolbar, which covers the last lines of the text (on a phone on its side, most of what is left of them):
- * it scrolls up just enough, the text's scroll padding (annotations.css) keeping it clear of the toolbar.
+/**
+ * Moves the focus to the toolbar's first colour once it is drawn, without scrolling to it. A tapped passage near the
+ * bottom would stay under the toolbar, which covers the last lines of the text (on a phone on its side, most of what
+ * is left of them): it scrolls up just enough, the text's scroll padding (annotations.css) keeping it clear of the
+ * toolbar.
  */
 function focusToolbar(tapped?: HTMLElement) {
   requestAnimationFrame(() => {
@@ -147,14 +149,6 @@ interface Watching {
 const observers = new WeakMap<Element, Watching>();
 /** The observer of entries that no scroller holds: the page itself scrolls. */
 let viewport: Watching | undefined;
-
-function scrollerOf(element: Element) {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    const { overflowY } = getComputedStyle(parent);
-    if (overflowY === "auto" || overflowY === "scroll") return parent;
-  }
-  return null;
-}
 
 function watchingOf(root: Element | null) {
   const found = root ? observers.get(root) : viewport;
@@ -211,7 +205,7 @@ const cancelIdle = (id: number) =>
 export function AnnotatedText({ raw, runs, entry }: { raw: string; runs: Run[]; entry: Entry }) {
   const t = useTranslations("Annotations");
   const surface = useContext(AnnotationSurface) ?? "";
-  const reveal = useReveal();
+  const revealed = useReveal(surface, entry.key, entry.book) !== undefined;
   const plain = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -232,8 +226,6 @@ export function AnnotatedText({ raw, runs, entry }: { raw: string; runs: Run[]; 
       cancelIdle(idle);
     };
   }, [near, raw]);
-  const revealed =
-    reveal?.surface === surface && reveal.key === entry.key && reveal.book === entry.book;
   // Once cut, an entry stays cut: the reveal it was cut for is taken as soon as it is drawn.
   if (revealed && !near) setNear(true);
   if (near || revealed) return <SegmentedText raw={raw} entry={entry} focus={focused} />;
@@ -284,7 +276,7 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
   const annotations = useEntryAnnotations(entry.key, entry.book);
   const placed = useMemo(() => placeAnnotations(text, annotations), [text, annotations]);
   const selection = useEntrySelection(surface, entry.key, entry.book);
-  const reveal = useReveal();
+  const here = useReveal(surface, entry.key, entry.book);
   const loaded = useStoreLoaded();
   const blocks = useMemo(
     () =>
@@ -364,10 +356,6 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
 
   // Opened from the collection or the search: once the entry is drawn, and for an annotation once they are read, the
   // passage scrolls into view and flashes, once. One that cannot be found any more opens the entry without a flash.
-  const here =
-    reveal?.surface === surface && reveal.key === entry.key && reveal.book === entry.book
-      ? reveal.passage
-      : undefined;
   const drawn =
     here !== undefined &&
     ("segment" in here || placed.some((item) => item.annotation.id === here.annotation));

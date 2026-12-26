@@ -18,6 +18,8 @@ on:
     paths:
       - .github/workflows/deploy-web.yml
       - apps/web/**
+      # The text of the privacy page.
+      - docs/privacy.md
       - packages/**
       - shared/core/**
       - shared/ui/src/commonMain/composeResources/files/search/**
@@ -35,6 +37,7 @@ on:
     paths:
       - .github/workflows/deploy-web.yml
       - apps/web/**
+      - docs/privacy.md
       - packages/**
       - shared/core/**
       - shared/ui/src/commonMain/composeResources/files/search/**

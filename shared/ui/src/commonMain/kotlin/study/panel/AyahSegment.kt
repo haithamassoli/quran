@@ -74,9 +74,7 @@ internal fun AyahSegment(
     val booksRow = rememberLazyListState()
     SegmentFrame(
         loadable = ayah,
-        tabs = { part -> part.tabs.map { stringResource(it.title) } },
-        selectedTab = { part -> part.tabs.indexOf(part.selected) },
-        onSelectTab = { part, index -> actions.selectAyahTab(part.tabs[index]) },
+        tabs = { part -> SegmentTabs(part.tabs, part.selected, AyahTab::title, actions::selectAyahTab) },
     ) { part ->
         if (part.selected == AyahTab.TAFSIR) {
             TafsirTab(part, booksRow, actions)

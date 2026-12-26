@@ -37,7 +37,7 @@ data class ReminderSettings(
     val night: Boolean = false,
     val friday: Boolean = false,
     val prayerSound: String = BY_PRAYER,
-    val reminderSound: String = "spoken",
+    val reminderSound: String = SPOKEN,
     val prayerOverSilent: Boolean = false,
     val dhikrOverSilent: Boolean = false,
     val livePrayer: Boolean = false,
@@ -132,7 +132,6 @@ data class PrayerTime(
     val atMillis: Long,
     val name: String,
     val time: String,
-    val iqamaAtMillis: Long,
     val iqamaTime: String,
 )
 
@@ -202,7 +201,7 @@ object Reminders {
         val clip =
             when {
                 prayer -> adhanSound(value.prayerSound, value.prayers.minOrNull() ?: 0)
-                value.reminderSound == "spoken" -> spokenClip(dailyClips.first { it in value.dailyKinds })
+                value.reminderSound == SPOKEN -> spokenClip(dailyClips.first { it in value.dailyKinds })
                 else -> value.reminderSound
             }
         val overSilent = if (prayer) value.prayerOverSilent else value.dhikrOverSilent

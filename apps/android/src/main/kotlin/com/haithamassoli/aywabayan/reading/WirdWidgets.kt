@@ -1,13 +1,10 @@
 package com.haithamassoli.aywabayan.reading
 
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.core.wird.weekStart
-import com.haithamassoli.aywabayan.reminders.receive
 import com.haithamassoli.aywabayan.reminders.reminderJob
 import com.haithamassoli.aywabayan.reminders.widgetIds
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
@@ -15,30 +12,13 @@ import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import com.haithamassoli.aywabayan.ui.wird.WirdTapped
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
+import com.haithamassoli.aywabayan.widgets.QueuedWidget
 import com.haithamassoli.aywabayan.widgets.update
 import kotlinx.coroutines.Job
 import org.koin.core.context.GlobalContext
 
 /** «وردي»: what is read of today's wird and the + that adds to it, with the days of the week when it is wide. */
-internal class DailyWirdWidget : AppWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) = redraw()
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) = redraw()
-
-    /** Nothing is left to draw; the midnight alarm may have to go. */
-    override fun onDisabled(context: Context) = redraw()
-
-    private fun redraw() = receive { GlobalContext.get().get<AndroidWirdWidgets>().draw() }
-}
+internal class DailyWirdWidget : QueuedWidget({ GlobalContext.get().get<AndroidWirdWidgets>().draw() })
 
 /**
  * The widget «وردي» of [WirdWidgetHost]. As the reading widgets, every delivery goes to [WirdWidgetStore] first and is

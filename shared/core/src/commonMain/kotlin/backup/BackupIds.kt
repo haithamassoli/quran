@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.backup
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.pairOf
 
 /**
  * The forms an id takes in a backup, written once: [decodeBackup] refuses a file whose ids break them, and an app
@@ -17,12 +18,8 @@ object BackupIds {
         return isAyah(ayah) && word in 1..BackupLimits.MAX_WORD && "$ayah:$word" == id
     }
 
-    /** Two ayahs `a|b`, [a] before [b] in the mushaf, as a comparison of similar passages is kept. */
-    fun isComparison(pair: String): Boolean {
-        val parts = pair.split('|')
-        if (parts.size != 2 || !isAyah(parts[0]) || !isAyah(parts[1])) return false
-        return AyahKey.parse(parts[0])!! < AyahKey.parse(parts[1])!!
-    }
+    /** Two ayahs `a|b`, `a` before `b` in the mushaf, as a comparison of similar passages is kept. */
+    fun isComparison(pair: String): Boolean = pairOf(pair) != null
 
     /** A book's slug, as the apps and the catalog name it. A slug this version does not know is kept, not refused. */
     fun isBookSlug(id: String): Boolean = SLUG.matches(id)

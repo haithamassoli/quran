@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
@@ -17,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,10 +62,11 @@ internal fun MethodSheet(
     settings: ReminderSettings,
     close: () -> Unit,
 ) {
-    // Only the fields this sheet edits: a position found while it is open stays when it saves.
-    var method by remember { mutableStateOf(settings.method) }
-    var fajr by remember { mutableStateOf(settings.customFajr) }
-    var isha by remember { mutableStateOf(settings.customIsha) }
+    // Only the fields this sheet edits: a position found while it is open stays when it saves. Saveable, as in
+    // [MinutesSheet].
+    var method by rememberSaveable { mutableStateOf(settings.method) }
+    var fajr by rememberSaveable { mutableStateOf(settings.customFajr) }
+    var isha by rememberSaveable { mutableStateOf(settings.customIsha) }
     val draft = settings.copy(method = method, customFajr = fajr, customIsha = isha)
     val finish = {
         val latest = Reminders.settings.value

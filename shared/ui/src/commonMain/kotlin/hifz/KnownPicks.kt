@@ -38,16 +38,17 @@ internal data class KnownPicks(
     fun strengthOf(ids: Collection<Int>): HifzStrength? =
         ids.mapNotNull { units[it]?.strength }.distinct().singleOrNull()
 
-    fun known(): List<HifzKnown> = units.map { (id, pick) -> HifzKnown(id, pick.strength, pick.from, pick.to) }
-
     /** What to change of [record], so that what was not touched keeps its results and its part of the page. */
     fun changes(record: HifzRecord): List<HifzCommand> {
         val before = of(record).units
         val gone = before.keys.filter { it !in units }
-        val said = units.filter { (id, pick) -> before[id] != pick }
+        val said =
+            units
+                .filter { (id, pick) -> before[id] != pick }
+                .map { (id, pick) -> HifzKnown(id, pick.strength, pick.from, pick.to) }
         return listOfNotNull(
             HifzCommand.Forget(gone).takeIf { gone.isNotEmpty() },
-            HifzCommand.Know(KnownPicks(said).known()).takeIf { said.isNotEmpty() },
+            HifzCommand.Know(said).takeIf { said.isNotEmpty() },
         )
     }
 

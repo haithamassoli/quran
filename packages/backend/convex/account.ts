@@ -5,6 +5,7 @@ import {
   internalMutation,
   internalQuery,
   type MutationCtx,
+  type QueryCtx,
 } from "./_generated/server";
 
 const apple = "https://appleid.apple.com/auth";
@@ -23,6 +24,12 @@ export async function leave(ctx: ActionCtx, user: string) {
   await ctx.runMutation(internal.account.wipe, { user });
 }
 
+const appleTokensOf = (ctx: QueryCtx, user: string) =>
+  ctx.db
+    .query("appleTokens")
+    .withIndex("by_user", (q) => q.eq("user", user))
+    .take(batch);
+
 /** The data goes a batch at a time: a function may only write so much. */
 export const wipe = internalMutation({
   args: { user: v.string() },
@@ -34,11 +41,8 @@ export const wipe = internalMutation({
       .withIndex("by_user", (q) => q.eq("user", user))
       .collect();
     for (const head of heads) await ctx.db.delete("heads", head._id);
-    const tokens = await ctx.db
-      .query("appleTokens")
-      .withIndex("by_user", (q) => q.eq("user", user))
-      .take(batch);
-    for (const token of tokens) await ctx.db.delete("appleTokens", token._id);
+    for (const token of await appleTokensOf(ctx, user))
+      await ctx.db.delete("appleTokens", token._id);
     const receipts = await ctx.db
       .query("receipts")
       .withIndex("by_device", (q) => q.eq("user", user))
@@ -81,11 +85,8 @@ export const absorb = internalMutation({
       .first();
     if (head) return false;
     await markLeaver(ctx, from);
-    const tokens = await ctx.db
-      .query("appleTokens")
-      .withIndex("by_user", (q) => q.eq("user", from))
-      .take(batch);
-    for (const token of tokens) await ctx.db.patch("appleTokens", token._id, { user: to });
+    for (const token of await appleTokensOf(ctx, from))
+      await ctx.db.patch("appleTokens", token._id, { user: to });
     return true;
   },
 });
@@ -103,11 +104,7 @@ export const keepAppleToken = internalMutation({
   args: { user: v.string(), clientId: v.string(), refreshToken: v.string() },
   returns: v.null(),
   handler: async (ctx, token) => {
-    const before = await ctx.db
-      .query("appleTokens")
-      .withIndex("by_user", (q) => q.eq("user", token.user))
-      .take(batch);
-    for (const old of before) {
+    for (const old of await appleTokensOf(ctx, token.user)) {
       if (old.clientId === token.clientId) await ctx.db.delete("appleTokens", old._id);
     }
     await ctx.db.insert("appleTokens", token);
@@ -119,10 +116,7 @@ export const appleTokens = internalQuery({
   args: { user: v.string() },
   returns: v.array(v.object({ clientId: v.string(), refreshToken: v.string() })),
   handler: async (ctx, { user }) => {
-    const tokens = await ctx.db
-      .query("appleTokens")
-      .withIndex("by_user", (q) => q.eq("user", user))
-      .take(batch);
+    const tokens = await appleTokensOf(ctx, user);
     return tokens.map(({ clientId, refreshToken }) => ({ clientId, refreshToken }));
   },
 });

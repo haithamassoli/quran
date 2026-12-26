@@ -18,13 +18,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,13 +93,7 @@ internal fun HifzRow(
             leading?.invoke()
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                if (line != null) {
-                    Text(
-                        line,
-                        color = AyWaBayanThemeTokens.colors.secondaryText,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                if (line != null) Hint(line)
             }
             trailing()
         }
@@ -119,8 +111,8 @@ internal fun HifzGroup(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-internal fun Chevron(tint: Color = LocalContentColor.current) {
-    Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(20.dp).mirroredInRtl(), tint)
+internal fun Chevron() {
+    Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(20.dp).mirroredInRtl())
 }
 
 @Composable
@@ -152,13 +144,23 @@ internal fun joinedShape(
     return RoundedCornerShape(top, top, bottom, bottom)
 }
 
+/** A row for each of [items], which belong together: [row] takes the shape its place gives it ([joinedShape]). */
+@Composable
+internal fun <T> JoinedRows(
+    items: List<T>,
+    row: @Composable (item: T, shape: Shape) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        items.forEachIndexed { index, item -> row(item, joinedShape(index, items.size)) }
+    }
+}
+
 /** How much of today's portion is done. A plan that hides its counts keeps the ring alone. */
 @Composable
 internal fun PortionRing(
     done: Int,
     total: Int,
     quiet: Boolean,
-    modifier: Modifier = Modifier,
     size: Dp = 88.dp,
     color: Color = MaterialTheme.colorScheme.primary,
     track: Color = MaterialTheme.colorScheme.primary.copy(alpha = TRACK_ALPHA),
@@ -169,7 +171,7 @@ internal fun PortionRing(
         MaterialTheme.motionScheme.slowSpatialSpec(),
     )
     Box(
-        modifier.size(size).clearAndSetSemantics { if (!quiet) contentDescription = said },
+        Modifier.size(size).clearAndSetSemantics { if (!quiet) contentDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
@@ -205,15 +207,22 @@ internal fun PortionRing(
     }
 }
 
+/** What goes with the words over it, at their edge; [Quiet] stands a little inside. */
 @Composable
-internal fun Quiet(text: String) {
+internal fun Hint(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
         text,
-        Modifier.padding(horizontal = 4.dp),
+        modifier,
         color = AyWaBayanThemeTokens.colors.secondaryText,
         style = MaterialTheme.typography.bodyMedium,
     )
 }
+
+@Composable
+internal fun Quiet(text: String) = Hint(text, Modifier.padding(horizontal = 4.dp))
 
 internal val HifzWidth = 640.dp
 internal val CardShape = RoundedCornerShape(28.dp)

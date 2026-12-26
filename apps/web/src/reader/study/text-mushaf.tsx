@@ -31,7 +31,7 @@ export interface TextMushafProps extends TextPageProps {
 export function TextMushaf(props: TextMushafProps) {
   const { page, catalog, voice, column } = props;
   const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
-  const text = { catalog, playing, voice, marks: props.marks };
+  const text = { page, catalog, playing, voice, marks: props.marks };
   return (
     <TextPage mode="text" stays={column} {...props}>
       {(selected, panes, last) => (
@@ -39,7 +39,6 @@ export function TextMushaf(props: TextMushafProps) {
           {column ? (
             <TextColumn
               {...text}
-              page={page}
               selected={selected}
               last={last}
               panes={panes}
@@ -48,14 +47,7 @@ export function TextMushaf(props: TextMushafProps) {
               onScrollTo={props.onScrollTo}
             />
           ) : (
-            <OnePage
-              {...text}
-              page={page}
-              selected={selected}
-              last={last}
-              panes={panes}
-              auto={props.auto}
-            />
+            <OnePage {...text} selected={selected} last={last} panes={panes} auto={props.auto} />
           )}
         </Presses>
       )}
@@ -111,31 +103,14 @@ function Presses({
 }
 
 function OnePage({
-  page,
-  catalog,
-  selected,
-  last,
-  playing,
-  voice,
-  marks,
   panes,
   auto,
+  ...text
 }: Omit<PageTextProps, "article"> & { panes: boolean; auto?: AutomaticScroll }) {
   const article = useRef<HTMLElement>(null);
   useAutoScroll(article, auto, undefined, panes);
-  useHeardInView(article, voice);
+  useHeardInView(article, text.voice);
   return (
-    <PageText
-      article={article}
-      advance={Boolean(auto?.next)}
-      page={page}
-      catalog={catalog}
-      selected={selected}
-      last={last}
-      onSelected={revealRow}
-      playing={playing}
-      voice={voice}
-      marks={marks}
-    />
+    <PageText {...text} article={article} advance={Boolean(auto?.next)} onSelected={revealRow} />
   );
 }

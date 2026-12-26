@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.account.AccountState
 import com.haithamassoli.aywabayan.data.account.SyncStatus
 import com.haithamassoli.aywabayan.ui.bookmarks.formatPlacedAt
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_ended

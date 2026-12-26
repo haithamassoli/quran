@@ -20,7 +20,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -93,8 +92,7 @@ internal fun ReorderableCollectionItemScope.SelectedRow(
     val moveUp = stringResource(Res.string.study_tafsir_picker_move_up)
     val moveDown = stringResource(Res.string.study_tafsir_picker_move_down)
     SourceRow(
-        title = source.title(),
-        subtitle = source.subtitle(),
+        source = source,
         checked = true,
         onToggle = onToggle,
         elevation = elevation,
@@ -123,14 +121,13 @@ internal fun ReorderableCollectionItemScope.SelectedRow(
 }
 
 /**
- * One choice on its own card: a checkbox, the [title] (a tafsir's name) over the [subtitle] (its author, or the
- * kind of section), then [trailing]. The checkbox and the text are the toggle; [trailing] (the drag handle) is
- * outside it, so that a tap on the handle does not untick the row.
+ * One choice on its own card: a checkbox, the name of [source] over its author (or the kind of section), then
+ * [trailing]. The checkbox and the text are the toggle; [trailing] (the drag handle) is outside it, so that a tap on
+ * the handle does not untick the row.
  */
 @Composable
 internal fun SourceRow(
-    title: String,
-    subtitle: String,
+    source: TafsirSource,
     checked: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -176,12 +173,12 @@ internal fun SourceRow(
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = title,
+                        text = source.title(),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.text,
                     )
-                    Text(text = subtitle, fontSize = 13.sp, color = colors.secondaryText)
+                    Text(text = source.subtitle(), fontSize = 13.sp, color = colors.secondaryText)
                 }
             }
             trailing()

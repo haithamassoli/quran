@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -106,9 +106,8 @@ internal fun LocationSheet(
             Modifier.weight(1f, fill = false),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            items(cities, key = { it.id }) { city ->
+            itemsIndexed(cities, key = { _, city -> city.id }) { index, city ->
                 val chosen = city.id == settings.city
-                val index = cities.indexOf(city)
                 SegmentedListItem(
                     selected = chosen,
                     onClick = {
@@ -144,13 +143,7 @@ private fun DeviceLocationRow(settings: ReminderSettings) {
             }
 
             LocationStatus.Idle -> {
-                if (chosen) {
-                    placeLabel(
-                        settings,
-                    )
-                } else {
-                    stringResource(Res.string.reminders_device_hint)
-                }
+                if (chosen) placeLabel(settings) else stringResource(Res.string.reminders_device_hint)
             }
         }
     SegmentedListItem(

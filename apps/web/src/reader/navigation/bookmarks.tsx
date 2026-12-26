@@ -92,6 +92,12 @@ export function SlotEditor({
   );
 }
 
+/** The name a bookmark goes by in a sentence: its own, or that of its colour. */
+export function useSlotName() {
+  const t = useTranslations("Navigation");
+  return (slot: Slot) => slot.name || t("bookmark", { color: t(`color.${slot.color}`) });
+}
+
 export function SlotButton({
   catalog,
   slot,
@@ -105,8 +111,8 @@ export function SlotButton({
 }) {
   const t = useTranslations("Navigation");
   const bookName = useBookName(catalog);
+  const slotName = useSlotName();
   const { placed, color, name } = slot;
-  const label = t(`color.${color}`);
   return (
     <button
       type="button"
@@ -122,7 +128,7 @@ export function SlotButton({
       />
       <span className="min-w-0">
         <bdi className="block truncate font-medium">
-          {name || (quick ? t("bookmark", { color: label }) : label)}
+          {quick ? slotName(slot) : name || t(`color.${color}`)}
         </bdi>
         {placed && (
           <span className="block text-sm text-muted-foreground">
@@ -150,6 +156,7 @@ export function NewSlot({ onClick }: { onClick: () => void }) {
 
 export function Bookmarks({ library, catalog, page, goTo, openTafsir }: NavigationProps) {
   const t = useTranslations("Navigation");
+  const slotName = useSlotName();
   const [editing, setEditing] = useState(false);
   const [editor, setEditor] = useState<Slot | "new">();
   const recent = library.history
@@ -168,7 +175,7 @@ export function Bookmarks({ library, catalog, page, goTo, openTafsir }: Navigati
         </button>
       </div>
       {library.slots.map((slot) => {
-        const name = slot.name || t("bookmark", { color: t(`color.${slot.color}`) });
+        const name = slotName(slot);
         const placed = slot.placed;
         return (
           <div key={slot.id} className="flex items-center border-b">

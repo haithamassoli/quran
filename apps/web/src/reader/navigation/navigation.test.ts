@@ -3,7 +3,7 @@ import type { Annotation } from "../annotations/store";
 import {
   allNotes,
   highlights,
-  isOnAyah,
+  isOn,
   lastUsedSlot,
   marksOf,
   placeOn,
@@ -138,22 +138,23 @@ describe("the bookmark offered at once on an ayah", () => {
 
   it("moves to the ayah from elsewhere and comes off it on a second press", () => {
     const [, green, blue] = slots as [Slot, Slot, Slot];
-    const moved = toggledOn(green, ayah, 400);
+    const moved = toggledOn(green, ayah, undefined, 400);
     expect(moved.placed).toEqual({ key: 2005, page: 3, at: 400 });
-    expect(isOnAyah(moved, 2005)).toBe(true);
-    expect(toggledOn(moved, ayah, 500).placed).toBeUndefined();
+    expect(isOn(moved, 2005)).toBe(true);
+    expect(toggledOn(moved, ayah, undefined, 500).placed).toBeUndefined();
     expect(toggledOn(blue, ayah).placed).toBeUndefined();
   });
 
-  it("moves from one of the ayah's tafsirs to the ayah instead of coming off", () => {
+  it("moves from one of the ayah's tafsirs to the ayah, and comes off when pressed on that tafsir", () => {
     const onTafsir: Slot = {
       id: 4,
       name: "",
       color: "yellow",
       placed: { ...ayah, at: 1, book: 0 },
     };
-    expect(isOnAyah(onTafsir, 2005)).toBe(false);
-    expect(toggledOn(onTafsir, ayah, 2).placed).toEqual({ key: 2005, page: 3, at: 2 });
+    expect(isOn(onTafsir, 2005)).toBe(false);
+    expect(toggledOn(onTafsir, ayah, undefined, 2).placed).toEqual({ key: 2005, page: 3, at: 2 });
+    expect(toggledOn(onTafsir, ayah, 0).placed).toBeUndefined();
   });
 });
 

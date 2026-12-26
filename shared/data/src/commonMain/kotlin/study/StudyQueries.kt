@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.SurahStatistics
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
@@ -120,17 +121,14 @@ internal fun SQLiteConnection.loadSurahStudy(number: Int): SurahStudy? =
 internal fun SQLiteConnection.loadPageBenefits(page: Int): List<String> =
     query("SELECT text FROM page_benefit WHERE page = ? ORDER BY position", { bindInt(1, page) }) { getText(0) }
 
-/** The `ayah_study` columns of [key]; `null` when the ayah has no row. */
-internal fun SQLiteConnection.loadAyahStudyTexts(key: AyahKey): AyahStudyTexts? =
+/** The `ayah_study` columns of [key], whose text is [text]; all `null` when the ayah has no row. */
+internal fun SQLiteConnection.loadAyahStudy(
+    key: AyahKey,
+    text: String,
+): AyahStudy =
     queryFirst("SELECT irab, nozool, tajweed_notes FROM ayah_study WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) {
-        AyahStudyTexts(irab = getTextOrNull(0), nozool = getTextOrNull(1), tajweedNotes = getTextOrNull(2))
-    }
-
-internal class AyahStudyTexts(
-    val irab: String?,
-    val nozool: String?,
-    val tajweedNotes: String?,
-)
+        AyahStudy(key, text, irab = getTextOrNull(0), nozool = getTextOrNull(1), tajweedNotes = getTextOrNull(2))
+    } ?: AyahStudy(key, text, irab = null, nozool = null, tajweedNotes = null)
 
 /** Books ordered by id, which is the display order (1 = المختصر). */
 internal fun SQLiteConnection.loadTafsirBooks(): List<TafsirBook> =

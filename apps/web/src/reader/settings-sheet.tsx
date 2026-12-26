@@ -68,14 +68,15 @@ export function SettingsSheet({
   onLeave,
   catalog,
   preferences,
-  practiceOnly = false,
+  practiceOnly,
   section,
 }: {
   onClose: () => void;
   onLeave: (way: Way) => void;
   catalog: Catalog;
   preferences: Preferences;
-  practiceOnly?: boolean;
+  /** Memorization is on: its own settings and the two plans alone. */
+  practiceOnly: boolean;
   /** The section it opens on. */
   section?: SectionId;
 }) {
@@ -270,22 +271,11 @@ function SectionRows({
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
   const memorized = useMemorizedBook() !== undefined;
-  const option = (
-    key: Exclude<BooleanKey, "similarEverywhere">,
-    summary:
-      | "whiteSummary"
-      | "creamSummary"
-      | "blackSummary"
-      | "wakeSummary"
-      | "verticalSummary"
-      | "topicsSummary"
-      | "similarMarksSummary",
-    setting: SettingId,
-  ) => (
+  const option = (key: Exclude<BooleanKey, "similarEverywhere">, setting: SettingId) => (
     <SwitchRow
       setting={setting}
       title={t(`Reader.${key}`)}
-      summary={t(`ScrollNav.${summary}`)}
+      summary={t(`ScrollNav.${key}Summary`)}
       checked={prefs[key]}
       onChange={() => toggle(key)}
     />
@@ -306,27 +296,26 @@ function SectionRows({
             <span aria-hidden="true">{t("Reader.ornaments")}</span>
             <OrnamentsChoice preferences={preferences} />
           </fieldset>
-          {coloursPage(preferences.ornaments) &&
-            option("cream", "creamSummary", "CREAM_BACKGROUND")}
-          {option("white", "whiteSummary", "WHITE_BACKGROUND")}
-          {option("black", "blackSummary", "BLACK_BACKGROUND")}
+          {coloursPage(preferences.ornaments) && option("cream", "CREAM_BACKGROUND")}
+          {option("white", "WHITE_BACKGROUND")}
+          {option("black", "BLACK_BACKGROUND")}
         </div>
       );
     case "READING":
       return (
         <>
           <div className="settings-group">
-            {option("vertical", "verticalSummary", "VERTICAL_SCROLL")}
-            {option("wake", "wakeSummary", "KEEP_AWAKE")}
+            {option("vertical", "VERTICAL_SCROLL")}
+            {option("wake", "KEEP_AWAKE")}
             {prefs.wake && failed && (
               <p role="alert" className="settings-row text-destructive text-sm">
                 {t("Reader.wakeError")}
               </p>
             )}
-            {option("topics", "topicsSummary", "TOPIC_SECTIONS")}
+            {option("topics", "TOPIC_SECTIONS")}
             {/* The choice under the switch stays in its card. */}
             <div className="column gap-0! p-0!">
-              {option("similarMarks", "similarMarksSummary", "SIMILAR_MARKS")}
+              {option("similarMarks", "SIMILAR_MARKS")}
               {prefs.similarMarks && memorized && (
                 <div className="settles px-4 pb-3">
                   <SimilarScope preferences={preferences} />

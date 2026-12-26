@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.search
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -95,7 +94,7 @@ internal fun ResultList(
         inTafsirs = it == SearchSectionKind.TAFSIRS
         mushafKind = it
     }
-    Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
+    Column(Modifier.fillMaxSize()) {
         if (kinds.size > 1 || tafsirs.searched) KindChips(kinds, shown, select)
         if (kinds.isEmpty()) {
             ResultMessage(stringResource(Res.string.search_no_results))
@@ -229,9 +228,8 @@ internal fun ResultRow(
             ListItemDefaults.segmentedColors(
                 containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
             ),
-    ) {
-        content()
-    }
+        content = content,
+    )
 }
 
 /** A line in place of results. */

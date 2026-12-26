@@ -62,6 +62,13 @@ export function placeAnnotations(text: Segmented, annotations: readonly Annotati
   return placed.sort((a, b) => a.start - b.start);
 }
 
+/** The one of an entry's [annotations] that covers exactly [span], as the reader draws them in [text]. */
+export function annotationOn(text: Segmented, annotations: readonly Annotation[], span: Span) {
+  return placeAnnotations(text, annotations).find(
+    (item) => item.start === span.start && item.count === span.count,
+  )?.annotation;
+}
+
 /**
  * Whether a new annotation of [span] would overlap one of [others] as the reader draws them in [text]: the store
  * refuses it (store.ts `decide`), since only one of the two would be drawn and the other could not be selected again.
@@ -192,45 +199,39 @@ export function clearSelection(surface: string) {
   if (snapshot().selection?.surface === surface) setAnnotationState({ selection: undefined });
 }
 
-const nothing = () => undefined;
+/** What [read] finds in the state: a component re-renders only when that changes. */
+function useFound<T>(read: (state: State) => T | undefined) {
+  return useSyncExternalStore(
+    subscribe,
+    () => read(snapshot()),
+    () => undefined,
+  );
+}
 
 /** The selection when it is in the entry of [key] and [book] on [surface]: one card re-renders, not all. */
 export function useEntrySelection(surface: string, key: number, book: number) {
-  return useSyncExternalStore(
-    subscribe,
-    () => {
-      const { selection } = snapshot();
-      return selection &&
-        selection.surface === surface &&
-        selection.target.key === key &&
-        selection.target.book === book
-        ? selection
-        : undefined;
-    },
-    nothing,
+  return useFound(({ selection }) =>
+    selection?.surface === surface && selection.target.key === key && selection.target.book === book
+      ? selection
+      : undefined,
   );
 }
 
 export function useSurfaceState(surface: string) {
-  const selection = useSyncExternalStore(
-    subscribe,
-    () => (snapshot().selection?.surface === surface ? snapshot().selection : undefined),
-    nothing,
-  );
-  const sheet = useSyncExternalStore(
-    subscribe,
-    () => (snapshot().sheet?.surface === surface ? snapshot().sheet : undefined),
-    nothing,
-  );
-  const undo = useSyncExternalStore(
-    subscribe,
-    () => (snapshot().undo?.surface === surface ? snapshot().undo : undefined),
-    nothing,
-  );
-  return { selection, sheet, undo };
+  const here = <T extends { surface: string }>(part?: T) =>
+    part?.surface === surface ? part : undefined;
+  return {
+    selection: useFound((state) => here(state.selection)),
+    sheet: useFound((state) => here(state.sheet)),
+    undo: useFound((state) => here(state.undo)),
+  };
 }
 
-/** The passage to reveal, for the entry that holds it. */
-export function useReveal() {
-  return useSyncExternalStore(subscribe, () => snapshot().reveal, nothing);
+/** The passage to reveal when it is in the entry of [key] and [book] on [surface]. */
+export function useReveal(surface: string, key: number, book: number) {
+  return useFound(({ reveal }) =>
+    reveal?.surface === surface && reveal.key === key && reveal.book === book
+      ? reveal.passage
+      : undefined,
+  );
 }

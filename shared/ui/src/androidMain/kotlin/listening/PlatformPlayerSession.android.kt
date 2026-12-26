@@ -79,6 +79,14 @@ internal class ListeningService : Service() {
                 }
             }
 
+            // The recitation was closed before Android delivered its request for the foreground. The request still
+            // has to be answered, or the system ends the app.
+            session == null && intent?.action == null -> {
+                holdForeground()
+                settle(startId)
+            }
+
+            // A button of a notification whose recitation is gone.
             session == null -> {
                 stopSelf(startId)
             }
@@ -289,7 +297,9 @@ internal class AndroidSession(
         pending = null
         ListeningService.active = null
         service?.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-        context.stopService(serviceIntent)
+        // Stopping a service that was asked for the foreground and has not taken it yet crashes the app. That one
+        // finds no session once it starts, and stops itself.
+        if (!starting) context.stopService(serviceIntent)
         context.getSystemService(NotificationManager::class.java).cancel(NOW_PLAYING)
         service = null
         // The session stays for the car's lists and the next recitation; with nothing to show, no controls remain.

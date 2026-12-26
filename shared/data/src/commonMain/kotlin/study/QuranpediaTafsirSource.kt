@@ -2,10 +2,7 @@ package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteException
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.execSQL
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.quranpedia.InvalidDumpException
 import com.haithamassoli.aywabayan.core.study.quranpedia.QuranpediaBook
@@ -55,7 +52,9 @@ internal class QuranpediaTafsirSource(
             // The source corrects its books, so a few ayahs may move; a book cut short loses far more.
             val count = chapters.sumOf { it.verses.size }
             if (count < book.ayahCount * COMPLETE) invalidTafsir("Incomplete book: $slug ($count ayahs)")
-            write(book, chapters, targetPath)
+            writeTafsir(book, targetPath) { db ->
+                for (chapter in chapters) db.insertChapter(chapter)
+            }
         } catch (e: InvalidDumpException) {
             invalidTafsir("$slug: ${e.message}")
         } catch (e: SQLiteException) {
@@ -105,21 +104,6 @@ internal class QuranpediaTafsirSource(
             .read { db ->
                 db.query("SELECT surah, ayah, text_plain FROM ayah") { AyahKey(getInt(0), getInt(1)) to getText(2) }
             }.toMap()
-
-    private fun write(
-        book: DownloadableTafsir,
-        chapters: List<TafsirChapter>,
-        targetPath: String,
-    ) {
-        BundledSQLiteDriver().open(targetPath).use { db ->
-            // As in the import from Wahy: no sidecar files next to a file that is thrown away on failure.
-            db.execSQL("PRAGMA journal_mode = MEMORY")
-            db.execSQL("BEGIN")
-            db.createTafsir(book)
-            for (chapter in chapters) db.insertChapter(chapter)
-            db.execSQL("COMMIT")
-        }
-    }
 }
 
 private fun SQLiteConnection.insertChapter(chapter: TafsirChapter) {

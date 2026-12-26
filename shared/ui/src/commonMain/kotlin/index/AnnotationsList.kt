@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -120,15 +121,7 @@ internal fun AnnotationsList(onOpenTafsir: (page: Int, ayah: AyahKey, source: St
             else -> {
                 ColorFilters(color) { filter = it?.id }
                 val shown =
-                    remember(loaded, color) {
-                        if (color ==
-                            null
-                        ) {
-                            loaded
-                        } else {
-                            loaded.filter { it.color == color }
-                        }
-                    }
+                    remember(loaded, color) { if (color == null) loaded else loaded.filter { it.color == color } }
                 Box(Modifier.weight(1f).fadesInOn(color)) {
                     if (shown.isEmpty()) {
                         IndexMessage(stringResource(Res.string.annotations_empty_filtered))
@@ -194,7 +187,7 @@ private fun Filter(
 
 @Composable
 private fun Dot(
-    color: androidx.compose.ui.graphics.Color,
+    color: Color,
     size: Dp,
 ) {
     Box(Modifier.size(size).background(color, CircleShape))
@@ -277,8 +270,8 @@ private fun AnnotationRow(
 @Composable
 private fun TintedQuote(
     quote: String,
-    tint: androidx.compose.ui.graphics.Color?,
-    color: androidx.compose.ui.graphics.Color,
+    tint: Color?,
+    color: Color,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(

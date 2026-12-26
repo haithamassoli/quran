@@ -55,6 +55,7 @@ const quranpediaBooks = [
 ] as const;
 
 export const extraBooks = [...wahyBooks, ...quranpediaBooks] as const;
+export type ExtraBook = (typeof extraBooks)[number];
 
 export function isFromQuranpedia(book: number) {
   return quranpediaBooks.some((entry) => entry.book === book);

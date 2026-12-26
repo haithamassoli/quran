@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_word_count
 import com.haithamassoli.aywabayan.ui.resources.study_word_rank
 import com.haithamassoli.aywabayan.ui.resources.study_word_root
 import com.haithamassoli.aywabayan.ui.resources.study_word_surahs
+import com.haithamassoli.aywabayan.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,96 +65,85 @@ import org.jetbrains.compose.resources.stringResource
 /** إحصائيات الكلمة: the word form and its root, how often and where they occur, and this occurrence's rank. */
 @Composable
 internal fun WordStatistics(study: WordStudy) {
-    Column {
-        val rows =
-            listOfNotNull(
-                study.wordFrequency?.let { Res.string.study_word_count to it.toArabicIndicDigits() },
-                study.wordSurahCount?.let { Res.string.study_word_surahs to it.toArabicIndicDigits() },
-                study.wordAyahCount?.let { Res.string.study_word_ayahs to it.toArabicIndicDigits() },
-                study.wordRank?.let { Res.string.study_word_rank to it.toArabicIndicDigits() },
-                study.presentRoot?.let { Res.string.study_word_root to it },
-                study.rootFrequency?.let { Res.string.study_root_count to it.toArabicIndicDigits() },
-                study.rootSurahCount?.let { Res.string.study_root_surahs to it.toArabicIndicDigits() },
-                study.rootAyahCount?.let { Res.string.study_root_ayahs to it.toArabicIndicDigits() },
-                study.rootRank?.let { Res.string.study_root_rank to it.toArabicIndicDigits() },
-            )
-        rows.forEachIndexed { index, (label, value) ->
-            if (index > 0) CardDivider()
-            StatRow(stringResource(label), value)
-        }
-    }
+    val rows =
+        listOf(
+            Res.string.study_word_count to study.wordFrequency?.toArabicIndicDigits(),
+            Res.string.study_word_surahs to study.wordSurahCount?.toArabicIndicDigits(),
+            Res.string.study_word_ayahs to study.wordAyahCount?.toArabicIndicDigits(),
+            Res.string.study_word_rank to study.wordRank?.toArabicIndicDigits(),
+            Res.string.study_word_root to study.root.present(),
+            Res.string.study_root_count to study.rootFrequency?.toArabicIndicDigits(),
+            Res.string.study_root_surahs to study.rootSurahCount?.toArabicIndicDigits(),
+            Res.string.study_root_ayahs to study.rootAyahCount?.toArabicIndicDigits(),
+            Res.string.study_root_rank to study.rootRank?.toArabicIndicDigits(),
+        )
+    Column { StatRows(rows.filter { (_, value) -> value != null }) }
 }
 
-/** إحصائيات السورة in five titled cards. Missing values read «لا يوجد», as in the Surah app. */
+/** إحصائيات السورة in five titled cards. */
 @Composable
 internal fun SurahStatisticsCards(stats: SurahStatistics) {
-    val none = stringResource(Res.string.study_none)
     StatsCard(
         Res.string.study_stats_about,
         listOf(
             Res.string.study_stats_order to stats.revelationOrder.toArabicIndicDigits(),
             Res.string.study_stats_period to stats.period,
-            Res.string.study_stats_length to (stats.lengthClass ?: none),
-            Res.string.study_stats_opening to (stats.opening ?: none),
+            Res.string.study_stats_length to stats.lengthClass,
+            Res.string.study_stats_opening to stats.opening,
         ),
     )
     StatsCard(
         Res.string.study_stats_ayahs,
         listOf(
             Res.string.study_stats_ayah_count to stats.ayahCount.toArabicIndicDigits(),
-            Res.string.study_stats_unique_ayahs to countOrNone(stats.uniqueAyahCount),
-            Res.string.study_stats_repeated_ayahs to listOrNone(stats.repeatedAyahs),
+            Res.string.study_stats_unique_ayahs to stats.uniqueAyahCount?.toArabicIndicDigits(),
+            Res.string.study_stats_repeated_ayahs to listed(stats.repeatedAyahs),
         ),
     )
     StatsCard(
         Res.string.study_stats_words,
         listOf(
-            Res.string.study_stats_word_count to countOrNone(stats.wordCount),
-            Res.string.study_stats_longest_word to (stats.longestWord ?: none),
-            Res.string.study_stats_frequent_words to listOrNone(stats.mostFrequentWords),
+            Res.string.study_stats_word_count to stats.wordCount?.toArabicIndicDigits(),
+            Res.string.study_stats_longest_word to stats.longestWord,
+            Res.string.study_stats_frequent_words to listed(stats.mostFrequentWords),
         ),
     )
     StatsCard(
         Res.string.study_stats_letters,
         listOf(
-            Res.string.study_stats_letter_count to countOrNone(stats.letterCount),
-            Res.string.study_stats_letters_missing to listOrNone(stats.lettersMissing),
-            Res.string.study_stats_letters_every_ayah to listOrNone(stats.lettersInEveryAyah),
-            Res.string.study_stats_frequent_letter to (stats.mostFrequentLetter ?: none),
+            Res.string.study_stats_letter_count to stats.letterCount?.toArabicIndicDigits(),
+            Res.string.study_stats_letters_missing to listed(stats.lettersMissing),
+            Res.string.study_stats_letters_every_ayah to listed(stats.lettersInEveryAyah),
+            Res.string.study_stats_frequent_letter to stats.mostFrequentLetter,
         ),
     )
     StatsCard(
         Res.string.study_stats_harakat,
         listOf(
-            Res.string.study_stats_harakat_count to countOrNone(stats.harakatCount),
-            Res.string.study_stats_harakat_missing to listOrNone(stats.harakatMissing),
-            Res.string.study_stats_harakat_every_ayah to listOrNone(stats.harakatInEveryAyah),
+            Res.string.study_stats_harakat_count to stats.harakatCount?.toArabicIndicDigits(),
+            Res.string.study_stats_harakat_missing to listed(stats.harakatMissing),
+            Res.string.study_stats_harakat_every_ayah to listed(stats.harakatInEveryAyah),
         ),
     )
 }
 
-@Composable
-private fun countOrNone(value: Int?): String = value?.toArabicIndicDigits() ?: stringResource(Res.string.study_none)
-
 /**
- * A `/`-separated source list («ز/ض/ظ») as «ز، ض، ظ», its numbers (the repeated ayahs) in Arabic-Indic digits.
+ * A `/`-separated source list («ز/ض/ظ») as «ز، ض، ظ», its numbers (the repeated ayahs) in Arabic-Indic digits; `null`
+ * when nothing is in it.
  */
-@Composable
-private fun listOrNone(value: String?): String {
-    val items =
-        value
-            ?.split('/')
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            .orEmpty()
-    if (items.isEmpty()) return stringResource(Res.string.study_none)
-    return items.joinToString("، ").withArabicIndicDigits()
-}
+private fun listed(value: String?): String? =
+    value
+        ?.split('/')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.ifEmpty { null }
+        ?.joinToString("، ")
+        ?.withArabicIndicDigits()
 
 @Composable
 private fun StatsCard(
     title: StringResource,
-    rows: List<Pair<StringResource, String>>,
+    rows: List<Pair<StringResource, String?>>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -162,12 +153,16 @@ private fun StatsCard(
             color = AyWaBayanThemeTokens.colors.secondaryText,
             modifier = Modifier.padding(horizontal = 32.dp),
         )
-        GroupedCard {
-            rows.forEachIndexed { index, (label, value) ->
-                if (index > 0) CardDivider()
-                StatRow(stringResource(label), value)
-            }
-        }
+        GroupedCard { StatRows(rows) }
+    }
+}
+
+/** Each label with its value. A missing one reads «لا يوجد», as in the Surah app. */
+@Composable
+private fun ColumnScope.StatRows(rows: List<Pair<StringResource, String?>>) {
+    rows.forEachIndexed { index, (label, value) ->
+        if (index > 0) CardDivider()
+        StatRow(stringResource(label), value ?: stringResource(Res.string.study_none))
     }
 }
 

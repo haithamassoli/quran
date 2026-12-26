@@ -28,6 +28,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.settings_search_none
@@ -124,7 +125,7 @@ private fun sectionColors(): ListItemColors {
         containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
         leadingContentColor = scheme.primary,
         trailingContentColor = scheme.primary,
-        supportingContentColor = scheme.onSurface.copy(alpha = 0.76f),
+        supportingContentColor = secondaryInk(),
         selectedContainerColor = scheme.primary,
         selectedContentColor = scheme.onPrimary,
         selectedLeadingContentColor = scheme.onPrimary,

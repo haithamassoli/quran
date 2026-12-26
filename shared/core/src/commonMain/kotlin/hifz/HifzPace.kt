@@ -1,10 +1,12 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import com.haithamassoli.aywabayan.core.wird.ceilDiv
+
 /** Days a round of everything takes, at the share of the time the round gets. */
 internal fun HifzRecord.roundDays(today: Int): Int {
     val lines = units.sumOf { it.lines }
     if (plan.cycle != null || lines == 0) return plan.cycle ?: 0
-    val aWeek = linesIn(plan.minutes) * ROUND_SHARE * plan.weekdays.size.coerceAtLeast(1) / DAYS_IN_WEEK
+    val aWeek = linesIn(plan.minutes) * ROUND_SHARE * plan.daysAWeek / DAYS_IN_WEEK
     // The round does not go over a short memorization more than once a week.
     return maxOf((lines / (aWeek * kept(today))).toInt(), minOf(DAYS_IN_WEEK, lines / PAGE_LINES + 1))
 }
@@ -14,11 +16,7 @@ private fun HifzRecord.kept(today: Int): Double {
     val first = active.firstOrNull() ?: today
     val window = minOf(ACTIVE_WINDOW, today - first + 1)
     if (window < DAYS_IN_WEEK) return 1.0
-    val planned =
-        window *
-            plan.weekdays.size
-                .coerceAtLeast(1)
-                .toDouble() / DAYS_IN_WEEK
+    val planned = window * plan.daysAWeek.toDouble() / DAYS_IN_WEEK
     return (active.count { it > today - window } / planned).coerceIn(LEAST_KEPT, 1.0)
 }
 
@@ -32,7 +30,7 @@ internal fun HifzRecord.advice(
     val lines = units.sumOf { it.lines }
     val behind = recentDue(today).sumOf { it.lines }
     val round = roundDays(today)
-    val minutes = (plan.minutes * round + LONGEST_ROUND - 1) / LONGEST_ROUND
+    val minutes = ceilDiv(plan.minutes * round, LONGEST_ROUND)
     return when {
         plan.cycle == null && round > LONGEST_ROUND -> HifzAdvice(HifzAdviceKind.ROUND, minutes)
         lines >= FEW_LINES && weak > lines * MANY_WEAK -> HifzAdvice(HifzAdviceKind.WEAK, plan.minutes)

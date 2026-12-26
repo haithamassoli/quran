@@ -46,13 +46,13 @@ class PageComparisonsTest {
     fun theCardAskedForComesFirst() {
         val data = PageComparisons(rows, setOf(here), table)
 
-        fun order(request: ComparisonRequest?) =
+        fun order(request: ComparisonRequest) =
             data.cards(here, request).map {
                 it.card.notes
                     .single()
                     .rule
             }
-        assertEquals(listOf("الأول", "الثاني"), order(null))
+        assertEquals(listOf("الأول", "الثاني"), order(ComparisonRequest(1, here)))
         assertEquals(listOf("الثاني", "الأول"), order(ComparisonRequest(1, here, WordRef(here, 4))))
         assertEquals(listOf("الثاني", "الأول"), order(ComparisonRequest(1, here, card = table.of(here).last())))
     }
@@ -60,7 +60,7 @@ class PageComparisonsTest {
     @Test
     fun whatIsMemorizedStandsBeforeTheOtherPlaces() {
         val texts = rows + SearchableAyah(AyahKey(20, 6), 1, TEXT, TEXT) + SearchableAyah(AyahKey(20, 5), 1, TEXT, TEXT)
-        val cards = PageComparisons(texts, setOf(here), table).cards(here, null)
+        val cards = PageComparisons(texts, setOf(here), table).cards(here, ComparisonRequest(1, here))
         val unit = MushafUnits.ofAyah(AyahKey(20, 6))
 
         val none = cards.divided(here, HifzRecord().memorized)

@@ -30,7 +30,7 @@ It finds places in books. It never writes an answer: no summary, no ruling, no g
 | `TafsirIndexWriter`, `TafsirIndex` | The index of one book, one file |
 | `SearchDictionary` | `dictionary.txt`: words of today → words of the tafsirs |
 | `QuranTopics` | `topics.tsv`: a group of results, and one more «book» about every ayah |
-| `TafsirRanking`, `TafsirTextSearch` | BM25 over all the chosen books as one, books that agree raise an ayah |
+| `rankPassages`, `TafsirTextSearch` | BM25 over all the chosen books as one, books that agree raise an ayah |
 
 ### Why not Meilisearch, SQLite FTS5 or a language model
 

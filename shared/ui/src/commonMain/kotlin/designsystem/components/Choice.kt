@@ -57,21 +57,12 @@ internal fun <T> Choice(
             modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             val options = values.toList()
-            val itemColors = selectedMenuItemColors()
             DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = AyWaBayanThemeTokens.colors.edgeStroke) {
                 options.forEachIndexed { index, value ->
-                    val chosen = selected == value
-                    SelectableDropdownMenuItem(
-                        selected = chosen,
-                        colors = itemColors,
-                        shapes = MenuDefaults.itemShape(index, options.size),
-                        text = { Text(label(value)) },
-                        trailingContent = { MenuCheck(chosen) },
-                        onClick = {
-                            open = false
-                            change(value)
-                        },
-                    )
+                    MenuChoice(label(value), selected == value, index, options.size) {
+                        open = false
+                        change(value)
+                    }
                 }
             }
         }
@@ -79,6 +70,25 @@ internal fun <T> Choice(
 }
 
 private const val DOWN = 90f
+
+/** One of the [count] items of a menu of choices, with a check after the [chosen] one. */
+@Composable
+internal fun MenuChoice(
+    name: String,
+    chosen: Boolean,
+    index: Int,
+    count: Int,
+    onClick: () -> Unit,
+) {
+    SelectableDropdownMenuItem(
+        selected = chosen,
+        colors = selectedMenuItemColors(),
+        shapes = MenuDefaults.itemShape(index, count),
+        text = { Text(name) },
+        trailingContent = { MenuCheck(chosen) },
+        onClick = onClick,
+    )
+}
 
 /**
  * The chosen item of every dropdown menu: the accent's container and text, as on the reader's mode menu, so a chosen

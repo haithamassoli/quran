@@ -1,10 +1,11 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.Fold
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.testing.horizontalFold
+import com.haithamassoli.aywabayan.ui.testing.verticalFold
+import com.haithamassoli.aywabayan.ui.testing.window
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -22,22 +23,9 @@ class ListeningArrangementTest {
         right: Int = 0,
         bottom: Int = 0,
     ) = listeningArrangement(
-        WindowShape(DpSize(width.dp, height.dp), fold),
+        window(width, height, fold),
         DpRect(left.dp, top.dp, (width - right).dp, (height - bottom).dp),
     )
-
-    private fun verticalFold(
-        at: Int,
-        height: Int,
-        halfOpen: Boolean = false,
-        hinge: Int = 0,
-    ) = Fold(DpRect((at - hinge / 2).dp, 0.dp, (at + hinge / 2).dp, height.dp), vertical = true, halfOpen = halfOpen)
-
-    private fun horizontalFold(
-        at: Int,
-        width: Int,
-        halfOpen: Boolean = true,
-    ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
 
     @Test
     fun aPhoneHeldUprightKeepsItsOneColumnWithTheDial() {
@@ -87,7 +75,7 @@ class ListeningArrangementTest {
 
     @Test
     fun aHingeKeepsBothPanesOffItsWholeWidth() {
-        val open = assertIs<ListeningArrangement.Panes>(arrange(951, 669, verticalFold(475, 669, hinge = 20)))
+        val open = assertIs<ListeningArrangement.Panes>(arrange(951, 669, verticalFold(465, 669, hinge = 20)))
         assertEquals(465.dp - Gutter, open.stageEnd)
         assertEquals(485.dp + Gutter, open.controlsStart)
     }
@@ -113,7 +101,7 @@ class ListeningArrangementTest {
     /** iOS tells of the turned window before the content is laid out in it. */
     @Test
     fun aPhoneBeingTurnedNeverLeavesTheControlsASliver() {
-        val turned = WindowShape(DpSize(874.dp, 402.dp))
+        val turned = window(874, 402)
         val upright = DpRect(0.dp, 70.dp, 402.dp, 832.dp)
         assertIs<ListeningArrangement.Single>(listeningArrangement(turned, upright))
         assertIs<ListeningArrangement.Single>(listeningArrangement(turned, DpRect(0.dp, 70.dp, 460.dp, 832.dp)))
@@ -157,7 +145,7 @@ class ListeningArrangementTest {
             width: Int,
             height: Int,
             fold: Fold? = null,
-        ) = arrange(width, height, fold).splitByFold(WindowShape(DpSize(width.dp, height.dp), fold))
+        ) = arrange(width, height, fold).splitByFold(window(width, height, fold))
         assertEquals(false, split(1180, 820))
         assertEquals(false, split(874, 402))
         assertEquals(false, split(402, 874))

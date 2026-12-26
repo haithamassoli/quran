@@ -8,11 +8,15 @@ import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.data.listening.SurahProgress
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -25,11 +29,14 @@ class ListeningControllerTest {
     private val player = TestPlayer()
     private val clock = TestTimeSource()
 
+    /** A controller once it has taken up what was saved. */
+    private fun TestScope.controller(speaker: TestPlayer = player) =
+        ListeningController(library, this, clock, { speaker }) { it }.also { runCurrent() }
+
     @Test
     fun switchingVoiceIgnoresOldCompletionAndResumesEachSurahIndependently() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.selectAyah(255)
             runCurrent()
@@ -50,8 +57,7 @@ class ListeningControllerTest {
             assertEquals(1, player.resumes)
             controller.close()
             runCurrent()
-            val restored = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val restored = controller()
             assertFalse(restored.state.value.playing)
             assertEquals(AyahKey(2, 255), restored.state.value.key)
             assertEquals(Reciters.require("alafasy"), restored.state.value.reciter)
@@ -63,8 +69,7 @@ class ListeningControllerTest {
     @Test
     fun aLinkWaitsAtItsAyahAndKeepsThePlaceTheReaderLeft() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.selectAyah(255)
             runCurrent()
@@ -77,16 +82,135 @@ class ListeningControllerTest {
             // Nothing of the link is saved until it is played.
             assertEquals(255, library.restore().positions[2])
 
+            // Nor with a choice that has nothing to do with the link, or as the session ends.
+            controller.setSpeed(125)
+            controller.close()
+            runCurrent()
+            val left = library.restore()
+            assertEquals(255, left.positions[2])
+            assertEquals("husary", left.reciter)
+            assertEquals(125, left.speed)
+
             controller.play()
             runCurrent()
             assertEquals("alafasy/2:10", player.path)
+            assertEquals(10, library.restore().positions[2])
+            assertEquals("alafasy", library.restore().reciter)
+        }
+
+    @Test
+    fun aVoiceChosenWhileALinkWaitsIsKeptWithoutTheLinksAyah() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            controller.cue(AyahKey(18, 10))
+            controller.selectReciter(Reciters.require("alafasy"))
+            runCurrent()
+            assertEquals(AyahKey(18, 10), controller.state.value.key)
+            val saved = library.restore()
+            assertEquals("alafasy", saved.reciter)
+            assertEquals(2, saved.surah)
+            assertEquals(mapOf(2 to 255), saved.positions)
+        }
+
+    @Test
+    fun anImportReplacesWhatWasBeingHeard() =
+        runTest {
+            val controller = controller()
+            controller.setSpeed(150)
+            controller.selectSurah(2)
+            runCurrent()
+            val imported = ListeningPreferences(surah = 5, positions = mapOf(5 to 3), reciter = "alafasy")
+            controller.replaceSaved {
+                library.save(imported)
+                // The end of the ayah, or the lock screen, reaches the player while the file is being applied.
+                controller.play()
+            }
+            runCurrent()
+            assertEquals(imported, library.restore())
+            val state = controller.state.value
+            assertFalse(state.active)
+            assertEquals(AyahKey(5, 3), state.key)
+            assertEquals(Reciters.require("alafasy"), state.reciter)
+            // Not in the file, so not what it was before the import either.
+            assertEquals(100, state.speed)
+        }
+
+    @Test
+    fun anImportThatFailsLeavesThePlaceWhereItWas() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            assertFailsWith<IllegalStateException> { controller.replaceSaved { error("No space left") } }
+            runCurrent()
+            assertEquals(AyahKey(2, 255), controller.state.value.key)
+            controller.play()
+            runCurrent()
+            assertEquals("husary/2:255", player.path)
+            // And what is chosen from now on is saved again.
+            controller.selectAyah(256)
+            runCurrent()
+            assertEquals(256, library.restore().positions[2])
+        }
+
+    @Test
+    fun anImportGivenUpBeforeItBeganStillSavesWhatIsChosenNext() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            runCurrent()
+            val written = CompletableDeferred<Unit>()
+            library.beforeSave = { written.await() }
+            controller.selectAyah(255)
+            // The screen that asked is left while the last ayah is still being written.
+            val import = launch { controller.replaceSaved { error("Given up before") } }
+            runCurrent()
+            import.cancel()
+            runCurrent()
+            written.complete(Unit)
+            runCurrent()
+            assertEquals(AyahKey(2, 255), controller.state.value.key)
+            controller.setSpeed(150)
+            runCurrent()
+            assertEquals(150, library.restore().speed)
+            assertEquals(255, library.restore().positions[2])
+        }
+
+    @Test
+    fun nothingSoundsUnderTheNameOfAnImportedSurah() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            runCurrent()
+            val read = CompletableDeferred<Unit>()
+            val import =
+                launch {
+                    controller.replaceSaved {
+                        library.save(ListeningPreferences(surah = 5, positions = mapOf(5 to 3)))
+                        library.beforeRestore = { read.await() }
+                    }
+                }
+            runCurrent()
+            // A widget starts the old surah while the file's choices are being read.
+            controller.play()
+            runCurrent()
+            read.complete(Unit)
+            runCurrent()
+            assertTrue(import.isCompleted)
+            val state = controller.state.value
+            assertEquals(AyahKey(5, 3), state.key)
+            assertFalse(state.playing)
+            assertFalse(state.active)
         }
 
     @Test
     fun aCarStartsASurahInAnotherVoiceAsOneStep() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.selectAyah(255)
             runCurrent()
@@ -111,8 +235,7 @@ class ListeningControllerTest {
     @Test
     fun theMushafRecitesFromTheAyahOnIntoTheStartOfTheNextSurah() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.close()
             assertFalse(controller.state.value.active)
             controller.selectSurah(2)
@@ -145,8 +268,7 @@ class ListeningControllerTest {
     @Test
     fun theMushafDropsATimerLeftBehindInTheListeningMode() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.setTimer(SleepTimer.entries.first { it.minutes > 0 })
             controller.playFrom(AyahKey(2, 1))
             runCurrent()
@@ -157,8 +279,7 @@ class ListeningControllerTest {
     @Test
     fun allTimedPresetsWaitForThePlayingVerse() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             for (timer in SleepTimer.entries.filter { it.minutes > 0 }) {
                 controller.selectSurah(2)
                 controller.setTimer(timer)
@@ -182,8 +303,7 @@ class ListeningControllerTest {
     @Test
     fun theSpeedHoldsAcrossAyahsAndComesBackWithTheApp() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(1)
             runCurrent()
             val path = player.path
@@ -191,8 +311,7 @@ class ListeningControllerTest {
             controller.setSpeed(135, keep = false)
             runCurrent()
             assertEquals(1.35f, player.speed)
-            val dragging = ListeningController(library, this, clock, { TestPlayer() }) { it }
-            runCurrent()
+            val dragging = controller(TestPlayer())
             assertEquals(NORMAL_SPEED, dragging.state.value.speed)
             // ...and kept where the drag ends, though the speed did not change then.
             controller.setSpeed(135)
@@ -208,8 +327,7 @@ class ListeningControllerTest {
             assertEquals(listOf(1f, 1.35f), player.speeds)
 
             val next = TestPlayer()
-            val restored = ListeningController(library, this, clock, { next }) { it }
-            runCurrent()
+            val restored = controller(next)
             assertEquals(135, restored.state.value.speed)
             restored.play()
             runCurrent()
@@ -221,21 +339,18 @@ class ListeningControllerTest {
         runTest {
             for (saved in listOf(0, 137, 305)) {
                 library.save(ListeningPreferences(speed = saved))
-                val controller = ListeningController(library, this, clock, { player }) { it }
-                runCurrent()
+                val controller = controller()
                 assertEquals(NORMAL_SPEED, controller.state.value.speed, "saved $saved")
             }
             library.save(ListeningPreferences(speed = MAX_SPEED))
-            val fastest = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val fastest = controller()
             assertEquals(MAX_SPEED, fastest.state.value.speed)
         }
 
     @Test
     fun surahTimerResetsAtTheLastAyah() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectAyah(7)
             controller.setTimer(SleepTimer.END_SURAH)
             controller.play()
@@ -249,8 +364,7 @@ class ListeningControllerTest {
     @Test
     fun choosingTheRunningTimerAgainStartsItsTimeOver() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.setTimer(SleepTimer.MINUTES_15)
             clock += 10.minutes
             assertEquals(5, controller.remainingMinutes())
@@ -261,8 +375,7 @@ class ListeningControllerTest {
     @Test
     fun theSurahListLeavesTheSurahBeingRecitedAsItIs() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.selectAyah(5)
             runCurrent()
@@ -287,8 +400,7 @@ class ListeningControllerTest {
     @Test
     fun theSurahListKnowsWhereEachSurahWasLeftUntilItIsHeardToTheEnd() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.selectAyah(255)
             controller.selectSurah(1)
@@ -305,8 +417,7 @@ class ListeningControllerTest {
     @Test
     fun aSurahFileRunsOnFromAyahToAyahWithoutStartingAgain() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectReciter(Reciters.require(SURAH_RECITER))
             controller.selectSurah(1)
             runCurrent()
@@ -332,8 +443,7 @@ class ListeningControllerTest {
     fun anAyahWithoutATimeOfItsOwnIsHeardWithTheOneBefore() =
         runTest {
             library.missing += AyahKey(1, 3)
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectReciter(Reciters.require(SURAH_RECITER))
             controller.selectSurah(1)
             runCurrent()
@@ -352,8 +462,7 @@ class ListeningControllerTest {
     @Test
     fun aStoppingTimerDoesNotCarryTheVoiceIntoTheNextAyah() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectReciter(Reciters.require(SURAH_RECITER))
             controller.selectSurah(1)
             controller.selectAyah(6)
@@ -371,8 +480,7 @@ class ListeningControllerTest {
     @Test
     fun aShuffleDrawsAtOnceAndAfterEachSurahAndGoesBackToWhatWasHeard() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(1)
             controller.selectAyah(7)
             controller.setShuffle(ListeningShuffle.ALL)
@@ -412,8 +520,7 @@ class ListeningControllerTest {
     @Test
     fun anotherVoiceKeepsTheAyahAtOnceAndStartsTheSurahOverAtItsEnd() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(114)
             controller.selectAyah(6)
             controller.setShuffle(ListeningShuffle.RECITER)
@@ -440,12 +547,10 @@ class ListeningControllerTest {
     @Test
     fun aShuffleComesBackWithTheAppAndEndsWithTheOrderOrTheMushaf() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.setShuffle(ListeningShuffle.SURAH)
             runCurrent()
-            val restored = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val restored = controller()
             assertEquals(ListeningShuffle.SURAH, restored.state.value.shuffle)
             restored.playFrom(AyahKey(1, 7))
             runCurrent()
@@ -472,8 +577,7 @@ class ListeningControllerTest {
     @Test
     fun aFailureSaysWhatStoppedTheVoiceUntilTheNextAttempt() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             library.unreachable = true
             controller.play()
             runCurrent()
@@ -499,8 +603,7 @@ class ListeningControllerTest {
     @Test
     fun loadingCutShortInTheBackgroundIsAFailureNotAPause() =
         runTest {
-            val controller = ListeningController(library, this, clock, { player }) { it }
-            runCurrent()
+            val controller = controller()
             controller.selectSurah(2)
             controller.giveUpLoading()
             runCurrent()
@@ -532,9 +635,17 @@ internal class TestLibrary : ListeningLibrary {
     var host = ""
     var unreachable = false
 
-    override suspend fun restore() = saved
+    /** Holds a read or a write of the choices, as a slow disk does. */
+    var beforeRestore: suspend () -> Unit = {}
+    var beforeSave: suspend () -> Unit = {}
+
+    override suspend fun restore(): ListeningPreferences {
+        beforeRestore()
+        return saved
+    }
 
     override suspend fun save(preferences: ListeningPreferences) {
+        beforeSave()
         saved = preferences
     }
 

@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.runtime.Composable
@@ -82,12 +81,15 @@ internal fun SectionRows(
 }
 
 /**
- * «المظهر والألوان»: the theme first, then the page of each theme and the colours of its frames. Each group of rows
- * reads the view model of the Settings entry itself, so a page and the left pane show the same rows.
+ * «المظهر والألوان»: the theme first, then the page of each theme, whichever is on (the «العرض» sheet shows the one in
+ * use, [CurrentBackgroundRow]), and the colours of its frames. Each group of rows reads the view model of the Settings
+ * entry itself, so a page and the left pane show the same rows.
  */
 @Composable
 private fun AppearanceRows(viewModel: SettingsViewModel = koinViewModel()) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
+    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
     Setting(SettingId.THEME) {
         ThemeSelector(
             selected = themeMode,
@@ -95,7 +97,23 @@ private fun AppearanceRows(viewModel: SettingsViewModel = koinViewModel()) {
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
         )
     }
-    PageBackgroundRows(last = ListItemDefaults.segmentedShapes(index = 2, count = 3))
+    Setting(SettingId.WHITE_BACKGROUND) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_white_background),
+            summary = stringResource(Res.string.settings_white_background_summary),
+            checked = white,
+            onCheckedChange = viewModel::setWhiteBackground,
+        )
+    }
+    Setting(SettingId.BLACK_BACKGROUND) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_black_background),
+            summary = stringResource(Res.string.settings_black_background_summary),
+            checked = black,
+            onCheckedChange = viewModel::setBlackBackground,
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        )
+    }
     Setting(SettingId.ORNAMENTS) { OrnamentStyleGrid() }
 }
 
@@ -210,36 +228,6 @@ private fun HelpRows(onOpenTour: () -> Unit) {
     Setting(SettingId.ABOUT) {
         SettingsCategory(stringResource(Res.string.settings_about))
         AboutCard()
-    }
-}
-
-/**
- * The background of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن»,
- * whichever theme is on. The «العرض» sheet shows the one of the theme in use ([CurrentBackgroundRow]).
- */
-@Composable
-internal fun PageBackgroundRows(
-    last: ListItemShapes = ListItemDefaults.shapes(),
-    viewModel: SettingsViewModel = koinViewModel(),
-) {
-    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
-    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
-    Setting(SettingId.WHITE_BACKGROUND) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_white_background),
-            summary = stringResource(Res.string.settings_white_background_summary),
-            checked = white,
-            onCheckedChange = viewModel::setWhiteBackground,
-        )
-    }
-    Setting(SettingId.BLACK_BACKGROUND) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_black_background),
-            summary = stringResource(Res.string.settings_black_background_summary),
-            checked = black,
-            onCheckedChange = viewModel::setBlackBackground,
-            shapes = last,
-        )
     }
 }
 

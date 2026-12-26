@@ -8,9 +8,6 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -23,9 +20,6 @@ internal class StartupPrewarmTest {
     private val files = RecordingPackFiles()
     private val fontsLoaded = mutableListOf<PackFont>()
 
-    private fun TestScope.scope() =
-        CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job))
-
     private fun TestScope.prewarm(): Pair<StartupPrewarm, PackFontCache> {
         val images =
             PackImageCache(
@@ -34,13 +28,13 @@ internal class StartupPrewarmTest {
                 stackMasks = ::fakeStack,
                 decodeImage = { FakeImageBitmap("ornament") },
                 remakeImage = { _, _ -> FakeImageBitmap("ornament") },
-                scope = scope(),
+                scope = supervisedScope(),
             )
         val fonts =
             PackFontCache(
                 files = files,
                 loader = { font, _ -> FontFamily.Serif.also { fontsLoaded += font } },
-                scope = scope(),
+                scope = supervisedScope(),
             )
         return StartupPrewarm(images, fonts, settings, Logger.withTag("test")) to fonts
     }

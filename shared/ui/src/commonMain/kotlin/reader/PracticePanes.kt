@@ -1,10 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +87,7 @@ internal fun BoxScope.PracticeChrome(
     navigate: (Int) -> Unit,
     sheetRequest: PracticeSheetRequest?,
     sheetRequestDone: () -> Unit,
-    portion: HifzStep? = null,
+    portion: HifzStep?,
 ) {
     val engine = rememberReciter()
     RecitationDialogs(practice.recitation, engine)
@@ -214,22 +209,34 @@ private fun PracticeSheets(
     if (sheets.marks) {
         MarksSheet(practice, navigate, review = { sheets.tool = PracticeTool.REVIEW }) { sheets.marks = false }
     }
-    sheets.tool?.let { current ->
-        val actions =
-            ToolActions(
-                marks = { sheets.marks = true },
-                reciteRange = { practice.reciteRange() },
-                hifz = { exits.openHifz(false) },
-                test = { exits.openHifz(true) },
-                settings = exits.openSettings,
-                exit = exits.exit,
-            )
-        PracticeTools(practice, current, { sheets.tool = it }, engine, actions, besidePanel, lesson)
+    val close = { sheets.tool = null }
+    val recite: (Passage) -> Unit = { practice.recitation.recite(engine, it, follow = true) }
+    when (sheets.tool) {
+        null -> {}
+
+        PracticeTool.MENU -> {
+            ToolsSheet(practice, sheets, exits, besidePanel)
+        }
+
+        PracticeTool.REVIEW -> {
+            Drill(practice, close, recite)
+        }
+
+        PracticeTool.REPORTS -> {
+            SavedReports(practice, close)
+        }
+
+        PracticeTool.LISTEN -> {
+            ListenSheet(practice, lesson, close) {
+                close()
+                recite(it)
+            }
+        }
     }
 }
 
 /** «تسميع مقطع»: the passage picker of a take, once the page's words are there. */
-private fun Memorization.reciteRange() {
+internal fun Memorization.reciteRange() {
     if (words.isNotEmpty()) recitation.choose()
 }
 
@@ -354,17 +361,14 @@ private fun BoxScope.StepRail(
     val height = LocalWindowShape.current.size.height
     val band =
         railBand(height, edges.top + FloatingBarMargin, height - edges.bottom - FloatingBarMargin, StepRailHeight)
-    val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
+    RailVisibility(
         visible = !practice.recitation.active,
-        modifier =
-            modifier
-                .align(AbsoluteAlignment.TopRight)
-                .absolutePadding(top = band.top, right = edges.right + StepRailMargin)
-                .height(band.height)
-                .wrapContentHeight(if (band.anchored) Alignment.Bottom else Alignment.CenterVertically),
-        enter = slideInHorizontally(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
-        exit = slideOutHorizontally(motion.defaultSpatialSpec()) { it } + fadeOut(motion.defaultEffectsSpec()),
+        fromLeft = false,
+        modifier
+            .align(AbsoluteAlignment.TopRight)
+            .absolutePadding(top = band.top, right = edges.right + StepRailMargin)
+            .height(band.height)
+            .wrapContentHeight(if (band.anchored) Alignment.Bottom else Alignment.CenterVertically),
     ) {
         Column(
             Modifier

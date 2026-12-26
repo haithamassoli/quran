@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +24,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzDayMode
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
+import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.pairOf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -52,7 +52,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_goal_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
-import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_light
 import com.haithamassoli.aywabayan.ui.resources.hifz_light_now
@@ -85,16 +84,19 @@ internal fun ColumnScope.TodaySection(
     val view = now.view
     val today = view.today
     val quiet = now.record.plan.quiet
-    if (view.away != null && today.done == 0 && !today.paused) WelcomeBack(now, changes, doors)
+    if (view.welcomes && !today.paused) WelcomeBack(now, changes, doors)
     Standing(today, quiet)
     view.goal?.let { GoalLine(it, quiet) }
     if (today.mode == HifzDayMode.LIGHT && today.total > 0) Quiet(stringResource(Res.string.hifz_light_now))
     Runs(today, doors)
     // The same days that have a usual portion: a lighter one, or a welcome back, asks for less and not for more.
-    val usual = today.mode == HifzDayMode.NORMAL && !today.paused && (view.away == null || today.done > 0)
+    val usual = today.mode == HifzDayMode.NORMAL && !today.paused && !view.welcomes
     if (usual) DuePairs(now.due, doors)
     Suggestions(now, changes, doors)
 }
+
+/** Someone who was away is welcomed back until they recite something of the day. */
+internal val HifzView.welcomes: Boolean get() = away != null && today.done == 0
 
 /** After some days away: less for today, or a look at what is left of the memorization. */
 @Composable
@@ -111,9 +113,8 @@ private fun WelcomeBack(
         }
         val unsure = remember(now) { now.record.untestedJuzs().firstOrNull() }
         if (unsure != null) {
-            val name = stringResource(Res.string.hifz_juz, unsure.toArabicIndicDigits())
             TextButton(onClick = { doors.open(HifzTestRoute(placementOf(unsure))) }) {
-                Text(stringResource(Res.string.hifz_check_start, name))
+                Text(stringResource(Res.string.hifz_check_start, juzName(unsure)))
             }
         }
     }
@@ -271,25 +272,23 @@ private fun ColumnScope.Runs(
 ) {
     for ((part, runs) in today.runs.groupBy { it.part }) {
         SectionTitle(part.label)
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            runs.forEachIndexed { index, run ->
-                val done = stringResource(Res.string.hifz_done)
-                HifzRow(
-                    runPlace(run),
-                    reasonText(run.reason, run.count),
-                    // Only what is left: a second tap on a page already recited would grade it twice.
-                    onClick = { doors.read(SessionLink(run.items.first().key)) }.takeUnless { run.done },
-                    modifier = if (run.done) Modifier.semantics { stateDescription = done } else Modifier,
-                    shape = joinedShape(index, runs.size),
-                    trailing = {
-                        if (run.done) {
-                            Icon(painterResource(Res.drawable.ic_check), null, tint = AyWaBayanThemeTokens.colors.tint)
-                        } else {
-                            Chevron()
-                        }
-                    },
-                )
-            }
+        JoinedRows(runs) { run, shape ->
+            val done = stringResource(Res.string.hifz_done)
+            HifzRow(
+                runPlace(run),
+                reasonText(run.reason, run.count),
+                // Only what is left: a second tap on a page already recited would grade it twice.
+                onClick = { doors.read(SessionLink(run.items.first().key)) }.takeUnless { run.done },
+                modifier = if (run.done) Modifier.semantics { stateDescription = done } else Modifier,
+                shape = shape,
+                trailing = {
+                    if (run.done) {
+                        Icon(painterResource(Res.drawable.ic_check), null, tint = AyWaBayanThemeTokens.colors.tint)
+                    } else {
+                        Chevron()
+                    }
+                },
+            )
         }
     }
 }
@@ -346,14 +345,12 @@ private fun GoalLine(
                 counted(goal.linesADay, LineForms),
             )
         val late = stringResource(Res.string.hifz_goal_late)
-        Text(
+        Hint(
             when {
                 goal.pagesLeft == 0 -> stringResource(Res.string.hifz_goal_ready)
                 goal.onTime -> left
                 else -> "$left $late"
             },
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }

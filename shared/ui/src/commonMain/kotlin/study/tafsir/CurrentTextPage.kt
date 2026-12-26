@@ -15,7 +15,5 @@ import androidx.compose.runtime.setValue
 @Stable
 internal class CurrentTextPage {
     var list by mutableStateOf<LazyListState?>(null)
-        internal set
     var pager by mutableStateOf<PagerState?>(null)
-        internal set
 }

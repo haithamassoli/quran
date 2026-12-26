@@ -10,13 +10,13 @@ final class ReadingWidgets: @preconcurrency ReadingWidgetHost {
     private var drawing: Task<Void, Never>?
 
     func showBookmarks(cards: [BookmarkCard]) {
-        update(.bookmarks, to: cards.map {
+        ReadingStore.update(.bookmarks, to: cards.map {
             SavedBookmark(title: $0.title, color: $0.color, reference: $0.reference, link: $0.link)
         })
     }
 
     func showWird(days: [WirdDay]) {
-        update(.wird, to: days.map {
+        ReadingStore.update(.wird, to: days.map {
             SavedWird(day: Int($0.day), done: Int($0.done), total: Int($0.total), detail: $0.detail)
         })
     }
@@ -44,7 +44,7 @@ final class ReadingWidgets: @preconcurrency ReadingWidgetHost {
                     }
                 }
                 let saved = ayahs.map { SavedAyah(text: $0.text, reference: $0.reference, link: $0.link) }
-                update(.ayah, to: SavedAyahs(edition: edition, ayahs: saved))
+                ReadingStore.update(.ayah, to: SavedAyahs(edition: edition, ayahs: saved))
                 ReadingStore.removePictures(exceptOf: edition)
             } catch {
                 log.error("Could not store the ayahs of the widget: \(error)")
@@ -61,13 +61,17 @@ final class ReadingWidgets: @preconcurrency ReadingWidgetHost {
             largest: Int32(shape.largestText * scale)
         )
     }
+}
 
-    /// Every launch reports the same cards again: only a change is worth a reload.
-    private func update<Card: Codable & Equatable>(_ kind: ReadingStore.Kind, to card: Card) {
-        let saved: Card? = ReadingStore.load(kind)
+extension ReadingStore {
+    /// The same cards are reported again at every launch, and the forty days of the wird at every change of the
+    /// record: only a difference is worth a reload.
+    @MainActor
+    static func update<Card: Codable & Equatable>(_ kind: Kind, to card: Card) {
+        let saved: Card? = load(kind)
         guard saved != card else { return }
         do {
-            try ReadingStore.save(card, as: kind)
+            try save(card, as: kind)
             WidgetCenter.shared.reloadTimelines(ofKind: kind.rawValue)
         } catch {
             log.error("Could not store what a widget shows: \(error)")

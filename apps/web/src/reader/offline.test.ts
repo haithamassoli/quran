@@ -62,36 +62,36 @@ afterEach(() => {
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** The shell as [version] kept it; without one, as it was kept before the version mark existed. */
+const shellOf = (version?: string) =>
+  new Response("<html></html>", { headers: version ? { "X-Aywabayan-Shell": version } : {} });
 
 describe("the offline reader", () => {
   it("counts only a shell of this version as ready", async () => {
     const { hasOfflineReader } = await import("./offline");
     expect(await hasOfflineReader()).toBe(false);
-    // A shell kept before the version mark existed, which knows fewer voices.
-    shell = new Response("<html></html>");
-    expect(await hasOfflineReader()).toBe(false);
-    // One without the purple, pink and red frames.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "6" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One that colours only the frames in them.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "7" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One without the lapis frames.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "8" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One without the worker that searches the downloaded tafsirs.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "9" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One without the table of similar passages.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "10" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One that opens an address of a page, an ayah, a juz or a hizb where the reader left off.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "11" } });
-    expect(await hasOfflineReader()).toBe(false);
-    // One without the black and gold frames and the turquoise ones.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "13" } });
-    expect(await hasOfflineReader()).toBe(false);
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "14" } });
+    for (const older of [
+      // Knows fewer voices.
+      undefined,
+      // Without the purple, pink and red frames.
+      "6",
+      // Colours only the frames in them.
+      "7",
+      // Without the lapis frames.
+      "8",
+      // Without the worker that searches the downloaded tafsirs.
+      "9",
+      // Without the table of similar passages.
+      "10",
+      // Opens an address of a page, an ayah, a juz or a hizb where the reader left off.
+      "11",
+      // Without the black and gold frames and the turquoise ones.
+      "13",
+    ]) {
+      shell = shellOf(older);
+      expect(await hasOfflineReader(), older).toBe(false);
+    }
+    shell = shellOf("14");
     expect(await hasOfflineReader()).toBe(true);
   });
 
@@ -130,7 +130,7 @@ describe("the offline reader", () => {
 
   it("keeps the older reader when its upgrade is cancelled", async () => {
     // The shell of an older version: its 604 pages and its worker open the reader offline.
-    shell = new Response("<html></html>");
+    shell = shellOf();
     const { ensureOfflineReader, watchOfflineReader } = await import("./offline");
     const settled = vi.fn();
     watchOfflineReader(settled);

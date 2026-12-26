@@ -12,13 +12,17 @@ internal enum class PlaybackState {
 
     /** The last attempt failed (offline, server error); the button offers to try again. */
     FAILED,
+    ;
+
+    /** Whether the clip plays or is about to: a tap stops it. */
+    val active: Boolean get() = this == LOADING || this == PLAYING
 }
 
 /**
  * Streams the recitation of single words ([com.haithamassoli.aywabayan.core.study.WordStudy.audioUrl]).
  * Word clips are a second long, so there is no seeking or pausing: a tap plays the clip, a second tap stops it.
  *
- * Instances hold a native player and must be [release]d; [WordStudyViewModel] does that when the sheet closes.
+ * Instances hold a native player and must be [release]d; [StudyPanelViewModel] does that when the sheet closes.
  * Platform players are created lazily on the first [toggle], so constructing one is cheap and safe in tests.
  */
 internal interface WordAudioPlayer {

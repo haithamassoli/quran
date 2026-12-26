@@ -21,7 +21,7 @@ internal class OpeningFinder(
     fun find(
         key: AyahKey,
         page: Int,
-        numbered: Place? = null,
+        numbered: Place?,
     ): List<Candidate> {
         val title = if (key.ayah == 1) title(key.surah, page) else null
         val named = title?.let { Candidate(it, NAMED) } ?: numbered?.let { Candidate(it, weightOf(key, it)) }

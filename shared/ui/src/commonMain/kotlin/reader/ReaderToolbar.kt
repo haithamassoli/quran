@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -34,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -92,7 +94,7 @@ internal fun SharedTransitionScope.ToolbarRow(
     tools: List<BarTool>,
     open: BarMenu,
     onOpen: (BarMenu) -> Unit,
-    wird: WirdDoor?,
+    wird: WirdDoor,
     listen: () -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -118,7 +120,7 @@ internal fun SharedTransitionScope.ToolbarRow(
                     Modifier.weight(1f, fill = false),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    wird?.let { WirdChip(it) }
+                    WirdChip(wird)
                     ToolsButton(tools, open == BarMenu.TOOLS) { onOpen(BarMenu.TOOLS) }
                 }
             }
@@ -240,15 +242,7 @@ private fun FoldArrows(
     tint: Color,
 ) {
     val motion = MaterialTheme.motionScheme
-    AnimatedContent(
-        targetState = folded,
-        transitionSpec = {
-            (fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = 0.6f))
-                .togetherWith(
-                    fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.6f),
-                )
-        },
-    ) { shown ->
+    AnimatedContent(folded, transitionSpec = { motion.iconSwap(scale = 0.6f) }) { shown ->
         Icon(
             painterResource(if (shown) Res.drawable.ic_unfold_less else Res.drawable.ic_unfold_more),
             contentDescription = null,
@@ -257,6 +251,11 @@ private fun FoldArrows(
         )
     }
 }
+
+/** An icon grows from [scale] of its size as the one before it shrinks to it. */
+private fun MotionScheme.iconSwap(scale: Float): ContentTransform =
+    (fadeIn(fastEffectsSpec()) + scaleIn(fastSpatialSpec(), initialScale = scale))
+        .togetherWith(fadeOut(fastEffectsSpec()) + scaleOut(fastSpatialSpec(), targetScale = scale))
 
 internal val SurahButtonHeight = 48.dp
 
@@ -290,15 +289,7 @@ internal fun ToolsButton(
                     IconButtonDefaults.iconButtonColors(contentColor = colors.text)
                 },
         ) {
-            AnimatedContent(
-                targetState = open,
-                transitionSpec = {
-                    (fadeIn(motion.fastEffectsSpec()) + scaleIn(motion.fastSpatialSpec(), initialScale = 0.5f))
-                        .togetherWith(
-                            fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.5f),
-                        )
-                },
-            ) { closing ->
+            AnimatedContent(open, transitionSpec = { motion.iconSwap(scale = 0.5f) }) { closing ->
                 Icon(
                     painterResource(if (closing) Res.drawable.ic_study_close else Res.drawable.ic_more_horiz),
                     contentDescription = name,
@@ -417,30 +408,17 @@ internal fun ToolbarButton(
 }
 
 /**
- * Listening stands out as the main action of a rail, filled and squarer than the icons beside it, until a recitation
- * or a scroll brings a play button of its own. A play arrow, as on the toolbar ([PlayButton]).
+ * Listening stands out as the main action of a rail, filled in the primary colours and squarer than the icons beside
+ * it, until a recitation or a scroll is [running] with a play button of its own: then it takes the lighter container
+ * colours. A play arrow, as on the toolbar ([PlayButton]).
  */
 @Composable
 internal fun ListenButton(
     running: Boolean,
     onClick: () -> Unit,
 ) {
-    MainActionButton(Res.drawable.ic_study_play, Res.string.reader_listen, running, onClick)
-}
-
-/**
- * The action a bar or a rail is used for most: filled in the primary colours and squarer than the icons beside it,
- * and in the lighter container colours while [running] something of its own.
- */
-@Composable
-private fun MainActionButton(
-    icon: DrawableResource,
-    label: StringResource,
-    running: Boolean,
-    onClick: () -> Unit,
-) {
     val scheme = MaterialTheme.colorScheme
-    val name = stringResource(label)
+    val name = stringResource(Res.string.reader_listen)
     val presses = remember { MutableInteractionSource() }
     val colors =
         if (running) {
@@ -456,11 +434,7 @@ private fun MainActionButton(
             colors = colors,
             interactionSource = presses,
         ) {
-            Icon(
-                painterResource(icon),
-                contentDescription = name,
-                modifier = Modifier.size(24.dp),
-            )
+            Icon(painterResource(Res.drawable.ic_study_play), contentDescription = name, Modifier.size(24.dp))
         }
     }
 }

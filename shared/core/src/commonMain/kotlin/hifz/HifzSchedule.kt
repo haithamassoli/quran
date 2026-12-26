@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import com.haithamassoli.aywabayan.core.wird.ceilDiv
 import kotlin.math.ceil
 
 /**
@@ -13,7 +14,7 @@ import kotlin.math.ceil
 internal fun HifzRecord.portion(
     today: Int,
     mode: HifzDayMode,
-    kept: List<HifzItem> = emptyList(),
+    kept: List<HifzItem>,
 ): HifzDay {
     if (plan.paused || mode == HifzDayMode.REST) return HifzDay(today, mode, items = kept)
     return HifzDay(
@@ -30,7 +31,7 @@ private fun HifzRecord.lightItems(
     kept: List<HifzItem>,
 ): List<HifzItem> {
     val picker = Picker(this, today, takenOn(today, kept))
-    val budget = lightLines() - kept.spent
+    val budget = linesIn(LIGHT_MINUTES) - kept.spent
     val first = picker.repairs(budget, budget)
     return first + picker.round(budget - first.sumOf { it.lines })
 }
@@ -76,16 +77,14 @@ internal val HifzItem.lines: Int get() = MushafUnits.all[unit].lines(from, to)
 /** What the reader has time to review on a day of the plan. */
 internal fun HifzRecord.dailyLines(today: Int): Int {
     val cycle = plan.cycle ?: return linesIn(plan.minutes)
-    val pool = roundUnits(today).sumOf { it.lines }
-    val days = cycleDays(cycle)
-    return (pool + days - 1) / days
+    return ceilDiv(roundUnits(today).sumOf { it.lines }, cycleDays(cycle))
 }
 
 /** The days of the plan in a round of [cycle] days. */
-private fun HifzRecord.cycleDays(cycle: Int): Int =
-    (cycle * plan.weekdays.size.coerceAtLeast(1) / DAYS_IN_WEEK).coerceAtLeast(1)
+private fun HifzRecord.cycleDays(cycle: Int): Int = (cycle * plan.daysAWeek / DAYS_IN_WEEK).coerceAtLeast(1)
 
-private fun HifzRecord.lightLines() = linesIn(LIGHT_MINUTES)
+/** At least 1, as the time of a week and the length of a round are divided by it. */
+internal val HifzPlan.daysAWeek: Int get() = weekdays.size.coerceAtLeast(1)
 
 internal fun HifzRecord.linesIn(minutes: Int): Int =
     (minutes * SECONDS_IN_MINUTE * PAGE_LINES / plan.secondsPerPage).coerceAtLeast(1)
@@ -95,12 +94,10 @@ internal fun HifzRecord.minutesFor(lines: Int): Int =
 
 /** What the round goes over: all that is memorized and not forgotten, or only the pages of a goal still to come. */
 internal fun HifzRecord.roundUnits(today: Int): List<HifzUnit> {
-    val known = units.filter { it.state.strength != HifzStrength.LOST && it.state.unclaimedLoss }
+    val known = units.filter { it.firmness != HifzStrength.LOST }
     val goal = plan.goal?.takeIf { today <= it.lastDay } ?: return known
     return known.filter { it.mushaf.page in goal.firstPage..goal.lastPage }.ifEmpty { known }
 }
-
-private val HifzState.unclaimedLoss get() = strength != HifzStrength.UNTESTED || claim != HifzStrength.LOST
 
 internal const val LIGHT_MINUTES = 5
 private const val SECONDS_IN_MINUTE = 60

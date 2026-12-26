@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { catalog, hold, mushaf, pageOf, texts } from "./reader";
+import { silentClip } from "./silent-clip";
 
 /**
  * The word panel's way to the ayah actions, the tabs it remembers, the ayah number's wider target and the tip that
@@ -7,21 +9,10 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
  */
 const long = Array.from({ length: 60 }, (_, i) => `سطر ${i + 1} من معنى طويل.`).join("\n");
 
-async function reader(page: Page) {
-  await page.route("**/api/mushaf/**", async (route) => {
-    const url = new URL(route.request().url());
-    const [, , , name, id, key] = url.pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 2, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
-        },
-      });
-    if (name === "page") {
-      const number = Number(id);
+const reader = (page: Page) =>
+  mushaf(page, {
+    catalog: () => catalog(2),
+    page: (id) => {
       const word = (n: number, ayah: number, left: number, right: number, text: string) => ({
         key: 1000000 + ayah * 1000 + n,
         surah: 1,
@@ -32,56 +23,31 @@ async function reader(page: Page) {
         left,
         right,
       });
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [1],
-          juz: 1,
-          ayahs: [1, 2].map((ayah) => ({
-            surah: 1,
-            ayah,
-            key: 1000 + ayah,
-            page: number,
-            text: ayah === 1 ? "نص تجريبي" : "آية ثانية",
-            section: 1,
-          })),
-          lines: Array.from({ length: 15 }, (_, i) => ({
-            line: i + 1,
-            type: 3,
-            empty: Number(i !== 7),
-          })),
-          // Right to left: the first ayah's word, its number at 0.3, then the second ayah's word.
-          words: [word(1, 1, 0.33, 0.6, "أولى"), word(1, 2, 0.05, 0.2, "ثانية")],
-          rects: [],
-          markers: [
-            { key: 1001, line: 8, x: 0.3, y: 0.5 },
-            { key: 1002, line: 8, x: 0.7, y: 0.5 },
-          ],
-          headers: [],
-        },
+      return pageOf(id, {
+        ayahs: [
+          { surah: 1, ayah: 1, key: 1001, page: Number(id), text: "نص تجريبي", section: 1 },
+          { surah: 1, ayah: 2, key: 1002, page: Number(id), text: "آية ثانية", section: 1 },
+        ],
+        // Right to left: the first ayah's word, its number at 0.3, then the second ayah's word.
+        words: [word(1, 1, 0.33, 0.6, "أولى"), word(1, 2, 0.05, 0.2, "ثانية")],
+        markers: [
+          { key: 1001, line: 8, x: 0.3, y: 0.5 },
+          { key: 1002, line: 8, x: 0.7, y: 0.5 },
+        ],
       });
-    }
-    if (name === "lines" || name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
-      });
-    if (name === "fonts") return route.abort();
-    if (name === "tafsir") return route.fulfill({ json: { 1001: "تفسير تجريبي" } });
-    if (name === "study" && id === "word")
-      return route.fulfill({
-        json: {
+    },
+    tafsir: texts.tafsir,
+    study: (id, key) => {
+      if (id === "word")
+        return {
           word:
             key === "1001001"
               ? { meaning: long, irab: "إعراب تجريبي" }
               : { meaning: "معنى الكلمة الثانية" },
-        },
-      });
-    if (name === "study" && id === "ayah")
-      return route.fulfill({ json: { words: [], ayah: { irab: "إعراب الآية التجريبي" } } });
-    return route.fulfill({ status: 404 });
+        };
+      if (id === "ayah") return { words: [], ayah: { irab: "إعراب الآية التجريبي" } };
+    },
   });
-}
 
 const button = (scope: Page | Locator, name: string) =>
   scope.getByRole("button", { name, exact: true });
@@ -311,8 +277,7 @@ test("the word's recording stops when the ayah actions open, also while it is st
       },
     });
   });
-  // Ten seconds of silence, an 8 kHz 8-bit WAV as in audio.spec.ts; the first request is held until the test lets
-  // it go.
+  // Ten seconds of silence; the first request is held until the test lets it go.
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -323,20 +288,7 @@ test("the word's recording stops when the ayah actions open, also while it is st
       first = false;
       await held;
     }
-    const clip = Buffer.alloc(44 + 80000, 128);
-    clip.write("RIFF");
-    clip.writeUInt32LE(clip.length - 8, 4);
-    clip.write("WAVEfmt ", 8);
-    clip.writeUInt32LE(16, 16);
-    clip.writeUInt16LE(1, 20);
-    clip.writeUInt16LE(1, 22);
-    clip.writeUInt32LE(8000, 24);
-    clip.writeUInt32LE(8000, 28);
-    clip.writeUInt16LE(1, 32);
-    clip.writeUInt16LE(8, 34);
-    clip.write("data", 36);
-    clip.writeUInt32LE(80000, 40);
-    await route.fulfill({ contentType: "audio/wav", body: clip });
+    await route.fulfill({ contentType: "audio/wav", body: silentClip(80000) });
   });
   const playing = (n: number) =>
     page.evaluate((i) => {
@@ -420,14 +372,7 @@ test("while the next word loads from another page, the bookmark and «خيارا
   await page.goto("/surah/1");
   // The page's last word: the next one is on page 2, which answers only when the test lets it.
   const sheet = await openWord(page, 1002001);
-  let release = () => {};
-  const answer = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/api/mushaf/page/2", async (route) => {
-    await answer;
-    await route.fallback();
-  });
+  const { release } = await hold(page, 2);
   // From the keyboard: «التالي» is disabled under the focus, which the sheet keeps.
   await button(sheet, "التالي").focus();
   await page.keyboard.press("Enter");
@@ -517,7 +462,7 @@ test.describe("the ayah number", () => {
     await tipSeen(page);
     await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
     await reader(page);
-    // Wide and landscape, turning the pages: the reader shows pages 1 and 2 side by side (chrome.tsx, spreadQuery).
+    // Wide and landscape, turning the pages: the reader shows pages 1 and 2 side by side (window-shape.ts, spreadQuery).
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/surah/1");
     await expect(page.locator("[data-page='2']")).toBeVisible();
@@ -561,14 +506,7 @@ test("a word panel closed while its next page loads does not come back over anot
 }) => {
   await tipSeen(page);
   await reader(page);
-  let arrive = () => {};
-  const arrived = new Promise<void>((resolve) => {
-    arrive = resolve;
-  });
-  await page.route("**/api/mushaf/page/2", async (route) => {
-    await arrived;
-    await route.fallback();
-  });
+  const { release } = await hold(page, 2);
   await page.goto("/surah/1");
   const panel = await openWord(page);
   await panel.getByRole("button", { name: "الصفحة", exact: true }).click();
@@ -580,7 +518,7 @@ test("a word panel closed while its next page loads does not come back over anot
   const note = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
   await note.fill("مسودة");
   const answer = page.waitForResponse("**/api/mushaf/page/2");
-  arrive();
+  release();
   await answer;
   // The second page is drawn, so what the panel was waiting for has come and gone.
   await expect(page.locator("[data-page='2'] [data-word]").first()).toBeAttached();

@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { PART_PAGES } from "@/reader/tajweed/parts";
+import { nativeRows, rowsResponse } from "../../native-rows";
 
 const PAGES = 604;
 const PARTS = Math.ceil(PAGES / PART_PAGES);
@@ -10,18 +9,9 @@ export function generateStaticParams() {
   return [...Array.from({ length: PARTS }, (_, i) => ({ part: String(i + 1) })), { part: "words" }];
 }
 
-const read = (file: string) =>
-  readFileSync(
-    resolve(
-      /* turbopackIgnore: true */ "../../shared/ui/src/commonMain/composeResources/files",
-      file,
-    ),
-    "utf8",
-  );
-
 let index: string[] | undefined;
 function readIndex() {
-  index ??= read("tajweed.txt").trimEnd().split("\n");
+  index ??= nativeRows("tajweed.txt");
   return index;
 }
 
@@ -33,8 +23,6 @@ function readIndex() {
  *
  * The part `words` is the native `tajweed_words.txt`, whole: how many words of each page have each rule, which only the
  * colour key asks for (reader/tajweed/words.ts).
- *
- * Both are read from the native resources so the repository keeps a single reviewed copy.
  */
 export async function GET(_request: Request, { params }: RouteContext<"/api/tajweed/[part]">) {
   const { part } = await params;
@@ -42,18 +30,11 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/tajw
   if (part !== "words" && (number < 1 || number > PARTS))
     return new Response(null, { status: 404 });
   try {
-    const rows =
+    return rowsResponse(
       part === "words"
-        ? read("tajweed_words.txt").trimEnd().split("\n")
-        : readIndex().slice((number - 1) * PART_PAGES, number * PART_PAGES);
-    // The last row's end is what tells the reader that nothing was cut off (qcf.ts `whole`).
-    return new Response(`${rows.join("\n")}\n`, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        // A new deployment may review new fonts: the client also keeps the last copy for offline use.
-        "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-      },
-    });
+        ? nativeRows("tajweed_words.txt")
+        : readIndex().slice((number - 1) * PART_PAGES, number * PART_PAGES),
+    );
   } catch {
     return new Response(null, { status: 404 });
   }

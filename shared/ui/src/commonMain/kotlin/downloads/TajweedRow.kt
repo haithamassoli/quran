@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -19,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.listening.error
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_cancel
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete
@@ -46,13 +43,12 @@ internal fun TajweedRow(
     status: TajweedStatus,
     actions: TajweedActions,
     modifier: Modifier = Modifier,
-    colors: ListItemColors = settingsItemColors(),
 ) {
     val name = stringResource(Res.string.tajweed_mode)
     SegmentedListItem(
         modifier = modifier,
         shapes = ListItemDefaults.segmentedShapes(0, 1),
-        colors = colors,
+        colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

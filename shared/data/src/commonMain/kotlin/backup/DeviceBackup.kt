@@ -65,20 +65,16 @@ import com.haithamassoli.aywabayan.data.wird.wirdOf
  * import keeps the device's own entries the file never carries (tips, prompts, open sessions, «recitationIntroduced»).
  */
 internal class DeviceData(
-    val bookmarks: List<BookmarkEntity>,
-    val saved: List<SavedAyahEntity>,
-    val annotations: List<TafsirAnnotationEntity>,
-    /** Most recently read first. */
-    val sessions: List<ReadingSessionEntity>,
+    val rows: DeviceRows,
     val preferences: Preferences,
 )
 
-/** The rows that replace the database's on an import, in the order to insert them. */
+/** The rows of the database, or those that replace them on an import. */
 internal class DeviceRows(
     val bookmarks: List<BookmarkEntity>,
     val saved: List<SavedAyahEntity>,
     val annotations: List<TafsirAnnotationEntity>,
-    /** Oldest first. */
+    /** Most recently read first in [DeviceData]; oldest first, the order to insert them, in [toRows]. */
     val sessions: List<ReadingSessionEntity>,
 )
 
@@ -96,15 +92,15 @@ internal suspend fun DeviceData.toBackup(
     return Backup(
         exportedAt = now,
         source = platform,
-        bookmarks = bookmarks.mapNotNull { it.toBackup(pageOf) },
-        saved = saved.mapNotNull { it.toBackup() },
-        annotations = annotations.mapNotNull { it.toBackup() },
+        bookmarks = rows.bookmarks.mapNotNull { it.toBackup(pageOf) },
+        saved = rows.saved.mapNotNull { it.toBackup() },
+        annotations = rows.annotations.mapNotNull { it.toBackup() },
         reading =
             ReadingBackup(
                 lastPage = preferences[LAST_PAGE]?.takeIf(Mushaf::isValidPage),
                 mode = pageModeOf(preferences).mappedTo<PageModeBackup>(),
                 history =
-                    sessions
+                    rows.sessions
                         .filter { Mushaf.isValidPage(it.startPage) && Mushaf.isValidPage(it.page) && it.updatedAt > 0 }
                         .take(MAX_HISTORY)
                         .map { ReadingSessionBackup(it.startPage, it.page, it.updatedAt) },
@@ -124,16 +120,8 @@ internal suspend fun DeviceData.toBackup(
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 similarMarks = preferences[SIMILAR_MARKS] ?: false,
                 similarEverywhere = preferences[SIMILAR_EVERYWHERE] ?: false,
-                textMushafScale =
-                    (preferences[TEXT_MUSHAF_SCALE] ?: 1f).coerceIn(
-                        BackupLimits.MIN_SCALE,
-                        BackupLimits.MAX_SCALE,
-                    ),
-                tafsirTextScale =
-                    (preferences[TAFSIR_TEXT_SCALE] ?: 1f).coerceIn(
-                        BackupLimits.MIN_SCALE,
-                        BackupLimits.MAX_SCALE,
-                    ),
+                textMushafScale = (preferences[TEXT_MUSHAF_SCALE] ?: 1f).withinScale(),
+                tafsirTextScale = (preferences[TAFSIR_TEXT_SCALE] ?: 1f).withinScale(),
                 verticalScroll = preferences[VERTICAL_SCROLL] ?: false,
                 compactSpread = preferences[COMPACT_SPREAD] ?: false,
                 keepAwake = keepAwakeOf(preferences),
@@ -250,6 +238,9 @@ internal fun TafsirAnnotationEntity.toBackup(): AnnotationBackup? {
         updatedAt = updatedAt,
     ).takeIf { anchored && placed && marked }
 }
+
+/** The nearest size of text a file can hold. */
+internal fun Float.withinScale(): Float = coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
 
 /** The same choice on the other side: the two enums share their names, which the file then writes in lower case. */
 internal inline fun <reified T : Enum<T>> Enum<*>.mappedTo(): T = enumValueOf(name)

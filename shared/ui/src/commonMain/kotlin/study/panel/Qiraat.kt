@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.study.CARRIAGE_RETURN
 import com.haithamassoli.aywabayan.ui.study.parseStudyText
 
 /**
@@ -32,7 +33,7 @@ internal data class QiraatEntry(
  * Arabic-Indic, as in [parseStudyText].
  */
 internal fun parseQiraat(raw: String): List<QiraatSection> {
-    val text = raw.replace(CARRIAGE_RETURNS, "\n").withArabicIndicDigits()
+    val text = raw.replace(CARRIAGE_RETURN, "\n").withArabicIndicDigits()
     val sections = mutableListOf<QiraatSection>()
     var title: String? = null
     var start = 0
@@ -71,4 +72,3 @@ private fun parseEntries(part: String): List<QiraatEntry> {
 }
 
 private val SECTION_TITLE = Regex("""-{3}\{([^}]*)\}-{3}""")
-private val CARRIAGE_RETURNS = Regex("""\r\n?""")

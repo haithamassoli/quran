@@ -24,27 +24,14 @@
   margin-inline: auto;
 }
 .wird-main {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 0.5rem;
   min-height: 3.5rem;
   font-size: 1.0625rem;
-}
-.wird-tabs {
-  --choice: var(--card);
 }
 .wird-card {
   padding: 1rem;
   border-radius: 1.25rem;
   background: var(--card);
-}
-.wird-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: hidden;
-  border-radius: 1.25rem;
 }
 .wird-row {
   display: flex;
@@ -57,7 +44,7 @@
   background: var(--card);
   text-align: start;
 }
-.wird-rows .wird-row {
+.plan-rows .wird-row {
   border-radius: 0.375rem;
 }
 button.wird-row:hover {
@@ -172,22 +159,6 @@ button.wird-row:hover {
   color: var(--on-primary-container);
   transition: border-radius 0.2s var(--spatial);
 }
-/* The main action stays under the thumb, over what scrolls beneath it. */
-.wird-foot {
-  position: sticky;
-  z-index: 2;
-  bottom: 0;
-  display: flex;
-  gap: 0.5rem;
-  width: 100%;
-  margin: auto auto 0;
-  padding: 0.75rem max(0px, (100% - 38rem) / 2) max(0.75rem, env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--sheet) calc(100% - 0.75rem), transparent);
-}
-.wird-foot .pill.tonal {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
 
 /* The start */
 .wird-door {
@@ -266,30 +237,6 @@ button.wird-row:hover {
 }
 .wird-quick:active {
   border-radius: 999px;
-}
-.wird-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.3rem;
-}
-.wird-days button {
-  min-height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--muted);
-  font-weight: 600;
-  transition: border-radius 0.2s var(--spatial);
-}
-.wird-days button[aria-pressed="true"] {
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  opacity: 1;
-}
-.wird-date {
-  min-height: 2.75rem;
-  padding-inline: 0.875rem;
-  border-radius: 999px;
-  background: var(--muted);
 }
 
 /* Progress */
@@ -482,7 +429,7 @@ button.wird-row:hover {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.wird-rows button.wird-row:focus-visible {
+.plan-rows button.wird-row:focus-visible {
   outline-offset: -2px;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -493,7 +440,7 @@ button.wird-row:hover {
   .wird-step,
   .wird-door,
   .wird-quick,
-  .wird-days button,
+  .wird .plan-days button,
   .wird-chip-choice,
   .wird-chip {
     transition: none;

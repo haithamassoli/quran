@@ -20,8 +20,7 @@ internal fun WirdKhatma.portion(
     return minOf(portion, left)
 }
 
-internal fun List<WirdGoal>.asks(day: Int): Boolean =
-    lastOrNull { it.from <= day }?.let { !it.ended && it.on(day) > 0 } == true
+internal fun List<WirdGoal>.asks(day: Int): Boolean = (inForce(day)?.on(day) ?: 0) > 0
 
 internal fun ceilDiv(
     a: Int,
@@ -126,7 +125,7 @@ private fun WirdRecord.khatmaPace(
     today: Int,
 ): Double {
     val lately = maxOf(khatma.from, today - DAYS_OF_PACE) until today
-    val scheduled = lately.count { khatmaDays.asks(it) && pauses.none { pause -> it in pause } }
+    val scheduled = lately.count { khatmaDays.asks(it) && pauseOn(it) == null }
     if (scheduled < DAYS_TO_KNOW_PACE) return khatma.rate.toDouble()
     return lately.sumOf { readOn(it).khatma } / scheduled.toDouble()
 }

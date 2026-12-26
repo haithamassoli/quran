@@ -164,7 +164,7 @@ internal fun rememberStudyText(raw: String): AnnotatedString {
 }
 
 /** «(٣)»: footnote markers cite Arabic notes, so they always use Arabic-Indic digits. */
-private fun footnoteMarker(number: Int): String = "(${number.toArabicIndicDigits()})"
+internal fun footnoteMarker(number: Int): String = "(${number.toArabicIndicDigits()})"
 
 /**
  * Long study text in the reading size, followed by its footnotes (if any) in a smaller size under a hairline,

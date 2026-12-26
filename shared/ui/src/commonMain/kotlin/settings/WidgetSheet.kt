@@ -64,7 +64,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isPhoneDark
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.digits_indic
 import com.haithamassoli.aywabayan.ui.resources.digits_western
@@ -142,7 +141,7 @@ internal fun WidgetSheet(
             Column(
                 Modifier.padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) { LookRows(widget, look, saved.app) }
+            ) { LookRows(widget, saved) }
             ApplyToAll(widget, look, Modifier.align(Alignment.CenterHorizontally))
         }
     }
@@ -172,9 +171,9 @@ private enum class LookRow { COLOR, APPEARANCE, DIGITS, TRANSPARENCY }
 @Composable
 private fun LookRows(
     widget: HomeWidget,
-    look: WidgetLook,
-    appTheme: String,
+    saved: WidgetLooks.Saved,
 ) {
+    val look = saved.of(widget)
     val host = WidgetLooks.host
     val colors = widget.hasColors && host?.colors == true
     val rows =
@@ -189,7 +188,7 @@ private fun LookRows(
         val shapes = ListItemDefaults.segmentedShapes(index, rows.size)
         when (row) {
             LookRow.COLOR -> {
-                ColorRow(look, appTheme, host?.wallpaper == true, shapes) { color ->
+                ColorRow(look, saved.app, host?.wallpaper == true, shapes) { color ->
                     WidgetLooks.change(widget) { it.copy(color = color) }
                 }
             }
@@ -207,7 +206,7 @@ private fun LookRows(
                 ChoiceRow(
                     stringResource(Res.string.widgets_digits),
                     listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
-                    if (look.western ?: ReminderDigits.western) 1 else 0,
+                    if (saved.western(widget)) 1 else 0,
                     shapes,
                 ) { chosen -> WidgetLooks.change(widget) { it.copy(western = chosen == 1) } }
             }

@@ -9,8 +9,9 @@ Skills live in .agents/skills/<name>/SKILL.md; .claude/skills links there so eve
 
 Ay wa Bayan (آي وبيان) is a Quran reading app for the web, Android and iOS, built from one repository. The domain logic
 is Kotlin Multiplatform (`shared/core`), Android and iOS share a Compose Multiplatform UI (`shared/ui`), and the web
-app is Next.js (`apps/web`), using the same Kotlin code compiled to JavaScript. [README.md](README.md) has the
-architecture, the repository layout and every command; this file lists what you need on top of it.
+app is Next.js (`apps/web`), using the same Kotlin code compiled to JavaScript. Accounts and sync have a Convex server
+(`packages/backend`). [DEVELOPMENT.md](DEVELOPMENT.md) has the architecture, the repository layout and every command;
+this file lists what you need on top of it.
 
 ## Hard constraints
 
@@ -23,14 +24,19 @@ architecture, the repository layout and every command; this file lists what you 
    and plugins in `gradle/libs.versions.toml`. In `.github/workflows/ci.yml`, ruff and zizmor are pinned in its
    `env`, SwiftLint and actionlint by the image tags of their jobs. `pnpm check:deps` (sherif) enforces the npm
    side. Do not lower `minimumReleaseAge` to get a newer package.
-4. **Do not hide findings.** The detekt and Android Lint baselines (`config/`) hold old findings only. Fix what
-   your change adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore`,
+4. **Do not hide findings.** The detekt and Android Lint baselines of the modules hold old findings only. Fix
+   what your change adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore`,
    `swiftlint:disable` or `rtl-check: allow` in a comment next to it.
 5. **Next.js here is newer than your training data.** Before you use or change a Next.js API, read its guide in
    `node_modules/next/dist/docs/`; [apps/web/AGENTS.md](apps/web/AGENTS.md) says which changes that covers.
-6. **Generated code is not committed.** `@aywabayan/core` is built from Kotlin into `shared/core/build`.
+6. **Generated code is not committed.** `@aywabayan/core` is built from Kotlin into `shared/core/build`. Two are,
+   and are never edited by hand: Convex's `packages/backend/convex/_generated` and the baseline profiles of
+   `apps/android`.
 7. **Simulators and emulators may be shared.** Follow the `verify-ios` and `verify-android` skills: never boot,
    erase or delete a simulator or emulator the user did not hand you.
+8. **The Convex development deployment holds readers' data.** `npx convex dev` pushes to the deployment that
+   `packages/backend/.env.local` names, which may be that one: run it only when the user asked for it, and never clear
+   tables there. Read [docs/sync.md](docs/sync.md) before you change `packages/backend` or what the apps sync.
 
 ## Verifying a change
 
@@ -62,9 +68,11 @@ A change is done when each surface it reaches is handled. Walk this list and say
 
 - **Who uses the code?** `shared/core` reaches Android, iOS and, through `@aywabayan/core`, the web app
   (skill `export-kotlin-to-web`). `shared/data` and `shared/ui` reach Android and iOS.
-- **Every theme** when you touched colours: light, dark and black on Android and iOS, light and dark on the web.
+  `packages/backend` reaches every app, the released ones too: what they call has to stay.
+- **Every theme** when you touched colours, on the phones and the web alike: the light, white, dark and black
+  backgrounds, and the ones of «السمة» ([docs/feature-map.md](docs/feature-map.md), "Themes").
 - **No data pack.** CI and fresh worktrees have none; the app must still build and show its "pack missing" state.
-- **Docs.** Update README or a topic doc only when a command, a rule or the layout changed, and
+- **Docs.** Update DEVELOPMENT.md or a topic doc only when a command, a rule or the layout changed, and
   [docs/feature-map.md](docs/feature-map.md) when a screen, a control or a theme did.
 
 ## Environment
@@ -80,7 +88,8 @@ A change is done when each surface it reaches is handled. Walk this list and say
 ## Code and commits
 
 - Comments say why, not what; most files open with a KDoc or comment that explains the design. Keep that up.
-- Shared Compose code goes in `designsystem`, not in the first feature that needed it (README, "Kotlin packages").
+- Shared Compose code goes in `designsystem`, not in the first feature that needed it (DEVELOPMENT.md, "Kotlin
+  packages").
 - One concern per commit. Commit titles are imperative, sentence case, without a `feat:`-style prefix or a final
   period, and describe what changes for the reader: "Give English text its own paragraph direction in the RTL
   layout". Branches are `feat/…`, `fix/…`, `refactor/…` or `chore/…`, merged through pull requests.

@@ -2,6 +2,8 @@
 
   python3 ios-hitches.py pid <device> <bundle id>   the pid of the app's running process on the phone
   python3 ios-hitches.py summary <trace> ...        one PERF line per Animation Hitches trace
+  python3 ios-hitches.py drag <from> <to>           "x y dx" in points of a drag on the control that `agent-device
+                                                    get attrs` describes on stdin, in percent of its width
 
 The pid comes from devicectl: the app's install folder (`device info apps`), then the running process whose
 executable is directly inside it, not an extension's (`device info processes`). Neither the folder nor the pid is
@@ -47,6 +49,15 @@ def pid(device, bundle):
         sys.exit(f"error: {bundle} is not running on {device}")
     # The newest process, should an old one still be exiting.
     print(max(found))
+
+
+def drag(start, end):
+    frame = json.load(sys.stdin)["rect"]
+
+    def x(percent):
+        return round(frame["x"] + frame["width"] * int(percent) / 100)
+
+    print(x(start), round(frame["y"] + frame["height"] / 2), x(end) - x(start))
 
 
 def summary(trace):
@@ -105,6 +116,8 @@ if __name__ == "__main__":
     command, *arguments = sys.argv[1:] or [""]
     if command == "pid" and len(arguments) == len(("device", "bundle")):
         pid(*arguments)
+    elif command == "drag" and len(arguments) == len(("from", "to")):
+        drag(*arguments)
     elif command == "summary" and arguments:
         for t in arguments:
             summary(t)

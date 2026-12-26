@@ -1,9 +1,11 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+
 /** The next ayahs to memorize: as many as fill [lines], and none while the reader has put it off. */
 internal fun HifzRecord.lesson(
     today: Int,
-    lines: Int = plan.newLines,
+    lines: Int,
 ): List<HifzItem> {
     // What is left of a lesson begun can be too little for another; a plan of so few lines is the reader's choice.
     val enough = lines == plan.newLines || lines >= SMALLEST_LESSON
@@ -11,8 +13,7 @@ internal fun HifzRecord.lesson(
     var left = lines
     // A line or two left over, of the lesson or of the page, is not worth a lesson of its own.
     val items = mutableListOf<HifzItem>()
-    for (gap in gaps()) {
-        val (unit, ayahs) = gap
+    for ((unit, ayahs) in gaps()) {
         val reached = minOf(unit.reaching(ayahs.first, left), ayahs.last)
         val short = reached < ayahs.last && unit.lines(reached + 1, ayahs.last) < SMALLEST_LESSON
         val to = if (short) ayahs.last else reached
@@ -30,11 +31,7 @@ private fun HifzRecord.gaps(): Sequence<Pair<MushafUnit, IntRange>> {
     val goal = plan.goal
     val order =
         if (plan.order == HifzOrder.BACKWARD) {
-            MushafUnits.all
-                .groupBy { it.surah }
-                .values
-                .reversed()
-                .flatten()
+            (TOTAL_SURAHS downTo 1).flatMap(MushafUnits::ofSurah)
         } else {
             val (before, after) = MushafUnits.all.partition { it.page < plan.start }
             after + before

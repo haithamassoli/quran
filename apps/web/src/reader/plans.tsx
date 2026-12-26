@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { formatNumber } from "@/lib/format";
+import { counted } from "@/lib/format";
 import type { Plan } from "./hifz/model";
 import { useHifz } from "./hifz/store";
 import { LinkRow } from "./link-row";
@@ -27,7 +27,7 @@ function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
 function usePlanSummary({ paused, cycle, minutes, weekdays }: Plan, words: WirdWords) {
   const t = useTranslations("Settings");
   const hifz = useTranslations("Hifz");
-  const days = (count: number) => hifz("days", { count, formatted: formatNumber(count) });
+  const days = (count: number) => hifz("days", counted(count));
   if (paused) return hifz("paused");
   const plan = cycle
     ? t("hifzCycle", { days: days(cycle) })

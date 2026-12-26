@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { lines, mushaf, pageOf } from "./reader";
+import { silence } from "./silent-clip";
 
 // The listening screen over a synthetic catalog and silent clips: no data pack and no network.
 const catalog = {
@@ -15,85 +17,40 @@ const catalog = {
   books: [],
 };
 
-function silentClip(samples: number) {
-  const clip = Buffer.alloc(44 + samples);
-  clip.write("RIFF");
-  clip.writeUInt32LE(clip.length - 8, 4);
-  clip.write("WAVEfmt ", 8);
-  clip.writeUInt32LE(16, 16);
-  clip.writeUInt16LE(1, 20);
-  clip.writeUInt16LE(1, 22);
-  clip.writeUInt32LE(8000, 24);
-  clip.writeUInt32LE(8000, 28);
-  clip.writeUInt16LE(1, 32);
-  clip.writeUInt16LE(8, 34);
-  clip.write("data", 36);
-  clip.writeUInt32LE(samples, 40);
-  clip.fill(128, 44);
-  return clip;
-}
-
 async function stub(page: Page) {
-  await page.route("**/api/mushaf/**", async (route) => {
-    const [, , , name, id] = new URL(route.request().url()).pathname.split("/");
-    if (name === "catalog") return route.fulfill({ json: catalog });
-    if (name === "lookup")
-      return route.fulfill({
-        json: [
-          { key: 1001, text: "أولى الأولى" },
-          { key: 1002, text: "ثانية الأولى" },
-          { key: 2001, text: "افتتاح الثانية" },
-          { key: 2002, text: "ثانية الثانية" },
-        ],
-      });
-    if (name === "page") {
+  await mushaf(page, {
+    catalog: () => catalog,
+    lookup: () => [
+      { key: 1001, text: "أولى الأولى" },
+      { key: 1002, text: "ثانية الأولى" },
+      { key: 2001, text: "افتتاح الثانية" },
+      { key: 2002, text: "ثانية الثانية" },
+    ],
+    page: (id) => {
       const number = Number(id);
       const surah = Math.min(3, number);
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [surah],
-          juz: 1,
-          ayahs: [{ surah, ayah: 1, key: surah * 1000 + 1, page: number, text: "نص", section: 1 }],
-          lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
-          words: [],
-          rects: [],
-          markers: [],
-          headers: [],
-        },
+      return pageOf(id, {
+        surahs: [surah],
+        ayahs: [{ surah, ayah: 1, key: surah * 1000 + 1, page: number, text: "نص", section: 1 }],
+        lines: lines(),
+        words: [],
+        markers: [],
       });
-    }
-    if (name === "fonts") return route.abort();
-    return route.fulfill({ status: 404 });
+    },
   });
-  await page.route("https://everyayah.com/**", (route) =>
-    route.fulfill({
-      contentType: "audio/wav",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: silentClip(80000),
-    }),
-  );
+  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(80000)));
 }
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-/** Leaves the reading mode for another: from the mode's menu, in the rails or in the top bar of a phone held upright. */
-async function chooseMode(page: Page, mode: string) {
+/** Opens the listening screen from the mode's menu, in the rails or in the top bar of a phone held upright. */
+async function enterListening(page: Page) {
+  await page.goto("/surah/1");
   const rail = button(page, "الوضع: المصحف");
   const bar = button(page, "المصحف");
   await expect(rail.or(bar)).toBeVisible();
-  if (await rail.isVisible()) {
-    await rail.click();
-    await page.getByRole("menuitem", { name: mode }).click();
-  } else {
-    await bar.click();
-    await page.getByRole("menuitem", { name: mode }).click();
-  }
-}
-
-async function enterListening(page: Page) {
-  await page.goto("/surah/1");
-  await chooseMode(page, "وضع الاستماع");
+  await ((await rail.isVisible()) ? rail : bar).click();
+  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
 }
 

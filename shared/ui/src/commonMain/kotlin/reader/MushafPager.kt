@@ -93,9 +93,9 @@ internal fun MushafPager(
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
     val measurer = rememberTextMeasurer(TEXT_LAYOUT_CACHE_SIZE).let { remember(it) { PageTextMeasurer(it) } }
+    LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
     // recompose the pager.
-    LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val content: @Composable (Int, FacingSide?, PaddingValues) -> Unit = { index, facing, covered ->

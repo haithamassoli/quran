@@ -5,7 +5,7 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.MemorizedAyahs
 import com.haithamassoli.aywabayan.core.hifz.ayahAt
-import com.haithamassoli.aywabayan.core.hifz.ayahIndex
+import com.haithamassoli.aywabayan.core.hifz.index
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.HeardStretch
 import com.haithamassoli.aywabayan.core.practice.SimilarSlip
@@ -160,8 +160,6 @@ fun repeatsOf(
     index: Int,
     texts: Array<String>,
 ): Array<Int> = repeats(index, texts.asList()).toTypedArray()
-
-internal val AyahKey.index get() = ayahIndex(surah, ayah)
 
 private fun word(key: String) =
     key.split(':').map(String::toInt).let { (surah, ayah, word) -> WordRef(AyahKey(surah, ayah), word) }

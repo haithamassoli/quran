@@ -192,7 +192,7 @@ extension View {
 struct Badge: View {
     @Environment(\.tones) private var tones
     let icon: Image
-    var size: CGFloat = 40
+    let size: CGFloat
     /// The accent of the look without them.
     var color: Color?
     var onColor: Color?
@@ -292,7 +292,9 @@ struct Message: View {
 
 /// Before the app first ran, or once the days it wrote are over.
 struct OpenAppCard: View {
+    static let text = "افتح آي وبيان لتحديث الأداة"
+
     var body: some View {
-        Message(text: "افتح آي وبيان لتحديث الأداة", symbol: "book.closed.fill")
+        Message(text: Self.text, symbol: "book.closed.fill")
     }
 }

@@ -30,7 +30,7 @@ import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
 import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
-import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
@@ -374,8 +374,9 @@ class UserDataBackupTest {
         val hifz = DataStoreHifzRepository(store)
         val wird = DataStoreWirdRepository(store)
         val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
-        val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
-        val annotations = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
+        private val mushaf = OnePageMushaf(42)
+        val saved = RoomSavedAyahRepository(database.savedAyahDao(), mushaf)
+        val annotations = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), mushaf)
         val history = RoomReadingHistoryRepository(database.readingSessionDao())
         val folder: String = Files.createTempDirectory("backup").toString()
         val backup = reopened()
@@ -385,7 +386,7 @@ class UserDataBackupTest {
             LocalUserDataBackup(
                 database = database,
                 settings = store,
-                pageOf = PageOf::pageOf,
+                pageOf = mushaf::pageOf,
                 downloads = { DownloadsBackup(listOf("saadi"), listOf("husary")) },
                 directory = { folder },
                 platform = BackupPlatform.ANDROID,
@@ -463,18 +464,6 @@ class UserDataBackupTest {
             }
             return inner.updateData(transform)
         }
-    }
-
-    private object PageOf : MushafRepository {
-        override suspend fun pageOf(ayah: AyahKey): Int = 42
-
-        override suspend fun page(number: Int) = error("unused")
-
-        override suspend fun surahs() = error("unused")
-
-        override suspend fun juzs() = error("unused")
-
-        override suspend fun quarters() = error("unused")
     }
 
     private companion object {

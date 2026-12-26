@@ -1,15 +1,15 @@
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { nextRamadan } from "@/lib/quran";
+import { Lines } from "../hifz/parts";
+import { DayInput, Weekdays, weekOrder } from "../plan-days";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
 import type { Command, KhatmaPlan, Kind, Unit, Week, WirdRecord } from "./model";
 import { Stepper } from "./parts";
-import type { Wird } from "./store";
-import { goalOf, type WirdWords, weekOrder } from "./words";
-
-const isoDay = (day: number) => new Date(day * 86400000).toISOString().slice(0, 10);
+import { khatmaOn, type Wird } from "./store";
+import { goalOf, type WirdWords } from "./words";
 
 /** One amount a day, or one for each day of the week, Saturday first. */
 function Amounts({
@@ -45,10 +45,7 @@ function Amounts({
       )}
       <div className="wird-card flex flex-col gap-1">
         <label className="flex cursor-pointer items-center gap-3 py-1">
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{t("byWeekday")}</span>
-            <span className="block text-sm text-muted-foreground">{t("byWeekdayHint")}</span>
-          </span>
+          <Lines title={t("byWeekday")} detail={t("byWeekdayHint")} />
           <ReaderSwitch
             checked={byDay}
             onChange={(on) => {
@@ -163,7 +160,7 @@ export function GoalEdit({
     <div className="wird-form">
       <Segmented
         label={t(`editKind.${kind}`)}
-        className="wird-tabs"
+        className="plan-tabs"
         value={unit}
         choices={units.map((value) => ({ value, label: t(`unit.${value}`) }))}
         onChange={(next) => {
@@ -186,7 +183,7 @@ export function GoalEdit({
         <p className="px-1 text-sm text-muted-foreground">{weekLine(week, unit, kind, words)}</p>
       )}
       {goal && <End words={words} hint={t("endHint")} end={() => save({ type: "end", kind })} />}
-      <div className="wird-foot">
+      <div className="plan-foot">
         <button
           type="button"
           className="primary-btn wird-main flex-1"
@@ -248,8 +245,7 @@ export function KhatmaEdit({
   // What the plan comes to, from the record it would make: shared/core spreads the pages over the days.
   const after = book.after(JSON.stringify(command), today);
   const planned = JSON.parse(after.record()) as WirdRecord;
-  const view = after.khatma(today);
-  const expected = view ? (JSON.parse(view) as { expected: number | null }).expected : null;
+  const expected = khatmaOn(after, today)?.expected ?? null;
   const save = (next: Command) => {
     if (send(next)) done();
   };
@@ -262,7 +258,7 @@ export function KhatmaEdit({
     <div className="wird-form">
       <Segmented
         label={t("editKind.khatma")}
-        className="wird-tabs"
+        className="plan-tabs"
         value={by}
         choices={[
           { value: "date", label: t("khatmaByDate") },
@@ -286,18 +282,13 @@ export function KhatmaEdit({
             <label htmlFor={id} className="text-sm text-muted-foreground">
               {words.day(ramadan ? last : end)}
             </label>
-            <input
+            <DayInput
               id={id}
-              type="date"
-              className="wird-date"
-              min={isoDay(today)}
-              value={isoDay(ramadan ? last : end)}
-              onChange={(e) => {
-                // An emptied field keeps the day it had.
-                const day = Date.parse(e.target.value);
-                if (Number.isNaN(day)) return;
+              day={ramadan ? last : end}
+              from={today}
+              onChange={(day) => {
                 setWithin("date");
-                setEnd(day / 86400000);
+                setEnd(day);
               }}
             />
           </div>
@@ -337,28 +328,7 @@ export function KhatmaEdit({
         <p className="font-semibold" aria-hidden>
           {t("khatmaDays")}
         </p>
-        <div className="wird-days">
-          {weekOrder.map((weekday) => {
-            const on = weekdays.includes(weekday);
-            return (
-              <button
-                key={weekday}
-                type="button"
-                aria-label={words.weekday(weekday)}
-                aria-pressed={on}
-                // A khatma read on no day would never end: a pause says that better.
-                disabled={on && weekdays.length === 1}
-                onClick={() =>
-                  setWeekdays(
-                    on ? weekdays.filter((d) => d !== weekday) : [...weekdays, weekday].sort(),
-                  )
-                }
-              >
-                {words.initial(weekday)}
-              </button>
-            );
-          })}
-        </div>
+        <Weekdays days={weekdays} initial={words.initial} onChange={setWeekdays} />
       </fieldset>
       <div className="wird-card">
         <NumberField label={t("khatmaAt")} max={604} value={at} onChange={setAt} />
@@ -370,7 +340,7 @@ export function KhatmaEdit({
           end={() => save({ type: "end", kind: "khatma" })}
         />
       )}
-      <div className="wird-foot">
+      <div className="plan-foot">
         <button
           type="button"
           className="primary-btn wird-main flex-1"

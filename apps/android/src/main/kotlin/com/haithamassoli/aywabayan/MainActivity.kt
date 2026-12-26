@@ -42,6 +42,13 @@ class MainActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openWhatIsAsked(intent)
+    }
+
+    private fun openWhatIsAsked(intent: Intent) {
+        // Opened from the recent apps: the task hands its first intent over again, and the reader only wants the app
+        // back, not the reminder, the shortcut or the recitation it was once opened for.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.openRemindersIfRequested()
         intent.openListeningIfRequested()
         intent.openShortcutIfRequested(this)
@@ -100,10 +107,7 @@ class MainActivity :
             return
         }
         if (savedInstanceState == null) {
-            intent.openRemindersIfRequested()
-            intent.openListeningIfRequested()
-            intent.openShortcutIfRequested(this)
-            playIfAsked(intent)
+            openWhatIsAsked(intent)
         } else {
             savedInstanceState.restorePendingShortcut()
         }

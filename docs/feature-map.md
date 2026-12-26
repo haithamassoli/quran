@@ -13,7 +13,7 @@ web strings in `apps/web/messages/ar.json`.
 
 | Changed | Look at |
 | --- | --- |
-| `shared/ui/.../designsystem/theme` | every native screen below, in the three native themes and in each «السمة» |
+| `shared/ui/.../designsystem/theme` | every native screen below, on the four backgrounds («Themes» below) and in each «السمة» |
 | `shared/ui/.../designsystem/components` | the screens that use the component (search for its name) |
 | `shared/ui/.../listening` | listening mode, system playback controls, Android Auto and CarPlay, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
@@ -725,7 +725,7 @@ progress ring and Arabic percentage show determinate progress.
   icon, bullets on the right. Five tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
-  - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
+  - «الفواصل»: the bookmarks, four at first (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
     A bookmark placed on a tafsir names the book under its place, in the tint, and opens that tafsir.
     «تحرير» shows delete buttons, an ⓘ per bookmark and «فاصل جديد…»; «تم» ends it.
   - «المفضلة» and «الملاحظات» list saved ayahs and tafsirs, newest first; a tafsir's row names its book in the

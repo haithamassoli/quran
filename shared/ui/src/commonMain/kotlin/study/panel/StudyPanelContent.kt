@@ -81,23 +81,23 @@ internal interface StudyPanelActions {
  * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: the header of every study
  * sheet, naming what is studied, a segmented control (الكلمة، الآية، الصفحة، علوم السورة), the segment's tabs, the
  * scrolling text of the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah. In
- * الكلمة and الآية the header has the ayah's buttons ([PanelAyahButtons]) when [ayahActions] are given; the page and
- * the surah have no single ayah to act on.
+ * الكلمة and الآية the header has the ayah's buttons ([PanelAyahButtons]); the page and the surah have no single ayah
+ * to act on.
  *
  * The panel keeps a fixed height, so switching tabs does not resize the sheet.
  */
 @Composable
-internal fun ColumnScope.StudyPanelContent(
+internal fun StudyPanelContent(
     state: StudyPanelUiState,
     playback: PlaybackState,
     actions: StudyPanelActions,
-    ayahActions: PanelAyahActions? = null,
+    ayahActions: PanelAyahActions,
 ) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
         val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
         SheetHeader(
             title = { SheetHeaderTitle(caption(state), 20.sp) },
-            actions = { if (aboutTheAyah && ayahActions != null) PanelAyahButtons(ayahActions) },
+            actions = { if (aboutTheAyah) PanelAyahButtons(ayahActions) },
         )
         ConnectedChoices(
             modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
@@ -137,18 +137,28 @@ private fun caption(state: StudyPanelUiState): String {
 }
 
 /**
- * The tab row of a segment over its scrolling body. [loadable] decides between a spinner, a message, and
- * [content]; tabs are only shown when there is content.
+ * The [tabs] of a segment over its scrolling body. [loadable] decides between a spinner, a message, and [content]; tabs
+ * are only shown when there is content.
  */
 @Composable
 internal fun <T> SegmentBody(
     loadable: Loadable<T>,
-    tabs: @Composable (T) -> List<String>,
-    selectedTab: (T) -> Int,
-    onSelectTab: (T, Int) -> Unit,
+    tabs: @Composable (T) -> Unit,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
-    SegmentFrame(loadable, tabs, selectedTab, onSelectTab) { value -> ScrollingBody { content(value) } }
+    SegmentFrame(loadable, tabs) { value -> ScrollingBody { content(value) } }
+}
+
+/** The row of a segment's [tabs]; nothing when none of them has content. */
+@Composable
+internal fun <T> SegmentTabs(
+    tabs: List<T>,
+    selected: T?,
+    title: (T) -> StringResource,
+    onSelect: (T) -> Unit,
+) {
+    if (tabs.isEmpty()) return
+    StudyTabRow(tabs.map { stringResource(title(it)) }, tabs.indexOf(selected), onSelect = { onSelect(tabs[it]) })
 }
 
 /** A segment's texts one under the other, all laid out at once: for all but the downloaded tafsirs, which run long. */
@@ -165,9 +175,7 @@ internal fun ScrollingBody(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 internal fun <T> SegmentFrame(
     loadable: Loadable<T>,
-    tabs: @Composable (T) -> List<String>,
-    selectedTab: (T) -> Int,
-    onSelectTab: (T, Int) -> Unit,
+    tabs: @Composable (T) -> Unit,
     body: @Composable (T) -> Unit,
 ) {
     when (loadable) {
@@ -183,11 +191,8 @@ internal fun <T> SegmentFrame(
 
         is Loadable.Ready -> {
             val value = loadable.value
-            val titles = tabs(value)
             Column(Modifier.fillMaxWidth()) {
-                if (titles.isNotEmpty()) {
-                    StudyTabRow(titles, selectedTab(value), onSelect = { onSelectTab(value, it) })
-                }
+                tabs(value)
                 // A new scroll position whenever what is shown changes (tab, chip, word, page): a long tafsir must not
                 // open the next text half-way down. [value] holds the content and the choices, so it is the key.
                 Box(Modifier.fadesInOn(value).fillMaxWidth()) { key(value) { body(value) } }
@@ -224,37 +229,33 @@ private fun PanelToolbar(
     state: StudyPanelUiState,
     actions: StudyPanelActions,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     CardDivider()
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalIconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = actions::goBack,
-            enabled = state.canGoBack,
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_study_chevron),
-                contentDescription = stringResource(Res.string.study_back),
-                tint = if (state.canGoBack) colors.tint else colors.tertiaryText,
-                modifier = Modifier.mirroredInRtl().rotate(180f),
-            )
-        }
+        StepButton(Res.string.study_back, state.canGoBack, actions::goBack, turned = 180f)
         Spacer(Modifier.width(8.dp))
-        FilledTonalIconButton(
-            shapes = IconButtonDefaults.shapes(),
-            onClick = actions::goForward,
-            enabled = state.canGoForward,
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_study_chevron),
-                contentDescription = stringResource(Res.string.study_forward),
-                tint = if (state.canGoForward) colors.tint else colors.tertiaryText,
-                modifier = Modifier.mirroredInRtl(),
-            )
-        }
+        StepButton(Res.string.study_forward, state.canGoForward, actions::goForward)
+    }
+}
+
+/** @param turned how far, in degrees, the chevron is turned from pointing forward. */
+@Composable
+private fun StepButton(
+    label: StringResource,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    turned: Float = 0f,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes(), enabled = enabled) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_study_chevron),
+            contentDescription = stringResource(label),
+            tint = if (enabled) colors.tint else colors.tertiaryText,
+            modifier = Modifier.mirroredInRtl().rotate(turned),
+        )
     }
 }
 

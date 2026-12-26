@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Docks the recitation ([dock] true) or ends the dock, [update] being the change of state: «استماع» of the toolbar
@@ -15,10 +15,10 @@ import { useCallback, useEffect, useRef } from "react";
 export function useListenMorph() {
   const stop = useRef<() => void>(undefined);
   useEffect(() => () => stop.current?.(), []);
-  return useCallback((dock: boolean, update: () => void) => {
+  return (dock: boolean, update: () => void) => {
     stop.current?.();
     stop.current = morphListen(dock, update);
-  }, []);
+  };
 }
 
 /** Starts the flight of [useListenMorph], and returns what stops it, if it started. */

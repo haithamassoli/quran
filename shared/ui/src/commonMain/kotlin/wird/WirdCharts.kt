@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +46,6 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_done
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_missed
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_part
-import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
 import com.haithamassoli.aywabayan.ui.resources.wird_year_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_year_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_year_tafsir
@@ -163,21 +161,9 @@ private fun BarLabel(
 @Composable
 private fun WirdBar.said(pages: Boolean): String? =
     when {
-        target > 0 -> {
-            stringResource(
-                Res.string.wird_progress_of,
-                value.toArabicIndicDigits(),
-                counted(target, formsAfter(pages)),
-            )
-        }
-
-        value > 0 -> {
-            counted(value, formsOf(pages))
-        }
-
-        else -> {
-            state.said?.let { stringResource(it) }
-        }
+        target > 0 -> progressText(value, target, pages)
+        value > 0 -> counted(value, formsOf(pages))
+        else -> state.said?.let { stringResource(it) }
     }
 
 /** The days of a month under those of the week, each in the colour of how it went. */

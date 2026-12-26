@@ -42,8 +42,9 @@ Without a pack the app only shows its "data pack missing" screen.
 ## 3. Record what you will change
 
 Write down the simulator's appearance to put it back at the end: `xcrun simctl ui <UDID> appearance` (prints
-`light` or `dark`). If you will change the app's own theme, also note what Settings shows for «المظهر» and «خلفية
-سوداء للمظهر الداكن». The language is passed at launch and changes nothing on the simulator.
+`light` or `dark`). If you will change the app's own theme, also note what Settings shows for «المظهر», «السمة»,
+«خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». The app sets its own language and changes nothing on the
+simulator.
 
 ## 4. Build, install, launch
 
@@ -78,9 +79,9 @@ swipes and screenshots.
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
 - Sheets and the index drawer: open and dismiss them, including with a swipe.
-- When you changed colours, check the three backgrounds: light, dark and black. With «المظهر» on «حسب النظام»,
-  `xcrun simctl ui <UDID> appearance dark|light` switches light and dark; black is dark plus «خلفية سوداء للمظهر
-  الداكن» in Settings.
+- When you changed colours, check the four backgrounds, light, white, dark and black, and the themes of «السمة». With
+  «المظهر» on «حسب النظام», `xcrun simctl ui <UDID> appearance dark|light` switches light and dark; white is light
+  plus «خلفية بيضاء للمظهر الفاتح» in Settings, and black dark plus «خلفية سوداء للمظهر الداكن».
 
 ## 6. Put the simulator back and report
 

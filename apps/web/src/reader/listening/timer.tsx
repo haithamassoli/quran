@@ -9,17 +9,18 @@
  * time over.
  */
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { formatNumber } from "@/lib/format";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { counted, formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
-import type { Player } from "./player";
+import { NamedChoice } from "./named-choice";
+import type { Player, RecitationState } from "./player";
 
-type Timer = ReturnType<Player["snapshot"]>["timer"];
+type Timer = RecitationState["timer"];
 const presets = [15, 30, 60] as const;
-type Choice = (typeof presets)[number] | "end" | "off";
 /** The presets by length, the end of the surah after them, and none across the whole width. */
-const choices: readonly Choice[] = [15, 30, 60, "end", "off"];
+const choices = [...presets, "end", "off"] as const;
+type Choice = (typeof choices)[number];
 const presetNames = { 15: "timer15", 30: "timer30", 60: "timer60" } as const;
 
 // The player keeps only the deadline; the length chosen for it is remembered here for the ring and the choice.
@@ -87,15 +88,14 @@ export function TimerSheet({
   onClose: () => void;
 }) {
   const t = useTranslations("ListeningUi");
-  const note = useId();
   const { timer, surah, ayah } = useSyncExternalStore(player.subscribe, player.snapshot);
   const minutes = useMinutesLeft(timer);
   const info = catalog.surahs[surah - 1];
   const count = info?.count ?? 1;
   const left = Math.max(0, count - ayah);
-  const ayahsLeft = t("left", { count: left, formatted: formatNumber(left) });
+  const ayahsLeft = t("left", counted(left));
   const length = typeof timer === "number" ? lengthOf(timer, minutes ?? 0) : undefined;
-  const selected: Choice = typeof timer === "number" ? (length as Choice) : timer;
+  const selected = length ?? timer;
   const choose = (choice: Choice) => {
     if (typeof choice === "number") {
       const deadline = Date.now() + choice * 60000;
@@ -145,20 +145,13 @@ export function TimerSheet({
         )}
         <div className="listen-choices">
           {choices.map((choice) => (
-            <button
+            <NamedChoice
               key={choice}
-              type="button"
-              className="listen-choice"
-              aria-pressed={selected === choice}
-              aria-label={label(choice)}
-              aria-describedby={`${note}-${choice}`}
+              label={label(choice)}
+              note={detail(choice)}
+              pressed={selected === choice}
               onClick={() => choose(choice)}
-            >
-              <span className="font-semibold text-base">{label(choice)}</span>
-              <span id={`${note}-${choice}`} className="listen-choice-note text-xs">
-                {detail(choice)}
-              </span>
-            </button>
+            />
           ))}
         </div>
       </div>

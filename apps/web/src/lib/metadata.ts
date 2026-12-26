@@ -50,8 +50,23 @@ export async function openGraph({
   };
 }
 
+/** The metadata of a page of text at [path], whose title and description are in its own messages. */
+export async function textPageMetadata(
+  namespace: "DeleteAccount" | "Privacy",
+  path: string,
+): Promise<Metadata> {
+  const t = await getTranslations(namespace);
+  const [title, description] = [t("title"), t("description")];
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: await openGraph({ title, description, url: path }),
+  };
+}
+
 /** Safari's banner on an iPhone: the page in the app, or the app in the store. The app reads the address it is given. */
-export const appBanner = (path: string): Pick<Metadata, "itunes"> => ({
+const appBanner = (path: string): Pick<Metadata, "itunes"> => ({
   itunes: {
     appId: APP_LINKS.ios.replace(/.*\/id/, ""),
     appArgument: `${APP_LINKS.web}${path}`,
@@ -67,13 +82,15 @@ export function surahOfLink({ address: { place }, surah }: FoundLink) {
 }
 
 /**
- * What a chat and a search engine are told of an ayah, a page, a juz or a hizb. Its preview is its own: `og:url` is
- * the link itself, as Facebook and WhatsApp read the preview from that address. For a search engine it is a part of
- * its surah's page (`canonical`), so that the thousands of ayahs do not compete with the 114 surahs.
+ * What a chat and a search engine are told of a surah, an ayah, a page, a juz or a hizb; nothing of an address outside
+ * the mushaf. Its preview is its own: `og:url` is the link itself, as Facebook and WhatsApp read the preview from that
+ * address. For a search engine it is a part of its surah's page (`canonical`), so that the thousands of ayahs do not
+ * compete with the 114 surahs.
  *
- * @param text the ayahs themselves, which become the description when the server has its pack.
+ * @param text the surah's own description, or the ayahs themselves, which become it when the server has its pack.
  */
-export async function placeMetadata(link: FoundLink, text?: string): Promise<Metadata> {
+export async function placeMetadata(link: FoundLink | undefined, text?: string): Promise<Metadata> {
+  if (!link) return {};
   const t = await getTranslations();
   const { place } = link.address;
   const surah = surahOfLink(link);

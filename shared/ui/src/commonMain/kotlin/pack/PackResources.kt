@@ -12,7 +12,6 @@ import org.koin.compose.koinInject
 /**
  * A font of the data pack as a Compose [FontFamily], loaded once per process and cached.
  * Returns `null` while loading or when the pack has no such font; callers fall back to the default font.
- * Implemented by the reader feature (it also loads line images and ornaments).
  */
 @Composable
 fun rememberPackFont(font: PackFont): FontFamily? {

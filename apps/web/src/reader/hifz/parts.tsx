@@ -1,29 +1,28 @@
 import { Check, ChevronRight, CircleHelp, Minus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
+import { Segmented } from "../segmented";
 import type { Grade, Strength } from "./model";
 import { grades } from "./model";
+import "../plan.css";
 
 /** Points to where a row leads. */
 export const Lead = () => (
   <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
 );
 
-export function Section({
-  title,
-  children,
-  action,
-}: {
-  title: string;
-  children: ReactNode;
-  action?: ReactNode;
-}) {
+/** The name of a card, and under it what it leads to or how it stands. */
+export const Lines = ({ title, detail }: { title: ReactNode; detail: ReactNode }) => (
+  <span className="min-w-0 flex-1">
+    <span className="block font-semibold">{title}</span>
+    <span className="block text-sm text-muted-foreground">{detail}</span>
+  </span>
+);
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-        {action}
-      </div>
+      <h3 className="mb-1.5 px-1 text-sm font-medium text-muted-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -31,7 +30,7 @@ export function Section({
 
 /** Rows that read as one list: cards a hair apart, only the outer corners fully round. */
 export const Rows = ({ children }: { children: ReactNode }) => (
-  <div className="hifz-rows">{children}</div>
+  <div className="plan-rows">{children}</div>
 );
 
 export function Row({
@@ -40,14 +39,12 @@ export function Row({
   start,
   end,
   onClick,
-  label,
 }: {
   title: ReactNode;
   detail?: ReactNode;
   start?: ReactNode;
   end?: ReactNode;
   onClick?: () => void;
-  label?: string;
 }) {
   const inside = (
     <>
@@ -60,7 +57,7 @@ export function Row({
     </>
   );
   return onClick ? (
-    <button type="button" className="hifz-row" onClick={onClick} aria-label={label}>
+    <button type="button" className="hifz-row" onClick={onClick}>
       {inside}
     </button>
   ) : (
@@ -135,6 +132,30 @@ export function GradeChoice({
       choices={grades.map((grade) => ({ value: grade, label: name(grade) }))}
       value={value}
       onChange={onChange}
+    />
+  );
+}
+
+/** A choice among a few numbers, by the [name] each has. */
+export function Numbers({
+  label,
+  value,
+  choices,
+  name = formatNumber,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  choices: readonly number[];
+  name?: (value: number) => string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <Segmented
+      label={label}
+      value={String(value)}
+      choices={choices.map((choice) => ({ value: String(choice), label: name(choice) }))}
+      onChange={(choice) => onChange(Number(choice))}
     />
   );
 }

@@ -46,7 +46,7 @@ export const missedAyahs = (notes: Note[]) => [
  * such a word was pronounced, once the reader went back to it, does not say that it had been missed.
  */
 export function missedNotes(missed: Iterable<Miss>, notes: Note[]) {
-  const noted = new Set(notes.filter(forgotten).map((note) => note.key));
+  const noted = missedWords(notes);
   return Array.from(missed)
     .filter(({ word }) => !noted.has(word))
     .map(({ word, kind }) => reportNote(word, kind));

@@ -6,9 +6,7 @@ import type { Catalog } from "../types";
 
 /** The juz [surah]:[ayah] is in: the last one starting at or before it. None without the table. */
 export function juzOf(catalog: Catalog, surah: number, ayah: number): number | undefined {
-  let found: number | undefined;
-  for (const entry of catalog.juz) {
-    if (entry.surah < surah || (entry.surah === surah && entry.ayah <= ayah)) found = entry.juz;
-  }
-  return found;
+  return catalog.juz.findLast(
+    (entry) => entry.surah < surah || (entry.surah === surah && entry.ayah <= ayah),
+  )?.juz;
 }

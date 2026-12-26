@@ -23,8 +23,8 @@ import { JuzPages, Progress } from "./progress";
 import { Placement, Result, TestRun, WithAyahs } from "./question";
 import { MySimilar } from "./similar";
 import { Start } from "./start";
-import { allUnits, unitOfAyah, useHifz } from "./store";
-import { juzRequest, type Setup, TestSetup, Tests } from "./tests";
+import { allUnits, pageOfAyah, useHifz } from "./store";
+import { juzTest, type Setup, type SetupKind, TestSetup, Tests } from "./tests";
 import { offerPlacement, Today } from "./today";
 import { useWords } from "./words";
 import "./hifz.css";
@@ -42,7 +42,7 @@ type Screen =
   | { at: "goal" }
   | { at: "restart" }
   | { at: "juz"; juz: number }
-  | { at: "setup"; kind: "juz" | "exam" | "practice" }
+  | { at: "setup"; kind: SetupKind }
   | { at: "similar"; surah?: number }
   /** [from]: where it was started, and leads back to. */
   | { at: "test"; setup: Setup; from?: Screen }
@@ -111,7 +111,7 @@ export function Hifz({
   const hifz = useHifz();
   const { record, view, today, send } = hifz;
   const words = useWords(catalog);
-  const { t } = words;
+  const { t, n } = words;
   const back = useTranslations("Navigation")("back");
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
@@ -164,6 +164,10 @@ export function Hifz({
     setTab("today");
     home();
   }
+  const openKnown = () => {
+    setDraft(draftOf(record));
+    go({ at: "known" });
+  };
   const recite = (run?: Run) =>
     onPortion(
       stepsOf(view.today.runs, (unit) => allUnits()[unit]?.page ?? 1, run),
@@ -226,7 +230,7 @@ export function Hifz({
             <>
               <Segmented
                 label={t("title")}
-                className="hifz-tabs"
+                className="plan-tabs"
                 value={tab}
                 choices={tabs.map((value) => ({ value, label: t(`tab.${value}`) }))}
                 onChange={setTab}
@@ -236,21 +240,9 @@ export function Hifz({
                   catalog={catalog}
                   hifz={hifz}
                   begin={recite}
-                  add={() => {
-                    setDraft(draftOf(record));
-                    go({ at: "known" });
-                  }}
+                  add={openKnown}
                   place={() => go({ at: "place" })}
-                  testJuz={(juz) =>
-                    go({
-                      at: "test",
-                      setup: {
-                        kind: "juz",
-                        title: t("testJuz", { juz: formatNumber(juz) }),
-                        request: juzRequest(juz),
-                      },
-                    })
-                  }
+                  testJuz={(juz) => go({ at: "test", setup: juzTest(juz, words) })}
                   testPairs={(pairs) => testSimilar(pairsRequest(pairs))}
                   open={onRead}
                 />
@@ -286,7 +278,7 @@ export function Hifz({
                 onChange={setDraft}
                 previous={previous}
               />
-              <div className="hifz-foot">
+              <div className="plan-foot">
                 <button
                   type="button"
                   className="primary-btn hifz-main flex-1"
@@ -301,8 +293,7 @@ export function Hifz({
                 >
                   {/* No dot before a number: it would read as an Arabic zero. */}
                   {screen.path ? t("nextStep") : t("save")}
-                  {pages > 0 &&
-                    ` (${t("pages", { count: pages, formatted: formatNumber(pages) })})`}
+                  {pages > 0 && ` (${t("pages", n(pages))})`}
                 </button>
               </div>
             </>
@@ -310,7 +301,7 @@ export function Hifz({
           {screen.at === "time" && (
             <div className="hifz-form">
               <PlanFields catalog={catalog} plan={plan} onChange={setPlan} />
-              <div className="hifz-foot">
+              <div className="plan-foot">
                 <button
                   type="button"
                   className="primary-btn hifz-main flex-1"
@@ -326,19 +317,9 @@ export function Hifz({
               <Rows>
                 <Row
                   title={t("whatIKnow")}
-                  detail={
-                    record.plan.quiet
-                      ? undefined
-                      : t("pages", {
-                          count: view.totals.known,
-                          formatted: formatNumber(view.totals.known),
-                        })
-                  }
+                  detail={record.plan.quiet ? undefined : t("pages", n(view.totals.known))}
                   end={<Lead />}
-                  onClick={() => {
-                    setDraft(draftOf(record));
-                    go({ at: "known" });
-                  }}
+                  onClick={openKnown}
                 />
                 <Row
                   title={t("goal")}
@@ -425,12 +406,7 @@ export function Hifz({
                 surah={screen.surah}
                 openSurah={(surah) => go({ at: "similar", surah })}
                 compare={(key, others, at) =>
-                  compare(
-                    unitOfAyah(Math.floor(key / 1000), key % 1000)?.page ?? 1,
-                    key,
-                    [key, ...others],
-                    at ? others[0] : undefined,
-                  )
+                  compare(pageOfAyah(key), key, [key, ...others], at ? others[0] : undefined)
                 }
                 test={(request) => testSimilar(request, screen)}
               />

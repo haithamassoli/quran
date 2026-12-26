@@ -1,18 +1,19 @@
 import { BookMarked, BookOpen, FileText, Pause, Plus, SlidersHorizontal, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { formatNumber } from "@/lib/format";
+import { Lead, Lines, Rows } from "../hifz/parts";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { GoalEdit, KhatmaEdit } from "./edit";
 import { ByHand } from "./hand";
 import type { Command, Kind, Progress as Period } from "./model";
-import { Lead, wirdsOf } from "./parts";
+import { wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { Ring } from "./ring";
-import { useWird } from "./store";
+import { newKhatma, useWird } from "./store";
 import { Today } from "./today";
 import { goalOf, goalSummary, useWirdWords } from "./words";
+import "../plan.css";
 import "./wird.css";
 
 type Tab = "today" | "progress";
@@ -50,7 +51,7 @@ export function WirdSheet({
   onBack?: () => void;
 }) {
   const wird = useWird();
-  const { record, on, today, book, send } = wird;
+  const { record, on, khatma, today, book, send } = wird;
   const words = useWirdWords();
   const { t } = words;
   const back = useTranslations("Navigation")("back");
@@ -77,7 +78,7 @@ export function WirdSheet({
     if (kind === "hifz") return onHifz();
     const command: Command =
       kind === "khatma"
-        ? { type: "khatma", plan: { end: today + 29 }, from: today, at: 1 }
+        ? newKhatma(today)
         : {
             type: "goal",
             kind,
@@ -144,7 +145,7 @@ export function WirdSheet({
           <>
             <Segmented
               label={t("title")}
-              className="wird-tabs"
+              className="plan-tabs"
               value={tab}
               choices={(["today", "progress"] as const).map((value) => ({
                 value,
@@ -190,12 +191,7 @@ export function WirdSheet({
                   <span className="wird-tile">
                     <Icon aria-hidden />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t(`kind.${kind}`)}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {t(`startChoice.${kind}`)}
-                    </span>
-                  </span>
+                  <Lines title={t(`kind.${kind}`)} detail={t(`startChoice.${kind}`)} />
                   <Lead />
                 </button>
               ))}
@@ -215,7 +211,7 @@ export function WirdSheet({
         {screen.at === "pause" && (
           <div className="wird-form">
             <p className="px-1 text-muted-foreground">{t("pauseHint")}</p>
-            <div className="wird-rows">
+            <Rows>
               {(
                 [
                   ["today", 1],
@@ -234,20 +230,20 @@ export function WirdSheet({
                     home();
                   }}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t(`pauseFor.${name}`)}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {days === null
+                  <Lines
+                    title={t(`pauseFor.${name}`)}
+                    detail={
+                      days === null
                         ? t("backAny")
                         : days === 1
                           ? t("backTomorrow")
-                          : t("backOn", { day: words.day(today + days) })}
-                    </span>
-                  </span>
+                          : t("backOn", { day: words.day(today + days) })
+                    }
+                  />
                   <Lead />
                 </button>
               ))}
-            </div>
+            </Rows>
             {on.paused && (
               <button
                 type="button"
@@ -263,7 +259,7 @@ export function WirdSheet({
         )}
         {screen.at === "wirds" && (
           <div className="wird-form">
-            <div className="wird-rows">
+            <Rows>
               {wirds.map((kind) => (
                 <button
                   key={kind}
@@ -271,22 +267,19 @@ export function WirdSheet({
                   className="wird-row"
                   onClick={() => go({ at: "edit", kind })}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t(`editKind.${kind}`)}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {kind === "khatma"
-                        ? wird.khatma &&
-                          t("progressOf", {
-                            value: formatNumber(wird.khatma.read),
-                            target: words.amountAfter(wird.khatma.pages, true),
-                          })
-                        : goalSummary(goalOf(record, kind), words)}
-                    </span>
-                  </span>
+                  <Lines
+                    title={t(`editKind.${kind}`)}
+                    detail={
+                      kind === "khatma"
+                        ? khatma &&
+                          words.progress({ value: khatma.read, target: khatma.pages, pages: true })
+                        : goalSummary(goalOf(record, kind), words)
+                    }
+                  />
                   <Lead />
                 </button>
               ))}
-            </div>
+            </Rows>
             {missing.length > 1 && (
               <button
                 type="button"

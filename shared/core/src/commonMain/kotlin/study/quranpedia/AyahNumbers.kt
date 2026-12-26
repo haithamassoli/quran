@@ -69,11 +69,7 @@ internal class NumberedLine(
 /** The lines of [text] that begin with `٣٠ - ` or `٣٠، ٣١ - `. */
 internal fun numberedLines(text: String): Sequence<NumberedLine> =
     NUMBERS.findAll(text).map { line ->
-        val numbers =
-            DIGITS.findAll(line.value).map { number ->
-                number.value.fold(0) { sum, c -> sum * 10 + (c - '٠') }
-            }
-        NumberedLine(line.range.first, numbers.toList())
+        NumberedLine(line.range.first, DIGITS.findAll(line.value).map { number(it.value) }.toList())
     }
 
 private val NUMBERS = Regex("""^\*?[٠-٩]{1,3}(?:[ ،,و]+[٠-٩]{1,3})*[ ،,و]*-""", RegexOption.MULTILINE)

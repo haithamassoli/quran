@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -230,19 +229,18 @@ private fun WarningRow(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val shape = RoundedCornerShape(16.dp)
-    val dash = with(LocalDensity.current) { DashLength.toPx() }
-    val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
-    val corner = with(LocalDensity.current) { 16.dp.toPx() }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = WarningHeight)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape)
             .drawBehind {
+                val dash = DashLength.toPx()
+                val dashes = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2))
                 drawRoundRect(
                     colors.redText,
-                    cornerRadius = CornerRadius(corner),
-                    style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2))),
+                    cornerRadius = CornerRadius(16.dp.toPx()),
+                    style = Stroke(1.5.dp.toPx(), pathEffect = dashes),
                 )
             }.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
             .padding(horizontal = 14.dp, vertical = WarningPadding),

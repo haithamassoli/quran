@@ -1,6 +1,4 @@
 import { Check, Plus } from "lucide-react";
-import { useState } from "react";
-import { formatNumber } from "@/lib/format";
 import type { Catalog } from "../types";
 import { type Grade, grades, type Recitation } from "./model";
 import { GradeChoice } from "./parts";
@@ -46,11 +44,9 @@ export function TakeGrades({
   onChange: (graded: Graded) => void;
 }) {
   const words = useWords(catalog);
-  const { t } = words;
-  // Said for as long as the review is open: adding takes the button away.
-  const [added, setAdded] = useState(false);
-  const { taken, chose } = graded;
-  const waiting = taken.some(({ unknown }) => unknown) && !graded.added;
+  const { t, n } = words;
+  const { taken, chose, added } = graded;
+  const unknown = taken.filter(({ unknown }) => unknown).length;
   const units = allUnits();
   const name = ({ unit, from, to }: Pick<Recitation, "unit" | "from" | "to">) => {
     const info = units[unit];
@@ -106,30 +102,22 @@ export function TakeGrades({
           )}
         </>
       )}
-      {waiting && (
+      {unknown > 0 && !added && (
         <div className={only && "mt-4"}>
           <p className="mb-2 text-sm">
-            {t("take.new")}{" "}
-            <span className="text-muted-foreground">
-              {t("pages", {
-                count: taken.filter(({ unknown }) => unknown).length,
-                formatted: formatNumber(taken.filter(({ unknown }) => unknown).length),
-              })}
-            </span>
+            {t("take.new")} <span className="text-muted-foreground">{t("pages", n(unknown))}</span>
           </p>
           <button
             type="button"
             className="pill tonal"
-            onClick={() => {
-              setAdded(true);
-              onChange({ ...graded, added: true });
-            }}
+            onClick={() => onChange({ ...graded, added: true })}
           >
             <Plus aria-hidden />
             {t("take.add")}
           </button>
         </div>
       )}
+      {/* Said for as long as the review is open: adding takes the button away. */}
       {added && (
         <p role="status" className="mt-3 flex items-center gap-1.5 text-sm text-primary">
           <Check className="size-4" aria-hidden />

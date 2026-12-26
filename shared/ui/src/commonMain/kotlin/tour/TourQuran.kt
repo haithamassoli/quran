@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
@@ -31,26 +30,21 @@ import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import org.koin.compose.koinInject
 
 /**
- * The ayahs of Al-Fatiha the lessons practise on, read from the pack like every other Quran text of the app. Empty
- * while loading and without a pack; the lessons then draw abstract lines, as the earlier tour did.
+ * The ayahs of Al-Fatiha the pictures show, read from the pack like every other Quran text of the app. Empty while
+ * loading and without a pack; the pictures then draw abstract lines.
  */
 @Composable
 internal fun rememberFatiha(): Map<Int, String> {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
     val verses by produceState(emptyMap<Int, String>(), study) {
-        val loaded = mutableMapOf<Int, String>()
-        for (ayah in 1..FATIHA_AYAHS) {
-            val key = AyahKey.of(1, ayah) ?: continue
-            val text = logger.loadOrNull("tour ayah") { study.ayah(key)?.textUthmani?.withoutQuranMarks() }
-            if (text != null) loaded[ayah] = text
-        }
-        value = loaded
+        val texts = logger.loadOrNull("tour ayahs") { study.ayahTexts(1, 1..FATIHA_AYAHS) }.orEmpty()
+        value = texts.associate { it.key.ayah to it.uthmani.withoutQuranMarks() }
     }
     return verses
 }
 
-/** The style of Quran text in the lessons: the pack's Hafs font, or the default one while it loads. */
+/** The style of Quran text in the tour: the pack's Hafs font, or the default one while it loads. */
 @Composable
 internal fun quranStyle(size: TextUnit = 19.sp): TextStyle {
     val hafs: FontFamily? = rememberQuranFont()
@@ -118,7 +112,7 @@ internal fun SampleLines(
     }
 }
 
-private const val FATIHA_AYAHS = 7
+internal const val FATIHA_AYAHS = 7
 private const val SAMPLE_ALPHA = 0.38f
 private const val SAMPLE_UNITS = 32
 private const val SAMPLE_WIDTHS = 5

@@ -84,9 +84,7 @@ internal fun tafsirChoices(
     stored: List<String>?,
 ): TafsirChoices {
     val available =
-        bundled.map { TafsirSource.Book(it) } +
-            installed.map { TafsirSource.Book(it) } +
-            listOf(TafsirSource.Irab, TafsirSource.Nozool)
+        (bundled + installed).map { TafsirSource.Book(it) } + listOf(TafsirSource.Irab, TafsirSource.Nozool)
     return TafsirChoices(
         TafsirShelves.sorted(available) { it.id },
         stored ?: listOfNotNull(bundled.firstOrNull()?.slug),

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useState } from "react";
-import { TipCard, type TipState, useTip } from "../tip";
+import { TipCard, type TipState, useCoarsePointer, useTip } from "../tip";
 
 /**
  * The tip that teaches how to size the text, once per mode (native `designsystem/components/PinchTip.kt`): two
@@ -22,11 +22,7 @@ export function usePinchTip(mode: "text" | "tafsir", enabled: boolean, scale: nu
 
 export function PinchTip({ state, onClose }: { state: TipState; onClose: () => void }) {
   const t = useTranslations("TextMushaf");
-  const [mouse, setMouse] = useState<string>();
-  useEffect(() => {
-    if (!matchMedia("(any-pointer: coarse)").matches)
-      setMouse(/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl");
-  }, []);
+  const mouse = useCoarsePointer() === false;
   return (
     <TipCard
       state={state}
@@ -42,7 +38,9 @@ export function PinchTip({ state, onClose }: { state: TipState; onClose: () => v
         </svg>
       }
     >
-      {mouse ? t("tipBodyMouse", { key: mouse }) : t("tipBody")}
+      {mouse
+        ? t("tipBodyMouse", { key: /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl" })
+        : t("tipBody")}
     </TipCard>
   );
 }

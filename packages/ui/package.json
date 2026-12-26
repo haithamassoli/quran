@@ -10,8 +10,7 @@
   "exports": {
     "./theme.css": "./src/styles/theme.css",
     "./components/button-variants": "./src/components/button-variants.ts",
-    "./components/*": "./src/components/*.tsx",
-    "./lib/*": "./src/lib/*.ts"
+    "./components/*": "./src/components/*.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

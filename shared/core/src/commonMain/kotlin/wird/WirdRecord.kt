@@ -69,6 +69,9 @@ data class WirdGoal(
     internal fun on(day: Int): Int = amounts.getOrElse(weekdayOf(day)) { 0 }
 }
 
+/** The version of a goal that [day] is judged by; `null` before the first, and once it was given up. */
+internal fun List<WirdGoal>.inForce(day: Int): WirdGoal? = lastOrNull { it.from <= day }?.takeUnless { it.ended }
+
 /** Pages [first] to [last], read in order from the day [from] on. */
 @Serializable
 data class WirdKhatma(

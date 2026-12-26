@@ -1,15 +1,8 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
+import { fakeBrowser } from "./fake-browser";
 import { leftPage, pageKey, pageTimeKey, rememberPage } from "./place";
 
-const stored = new Map<string, string>();
-beforeEach(() => {
-  stored.clear();
-  vi.stubGlobal("window", new EventTarget());
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => stored.set(key, value),
-  });
-});
+const stored = fakeBrowser();
 
 it("dates a page only when the reader turns to it, so that opening the site outdoes no other device", () => {
   // A new browser opens on the first page by itself.

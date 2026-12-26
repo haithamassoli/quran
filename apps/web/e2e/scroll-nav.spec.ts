@@ -1,49 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
+import { mushaf, pageOf } from "./reader";
 
 // The automatic scroll, Settings' directory and search, the index rail and the saved marks, on synthetic pages so that
-// they run in CI without a data pack (the same stubs as reader.spec.ts).
+// they run in CI without a data pack.
 async function reader(page: Page) {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
-  await page.route("**/api/mushaf/**", async (route) => {
-    const url = new URL(route.request().url());
-    const [, , , name, id] = url.pathname.split("/");
-    if (name === "catalog")
-      return route.fulfill({
-        json: {
-          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 1, title: 0, place: 0 }],
-          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
-          quarters: [],
-          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
-        },
-      });
-    if (name === "page") {
-      const number = Number(id);
-      return route.fulfill({
-        json: {
-          page: number,
-          surahs: [1],
-          juz: 1,
-          ayahs: [{ surah: 1, ayah: 1, key: 1001, page: number, text: "نص تجريبي", section: 1 }],
-          lines: Array.from({ length: 15 }, (_, i) => ({
-            line: i + 1,
-            type: 3,
-            empty: Number(i !== 7),
-          })),
-          words: [],
-          rects: [],
-          markers: [{ key: 1001, line: 8, x: 0.3, y: 0.5 }],
-          headers: [],
-        },
-      });
-    }
-    if (name === "lines" || name === "ornaments")
-      return route.fulfill({
-        contentType: "image/svg+xml",
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
-      });
-    if (name === "fonts") return route.abort();
-    return route.fulfill({ status: 404 });
-  });
+  await mushaf(page, { page: (id) => pageOf(id, { words: [] }) });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 // The scroller of the vertical pages: 604 slots, each as high as the window.

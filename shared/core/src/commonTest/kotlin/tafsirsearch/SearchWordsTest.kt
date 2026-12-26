@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.tafsirsearch
 
+import com.haithamassoli.aywabayan.core.search.isOneSlipAway
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

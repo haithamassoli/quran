@@ -9,15 +9,6 @@ import com.haithamassoli.aywabayan.ui.settings.ReviewRestEffect
 import org.koin.compose.koinInject
 
 /**
- * Something plays, moves the page or listens, which the store's review prompt must not interrupt. Not while reading
- * aloud is introduced or failed either: both show a dialog.
- */
-internal fun ReaderSessions.busy(
-    voice: VoiceFollow,
-    listening: ReaderListening,
-): Boolean = voice.phase != VoiceFollow.Phase.IDLE || moving || listening.playing
-
-/**
  * The rests of the reader where the store's review prompt may show: the open index, and the end of today's [portion],
  * which earns it too.
  */

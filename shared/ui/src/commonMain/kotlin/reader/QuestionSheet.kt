@@ -24,7 +24,6 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
-import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.quiz_again
 import com.haithamassoli.aywabayan.ui.resources.quiz_end
@@ -42,7 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Preserve the question cursor when switching to a microphone take, including across page changes. */
 @Composable
 internal fun QuestionSheet(
-    deck: Questions,
+    deck: List<SearchableAyah>,
     practice: Memorization,
     close: () -> Unit,
     recite: (Passage) -> Unit,
@@ -50,7 +49,7 @@ internal fun QuestionSheet(
     var score by remember(deck) { mutableIntStateOf(0) }
     var cursor by remember(deck) { mutableIntStateOf(0) }
     if (practice.recitation.phase != Recitation.Phase.IDLE) return
-    val row = deck.order.getOrNull(cursor)?.let(deck.rows::get)
+    val row = deck.getOrNull(cursor)
     PracticeSheet(Res.string.tools_review, close) {
         val arriving = Modifier.fadesInOn(cursor, 12.dp)
         if (row == null) {
@@ -59,7 +58,7 @@ internal fun QuestionSheet(
                 stringResource(
                     Res.string.quiz_score,
                     score.toArabicIndicDigits(),
-                    deck.order.size.toArabicIndicDigits(),
+                    deck.size.toArabicIndicDigits(),
                 ),
             )
         } else {
@@ -67,7 +66,7 @@ internal fun QuestionSheet(
                 stringResource(
                     Res.string.similar_count,
                     (cursor + 1).toArabicIndicDigits(),
-                    deck.order.size.toArabicIndicDigits(),
+                    deck.size.toArabicIndicDigits(),
                 ),
                 style = MaterialTheme.typography.labelLarge,
             )

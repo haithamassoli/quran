@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.haithamassoli.aywabayan.ui.designsystem.PendingAnswer
 import com.haithamassoli.aywabayan.ui.designsystem.shareFile
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -20,7 +20,7 @@ import java.io.IOException
 internal actual fun rememberBackupFiles(): BackupFiles {
     val context = LocalContext.current
     val files = remember(context) { AndroidBackupFiles(context) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { files.picked(it) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), files.picked::answer)
     // Any type: a file saved from a chat or an e-mail often arrives as application/octet-stream, so a filter on
     // application/json would hide it. The content says whether it is a backup.
     SideEffect { files.launchPicker = { picker.launch(arrayOf("*/*")) } }
@@ -31,12 +31,7 @@ private class AndroidBackupFiles(
     private val context: Context,
 ) : BackupFiles {
     var launchPicker: () -> Unit = {}
-    private var pending: CompletableDeferred<Uri?>? = null
-
-    fun picked(uri: Uri?) {
-        pending?.complete(uri)
-        pending = null
-    }
+    val picked = PendingAnswer<Uri?>(null)
 
     override suspend fun share(
         content: ByteArray,
@@ -48,11 +43,7 @@ private class AndroidBackupFiles(
     }
 
     override suspend fun pick(): ByteArray? {
-        val answer = CompletableDeferred<Uri?>()
-        pending?.complete(null)
-        pending = answer
-        launchPicker()
-        val uri = answer.await() ?: return null
+        val uri = picked.ask(launchPicker) ?: return null
         return withContext(Dispatchers.IO) { context.contentResolver.readBackup(uri) }
     }
 

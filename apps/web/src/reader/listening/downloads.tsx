@@ -1,7 +1,7 @@
 import { Download, ListChecks, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import type { CatalogReciter } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
@@ -12,6 +12,7 @@ import {
   ayahsSaved,
   cancel,
   downloadPercent,
+  isRunning,
   prepare,
   remove,
   save,
@@ -114,14 +115,14 @@ function DownloadRow({
   const count = ayahsSaved(job);
   const surahs = surahsSaved(job, catalog);
   const whole = count >= total;
-  const running = job?.stage === "saving" || job?.stage === "preparing";
+  const running = isRunning(job);
   const busy = running || job?.stage === "removing";
   const size = useSize();
   const percent = job ? downloadPercent(job, catalog) : 0;
   // The surahs are what the reader picks, so they are what is counted; a first surah stopped midway has only ayahs.
   const note = () => {
     if (whole && job?.ready) return t("offline");
-    if (surahs) return t("savedSurahs", { count: surahs, formatted: formatNumber(surahs) });
+    if (surahs) return t("savedSurahs", counted(surahs));
     if (count) return t("progress", { saved: formatNumber(count), total: formatNumber(total) });
     return size(reciter.bytes);
   };

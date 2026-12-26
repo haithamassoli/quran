@@ -1,16 +1,16 @@
 import { Check, NotebookPen, Quote, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { typedDirection } from "@/lib/typed-direction";
 import { notify, useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import { anchorOf, segmentsText } from "../study/segments";
 import {
+  annotationOn,
   annotationState,
   clashesWith,
   clearSelection,
-  placeAnnotations,
   quotation,
   type Selection,
   type Sheet as SheetState,
@@ -146,11 +146,8 @@ function followSelection(id: string, saved: Saved) {
   if (selection?.annotation !== id) return;
   const { key, book, text } = selection.target;
   if (saved === "overlap") {
-    const placed = placeAnnotations(text, annotationStore().entry(key, book));
-    const same = placed.find(
-      (item) => item.start === selection.start && item.count === selection.count,
-    );
-    if (same) setAnnotationState({ selection: { ...selection, annotation: same.annotation.id } });
+    const same = annotationOn(text, annotationStore().entry(key, book), selection);
+    if (same) setAnnotationState({ selection: { ...selection, annotation: same.id } });
     else clearSelection(selection.surface);
     return;
   }
@@ -172,15 +169,9 @@ function Toolbar({ selection }: { selection: Selection }) {
   // Subscribed, so that the swatches follow a colour chosen here or in another tab.
   const entry = useEntryAnnotations(selection.target.key, selection.target.book);
   // Segments another tab has annotated since, exactly, are that annotation, as the text draws them (text.tsx).
-  const current = useMemo(
-    () =>
-      selection.annotation
-        ? entry.find((row) => row.id === selection.annotation)
-        : placeAnnotations(selection.target.text, entry).find(
-            (item) => item.start === selection.start && item.count === selection.count,
-          )?.annotation,
-    [entry, selection],
-  );
+  const current = selection.annotation
+    ? entry.find((row) => row.id === selection.annotation)
+    : annotationOn(selection.target.text, entry, selection);
   const sheetOf = (kind: SheetState["kind"]) => ({
     kind,
     surface: selection.surface,
@@ -327,11 +318,9 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
           if (saved !== "overlap") return;
           // Another tab annotated the passage meanwhile: the sheet stays, with the draft, on that annotation when it
           // covers the same segments, and «حفظ» then keeps the note there.
-          const same = placeAnnotations(
-            target.text,
-            annotationStore().entry(target.key, target.book),
-          ).find((item) => item.start === sheet.span.start && item.count === sheet.span.count);
-          if (same) setId(same.annotation.id);
+          const rows = annotationStore().entry(target.key, target.book);
+          const same = annotationOn(target.text, rows, sheet.span);
+          if (same) setId(same.id);
           else closeSheet();
         }}
       >

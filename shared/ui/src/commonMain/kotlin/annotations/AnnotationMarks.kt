@@ -30,8 +30,6 @@ internal class Placed(
 
     val id: String get() = annotation.id
 
-    operator fun contains(segment: Int): Boolean = segment in first..last
-
     fun overlaps(selection: AnnotationSelection): Boolean = first <= selection.last && selection.first <= last
 }
 

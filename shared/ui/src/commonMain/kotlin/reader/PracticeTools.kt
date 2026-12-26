@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -68,8 +66,8 @@ private val FootRoom = 20.dp
 
 /** A sheet's width and the shift that moves it from the middle of the window to the middle of its pane. */
 internal class SheetPlace(
-    val modifier: Modifier,
-    val maxWidth: Dp,
+    val modifier: Modifier = Modifier,
+    val maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
 )
 
 /**
@@ -83,7 +81,7 @@ internal fun practiceSheetPlace(): SheetPlace {
     val shape = LocalWindowShape.current
     val panes =
         (practiceLayout(shape) as? PracticeLayout.Panes)?.takeIf { !it.compact }
-            ?: return SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth)
+            ?: return SheetPlace()
     val pane = panes.panel(railEdges().left)
     val window = shape.size.width
     // A bottom sheet is centred in the window; the shift counts from the left edge, whatever the layout direction.
@@ -93,49 +91,3 @@ internal fun practiceSheetPlace(): SheetPlace {
 
 /** [MENU] is the tools sheet itself, which opens the others. */
 internal enum class PracticeTool { MENU, REVIEW, LISTEN, REPORTS }
-
-/** What the tools sheet opens outside [PracticeTool]: sheets and dialogs of the reader, the settings, the exit. */
-internal class ToolActions(
-    val marks: () -> Unit,
-    val reciteRange: () -> Unit,
-    /** «حفظي», with the portion of today. */
-    val hifz: () -> Unit,
-    /** The tests of «حفظي». */
-    val test: () -> Unit,
-    val settings: () -> Unit,
-    val exit: () -> Unit,
-)
-
-@Composable
-internal fun PracticeTools(
-    practice: Memorization,
-    tool: PracticeTool,
-    select: (PracticeTool?) -> Unit,
-    engine: Reciter,
-    actions: ToolActions,
-    besidePanel: Boolean = false,
-    lesson: Passage? = null,
-) {
-    val close = { select(null) }
-    val recite: (Passage) -> Unit = { practice.recitation.recite(engine, it, follow = true) }
-    when (tool) {
-        PracticeTool.MENU -> {
-            ToolsSheet(practice, close, select, actions, besidePanel)
-        }
-
-        PracticeTool.REVIEW -> {
-            Drill(practice, close, recite)
-        }
-
-        PracticeTool.REPORTS -> {
-            SavedReports(practice, close)
-        }
-
-        PracticeTool.LISTEN -> {
-            ListenSheet(practice, lesson, close) {
-                close()
-                recite(it)
-            }
-        }
-    }
-}

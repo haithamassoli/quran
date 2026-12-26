@@ -1,15 +1,12 @@
 package com.haithamassoli.aywabayan.reminders
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
-import android.os.Build
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
@@ -38,8 +35,8 @@ internal const val WIRD_TAG = "wird"
 /** Followed by the [WirdAnswer.id]: an action each, so that Android keeps a pending intent for each button. */
 internal const val WIRD_ANSWER = "com.haithamassoli.aywabayan.WIRD_ANSWER:"
 
-internal const val EXTRA_DAY = "day"
-internal const val EXTRA_UNDO = "undo"
+private const val EXTRA_DAY = "day"
+private const val EXTRA_UNDO = "undo"
 
 /** A reply was asked for by a tap; it makes no sound, whatever the reminder's channel does. */
 private const val ANSWERED = "wird_answered"
@@ -49,7 +46,7 @@ private val SHORTEST = TimeUnit.MINUTES.toMillis(15)
 
 /**
  * What a notification of the wird holds, told apart from how Android draws it: the reminder itself, or the reply to
- * one of its answers ([answered]), which carries the [undo] of what was just done to its buttons.
+ * one of its answers, which carries the [undo] of what was just done to its buttons.
  */
 internal data class WirdNotice(
     val title: String,
@@ -57,12 +54,11 @@ internal data class WirdNotice(
     val day: Int,
     val answers: List<WirdAnswer>,
     val undo: String?,
-    val answered: Boolean,
 )
 
-internal fun ReminderEvent.wirdNotice() = WirdNotice(title, body, wirdDay, answers, undo = null, answered = false)
+internal fun ReminderEvent.wirdNotice() = WirdNotice(title, body, wirdDay, answers, undo = null)
 
-internal fun WirdReply.notice() = WirdNotice(title, body, day, answers, undo.ifEmpty { null }, answered = true)
+internal fun WirdReply.notice() = WirdNotice(title, body, day, answers, undo.ifEmpty { null })
 
 /**
  * How long the notification about [day] stays: until the end of that day where the phone is, as the reminder means it
@@ -124,11 +120,7 @@ internal suspend fun Context.answerWird(
 
 private suspend fun Context.showWird(notice: WirdNotice) {
     val manager = getSystemService(NotificationManager::class.java)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-    ) {
-        return
-    }
+    if (!mayNotify()) return
     // Default and not low: the reply stays among the reminders, where the one it answers was, only without a sound.
     val channel =
         NotificationChannel(ANSWERED, getString(R.string.channel_wird_answered), NotificationManager.IMPORTANCE_DEFAULT)

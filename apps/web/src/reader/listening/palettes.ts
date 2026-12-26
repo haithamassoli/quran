@@ -9,7 +9,7 @@
  */
 import type { CSSProperties } from "react";
 
-export interface SurahPalette {
+interface SurahPalette {
   /** The darkest colour: the edges of the artwork and the floor of the backdrop. */
   base: string;
   /** The light behind the title of the artwork and the glow at the top of the backdrop. */
@@ -19,7 +19,7 @@ export interface SurahPalette {
 }
 
 // Turquoise, indigo, emerald, plum, amber, sea, rose, sage, slate, terracotta, violet, sand.
-export const surahPalettes: readonly SurahPalette[] = [
+const surahPalettes: readonly SurahPalette[] = [
   { base: "#0b2a2e", mid: "#1e6a6c", accent: "#7fd6c8" },
   { base: "#121a3a", mid: "#2e3f80", accent: "#a9b8ff" },
   { base: "#0d2a1e", mid: "#22603f", accent: "#8fe0b0" },
@@ -35,8 +35,7 @@ export const surahPalettes: readonly SurahPalette[] = [
 ];
 
 export function surahPalette(surah: number): SurahPalette {
-  const count = surahPalettes.length;
-  return surahPalettes[(((surah - 1) % count) + count) % count] as SurahPalette;
+  return surahPalettes[(surah - 1) % surahPalettes.length] as SurahPalette;
 }
 
 /** `from` moved `amount` of the way to `to`, both `#rrggbb`, as Compose's `lerp` of two colours. */
