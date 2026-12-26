@@ -13,7 +13,7 @@ Ayah app does (spec 01 §10) on a 1080×2340 portrait screen (Galaxy S23):
 Header texts and the quarter title need Arabic shaping, which Pillow only does with libraqm, so they are
 not drawn. `--boxes` outlines the word tap boxes (blue) and the ayah highlight rects (red) on top.
 
-Needs Pillow (not used by the builder itself):
+Needs Pillow:
 
     python3 -I tools/quran-data/render_page.py 50 --pack build/quran-pack --out /tmp/page50.png
 """

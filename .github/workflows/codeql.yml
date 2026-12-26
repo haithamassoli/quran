@@ -7,15 +7,15 @@ name: CodeQL
 # Analysed (no build needed, "build-mode: none"):
 #   actions                the workflows in .github/workflows
 #   javascript-typescript  apps/web, packages, the JS entry of shared/core
-#   python                 the data pack builder in tools/quran-data
+#   python                 the scripts in tools
 #
 # Not analysed:
 #   java-kotlin  CodeQL's Kotlin extractor supports Kotlin up to 2.4.2x and
 #                this repository is on 2.5. Add it to the matrix (with
 #                "build-mode: manual" and a Gradle build) once CodeQL supports
 #                the Kotlin version in gradle/libs.versions.toml.
-#   swift        Needs a macOS runner and a full Xcode build for three files of
-#                app shell; the app's logic and UI are Kotlin.
+#   swift        Needs a macOS runner and a full Xcode build for the app shell
+#                and the widgets; the app's logic and UI are Kotlin.
 #
 # Do not turn on CodeQL's "default setup" in the repository settings as well:
 # GitHub rejects the results of this workflow while it is on.

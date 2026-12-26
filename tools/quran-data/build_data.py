@@ -247,7 +247,7 @@ def quarter_number(hizb: int, quarter_in_hizb: int) -> int:
 def opening_words(uthmani: str, count: int) -> str:
     """The first [count] words of an ayah, without the rub' el-hizb sign some ayahs start with."""
     tokens = uthmani.split()
-    if tokens and tokens[0] == "۞":
+    if tokens and tokens[0] == RUB_EL_HIZB:
         tokens = tokens[1:]
     check(0 < count <= len(tokens), f"cannot take {count} words of {uthmani!r}")
     return " ".join(tokens[:count])
@@ -388,7 +388,7 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     check(len(ayah_end) == AYAHS, f"layout ayah-end markers: {len(ayah_end)}")
     check(len(header_items) == SURAHS, f"layout surah headers: {len(header_items)}")
     check(
-        empty_lines == {(p, ln) for p in range(1, PAGES + 1) for ln in range(1, 16)} - used_lines,
+        empty_lines == {(p, ln) for p in range(1, PAGES + 1) for ln in range(1, LINES_PER_PAGE + 1)} - used_lines,
         "empty line images must be exactly the line slots without layout items",
     )
 
@@ -481,7 +481,6 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     check([p["n"] for p in realm["parts"]] == list(range(1, JUZ + 1)), "realm parts")
 
     # Ayahs, in mushaf order.
-    sections = {}
     ayah, rects, markers = [], [], []
     for index, (s, a) in enumerate(sorted(ayah_texts), start=1):
         v = verses[(s, a)]
@@ -492,7 +491,6 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         check(page == min(word_pages[(s, a)]), f"{s}:{a} starts on realm page {page}, Surah {min(word_pages[(s, a)])}")
         _, q, j = max(t for t in quarter_starts if t[0] <= index)
         ayah.append((ayah_key(s, a), s, a, index, page, j, q, v["section"], uthmani, imlaei, plain, normalized))
-        sections[(s, a)] = v["section"]
 
         lines = [h["line"] for h in v["h1441"]]
         check(lines, f"{s}:{a} has no highlight rects")
@@ -515,7 +513,7 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     check(len(ayah) == AYAHS, f"ayahs: {len(ayah)}")
     check(len({r[:3] for r in rects}) == len(rects), "duplicate (page, line, ayah) rect")
     report.ok("ayah_rect rows", len(rects))
-    report.ok("topic sections", f"{len(set(sections.values()))} sections over {len(sections)} ayahs")
+    report.ok("topic sections", f"{len({r[7] for r in ayah})} sections over {len(ayah)} ayahs")
 
     marker_errors = sorted(abs(ayah_end[(s, a)][2] - verses[(s, a)]["m1441"]["cx"]) for s, a in ayah_texts)
     mean_error = sum(marker_errors) / len(marker_errors)
@@ -603,10 +601,9 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         )
     check([r[0] for r in surah] == list(range(1, SURAHS + 1)), "realm chapters")
 
-    start_page = {(r[1], r[2]): r[4] for r in ayah}
     sajdah = []
     for n, s, a, p in src.rows("SELECT sajdahNo, surahNo, ayahNo, pageNo FROM sajdah_info ORDER BY sajdahNo"):
-        check(start_page[(s, a)] == p, f"sajdah {n} page")
+        check(verses[(s, a)]["p1441"] == p, f"sajdah {n} page")
         sajdah.append((n, s, a, p))
     check(len(sajdah) == SAJDAHS, f"sajdahs: {len(sajdah)}")
 

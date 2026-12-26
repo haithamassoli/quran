@@ -16,11 +16,16 @@ set -eu
 status=0
 
 # Prints the lines of the tracked files under the given pathspecs that match the extended regular expression,
-# leaving out comment lines and allowed lines. Arabic file names pass through unquoted (core.quotePath=false).
+# leaving out comment lines and allowed lines. Arabic file names pass through unquoted (core.quotePath=false), and a
+# file deleted but not staged yet, which git still lists, is left out: awk stops at a file it cannot open.
 offending() {
   pattern=$1
   shift
+  # Not in one pipe with the filter: the script has to stop when git fails, instead of finding nothing to check.
   files=$(git -c core.quotePath=false ls-files -- "$@")
+  files=$(printf '%s\n' "$files" | while IFS= read -r file; do
+    if [ -f "$file" ]; then printf '%s\n' "$file"; fi
+  done)
   [ -n "$files" ] || return 0
   printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 awk -v pattern="$pattern" '
     FNR == 1 { above = 0 }
