@@ -50,7 +50,7 @@ const next = [
 ];
 
 /** Whether only what was asked for should be loaded: the browser saves data, or the connection is slow for a page alone. */
-function savesData() {
+export function savesData() {
   const { connection } = navigator as Navigator & {
     connection?: { saveData?: boolean; effectiveType?: string };
   };

@@ -73,7 +73,7 @@ import {
   WirdSheet,
 } from "./parts";
 import { leftPage, rememberPage } from "./place";
-import { ahead, preload } from "./preload";
+import { ahead, preload, savesData } from "./preload";
 import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
 import type { Way } from "./settings-sheet";
@@ -1238,7 +1238,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                 onMenu: (menu) => {
                   setModeMenu(menu);
                   if (!menu) return;
-                  if (!drawsPage(mode)) prefetchPage(page.page);
+                  if (!drawsPage(mode) && !savesData()) prefetchPage(page.page);
                   ahead([TafsirPage, TextMushaf, Listening, RecitationDock, Practice]);
                 },
               }}
