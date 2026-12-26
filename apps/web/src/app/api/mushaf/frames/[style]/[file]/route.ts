@@ -26,10 +26,11 @@ export async function GET(
   _request: Request,
   { params }: RouteContext<"/api/mushaf/frames/[style]/[file]">,
 ) {
-  if (!bundled) await connection();
   const { style, file } = await params;
   if (!paintedStyles.includes(style as PaintedOrnaments) || !Object.hasOwn(frameFiles, file))
     return new Response(null, { status: 404 });
+  // Only for one there is: a deployment runs without the flag, and would answer any other with an error here.
+  if (!bundled) await connection();
   let picture: string;
   try {
     picture = await paintedFrame(style as PaintedOrnaments, file as keyof typeof frameFiles);
