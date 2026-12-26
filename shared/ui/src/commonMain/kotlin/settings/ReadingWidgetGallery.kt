@@ -305,12 +305,13 @@ private fun DayTile(
             centered = true,
         )
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            when (day.state) {
-                in RESTING -> {
+            when {
+                day.state in RESTING -> {
                     Spacer(Modifier.size(8.dp, 2.dp).background(palette.secondaryText))
                 }
 
-                DONE -> {
+                // An open wird is never judged: anything read does the day, as in the widgets of both systems.
+                day.state == DONE || (day.state == OPEN && day.value > 0) -> {
                     Icon(
                         painterResource(Res.drawable.ic_check),
                         null,
@@ -397,6 +398,7 @@ private val RingSide = 80.dp
 private const val IN_RING = 0.62f
 private const val RING_REST = 0.22f
 private const val DONE = "done"
+private const val OPEN = "open"
 private val RESTING = setOf("rest", "paused", "none")
 private const val SAMPLE_READ = 10
 private const val SAMPLE_TARGET = 15
