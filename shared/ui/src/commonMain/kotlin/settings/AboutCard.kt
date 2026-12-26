@@ -50,7 +50,8 @@ internal fun AboutCard() {
                         stringResource(Res.string.app_name),
                         style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
                     )
-                    Text(stringResource(Res.string.settings_version, appVersionName()))
+                    // Isolated left to right: the parts of a version like "1.5.0-beta.1" would otherwise swap places.
+                    Text(stringResource(Res.string.settings_version, "\u2066${appVersionName()}\u2069"))
                 }
             }
             Text(stringResource(Res.string.about_description))
