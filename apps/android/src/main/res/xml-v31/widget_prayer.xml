@@ -11,4 +11,6 @@
     android:description="@string/widget_prayer_description"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:configure="com.haithamassoli.aywabayan.widgets.WidgetSettingsActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:widgetCategory="home_screen" />

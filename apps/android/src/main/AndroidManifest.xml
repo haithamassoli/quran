@@ -248,6 +248,22 @@
             </intent-filter>
         </activity>
         <!--
+            The look of a placed widget, opened by the launcher (res/xml-v31). Not exported: the system starts it for the
+            launcher. In no task of the app's, so that closing it shows the home screen again and not the reader. It
+            keeps its sheet through a turn of the phone and a change of theme, as MainActivity does.
+        -->
+        <activity
+            android:name=".widgets.WidgetSettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.AyWaBayan.OverHome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!--
             The site's addresses of a place in the mushaf (QuranLink in shared/core) open in the app. The home page and
             the others stay with the browser. The site's assetlinks.json names the certificates that may take them.
         -->
