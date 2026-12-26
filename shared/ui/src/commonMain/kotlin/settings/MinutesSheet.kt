@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,8 +54,9 @@ internal fun MinutesSheet(
     iqama: Boolean,
     close: () -> Unit,
 ) {
-    // Only the list this sheet edits: a position found while it is open stays when it saves.
-    var values by remember { mutableStateOf(if (iqama) settings.iqama else settings.adjustments) }
+    // Only the list this sheet edits: a position found while it is open stays when it saves. Saveable, as the sheet
+    // itself comes back when Android makes the screen again (a new font size) and saves only once closed.
+    var values by rememberSerializable { mutableStateOf(if (iqama) settings.iqama else settings.adjustments) }
 
     fun ReminderSettings.edited() = if (iqama) copy(iqama = values) else copy(adjustments = values)
     val finish = {
