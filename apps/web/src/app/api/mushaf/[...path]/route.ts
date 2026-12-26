@@ -26,7 +26,7 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
   const root = packRoot();
   const resource = path.join("/");
   const pack = openPack();
-  if (!pack) return resource === "catalog" ? Response.json(null) : missing();
+  if (!pack) return missing();
   if (
     /^lines\/[1-9]\d{0,2}\/(?:[1-9]|1[0-5])\.png$/.test(resource) ||
     /^ornaments\/(?:chapter_header|verse_marker|page_marker|quarter_marker_(?:left|right))(?:_night)?\.png$/.test(
@@ -51,7 +51,6 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
       return missing();
     }
   }
-  if (resource === "catalog") return json(pack.catalog());
   if (/^print\/[1-9]\d{0,2}$/.test(resource)) {
     const page = pack.page(Number(path[1]));
     if (!page) return missing();

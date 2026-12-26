@@ -2,8 +2,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mushaf/[...path]/route";
+import { GET as getCatalog } from "@/app/api/mushaf/catalog/route";
 import { Pack, packRoot } from "./pack";
 import { pageOf } from "./page-of";
+
+// It needs a running Next.js server.
+vi.mock("next/server", () => ({ connection: async () => {} }));
 
 const root = packRoot();
 function request(...path: string[]) {
@@ -13,7 +17,7 @@ function request(...path: string[]) {
 it("reports a missing mount without exposing the configured path", async () => {
   vi.stubEnv("QURAN_PACK_DIR", join(root, "missing-fixture"));
   try {
-    expect(await (await request("catalog")).json()).toBeNull();
+    expect(await (await getCatalog()).json()).toBeNull();
     expect((await request("page", "1")).status).toBe(404);
   } finally {
     vi.unstubAllEnvs();
