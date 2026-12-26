@@ -3,27 +3,71 @@ import UIKit
 import WidgetKit
 
 // The look the home-screen widgets share with the Android ones: a panel, connected tiles on it, a pill for what is
-// next and cookies for the icons. The sizes and the colours are those of `apps/android/src/main/res`.
+// next and cookies for the icons. The sizes are those of `apps/android/src/main/res`.
 
-/// The colour roles, light and dark: the greens Android shows before it takes the colours of the wallpaper
-/// (`values/colors.xml`, `values-night/colors.xml`). iOS tints a widget itself (`Ground`).
-enum Tone {
-    static let panel = Color(light: 0xECF4EE, dark: 0x181F1D)
-    static let tile = Color(light: 0xFBFFFC, dark: 0x26302C)
-    static let text = Color(light: 0x142D25, dark: 0xF1F7F4)
-    static let secondaryText = Color(light: 0x466458, dark: 0xC2D3CC)
-    static let accent = Color(light: 0x115E47, dark: 0x91E0BD)
-    static let onAccent = Color(light: 0xFFFFFF, dark: 0x003828)
-    static let track = Color(light: 0xCFE3D7, dark: 0x3B5148)
-    static let primary = Color(light: 0xBFE8D2, dark: 0x1C4D3C)
-    static let onPrimary = Color(light: 0x00211A, dark: 0xCDF3E0)
-    static let secondary = Color(light: 0xD8EADF, dark: 0x2D453B)
-    static let onSecondary = Color(light: 0x142D25, dark: 0xDCEEE3)
-    static let tertiary = Color(light: 0xFBE7BE, dark: 0x4A3B12)
-    static let onTertiary = Color(light: 0x3A2B00, dark: 0xFBE7BE)
-    /// The player before its first recitation, dark in both themes as a cover is.
-    static let player = Color(light: 0x0E3B2C, dark: 0x0E3B2C)
-    static let playerSoft = Color(light: 0x2E8B67, dark: 0x2E8B67)
+/// The colours of a widget by role, from its look: those of a theme of the app, by day and by night. iOS tints a widget
+/// itself (`Ground`).
+struct Tones {
+    let style: WidgetStyle
+
+    var panel: Color { role("panel") }
+    var tile: Color { role("tile") }
+    var text: Color { role("text") }
+    var secondaryText: Color { role("secondaryText") }
+    var accent: Color { role("accent") }
+    var onAccent: Color { role("onAccent") }
+    var track: Color { role("track") }
+    var primary: Color { role("primary") }
+    var onPrimary: Color { role("onPrimary") }
+    var secondary: Color { role("secondary") }
+    var onSecondary: Color { role("onSecondary") }
+    var tertiary: Color { role("tertiary") }
+    var onTertiary: Color { role("onTertiary") }
+
+    /// A colour that is not of the theme, light or dark as the rest of the widget is.
+    func color(light: Int, dark: Int) -> Color {
+        Color(light: style.shade == .dark ? dark : light, dark: style.shade == .light ? light : dark)
+    }
+
+    private func role(_ name: String) -> Color {
+        Color(
+            light: style.light[name] ?? SavedLooks.greens.light[name] ?? 0,
+            dark: style.dark[name] ?? SavedLooks.greens.dark[name] ?? 0
+        )
+    }
+}
+
+/// The player before its first recitation, dark in both themes as a cover is.
+enum PlayerTone {
+    static let ground = Color(light: 0x0E3B2C, dark: 0x0E3B2C)
+    static let soft = Color(light: 0x2E8B67, dark: 0x2E8B67)
+}
+
+extension EnvironmentValues {
+    /// Set once for a widget, by `look`.
+    @Entry var tones = Tones(style: SavedLooks.none.style(of: .prayer, common: false))
+    @Entry var westernDigits = false
+}
+
+/// Gives a widget its look: the colours and the digits its parts read from the environment.
+private struct Look: ViewModifier {
+    @Environment(\.widgetFamily) private var family
+    let name: @Sendable (WidgetFamily) -> WidgetName
+
+    func body(content: Content) -> some View {
+        let style = SavedLooks.load().style(of: name(family), common: TasbihStore.westernDigits)
+        content
+            .environment(\.tones, Tones(style: style))
+            .environment(\.westernDigits, style.western)
+            .arabicReminder(westernDigits: style.western)
+    }
+}
+
+extension View {
+    func look(of name: WidgetName) -> some View { look { _ in name } }
+
+    /// The sizes of the player are widgets of their own in the app.
+    func look(of name: @escaping @Sendable (WidgetFamily) -> WidgetName) -> some View { modifier(Look(name: name)) }
 }
 
 extension Color {
@@ -127,9 +171,10 @@ extension View {
 /// What is still to be done of a ring or a round. Painted one colour, only its opacity tells it from what is done.
 private struct Remaining: ViewModifier {
     @Environment(\.widgetRenderingMode) private var rendering
+    @Environment(\.tones) private var tones
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(Tone.track).opacity(rendering == .fullColor ? 1 : 0.3)
+        content.foregroundStyle(tones.track).opacity(rendering == .fullColor ? 1 : 0.3)
     }
 }
 
@@ -141,19 +186,21 @@ extension View {
 
 /// An icon on a cookie. Decoration only: the words beside it say the same.
 struct Badge: View {
+    @Environment(\.tones) private var tones
     let icon: Image
     var size: CGFloat = 40
-    var color = Tone.accent
-    var onColor = Tone.onAccent
+    /// The accent of the look without them.
+    var color: Color?
+    var onColor: Color?
 
     var body: some View {
         icon
             .resizable()
             .scaledToFit()
-            .foregroundStyle(onColor)
+            .foregroundStyle(onColor ?? tones.onAccent)
             .padding(size * 0.26)
             .frame(width: size, height: size)
-            .ground(color, in: Cookie(), standsOut: true)
+            .ground(color ?? tones.accent, in: Cookie(), standsOut: true)
             .accessibilityHidden(true)
     }
 }
@@ -162,33 +209,44 @@ struct Badge: View {
 
 extension View {
     /// The panel of a home-screen widget, `url` for a tap anywhere but on its own buttons and links.
-    func panel(_ color: Color = Tone.panel, decor: Color? = nil, opens url: URL? = ReminderRoute.url) -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(Tone.text)
-            .fittedText()
-            .panelBackground(PanelBackground(color: color, decor: decor))
-            .widgetURL(url)
-            .arabicReminder()
+    func panel(_ color: Color? = nil, decor: Color? = nil, opens url: URL? = ReminderRoute.url) -> some View {
+        modifier(Panel(color: color, decor: decor, url: url))
     }
 
     /// A widget does not scroll: past this size its texts would only push one another out.
     func fittedText() -> some View { dynamicTypeSize(...DynamicTypeSize.xxLarge) }
 
-    @ViewBuilder
-    private func panelBackground(_ background: PanelBackground) -> some View {
-        if #available(iOSApplicationExtension 17.0, *) {
-            containerBackground(for: .widget) { background }
-        } else {
-            self.background(background)
-        }
-    }
-
-    /// Prayer times and the tasbih follow the reader's digits; the mushaf's own are always Arabic-Indic.
-    func arabicReminder(westernDigits: Bool = TasbihStore.westernDigits) -> some View {
+    /// Counts and countdowns take their digits from the locale; the mushaf's own are always Arabic-Indic.
+    func arabicReminder(westernDigits: Bool) -> some View {
         environment(\.layoutDirection, .rightToLeft)
             .environment(
                 \.locale, Locale(identifier: westernDigits ? "ar_JO@numbers=latn" : "ar_JO@numbers=arab")
             )
+    }
+}
+
+private struct Panel: ViewModifier {
+    @Environment(\.tones) private var tones
+    /// The panel of the look without one.
+    let color: Color?
+    let decor: Color?
+    let url: URL?
+
+    func body(content: Content) -> some View {
+        // The colours are read here: what is set around a widget need not reach into its container's background.
+        let background = PanelBackground(color: color ?? tones.panel, decor: decor)
+        let card = content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(tones.text)
+            .fittedText()
+        Group {
+            if #available(iOSApplicationExtension 17.0, *) {
+                card.containerBackground(for: .widget) { background }
+            } else {
+                card.background(background)
+            }
+        }
+        .widgetURL(url)
     }
 }
 

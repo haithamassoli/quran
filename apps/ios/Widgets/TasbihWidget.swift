@@ -20,7 +20,7 @@ struct AddTasbih: AppIntent {
 struct TasbihWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: TasbihStore.kind, provider: TasbihProvider()) { entry in
-            TasbihCard(total: entry.total).panel()
+            TasbihCard(total: entry.total).panel().look(of: .tasbih)
         }
         .configurationDisplayName("المسبحة")
         .description("سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة")
@@ -52,6 +52,7 @@ private struct TasbihProvider: TimelineProvider {
 /// The beads and the button under each other, or beside each other in the wide widget.
 @available(iOSApplicationExtension 17.0, *)
 private struct TasbihCard: View {
+    @Environment(\.tones) private var tones
     @Environment(\.widgetFamily) private var family
     let total: Int
 
@@ -68,10 +69,10 @@ private struct TasbihCard: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(Tone.onAccent)
+                .foregroundStyle(tones.onAccent)
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, maxHeight: small ? 40 : .infinity)
-                .ground(Tone.accent, in: RoundedRectangle(cornerRadius: 36, style: .continuous), standsOut: true)
+                .ground(tones.accent, in: RoundedRectangle(cornerRadius: 36, style: .continuous), standsOut: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("إضافة تسبيحة")
@@ -81,6 +82,7 @@ private struct TasbihCard: View {
 }
 
 private struct CountedBeads: View {
+    @Environment(\.tones) private var tones
     @Environment(\.locale) private var locale
     let total: Int
 
@@ -93,7 +95,7 @@ private struct CountedBeads: View {
                 Beads(done: count)
                 VStack(spacing: 0) {
                     RingNumber(text: count.formatted(.number.locale(locale)), side: side)
-                    Text("الجولة \(round)").font(.system(size: side * 0.1)).foregroundStyle(Tone.secondaryText)
+                    Text("الجولة \(round)").font(.system(size: side * 0.1)).foregroundStyle(tones.secondaryText)
                 }
             }
             .frame(width: side, height: side)

@@ -10,7 +10,13 @@ import WidgetKit
 struct RecitationWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: RecitationStore.kind, provider: RecitationProvider()) { entry in
-            RecitationView(entry: entry)
+            RecitationView(entry: entry).look { family in
+                switch family {
+                case .systemSmall: .listeningCover
+                case .systemLarge: .listeningStage
+                default: .listeningBar
+                }
+            }
         }
         .configurationDisplayName("مشغّل التلاوة")
         .description("استمع إلى القرآن الكريم وتنقّل بين السور من الشاشة الرئيسية")
@@ -72,8 +78,6 @@ private struct RecitationView: View {
         .foregroundStyle(.white)
         .fittedText()
         .environment(\.colorScheme, .dark)
-        .environment(\.layoutDirection, .rightToLeft)
-        .environment(\.locale, Locale(identifier: "ar"))
         .widgetURL(RecitationStore.url)
     }
 }
@@ -85,6 +89,7 @@ private struct RecitationView: View {
 /// over the title.
 @available(iOSApplicationExtension 17.0, *)
 private struct CoverCard: View {
+    @Environment(\.westernDigits) private var western
     @Environment(\.widgetRenderingMode) private var rendering
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
     let entry: RecitationEntry
@@ -105,7 +110,7 @@ private struct CoverCard: View {
                 // The cover names the surah in its calligraphy.
                 Titles(
                     card: entry.card,
-                    text: entry.card.map { "الآية \($0.ayah.arabicDigits)" },
+                    text: entry.card.map { "الآية \($0.ayah.digits(western: western))" },
                     title: .subheadline,
                     subtitle: .caption2
                 )
@@ -128,6 +133,7 @@ private struct CoverCard: View {
 /// «شريط»: the cover beside the title, the progress through the surah and the three buttons.
 @available(iOSApplicationExtension 17.0, *)
 private struct BarCard: View {
+    @Environment(\.westernDigits) private var western
     let entry: RecitationEntry
 
     var body: some View {
@@ -139,7 +145,7 @@ private struct BarCard: View {
                 Titles(
                     card: entry.card,
                     // Not «البقرة · ٢٥٥» as on the lock screen: beside a number, the dot reads as a zero.
-                    text: entry.card.map { "\($0.surahName) · الآية \($0.ayah.arabicDigits)" },
+                    text: entry.card.map { "\($0.surahName) · الآية \($0.ayah.digits(western: western))" },
                     title: .headline,
                     subtitle: .caption
                 )
@@ -157,6 +163,7 @@ private struct BarCard: View {
 /// «مسرح»: the cover large over its own colours, the surah and reciter, the ayah count and the three buttons.
 @available(iOSApplicationExtension 17.0, *)
 private struct StageCard: View {
+    @Environment(\.westernDigits) private var western
     let entry: RecitationEntry
 
     var body: some View {
@@ -177,9 +184,9 @@ private struct StageCard: View {
                 WavyLine(progress: entry.card?.progress ?? 0, moving: entry.card?.playing ?? false)
                 if let card = entry.card {
                     HStack {
-                        Text("الآية \(card.ayah.arabicDigits)")
+                        Text("الآية \(card.ayah.digits(western: western))")
                         Spacer()
-                        Text("من \(card.ayahCount.arabicDigits)")
+                        Text("من \(card.ayahCount.digits(western: western))")
                     }
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.white.opacity(0.7))
@@ -212,10 +219,10 @@ private struct Artwork: View {
                     .font(.system(size: side * 0.28, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: side * 0.68, height: side * 0.68)
-                    .ground(Tone.playerSoft, in: Cookie(), standsOut: true)
+                    .ground(PlayerTone.soft, in: Cookie(), standsOut: true)
                     .position(x: space.size.width / 2, y: space.size.height * 0.45)
             }
-            .ground(Tone.player, in: Rectangle())
+            .ground(PlayerTone.ground, in: Rectangle())
             .accessibilityHidden(true)
         }
     }
@@ -244,7 +251,7 @@ private struct Glass: View {
                 Color.black.opacity(0.38)
             }
         } else {
-            Tone.player
+            PlayerTone.ground
         }
     }
 }
@@ -347,14 +354,5 @@ private struct StepButton: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(label)
-    }
-}
-
-extension Int {
-    /// The mushaf's digits, whatever the reader chose for the prayer widgets.
-    var arabicDigits: String {
-        let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "ar@numbers=arab")
-        return formatter.string(from: NSNumber(value: self)) ?? String(self)
     }
 }

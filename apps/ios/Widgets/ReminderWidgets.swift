@@ -35,6 +35,14 @@ private struct DuaWidget: Widget {
 private enum DailyKind: String {
     case prayer, dhikr, dua
 
+    private var name: WidgetName {
+        switch self {
+        case .prayer: .prayer
+        case .dhikr: .dhikr
+        case .dua: .dua
+        }
+    }
+
     var title: String {
         switch self {
         case .prayer: "مواقيت الصلاة"
@@ -54,7 +62,7 @@ private enum DailyKind: String {
     @MainActor
     var configuration: some WidgetConfiguration {
         StaticConfiguration(kind: rawValue, provider: PrayerTimeline(showPrayerTimes: self == .prayer)) { entry in
-            DailyCard(kind: self, entry: entry)
+            DailyCard(kind: self, entry: entry).look(of: name)
         }
         .configurationDisplayName(title)
         .description(detail)
@@ -64,6 +72,8 @@ private enum DailyKind: String {
 }
 
 private struct DailyCard: View {
+    @Environment(\.tones) private var tones
+    @Environment(\.westernDigits) private var western
     let kind: DailyKind
     let entry: PrayerEntry
 
@@ -72,18 +82,23 @@ private struct DailyCard: View {
         if let day = entry.today, let next = entry.next {
             switch kind {
             case .prayer:
-                PrayerCard(day: day, next: next, date: entry.date)
+                PrayerCard(
+                    day: day.digits(western: western), next: next.digits(western: western), date: entry.date
+                )
             case .dhikr:
-                QuoteCard(title: "ذكر اليوم", text: day.dhikr, icon: Image(systemName: "star.fill"))
-                    .foregroundStyle(Tone.onSecondary)
-                    .panel(Tone.secondary, decor: Tone.onSecondary)
+                QuoteCard(
+                    title: "ذكر اليوم", text: day.dhikr, icon: Image(systemName: "star.fill"),
+                    color: tones.onSecondary, onColor: tones.secondary
+                )
+                .foregroundStyle(tones.onSecondary)
+                .panel(tones.secondary, decor: tones.onSecondary)
             case .dua:
                 QuoteCard(
-                    title: "دعاء اليوم", text: day.dua, icon: Image("raised-hands"), color: Tone.onTertiary,
-                    onColor: Tone.tertiary
+                    title: "دعاء اليوم", text: day.dua, icon: Image("raised-hands"), color: tones.onTertiary,
+                    onColor: tones.tertiary
                 )
-                .foregroundStyle(Tone.onTertiary)
-                .panel(Tone.tertiary, decor: Tone.onTertiary)
+                .foregroundStyle(tones.onTertiary)
+                .panel(tones.tertiary, decor: tones.onTertiary)
             }
         } else {
             OpenAppCard().panel()
@@ -96,8 +111,8 @@ private struct QuoteCard: View {
     let title: String
     let text: String
     let icon: Image
-    var color = Tone.onSecondary
-    var onColor = Tone.secondary
+    let color: Color
+    let onColor: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -117,6 +132,7 @@ private struct QuoteCard: View {
 // MARK: - Prayers
 
 private struct PrayerCard: View {
+    @Environment(\.tones) private var tones
     @Environment(\.widgetFamily) private var family
     let day: WidgetDay
     let next: WidgetDay.Prayer
@@ -125,8 +141,8 @@ private struct PrayerCard: View {
     var body: some View {
         if family == .systemSmall {
             NextPrayer(day: day, next: next, date: date)
-                .foregroundStyle(Tone.onPrimary)
-                .panel(Tone.primary)
+                .foregroundStyle(tones.onPrimary)
+                .panel(tones.primary)
         } else {
             VStack(spacing: Metric.gap) {
                 hero
@@ -159,15 +175,16 @@ private struct PrayerCard: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .foregroundStyle(Tone.onPrimary)
+        .foregroundStyle(tones.onPrimary)
         .padding(.horizontal, 12)
         .frame(maxHeight: .infinity)
-        .ground(Tone.primary, in: tileShape)
+        .ground(tones.primary, in: tileShape)
     }
 }
 
 /// The small widget: the prayer as large as it fits, its time and what is left to it.
 private struct NextPrayer: View {
+    @Environment(\.tones) private var tones
     let day: WidgetDay
     let next: WidgetDay.Prayer
     let date: Date
@@ -191,10 +208,10 @@ private struct NextPrayer: View {
                 Text("بعد \(Text(timerInterval: date...max(date, next.date), countsDown: true))")
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(Tone.onAccent)
+                    .foregroundStyle(tones.onAccent)
                     .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity, minHeight: 32)
-                    .ground(Tone.accent, in: Capsule(), standsOut: true)
+                    .ground(tones.accent, in: Capsule(), standsOut: true)
                     .padding(.top, 6)
             }
         }
@@ -207,6 +224,7 @@ private struct NextPrayer: View {
 
 /// The five of the day in connected tiles, the next one in a pill.
 private struct PrayerTiles: View {
+    @Environment(\.tones) private var tones
     let day: WidgetDay
     let next: WidgetDay.Prayer
 
@@ -219,13 +237,13 @@ private struct PrayerTiles: View {
                     words(next)
                         // Away from the round ends.
                         .padding(.horizontal, 3)
-                        .foregroundStyle(Tone.onAccent)
-                        .ground(Tone.accent, in: Capsule(), standsOut: true)
+                        .foregroundStyle(tones.onAccent)
+                        .ground(tones.accent, in: Capsule(), standsOut: true)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("الصلاة القادمة: \(next.name) \(next.time)")
                 } else {
                     words(prayer)
-                        .ground(Tone.tile, in: ConnectedTile(first: index == 0, last: index == day.prayers.count - 1))
+                        .ground(tones.tile, in: ConnectedTile(first: index == 0, last: index == day.prayers.count - 1))
                         .accessibilityElement(children: .combine)
                 }
             }

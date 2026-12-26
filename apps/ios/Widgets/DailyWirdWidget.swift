@@ -11,7 +11,7 @@ import WidgetKit
 struct DailyWirdWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WirdStore.kind, provider: DailyWirdProvider()) { entry in
-            DailyWirdCard(entry: entry)
+            DailyWirdCard(entry: entry).look(of: .dailyWird)
         }
         .configurationDisplayName("وردي")
         .description("وردك اليومي من القراءة، وأضف إليه بلمسة")
@@ -56,6 +56,11 @@ private struct DailyWirdProvider: TimelineProvider {
         case none
         /// `today` is the place of the day in its week.
         case day(WirdShown, week: [WirdShown.Mark], today: Int)
+
+        func digits(western: Bool) -> Self {
+            guard case let .day(shown, week, today) = self else { return self }
+            return .day(shown.digits(western: western), week: week, today: today)
+        }
     }
 
     struct Entry: TimelineEntry {
@@ -100,9 +105,12 @@ private struct DailyWirdProvider: TimelineProvider {
 
 @available(iOSApplicationExtension 17.0, *)
 private struct DailyWirdCard: View {
+    @Environment(\.westernDigits) private var western
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetContentMargins) private var margins
     let entry: DailyWirdProvider.Entry
+
+    private var plan: DailyWirdProvider.Plan { entry.plan.digits(western: western) }
 
     var body: some View {
         let url = ReadingRoute.url("wird")
@@ -113,7 +121,6 @@ private struct DailyWirdCard: View {
                 .padding(margins)
                 .containerBackground(for: .widget) { Color.clear }
                 .widgetURL(url)
-                .arabicReminder()
         default:
             home.panel(opens: url)
         }
@@ -121,7 +128,7 @@ private struct DailyWirdCard: View {
 
     @ViewBuilder
     private var home: some View {
-        switch entry.plan {
+        switch plan {
         case .unknown: OpenAppCard()
         // No wird yet: it invites the reader to set one, and opens «وردي» for it.
         case .none: Message(text: "ابدأ وردك", symbol: "book.fill")
@@ -136,19 +143,19 @@ private struct DailyWirdCard: View {
 
     @ViewBuilder
     private var accessory: some View {
-        switch (entry.plan, family) {
+        switch (plan, family) {
         case let (.day(shown, _, _), .accessoryCircular):
             Gauge(value: shown.progress) {
                 Text("وردي")
             } currentValueLabel: {
-                Text(shown.value.arabicDigits)
+                Text(shown.value.digits(western: western))
             }
             .gaugeStyle(.accessoryCircularCapacity)
-            .accessibilityLabel("وردي: \(shown.value.arabicDigits) \(shown.text)")
+            .accessibilityLabel("وردي: \(shown.value.digits(western: western)) \(shown.text)")
         case let (.day(shown, _, _), .accessoryRectangular):
             VStack(alignment: .leading, spacing: 2) {
                 Text("وردي").font(.headline).widgetAccentable()
-                Text(shown.finished ? shown.text : "\(shown.value.arabicDigits) \(shown.text)")
+                Text(shown.finished ? shown.text : "\(shown.value.digits(western: western)) \(shown.text)")
                     .font(.subheadline)
                     .minimumScaleFactor(0.8)
                 ProgressView(value: shown.progress)
@@ -156,7 +163,8 @@ private struct DailyWirdCard: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
         case let (.day(shown, _, _), _):
-            Text(shown.finished ? "وردي · \(shown.text)" : "وردي · \(shown.value.arabicDigits) \(shown.text)")
+            let done = shown.finished ? "" : shown.value.digits(western: western) + " "
+            Text("وردي · \(done)\(shown.text)")
         case (.none, .accessoryInline):
             Text("ابدأ وردك")
         case (.none, _):
@@ -210,13 +218,15 @@ private struct MediumWird: View {
 }
 
 private struct WirdName: View {
+    @Environment(\.tones) private var tones
+    @Environment(\.westernDigits) private var western
     let shown: WirdShown
     var large = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("وردي").font(large ? .title3.bold() : .subheadline.bold())
-            Text(shown.text).font(large ? .subheadline : .caption2).foregroundStyle(Tone.secondaryText)
+            Text(shown.text).font(large ? .subheadline : .caption2).foregroundStyle(tones.secondaryText)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
@@ -225,12 +235,13 @@ private struct WirdName: View {
 }
 
 private struct DayRing: View {
+    @Environment(\.westernDigits) private var western
     let shown: WirdShown
 
     var body: some View {
         WavyRing(
-            progress: shown.progress, number: shown.value.arabicDigits,
-            spoken: "\(shown.value.arabicDigits) \(shown.text)"
+            progress: shown.progress, number: shown.value.digits(western: western),
+            spoken: "\(shown.value.digits(western: western)) \(shown.text)"
         )
     }
 }
@@ -238,6 +249,7 @@ private struct DayRing: View {
 /// The days of the week from Saturday in connected tiles, read from the right as the week of the app's screen; today
 /// in a pill.
 private struct WeekTiles: View {
+    @Environment(\.tones) private var tones
     /// س for السبت to ج for الجمعة.
     private static let initials = ["س", "ح", "ن", "ث", "ر", "خ", "ج"]
     let week: [WirdShown.Mark]
@@ -249,14 +261,14 @@ private struct WeekTiles: View {
                 let cell = VStack(spacing: 3) {
                     Text(day.0)
                         .font(.system(size: 12, weight: index == today ? .bold : .medium))
-                        .foregroundStyle(index == today ? Tone.onPrimary : Tone.secondaryText)
+                        .foregroundStyle(index == today ? tones.onPrimary : tones.secondaryText)
                     DayMark(mark: day.1).frame(width: 17, height: 17)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if index == today {
-                    cell.ground(Tone.primary, in: Capsule(), standsOut: true)
+                    cell.ground(tones.primary, in: Capsule(), standsOut: true)
                 } else {
-                    cell.ground(Tone.tile, in: ConnectedTile(first: index == 0, last: index == week.count - 1))
+                    cell.ground(tones.tile, in: ConnectedTile(first: index == 0, last: index == week.count - 1))
                 }
             }
         }
@@ -264,6 +276,7 @@ private struct WeekTiles: View {
 }
 
 private struct DayMark: View {
+    @Environment(\.tones) private var tones
     @Environment(\.widgetRenderingMode) private var rendering
     let mark: WirdShown.Mark
 
@@ -273,8 +286,8 @@ private struct DayMark: View {
             ZStack {
                 // A tinted Home Screen paints all that is accentable one colour: a check in a filled disc would vanish.
                 if rendering == .fullColor {
-                    Circle().fill(Tone.accent)
-                    check.foregroundStyle(Tone.onAccent)
+                    Circle().fill(tones.accent)
+                    check.foregroundStyle(tones.onAccent)
                 } else {
                     Circle().stroke(lineWidth: 1.5)
                     check
@@ -286,14 +299,14 @@ private struct DayMark: View {
             ZStack {
                 ring
                 RingArc(start: 0, end: min(progress, 1))
-                    .stroke(Tone.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                    .stroke(tones.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
                     .widgetAccentable()
             }
             .accessibilityLabel("بعضه")
         case .due:
             ring.accessibilityLabel("لم يُقرأ")
         case .off:
-            Capsule().fill(Tone.secondaryText).frame(width: 8, height: 2).accessibilityLabel("لا ورد")
+            Capsule().fill(tones.secondaryText).frame(width: 8, height: 2).accessibilityLabel("لا ورد")
         }
     }
 
@@ -301,7 +314,7 @@ private struct DayMark: View {
 
     /// See-through: it stands on a tile, or on the pill of today.
     private var ring: some View {
-        RingArc(start: 0, end: 1).stroke(Tone.secondaryText.opacity(0.35), lineWidth: 2.4)
+        RingArc(start: 0, end: 1).stroke(tones.secondaryText.opacity(0.35), lineWidth: 2.4)
     }
 }
 
@@ -309,13 +322,14 @@ private struct DayMark: View {
 /// fills its place.
 @available(iOSApplicationExtension 17.0, *)
 private struct AddButton: View {
+    @Environment(\.tones) private var tones
     var body: some View {
         Button(intent: AddWird()) {
             Image(systemName: "plus")
                 .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Tone.onAccent)
+                .foregroundStyle(tones.onAccent)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ground(Tone.accent, in: RoundedRectangle(cornerRadius: 28, style: .continuous), standsOut: true)
+                .ground(tones.accent, in: RoundedRectangle(cornerRadius: 28, style: .continuous), standsOut: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("إضافة إلى وردي")

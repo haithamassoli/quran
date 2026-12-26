@@ -11,7 +11,7 @@ struct NextPrayerWidget: Widget {
                 .minimumScaleFactor(0.6)
                 .lockScreenBackground()
                 .widgetURL(ReminderRoute.url)
-                .arabicReminder()
+                .look(of: .nextPrayer)
         }
         .configurationDisplayName("الصلاة القادمة")
         .description("اسم الصلاة القادمة ووقتها والوقت المتبقّي على شاشة القفل")
@@ -20,11 +20,12 @@ struct NextPrayerWidget: Widget {
 }
 
 private struct NextPrayerCard: View {
+    @Environment(\.westernDigits) private var western
     @Environment(\.widgetFamily) private var family
     let entry: PrayerEntry
 
     var body: some View {
-        if let day = entry.today, let next = entry.next {
+        if let day = entry.today, let next = entry.next?.digits(western: western) {
             switch family {
             case .accessoryCircular: circle(day, next)
             case .accessoryInline: Label(line(next), systemImage: "moon.stars")
