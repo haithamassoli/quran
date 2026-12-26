@@ -15,6 +15,8 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationRemote
 import com.haithamassoli.aywabayan.ui.listening.RecitationSnapshot
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
+import com.haithamassoli.aywabayan.ui.settings.HomeWidget
+import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
 import com.haithamassoli.aywabayan.widgets.STAGE_CELLS
 import com.haithamassoli.aywabayan.widgets.TWO_CELLS
@@ -155,7 +157,8 @@ internal class AndroidListeningWidgets(
             .filter { it.second.isNotEmpty() }
     }
 
-    private fun render() {
+    /** What is known already, on the main thread: unlike [refresh] it asks the controller for nothing. */
+    fun render() {
         // Before the cover: decoding it from disk is wasted without a widget to draw it.
         val placed = ids()
         if (placed.isEmpty()) return
@@ -163,13 +166,14 @@ internal class AndroidListeningWidgets(
         val cover = snapshot?.let { coverOf(it.surah) }
         val manager = AppWidgetManager.getInstance(context)
         for ((layout, ids) in placed) {
-            val usual =
+            val (widget, usual) =
                 when (layout) {
-                    R.layout.widget_listening_cover -> TWO_CELLS
-                    R.layout.widget_listening_stage -> STAGE_CELLS
-                    else -> FOUR_CELLS
+                    R.layout.widget_listening_cover -> HomeWidget.LISTENING_COVER to TWO_CELLS
+                    R.layout.widget_listening_stage -> HomeWidget.LISTENING_STAGE to STAGE_CELLS
+                    else -> HomeWidget.LISTENING_BAR to FOUR_CELLS
                 }
-            manager.update(ids, usual) { views.of(layout, it, snapshot, cover) }
+            val western = WidgetLooks.western(widget)
+            manager.update(ids, usual) { views.of(layout, it, snapshot, cover, western) }
         }
     }
 

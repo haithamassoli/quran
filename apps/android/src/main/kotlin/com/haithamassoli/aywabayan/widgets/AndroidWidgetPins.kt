@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.widgets
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
 import android.appwidget.AppWidgetProviderInfo
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -84,13 +85,13 @@ internal class AndroidWidgetPins(
     /**
      * Android 15 and later draw the widget picker from a generated preview when the app published one. The reminder
      * widgets get today's city, times and quotes there instead of the layout's placeholders, renewed at the first
-     * start of each day or after the reader changed them. The system allows about two publications an hour for each
+     * start of each day or after the reader changed them or their look. The system allows about two publications an hour for each
      * widget: a refused one is tried again at the next start.
      *
      * The system can keep a preview across an update of the app, whose resources may have other ids by then. One of an
      * earlier install is removed, which costs no publication, and the picker has the layout's until its turn comes.
      *
-     * «آية اليوم» gets one drawn ayah, once per edition and install, as its layout has none to show. The bookmarks and
+     * «آية اليوم» gets one drawn ayah, once per edition, look and install, as its layout has none to show. The bookmarks and
      * the plan keep their layouts' samples, and so does «وردي»: a preview that is kept for good should not hold what
      * the reader marked or read.
      */
@@ -129,7 +130,11 @@ internal class AndroidWidgetPins(
         }
 
         val edition = reading.ayahEdition
-        if (edition != null) publish(HomeWidget.AYAH, "ayah $edition") { reading.pickerAyah() }
+        if (edition !=
+            null
+        ) {
+            publish(HomeWidget.AYAH, "ayah $edition ${lookKey(HomeWidget.AYAH)}") { reading.pickerAyah() }
+        }
         // Planned once for all of them, and drawn only when out of date: this runs at every start of the process.
         val moment = WidgetMoment()
         for (widget in DAILY_PREVIEWS) {
@@ -138,10 +143,11 @@ internal class AndroidWidgetPins(
     }
 }
 
-private fun Context.provider(widget: HomeWidget): ComponentName =
-    ComponentName(
-        this,
-        when (widget) {
+private fun Context.provider(widget: HomeWidget): ComponentName = ComponentName(this, widget.provider)
+
+internal val HomeWidget.provider: Class<out AppWidgetProvider>
+    get() =
+        when (this) {
             HomeWidget.PRAYER -> PrayerWidget::class.java
             HomeWidget.NEXT_PRAYER -> NextPrayerWidget::class.java
             HomeWidget.DHIKR -> DhikrWidget::class.java
@@ -154,8 +160,7 @@ private fun Context.provider(widget: HomeWidget): ComponentName =
             HomeWidget.LISTENING_COVER -> CoverWidget::class.java
             HomeWidget.LISTENING_BAR -> BarWidget::class.java
             HomeWidget.LISTENING_STAGE -> StageWidget::class.java
-        },
-    )
+        }
 
 /** Not exported: only the launcher, through the app's own pending intent, can send it. */
 internal class WidgetPinReceiver : BroadcastReceiver() {

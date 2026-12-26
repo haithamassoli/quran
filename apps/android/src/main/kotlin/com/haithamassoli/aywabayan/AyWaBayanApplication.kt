@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetColors
+import com.haithamassoli.aywabayan.widgets.AndroidWidgetLooks
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetPins
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
@@ -36,6 +37,8 @@ class AyWaBayanApplication : Application() {
         // Before any activity exists, so the first one already starts in Arabic.
         useArabicAppLanguage()
         reminders.attach()
+        // Before Koin too, which begins to follow the theme of the app for them.
+        AndroidWidgetLooks(this).attach()
         initKoin {
             // The data module resolves the database and settings file locations from this context.
             androidContext(this@AyWaBayanApplication)
@@ -46,7 +49,10 @@ class AyWaBayanApplication : Application() {
                     single { AndroidWirdWidgets(get()) } bind WirdWidgetHost::class
                     single { AndroidReadingWidgets(get(), get()) } bind ReadingWidgetHost::class
                     single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
-                    single { AndroidWidgetColors(get()) } bind WidgetColorHost::class
+                    // Before Android 12 the system has no colours of the wallpaper.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        single { AndroidWidgetColors(get()) } bind WidgetColorHost::class
+                    }
                     accountServer()?.let { server -> single { server } }
                     // Before Android 10 an app could only change the whole phone's mode, with no way to tell its own
                     // change from the owner's when taking it back. Without a host the setting is not offered.

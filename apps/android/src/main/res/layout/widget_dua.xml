@@ -6,6 +6,7 @@
     style="@style/WidgetPanel.Tertiary"
     android:padding="0dp">
     <ImageView
+        android:id="@+id/widget_decor"
         style="@style/WidgetDecor"
         android:importantForAccessibility="no" />
     <LinearLayout
@@ -23,10 +24,12 @@
             android:orientation="horizontal"
             tools:ignore="UseCompoundDrawables">
             <ImageView
+                android:id="@+id/quote_icon"
                 style="@style/WidgetBadge.Tertiary"
                 android:importantForAccessibility="no"
                 android:src="@drawable/widget_dua" />
             <TextView
+                android:id="@+id/quote_title"
                 style="@style/WidgetText.Title"
                 android:layout_marginStart="10dp"
                 android:text="@string/widget_dua_today"

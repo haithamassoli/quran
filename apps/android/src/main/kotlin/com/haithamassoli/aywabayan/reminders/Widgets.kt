@@ -11,19 +11,21 @@ import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.TasbihProgress
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
-import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.tomorrow
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
+import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
 import com.haithamassoli.aywabayan.widgets.LOW
 import com.haithamassoli.aywabayan.widgets.THREE_CELLS
 import com.haithamassoli.aywabayan.widgets.TWO_CELLS
 import com.haithamassoli.aywabayan.widgets.WidgetDrawing
+import com.haithamassoli.aywabayan.widgets.WidgetTone
+import com.haithamassoli.aywabayan.widgets.lookKey
 import com.haithamassoli.aywabayan.widgets.pad
+import com.haithamassoli.aywabayan.widgets.paint
 import com.haithamassoli.aywabayan.widgets.panel
 import com.haithamassoli.aywabayan.widgets.ringText
 import com.haithamassoli.aywabayan.widgets.show
@@ -86,7 +88,11 @@ internal val Context.tasbihCount get() = reminderPreferences.getInt(COUNT, 0)
 internal inline fun <reified T : AppWidgetProvider> Context.widgetIds(): IntArray =
     AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, T::class.java))
 
-internal fun Context.widget(layout: Int): RemoteViews = panel(layout, remindersLink())
+internal fun Context.widget(
+    layout: Int,
+    widget: HomeWidget,
+    ground: WidgetTone = WidgetTone.PANEL,
+): RemoteViews = panel(layout, remindersLink(), widget, ground)
 
 internal fun Context.refreshWidgets() {
     val alarms = getSystemService(AlarmManager::class.java)
@@ -109,22 +115,32 @@ internal fun Context.refreshWidgets() {
         manager.update(countdown, TWO_CELLS) { countdown(today, next, it) }
         refreshAt = minOf(refreshAt, next.atMillis)
     }
-    manager.update(dhikr, THREE_CELLS) { quote(R.layout.widget_quote, today.dhikr, it) }
-    manager.update(dua, THREE_CELLS) { quote(R.layout.widget_dua, today.dua, it) }
+    manager.update(dhikr, THREE_CELLS) { quote(HomeWidget.DHIKR, today.dhikr, it) }
+    manager.update(dua, THREE_CELLS) { quote(HomeWidget.DUA, today.dua, it) }
     alarms.refreshWidgetsAt(refreshAt, update, exact = countdown.isNotEmpty())
 }
 
-/** [layout] is the panel of the dhikr or of the dua. A low widget keeps all its height for the text. */
+/** [widget] is the dhikr or the dua. A low one keeps all its height for the text. */
 private fun Context.quote(
-    layout: Int,
+    widget: HomeWidget,
     text: String,
     size: Size,
-): RemoteViews =
-    widget(layout).apply {
+): RemoteViews {
+    val dhikr = widget == HomeWidget.DHIKR
+    val ground = if (dhikr) WidgetTone.SECONDARY else WidgetTone.TERTIARY
+    val ink = if (dhikr) WidgetTone.ON_SECONDARY else WidgetTone.ON_TERTIARY
+    return widget(if (dhikr) R.layout.widget_quote else R.layout.widget_dua, widget, ground).apply {
         show(R.id.quote_header, size.height >= LOW)
         pad(this@quote, size, QUOTE_PADDING, R.id.quote_panel, TINY_QUOTE_PADDING)
         setTextViewText(R.id.quote, text)
+        paint(widget) {
+            icon(R.id.widget_decor, WidgetTone.TEXT)
+            badge(R.id.quote_icon, ground = ink, icon = ground)
+            text(R.id.quote_title, ink)
+            text(R.id.quote, ink)
+        }
     }
+}
 
 /** In dp: around the quote, as the layouts have it, and one cell high on a phone held sideways. */
 private const val QUOTE_PADDING = 14
@@ -156,13 +172,16 @@ private fun Context.tasbih(
         } else {
             min(size.width - PANEL, size.height - PANEL - TASBIH_BUTTON)
         }
-    return widget(if (wide) R.layout.widget_tasbih_wide else R.layout.widget_tasbih).apply {
-        val count = progress.count.displayNumber()
+    val western = WidgetLooks.western(HomeWidget.TASBIH)
+    val layout = if (wide) R.layout.widget_tasbih_wide else R.layout.widget_tasbih
+    return widget(layout, HomeWidget.TASBIH).apply {
+        val count = progress.count.toString().displayDigits(western)
         setImageViewBitmap(R.id.tasbih_beads, WidgetDrawing.beads(progress.count))
         setTextViewText(R.id.tasbih_count, count)
         setTextViewTextSize(R.id.tasbih_count, TypedValue.COMPLEX_UNIT_DIP, ringText(side, count))
-        setContentDescription(R.id.tasbih_count, getString(R.string.widget_count, count).displayDigits())
-        setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.displayNumber()))
+        setContentDescription(R.id.tasbih_count, getString(R.string.widget_count, count).displayDigits(western))
+        val round = getString(R.string.widget_round, progress.round.toString())
+        setTextViewText(R.id.tasbih_round, round.displayDigits(western))
         setTextViewTextSize(R.id.tasbih_round, TypedValue.COMPLEX_UNIT_DIP, side * ROUND_TEXT)
         show(R.id.tasbih_round, side >= ROUND_ROOM)
         // Half of a widget two cells wide has room for the + alone, and so has a very low one.
@@ -170,6 +189,15 @@ private fun Context.tasbih(
         pad(this@tasbih, size)
         show(R.id.tasbih_label, named)
         setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
+        paint(HomeWidget.TASBIH) {
+            icon(R.id.tasbih_track, WidgetTone.TRACK)
+            icon(R.id.tasbih_beads, WidgetTone.ACCENT)
+            text(R.id.tasbih_count, WidgetTone.TEXT)
+            text(R.id.tasbih_round, WidgetTone.SECONDARY_TEXT)
+            ground(R.id.tasbih_add, WidgetTone.ACCENT)
+            icon(R.id.tasbih_add_icon, WidgetTone.ON_ACCENT)
+            text(R.id.tasbih_label, WidgetTone.ON_ACCENT)
+        }
     }
 }
 
@@ -212,9 +240,9 @@ internal fun Context.pinPreview(
 
         HomeWidget.NEXT_PRAYER -> countdown(moment.today, moment.next, TWO_CELLS, running)
 
-        HomeWidget.DHIKR -> quote(R.layout.widget_quote, moment.today.dhikr, THREE_CELLS)
+        HomeWidget.DHIKR -> quote(HomeWidget.DHIKR, moment.today.dhikr, THREE_CELLS)
 
-        HomeWidget.DUA -> quote(R.layout.widget_dua, moment.today.dua, THREE_CELLS)
+        HomeWidget.DUA -> quote(HomeWidget.DUA, moment.today.dua, THREE_CELLS)
 
         HomeWidget.TASBIH -> tasbih(TWO_CELLS)
 
@@ -238,13 +266,13 @@ internal fun Context.pickerPreview(
     }
 
 /**
- * What [pickerPreview] shows at [moment], told without drawing it: the day, the city, its times and the digits. The
+ * What [pickerPreview] shows at [moment], told without drawing it: the day, the city, its times and its look. The
  * picker keeps a preview for good, so a new key is what tells it is out of date.
  */
 internal fun pickerPreviewKey(
     widget: HomeWidget,
     moment: WidgetMoment,
 ): String {
-    val digits = ReminderDigits.western
-    return if (widget == HomeWidget.TASBIH) "tasbih $digits" else "${moment.today.hashCode()} $digits"
+    val shown = if (widget == HomeWidget.TASBIH) "tasbih" else moment.today.hashCode().toString()
+    return "$shown ${lookKey(widget)}"
 }

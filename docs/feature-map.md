@@ -360,8 +360,14 @@ progress ring and Arabic percentage show determinate progress.
   close the app from the recent apps and press play; end the app while it plays (the widget may still show pause) and
   press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
-- **Android widgets, all but the players.** They take the colours of the wallpaper from Android 12 (the app's green
-  before) and lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
+- **Android widgets, all but the players.** From Android 12 each kind has its look, for all its copies together: «السمة»
+  of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is, and
+  a panel up to 60% see-through, whose tiles and texts stay solid. Before Android 12 they are in the app's green. The
+  digits are ١٢٣ or 123 on every Android, also in the players, but not in «الفواصل», «آية اليوم» and the countdown, which
+  counts in the launcher's digits. Change a look and take it back: nothing of it stays. With the app closed, night mode
+  recolours each, and a new wallpaper those that wear it; one made dark stays dark by day, its bookmarks and ripples too.
+  A long press on a placed one offers its settings from Android 12: they open over the home screen, and Back returns there.
+  They lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
   phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
   and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
   «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
@@ -372,7 +378,7 @@ progress ring and Arabic percentage show determinate progress.
   a clear Home Screen (iOS 18 and 26: every tile is see-through, all words still show, what is done stands out from what
   remains, and the cover keeps its colours as a tile), and the largest text. The Lock Screen's widgets and the Live
   Activity keep the system's look.
-- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. They keep Arabic-Indic digits.
+- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style.
   - «الفواصل»: the bookmark placed last (iOS small), or up to four, the newest first: one or two with a row each, three
     or four in two columns read from the right. On Android up to six, as many as the size holds: a row each while they
     fit, then two in a row. Each opens its own bookmark, on its ayah or
