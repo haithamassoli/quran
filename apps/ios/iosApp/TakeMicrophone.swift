@@ -38,10 +38,16 @@ final class TakeMicrophone: @unchecked Sendable {
             observe(AVAudioSession.interruptionNotification, of: audio) { [weak self] note in
                 let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
                 let began = type == AVAudioSession.InterruptionType.began.rawValue
-                self?.queue.async { [weak self] in self?.interrupted = began }
+                let ended = type == AVAudioSession.InterruptionType.ended.rawValue
                 let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-                return type == AVAudioSession.InterruptionType.ended.rawValue
-                    && AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+                let resumes = AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+                self?.queue.async { [weak self] in
+                    self?.interrupted = began
+                    // After a call or Siri the microphone records again only if the system says the app should. When it
+                    // does not, the take would go on listening to nothing.
+                    if ended, !resumes { self?.giveUp() }
+                }
+                return ended && resumes
             }
             observe(.AVAudioEngineConfigurationChange, of: engine) { _ in true }
             try queue.sync { try run() }
@@ -108,10 +114,15 @@ final class TakeMicrophone: @unchecked Sendable {
             if again {
                 queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.attempt(number, again: false) }
             } else {
-                lost?()
-                lost = nil
+                giveUp()
             }
         }
+    }
+
+    /// On `queue`.
+    private func giveUp() {
+        lost?()
+        lost = nil
     }
 
     private func close() {

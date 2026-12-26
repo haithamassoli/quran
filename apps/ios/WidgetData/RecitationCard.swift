@@ -12,7 +12,7 @@ struct RecitationCard: Codable, Equatable, Sendable {
     /// «البقرة», without «سورة».
     let surahName: String
     let reciter: String
-    let playing: Bool
+    private(set) var playing: Bool
     let failed: Bool
     /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too.
     let shuffled: Bool
@@ -25,10 +25,9 @@ struct RecitationCard: Codable, Equatable, Sendable {
     var hasNext: Bool { shuffled || surah < Self.surahs }
 
     func paused() -> Self {
-        Self(
-            surah: surah, ayah: ayah, ayahCount: ayahCount, surahName: surahName, reciter: reciter, playing: false,
-            failed: failed, shuffled: shuffled, written: written
-        )
+        var card = self
+        card.playing = false
+        return card
     }
 }
 
@@ -60,16 +59,10 @@ enum RecitationStore {
 
     private static var cardFile: URL? { folder?.appendingPathComponent("card.json") }
 
-    static func load() -> RecitationCard? {
-        guard let cardFile, let data = try? Data(contentsOf: cardFile) else { return nil }
-        return try? JSONDecoder().decode(RecitationCard.self, from: data)
-    }
+    static func load() -> RecitationCard? { AppGroup.load(cardFile) }
 
     static func save(_ card: RecitationCard) {
-        guard let folder, let cardFile, let data = try? JSONEncoder().encode(card) else { return }
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Atomic: the extension may read while the app writes.
-        try? data.write(to: cardFile, options: .atomic)
+        try? AppGroup.save(JSONEncoder().encode(card), to: cardFile)
     }
 
     static func cover(of surah: Int) -> URL? {
@@ -82,9 +75,8 @@ enum RecitationStore {
     static func saveCover(_ png: Data, of surah: Int) {
         guard let folder else { return }
         let manager = FileManager.default
-        try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = "cover-\(surah).png"
-        try? png.write(to: folder.appendingPathComponent(name), options: .atomic)
+        try? AppGroup.save(png, to: folder.appendingPathComponent(name))
         let old = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
         for file in old where file.hasPrefix("cover-") && file != name {
             try? manager.removeItem(at: folder.appendingPathComponent(file))

@@ -50,13 +50,7 @@ enum DigitsChoice: String, AppEnum {
         [.app: "كما في التطبيق", .arabic: "١٢٣", .western: "123"]
     }
 
-    var digits: WidgetChoice.Digits? {
-        switch self {
-        case .app: nil
-        case .arabic: .arabic
-        case .western: .western
-        }
-    }
+    var digits: WidgetChoice.Digits? { .init(rawValue: rawValue) }
 }
 
 @available(iOSApplicationExtension 17.0, *)

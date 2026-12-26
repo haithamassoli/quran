@@ -9,7 +9,7 @@ import WidgetKit
 /// when it next runs. See `SavedWirdDay`.
 @available(iOSApplicationExtension 17.0, *)
 enum DailyWirdFace: WidgetFace {
-    static let kind = WirdStore.kind
+    static let kind = ReadingStore.Kind.dailyWird.rawValue
     static let title = "وردي"
     static let detail = "وردك اليومي من القراءة، وأضف إليه بلمسة"
     static let families: [WidgetFamily] = [
@@ -31,10 +31,10 @@ struct AddWird: AppIntent {
     func perform() async throws -> some IntentResult {
         let today = LocalDay.number(of: .now)
         guard let day = WirdStore.load()?.first(where: { $0.day == today }) else { return .result() }
-        let before = day.shown(counted: WirdTaps.count(day: today, tap: day.tap))
+        let before = day.withTaps()
         WirdTaps.add(day.step, of: day.tap, on: today)
-        let after = day.shown(counted: WirdTaps.count(day: today, tap: day.tap))
-        WidgetCenter.shared.reloadTimelines(ofKind: WirdStore.kind)
+        let after = day.withTaps()
+        WidgetCenter.shared.reloadTimelines(ofKind: DailyWirdFace.kind)
         // The app would drop the reminder only when it next plans them: a wird done here must not ring tonight.
         // The reminder of a day with another wird to read stays.
         if after.finished, !before.finished, day.alone {
@@ -70,12 +70,8 @@ struct DailyWirdProvider: TimelineProvider {
     }
 
     func placeholder(in context: Context) -> Entry {
-        let sample = SavedWirdDay(
-            day: 0, state: "due", value: 10, target: 15, detail: "من ١٥ دقيقة", done: "", tap: "minutes", step: 5,
-            tapped: 0, alone: true
-        )
-        let week = Array(repeating: WirdShown.Mark.due, count: 7)
-        return Entry(date: .now, plan: .day(sample.shown(counted: 0), week: week, today: 0))
+        let sample = WirdShown(value: 10, target: 15, mark: .part(10.0 / 15), text: "من ١٥ دقيقة")
+        return Entry(date: .now, plan: .day(sample, week: Array(repeating: .due, count: 7), today: 0))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
@@ -85,8 +81,7 @@ struct DailyWirdProvider: TimelineProvider {
     // The app reloads it when the record changes, the + after each tap; the rest is the coming midnights.
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let days = WirdStore.load()
-        let entries = LocalDay.starts(from: .now, count: 3).map { entry(at: $0, days) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        completion(.daily { entry(at: $0, days) })
     }
 
     private func entry(at date: Date, _ days: [SavedWirdDay]?) -> Entry {
@@ -95,11 +90,15 @@ struct DailyWirdProvider: TimelineProvider {
         guard let (today, week) = WirdStore.week(of: LocalDay.number(of: date), in: days) else {
             return Entry(date: date, plan: .unknown)
         }
-        let shown = { (day: SavedWirdDay) in day.shown(counted: WirdTaps.count(day: day.day, tap: day.tap)) }
-        let marks = week.map { $0.map(shown)?.mark ?? .off }
+        let marks = week.map { $0?.withTaps().mark ?? .off }
         let place = today.day - WirdStore.weekStart(today.day)
-        return Entry(date: date, plan: .day(shown(today), week: marks, today: place))
+        return Entry(date: date, plan: .day(today.withTaps(), week: marks, today: place))
     }
+}
+
+private extension SavedWirdDay {
+    /// The day with every tap the widget has counted on it so far.
+    func withTaps() -> WirdShown { shown(counted: WirdTaps.count(day: day, tap: tap)) }
 }
 
 // MARK: - Cards
@@ -174,7 +173,7 @@ private struct DailyWirdCard: View {
                 Text("ابدأ وردك").font(.caption).minimumScaleFactor(0.7)
             }
         case (.unknown, _):
-            Image(systemName: "book.closed").font(.title3).accessibilityLabel("افتح آي وبيان لتحديث الأداة")
+            Image(systemName: "book.closed").font(.title3).accessibilityLabel(OpenAppCard.text)
         }
     }
 }

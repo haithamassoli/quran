@@ -60,8 +60,12 @@ struct BookmarksProvider: TimelineProvider {
     }
 }
 
-/// How many days a timeline of the plan or the ayah holds before WidgetKit asks for the next ones.
-private let timelineDays = 3
+extension Timeline {
+    /// What a widget shows now and from each of the next two midnights; then WidgetKit asks for the next ones.
+    static func daily(_ entry: (Date) -> EntryType) -> Self {
+        Self(entries: LocalDay.starts(from: .now, count: 3).map(entry), policy: .atEnd)
+    }
+}
 
 struct WirdProvider: TimelineProvider {
     enum Plan {
@@ -84,8 +88,7 @@ struct WirdProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let days: [SavedWird]? = ReadingStore.load(.wird)
-        let entries = LocalDay.starts(from: .now, count: timelineDays).map { entry(at: $0, days) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        completion(.daily { entry(at: $0, days) })
     }
 
     private func entry(at date: Date, _ days: [SavedWird]?) -> Entry {
@@ -111,8 +114,7 @@ struct AyahProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         let saved: SavedAyahs? = ReadingStore.load(.ayah)
-        let entries = LocalDay.starts(from: .now, count: timelineDays).map { entry(at: $0, saved, context.family) }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        completion(.daily { entry(at: $0, saved, context.family) })
     }
 
     private func entry(at date: Date, _ saved: SavedAyahs?, _ family: WidgetFamily) -> Entry {

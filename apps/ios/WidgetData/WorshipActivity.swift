@@ -163,8 +163,10 @@ enum WorshipActions {
 /// An activity cannot cross actors, so each call looks it up again.
 @available(iOS 17.0, *)
 nonisolated extension Activity<WorshipActivity> {
+    var isRunning: Bool { activityState != .ended && activityState != .dismissed }
+
     static func running(_ id: String) -> Activity<WorshipActivity>? {
-        activities.first { $0.id == id && $0.activityState != .ended && $0.activityState != .dismissed }
+        activities.first { $0.id == id && $0.isRunning }
     }
 
     static func show(_ tasbih: PrayerTasbih, in id: String) async {

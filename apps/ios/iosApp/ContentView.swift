@@ -24,7 +24,7 @@ struct ContentView: View {
     var body: some View {
         // Compose draws edge to edge and handles the safe area and keyboard insets itself.
         ComposeView { visible in
-            // As long as the reader's own bars take to slide (BAR_ANIMATION_MILLIS in ReaderBars.kt).
+            // About as long as the reader's own bars take to slide (BarVisibility in ReaderBars.kt, on a spring).
             withAnimation(.easeInOut(duration: 0.25)) { systemBarsHidden = !visible }
         }
         .ignoresSafeArea()

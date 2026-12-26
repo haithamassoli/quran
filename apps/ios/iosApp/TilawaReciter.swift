@@ -165,9 +165,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         }
         microphone = mic
         recording = events
-        let interruptions = watchInterruptions()
         defer {
-            NotificationCenter.default.removeObserver(interruptions)
             recording = nil
             microphone = nil
             drain = nil
@@ -186,20 +184,6 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             // Cancelling iteration leaves the microphone open until we stop it.
             try? await mic.stop()
             throw error
-        }
-    }
-
-    /// After a call or Siri the microphone records again only if the system says the app should. When it does not, the
-    /// take would go on listening to nothing.
-    private func watchInterruptions() -> any NSObjectProtocol {
-        NotificationCenter.default.addObserver(
-            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
-        ) { [weak self] note in
-            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-            guard type == AVAudioSession.InterruptionType.ended.rawValue,
-                  !AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume) else { return }
-            MainActor.assumeIsolated { self?.recording?.interrupted() }
         }
     }
 
