@@ -19,20 +19,20 @@ import com.haithamassoli.aywabayan.ui.designsystem.startFromHere
  * Play In-App Review. It needs the Play Store on the device and an app installed from it: on a device without
  * Play, or an APK from the GitHub releases, the request fails and the reader sees nothing, which is all right.
  *
- * Play answers the request later. A caller cancelled meanwhile (the reader left, opened the search, started
- * memorizing) gets nothing shown, and the flow starts only on an activity still in front.
+ * Play answers the request later. A caller cancelled meanwhile (the reader closed the index, went back to the page)
+ * gets nothing shown, and the flow starts only on an activity still in front.
  */
 @Composable
-internal actual fun rememberReviewRequester(): suspend () -> Unit {
+internal actual fun rememberReviewRequester(): suspend () -> (() -> Unit)? {
     val context = LocalContext.current
     return remember(context) {
         {
-            val activity = context.findActivity()
-            if (activity != null) {
+            context.findActivity()?.let { activity ->
                 val manager = ReviewManagerFactory.create(context)
                 // No review to show without Play, or in an app not installed from it.
-                val info = manager.requestReviewFlow().awaitOrNull("No review prompt from Play")
-                if (info != null && activity.inFront()) manager.launchReviewFlow(activity, info)
+                manager.requestReviewFlow().awaitOrNull("No review prompt from Play")?.let { info ->
+                    { if (activity.inFront()) manager.launchReviewFlow(activity, info) }
+                }
             }
         }
     }

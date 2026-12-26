@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.account.AccountViewModel
 import com.haithamassoli.aywabayan.ui.account.SignInReturns
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
@@ -15,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.listening.widgetCover
 import com.haithamassoli.aywabayan.ui.listening.widgetSink
 import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
+import com.haithamassoli.aywabayan.ui.settings.ReviewMoments
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.study.studyModule
@@ -43,6 +45,10 @@ val uiModule: Module =
         // The notification's actions and the widget reach it in a process that may have no screen.
         single { WirdCenter(get(), getOrNull(), get()) }
         single { WirdCounter(get(), get()) }
+        single {
+            val listening = get<ListeningController>()
+            ReviewMoments(get<SettingsRepository>(), get(), { listening.state.value.playing })
+        }
         single<Logger> { Logger.withTag("AyWaBayan") }
         single { SimilarTables(get()) }
         // Out of the screen that began the sign-in: the browser may come back to a new process.

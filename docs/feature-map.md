@@ -857,9 +857,11 @@ progress ring and Arabic percentage show determinate progress.
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
   في المتجر، فيعين غيرك على إيجاد التطبيق.») opens the app in Google Play (the Play Store app, or its web page on a
   device without it) or on the review form of the App Store, and the app stops asking on its own after that. On its
-  own, the store's review prompt (Play In-App Review, the App Store's rating sheet) may show over the reader after
-  two quiet minutes of reading, never over memorization, reading aloud, the search, the drawer or a sheet, and only
-  once the reader has opened the app on five different days over at least a week, at most once in 120 days. The
+  own, the store's review prompt (Play In-App Review, the App Store's rating sheet) may show, never in the middle of the
+  reading: over the page only a moment after «أتممت وردك اليوم، تقبّل الله», and otherwise, once the reader has read two
+  quiet minutes or finished the day's wird or memorization, at the next rest of two seconds: «أتممت ورد اليوم», the open
+  index, «الإعدادات», «وردي» or «حفظي». Never while a recitation plays, the page scrolls by itself or the reader reads
+  aloud. Only once the reader has opened the app on three different days over at least five, at most once in 60 days. The
   system may still show nothing (Apple: three times a year; Play: only for an app installed from Play). «ملاحظات واقتراحات» («أرسل
   فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.») opens the mail app the reader chose (on Android, a chooser when there are several; the default one on
   iOS) with a message to haitham.b.assoli@gmail.com: «ملاحظات واقتراحات حول آي وبيان», «السلام عليكم،», room to

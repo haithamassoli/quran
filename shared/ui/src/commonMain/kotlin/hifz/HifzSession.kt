@@ -188,6 +188,9 @@ internal class HifzStep(
 ) {
     val done: Int get() = items.count { it.done }
 
+    /** «أتممت ورد اليوم» is on screen. */
+    val finished: Boolean get() = item == null && items.isNotEmpty() && items.all { it.done }
+
     /** Counts what is done and not the place in the list, which the reader need not follow: the ring says the same. */
     val number: Int get() = if (item?.done == true) done else done + 1
 

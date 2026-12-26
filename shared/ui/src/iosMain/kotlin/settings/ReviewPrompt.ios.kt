@@ -12,14 +12,13 @@ import platform.UIKit.UIWindowScene
  * still works and shows the same prompt, under the same quota.
  */
 @Composable
-internal actual fun rememberReviewRequester(): suspend () -> Unit =
+internal actual fun rememberReviewRequester(): suspend () -> (() -> Unit)? =
     remember {
         {
-            val scene =
-                UIApplication.sharedApplication.connectedScenes
-                    .filterIsInstance<UIWindowScene>()
-                    .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
-            if (scene != null) SKStoreReviewController.requestReviewInScene(scene)
+            UIApplication.sharedApplication.connectedScenes
+                .filterIsInstance<UIWindowScene>()
+                .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
+                ?.let { scene -> { SKStoreReviewController.requestReviewInScene(scene) } }
         }
     }
 
