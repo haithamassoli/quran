@@ -90,8 +90,11 @@ internal fun WidgetGallery(
     var customized by rememberSaveable { mutableStateOf<HomeWidget?>(null) }
     customized?.let { widget -> WidgetSheet(widget, days, adder) { customized = null } }
     val actions = remember(adder) { WidgetActions(adder) { customized = it } }
-    SettingsNote(Res.string.widgets_gallery_hint)
-    if (HomeWidget.entries.all { !it.offered || it.isCustomizable }) SettingsNote(Res.string.widgets_customize_hint)
+    if (HomeWidget.entries.all { !it.offered || it.isCustomizable }) {
+        SettingsNote(Res.string.widgets_gallery_hint, Res.string.widgets_customize_hint)
+    } else {
+        SettingsNote(Res.string.widgets_gallery_hint)
+    }
     WidgetKind.offered().filter { kind == null || it == kind }.forEach { shown ->
         Setting(shown.setting) {
             when (shown) {
