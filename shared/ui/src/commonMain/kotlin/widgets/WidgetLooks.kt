@@ -175,19 +175,20 @@ object WidgetLooks {
                 looks =
                     HomeWidget.entries.associate { other ->
                         val own = current.of(other)
-                        val coloured =
-                            if (widget.hasColors &&
-                                other.hasColors
-                            ) {
-                                look.copy(western = own.western)
-                            } else {
-                                own
-                            }
+                        val painted = widget.hasColors && other.hasColors
+                        val coloured = if (painted) look.copy(western = own.western) else own
                         val counts = widget.hasDigits && other.hasDigits
                         other.name to if (counts) coloured.copy(western = digits) else coloured
                     },
             )
         }
+
+    /** The digits of all the widgets and the prayer times, or `null` where they differ. */
+    internal fun commonDigits(saved: Saved): Boolean? {
+        val common = ReminderDigits.western
+        val same = HomeWidget.entries.all { !it.hasDigits || (saved.of(it).western ?: common) == common }
+        return if (same) common else null
+    }
 
     /** The digits of all the widgets are chosen together: none keeps its own. */
     internal fun selectDigits(western: Boolean) {

@@ -33,7 +33,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -123,6 +122,7 @@ private fun KindFilter(
 
 @Composable
 private fun WidgetOptions(settings: ReminderSettings) {
+    val looks by WidgetLooks.state.collectAsStateWithLifecycle()
     Setting(SettingId.DIGITS) {
         SegmentedListItem(
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
@@ -132,7 +132,8 @@ private fun WidgetOptions(settings: ReminderSettings) {
             trailingContent = {
                 ConnectedChoices(
                     labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
-                    selectedIndex = if (ReminderDigits.western) 1 else 0,
+                    // Neither where a widget has digits of its own, so that either can be chosen for all.
+                    selectedIndex = WidgetLooks.commonDigits(looks)?.let { if (it) 1 else 0 } ?: -1,
                     onSelect = { WidgetLooks.selectDigits(it == 1) },
                     modifier = Modifier.width(DigitChoices),
                 )

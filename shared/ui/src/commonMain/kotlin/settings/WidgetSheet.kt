@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -228,7 +229,7 @@ private val WidgetAppearance.label: StringResource
             WidgetAppearance.DARK -> Res.string.theme_dark
         }
 
-/** The name beside its choices, or over them where large text needs the whole width. */
+/** The name beside its choices, or over them where large text or half a sheet leaves it no room. */
 @Composable
 private fun ChoiceRow(
     title: String,
@@ -237,16 +238,18 @@ private fun ChoiceRow(
     shapes: ListItemShapes,
     onSelect: (Int) -> Unit,
 ) {
-    if (largeText) {
-        SettingsChoicesRow(title, labels, selected, onSelect, shapes)
-        return
+    BoxWithConstraints {
+        if (largeText || maxWidth < SideBySide) {
+            SettingsChoicesRow(title, labels, selected, onSelect, shapes)
+        } else {
+            SegmentedListItem(
+                shapes = shapes,
+                colors = settingsItemColors(),
+                verticalAlignment = Alignment.CenterVertically,
+                trailingContent = { ConnectedChoices(labels, selected, onSelect, Modifier.width(ChoicesWidth)) },
+            ) { Text(title) }
+        }
     }
-    SegmentedListItem(
-        shapes = shapes,
-        colors = settingsItemColors(),
-        verticalAlignment = Alignment.CenterVertically,
-        trailingContent = { ConnectedChoices(labels, selected, onSelect, Modifier.width(ChoicesWidth)) },
-    ) { Text(title) }
 }
 
 /**
@@ -269,7 +272,7 @@ private fun ColorRow(
         chosen.bringIntoView()
     }
     Surface(shape = shapes.shape, color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground) {
-        Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
             Text(
                 stringResource(Res.string.widgets_color),
                 Modifier.padding(horizontal = 16.dp),
@@ -350,7 +353,7 @@ private fun Swatch(
     val grown = if (rememberReducedMotion()) target else moving
     Column(
         modifier
-            .width(SwatchWidth)
+            .width(if (largeText) WideSwatch else SwatchWidth)
             .clip(MaterialTheme.shapes.medium)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 8.dp)
@@ -395,10 +398,13 @@ private fun TransparencyRow(
     val haptics = LocalHapticFeedback.current
     val title = stringResource(Res.string.widgets_transparency)
     val value = stringResource(Res.string.text_size_value, percent.toArabicIndicDigits())
-    SegmentedListItem(
-        shapes = shapes,
-        colors = settingsItemColors(),
-        supportingContent = {
+    // Not the row's own places for them: a slider under the title stops where the value beside the title begins.
+    SegmentedListItem(shapes = shapes, colors = settingsItemColors()) {
+        Column {
+            Row(Modifier.clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, Modifier.weight(1f))
+                Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Slider(
                 value = percent.toFloat(),
                 onValueChange = {
@@ -417,9 +423,8 @@ private fun TransparencyRow(
                 valueRange = 0f..WidgetLook.MOST_TRANSPARENT.toFloat(),
                 steps = WidgetLook.MOST_TRANSPARENT / TRANSPARENCY_STEP - 1,
             )
-        },
-        trailingContent = { Text(value, Modifier.clearAndSetSemantics {}) },
-    ) { Text(title, Modifier.clearAndSetSemantics {}) }
+        }
+    }
 }
 
 /** Says that it is done in its own place, until the next change. */
@@ -457,7 +462,11 @@ private const val TRANSPARENCY_STEP = 10
 /** Two cells of a home screen beside the sheet's edges. */
 private val SmallWidth = 180.dp
 private val SwatchWidth = 72.dp
+
+/** «البنفسجية» in one line of large text. */
+private val WideSwatch = 112.dp
 private val SwatchSide = 48.dp
 
 /** Room for three short words beside the name of the row on a narrow phone. */
 private val ChoicesWidth = 216.dp
+private val SideBySide = 320.dp

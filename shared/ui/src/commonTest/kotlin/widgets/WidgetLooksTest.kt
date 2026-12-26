@@ -97,6 +97,15 @@ class WidgetLooksTest {
     }
 
     @Test
+    fun theCommonDigitsCanBeChosenAgainOnceAWidgetHasOthers() {
+        assertEquals(false, WidgetLooks.commonDigits(WidgetLooks.state.value))
+        WidgetLooks.change(HomeWidget.PRAYER) { it.copy(western = true) }
+        assertNull(WidgetLooks.commonDigits(WidgetLooks.state.value))
+        WidgetLooks.selectDigits(false)
+        assertEquals(false, WidgetLooks.commonDigits(WidgetLooks.state.value))
+    }
+
+    @Test
     fun aLookIsGivenOnlyToTheWidgetsThatShowIt() {
         WidgetLooks.change(HomeWidget.DHIKR) { it.copy(western = false) }
         WidgetLooks.change(HomeWidget.PRAYER) { it.copy(color = "onyx", western = true, transparency = 20) }

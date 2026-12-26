@@ -975,7 +975,7 @@ progress ring and Arabic percentage show determinate progress.
     choice is saved, and seen in the picture and on the home screen, at once; «تطبيق على كل الأدوات» gives it to every
     widget and says so in its place. The look belongs to the kind of widget, not to one copy of it, and does not
     travel with a backup. On a phone on its side the picture stands beside the choices.
-  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each had, and for the prayer times: the
+  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each had, and for the prayer times (neither is selected while a widget differs): the
     pictures follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
     keep Arabic-Indic digits.
   - The page shows a picture of every widget as it looks on the home screen, in the theme of the app until the reader
