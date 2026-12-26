@@ -284,12 +284,12 @@ internal class WirdWidgetViews(
 
         /** In dp: the + of the wide one, and the least room for «وردي» between it and the ring with its gaps. */
         const val WIDE_ADD = 64
+        const val NAME = 84
 
         /** In dp: around the icon of the +, as the layouts have it, and one cell high on a phone held sideways. */
         const val WIDE_ADD_PADDING = 18
         const val LOW_ADD_PADDING = 14
         const val TINY_ADD_PADDING = 8
-        const val NAME = 84
 
         /** The ring's share of the height it has with the week, as `widget_daily_wird` weighs them. */
         const val RING_PART = 3

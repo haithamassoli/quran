@@ -42,6 +42,10 @@ class MainActivity :
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openWhatIsAsked(intent)
+    }
+
+    private fun openWhatIsAsked(intent: Intent) {
         intent.openRemindersIfRequested()
         intent.openListeningIfRequested()
         intent.openShortcutIfRequested(this)
@@ -100,10 +104,7 @@ class MainActivity :
             return
         }
         if (savedInstanceState == null) {
-            intent.openRemindersIfRequested()
-            intent.openListeningIfRequested()
-            intent.openShortcutIfRequested(this)
-            playIfAsked(intent)
+            openWhatIsAsked(intent)
         } else {
             savedInstanceState.restorePendingShortcut()
         }

@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.listening
 
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -12,10 +10,11 @@ import android.graphics.Shader
 import android.os.Build
 import android.util.Size
 import android.widget.RemoteViews
+import androidx.annotation.StringRes
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
-import com.haithamassoli.aywabayan.MainActivity
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.shortcuts.actionIntent
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationSnapshot
 import com.haithamassoli.aywabayan.ui.listening.recitationCommandIntent
@@ -64,7 +63,7 @@ internal class ListeningWidgetViews(
         snapshot: RecitationSnapshot?,
         cover: WidgetCover?,
     ) {
-        setOnClickPendingIntent(android.R.id.background, openLink())
+        setOnClickPendingIntent(android.R.id.background, context.actionIntent(OPEN_LISTENING))
         if (cover != null) {
             setImageViewBitmap(
                 R.id.listening_artwork,
@@ -102,24 +101,20 @@ internal class ListeningWidgetViews(
         if (layout == R.layout.widget_listening_stage) {
             setTextViewText(
                 R.id.listening_ayah,
-                snapshot?.let {
-                    context.getString(
-                        R.string.widget_listening_ayah,
-                        it.ayah.toString().displayDigits(western),
-                    )
-                },
+                snapshot?.let { numbered(R.string.widget_listening_ayah, it.ayah, western) },
             )
             setTextViewText(
                 R.id.listening_count,
-                snapshot?.let {
-                    context.getString(
-                        R.string.widget_listening_count,
-                        it.ayahCount.toString().displayDigits(western),
-                    )
-                },
+                snapshot?.let { numbered(R.string.widget_listening_count, it.ayahCount, western) },
             )
         }
     }
+
+    private fun numbered(
+        @StringRes text: Int,
+        number: Int,
+        western: Boolean,
+    ): String = context.getString(text, number.toString().displayDigits(western))
 
     /** Drawn as wide as the view that shows it, which would press the waves together otherwise. */
     private fun RemoteViews.progress(
@@ -142,7 +137,7 @@ internal class ListeningWidgetViews(
         western: Boolean,
     ): String {
         if (snapshot == null) return context.getString(R.string.widget_listening_idle)
-        val ayah = context.getString(R.string.widget_listening_ayah, snapshot.ayah.toString().displayDigits(western))
+        val ayah = numbered(R.string.widget_listening_ayah, snapshot.ayah, western)
         return when (layout) {
             R.layout.widget_listening_cover -> ayah
             R.layout.widget_listening_stage -> snapshot.surahName
@@ -195,16 +190,6 @@ internal class ListeningWidgetViews(
         setBoolean(id, "setEnabled", enabled)
         setInt(id, "setImageAlpha", if (enabled) OPAQUE else DISABLED_ALPHA)
     }
-
-    private fun openLink(): PendingIntent =
-        PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java)
-                .setAction(OPEN_LISTENING)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
 
     private companion object {
         /** In dp: below it, the cover and the buttons of «شريط» do not fit under each other. */

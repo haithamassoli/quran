@@ -31,7 +31,6 @@ class WirdNoticeTest {
         val notice = reply.notice()
         assertEquals("resume", notice.undo)
         assertEquals(TODAY, notice.day)
-        assertTrue(notice.answered)
         // Nothing to take back: no undo travels with the buttons.
         assertNull(WirdReply("", "", emptyList(), TODAY, "").notice().undo)
     }

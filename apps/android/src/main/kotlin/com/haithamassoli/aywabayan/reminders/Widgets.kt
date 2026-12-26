@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
-import android.os.Bundle
 import android.util.Size
 import android.util.TypedValue
 import android.widget.RemoteViews
@@ -19,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
 import com.haithamassoli.aywabayan.widgets.LOW
+import com.haithamassoli.aywabayan.widgets.QueuedWidget
 import com.haithamassoli.aywabayan.widgets.THREE_CELLS
 import com.haithamassoli.aywabayan.widgets.TWO_CELLS
 import com.haithamassoli.aywabayan.widgets.WidgetDrawing
@@ -39,48 +39,9 @@ internal class DhikrWidget : DailyWidget()
 internal class DuaWidget : DailyWidget()
 
 /** A non-wakeup alarm advances the timetable at the next prayer and rotates both quotes at city midnight. */
-internal abstract class DailyWidget : AppWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) {
-        receive { context.refreshWidgets() }
-    }
+internal abstract class DailyWidget : QueuedWidget({ refreshWidgets() })
 
-    /** Each has a layout for the size it is given. */
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        receive { context.refreshWidgets() }
-    }
-
-    override fun onDisabled(context: Context) {
-        receive { context.refreshWidgets() }
-    }
-}
-
-internal class TasbihWidget : AppWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) {
-        receive { context.showTasbih() }
-    }
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) {
-        receive { context.showTasbih() }
-    }
-}
+internal class TasbihWidget : QueuedWidget({ showTasbih() })
 
 private const val COUNT = "tasbih"
 internal val Context.tasbihCount get() = reminderPreferences.getInt(COUNT, 0)

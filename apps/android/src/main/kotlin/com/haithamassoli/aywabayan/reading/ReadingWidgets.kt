@@ -2,13 +2,11 @@ package com.haithamassoli.aywabayan.reading
 
 import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.os.Bundle
 import android.util.Size
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.reminders.TURN_DAY
-import com.haithamassoli.aywabayan.reminders.receive
+import com.haithamassoli.aywabayan.reminders.refreshWidgetsAt
 import com.haithamassoli.aywabayan.reminders.reminderIntent
 import com.haithamassoli.aywabayan.reminders.reminderWork
 import com.haithamassoli.aywabayan.reminders.widgetIds
@@ -18,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.widgets.DailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.ui.widgets.WirdDay
 import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
+import com.haithamassoli.aywabayan.widgets.QueuedWidget
 import com.haithamassoli.aywabayan.widgets.THREE_CELLS
 import com.haithamassoli.aywabayan.widgets.update
 import kotlinx.coroutines.sync.Mutex
@@ -35,28 +34,10 @@ internal class WirdWidget : ReadingWidget({ drawWird() })
 /** «آية اليوم»: an ayah a day in the mushaf's font, 4×2. */
 internal class AyahWidget : ReadingWidget({ drawAyah() })
 
-/** Placed, resized, removed or restored by the launcher: [draw] this kind again from what is on disk. */
+/** Drawn from what is on disk. */
 internal abstract class ReadingWidget(
-    private val draw: suspend AndroidReadingWidgets.() -> Unit,
-) : AppWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) = redraw()
-
-    override fun onAppWidgetOptionsChanged(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetId: Int,
-        newOptions: Bundle,
-    ) = redraw()
-
-    /** Nothing is left to draw; the midnight alarm may have to go. */
-    override fun onDisabled(context: Context) = redraw()
-
-    private fun redraw() = receive { GlobalContext.get().get<AndroidReadingWidgets>().draw() }
-}
+    draw: suspend AndroidReadingWidgets.() -> Unit,
+) : QueuedWidget({ GlobalContext.get().get<AndroidReadingWidgets>().draw() })
 
 /**
  * Keeps the three widgets of the reading in step with what the shared code delivers; [ReadingWidgetViews] draws them.
@@ -141,12 +122,9 @@ internal class AndroidReadingWidgets(
     ) = manager.update(context.widgetIds<T>(), usual, views)
 }
 
-/** The shortest window Android accepts, 10 minutes. */
-private const val MIDNIGHT_WINDOW = 600_000L
-
 /**
  * One alarm for the next midnight of the phone, which is not the prayer city's, and only while a widget waits for
- * it. It never wakes the phone. A window rather than `set`, which may come an hour late.
+ * it. It never wakes the phone.
  */
 internal fun Context.followMidnight() {
     val alarms = getSystemService(AlarmManager::class.java)
@@ -164,7 +142,7 @@ internal fun Context.followMidnight() {
             .plusDays(1)
             .atStartOfDay(zone)
             .toInstant()
-    alarms.setWindow(AlarmManager.RTC, midnight.toEpochMilli(), MIDNIGHT_WINDOW, turn)
+    alarms.refreshWidgetsAt(midnight.toEpochMilli(), turn, exact = false)
 }
 
 /** The day the shared code counts by: `LocalDate.toEpochDays` in the phone's own time zone. */

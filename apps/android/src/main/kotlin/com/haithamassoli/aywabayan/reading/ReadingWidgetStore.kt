@@ -24,16 +24,16 @@ internal class ReadingWidgetStore(
 
     val bookmarks: List<BookmarkCard>?
         get() =
-            read(BOOKMARKS) {
+            saved.read(BOOKMARKS) {
                 BookmarkCard(getString(TITLE), getString(COLOR), getString(REFERENCE), getString(LINK))
             }
 
     val wird: List<WirdDay>?
-        get() = read(WIRD) { WirdDay(getInt(DAY), getInt(DONE), getInt(TOTAL), getString(DETAIL)) }
+        get() = saved.read(WIRD) { WirdDay(getInt(DAY), getInt(DONE), getInt(TOTAL), getString(DETAIL)) }
 
     val ayahs: List<DailyAyah>?
         get() =
-            read(AYAHS) {
+            saved.read(AYAHS) {
                 DailyAyah(getInt(SURAH), getInt(AYAH), getString(TEXT), getString(REFERENCE), getString(LINK))
             }
 
@@ -67,21 +67,6 @@ internal class ReadingWidgetStore(
         }
     }
 
-    private fun <T> read(
-        key: String,
-        item: JSONObject.() -> T,
-    ): List<T>? {
-        val json = saved.getString(key, null) ?: return null
-        return try {
-            val array = JSONArray(json)
-            List(array.length()) { array.getJSONObject(it).item() }
-        } catch (_: JSONException) {
-            // Written by a version that kept it differently. Forgotten, so that the next launch delivers it again.
-            saved.edit { remove(key) }
-            null
-        }
-    }
-
     private companion object {
         const val BOOKMARKS = "bookmarks"
         const val WIRD = "wird"
@@ -101,7 +86,23 @@ internal class ReadingWidgetStore(
     }
 }
 
-private fun <T> SharedPreferences.Editor.write(
+/** The list that [write] kept under [key], or `null` without one. */
+internal fun <T> SharedPreferences.read(
+    key: String,
+    item: JSONObject.() -> T,
+): List<T>? {
+    val json = getString(key, null) ?: return null
+    return try {
+        val array = JSONArray(json)
+        List(array.length()) { array.getJSONObject(it).item() }
+    } catch (_: JSONException) {
+        // Written by a version that kept it differently. Forgotten, so that the next launch delivers it again.
+        edit { remove(key) }
+        null
+    }
+}
+
+internal fun <T> SharedPreferences.Editor.write(
     key: String,
     items: List<T>,
     item: JSONObject.(T) -> JSONObject,

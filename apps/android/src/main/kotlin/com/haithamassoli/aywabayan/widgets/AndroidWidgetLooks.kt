@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
+import com.haithamassoli.aywabayan.listening.PLAYERS
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
 import com.haithamassoli.aywabayan.reminders.refreshWidgets
@@ -60,7 +61,7 @@ internal class AndroidWidgetLooks(
             if (HomeWidget.AYAH in widgets) drawAyah()
         }
         if (HomeWidget.DAILY_WIRD in widgets) koin.get<AndroidWirdWidgets>().draw()
-        if (widgets.any { it in Players }) {
+        if (widgets.any { it in PLAYERS }) {
             // What the players show belongs to the main thread, where the recitation reports to them.
             withContext(Dispatchers.Main) { koin.get<AndroidListeningWidgets>().render() }
         }
@@ -68,6 +69,5 @@ internal class AndroidWidgetLooks(
 
     private companion object {
         val OfReminders = setOf(HomeWidget.PRAYER, HomeWidget.NEXT_PRAYER, HomeWidget.DHIKR, HomeWidget.DUA)
-        val Players = setOf(HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE)
     }
 }

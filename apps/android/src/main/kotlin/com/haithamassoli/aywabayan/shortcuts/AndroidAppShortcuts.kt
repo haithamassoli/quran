@@ -71,6 +71,15 @@ internal fun Context.linkIntent(id: String): PendingIntent =
         PendingIntent.FLAG_IMMUTABLE,
     )
 
+/** A widget's or a reminder's tap that opens the screen [action] asks for, over the one the reader left. */
+internal fun Context.actionIntent(action: String): PendingIntent =
+    PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
 /** A widget's tap that only opens the app, where the reader left it. */
 internal fun Context.appIntent(): PendingIntent =
     PendingIntent.getActivity(
