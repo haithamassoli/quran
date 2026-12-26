@@ -14,7 +14,6 @@ import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reminders_adjust
 import com.haithamassoli.aywabayan.ui.resources.reminders_adjust_none
-import com.haithamassoli.aywabayan.ui.resources.reminders_calculation
 import com.haithamassoli.aywabayan.ui.resources.reminders_device_place
 import com.haithamassoli.aywabayan.ui.resources.reminders_display
 import com.haithamassoli.aywabayan.ui.resources.reminders_estimate
@@ -24,31 +23,21 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_summary
 import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_times
 import com.haithamassoli.aywabayan.ui.resources.reminders_jumuah
 import com.haithamassoli.aywabayan.ui.resources.reminders_jumuah_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_method
 import org.jetbrains.compose.resources.stringResource
 
-/** Where and how the times are calculated, and the reader's corrections to them. */
+/** «حساب المواقيت»: how the times are calculated, the reader's corrections to them and what they are called. */
 @Composable
 internal fun CalculationSettings(
     settings: ReminderSettings,
     prayers: List<PrayerTime>,
     open: (PrayerSheet) -> Unit,
 ) {
-    SettingsCategory(stringResource(Res.string.reminders_calculation))
-    Setting(SettingId.LOCATION) {
-        SettingsRow(
-            title = stringResource(Res.string.reminders_location),
-            summary = locationSummary(settings),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
-            onClick = { open(PrayerSheet.LOCATION) },
-        )
-    }
     Setting(SettingId.METHOD) {
         SettingsRow(
             title = stringResource(Res.string.reminders_method),
             summary = methodSummary(settings),
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             onClick = { open(PrayerSheet.METHOD) },
         )
     }
@@ -58,14 +47,14 @@ internal fun CalculationSettings(
             summary = stringResource(Res.string.reminders_hanafi_hint),
             checked = settings.hanafi,
             onCheckedChange = { Reminders.save(settings.copy(hanafi = it)) },
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
         )
     }
     Setting(SettingId.ADJUST) {
         SettingsRow(
             title = stringResource(Res.string.reminders_adjust),
             summary = adjustmentSummary(settings, prayers),
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             onClick = { open(PrayerSheet.ADJUST) },
         )
     }
@@ -78,15 +67,16 @@ internal fun CalculationSettings(
                     Res.string.reminders_iqama_summary,
                     settings.iqama.joinToString("، ") { it.displayNumber() },
                 ),
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             onClick = { open(PrayerSheet.IQAMA) },
         )
     }
     SettingsNote(Res.string.reminders_estimate)
+    NamingSettings(settings)
 }
 
 @Composable
-private fun locationSummary(settings: ReminderSettings): String {
+internal fun locationSummary(settings: ReminderSettings): String {
     val place = placeLabel(settings)
     return if (settings.city == DEVICE_CITY) stringResource(Res.string.reminders_device_place, place) else place
 }
@@ -104,7 +94,7 @@ private fun adjustmentSummary(
 
 /** What the times are called: in the alerts, on the widgets and on the Lock Screen. */
 @Composable
-internal fun NamingSettings(settings: ReminderSettings) {
+private fun NamingSettings(settings: ReminderSettings) {
     SettingsCategory(stringResource(Res.string.reminders_display))
     Setting(SettingId.JUMUAH) {
         SettingsSwitchRow(

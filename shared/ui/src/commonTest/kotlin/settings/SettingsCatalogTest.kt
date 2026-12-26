@@ -54,17 +54,25 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun aPrayerSettingOpensTheTabItIsOn() {
-        assertEquals(RemindersTab.PRAYER, SettingId.JUMUAH.tab)
-        assertEquals(RemindersTab.DHIKR, SettingId.MORNING.tab)
-        assertEquals(RemindersTab.DHIKR, SettingId.DHIKR_OVER_SILENT.tab)
-        assertEquals(RemindersTab.WIDGETS, SettingId.DIGITS.tab)
-        assertEquals(RemindersTab.WIDGETS, SettingId.PERMISSIONS.tab)
+    fun anAlertOpensThePageItIsOn() {
+        assertEquals(RemindersPage.PRAYER, SettingId.ADHAN_SOUND.page)
+        assertEquals(RemindersPage.DHIKR, SettingId.DHIKR_OVER_SILENT.page)
+        assertEquals(RemindersPage.TIMES, SettingId.METHOD.page)
+        // On «الإشعارات والأذان» itself: a new setting there has to be named here, or be given its page.
+        assertEquals(
+            setOf(
+                SettingId.WIRD_REMINDER,
+                SettingId.PORTION_REMINDER,
+                SettingId.LOCATION,
+                SettingId.PERMISSIONS,
+            ),
+            SettingId.entries.filter { it.section == SettingsSection.NOTIFICATIONS && it.page == null }.toSet(),
+        )
         assertEquals(
             setOf(null),
             SettingId.entries
-                .filter { it.section != SettingsSection.PRAYER }
-                .map { it.tab }
+                .filter { it.section != SettingsSection.NOTIFICATIONS }
+                .map { it.page }
                 .toSet(),
         )
     }

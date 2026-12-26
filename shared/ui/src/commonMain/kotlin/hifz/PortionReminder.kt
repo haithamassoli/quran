@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -9,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
@@ -34,13 +38,20 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalTime
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** The reminder for the portion, beside the plan it reminds of. Its sound is that of the adhkar. */
+/**
+ * The reminder for the portion, beside the plan it reminds of and among the other reminders ([WirdReminderRows] has the
+ * same parameters). Its sound is that of the adhkar.
+ */
 @Composable
-internal fun PortionReminderRows() {
+internal fun PortionReminderRows(
+    icon: DrawableResource? = null,
+    asksAccess: Boolean = true,
+) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
     Column {
         SettingsSwitchRow(
@@ -48,26 +59,38 @@ internal fun PortionReminderRows() {
             stringResource(Res.string.hifz_reminder_hint),
             settings.portion,
             { Reminders.save(settings.copy(portion = it)) },
+            icon = icon,
         )
-        ReminderTimeRows(settings.portion, settings.portionPrayer, settings.portionMinute) { prayer, minute ->
+        ReminderTimeRows(
+            settings.portion,
+            settings.portionPrayer,
+            settings.portionMinute,
+            asksAccess,
+            indented = icon != null,
+        ) { prayer, minute ->
             Reminders.save(settings.copy(portionPrayer = prayer, portionMinute = minute))
         }
     }
 }
 
-/** When a reminder comes and, where the system blocks it, the way to allow it. Unfolds under its switch. */
+/**
+ * When a reminder comes and, with [asksAccess], the way to allow it where the system blocks it. Unfolds under its
+ * switch.
+ */
 @Composable
 internal fun ReminderTimeRows(
     on: Boolean,
     prayer: Int?,
     minute: Int,
+    asksAccess: Boolean,
+    indented: Boolean,
     change: (prayer: Int?, minute: Int) -> Unit,
 ) {
     val allowed by Reminders.allowed.collectAsStateWithLifecycle()
     Unfolding(on) {
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            WhenRow(prayer, minute, change)
-            if (!allowed) {
+            WhenRow(prayer, minute, indented, change)
+            if (asksAccess && !allowed) {
                 SettingsRow(
                     stringResource(Res.string.reminders_permission),
                     ListItemDefaults.shapes(),
@@ -84,6 +107,7 @@ internal fun ReminderTimeRows(
 private fun WhenRow(
     prayer: Int?,
     minute: Int,
+    indented: Boolean,
     change: (prayer: Int?, minute: Int) -> Unit,
 ) {
     val prayers = stringArrayResource(Res.array.alert_prayers)
@@ -93,6 +117,8 @@ private fun WhenRow(
         shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
+        // Under a switch that has an icon, its words begin where those of the switch do.
+        leadingContent = if (indented) ({ Spacer(Modifier.size(24.dp)) }) else null,
         trailingContent = {
             Choice(
                 PortionTime(prayer, minute.takeIf { prayer == null }),

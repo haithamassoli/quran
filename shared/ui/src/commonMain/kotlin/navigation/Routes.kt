@@ -44,8 +44,11 @@ internal data object TafsirManagerRoute : Route
 @Serializable
 internal data object TafsirPickerRoute : Route
 
+/** The listening mode, with «القارئ والسرعة» open over it when the search of Settings led to the [voice]. */
 @Serializable
-internal data object ListeningRoute : Route
+internal data class ListeningRoute(
+    val voice: Boolean = false,
+) : Route
 
 /**
  * Settings, on its directory or on the [section] a shortcut leads to, by the name of a
@@ -58,11 +61,19 @@ internal data class SettingsRoute(
 ) : Route
 
 /**
- * «الصلاة والأذكار», pointing at the [setting] the search of Settings led to, by the name of a
- * [com.haithamassoli.aywabayan.core.settings.SettingId].
+ * «الإشعارات والأذان», or a [page] of it by the name of a [com.haithamassoli.aywabayan.ui.settings.RemindersPage],
+ * pointing at the [setting] the search of Settings led to, by the name of a
+ * [com.haithamassoli.aywabayan.core.settings.SettingId]: without a [page], the one that setting is on.
  */
 @Serializable
 internal data class RemindersRoute(
+    val setting: String? = null,
+    val page: String? = null,
+) : Route
+
+/** «أدوات الشاشة الرئيسية», pointing at a [setting] as [RemindersRoute] does. */
+@Serializable
+internal data class WidgetsRoute(
     val setting: String? = null,
 ) : Route
 
@@ -147,6 +158,7 @@ internal val navSavedStateConfiguration =
                     subclass(ListeningRoute::class, ListeningRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(RemindersRoute::class, RemindersRoute.serializer())
+                    subclass(WidgetsRoute::class, WidgetsRoute.serializer())
                     subclass(DownloadsRoute::class, DownloadsRoute.serializer())
                     subclass(HifzRoute::class, HifzRoute.serializer())
                     subclass(HifzStartRoute::class, HifzStartRoute.serializer())

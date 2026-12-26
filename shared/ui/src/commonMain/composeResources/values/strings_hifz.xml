@@ -337,7 +337,7 @@
     <string name="hifz_take_add">أضفها</string>
     <!-- Settings -->
     <string name="hifz_pause">إيقاف الخطة مؤقتًا</string>
-    <string name="hifz_reminder">تذكير بالورد</string>
+    <string name="hifz_reminder">تذكير بورد الحفظ</string>
     <string name="hifz_reminder_hint">إشعار واحد في أيام خطتك، ما لم تتم وردك</string>
     <string name="hifz_reminder_when">موعد التذكير</string>
     <string name="hifz_reminder_after">بعد %1$s</string>

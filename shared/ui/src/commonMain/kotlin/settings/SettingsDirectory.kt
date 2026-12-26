@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsMatch
+import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -171,18 +172,21 @@ private fun ResultRow(
     count: Int,
     onClick: () -> Unit,
 ) {
-    val target = match.target
-    val (section, title, way) =
-        when (target) {
+    val (icon, title, way) =
+        when (val target = match.target) {
             is SettingsSection -> {
-                Triple(target, target.title, stringResource(target.summary))
+                Triple(target.icon, target.title, stringResource(target.summary))
+            }
+
+            is SettingsPlace -> {
+                Triple(target.icon, target.title, stringResource(target.home))
             }
 
             is SettingId -> {
-                val path = listOfNotNull(target.section.title, target.tab?.title).map { stringResource(it) }
+                val path = listOfNotNull(target.section.title, target.page?.title).map { stringResource(it) }
                 // The chevron the way reads in Arabic: written ›, the right-to-left text mirrors it to point left.
                 val way = path.joinToString(" › ") + match.option?.let { " · $it" }.orEmpty()
-                Triple(target.section, target.texts(ios)?.title ?: target.section.title, way)
+                Triple(target.section.icon, target.texts(ios)?.title ?: target.section.title, way)
             }
         }
     SegmentedListItem(
@@ -190,7 +194,7 @@ private fun ResultRow(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
-        leadingContent = { Icon(painterResource(section.icon), null, tint = MaterialTheme.colorScheme.primary) },
+        leadingContent = { Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary) },
         supportingContent = { Text(way) },
         trailingContent = { Chevron() },
     ) {

@@ -185,11 +185,14 @@ private fun DisplayRows(
 /**
  * The size of the text, a step at a time: what a pinch does, for a reader who does not pinch. The pages behind the
  * sheet follow at once.
+ *
+ * @param title which text it is, where there are rows for more than one; its buttons are then named after it.
  */
 @Composable
-private fun TextSizeRow(
+internal fun TextSizeRow(
     quranText: Boolean,
     shapes: ListItemShapes,
+    title: StringResource? = null,
     viewModel: TafsirReadingViewModel = koinViewModel(),
 ) {
     val stored by viewModel.textScale(quranText).collectAsStateWithLifecycle()
@@ -205,32 +208,43 @@ private fun TextSizeRow(
         }
     }
     val percent = (scale * 100).roundToInt().toArabicIndicDigits()
+    val named = title?.let { "، ${stringResource(it)}" }.orEmpty()
     SegmentedListItem(
         shapes = shapes,
         colors = settingsItemColors(),
         supportingContent = { Text(stringResource(Res.string.text_size_value, percent)) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextSizeStep(Res.drawable.ic_add, Res.string.text_zoom_in, enabled = index < TextZoomSteps.lastIndex) {
+                TextSizeStep(
+                    Res.drawable.ic_add,
+                    stringResource(Res.string.text_zoom_in) + named,
+                    enabled =
+                        index < TextZoomSteps.lastIndex,
+                ) {
                     step(1)
                 }
-                TextSizeStep(Res.drawable.ic_remove, Res.string.text_zoom_out, enabled = index > 0) { step(-1) }
+                TextSizeStep(
+                    Res.drawable.ic_remove,
+                    stringResource(Res.string.text_zoom_out) + named,
+                    enabled =
+                        index > 0,
+                ) { step(-1) }
             }
         },
     ) {
-        Text(stringResource(Res.string.text_size))
+        Text(stringResource(title ?: Res.string.text_size))
     }
 }
 
 @Composable
 private fun TextSizeStep(
     icon: DrawableResource,
-    label: StringResource,
+    label: String,
     enabled: Boolean,
     click: () -> Unit,
 ) {
     FilledTonalIconButton(onClick = click, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-        Icon(painterResource(icon), stringResource(label))
+        Icon(painterResource(icon), label)
     }
 }
 

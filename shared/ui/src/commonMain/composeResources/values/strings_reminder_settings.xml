@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reminders_title">الصلاة والأذكار</string>
     <string name="reminders_digits">شكل الأرقام</string>
     <string name="digits_indic">١٢٣</string>
     <string name="digits_western">123</string>
     <string name="reminders_prayer">الصلاة</string>
     <string name="reminders_dhikr">الأذكار</string>
-    <string name="reminders_widgets">الأدوات</string>
+    <string name="reminders_alerts">التنبيهات</string>
+    <string name="reminders_none">متوقفة</string>
+    <string name="reminders_short_morning">الصباح</string>
+    <string name="reminders_short_evening">المساء</string>
+    <string name="reminders_short_after_prayer">بعد الصلاة</string>
+    <string name="reminders_short_through_day">على مدار اليوم</string>
+    <string name="reminders_short_night">النوم</string>
+    <string name="reminders_short_friday">الجمعة</string>
+    <string name="reminders_times">حساب المواقيت</string>
+    <string name="reminders_times_section">المواقيت</string>
     <string name="reminders_estimate">المواقيت محسوبة تقريبًا وبتوقيت الموقع المختار. قارنها بتقويم مسجدك، واضبطها إن اختلفت.</string>
-    <string name="reminders_calculation">الموقع والحساب</string>
     <string name="reminders_method">طريقة الحساب</string>
     <string name="reminders_location">الموقع</string>
     <string name="reminders_device_location">موقع الجهاز</string>
@@ -45,7 +52,7 @@
     <string name="reminders_hanafi">العصر حسب المذهب الحنفي</string>
     <string name="reminders_hanafi_hint">حين يصير ظلّ الشيء مثليه بعد ظلّ الزوال.</string>
     <string name="reminders_access">الأذونات</string>
-    <string name="reminders_live">تفعيل التحديث المباشر</string>
+    <string name="reminders_live">التحديث المباشر</string>
     <string name="reminders_live_android">اعرض ساعة المدينة بالثواني في أداة الصلاة. عند الإيقاف تبقى المواقيت والصلاة القادمة.</string>
     <string name="reminders_live_ios">اعرض العدّ التنازلي للصلاة القادمة في الأداة. عند الإيقاف تبقى المواقيت.</string>
     <string name="reminders_access_background">تحديث التطبيقات في الخلفية</string>
@@ -111,9 +118,6 @@
     <string name="reminders_tone">نغمة %1$s</string>
     <string name="reminders_default">صوت الجهاز</string>
     <string name="reminders_silent">صامت</string>
-    <string name="reminders_add_widgets">الإضافة إلى الشاشة الرئيسية</string>
-    <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تعديل» و«إضافة أداة» (أو زر «+» في iOS ١٧ وما قبله). ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
-    <string name="reminders_widgets_android">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان». اسحب الأداة إلى المكان الذي تريده.</string>
     <string name="activities_title">شاشة القفل والجزيرة التفاعلية</string>
     <string name="activities_prayer">العدّ التنازلي للصلاة القادمة</string>
     <string name="activities_prayer_hint">يظهر مع تنبيه قبل كل صلاة بنصف ساعة. وحين يدخل الوقت يمكنك بدء التسبيح من البطاقة نفسها. افتح التطبيق يوميًا لتجديده.</string>
@@ -125,7 +129,6 @@
     <string name="activities_denied_hint">اضغط هنا للسماح بها من إعدادات التطبيق.</string>
     <string name="reminders_dhikr_widget">ذكر اليوم</string>
     <string name="reminders_counter">المسبحة</string>
-    <string name="widgets_gallery">معاينة الأدوات</string>
     <string name="widgets_gallery_hint">هكذا تبدو الأدوات على شاشتك الرئيسية. أدوات الاستماع وما لم تبدأه بعد تظهر هنا بمثال.</string>
     <string name="widgets_subhan">سبحان الله</string>
     <string name="widgets_increment">إضافة تسبيحة</string>
@@ -151,7 +154,13 @@
     <string name="widgets_ios_player">مشغّل التلاوة</string>
     <string name="widgets_next_prayer">الصلاة القادمة</string>
     <string name="widgets_lock_screen">على شاشة القفل</string>
-    <string name="widgets_reading">أدوات القراءة</string>
+    <string name="widgets_all">الكل</string>
+    <string name="widgets_short_reading">القراءة والحفظ</string>
+    <string name="widgets_short_prayer">الصلاة والأذكار</string>
+    <string name="widgets_short_listening">الاستماع</string>
+    <string name="widgets_options">خيارات الأدوات</string>
+    <string name="widgets_prayer_section">أدوات الصلاة والأذكار</string>
+    <string name="widgets_reading">أدوات القراءة والحفظ</string>
     <string name="widgets_bookmarks">الفواصل</string>
     <string name="widgets_ayah">آية اليوم</string>
     <string name="widgets_wird">ورد الحفظ</string>

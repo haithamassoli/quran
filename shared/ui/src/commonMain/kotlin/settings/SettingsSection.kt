@@ -1,21 +1,33 @@
 package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
+import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
+import com.haithamassoli.aywabayan.ui.navigation.ListeningRoute
+import com.haithamassoli.aywabayan.ui.navigation.Route
+import com.haithamassoli.aywabayan.ui.navigation.TafsirManagerRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_summary
 import com.haithamassoli.aywabayan.ui.resources.account_title
 import com.haithamassoli.aywabayan.ui.resources.backup_title
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
+import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_cloud
 import com.haithamassoli.aywabayan.ui.resources.ic_devices
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
+import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_moon
+import com.haithamassoli.aywabayan.ui.resources.ic_notifications
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
+import com.haithamassoli.aywabayan.ui.resources.ic_test
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
-import com.haithamassoli.aywabayan.ui.resources.reminders_title
+import com.haithamassoli.aywabayan.ui.resources.ic_widgets
+import com.haithamassoli.aywabayan.ui.resources.listening_mode
+import com.haithamassoli.aywabayan.ui.resources.listening_voice
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_backup_summary
@@ -24,21 +36,31 @@ import com.haithamassoli.aywabayan.ui.resources.settings_help
 import com.haithamassoli.aywabayan.ui.resources.settings_help_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_memorization
 import com.haithamassoli.aywabayan.ui.resources.settings_memorization_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_prayer_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_notifications
+import com.haithamassoli.aywabayan.ui.resources.settings_notifications_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_reading
 import com.haithamassoli.aywabayan.ui.resources.settings_reading_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_tests
+import com.haithamassoli.aywabayan.ui.resources.settings_widgets
+import com.haithamassoli.aywabayan.ui.resources.settings_widgets_summary
+import com.haithamassoli.aywabayan.ui.resources.study_tab_tafsir
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
 /** What the left pane of a wide window shows before the reader chooses. */
 internal val DEFAULT_SECTION = SettingsSection.APPEARANCE
 
-/** The groups the directory keeps apart: the account, how the app looks and works, what it does and keeps, and help. */
+/**
+ * The groups the directory keeps apart: the account, how the app looks and works, what it does outside the app, what
+ * it keeps, and help.
+ */
 internal val SECTION_GROUPS: List<List<SettingsSection>> =
     listOf(
         listOf(SettingsSection.ACCOUNT),
         listOf(SettingsSection.APPEARANCE, SettingsSection.READING, SettingsSection.MEMORIZATION),
-        listOf(SettingsSection.PRAYER, SettingsSection.DOWNLOADS, SettingsSection.BACKUP),
+        listOf(SettingsSection.NOTIFICATIONS, SettingsSection.WIDGETS),
+        listOf(SettingsSection.DOWNLOADS, SettingsSection.BACKUP),
         listOf(SettingsSection.HELP),
     )
 
@@ -47,7 +69,11 @@ internal val SECTION_GROUPS: List<List<SettingsSection>> =
  * so the left pane is never empty.
  */
 internal val SettingsSection.opensScreen: Boolean
-    get() = this == SettingsSection.PRAYER || this == SettingsSection.DOWNLOADS
+    get() =
+        when (this) {
+            SettingsSection.NOTIFICATIONS, SettingsSection.WIDGETS, SettingsSection.DOWNLOADS -> true
+            else -> false
+        }
 
 /**
  * The section saved by name (it survives rotation and folding that way), or `null`, which is the directory, for a
@@ -56,6 +82,9 @@ internal val SettingsSection.opensScreen: Boolean
 internal fun restoreSection(name: String?): SettingsSection? =
     SettingsSection.entries.firstOrNull { it.name == name && !it.opensScreen }
 
+/** The setting a screen was opened for, by the name its route carries. */
+internal fun restoreSetting(name: String?): SettingId? = SettingId.entries.firstOrNull { it.name == name }
+
 internal val SettingsSection.title: StringResource
     get() =
         when (this) {
@@ -63,7 +92,8 @@ internal val SettingsSection.title: StringResource
             SettingsSection.APPEARANCE -> Res.string.settings_appearance
             SettingsSection.READING -> Res.string.settings_reading
             SettingsSection.MEMORIZATION -> Res.string.settings_memorization
-            SettingsSection.PRAYER -> Res.string.reminders_title
+            SettingsSection.NOTIFICATIONS -> Res.string.settings_notifications
+            SettingsSection.WIDGETS -> Res.string.settings_widgets
             SettingsSection.DOWNLOADS -> Res.string.downloads_title
             SettingsSection.BACKUP -> Res.string.backup_title
             SettingsSection.HELP -> Res.string.settings_help
@@ -76,7 +106,8 @@ internal val SettingsSection.summary: StringResource
             SettingsSection.APPEARANCE -> Res.string.settings_appearance_summary
             SettingsSection.READING -> Res.string.settings_reading_summary
             SettingsSection.MEMORIZATION -> Res.string.settings_memorization_summary
-            SettingsSection.PRAYER -> Res.string.settings_prayer_summary
+            SettingsSection.NOTIFICATIONS -> Res.string.settings_notifications_summary
+            SettingsSection.WIDGETS -> Res.string.settings_widgets_summary
             SettingsSection.DOWNLOADS -> Res.string.settings_downloads_summary
             SettingsSection.BACKUP -> Res.string.settings_backup_summary
             SettingsSection.HELP -> Res.string.settings_help_summary
@@ -94,7 +125,9 @@ internal val SettingsSection.icon: DrawableResource
 
             SettingsSection.MEMORIZATION -> Res.drawable.ic_visibility_off
 
-            SettingsSection.PRAYER -> Res.drawable.ic_moon
+            SettingsSection.NOTIFICATIONS -> Res.drawable.ic_notifications
+
+            SettingsSection.WIDGETS -> Res.drawable.ic_widgets
 
             SettingsSection.DOWNLOADS -> Res.drawable.ic_download_recitation
 
@@ -102,6 +135,39 @@ internal val SettingsSection.icon: DrawableResource
             SettingsSection.BACKUP -> Res.drawable.ic_devices
 
             SettingsSection.HELP -> Res.drawable.ic_info
+        }
+
+internal val SettingsPlace.title: StringResource
+    get() =
+        when (this) {
+            SettingsPlace.TESTS -> Res.string.settings_tests
+            SettingsPlace.RECITER -> Res.string.listening_voice
+            SettingsPlace.TAFSIRS -> Res.string.study_tafsir_manager_title
+        }
+
+/** The part of the app it is in, which a result names as the way to it. */
+internal val SettingsPlace.home: StringResource
+    get() =
+        when (this) {
+            SettingsPlace.TESTS -> Res.string.hifz_title
+            SettingsPlace.RECITER -> Res.string.listening_mode
+            SettingsPlace.TAFSIRS -> Res.string.study_tab_tafsir
+        }
+
+internal val SettingsPlace.icon: DrawableResource
+    get() =
+        when (this) {
+            SettingsPlace.TESTS -> Res.drawable.ic_test
+            SettingsPlace.RECITER -> Res.drawable.ic_headphones
+            SettingsPlace.TAFSIRS -> Res.drawable.ic_reader_tafsir
+        }
+
+internal val SettingsPlace.route: Route
+    get() =
+        when (this) {
+            SettingsPlace.TESTS -> HifzRoute(tests = true)
+            SettingsPlace.RECITER -> ListeningRoute(voice = true)
+            SettingsPlace.TAFSIRS -> TafsirManagerRoute
         }
 
 /** From the spine to the rows on each side of it: a fold is creased, and the eye needs a gap between two lists. */

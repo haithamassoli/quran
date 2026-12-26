@@ -22,7 +22,6 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
-import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.app.LentSession
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
@@ -41,14 +40,21 @@ import com.haithamassoli.aywabayan.ui.hifz.questionAfter
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
+import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
+import com.haithamassoli.aywabayan.ui.settings.RemindersPage
+import com.haithamassoli.aywabayan.ui.settings.RemindersPageScreen
 import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
+import com.haithamassoli.aywabayan.ui.settings.SettingsDoors
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
+import com.haithamassoli.aywabayan.ui.settings.WidgetsScreen
+import com.haithamassoli.aywabayan.ui.settings.page
 import com.haithamassoli.aywabayan.ui.settings.restoreSection
+import com.haithamassoli.aywabayan.ui.settings.restoreSetting
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
@@ -71,16 +77,16 @@ internal fun AyWaBayanNavDisplay(
     reopenListening: Boolean,
     listeningScreen: LentSession,
 ) {
-    val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute) else arrayOf(ReaderRoute())
+    val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute()) else arrayOf(ReaderRoute())
     val backStack = rememberNavBackStack(navSavedStateConfiguration, *start)
     LaunchedEffect(backStack, listeningScreen) {
-        snapshotFlow { ListeningRoute in backStack }.collect(listeningScreen::onChange)
+        snapshotFlow { backStack.any { it is ListeningRoute } }.collect(listeningScreen::onChange)
     }
 
     val openReminders by Reminders.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openReminders) {
         if (openReminders) {
-            if (backStack.lastOrNull() !is RemindersRoute) backStack.add(RemindersRoute())
+            backStack.openHub(RemindersRoute())
             Reminders.consumeOpen()
         }
     }
@@ -88,7 +94,7 @@ internal fun AyWaBayanNavDisplay(
     val openListening by ListeningLink.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openListening) {
         if (openListening) {
-            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+            if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
             ListeningLink.consumeOpen()
         }
     }
@@ -137,7 +143,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                         manager = { backStack.add(TafsirManagerRoute) },
                     ),
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
-                onOpenListening = { backStack.add(ListeningRoute) },
+                onOpenListening = { backStack.add(ListeningRoute()) },
                 onOpenHifz = { tests -> backStack.openHub(HifzRoute(tests)) },
                 onOpenWird = { backStack.openHub(WirdRoute) },
             )
@@ -164,15 +170,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenDownloads = { backStack.add(DownloadsRoute(tafsirs = true)) },
             )
         }
-        entry<ListeningRoute> {
-            ListeningScreen(onBack = { backStack.pop() }, onOpenDownloads = { backStack.add(DownloadsRoute()) })
-        }
-        entry<DownloadsRoute> { route ->
-            DownloadsScreen(
-                onBack = { backStack.pop() },
-                initialTab = if (route.tafsirs) DownloadsTab.TAFSIRS else DownloadsTab.RECITATIONS,
-            )
-        }
+        listeningEntries(backStack)
         settingsEntries(backStack)
         hifzEntries(backStack)
         wirdEntries(backStack)
@@ -181,23 +179,33 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
         }
     }
 
-private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<NavKey>) {
-    entry<SettingsRoute> { route ->
-        SettingsScreen(
+private fun EntryProviderScope<NavKey>.listeningEntries(backStack: NavBackStack<NavKey>) {
+    entry<ListeningRoute> { route ->
+        ListeningScreen(
             onBack = { backStack.pop() },
-            onOpenTour = { backStack.add(TourRoute) },
-            onOpenReminders = { setting -> backStack.add(RemindersRoute(setting?.name)) },
-            onOpenDownloads = { tafsirs -> backStack.add(DownloadsRoute(tafsirs)) },
-            onRestore = { next -> backStack.openRestored(next) },
-            initial = restoreSection(route.section),
+            onOpenDownloads = { backStack.add(DownloadsRoute()) },
+            first = ListeningSheet.VOICE.takeIf { route.voice },
         )
+    }
+    entry<DownloadsRoute> { route ->
+        DownloadsScreen(
+            onBack = { backStack.pop() },
+            initialTab = if (route.tafsirs) DownloadsTab.TAFSIRS else DownloadsTab.RECITATIONS,
+        )
+    }
+}
+
+private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<NavKey>) {
+    val doors = SettingsDoors(back = { backStack.pop() }, open = backStack::open, restore = backStack::openRestored)
+    entry<SettingsRoute> { route ->
+        SettingsScreen(doors, initial = restoreSection(route.section))
     }
     entry<RemindersRoute> { route ->
-        RemindersScreen(
-            onBack = { backStack.pop() },
-            setting = SettingId.entries.firstOrNull { it.name == route.setting },
-        )
+        val setting = restoreSetting(route.setting)
+        val page = RemindersPage.entries.firstOrNull { it.name == route.page } ?: setting?.page
+        if (page == null) RemindersScreen(doors, setting) else RemindersPageScreen(page, doors.back, setting)
     }
+    entry<WidgetsRoute> { route -> WidgetsScreen(doors.back, restoreSetting(route.setting)) }
 }
 
 private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {
@@ -210,7 +218,7 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
         })
     }
     entry<HifzTimeRoute> { route ->
-        TimeScreen(route.path, KnownPicks.decoded(route.picks), doors.back, onBegin = backStack::openHifz)
+        TimeScreen(route.path, KnownPicks.decoded(route.picks), doors.back, onBegin = backStack::openBegunHifz)
     }
     entry<HifzPlanRoute> {
         PlanScreen(
@@ -234,7 +242,7 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             back = { backStack.pop() },
             open = { backStack.add(it) },
             read = { AppShortcuts.open(it.id) },
-            hifz = backStack::openHifz,
+            hifz = { backStack.openHub(HifzRoute()) },
         )
     entry<WirdRoute> { WirdScreen(doors) }
     entry<WirdPlansRoute> { WirdPlansScreen(doors) }
@@ -260,21 +268,21 @@ private fun AppShortcutEffect(
     LaunchedEffect(shortcut) {
         val chosen = shortcut ?: return@LaunchedEffect
         if (chosen is WebLink && chosen.listens) {
-            if (ListeningRoute !in backStack) listeningScreen.lend()
-            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+            if (backStack.none { it is ListeningRoute }) listeningScreen.lend()
+            if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
             scope.launch { listening.cue(chosen.link.place.start, chosen.link.reciter?.let(Reciters::find)) }
             AppShortcuts.consume(chosen)
             return@LaunchedEffect
         }
         when (chosen) {
             AppShortcut.LISTEN -> {
-                if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+                if (backStack.lastOrNull() !is ListeningRoute) backStack.add(ListeningRoute())
                 scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }
                 AppShortcuts.consume(chosen)
             }
 
             AppShortcut.DAILY -> {
-                backStack.openHifz()
+                backStack.openHub(HifzRoute())
                 AppShortcuts.consume(chosen)
             }
 
@@ -303,25 +311,6 @@ private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
         AfterRestore.TAFSIR_DOWNLOADS -> add(DownloadsRoute(tafsirs = true))
         AfterRestore.RECITATION_DOWNLOADS -> add(DownloadsRoute())
     }
-}
-
-/** The hub on top: the one already open, without what was opened from it, or a new one. */
-private fun NavBackStack<NavKey>.openHifz() = openHub(HifzRoute())
-
-private fun NavBackStack<NavKey>.openHub(hub: Route) {
-    val at = indexOfFirst { it::class == hub::class }
-    if (at < 0) {
-        add(hub)
-        return
-    }
-    while (lastIndex > at) removeAt(lastIndex)
-    // «حفظي» is open on another of its sections than the one asked for.
-    if (this[at] != hub) this[at] = hub
-}
-
-/** Removes the top entry, but never the start destination. */
-private fun NavBackStack<NavKey>.pop() {
-    if (size > 1) removeAt(lastIndex)
 }
 
 private const val ENTER_SCALE = 0.96f

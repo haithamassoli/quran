@@ -26,10 +26,10 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways, and the tajweed colour key, which has the row of the tajweed mushaf |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../account`, `shared/data/.../account`, `shared/core/.../sync`, `packages/backend` | «الحساب والمزامنة» on the phones and the web, and one change carried between two devices both ways, a deletion too |
-| `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
+| `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» as places a search result opens, and the current values of «وردي» and «خطة الحفظ», and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts, the reading widgets' links and the site's addresses («Links»), from a running app and from a cold start |
 | `shared/core/.../links`, `apps/web/src/lib/address.ts`, `reader/ReaderShortcuts.kt` | «Links» below, on the web and in both apps |
-| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples under «الأدوات» |
+| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «وردي», «ورد الحفظ» and «آية اليوم», their samples in «أدوات الشاشة الرئيسية» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
@@ -117,7 +117,7 @@ progress ring and Arabic percentage show determinate progress.
   لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet, the
   auto-scroll or «تتبّع قراءتي» is over the page, while an ayah a link or a search opened is tinted, and in the text mushaf until its own tip about the size of the text is over with. It never shows in memorization or the tafsir mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
-- **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page is a link («Links»
+- **Reader navigation.** Widgets and reminders open «الإشعارات والأذان». The fastest way to a page is a link («Links»
   above); by hand, tap the page, tap «البحث», type the page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
 - **App icon shortcuts (Android and iOS).** A long press on the app's icon lists «بحث» («ابحث في القرآن»),
@@ -485,12 +485,13 @@ progress ring and Arabic percentage show determinate progress.
     which keep the controls.
   - **Tools sheet «أدوات الحفظ»** (from «الأدوات»): a «حفظي» card with a ring of today's portion
     («٢/٥») and what is next, that it is done, or what «حفظي» is for before the first use (a smaller ring than the
-    panel's); it opens «حفظي». «تدرّب», as low tiles: «راجع مواضع ضعفي» (tinted, with a badge «١٠ للمراجعة» counting the
-    weak ayahs), «استمع وردّد», «تسميع مقطع». «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
+    panel's); it opens «حفظي». «تدرّب»: «راجع مواضع ضعفي» across the sheet (tinted, with a badge «١٠ للمراجعة» counting the
+    weak ayahs) over three equal tiles, «استمع وردّد», «تسميع مقطع» and «اختبر حفظي», which opens «حفظي» at
+    «اختبارات» (Back returns to the page). «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
-    the foot «وضع المعلّم» with its switch and a line on what it does («يستمع إليك وأنت تسمّع: …»), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
+    the foot «وضع المعلّم» with its switch and a line on what it does («يستمع إليك وأنت تسمّع: …»), then «إعدادات الحفظ» (the section «الحفظ والورد» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
     the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
@@ -500,7 +501,7 @@ progress ring and Arabic percentage show determinate progress.
     card keeps a margin from the window's edges and scrolls when taller than the window. The page is drawn
     without a node per word, so screen readers open the card of the next hidden word from ＋.
   - **Two panes and tabletop.** On an open folding phone or a tablet on its side, the page is in the right half and
-    a panel in the left half, neither crossing the fold: the top row of controls, the «حفظي» card, «تدرّب» (the three
+    a panel in the left half, neither crossing the fold: the top row of controls, the «حفظي» card, «تدرّب» (the four
     cards), «خطوة الإظهار» with «آية» / «كلمة», and a bar with «سمّع», the page arrows and «الأدوات». Nothing
     here hides; a take's card replaces «خطوة الإظهار» and the bar. ＋ «التالية»
     over − «أخفِ» stand in a rail at the right edge beside the page (same spoken names and hold as in the slim bar)
@@ -833,19 +834,23 @@ progress ring and Arabic percentage show determinate progress.
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
   «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
   take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
-- **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then eight sections as large rows
+- **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then nine sections as large rows
   with an icon and a line on what each holds, in groups, the account first (a build that names no server for accounts
-  has seven and no trace of it). A section opens as a page of its own; Back returns to
+  has eight and no trace of it). A section opens as a page of its own; Back returns to
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
   switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven tiles side by side (three across on a phone, four on a tablet, two with a large text size) that each
   show the end of a surah frame over a short name («الخضراء»), green (at first), brown, blue, blue with gold, purple,
   pink or red, the chosen one framed and ticked (screen readers hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
   الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
   lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
-  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات». «الحفظ والتسميع»: «اللون
+  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة», on Android 10 and later «عدم الإزعاج أثناء القراءة» (off at first), «التفصيل الموضوعي» and «المتشابهات», and «حجم النص» with
+  ＋ and − for the text mushaf and for the tafsir, the same sizes as in «العرض». «الحفظ والورد»: «خطتي» first, with «وردي» and
+  «خطة الحفظ», each over what it asks now («القراءة: ١٥ دقيقة في اليوم», «٣٠ دقيقة في اليوم، ٥ أيام في الأسبوع»); they open the
+  settings of the wirds and of the plan, or, with «ابدأ وردًا يوميًا» and «ابدأ خطة حفظ», the first question where nothing was
+  begun. Under «إخفاء الكلمات», «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
-  first). «الصلاة والأذكار» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
+  first). «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
   «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end the app icon «آي» beside the name and
   version, with the credits. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
@@ -881,26 +886,30 @@ progress ring and Arabic percentage show determinate progress.
   with «إدارة التنزيلات»; «تم» or that button opens a fresh reader. «التراجع عن الاستيراد» then shows under the
   two rows and puts the data back once. The web's former paper theme in an older file arrives as «فاتح».
 - **Search in the settings.** «ابحث في الإعدادات» over the directory finds a section, a setting or a choice inside one,
-  as you type: the title first, then the way to it («الصلاة والأذكار › الصلاة») and the choice the words named («· الغنّة»).
+  as you type: the title first, then the way to it («الإشعارات والأذان › الصلاة») and the choice the words named («· الغنّة»).
   Marks, hamzas and «ال» do not matter, nor the order of the words or the start of a question («كيف أغيّر…»); other
-  names work too («دارك», «ويدجت», «باك أب»), and one slip in a word of four letters or more («التمرر») when nothing else
+  names work too («دارك», «ويدجت», «باك أب»), and so do the names of places outside the settings («حفظي», «اختبار», «ختمة», «القارئ»,
+  «التفاسير»), which open there, and one slip in a word of four letters or more («التمرر») when nothing else
   matches. A result opens its place, scrolls to the row and lights it for a moment; it never changes a setting. The
   rows this device does not have (the volume buttons on iOS, «التراجع عن الاستيراد» without an import) are not found.
   Back returns to the results, then empties the search, then leaves. Nothing found: «لم نجد إعدادًا بهذا الاسم».
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button, the search and the sections or the results; the chosen section is filled with the accent and its rows show in
-  the left pane under its name («المظهر والألوان» at first). «الصلاة والأذكار» and «إدارة التنزيلات» keep a chevron and open
-  their screens. Neither pane crosses the fold, and the chosen section and the query survive rotating, folding and
+  the left pane under its name («المظهر والألوان» at first). «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» keep a
+  chevron and open their screens. Neither pane crosses the fold, and the chosen section and the query survive rotating, folding and
   unfolding. Without a spine (a phone held upright, the cover screen, a tablet held upright) the directory and the
   sections are pages, at most 640 dp wide and centred.
-- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The tabs «الصلاة»
-  and «الأذكار» hold settings alone: the times of the day are on the widgets, whose pictures are under «الأدوات».
+- **Notifications and adhan.** Go to «الإعدادات» › «الإشعارات والأذان». Everything the app can notify of is on one page, each
+  with how it stands: under «التنبيهات», «الصلاة» («الفجر، العشاء», «الصلوات الخمس» or «متوقفة») and «الأذكار» («الصباح، المساء») open
+  pages of their own, and «تذكير بوردي» and «تذكير بورد الحفظ» are a switch and its time, the same as beside their plans; without a
+  wird or a plan the row leads to where it begins. Under «المواقيت», «الموقع» and «حساب المواقيت»; then «الأذونات». The times of the day
+  are on the widgets, whose pictures are in «أدوات الشاشة الرئيسية».
   The default place is Amman. Times are estimates in the place’s time zone; compare them with local timetables. Every
   setting below survives relaunch.
-  - The alerts come first: «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
+  - «الصلاة» selects all or individual prayers. Before and Iqama reminders follow those prayers.
     «تذكير بالإقامة» alerts at each prayer’s own iqama time.
-  - «الموقع والحساب»:
+  - «المواقيت»: «الموقع» on the page itself, the rest in «حساب المواقيت»:
     - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
       first). Search folds hamza, taa marbuta and alif maqsura, and matches the English name and the country
       («london», «mecca», «الاردن»). Tapping a city saves it and closes the sheet, and cancels a device location
@@ -920,7 +929,7 @@ progress ring and Arabic percentage show determinate progress.
       and «إعادة تعيين». The row then lists the changes, «الفجر +٣، المغرب −١».
     - «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by default 20, 15, 15,
       5, 15), which «تذكير بالإقامة» goes by.
-  - «العرض»: «صلاة الجمعة» (on by default: Dhuhr is named «الجمعة» on Fridays, in the widgets and in alerts).
+    - «العرض»: «صلاة الجمعة» (on by default: Dhuhr is named «الجمعة» on Fridays, in the widgets and in alerts).
   - «الأذكار» independently enables morning, evening, after all five prayers, bedtime, Friday
     and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
@@ -944,17 +953,23 @@ progress ring and Arabic percentage show determinate progress.
       stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
       Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
     - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
-  - «الأدوات» opens with «شكل الأرقام», which selects ١٢٣ (default) or 123 for this section and its widgets only: the
-    pictures below follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
+  - «الأذونات», at the foot of the page, shows notification access even with all alerts off. Check that the status updates
+    on return from system settings. Android shows battery optimization, background restrictions and exact alarm
+    access. iOS shows Background App Refresh. Calendar access should neither appear nor be requested; location is
+    asked for only from «موقع الجهاز». While alerts are on and the system keeps them from sounding, one row at the top says so.
+- **Home-screen widgets.** Go to «الإعدادات» › «أدوات الشاشة الرئيسية». The chips under the title, «الكل», «القراءة والحفظ»,
+  «الصلاة والأذكار» and «الاستماع», narrow the pictures to one kind and return to the top; they stay in place while the pictures scroll.
+  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for the widgets and the prayer times only: the
+    pictures follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
     keep Arabic-Indic digits.
-  - «الأدوات» › «معاينة الأدوات» shows a picture of every widget as it looks on the home screen, light or dark as
+  - The page shows a picture of every widget as it looks on the home screen, light or dark as
     the phone is, whatever the theme of the app, and, from Android 12 on, in the wallpaper's colours as the widgets themselves: the chosen place's
     timetable, the next prayer (on iOS its Lock Screen shapes), a working tasbih, today's dhikr and today's dua, without
     requiring notification access or a home-screen installation. The button beside the title opens the location sheet.
     Change the place and toggle live updates to check the Android clock or iOS countdown. The clocks stop ticking out of
     view. Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
     the tap after 33. On iOS, return to the app to see taps made in the widget.
-  - **iOS, Lock Screen and Dynamic Island:** «الأدوات» › «شاشة القفل والجزيرة التفاعلية» starts Live Activities.
+  - **iOS, Lock Screen and Dynamic Island:** «شاشة القفل والجزيرة التفاعلية», under the options (with «الكل» and «الصلاة والأذكار»), starts Live Activities.
     «العدّ التنازلي للصلاة القادمة» (off by default, iOS 26) schedules a card with an alert half an hour before each
     of the next five prayers, or fewer if iOS takes fewer. At the prayer time the card offers «تسبيح بعد الصلاة» and
     «تمّ» instead of the countdown. «تسبيح بعد الصلاة» (iOS 17) starts the counter at once: ＋ counts 33 of each
@@ -962,21 +977,17 @@ progress ring and Arabic percentage show determinate progress.
     takes new cards only while the app is open or a button is pressed, so open the app daily. A card swiped away
     stays away. The section is absent on Android and below iOS 17, and links to the system settings while Live
     Activities are off.
-  - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
-    on return from system settings. Android shows battery optimization, background restrictions and exact alarm
-    access. iOS shows Background App Refresh. Calendar access should neither appear nor be requested; location is
-    asked for only from «موقع الجهاز».
-    «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
+  - «التحديث المباشر», in the options, toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
   - «الصلاة القادمة» is the next prayer alone, with its time. On the iOS Lock Screen: a circle whose ring fills until
-    the prayer, a rectangle with a countdown, and the line over the clock with neither; «تفعيل التحديث المباشر» off
+    the prayer, a rectangle with a countdown, and the line over the clock with neither; «التحديث المباشر» off
     takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
     screen of phones that take widgets there. «مواقيت الصلاة» on Android shows the next prayer over the five of the day,
     the five alone when it is one cell high, and a list of them when it is two wide or three high.
-  - «الأدوات» also holds «أدوات القراءة»: pictures of the four reading widgets with the reader's own bookmarks, wird, plan
+  - «أدوات القراءة والحفظ»: pictures of the four reading widgets with the reader's own bookmarks, wird, plan
     and the ayah of the day, or an example of what the reader has not begun, and «أدوات الاستماع»: the three players in
     the middle of an example (Al-Kahf), which plays nothing.
-  - «الأدوات» adds the home-screen widgets from the app. With each picture, those of «أدوات الاستماع»
+  - The page adds the widgets from the app. With each picture, those of «أدوات الاستماع»
     («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة») too: on Android with a launcher that pins widgets, «إضافة»
     (spoken «إضافة «…» إلى الشاشة الرئيسية») opens the launcher's own dialog, which shows the widget with today's times, quotes and count
     (the player widgets show their layout); once it is placed, «أُضيفت الأداة إلى الشاشة الرئيسية». Cancelling says
@@ -985,7 +996,7 @@ progress ring and Arabic percentage show determinate progress.
     for a later start). Elsewhere (iOS, which has no API that places a widget, and launchers that cannot pin) the
     button reads «طريقة الإضافة» and opens the steps for that widget, with its name in the picker and, on iOS, its
     size and the way into the gallery («تعديل» › «إضافة أداة» from iOS 18, the ＋ before); a launcher that refuses the
-    dialog opens the same steps. iOS 16 offers only the widgets without buttons. The text under the list keeps the general steps. Verify the next prayer, daily dhikr,
+    dialog opens the same steps. iOS 16 offers only the widgets without buttons. Verify the next prayer, daily dhikr,
     daily dua, and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
     WidgetKit uses a 40-day snapshot. Open the app to refresh it. For iPhone signing, enable the same App Group
     (`group.$(BUNDLE_ID)`) for the app and Widgets extension. See [audio credits](reminder-audio.md).
@@ -1246,7 +1257,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   a passage recitation too; a hidden number stays reachable from the keyboard, and shows while the focus is on it.
   Escape exits practice. The browser stores personal data locally.
 - **«حفظي», the record of memorization.** «الأدوات» › «حفظي» (on wide screens a button of the rail), and the first row
-  of «أدوات الحفظ» with how much of today's portion is done. A sheet of its own, in light and dark.
+  of «أدوات الحفظ» with how much of today's portion is done; «اختبر حفظي» there opens it at «اختبارات». A sheet of its own, in light and dark.
   - The first time it asks «أين أنت من الحفظ؟» (four cards), then «ماذا تحفظ؟» (ajza', surahs or pages, each «متين»,
     «متوسط», «ضعيف», «نسيته» or «لا أدري»; not for «أبدأ من جديد») and «كم وقتك؟». Pages recited whole before there was
     a record are chosen already, and an older daily plan is offered as «خطتي السابقة».
@@ -1352,16 +1363,18 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
 - **Settings.** «الإعدادات» as on the phones: a directory with a search field over six sections, the account first (no
-  prayer and no downloads; five in a build that names no server for accounts), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
+  alerts, no widgets and no downloads; five in a build that names no server for accounts), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
   النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; «خلفية بيضاء», «خلفية سوداء» and,
   while light in one of the last five but the blue with gold, which is cream already, «خلفية كريمية»),
-  «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي», «المتشابهات» and, in production, the offline download),
-  «الحفظ والتسميع», «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
+  «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي», «المتشابهات», «حجم النص» for the text mushaf and for the tafsir and, in production, the offline download),
+  «الحفظ والورد» («خطتي» first: «وردي» and «خطة الحفظ» with what each asks now, opening over the settings, which Back and
+  Escape return to; then «إخفاء الكلمات» and «التسميع»), «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
   the icon «آي», the description and the credits). The search is the phones' (same Kotlin code): a result opens the
-  section, brings the row into view, lights it and moves the focus to its control, and changes nothing. Escape in the
+  section, brings the row into view, lights it and moves the focus to its control, and changes nothing. «اختبارات الحفظ», «القارئ والسرعة» and
+  «اختيار التفاسير» are outside the settings: the search closes them and opens the screen. Escape in the
   field empties it before it closes the sheet. A landscape window at least 840 px wide, or any window at least 1024 px
   wide, shows list and detail: the search and the sections on the right, the chosen one filled, and its rows on the left
-  («المظهر والألوان» at first). In memorization «الإعدادات» shows the memorization rows alone. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
+  («المظهر والألوان» at first). In memorization «الإعدادات» shows this section alone, «خطتي» on top. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
   system and the browser by name and major version in place of the device) and shows under the row «إن لم يُفتح تطبيق
   البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان».
 - **«الحساب والمزامنة».** The first section of «الإعدادات», in a build with the two `NEXT_PUBLIC_CONVEX_…` variables

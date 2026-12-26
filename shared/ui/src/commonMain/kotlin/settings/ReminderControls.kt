@@ -96,15 +96,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The alerts come first: they are what the reader comes here for, again and again. Where and how the times are
- * calculated is settled once, below them, and «العرض» is last. The times themselves are on the widgets. Keep timing
- * preferences when all prayers are off, so opting back in restores the reader's choices.
+ * The alerts of the prayers. Where and how the times are calculated is settled once, on a page of its own, and the times
+ * themselves are on the widgets. Keep timing preferences when all prayers are off, so opting back in restores the
+ * reader's choices.
  */
 @Composable
 internal fun PrayerSettings(
     settings: ReminderSettings,
     prayers: List<PrayerTime>,
-    open: (PrayerSheet) -> Unit,
 ) {
     SettingsCategory(stringResource(Res.string.reminders_at_prayer))
     Setting(SettingId.PRAYER_ALERTS) {
@@ -135,8 +134,6 @@ internal fun PrayerSettings(
         PrayerOverSilent(settings)
     }
     ScheduledAheadNote(settings)
-    CalculationSettings(settings, prayers, open)
-    NamingSettings(settings)
 }
 
 @Composable

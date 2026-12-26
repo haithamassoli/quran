@@ -74,6 +74,7 @@ import com.haithamassoli.aywabayan.ui.widgets.cards
 import com.haithamassoli.aywabayan.ui.widgets.dailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.days
 import com.haithamassoli.aywabayan.ui.widgets.numbered
+import com.haithamassoli.aywabayan.ui.wird.DAYS_IN_WEEK
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
 import com.haithamassoli.aywabayan.ui.wird.WirdWords
 import kotlinx.coroutines.Dispatchers
@@ -84,9 +85,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * «أدوات القراءة»: the reader's own bookmarks, plan and ayah of the day, laid out as the widgets lay them out. What the
- * reader has not begun yet is shown by an example, as in the phone's own widget picker: an empty widget says nothing
- * about how it will look.
+ * «أدوات القراءة والحفظ»: the reader's own bookmarks, plan and ayah of the day, laid out as the widgets lay them out.
+ * What the reader has not begun yet is shown by an example, as in the phone's own widget picker: an empty widget says
+ * nothing about how it will look.
  */
 @Composable
 internal fun ReadingWidgets(
@@ -401,7 +402,6 @@ private const val IN_RING = 0.62f
 private const val RING_REST = 0.22f
 private const val DONE = "done"
 private val RESTING = setOf("rest", "paused", "none")
-private const val DAYS_IN_WEEK = 7
 private const val SAMPLE_READ = 10
 private const val SAMPLE_TARGET = 15
 private const val AYAH_LINE = 1.8f

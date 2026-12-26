@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.settings
 
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsEntry
+import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
@@ -36,6 +37,8 @@ import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.downloads_recitations
 import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.downloads_tafsirs
+import com.haithamassoli.aywabayan.ui.resources.hifz_reminder
+import com.haithamassoli.aywabayan.ui.resources.hifz_reminder_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_default_color
@@ -113,6 +116,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_do_not_disturb
 import com.haithamassoli.aywabayan.ui.resources.settings_do_not_disturb_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_hifz_plan
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
@@ -122,6 +126,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks
 import com.haithamassoli.aywabayan.ui.resources.settings_similar_marks_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_text_size_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
@@ -132,21 +137,26 @@ import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background_summary
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
+import com.haithamassoli.aywabayan.ui.resources.text_size
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
 import com.haithamassoli.aywabayan.ui.resources.tour_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
 import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks
-import com.haithamassoli.aywabayan.ui.resources.widgets_gallery
 import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_player
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
+import com.haithamassoli.aywabayan.ui.resources.widgets_prayer_section
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird
+import com.haithamassoli.aywabayan.ui.resources.wird_khatma
+import com.haithamassoli.aywabayan.ui.resources.wird_reminder
+import com.haithamassoli.aywabayan.ui.resources.wird_reminder_hint
+import com.haithamassoli.aywabayan.ui.resources.wird_title
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.StringResource
@@ -271,6 +281,9 @@ private val appTexts: Map<SettingId, SettingTexts> =
             texts(Res.string.settings_topic_sections, Res.string.settings_topic_sections_summary),
         SettingId.SIMILAR_MARKS to
             texts(Res.string.settings_similar_marks, Res.string.settings_similar_marks_summary),
+        SettingId.TEXT_SIZE to
+            // Not as its options: «تفسير» would then find the size of its text before the tafsirs.
+            texts(Res.string.text_size, Res.string.settings_text_size_summary),
         SettingId.RECITATION_DOWNLOADS to texts(Res.string.downloads_recitations, Res.string.downloads_summary),
         SettingId.TAFSIR_DOWNLOADS to texts(Res.string.downloads_tafsirs, Res.string.downloads_summary),
         SettingId.TAJWEED_DOWNLOAD to texts(Res.string.tajweed_mode, Res.string.downloads_summary),
@@ -286,6 +299,8 @@ private val appTexts: Map<SettingId, SettingTexts> =
 
 private val memorizationTexts: Map<SettingId, SettingTexts> =
     mapOf(
+        SettingId.WIRD to texts(Res.string.wird_title, null, Res.string.wird_khatma),
+        SettingId.HIFZ_PLAN to texts(Res.string.settings_hifz_plan),
         SettingId.MARK_COLOR to texts(Res.string.practice_default_color),
         SettingId.WORD_BY_WORD to texts(Res.string.practice_by_word, Res.string.practice_by_word_summary),
         SettingId.HIDE_GUIDES to texts(Res.string.practice_hide_guides, Res.string.practice_hide_guides_summary),
@@ -357,11 +372,14 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
                 options = listOf(Res.string.reminders_spoken) + SOUNDS,
                 tones = true,
             ),
+        SettingId.WIRD_REMINDER to texts(Res.string.wird_reminder, Res.string.wird_reminder_hint),
+        SettingId.PORTION_REMINDER to texts(Res.string.hifz_reminder, Res.string.hifz_reminder_hint),
         SettingId.DIGITS to
             texts(Res.string.reminders_digits, null, Res.string.digits_indic, Res.string.digits_western),
-        SettingId.WIDGETS to
+        SettingId.LIVE_WIDGET to texts(Res.string.reminders_live),
+        SettingId.PRAYER_WIDGETS to
             texts(
-                Res.string.widgets_gallery,
+                Res.string.widgets_prayer_section,
                 null,
                 Res.string.widgets_prayer,
                 Res.string.widgets_next_prayer,
@@ -391,25 +409,32 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
             texts(
                 Res.string.reminders_access,
                 null,
-                Res.string.reminders_live,
                 Res.string.reminders_access_notifications,
             ),
     )
 
-/** The tab of «الصلاة والأذكار» a setting is on; `null` for the settings of the other sections. */
-internal val SettingId.tab: RemindersTab?
+/** The page of «الإشعارات والأذان» a setting is on; `null` for one on that screen itself or of another section. */
+internal val SettingId.page: RemindersPage?
     get() =
-        when {
-            section != SettingsSection.PRAYER -> null
-            this >= SettingId.DIGITS -> RemindersTab.WIDGETS
-            this >= SettingId.MORNING -> RemindersTab.DHIKR
-            else -> RemindersTab.PRAYER
+        when (this) {
+            SettingId.PRAYER_ALERTS, SettingId.BEFORE_ADHAN, SettingId.IQAMA_ALERT,
+            SettingId.ADHAN_SOUND, SettingId.ADHAN_OVER_SILENT,
+            -> RemindersPage.PRAYER
+
+            SettingId.MORNING, SettingId.EVENING, SettingId.AFTER_PRAYER, SettingId.THROUGH_DAY,
+            SettingId.NIGHT, SettingId.FRIDAY, SettingId.DHIKR_SOUND, SettingId.DHIKR_OVER_SILENT,
+            -> RemindersPage.DHIKR
+
+            SettingId.METHOD, SettingId.HANAFI, SettingId.ADJUST, SettingId.IQAMA_TIMES, SettingId.JUMUAH,
+            -> RemindersPage.TIMES
+
+            else -> null
         }
 
 /**
- * Everything the search can lead to on this device, in the order of the screen: each section, then its settings. It
- * reads some 150 strings and prepares them to be searched: call it off the main thread, with the [environment] of the
- * screen, as the resources would otherwise ask UIKit for theirs, which answers on the main thread alone.
+ * Everything the search can lead to on this device, in the order of the screen: each section, then its settings,
+ * and last the places outside Settings. It reads some 150 strings and prepares them to be searched: call it off the
+ * main thread, with the [environment] of the screen, as the resources would otherwise ask UIKit for theirs, which answers on the main thread alone.
  */
 @OptIn(ExperimentalResourceApi::class)
 internal suspend fun settingsSearch(
@@ -430,7 +455,15 @@ internal suspend fun settingsSearch(
                     section.keywords,
                 )
             listOf(whole) + settings.mapNotNull { it.entry(title, support.ios, environment) }
-        },
+        } +
+            SettingsPlace.entries.map { place ->
+                SettingsEntry<SettingsTarget>(
+                    place,
+                    getString(environment, place.title),
+                    getString(environment, place.home),
+                    keywords = place.keywords,
+                )
+            },
     )
 
 @OptIn(ExperimentalResourceApi::class)
@@ -447,7 +480,7 @@ private suspend fun SettingId.entry(
     return SettingsEntry(
         target = this,
         title = getString(environment, texts.title),
-        section = listOfNotNull(section, tab?.let { getString(environment, it.title) }).joinToString(" "),
+        section = listOfNotNull(section, page?.let { getString(environment, it.title) }).joinToString(" "),
         summary = texts.summary?.let { getString(environment, it) }.orEmpty(),
         options = texts.options.map { getString(environment, it) } + tones,
         keywords = keywords,

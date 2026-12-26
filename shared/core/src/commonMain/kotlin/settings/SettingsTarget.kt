@@ -1,7 +1,8 @@
 package com.haithamassoli.aywabayan.core.settings
 
 /**
- * What the search of Settings can lead to: a whole [SettingsSection] or one [SettingId] in it.
+ * What the search of Settings can lead to: a whole [SettingsSection], one [SettingId] in it, or a [SettingsPlace], a
+ * screen elsewhere in the app that readers look for in Settings.
  *
  * [keywords] are other words readers use for the same thing, foreign ones and dialect included. They are matched,
  * never shown. They live here so that «دارك» finds the theme on the phones and on the web alike; the titles, summaries
@@ -12,7 +13,10 @@ sealed interface SettingsTarget {
     val keywords: List<String>
 }
 
-/** The sections of Settings, in the order every platform lists them. The web has no [PRAYER] and no [DOWNLOADS]. */
+/**
+ * The sections of Settings, in the order every platform lists them. The web has no [NOTIFICATIONS], no [WIDGETS] and no
+ * [DOWNLOADS].
+ */
 enum class SettingsSection(
     vararg keywords: String,
 ) : SettingsTarget {
@@ -33,8 +37,9 @@ enum class SettingsSection(
     ),
     APPEARANCE("الواجهة", "الشكل", "ألوان", "لون", "ثيم"),
     READING("قراءة", "صفحات", "عرض", "مظهر الخط"),
-    MEMORIZATION("تحفيظ", "حفظ", "مراجعة", "اختبار"),
-    PRAYER("تنبيهات", "إشعارات", "مواقيت", "أدعية", "تذكيرات"),
+    MEMORIZATION("تحفيظ", "حفظ", "تسميع", "مراجعة", "أوراد"),
+    NOTIFICATIONS("تنبيهات", "الصلاة", "أذكار", "مواقيت", "أدعية", "تذكيرات"),
+    WIDGETS("الأدوات", "ويدجت", "ودجت", "widget", "widgets", "تطبيقات مصغرة"),
     DOWNLOADS("تحميل", "تنزيل", "تحميلات", "مساحة", "تخزين", "ذاكرة", "حذف", "دون اتصال", "بدون إنترنت", "أوفلاين"),
     BACKUP("باك أب", "باكاب", "backup", "استعادة", "مزامنة", "جهاز جديد", "نقل البيانات"),
     HELP("مساعدة", "دعم", "أخرى"),
@@ -118,7 +123,10 @@ enum class SettingId(
     TOPIC_SECTIONS(SettingsSection.READING, "موضوعات", "مواضيع", "تلوين", "تقسيم", "مظهر الخط"),
     SIMILAR_MARKS(SettingsSection.READING, "متشابه", "تشابه", "ضابط", "ضوابط", "خط تحت الكلمات", "تسطير"),
     OFFLINE(SettingsSection.READING, "تحميل", "تنزيل", "بدون إنترنت", "أوفلاين", "نت", "offline"),
+    TEXT_SIZE(SettingsSection.READING, "حجم الخط", "تكبير", "تصغير", "خط كبير", "كبر الخط", "zoom", "font size"),
 
+    WIRD(SettingsSection.MEMORIZATION, "ورد", "أوراد", "ختمة", "ختم القرآن", "ورد يومي", "تعديل الأوراد"),
+    HIFZ_PLAN(SettingsSection.MEMORIZATION, "حفظي", "إعدادات الخطة", "خطتي", "مراجعة", "حفظ جديد"),
     MARK_COLOR(SettingsSection.MEMORIZATION, "ألوان", "لون العلامة", "تعليم الكلمات"),
     WORD_BY_WORD(SettingsSection.MEMORIZATION, "كلمة بكلمة", "خطوة الإظهار", "آية آية"),
     HIDE_GUIDES(SettingsSection.MEMORIZATION, "سطور", "أسطر", "خط"),
@@ -128,33 +136,38 @@ enum class SettingId(
     BACKGROUND_LISTENING(SettingsSection.MEMORIZATION, "ميكروفون", "مايك", "خلفية", "قفل الشاشة", "تسميع"),
     CHECKING(SettingsSection.MEMORIZATION, "تجويد", "تصحيح", "أخطاء", "نطق", "تدقيق", "مخارج الحروف", "تشكيل"),
 
-    PRAYER_ALERTS(SettingsSection.PRAYER, "إشعارات", "إشعار", "تنبيه", "تذكير", "أذان"),
-    BEFORE_ADHAN(SettingsSection.PRAYER, "تنبيه", "إشعار", "مبكر"),
-    IQAMA_ALERT(SettingsSection.PRAYER, "تنبيه", "إشعار"),
-    ADHAN_SOUND(SettingsSection.PRAYER, "مؤذن", "نغمة", "رنة"),
-    ADHAN_OVER_SILENT(SettingsSection.PRAYER, "أذان", "صامت", "عدم الإزعاج", "منبه"),
-    LOCATION(SettingsSection.PRAYER, "مدينة", "دولة", "بلد", "مكان", "موقعي", "gps"),
-    METHOD(SettingsSection.PRAYER, "حساب المواقيت", "أم القرى", "رابطة العالم الإسلامي", "زاوية", "تقويم"),
-    HANAFI(SettingsSection.PRAYER, "حنفي", "شافعي", "مذهب"),
-    ADJUST(SettingsSection.PRAYER, "تعديل المواقيت", "تقديم", "تأخير", "دقائق", "فرق التوقيت"),
-    IQAMA_TIMES(SettingsSection.PRAYER, "دقائق"),
-    JUMUAH(SettingsSection.PRAYER),
+    PRAYER_ALERTS(SettingsSection.NOTIFICATIONS, "إشعارات", "إشعار", "تنبيه", "تذكير", "أذان"),
+    BEFORE_ADHAN(SettingsSection.NOTIFICATIONS, "تنبيه", "إشعار", "مبكر"),
+    IQAMA_ALERT(SettingsSection.NOTIFICATIONS, "تنبيه", "إشعار"),
+    ADHAN_SOUND(SettingsSection.NOTIFICATIONS, "مؤذن", "نغمة", "رنة"),
+    ADHAN_OVER_SILENT(SettingsSection.NOTIFICATIONS, "أذان", "صامت", "عدم الإزعاج", "منبه"),
 
-    MORNING(SettingsSection.PRAYER, "ذكر", "تذكير", "تنبيه"),
-    EVENING(SettingsSection.PRAYER, "ذكر", "تذكير", "تنبيه"),
-    AFTER_PRAYER(SettingsSection.PRAYER, "ذكر", "دبر الصلاة"),
-    THROUGH_DAY(SettingsSection.PRAYER, "ذكر", "تسبيح", "تكرار", "صل على محمد"),
-    NIGHT(SettingsSection.PRAYER, "ذكر", "قبل النوم", "ليل"),
-    FRIDAY(SettingsSection.PRAYER, "سورة الكهف", "تذكير"),
-    DHIKR_SOUND(SettingsSection.PRAYER, "نغمة", "رنة", "أذكار"),
-    DHIKR_OVER_SILENT(SettingsSection.PRAYER, "صامت", "عدم الإزعاج", "أذكار", "تركيز"),
+    MORNING(SettingsSection.NOTIFICATIONS, "ذكر", "تذكير", "تنبيه"),
+    EVENING(SettingsSection.NOTIFICATIONS, "ذكر", "تذكير", "تنبيه"),
+    AFTER_PRAYER(SettingsSection.NOTIFICATIONS, "ذكر", "دبر الصلاة"),
+    THROUGH_DAY(SettingsSection.NOTIFICATIONS, "ذكر", "تسبيح", "تكرار", "صل على محمد"),
+    NIGHT(SettingsSection.NOTIFICATIONS, "ذكر", "قبل النوم", "ليل"),
+    FRIDAY(SettingsSection.NOTIFICATIONS, "سورة الكهف", "تذكير"),
+    DHIKR_SOUND(SettingsSection.NOTIFICATIONS, "نغمة", "رنة", "أذكار"),
+    DHIKR_OVER_SILENT(SettingsSection.NOTIFICATIONS, "صامت", "عدم الإزعاج", "أذكار", "تركيز"),
 
-    DIGITS(SettingsSection.PRAYER, "أرقام عربية", "أرقام هندية", "أرقام إنجليزية"),
-    WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "الشاشة الرئيسية", "تطبيقات مصغرة"),
-    READING_WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "الشاشة الرئيسية"),
-    PLAYER_WIDGETS(SettingsSection.PRAYER, "ويدجت", "ودجت", "widget", "مشغل", "الشاشة الرئيسية"),
-    LIVE_ACTIVITIES(SettingsSection.PRAYER, "نشاط مباشر", "أنشطة مباشرة", "live activity", "dynamic island"),
-    PERMISSIONS(SettingsSection.PRAYER, "إذن", "صلاحيات", "سماح", "بطارية"),
+    WIRD_REMINDER(SettingsSection.NOTIFICATIONS, "الورد", "ذكرني", "تنبيه", "إشعار", "ختمة"),
+    PORTION_REMINDER(SettingsSection.NOTIFICATIONS, "الورد", "ذكرني", "تنبيه", "إشعار", "حفظي", "مراجعة"),
+
+    LOCATION(SettingsSection.NOTIFICATIONS, "مدينة", "دولة", "بلد", "مكان", "موقعي", "gps"),
+    METHOD(SettingsSection.NOTIFICATIONS, "حساب المواقيت", "أم القرى", "رابطة العالم الإسلامي", "زاوية", "تقويم"),
+    HANAFI(SettingsSection.NOTIFICATIONS, "حنفي", "شافعي", "مذهب"),
+    ADJUST(SettingsSection.NOTIFICATIONS, "تعديل المواقيت", "تقديم", "تأخير", "دقائق", "فرق التوقيت"),
+    IQAMA_TIMES(SettingsSection.NOTIFICATIONS, "دقائق"),
+    JUMUAH(SettingsSection.NOTIFICATIONS),
+    PERMISSIONS(SettingsSection.NOTIFICATIONS, "إذن", "صلاحيات", "سماح", "بطارية"),
+
+    READING_WIDGETS(SettingsSection.WIDGETS, "ويدجت", "ودجت", "widget"),
+    PRAYER_WIDGETS(SettingsSection.WIDGETS, "ويدجت", "ودجت", "widget"),
+    PLAYER_WIDGETS(SettingsSection.WIDGETS, "ويدجت", "ودجت", "widget", "مشغل"),
+    DIGITS(SettingsSection.WIDGETS, "أرقام عربية", "أرقام هندية", "أرقام إنجليزية"),
+    LIVE_WIDGET(SettingsSection.WIDGETS, "التحديث المباشر", "عد تنازلي", "ساعة", "ثواني"),
+    LIVE_ACTIVITIES(SettingsSection.WIDGETS, "نشاط مباشر", "أنشطة مباشرة", "live activity", "dynamic island"),
 
     RECITATION_DOWNLOADS(SettingsSection.DOWNLOADS, "تحميل", "تنزيل", "قارئ", "قراء", "صوت"),
     TAFSIR_DOWNLOADS(SettingsSection.DOWNLOADS, "تحميل", "تنزيل", "تفسير", "كتب"),
@@ -173,3 +186,26 @@ enum class SettingId(
 
     override val keywords: List<String> = keywords.asList()
 }
+
+/**
+ * A screen outside Settings that readers look for there: what belongs to a task stays with the task, and the search of
+ * Settings knows the way.
+ */
+enum class SettingsPlace(
+    vararg keywords: String,
+) : SettingsTarget {
+    /** «اختبارات», in «حفظي». */
+    TESTS("اختبار", "اختبارات", "امتحان", "فحص", "اختبر نفسي", "اختبار الحفظ", "test"),
+
+    /** The reciter and the speed, in the listening mode. */
+    RECITER("شيخ", "قراء", "صوت", "تلاوة", "سرعة الصوت", "تسريع", "reciter", "speed"),
+
+    /** The tafsirs to read, and what is downloaded of them. */
+    TAFSIRS("تفسير", "كتب التفسير", "ابن كثير", "السعدي", "tafsir"),
+    ;
+
+    override val keywords: List<String> = keywords.asList()
+}
+
+/** Everything the search can lead to; the web names them by [SettingsTarget.name], so no two share one. */
+val settingsTargets: List<SettingsTarget> = SettingsSection.entries + SettingId.entries + SettingsPlace.entries
