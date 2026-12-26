@@ -5,6 +5,8 @@ import { reader as stub } from "./reader";
 
 async function reader(page: Page) {
   await stub(page);
+  // Another page than the one the server names for the ayah's own address (page-hint.ts), so that it shows which of
+  // the two the reader went by.
   await page.route("**/api/mushaf/search?*", (route) =>
     route.fulfill({
       json: {
@@ -31,7 +33,7 @@ test("a link's mode is for this visit alone, and the reader's own mode comes bac
 }) => {
   await reader(page);
   await page.goto("/surah/1/1?mode=text");
-  await expect(page.locator("[data-page='50'] [data-row='1001']")).toHaveAttribute(
+  await expect(page.locator("[data-page='1'] [data-row='1001']")).toHaveAttribute(
     "aria-current",
     "location",
   );
@@ -41,6 +43,22 @@ test("a link's mode is for this visit alone, and the reader's own mode comes bac
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto("/page/50");
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
+});
+
+test("the page of a link is asked for before anything is known of the mushaf", async ({ page }) => {
+  await reader(page);
+  // Without the page the server names, or where the first script (boot.tsx) can no longer read it, the reader still
+  // opens the place: only later, by the catalog or a search.
+  await page.route(/\/api\/mushaf\/(?:catalog$|search\?)/, () => {});
+  for (const [path, first] of [
+    ["/surah/2/255-257", 42],
+    ["/juz/30", 582],
+    ["/hizb/60", 591],
+  ]) {
+    const asked = page.waitForRequest(`**/api/mushaf/page/${first}`);
+    await page.goto(String(path), { waitUntil: "commit" });
+    await asked;
+  }
 });
 
 test("an address of an older version opens its place and becomes one of today's", async ({
@@ -119,7 +137,7 @@ test("a link names a tafsir or a word of its ayah", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("تفسير تجريبي");
   // One nobody knows still opens the ayah.
   await page.goto("/surah/1/1?tafsir=nobody");
-  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page.locator("[data-page='1']")).toBeInViewport();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 

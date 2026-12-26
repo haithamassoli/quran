@@ -317,14 +317,12 @@ test.describe("on a touch screen", () => {
 
 test("the ayahs of a link are tinted together, over two pages too", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/search?*", (route) =>
-    route.fulfill({
-      json: {
-        ayahs: [{ key: 1006, surah: 1, ayah: 6, page: 3, text: "", section: 1 }],
-        topics: [],
-      },
-    }),
-  );
+  // The server names the ayah's page in the mushaf (page-hint.ts), which is another one on these synthetic pages.
+  await page.route("**/surah/1/6-7", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({ response, body: html.replaceAll("/surah/1/6-7=1", "/surah/1/6-7=3") });
+  });
   await page.goto("/surah/1/6-7");
   const tinted = page.locator(".text-ayah[aria-current]");
   await expect

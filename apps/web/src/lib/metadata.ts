@@ -8,6 +8,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import shareImage from "@/assets/og-image.jpg";
+import { pageHint } from "@/reader/page-hint";
 import { formatNumber } from "./format";
 import { APP_LINKS } from "./links";
 import { type FoundLink, listSurahs } from "./quran";
@@ -85,7 +86,7 @@ export function surahOfLink({ address: { place }, surah }: FoundLink) {
  * What a chat and a search engine are told of a surah, an ayah, a page, a juz or a hizb; nothing of an address outside
  * the mushaf. Its preview is its own: `og:url` is the link itself, as Facebook and WhatsApp read the preview from that
  * address. For a search engine it is a part of its surah's page (`canonical`), so that the thousands of ayahs do not
- * compete with the 114 surahs.
+ * compete with the 114 surahs. The reader is told the page it opens on (reader/page-hint.ts).
  *
  * @param text the surah's own description, or the ayahs themselves, which become it when the server has its pack.
  */
@@ -109,5 +110,6 @@ export async function placeMetadata(link: FoundLink | undefined, text?: string):
     alternates: { canonical: surahPath(surah.number) },
     openGraph: await openGraph({ title, description, url: link.path, card: link.path }),
     ...appBanner(link.path),
+    other: { [pageHint]: `${link.path}=${link.page}` },
   };
 }

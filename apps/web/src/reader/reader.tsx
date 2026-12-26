@@ -45,6 +45,7 @@ import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
 import { type Code, Coming, useOpening } from "./opening";
+import { hintedPage } from "./page-hint";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import { askForNumbers, Continuous, loadPage, Retry } from "./pages";
@@ -162,15 +163,15 @@ async function locate(
       // The catalog has the four quarters of each hizb.
       return { page: catalog.quarters[(place.number - 1) * 4]?.page };
     case "ayahs": {
-      const { ayahs } = await readData<{ ayahs: Ayah[] }>(
-        `search?q=${place.number}:${place.first}`,
-      );
-      const ayah = ayahs[0];
-      return ayah
+      const { number, first, last } = place;
+      const page =
+        hintedPage(addressPath({ place })) ??
+        (await readData<{ ayahs: Ayah[] }>(`search?q=${number}:${first}`)).ayahs[0]?.page;
+      return page
         ? {
-            page: ayah.page,
-            key: ayah.key,
-            last: place.last > place.first ? place.number * 1000 + place.last : undefined,
+            page,
+            key: number * 1000 + first,
+            last: last > first ? number * 1000 + last : undefined,
           }
         : {};
     }
