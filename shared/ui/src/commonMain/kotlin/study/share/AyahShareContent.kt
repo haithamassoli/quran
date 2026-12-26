@@ -427,11 +427,12 @@ private fun ShareButtons(
     Surface(color = AyWaBayanThemeTokens.colors.groupedBackground) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
             val failure = (saveState as? SaveState.Done)?.result?.takeIf { it != SaveResult.SAVED }
+            // The message folds away with the words it had, after a new attempt or a new picture took its failure back.
+            var told by remember { mutableStateOf(failure) }
+            if (failure != null) told = failure
             AnimatedVisibility(image && failure != null) {
                 val message =
-                    if (failure ==
-                        SaveResult.DENIED
-                    ) {
+                    if (told == SaveResult.DENIED) {
                         Res.string.share_save_denied
                     } else {
                         Res.string.share_save_failed
