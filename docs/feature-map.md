@@ -368,19 +368,33 @@ progress ring and Arabic percentage show determinate progress.
   close the app from the recent apps and press play; end the app while it plays (the widget may still show pause) and
   press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
-- **Android widgets, all but the players.** They take the colours of the wallpaper from Android 12 (the app's green
-  before) and lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
-  phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
-  and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
-  «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
-- **iOS home-screen widgets, all but the player.** The design of the Android ones in the app's green, light and dark
-  (`WidgetDesign.swift`, `WidgetProgress.swift`): tiles on a panel, the next prayer and today in a pill, icons on
+- **Android widgets, all but the players.** From Android 12 each kind has its look, for all its copies together: «السمة»
+  of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is,
+  and a panel up to 30% see-through, whose tiles and texts stay solid, the texts on it then in a stronger colour. Before
+  Android 12 they are in the app's green. The digits are ١٢٣ or 123 on every Android, also in the players, but not in
+  «الفواصل» and «آية اليوم», nor in the countdown and the clock of the city, which are in the launcher's digits. Change
+  a look and take it back: nothing of it stays. With the app closed, night mode recolours each, and a new wallpaper
+  those that wear it; one made dark stays dark by day, its bookmarks and ripples too. A long press on a placed one
+  offers its settings from Android 12: they open over the home screen, and Back returns there. They lay themselves out
+  for their size: resize each between two cells and four, one high to four, and turn a phone whose home screen turns:
+  each then shows the layout for its lower height. Check light, dark, another wallpaper, and the largest text of the
+  system: nothing is cut and nothing stays empty. One cell high or two wide, «مواقيت الصلاة» drops the city and its live
+  clock, and a screen reader names the next prayer.
+- **iOS home-screen widgets, all but the player.** The design of the Android ones in the look chosen for each in the
+  app («تخصيص الأداة»: colour, light or dark, digits), by default the theme of the app, light or dark as the phone is
+  (`WidgetDesign.swift`, `WidgetProgress.swift`; the app hands the looks over in the App Group, `WidgetLooks.swift`): tiles on a panel, the next prayer and today in a pill, icons on
   cookies, a wavy ring and the 33 beads of the tasbih. «مواقيت الصلاة» is the next prayer alone when small and has the
   five of the day under it when medium; after Isha the first of them is tomorrow's Fajr. Check light, dark, a tinted and
   a clear Home Screen (iOS 18 and 26: every tile is see-through, all words still show, what is done stands out from what
   remains, and the cover keeps its colours as a tile), and the largest text. The Lock Screen's widgets and the Live
-  Activity keep the system's look.
-- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. They keep Arabic-Indic digits.
+  Activity keep the system's look; the widgets there have digits of their own, and the Live Activity those common to all.
+  From iOS 17 a long press on a placed widget offers «تعديل الأداة» (in the language of the phone), for that copy alone:
+  «اللون», «المظهر» and «الأرقام», only those it shows (the player and the Lock Screen have digits alone, the bookmarks,
+  the ayah, the dhikr and the dua no digits), each «كما في التطبيق» until changed (`WidgetEdit.swift`). Place two copies,
+  edit one, then change the look in the app: only the other follows. After an update from a version whose
+  widgets could not be edited, those already placed must stay, show today and can be edited.
+- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. «وردي» and «ورد الحفظ» have the
+  digits chosen for them, their sentences too («من 15 دقيقة»); «الفواصل» and «آية اليوم» keep Arabic-Indic digits.
   - «الفواصل»: the bookmark placed last (iOS small), or up to four, the newest first: one or two with a row each, three
     or four in two columns read from the right. On Android up to six, as many as the size holds: a row each while they
     fit, then two in a row. Each opens its own bookmark, on its ayah or
@@ -970,11 +984,20 @@ progress ring and Arabic percentage show determinate progress.
     asked for only from «موقع الجهاز». While alerts are on and the system keeps them from sounding, one row at the top says so.
 - **Home-screen widgets.** Go to «الإعدادات» › «أدوات الشاشة الرئيسية». The chips under the title, «الكل», «القراءة والحفظ»,
   «الصلاة والأذكار» and «الاستماع», narrow the pictures to one kind and return to the top; they stay in place while the pictures scroll.
-  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for the widgets and the prayer times only: the
-    pictures follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
-    keep Arabic-Indic digits.
-  - The page shows a picture of every widget as it looks on the home screen, light or dark as
-    the phone is, whatever the theme of the app, and, from Android 12 on, in the wallpaper's colours as the widgets themselves: the chosen place's
+  - **«تخصيص الأداة».** Tap a picture, or the button beside «إضافة», to open a sheet with the widget over a wallpaper
+    and its choices under it: «اللون» (the theme of the app, the wallpaper from Android 12 on, or one of the nine
+    themes), «المظهر» (تلقائي, as the phone is, or always light or dark), «الأرقام» (١٢٣ or 123) and, on Android,
+    «الشفافية» up to ٣٠٪, over a wallpaper that is light at one end and dark at the other. Only what a widget has is
+    there: the players keep their surah's colours and the quotes have no numbers; before Android 12, where only the
+    digits can be chosen, a widget without them has no button. A choice is saved, and seen in the picture and on the
+    home screen, at once; «تطبيق على كل الأدوات» gives it to every widget and says so in its place. The look belongs to
+    the kind of widget, not to one copy of it, and is not in the backup file of the app. On a phone on its side the
+    picture stands beside the choices.
+  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each
+    had, and for the prayer times (neither is selected while a widget differs): the pictures follow it at once. Check
+    the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
+  - The page shows a picture of every widget as it looks on the home screen, in the theme of the app until the reader
+    chooses another colour, and light or dark as the phone is: the chosen place's
     timetable, the next prayer (on iOS its Lock Screen shapes), a working tasbih, today's dhikr and today's dua, without
     requiring notification access or a home-screen installation. The button beside the title opens the location sheet.
     Change the place and toggle live updates to check the Android clock or iOS countdown. The clocks stop ticking out of
@@ -1033,8 +1056,8 @@ whose accent changes with the time: lapis by day, on the cream page of green and
 selected and recited ayah are lapis at both, to be told from a favorite and from the ayah of a yellow bookmark. So do **black with gold** (a black ground, gold flowers, ivory fields), whose accent is bronze by day, on
 the cream page, and gold by night, on charcoal, and whose selected and recited ayah are grey for the same reason (on the web, where both can show at once, the recited one is paler),
 and **turquoise** (coral flowers). Not the bookmarks, the highlights or the tajweed rules, whose colours
-carry a meaning, nor listening mode, which wears its surah's colours, nor the home screen widgets, the notifications and
-the first frame while the app starts. In the red theme «حذف» is an orange red, apart from the wine red of the buttons.
+carry a meaning, nor listening mode, which wears its surah's colours, nor the notifications and the first frame while
+the app starts. The home-screen widgets follow the theme unless the reader gave them a colour of their own. In the red theme «حذف» is an orange red, apart from the wine red of the buttons.
 The painted frames are deeper by night, and have the surah, juz and page numbers beside them in a grey of the same
 colour, in gold beside the lapis and the black ones. The pack has no picture of them: the
 apps paint them from its day frames (`shared/core` `paintFrame`), and so does the web's server, whose build writes them as

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,25 +51,21 @@ import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.widgetClock
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.ic_dua
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
-import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_afternoon
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_dawn
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_noon
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_set
-import com.haithamassoli.aywabayan.ui.resources.reminders_counter
-import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.widgets_countdown
+import com.haithamassoli.aywabayan.ui.resources.widgets_customize_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_gallery_hint
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
 import com.haithamassoli.aywabayan.ui.resources.widgets_lock_screen
 import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
-import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer_section
 import com.haithamassoli.aywabayan.ui.resources.widgets_round
 import com.haithamassoli.aywabayan.ui.resources.widgets_subhan
+import com.haithamassoli.aywabayan.ui.widgets.isCustomizable
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
@@ -79,7 +76,8 @@ import kotlin.time.Clock
 
 /**
  * The widgets, or those of one [kind], as they look on the home screen, with the reader's own times, bookmarks and
- * wird where there are some. The pictures live here only, so the reader knows what a widget is before placing it.
+ * wird where there are some, and in the colours the reader gave them. The pictures live here only, so the reader knows
+ * what a widget is before placing it.
  */
 @Composable
 internal fun WidgetGallery(
@@ -89,14 +87,20 @@ internal fun WidgetGallery(
     openLocation: () -> Unit,
 ) {
     val adder = rememberWidgetAdder()
-    val palette = rememberWidgetPalette()
-    SettingsNote(Res.string.widgets_gallery_hint)
+    var customized by rememberSaveable { mutableStateOf<HomeWidget?>(null) }
+    customized?.let { widget -> WidgetSheet(widget, days, adder) { customized = null } }
+    val actions = remember(adder) { WidgetActions(adder) { customized = it } }
+    if (HomeWidget.entries.all { !it.offered || it.isCustomizable }) {
+        SettingsNote(Res.string.widgets_gallery_hint, Res.string.widgets_customize_hint)
+    } else {
+        SettingsNote(Res.string.widgets_gallery_hint)
+    }
     WidgetKind.offered().filter { kind == null || it == kind }.forEach { shown ->
         Setting(shown.setting) {
             when (shown) {
-                WidgetKind.READING -> ReadingWidgets(adder, palette)
-                WidgetKind.PRAYER -> PrayerWidgets(settings, days.today, days.next, adder, palette, openLocation)
-                WidgetKind.LISTENING -> PlayerWidgets(adder)
+                WidgetKind.READING -> ReadingWidgets(days, actions)
+                WidgetKind.PRAYER -> PrayerWidgets(settings, days, actions, openLocation)
+                WidgetKind.LISTENING -> PlayerWidgets(days, actions)
             }
         }
     }
@@ -115,10 +119,8 @@ internal fun Samples(content: @Composable () -> Unit) {
 @Composable
 private fun PrayerWidgets(
     settings: ReminderSettings,
-    today: ReminderDay,
-    next: PrayerTime,
-    adder: WidgetAdder,
-    palette: WidgetPalette,
+    days: PrayerDays,
+    actions: WidgetActions,
     openLocation: () -> Unit,
 ) {
     Column {
@@ -127,73 +129,21 @@ private fun PrayerWidgets(
             Box(Modifier.weight(1f)) { SettingsCategory(stringResource(Res.string.widgets_prayer_section)) }
             LocationButton(settings, openLocation)
         }
-        // The next prayer is one of today's, or tomorrow's Fajr in the place of today's.
-        val index = today.prayers.indexOf(next).coerceAtLeast(0)
         Samples {
-            WideSample(HomeWidget.PRAYER, Res.string.widgets_prayer, adder, 176.dp, palette.panel) {
-                PrayerPicture(settings, today, next, index, palette)
+            WideSample(HomeWidget.PRAYER, days, actions)
+            Row(
+                Modifier.widthIn(max = WideWidth).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val place = if (Reminders.isIos) Res.string.widgets_lock_screen else null
+                SmallSample(HomeWidget.NEXT_PRAYER, days, actions, Modifier.weight(1f), place)
+                SmallSample(HomeWidget.TASBIH, days, actions, Modifier.weight(1f))
+                // Without the tasbih the other one keeps its half of the row.
+                if (!HomeWidget.TASBIH.offered) Spacer(Modifier.weight(1f))
             }
-            SmallWidgets(settings, today, next, index, adder, palette)
-            WideSample(HomeWidget.DHIKR, Res.string.reminders_dhikr_widget, adder, QuoteHeight, palette.secondary) {
-                QuotePicture(
-                    Res.string.reminders_dhikr_widget,
-                    Res.drawable.ic_star,
-                    today.dhikr,
-                    palette.secondary,
-                    palette.onSecondary,
-                    palette.decorAlpha,
-                )
-            }
-            WideSample(HomeWidget.DUA, Res.string.reminders_dua, adder, QuoteHeight, palette.tertiary) {
-                QuotePicture(
-                    Res.string.reminders_dua,
-                    Res.drawable.ic_dua,
-                    today.dua,
-                    palette.tertiary,
-                    palette.onTertiary,
-                    palette.decorAlpha,
-                )
-            }
+            WideSample(HomeWidget.DHIKR, days, actions)
+            WideSample(HomeWidget.DUA, days, actions)
         }
-    }
-}
-
-@Composable
-private fun SmallWidgets(
-    settings: ReminderSettings,
-    today: ReminderDay,
-    next: PrayerTime,
-    index: Int,
-    adder: WidgetAdder,
-    palette: WidgetPalette,
-) {
-    Row(
-        Modifier.widthIn(max = WideWidth).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SmallSample(
-            HomeWidget.NEXT_PRAYER,
-            Res.string.widgets_next_prayer,
-            adder,
-            if (Reminders.isIos) LockScreen else palette.primary,
-            Modifier.weight(1f),
-            if (Reminders.isIos) Res.string.widgets_lock_screen else null,
-        ) {
-            if (Reminders.isIos) {
-                LockScreenPicture(settings, today, next)
-            } else {
-                NextPrayerPicture(today, next, index, palette)
-            }
-        }
-        SmallSample(
-            HomeWidget.TASBIH,
-            Res.string.reminders_counter,
-            adder,
-            palette.panel,
-            Modifier.weight(1f),
-        ) { TasbihPicture(palette) }
-        // Without the tasbih the other one keeps its half of the row.
-        if (!HomeWidget.TASBIH.offered) Spacer(Modifier.weight(1f))
     }
 }
 
@@ -207,15 +157,18 @@ private val PrayerIcons =
         Res.drawable.ic_moon,
     )
 
+/** The next prayer is one of today's, or tomorrow's Fajr in the place of today's. */
+private fun ReminderDay.indexOf(next: PrayerTime): Int = prayers.indexOf(next).coerceAtLeast(0)
+
 /** The next prayer over the five of the day, where it has a pill of its own. */
 @Composable
-private fun PrayerPicture(
+internal fun PrayerPicture(
     settings: ReminderSettings,
     today: ReminderDay,
     next: PrayerTime,
-    index: Int,
     palette: WidgetPalette,
 ) {
+    val index = today.indexOf(next)
     Column(Modifier.fillMaxSize().padding(WidgetPadding), verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
         Row(
             Modifier
@@ -265,12 +218,12 @@ private fun PrayerPicture(
 
 /** On Android's home screen, always with its countdown. */
 @Composable
-private fun NextPrayerPicture(
+internal fun NextPrayerPicture(
     today: ReminderDay,
     next: PrayerTime,
-    index: Int,
     palette: WidgetPalette,
 ) {
+    val index = today.indexOf(next)
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WidgetBadge(PrayerIcons[index], palette.accent, palette.onAccent)
@@ -289,7 +242,7 @@ private fun NextPrayerPicture(
 }
 
 /** A night sky, for the wallpaper that iOS draws its Lock Screen widgets on, in white. */
-private val LockScreen = Color(0xFF26324A)
+internal val LockScreen = Color(0xFF26324A)
 private val LockScreenShade = Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))
 
 /**
@@ -297,7 +250,7 @@ private val LockScreenShade = Brush.verticalGradient(listOf(Color.Transparent, C
  * to this one.
  */
 @Composable
-private fun LockScreenPicture(
+internal fun LockScreenPicture(
     settings: ReminderSettings,
     today: ReminderDay,
     next: PrayerTime,
@@ -344,7 +297,7 @@ private fun LockScreenPicture(
 }
 
 @Composable
-private fun QuotePicture(
+internal fun QuotePicture(
     title: StringResource,
     icon: DrawableResource,
     quote: String,
@@ -368,7 +321,7 @@ private fun QuotePicture(
 
 /** It counts here as it does on the home screen: both share one count. */
 @Composable
-private fun TasbihPicture(palette: WidgetPalette) {
+internal fun TasbihPicture(palette: WidgetPalette) {
     val progress by Reminders.tasbih.state.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().padding(WidgetPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -435,5 +388,3 @@ private fun LiveClock(
         bold = left,
     )
 }
-
-private val QuoteHeight = 140.dp

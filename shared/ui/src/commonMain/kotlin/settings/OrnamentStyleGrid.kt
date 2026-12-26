@@ -281,7 +281,7 @@ internal val OrnamentStyle.title: StringResource
         }
 
 /** The name without «السمة», for under the picture. */
-private val OrnamentStyle.shortTitle: StringResource
+internal val OrnamentStyle.shortTitle: StringResource
     get() =
         when (this) {
             OrnamentStyle.GREEN -> Res.string.ornaments_green_short

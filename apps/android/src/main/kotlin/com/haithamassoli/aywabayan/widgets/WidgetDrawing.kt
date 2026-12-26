@@ -16,8 +16,8 @@ import kotlin.math.sin
  * The progress of the widgets in the shapes of Material 3 Expressive, which a launcher's own ProgressBar cannot draw:
  * a wave as far as it went, a gap and a plain track after it.
  *
- * Every picture is a mask with no colour of its own. The layouts tint it with a colour resource, so a launcher that
- * turns to night mode, or takes the colours of a new wallpaper, recolours it without the app. One byte a pixel also
+ * Every picture is a mask with no colour of its own. The layouts and [WidgetPaint] tint it, so a launcher that turns to
+ * night mode, or takes the colours of a new wallpaper, recolours it without the app. One byte a pixel also
  * keeps the largest around 130 KB, far below what a widget may hold.
  */
 internal object WidgetDrawing {

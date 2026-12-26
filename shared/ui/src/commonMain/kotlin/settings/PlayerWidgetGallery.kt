@@ -43,11 +43,8 @@ import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_of
 import com.haithamassoli.aywabayan.ui.resources.widgets_player
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar_hint
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover_hint
-import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage_hint
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -58,9 +55,11 @@ import org.jetbrains.compose.resources.stringResource
  * one the widgets themselves have no surah to show. Their colours are those of the surah's cover, in every theme.
  */
 @Composable
-internal fun PlayerWidgets(adder: WidgetAdder) {
+internal fun PlayerWidgets(
+    days: PrayerDays,
+    actions: WidgetActions,
+) {
     SettingsCategory(stringResource(Res.string.widgets_player))
-    val ground = surahPalette(Sample.surah).base
     Samples {
         // Small as it is, it leaves room for its name beside it.
         Row(
@@ -68,37 +67,27 @@ internal fun PlayerWidgets(adder: WidgetAdder) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            WidgetPicture(ground, Modifier.weight(1f).height(SmallHeight)) { CoverPicture() }
+            val cover = HomeWidget.LISTENING_COVER
+            HomeWidgetPicture(cover, days, Modifier.weight(1f), actions.customizing(cover))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SampleName(Res.string.widgets_player_cover, Res.string.widgets_player_cover_hint)
-                AddButton(Res.string.widgets_player_cover, HomeWidget.LISTENING_COVER, adder)
+                SampleName(cover.title, Res.string.widgets_player_cover_hint)
+                SampleButtons(cover, actions)
             }
         }
-        WideSample(
-            HomeWidget.LISTENING_BAR,
-            Res.string.widgets_player_bar,
-            adder,
-            188.dp,
-            ground,
-            Res.string.widgets_player_bar_hint,
-        ) { BarPicture() }
-        WideSample(
-            HomeWidget.LISTENING_STAGE,
-            Res.string.widgets_player_stage,
-            adder,
-            348.dp,
-            ground,
-            Res.string.widgets_player_stage_hint,
-        ) { StagePicture() }
+        WideSample(HomeWidget.LISTENING_BAR, days, actions, Res.string.widgets_player_bar_hint)
+        WideSample(HomeWidget.LISTENING_STAGE, days, actions, Res.string.widgets_player_stage_hint)
     }
 }
+
+/** Under the cover while it is drawn. */
+internal val PlayerGround get() = surahPalette(Sample.surah).base
 
 /** The recitation the pictures are in the middle of. */
 private val Sample = AyahKey(18, 44)
 private val SampleReciter = Reciters.all.first().name
 
 @Composable
-private fun CoverPicture() {
+internal fun CoverPicture() {
     Box(Modifier.fillMaxSize()) {
         SurahArtwork(Sample.surah, Modifier.fillMaxSize())
         Spacer(
@@ -118,7 +107,7 @@ private fun CoverPicture() {
 }
 
 @Composable
-private fun BarPicture() {
+internal fun BarPicture() {
     if (Reminders.isIos) IosBarPicture() else AndroidBarPicture()
 }
 
@@ -156,7 +145,7 @@ private fun AndroidBarPicture() {
 }
 
 @Composable
-private fun StagePicture() {
+internal fun StagePicture() {
     Column(
         Modifier.fillMaxSize().background(Glass).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

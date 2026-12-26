@@ -59,6 +59,8 @@ enum AppStart {
     static func run() {
         guard !started else { return }
         started = true
+        // Before Koin, which makes the looks of the widgets follow the theme of the app.
+        WidgetLookStore.shared.start()
         // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
         MainViewControllerKt.doInitKoin(
             recitation: TilawaReciter(),

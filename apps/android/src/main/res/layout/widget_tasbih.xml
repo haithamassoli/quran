@@ -10,6 +10,7 @@
         android:layout_marginBottom="8dp"
         android:layout_weight="1">
         <ImageView
+            android:id="@+id/tasbih_track"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no"
@@ -48,6 +49,7 @@
         android:gravity="center"
         android:orientation="horizontal">
         <ImageView
+            android:id="@+id/tasbih_add_icon"
             style="@style/WidgetAddIcon"
             android:importantForAccessibility="no"
             android:layout_width="24dp"

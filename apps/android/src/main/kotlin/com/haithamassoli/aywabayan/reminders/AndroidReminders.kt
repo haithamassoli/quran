@@ -62,11 +62,8 @@ internal class AndroidReminders(
 
     fun attach() {
         ReminderDigits.attach(app.reminderPreferences.getBoolean(WESTERN, false)) { western ->
+            // The widgets are drawn again by their looks (AndroidWidgetLooks), which are saved with every such choice.
             app.reminderPreferences.edit { putBoolean(WESTERN, western) }
-            reminderWork {
-                app.refreshWidgets()
-                app.showTasbih()
-            }
         }
         Reminders.tasbih.update(app.tasbihCount)
         Reminders.attach(this, app.reminderPreferences.getString(SETTINGS, null).orEmpty())

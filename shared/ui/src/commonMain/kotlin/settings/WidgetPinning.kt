@@ -45,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_size_medium
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_small
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird
 import com.haithamassoli.aywabayan.ui.resources.wird_title
+import com.haithamassoli.aywabayan.ui.widgets.isCustomizable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.StringResource
@@ -112,6 +113,15 @@ internal class WidgetAdder(
     val direct: Boolean,
     val add: (HomeWidget) -> Unit,
 )
+
+/** What the reader can do with a widget of the gallery. */
+internal class WidgetActions(
+    val adder: WidgetAdder,
+    private val customize: (HomeWidget) -> Unit,
+) {
+    /** `null` where there is nothing to choose. */
+    fun customizing(widget: HomeWidget): (() -> Unit)? = if (widget.isCustomizable) ({ customize(widget) }) else null
+}
 
 /** iOS 16 has only the widgets without buttons: the tasbih, «وردي» and the player need iOS 17 (ReminderWidgets.swift). */
 internal val HomeWidget.offered: Boolean

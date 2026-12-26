@@ -251,9 +251,9 @@ internal fun ScheduledAheadNote(settings: ReminderSettings) {
 }
 
 @Composable
-internal fun SettingsNote(label: StringResource) {
+internal fun SettingsNote(vararg labels: StringResource) {
     Text(
-        stringResource(label).displayDigits(),
+        labels.map { stringResource(it) }.joinToString(" ").displayDigits(),
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),

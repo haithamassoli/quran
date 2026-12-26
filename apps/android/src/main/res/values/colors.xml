@@ -6,9 +6,9 @@
     <!-- The icons of the app's shortcuts. -->
     <color name="shortcut_ground">#DCEEE3</color>
     <color name="shortcut_icon">#115E47</color>
-    <!-- The widgets before Android 12, in the app's own green. From Android 12 they take the colours of the wallpaper:
-         values-v31 and values-v34, each with its night twin. A name keeps its role in all six files, and one
-         that a file lacks comes from the file before it. -->
+    <!-- The widgets in the app's own green: what a layout shows before the app has drawn it, in the launcher's picker
+         too, and all there is before Android 12. From there on WidgetPaint puts the colours the reader chose over them;
+         those of the wallpaper are in values-v31 and values-v34. -->
     <!-- The panel, and the tiles on it. -->
     <color name="widget_background">#ECF4EE</color>
     <color name="widget_tile">#FBFFFC</color>
@@ -32,18 +32,43 @@
     <!-- The player before the first recitation, under white text by day and by night. -->
     <color name="widget_player">#0E3B2C</color>
     <color name="widget_player_soft">#2E8B67</color>
-    <!-- The icons of BookmarkSwatch in shared/ui (Colors.kt). -->
-    <color name="widget_bookmark_red">#C5262A</color>
-    <color name="widget_bookmark_yellow">#D6A219</color>
-    <color name="widget_bookmark_green">#439E26</color>
-    <color name="widget_bookmark_blue">#0085CC</color>
-    <color name="widget_bookmark_orange">#DB6913</color>
-    <color name="widget_bookmark_purple">#942297</color>
+    <!-- The icons of BookmarkSwatch in shared/ui (Colors.kt), by day and by night: a widget can be light or dark
+         whatever the phone is. The names without either, at the end and in values-night, follow the phone. -->
+    <color name="widget_bookmark_red_day">#C5262A</color>
+    <color name="widget_bookmark_red_night">#FF5257</color>
+    <color name="widget_bookmark_yellow_day">#D6A219</color>
+    <color name="widget_bookmark_yellow_night">#FFC600</color>
+    <color name="widget_bookmark_green_day">#439E26</color>
+    <color name="widget_bookmark_green_night">#62BA46</color>
+    <color name="widget_bookmark_blue_day">#0085CC</color>
+    <color name="widget_bookmark_blue_night">#09A8FF</color>
+    <color name="widget_bookmark_orange_day">#DB6913</color>
+    <color name="widget_bookmark_orange_night">#F7821B</color>
+    <color name="widget_bookmark_purple_day">#942297</color>
+    <color name="widget_bookmark_purple_night">#A550A6</color>
     <!-- The `selection` of the same swatches: the cookie behind each icon. -->
-    <color name="widget_bookmark_red_soft">#FEDFD8</color>
-    <color name="widget_bookmark_yellow_soft">#FFF1B8</color>
-    <color name="widget_bookmark_green_soft">#DBEBD3</color>
-    <color name="widget_bookmark_blue_soft">#D5EAF5</color>
-    <color name="widget_bookmark_orange_soft">#FFE1BF</color>
-    <color name="widget_bookmark_purple_soft">#F7DFEE</color>
+    <color name="widget_bookmark_red_soft_day">#FEDFD8</color>
+    <color name="widget_bookmark_red_soft_night">#452F2A</color>
+    <color name="widget_bookmark_yellow_soft_day">#FFF1B8</color>
+    <color name="widget_bookmark_yellow_soft_night">#433C22</color>
+    <color name="widget_bookmark_green_soft_day">#DBEBD3</color>
+    <color name="widget_bookmark_green_soft_night">#203B1E</color>
+    <color name="widget_bookmark_blue_soft_day">#D5EAF5</color>
+    <color name="widget_bookmark_blue_soft_night">#213845</color>
+    <color name="widget_bookmark_orange_soft_day">#FFE1BF</color>
+    <color name="widget_bookmark_orange_soft_night">#423220</color>
+    <color name="widget_bookmark_purple_soft_day">#F7DFEE</color>
+    <color name="widget_bookmark_purple_soft_night">#422E3E</color>
+    <color name="widget_bookmark_red">@color/widget_bookmark_red_day</color>
+    <color name="widget_bookmark_yellow">@color/widget_bookmark_yellow_day</color>
+    <color name="widget_bookmark_green">@color/widget_bookmark_green_day</color>
+    <color name="widget_bookmark_blue">@color/widget_bookmark_blue_day</color>
+    <color name="widget_bookmark_orange">@color/widget_bookmark_orange_day</color>
+    <color name="widget_bookmark_purple">@color/widget_bookmark_purple_day</color>
+    <color name="widget_bookmark_red_soft">@color/widget_bookmark_red_soft_day</color>
+    <color name="widget_bookmark_yellow_soft">@color/widget_bookmark_yellow_soft_day</color>
+    <color name="widget_bookmark_green_soft">@color/widget_bookmark_green_soft_day</color>
+    <color name="widget_bookmark_blue_soft">@color/widget_bookmark_blue_soft_day</color>
+    <color name="widget_bookmark_orange_soft">@color/widget_bookmark_orange_soft_day</color>
+    <color name="widget_bookmark_purple_soft">@color/widget_bookmark_purple_soft_day</color>
 </resources>

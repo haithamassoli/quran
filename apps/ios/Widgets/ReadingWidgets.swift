@@ -3,48 +3,45 @@ import UIKit
 import WidgetKit
 
 /// «الفواصل»: the bookmark placed last, or up to four of them, each leading to its own ayah.
-struct BookmarksWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.bookmarks.rawValue, provider: BookmarksProvider()) { entry in
-            BookmarksCard(cards: entry.cards)
-        }
-        .configurationDisplayName("الفواصل")
-        .description("عُد إلى آيات فواصلك من الشاشة الرئيسية")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+enum BookmarksFace: WidgetFace {
+    static let kind = ReadingStore.Kind.bookmarks.rawValue
+    static let title = "الفواصل"
+    static let detail = "عُد إلى آيات فواصلك من الشاشة الرئيسية"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: BookmarksProvider { BookmarksProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .bookmarks }
+    static func card(_ entry: BookmarksProvider.Entry) -> some View { BookmarksCard(cards: entry.cards) }
 }
 
 /// «ورد الحفظ»: how much of today's portion of «حفظي» is done, and what to recite next. Its kind stays «wird», so
-/// that the widgets placed before «وردي» (`DailyWirdWidget`) existed stay in place.
-struct WirdWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.wird.rawValue, provider: WirdProvider()) { entry in
-            WirdCard(plan: entry.plan)
-        }
-        .configurationDisplayName("ورد الحفظ")
-        .description("تقدّمك في ورد الحفظ والمراجعة وما يليه")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+/// that the widgets placed before «وردي» (`DailyWirdFace`) existed stay in place.
+enum WirdFace: WidgetFace {
+    static let kind = ReadingStore.Kind.wird.rawValue
+    static let title = "ورد الحفظ"
+    static let detail = "تقدّمك في ورد الحفظ والمراجعة وما يليه"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: WirdProvider { WirdProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .wird }
+    static func card(_ entry: WirdProvider.Entry) -> some View { WirdCard(plan: entry.plan) }
 }
 
 /// «آية اليوم», in the mushaf's own font.
-struct AyahWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: ReadingStore.Kind.ayah.rawValue, provider: AyahProvider()) { entry in
-            AyahCard(entry: entry)
-        }
-        .configurationDisplayName("آية اليوم")
-        .description("آية تتجدّد كل يوم، واضغط لتفتحها في المصحف")
-        .supportedFamilies([.systemSmall, .systemMedium])
-        .contentMarginsDisabled()
-    }
+enum AyahFace: WidgetFace {
+    static let kind = ReadingStore.Kind.ayah.rawValue
+    static let title = "آية اليوم"
+    static let detail = "آية تتجدّد كل يوم، واضغط لتفتحها في المصحف"
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium]
+    static var provider: AyahProvider { AyahProvider() }
+
+    static func name(in family: WidgetFamily) -> WidgetName { .ayah }
+    static func card(_ entry: AyahProvider.Entry) -> some View { AyahCard(entry: entry) }
 }
 
 // MARK: - Timelines
 
-private struct BookmarksProvider: TimelineProvider {
+struct BookmarksProvider: TimelineProvider {
     struct Entry: TimelineEntry {
         let date = Date()
         /// `nil` until the app has run with this widget: the reader may have bookmarks it does not know of.
@@ -66,7 +63,7 @@ private struct BookmarksProvider: TimelineProvider {
 /// How many days a timeline of the plan or the ayah holds before WidgetKit asks for the next ones.
 private let timelineDays = 3
 
-private struct WirdProvider: TimelineProvider {
+struct WirdProvider: TimelineProvider {
     enum Plan {
         /// The app has not run since this widget exists, or not for longer than the days it wrote.
         case unknown
@@ -99,7 +96,7 @@ private struct WirdProvider: TimelineProvider {
     }
 }
 
-private struct AyahProvider: TimelineProvider {
+struct AyahProvider: TimelineProvider {
     struct Entry: TimelineEntry {
         let date: Date
         let ayah: SavedAyah?
@@ -175,37 +172,41 @@ private struct BookmarksCard: View {
 /// The bookmark on a cookie in its own colour, over its name and its ayah where it has the widget to itself, or
 /// beside them.
 private struct BookmarkTile: View {
+    @Environment(\.tones) private var tones
     let card: SavedBookmark
     let large: Bool
 
     var body: some View {
+        let swatch = card.swatch(in: tones)
         let layout = large
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
             Badge(
-                icon: Image(systemName: "bookmark.fill"), size: large ? 52 : 38, color: card.swatch.soft,
-                onColor: card.swatch.tint
+                icon: Image(systemName: "bookmark.fill"), size: large ? 52 : 38, color: swatch.soft,
+                onColor: swatch.tint
             )
             if large { Spacer(minLength: 0) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(card.title).font(large ? .headline : .subheadline.weight(.semibold))
                 Text(card.reference)
                     .font(large ? .subheadline : .caption)
-                    .foregroundStyle(Tone.secondaryText)
+                    .foregroundStyle(tones.secondaryText)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.6)
         }
         .padding(large ? 12 : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .foregroundStyle(Tone.text)
-        .ground(Tone.tile, in: tileShape)
+        .foregroundStyle(tones.text)
+        .ground(tones.tile, in: tileShape)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 private struct WirdCard: View {
+    @Environment(\.tones) private var tones
+    @Environment(\.westernDigits) private var western
     @Environment(\.widgetFamily) private var family
     let plan: WirdProvider.Plan
 
@@ -223,7 +224,7 @@ private struct WirdCard: View {
     /// The ring with the pages done, or the book on a day with nothing to count, and what is next in a tile of its own.
     private func portion(_ day: SavedWird) -> some View {
         let counted = day.total > 0
-        let spoken = "\(day.done.arabicDigits) من \(day.total.arabicDigits)"
+        let spoken = "\(day.done.digits(western: western)) من \(day.total.digits(western: western))"
         let small = family == .systemSmall
         let head = small ? AnyLayout(VStackLayout(spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         return VStack(spacing: Metric.gap) {
@@ -231,7 +232,7 @@ private struct WirdCard: View {
                 if counted {
                     WavyRing(
                         progress: Double(day.done) / Double(day.total),
-                        number: "\(day.done.arabicDigits)/\(day.total.arabicDigits)",
+                        number: "\(day.done.digits(western: western))/\(day.total.digits(western: western))",
                         spoken: "ورد الحفظ، أتممت \(spoken)"
                     )
                 } else {
@@ -241,7 +242,7 @@ private struct WirdCard: View {
                 if !small || !counted {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("ورد الحفظ").font(.title3.bold())
-                        if counted { Text(spoken).font(.subheadline).foregroundStyle(Tone.secondaryText) }
+                        if counted { Text(spoken).font(.subheadline).foregroundStyle(tones.secondaryText) }
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -250,20 +251,21 @@ private struct WirdCard: View {
             }
             .padding(4)
             .frame(maxHeight: .infinity)
-            Text(day.detail)
+            Text(day.detail.digits(western: western))
                 .font(.footnote.weight(.semibold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
-                .foregroundStyle(Tone.onPrimary)
+                .foregroundStyle(tones.onPrimary)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40, alignment: .leading)
-                .ground(Tone.primary, in: tileShape)
+                .ground(tones.primary, in: tileShape)
         }
         .padding(Metric.padding)
     }
 }
 
 private struct AyahCard: View {
+    @Environment(\.tones) private var tones
     @Environment(\.widgetFamily) private var family
     let entry: AyahProvider.Entry
 
@@ -295,17 +297,17 @@ private struct AyahCard: View {
             if family == .systemSmall {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("آية اليوم").font(.caption.bold())
-                    Text(reference).font(.caption2).foregroundStyle(Tone.secondaryText)
+                    Text(reference).font(.caption2).foregroundStyle(tones.secondaryText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text("آية اليوم").font(.subheadline.bold()).frame(maxWidth: .infinity, alignment: .leading)
                 Text(reference)
                     .font(.caption)
-                    .foregroundStyle(Tone.onSecondary)
+                    .foregroundStyle(tones.onSecondary)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 5)
-                    .ground(Tone.secondary, in: Capsule())
+                    .ground(tones.secondary, in: Capsule())
             }
         }
         .lineLimit(1)
@@ -316,14 +318,14 @@ private struct AyahCard: View {
 
 private extension SavedBookmark {
     /// The app's own swatches (Colors.kt), and the grounds the Android widget gives them.
-    var swatch: (tint: Color, soft: Color) {
+    func swatch(in tones: Tones) -> (tint: Color, soft: Color) {
         switch color {
-        case "yellow": (Color(light: 0xD6A219, dark: 0xFFC600), Color(light: 0xFFF1B8, dark: 0x433C22))
-        case "green": (Color(light: 0x439E26, dark: 0x62BA46), Color(light: 0xDBEBD3, dark: 0x203B1E))
-        case "blue": (Color(light: 0x0085CC, dark: 0x09A8FF), Color(light: 0xD5EAF5, dark: 0x213845))
-        case "orange": (Color(light: 0xDB6913, dark: 0xF7821B), Color(light: 0xFFE1BF, dark: 0x423220))
-        case "purple": (Color(light: 0x942297, dark: 0xA550A6), Color(light: 0xF7DFEE, dark: 0x422E3E))
-        default: (Color(light: 0xC5262A, dark: 0xFF5257), Color(light: 0xFEDFD8, dark: 0x452F2A))
+        case "yellow": (tones.color(light: 0xD6A219, dark: 0xFFC600), tones.color(light: 0xFFF1B8, dark: 0x433C22))
+        case "green": (tones.color(light: 0x439E26, dark: 0x62BA46), tones.color(light: 0xDBEBD3, dark: 0x203B1E))
+        case "blue": (tones.color(light: 0x0085CC, dark: 0x09A8FF), tones.color(light: 0xD5EAF5, dark: 0x213845))
+        case "orange": (tones.color(light: 0xDB6913, dark: 0xF7821B), tones.color(light: 0xFFE1BF, dark: 0x423220))
+        case "purple": (tones.color(light: 0x942297, dark: 0xA550A6), tones.color(light: 0xF7DFEE, dark: 0x422E3E))
+        default: (tones.color(light: 0xC5262A, dark: 0xFF5257), tones.color(light: 0xFEDFD8, dark: 0x452F2A))
         }
     }
 }

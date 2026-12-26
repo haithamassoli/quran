@@ -16,10 +16,10 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import com.haithamassoli.aywabayan.MainActivity
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationSnapshot
 import com.haithamassoli.aywabayan.ui.listening.recitationCommandIntent
+import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.widgets.LOW
 import com.haithamassoli.aywabayan.widgets.WidgetDrawing
 import com.haithamassoli.aywabayan.widgets.show
@@ -38,12 +38,14 @@ internal class ListeningWidgetViews(
         size: Size,
         snapshot: RecitationSnapshot?,
         cover: WidgetCover?,
+        western: Boolean,
     ): RemoteViews {
         val short = widget == R.layout.widget_listening_stage && size.height < STAGE_LOW
         val layout = if (short) R.layout.widget_listening_bar else widget
         val low = layout == R.layout.widget_listening_bar && size.height < BAR_LOW
         return RemoteViews(context.packageName, if (low) R.layout.widget_listening_bar_low else layout).apply {
             fill(layout, snapshot, cover)
+            texts(layout, snapshot, western)
             // The title of a low «غلاف» stands over the calligraphy.
             val covered = layout == R.layout.widget_listening_cover && size.height < LOW
             setInt(R.id.listening_artwork, "setImageAlpha", if (covered) COVERED_ALPHA else OPAQUE)
@@ -80,15 +82,15 @@ internal class ListeningWidgetViews(
             val ground = if (cover != null) R.drawable.widget_listening_card else R.drawable.widget_listening_idle
             setInt(android.R.id.background, "setBackgroundResource", ground)
         }
-        texts(layout, snapshot)
         buttons(layout, snapshot)
     }
 
     private fun RemoteViews.texts(
         layout: Int,
         snapshot: RecitationSnapshot?,
+        western: Boolean,
     ) {
-        setTextViewText(R.id.listening_title, title(layout, snapshot))
+        setTextViewText(R.id.listening_title, title(layout, snapshot, western))
         setTextViewText(
             R.id.listening_reciter,
             when {
@@ -100,14 +102,19 @@ internal class ListeningWidgetViews(
         if (layout == R.layout.widget_listening_stage) {
             setTextViewText(
                 R.id.listening_ayah,
-                snapshot?.let { context.getString(R.string.widget_listening_ayah, it.ayah.toArabicIndicDigits()) },
+                snapshot?.let {
+                    context.getString(
+                        R.string.widget_listening_ayah,
+                        it.ayah.toString().displayDigits(western),
+                    )
+                },
             )
             setTextViewText(
                 R.id.listening_count,
                 snapshot?.let {
                     context.getString(
                         R.string.widget_listening_count,
-                        it.ayahCount.toArabicIndicDigits(),
+                        it.ayahCount.toString().displayDigits(western),
                     )
                 },
             )
@@ -132,9 +139,10 @@ internal class ListeningWidgetViews(
     private fun title(
         layout: Int,
         snapshot: RecitationSnapshot?,
+        western: Boolean,
     ): String {
         if (snapshot == null) return context.getString(R.string.widget_listening_idle)
-        val ayah = context.getString(R.string.widget_listening_ayah, snapshot.ayah.toArabicIndicDigits())
+        val ayah = context.getString(R.string.widget_listening_ayah, snapshot.ayah.toString().displayDigits(western))
         return when (layout) {
             R.layout.widget_listening_cover -> ayah
             R.layout.widget_listening_stage -> snapshot.surahName

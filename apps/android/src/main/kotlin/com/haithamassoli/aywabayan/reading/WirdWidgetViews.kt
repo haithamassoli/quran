@@ -7,16 +7,20 @@ import android.util.Size
 import android.util.TypedValue
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.reminders.ReminderReceiver
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
 import com.haithamassoli.aywabayan.ui.navigation.WirdLink
+import com.haithamassoli.aywabayan.ui.reminders.displayDigits
+import com.haithamassoli.aywabayan.ui.settings.HomeWidget
+import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
 import com.haithamassoli.aywabayan.widgets.LOW
 import com.haithamassoli.aywabayan.widgets.NARROW
 import com.haithamassoli.aywabayan.widgets.TALL
+import com.haithamassoli.aywabayan.widgets.WidgetTone
 import com.haithamassoli.aywabayan.widgets.message
 import com.haithamassoli.aywabayan.widgets.pad
+import com.haithamassoli.aywabayan.widgets.paint
 import com.haithamassoli.aywabayan.widgets.panel
 import com.haithamassoli.aywabayan.widgets.ringText
 import com.haithamassoli.aywabayan.widgets.show
@@ -24,8 +28,7 @@ import kotlin.math.min
 
 /**
  * Draws «وردي»: today's ring, the name with what is asked, the +, and the days of the week where it is wide enough.
- * Every colour is a resource the layouts name, so a launcher that turns to night mode or takes the colours of a new
- * wallpaper recolours it without the app.
+ * The colours and the digits are those of its look.
  */
 internal class WirdWidgetViews(
     private val context: Context,
@@ -47,17 +50,27 @@ internal class WirdWidgetViews(
                     .panel(
                         R.layout.widget_daily_wird_start,
                         open,
-                    ).apply { show(R.id.wird_badge, size.height >= LOW) }
+                        HomeWidget.DAILY_WIRD,
+                        WidgetTone.PRIMARY,
+                    ).apply {
+                        show(R.id.wird_badge, size.height >= LOW)
+                        paint(HomeWidget.DAILY_WIRD) {
+                            icon(R.id.widget_decor, WidgetTone.TEXT)
+                            badge(R.id.wird_badge)
+                            text(R.id.wird_title, WidgetTone.ON_PRIMARY)
+                            text(R.id.wird_hint, WidgetTone.ON_PRIMARY)
+                        }
+                    }
             }
 
             // Also past the days delivered, when the app was not opened for weeks.
             week == null -> {
-                context.message(R.string.widget_open_to_update, open)
+                context.message(R.string.widget_open_to_update, open, HomeWidget.DAILY_WIRD)
             }
 
             size.height < LOW && size.width < NARROW -> {
                 val side = min(size.height - PANEL, size.width - PANEL - LOW_ADD)
-                context.panel(R.layout.widget_daily_wird_low, open).apply {
+                context.panel(R.layout.widget_daily_wird_low, open, HomeWidget.DAILY_WIRD).apply {
                     show(week.today, side)
                     pad(context, size)
                     pad(context, size, LOW_ADD_PADDING, R.id.wird_add, TINY_ADD_PADDING)
@@ -82,7 +95,7 @@ internal class WirdWidgetViews(
     ): RemoteViews {
         val low = size.height < LOW
         val room = size.height - PANEL
-        return context.panel(R.layout.widget_daily_wird, open).apply {
+        return context.panel(R.layout.widget_daily_wird, open, HomeWidget.DAILY_WIRD).apply {
             val high = if (low) room else (room - WEEK_GAP) * RING_PART / RING_AND_WEEK
             show(week.today, min(MAX_RING, min(high, size.width - PANEL - WIDE_ADD - NAME)))
             named(week.today)
@@ -100,14 +113,23 @@ internal class WirdWidgetViews(
     ): RemoteViews {
         val weekly = size.width >= NARROW
         val room = size.height - PANEL - BOTTOM_ROW - if (weekly) WEEK_ROW else 0
-        return context.panel(R.layout.widget_daily_wird_small, open).apply {
+        return context.panel(R.layout.widget_daily_wird_small, open, HomeWidget.DAILY_WIRD).apply {
             show(week.today, min(MAX_HIGH_RING, min(size.width - PANEL, room)))
             named(week.today)
             showWeek(week, weekly)
         }
     }
 
-    private fun RemoteViews.named(day: WirdCardDay) = setTextViewText(R.id.wird_detail, day.detail)
+    private fun RemoteViews.named(day: WirdCardDay) {
+        setTextViewText(R.id.wird_detail, day.detail.digits())
+        paint(HomeWidget.DAILY_WIRD) {
+            text(R.id.wird_title, WidgetTone.TEXT)
+            text(R.id.wird_detail, WidgetTone.SECONDARY_TEXT)
+        }
+    }
+
+    /** Those the reader chose for «وردي». */
+    private fun String.digits(): String = displayDigits(WidgetLooks.western(HomeWidget.DAILY_WIRD))
 
     /** [side] is the ring's, in dp. */
     private fun RemoteViews.show(
@@ -123,19 +145,23 @@ internal class WirdWidgetViews(
             },
             (side * context.resources.displayMetrics.density).toInt(),
         )
-        val value = day.value.toArabicIndicDigits()
+        val value = day.value.toString().digits()
         setTextViewText(R.id.wird_number, value)
         setTextViewTextSize(R.id.wird_number, TypedValue.COMPLEX_UNIT_DIP, ringText(side, value))
         setContentDescription(
             R.id.wird_number,
             if (day.target > 0) {
-                context.getString(R.string.widget_wird_count_spoken, value, day.target.toArabicIndicDigits())
+                context.getString(R.string.widget_wird_count_spoken, value, day.target.toString().digits())
             } else {
                 value
             },
         )
         setOnClickPendingIntent(R.id.wird_add, add(day))
         setContentDescription(R.id.wird_add, addLabel(day))
+        paint(HomeWidget.DAILY_WIRD) {
+            ring(R.id.wird_number)
+            badge(R.id.wird_add)
+        }
     }
 
     /** One cell a day, from the right as the week is read. */
@@ -177,6 +203,12 @@ internal class WirdWidgetViews(
                 R.id.wird_day,
                 context.getString(R.string.widget_daily_wird_day, weekdays[index], context.getString(mark.spoken)),
             )
+            paint(HomeWidget.DAILY_WIRD) {
+                ground(R.id.wird_day, if (today) WidgetTone.PRIMARY else WidgetTone.TILE)
+                text(R.id.wird_day_label, WidgetTone.SECONDARY_TEXT)
+                text(R.id.wird_day_today, WidgetTone.ON_PRIMARY)
+                progress(R.id.wird_day_ring, done = WidgetTone.ACCENT, rest = WidgetTone.TEXT)
+            }
         }
 
     /** The ring as far as the day went, or the check or the dash in its place. */
@@ -195,6 +227,17 @@ internal class WirdWidgetViews(
                 R.id.wird_day_mark,
                 if (mark == DayMark.DONE) R.drawable.widget_day_done else R.drawable.widget_day_rest,
             )
+            paint(HomeWidget.DAILY_WIRD) {
+                if (mark == DayMark.DONE) {
+                    // In two parts, as a tint covers the whole of a drawable.
+                    setInt(R.id.wird_day_mark, "setBackgroundResource", R.drawable.widget_pill)
+                    setImageViewResource(R.id.wird_day_mark, R.drawable.widget_day_check)
+                    badge(R.id.wird_day_mark)
+                } else {
+                    setInt(R.id.wird_day_mark, "setBackgroundResource", 0)
+                    icon(R.id.wird_day_mark, WidgetTone.SECONDARY_TEXT)
+                }
+            }
         }
     }
 
@@ -211,7 +254,7 @@ internal class WirdWidgetViews(
         )
 
     private fun addLabel(day: WirdCardDay): String {
-        val step = day.step.toArabicIndicDigits()
+        val step = day.step.toString().digits()
         return when (day.tap) {
             "pages" -> context.getString(R.string.widget_daily_wird_add_page)
             "tafsir" -> context.getString(R.string.widget_daily_wird_add_tafsir, step)

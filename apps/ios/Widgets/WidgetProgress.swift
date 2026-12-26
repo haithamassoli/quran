@@ -6,6 +6,7 @@ import WidgetKit
 
 /// A ring `progress` of the way round, clockwise from the top as the Android one, with a number in it.
 struct WavyRing: View {
+    @Environment(\.tones) private var tones
     let progress: Double
     /// Shown in the ring and sized to fit the circle, so it does not grow with the reader's text size.
     let number: String
@@ -27,7 +28,7 @@ struct WavyRing: View {
                     RingArc(start: done + gap, end: 1 - gap).stroke(style: stroke).remaining()
                 }
                 if done > 0 {
-                    RingArc(start: 0, end: done, wave: 0.024).stroke(Tone.accent, style: stroke).widgetAccentable()
+                    RingArc(start: 0, end: done, wave: 0.024).stroke(tones.accent, style: stroke).widgetAccentable()
                 }
                 RingNumber(text: number, side: side)
             }
@@ -86,13 +87,14 @@ struct RingArc: Shape {
 
 /// A round of the tasbih: 33 beads, the first `done` of them counted.
 struct Beads: View {
+    @Environment(\.tones) private var tones
     static let round = 33
     let done: Int
 
     var body: some View {
         ZStack {
             BeadArc(beads: done..<max(done, Self.round)).remaining()
-            BeadArc(beads: 0..<done).fill(Tone.accent).widgetAccentable()
+            BeadArc(beads: 0..<done).fill(tones.accent).widgetAccentable()
         }
         .accessibilityHidden(true)
     }
