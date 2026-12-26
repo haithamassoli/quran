@@ -22,12 +22,11 @@ class ReviewPromptTest {
 
     @Test
     fun theAppAsksOnlyAReaderWhoKeptComingBack() {
-        // Five days, but all in the first week: too soon.
-        assertFalse(seen(0, 1, 2, 3, 4).dueOn(start + 6))
-        // A week since the first day, but only four days of reading.
-        assertFalse(seen(0, 2, 4, 7).dueOn(start + 7))
-        val loyal = seen(0, 2, 4, 6, 8)
-        assertTrue(loyal.dueOn(start + 8))
+        // Three days of reading, but not yet five since the first: too soon.
+        assertFalse(seen(0, 1, 2).dueOn(start + 4))
+        // Five days since the first, but only two of reading.
+        assertFalse(seen(0, 5).dueOn(start + 5))
+        assertTrue(seen(0, 2, 5).dueOn(start + 5))
         assertFalse(ReviewPromptRecord().dueOn(start), "never seen")
     }
 

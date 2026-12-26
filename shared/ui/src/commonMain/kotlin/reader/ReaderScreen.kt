@@ -153,10 +153,9 @@ private fun Reader(
     val search = openSearch(panels.searching)
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.sheet)
     val popups = remember { ReaderPopups() }
-    // The store's review prompt waits for plain reading: not over memorization, reading aloud, the search, the
-    // drawer, a sheet or a popup.
-    // Not while reading aloud is introduced or failed either: both show a dialog.
-    ReviewPromptEffect(calm = overlays.plainReading(practicing, voice.phase != VoiceFollow.Phase.IDLE, popups))
+    // Plain reading, for the store's review prompt: not memorization, reading aloud, listening, the automatic scroll,
+    // the search, the drawer, a sheet or a popup.
+    ReviewPromptEffect(calm = overlays.plainReading(practicing, sessions.busy(voice, listening), popups))
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -212,6 +211,7 @@ private fun Reader(
         onOpenHifz(false)
     }
     val portion = rememberPortion(panels, practice, navigateToPage, leaveHifz)
+    ReaderRestEffect(portion, drawerState, sessions)
     ReaderBack(panels.backFrom(leaveHifz) ?: voice::end.takeIf { voice.running })
     ReaderShortcutEffect { chosen, target ->
         viewModel.clearSelection()
@@ -544,12 +544,12 @@ private class ReaderOverlays(
 ) {
     val obscured = searching || drawerOpen || selection != null || sheet
 
-    /** Nothing but the page: no session, no reading aloud, nothing over it. */
+    /** Nothing but the page: no memorization, nothing that plays, moves or listens ([busy]), nothing over it. */
     fun plainReading(
         practicing: Boolean,
-        voiceBusy: Boolean,
+        busy: Boolean,
         popups: ReaderPopups,
-    ) = !practicing && !voiceBusy && !obscured && !popups.any
+    ) = !practicing && !busy && !obscured && !popups.any
 
     fun drawerGestures(
         bars: Boolean,

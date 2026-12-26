@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
 import com.haithamassoli.aywabayan.ui.settings.RemindersPage
 import com.haithamassoli.aywabayan.ui.settings.RemindersPageScreen
 import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
+import com.haithamassoli.aywabayan.ui.settings.ReviewRestEffect
 import com.haithamassoli.aywabayan.ui.settings.SettingsDoors
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.settings.WidgetsScreen
@@ -100,6 +101,7 @@ internal fun AyWaBayanNavDisplay(
     }
 
     AppShortcutEffect(backStack, listeningScreen)
+    LeftPageEffect(backStack)
 
     // Keep predictive back under platform control. For ordinary pushes and pops only the new
     // destination scales, so the printed page underneath stays still.
@@ -123,6 +125,13 @@ internal fun AyWaBayanNavDisplay(
             ),
         entryProvider = appEntries(backStack),
     )
+}
+
+/** The settings and the two hubs are out of the reading: the store's review prompt a reading earned may show there. */
+@Composable
+private fun LeftPageEffect(backStack: NavBackStack<NavKey>) {
+    val top = backStack.lastOrNull()
+    ReviewRestEffect(resting = top is SettingsRoute || top is HifzRoute || top == WirdRoute)
 }
 
 private fun appEntries(backStack: NavBackStack<NavKey>) =
