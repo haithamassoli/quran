@@ -83,7 +83,7 @@ val HomeWidget.hasDigits: Boolean
         }
 
 /** Whether there is anything to choose: before Android 12 a widget without digits has nothing. */
-internal val HomeWidget.isCustomizable: Boolean
+val HomeWidget.isCustomizable: Boolean
     get() = hasDigits || (hasColors && WidgetLooks.host?.colors == true)
 
 /** The platform's side: it keeps the choices where its widgets find them without the app, and draws them again. */

@@ -361,16 +361,17 @@ progress ring and Arabic percentage show determinate progress.
   press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
 - **Android widgets, all but the players.** From Android 12 each kind has its look, for all its copies together: «السمة»
-  of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is, and
-  a panel up to 30% see-through, whose tiles and texts stay solid, the texts on it then in a stronger colour. Before Android 12 they are in the app's green. The
-  digits are ١٢٣ or 123 on every Android, also in the players, but not in «الفواصل» and «آية اليوم», nor in the countdown and the
-  clock of the city, which are in the launcher's digits. Change a look and take it back: nothing of it stays. With the app closed, night mode
-  recolours each, and a new wallpaper those that wear it; one made dark stays dark by day, its bookmarks and ripples too.
-  A long press on a placed one offers its settings from Android 12: they open over the home screen, and Back returns there.
-  They lay themselves out for their size: resize each between two cells and four, one high to four, and turn a
-  phone whose home screen turns: each then shows the layout for its lower height. Check light, dark, another wallpaper,
-  and the largest text of the system: nothing is cut and nothing stays empty. One cell high or two wide,
-  «مواقيت الصلاة» drops the city and its live clock, and a screen reader names the next prayer.
+  of the app by default, another theme or the colours of the wallpaper, always light, always dark or as the phone is,
+  and a panel up to 30% see-through, whose tiles and texts stay solid, the texts on it then in a stronger colour. Before
+  Android 12 they are in the app's green. The digits are ١٢٣ or 123 on every Android, also in the players, but not in
+  «الفواصل» and «آية اليوم», nor in the countdown and the clock of the city, which are in the launcher's digits. Change
+  a look and take it back: nothing of it stays. With the app closed, night mode recolours each, and a new wallpaper
+  those that wear it; one made dark stays dark by day, its bookmarks and ripples too. A long press on a placed one
+  offers its settings from Android 12: they open over the home screen, and Back returns there. They lay themselves out
+  for their size: resize each between two cells and four, one high to four, and turn a phone whose home screen turns:
+  each then shows the layout for its lower height. Check light, dark, another wallpaper, and the largest text of the
+  system: nothing is cut and nothing stays empty. One cell high or two wide, «مواقيت الصلاة» drops the city and its live
+  clock, and a screen reader names the next prayer.
 - **iOS home-screen widgets, all but the player.** The design of the Android ones in the look chosen for each in the
   app («تخصيص الأداة»: colour, light or dark, digits), by default the theme of the app, light or dark as the phone is
   (`WidgetDesign.swift`, `WidgetProgress.swift`; the app hands the looks over in the App Group, `WidgetLooks.swift`): tiles on a panel, the next prayer and today in a pill, icons on
@@ -975,16 +976,18 @@ progress ring and Arabic percentage show determinate progress.
     asked for only from «موقع الجهاز». While alerts are on and the system keeps them from sounding, one row at the top says so.
 - **Home-screen widgets.** Go to «الإعدادات» › «أدوات الشاشة الرئيسية». The chips under the title, «الكل», «القراءة والحفظ»,
   «الصلاة والأذكار» and «الاستماع», narrow the pictures to one kind and return to the top; they stay in place while the pictures scroll.
-  - **«تخصيص الأداة».** Tap a picture, or the button beside «إضافة», to open a sheet with the widget over a wallpaper and
-    its choices under it: «اللون» (the theme of the app, the wallpaper from Android 12 on, or one of the nine themes),
-    «المظهر» (تلقائي, as the phone is, or always light or dark), «الأرقام» (١٢٣ or 123) and, on Android, «الشفافية» up
-    to ٣٠٪, over a wallpaper that is light at one end and dark at the other. Only what a widget has is there: the players keep their surah's colours and the quotes have no numbers. A
-    choice is saved, and seen in the picture and on the home screen, at once; «تطبيق على كل الأدوات» gives it to every
-    widget and says so in its place. The look belongs to the kind of widget, not to one copy of it, and is
-    not in the backup file of the app. On a phone on its side the picture stands beside the choices.
-  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each had, and for the prayer times (neither is selected while a widget differs): the
-    pictures follow it at once. Check the timetable and tasbih after relaunch. The reader, index and bookmarks
-    keep Arabic-Indic digits.
+  - **«تخصيص الأداة».** Tap a picture, or the button beside «إضافة», to open a sheet with the widget over a wallpaper
+    and its choices under it: «اللون» (the theme of the app, the wallpaper from Android 12 on, or one of the nine
+    themes), «المظهر» (تلقائي, as the phone is, or always light or dark), «الأرقام» (١٢٣ or 123) and, on Android,
+    «الشفافية» up to ٣٠٪, over a wallpaper that is light at one end and dark at the other. Only what a widget has is
+    there: the players keep their surah's colours and the quotes have no numbers; before Android 12, where only the
+    digits can be chosen, a widget without them has no button. A choice is saved, and seen in the picture and on the
+    home screen, at once; «تطبيق على كل الأدوات» gives it to every widget and says so in its place. The look belongs to
+    the kind of widget, not to one copy of it, and is not in the backup file of the app. On a phone on its side the
+    picture stands beside the choices.
+  - «خيارات الأدوات», under the pictures: «شكل الأرقام» selects ١٢٣ (default) or 123 for all the widgets, over what each
+    had, and for the prayer times (neither is selected while a widget differs): the pictures follow it at once. Check
+    the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
   - The page shows a picture of every widget as it looks on the home screen, in the theme of the app until the reader
     chooses another colour, and light or dark as the phone is: the chosen place's
     timetable, the next prayer (on iOS its Lock Screen shapes), a working tasbih, today's dhikr and today's dua, without

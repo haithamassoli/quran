@@ -249,8 +249,9 @@
         </activity>
         <!--
             The look of a placed widget, opened by the launcher (res/xml-v31). Exported, because some launchers start it
-            themselves and not through the system; it opens only for a widget of this app that is on a home screen. In no task of the app's, so that closing it shows the home screen again and not the reader. It
-            keeps its sheet through a turn of the phone and a change of theme, as MainActivity does.
+            themselves and not through the system; it opens only for a widget of this app that is on a home screen. In no
+            task of the app's, so that closing it shows the home screen again and not the reader. It keeps its sheet
+            through a turn of the phone and a change of theme, as MainActivity does.
         -->
         <activity
             android:name=".widgets.WidgetSettingsActivity"

@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetCustomizer
+import com.haithamassoli.aywabayan.ui.widgets.isCustomizable
 
 /**
  * The look of one kind of widget over the home screen, for the launcher's «settings» of a placed one (Android 12 and
@@ -32,9 +33,9 @@ class WidgetSettingsActivity : ComponentActivity() {
         }
     }
 
-    /** `null` for an id that is not of a widget of this app, or no longer. */
+    /** `null` for an id that is not of a widget of this app, or no longer, and for one with nothing to choose. */
     private fun widgetOf(id: Int): HomeWidget? {
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(id)?.provider ?: return null
-        return HomeWidget.entries.firstOrNull { it.provider.name == provider.className }
+        return HomeWidget.entries.firstOrNull { it.provider.name == provider.className && it.isCustomizable }
     }
 }

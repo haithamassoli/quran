@@ -142,19 +142,14 @@ internal fun WidgetPicture(
 ) {
     val density = LocalDensity.current
     val customize = stringResource(Res.string.widgets_customize)
+    val opening =
+        onClick?.let { Modifier.clickable(onClickLabel = customize, role = Role.Button, onClick = it) } ?: Modifier
     CompositionLocalProvider(LocalDensity provides Density(density.density, min(density.fontScale, MOST_TEXT))) {
         Box(
             modifier
                 .clip(PanelShape)
-                .then(
-                    if (onClick ==
-                        null
-                    ) {
-                        Modifier
-                    } else {
-                        Modifier.clickable(onClickLabel = customize, role = Role.Button, onClick = onClick)
-                    },
-                ).background(color)
+                .then(opening)
+                .background(color)
                 // The panel can be the colour of the page behind it.
                 .border(1.dp, AyWaBayanThemeTokens.colors.separator, PanelShape)
                 .semantics(mergeDescendants = true) {},
