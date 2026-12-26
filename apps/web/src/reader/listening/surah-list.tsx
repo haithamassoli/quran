@@ -39,6 +39,7 @@ import {
 } from "./saved";
 import { useSize } from "./size";
 import { SurahDownloadButton, SurahMark, useDownloadNote } from "./surah-download";
+import "./surah-list.css";
 
 /** Rows above the current surah left in view, so it is not pinned to the top edge. */
 const contextRows = 2;
