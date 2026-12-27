@@ -170,13 +170,15 @@ internal fun footnoteMarker(number: Int): String = "(${number.toArabicIndicDigit
  * Long study text in the reading size, followed by its footnotes (if any) in a smaller size under a hairline,
  * each starting with the marker it belongs to. Laid out whole: in a lazy list, show [StudyDocument.cardParts] as
  * items with [StudyCardPartText] instead.
+ *
+ * @param styles from the list, when the text is one of its many short ones (see [StudyTextStyles]).
  */
 @Composable
 internal fun StudyTextBlock(
     raw: String,
     modifier: Modifier = Modifier,
+    styles: StudyTextStyles = rememberStudyTextStyles(),
 ) {
-    val styles = rememberStudyTextStyles()
     val parts = remember(raw) { studyDocument(raw, chunked = false).cardParts() }
     Column(modifier) {
         parts.forEach { StudyCardPartText(it, styles) }

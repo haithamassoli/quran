@@ -1,14 +1,10 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,10 +20,8 @@ import com.haithamassoli.aywabayan.core.study.TafsirCategory
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirSearch
 import com.haithamassoli.aywabayan.core.study.TafsirShelves
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.cardSliceShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -36,6 +30,7 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search_none
+import com.haithamassoli.aywabayan.ui.study.cardRows
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,20 +89,7 @@ internal fun LazyListScope.results(
 private fun LazyListScope.bookItems(
     books: List<ManagedTafsir>,
     row: @Composable (ManagedTafsir) -> Unit,
-) {
-    itemsIndexed(books, key = { _, book -> book.first.slug }, contentType = { _, _ -> "book" }) { index, book ->
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            shape = cardSliceShape(first = index == 0, last = index == books.lastIndex),
-            color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        ) {
-            Column {
-                if (index > 0) CardDivider()
-                row(book)
-            }
-        }
-    }
-}
+) = cardRows(books, key = { it.first.slug }, contentType = "book", row = row)
 
 @Composable
 internal fun DownloadsLink(onClick: () -> Unit) {

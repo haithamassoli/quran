@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalTextStyle
@@ -41,6 +44,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.cardSliceShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
@@ -144,6 +148,30 @@ internal fun AyahCard(
             color = AyWaBayanThemeTokens.colors.text,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
+    }
+}
+
+/**
+ * One card with a [row] for each of [rows] and a hairline between them, each row an item of a lazy list: what a
+ * [GroupedCard] of all of them looks like, without the rows that are off the screen.
+ */
+internal fun <T> LazyListScope.cardRows(
+    rows: List<T>,
+    key: (T) -> Any,
+    contentType: Any,
+    row: @Composable (T) -> Unit,
+) {
+    itemsIndexed(rows, key = { _, item -> key(item) }, contentType = { _, _ -> contentType }) { index, item ->
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = cardSliceShape(first = index == 0, last = index == rows.lastIndex),
+            color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        ) {
+            Column {
+                if (index > 0) CardDivider()
+                row(item)
+            }
+        }
     }
 }
 
