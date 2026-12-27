@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,17 +14,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -87,7 +94,7 @@ internal fun LitAyah(
     scroll: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    val glow by animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    var letters by remember { mutableStateOf<TextLayoutResult?>(null) }
     val density = LocalDensity.current
     Box(
         modifier
@@ -97,21 +104,62 @@ internal fun LitAyah(
             .padding(vertical = AyahEdge),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            Modifier.width(fit.width.dp),
-            style =
-                with(density) {
-                    ayahStyle(hafs).copy(
-                        fontSize = fit.size.dp.toSp(),
-                        color = if (playing) Color.White else Pearl,
-                        shadow =
-                            Shadow(Gold.copy(alpha = 0.8f * glow), blurRadius = (fit.size * SHADOW).dp.toPx()),
-                    )
-                },
-        )
+        Box(Modifier.width(fit.width.dp)) {
+            Glow({ letters }, playing, blur = (fit.size * SHADOW).dp, Modifier.matchParentSize())
+            Text(
+                text,
+                Modifier.fillMaxWidth(),
+                onTextLayout = { letters = it },
+                style =
+                    with(density) {
+                        ayahStyle(hafs).copy(
+                            fontSize = fit.size.dp.toSp(),
+                            color = if (playing) Color.White else Pearl,
+                        )
+                    },
+            )
+        }
     }
 }
+
+/**
+ * The gold around the [letters] while they are heard: their shadow alone, drawn once behind them in a layer that comes
+ * and goes. The text cannot carry it itself: iOS builds and lays out a text again whenever its shadow changes, and one
+ * that fades changes in every frame.
+ *
+ * The layer fades each drawing in it by itself, which looks the same as fading the colour of the shadow. One with a
+ * buffer of its own is only as large as the text, and would cut the [blur] off at its edges. Where the opacity of a
+ * layer does not reach a shadow ([layerFadesShadows]) its colour fades instead, drawn anew in every frame.
+ */
+@Composable
+private fun Glow(
+    letters: () -> TextLayoutResult?,
+    playing: Boolean,
+    blur: Dp,
+    modifier: Modifier = Modifier,
+) {
+    // Read by the layer or by the drawing: its frames compose nothing.
+    val glow = animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    Canvas(
+        modifier.graphicsLayer {
+            if (layerFadesShadows) {
+                alpha = glow.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+        },
+    ) {
+        val strength = if (layerFadesShadows) 1f else glow.value
+        if (strength == 0f) return@Canvas
+        val shadow = Shadow(Gold.copy(alpha = GLOW * strength), blurRadius = blur.toPx())
+        letters()?.let { drawText(it, Unseen, shadow = shadow) }
+    }
+}
+
+/**
+ * Whether the opacity of a layer fades the shadow of a text in it. Up to Android 10 the letters take their shadow along
+ * into the renderer, in a colour of its own that the layer does not change.
+ */
+internal expect val layerFadesShadows: Boolean
 
 /**
  * The halo of the ayah being heard, in the middle of its stage and fainter behind a long one. No shade is needed under
@@ -154,3 +202,9 @@ private const val SHORT_LINES = 2
 
 /** The blur of the glow, in the text size: 9 dp at the size of a short ayah on a phone. */
 private const val SHADOW = 0.26
+
+/** Its opacity while the ayah is heard. */
+private const val GLOW = 0.8f
+
+/** The letters the glow is the shadow of, too faint to be seen. Android draws none for fully transparent ones. */
+private val Unseen = Color.White.copy(alpha = 1 / 255f)
