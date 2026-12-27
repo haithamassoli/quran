@@ -5,7 +5,9 @@ package com.haithamassoli.aywabayan.ui.designsystem
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -101,6 +103,8 @@ internal fun NightSky(
     clock: () -> Float = { 0f },
 ) {
     val light = remember(scene, phase) { if (scene == NightScene.SKY) skyAt(phase) else null }
+    // Read while drawing, as the clock is: a colour on its way to the next surah's would build the pattern again.
+    val colours by rememberUpdatedState(palette)
     Spacer(
         modifier.drawWithCache {
             val pattern =
@@ -113,7 +117,7 @@ internal fun NightSky(
                 }
             onDrawBehind {
                 when (scene) {
-                    NightScene.SURAH -> surah(palette, pattern, clock())
+                    NightScene.SURAH -> surah(colours, pattern, clock())
                     NightScene.SKY -> sky(light ?: skyAt(phase), clock())
                     NightScene.PATTERN -> ornament(pattern, clock())
                     NightScene.INK -> ink()
