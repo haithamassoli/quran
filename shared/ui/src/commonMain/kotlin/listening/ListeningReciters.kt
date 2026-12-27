@@ -4,17 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -40,41 +38,39 @@ import org.jetbrains.compose.resources.stringResource
 
 // The reciter list of «القارئ والسرعة», and the searching and ordering it shares with «التلاوات المحفوظة».
 
-/** Each voice with where it comes from: the device, a download under way, or the network. */
-@Composable
-internal fun Reciters(
+/**
+ * Each voice with where it comes from: the device, a download under way, or the network. Lazy, for the catalog holds
+ * more than a hundred and a sheet shows a few.
+ */
+internal fun LazyListScope.reciters(
+    choices: ReciterChoices,
     state: ListeningState,
     choose: (Reciter) -> Unit,
 ) {
-    val field = rememberTextFieldState()
-    val query = field.text.toString()
-    val opened = remember { state.reciter }
-    val reciters = remember(query) { reciterOrder(searchReciters(query), opened) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(Res.string.listening_reciter),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
-        )
-        ReciterSearch(field, none = reciters.isEmpty())
-        Column(
-            Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    val found = choices.found
+    item(key = "search") {
+        Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(Res.string.listening_reciter),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
+            )
+            ReciterSearch(choices.field, none = found.isEmpty())
+        }
+    }
+    itemsIndexed(found, key = { _, reciter -> reciter.id }) { index, reciter ->
+        val selected = reciter == state.reciter
+        val source = (state.downloads[reciter] ?: DownloadState()).source()
+        SegmentedListItem(
+            selected = selected,
+            onClick = { choose(reciter) },
+            shapes = ListItemDefaults.segmentedShapes(index, found.size),
+            modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
+            trailingContent = { RadioButton(selected, onClick = null) },
+            supportingContent = { SourceNote(source, selected) },
+            colors = optionColors(),
         ) {
-            reciters.forEachIndexed { index, reciter ->
-                val selected = reciter == state.reciter
-                val source = (state.downloads[reciter] ?: DownloadState()).source()
-                SegmentedListItem(
-                    selected = selected,
-                    onClick = { choose(reciter) },
-                    shapes = ListItemDefaults.segmentedShapes(index, reciters.size),
-                    trailingContent = { RadioButton(selected, onClick = null) },
-                    supportingContent = { SourceNote(source, selected) },
-                    colors = optionColors(),
-                ) {
-                    ReciterTitle(reciter)
-                }
-            }
+            ReciterTitle(reciter)
         }
     }
 }

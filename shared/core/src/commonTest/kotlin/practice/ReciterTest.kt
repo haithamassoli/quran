@@ -105,6 +105,9 @@ class ReciterTest {
         )
         // A source's impossible times: an end that is not after the last start, and a start before the file's.
         assertEquals(listOf(AyahSpan(0, 900), AyahSpan(900, null)), ayahSpans(listOf(-5, 900), start = -9, end = 900))
+        // Three ayahs from one moment: heard as one, not two of them for no time at all.
+        val shared = listOf(AyahSpan(0, 6_481)) + List(3) { AyahSpan(6_481, 10_541) }
+        assertEquals(shared, ayahSpans(listOf(900, 6_481, 6_481, 6_481), start = null, end = 10_541))
         assertFailsWith<IllegalArgumentException> { ayahSpans(listOf(2, 1), null, null) }
     }
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { listReciters, recitationSize, reciterName, searchReciters } from "./reciters";
 
 describe("listReciters", () => {
-  it("offers the 72 voices with the six the apps started with first", () => {
+  it("offers the 169 voices with the six the apps started with first", () => {
     const all = listReciters();
-    expect(all).toHaveLength(72);
+    expect(all).toHaveLength(169);
     expect(all.slice(0, 6).map(({ id }) => id)).toEqual([
       "husary",
       "minshawi",
@@ -24,14 +24,18 @@ describe("searchReciters", () => {
       "maher-muaiqly",
       "maher-muaiqly-muallim",
     ]);
-    expect(searchReciters("ابراهيم").map(({ id }) => id)).toEqual([
-      "ibrahim-al-akhdar",
+    // Two riwayat of one person, the one without a tag first.
+    expect(searchReciters("ابراهيم الدوسري").map(({ id }) => id)).toEqual([
+      "ibrahim-dosari",
       "ibrahim-al-dosari-warsh",
     ]);
+    // Names are often typed joined, and hamza on its seat as the bare letter.
+    expect(searchReciters("عبدالله كامل").map(({ id }) => id)).toEqual(["abdullah-kamel"]);
+    expect(searchReciters("عبدالباري الثبيتي").map(({ id }) => id)).toEqual(["abdulbari-thubaiti"]);
     // The tag is part of the name, so the recitations of Warsh are found together.
     expect(searchReciters("ورش")).toHaveLength(8);
     expect(searchReciters("صديق المنشاوي")).toHaveLength(2);
-    expect(searchReciters("   ")).toHaveLength(72);
+    expect(searchReciters("   ")).toHaveLength(169);
     expect(searchReciters("zzz")).toEqual([]);
   });
 });

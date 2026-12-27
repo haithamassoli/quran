@@ -79,20 +79,23 @@ internal fun ListSearchField(
 }
 
 /**
- * The items whose [text] holds every word of [query], in their order, however the reader spells hamza or ta marbuta;
- * all of them for an empty query.
+ * The items whose [text], a person's name, holds every word of [query], in their order, however the reader spells
+ * hamza or ta marbuta and whether «عبدالله» is typed as one word or two; all of them for an empty query.
  */
 internal fun <T> List<T>.matching(
     query: String,
     text: (T) -> String,
 ): List<T> {
-    val words = ArabicNormalizer.normalize(query).split(' ').filter { it.isNotEmpty() }
+    val words = foldName(query).split(' ').filter { it.isNotEmpty() }
     if (words.isEmpty()) return this
     return filter { item ->
-        val normalized = ArabicNormalizer.normalize(text(item))
-        words.all { it in normalized }
+        val name = foldName(text(item)).replace(" ", "")
+        words.all { it in name }
     }
 }
+
+/** Beyond the normalizer's folding, which the search of the mushaf shares: a hamza on its seat is the bare letter. */
+private fun foldName(text: String): String = ArabicNormalizer.normalize(text).replace('ئ', 'ي').replace('ؤ', 'و')
 
 /** The placeholder against the field: readable, yet plainly not typed text. */
 private const val HINT = 0.76f

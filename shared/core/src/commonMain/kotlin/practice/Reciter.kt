@@ -145,7 +145,7 @@ fun timedAyahs(
  * starts, so the voice runs on without a gap. The first one starts at [start] when the recitation has an opening to
  * skip, and at the beginning of the file otherwise, so the isti'adha and basmala are heard with it. The last one
  * runs to [end], or to the end of the file, also when a source gives an [end] that is not after its start. A time
- * before the file's beginning is its beginning.
+ * before the file's beginning is its beginning. Ayahs that a source starts at one moment share the stretch from it.
  */
 fun ayahSpans(
     starts: List<Long>,
@@ -155,8 +155,8 @@ fun ayahSpans(
     require(starts.isNotEmpty() && starts.zipWithNext().all { (a, b) -> a <= b })
     val times = starts.map { it.coerceAtLeast(0) }
     val last = end?.takeIf { it > times.last() }
-    return times.mapIndexed { index, at ->
-        val from = if (index == 0) minOf(at, (start ?: 0).coerceAtLeast(0)) else at
-        AyahSpan(from, times.getOrNull(index + 1) ?: last)
+    return times.map { at ->
+        val from = if (at == times.first()) minOf(at, (start ?: 0).coerceAtLeast(0)) else at
+        AyahSpan(from, times.firstOrNull { it > at } ?: last)
     }
 }

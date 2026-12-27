@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -63,17 +64,21 @@ internal fun ListeningDownloads(
 ) {
     val query = place.field.text.toString()
     val order = remember(query, place) { downloadOrder(searchReciters(query), state.reciter, place.opened) }
-    Column(Modifier.verticalScroll(place.scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-        FilledTonalButton(
-            onClick = openDownloads,
-            shapes = ButtonDefaults.shapes(),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(Res.string.downloads_open))
+    LazyColumn(state = place.list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "search") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
+                FilledTonalButton(
+                    onClick = openDownloads,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(Res.string.downloads_open))
+                }
+                ReciterSearch(place.field, none = order.isEmpty())
+            }
         }
-        ReciterSearch(place.field, none = order.isEmpty())
-        order.forEach { reciter ->
+        items(order, key = { it.id }) { reciter ->
             DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller) { pick(reciter) }
         }
     }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,12 +32,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
-import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
-import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -176,9 +177,9 @@ internal fun OptionsContent(
     modifier: Modifier = Modifier,
     close: @Composable () -> Unit = {},
 ) {
-    val scroll = rememberScrollState()
+    val list = rememberLazyListState()
     val field = rememberTextFieldState()
-    val place = remember(scroll, field) { DownloadsPlace(scroll, field, state.downloads) }
+    val place = remember(list, field) { DownloadsPlace(list, field, state.downloads) }
     val picking = picker.reciter
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
         if (picking != null) {
@@ -234,28 +235,40 @@ internal fun OptionsContent(
     }
 }
 
-/** The speed and the reciters: side by side on a phone on its side, where the list would start below the fold. */
+/**
+ * The speed and the reciters: side by side on a phone on its side, where the list would start below the fold. What is
+ * typed in the search and the place in the list are kept when the phone turns.
+ */
 @Composable
 private fun Voices(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
 ) {
-    val sideways = LocalWindowShape.current.sideways
-    SheetColumns(
-        gap = 14.dp,
-        columnGap = 24.dp,
-        first = {
-            SpeedChoices(state.speed, controller::setSpeed, compact = sideways)
-            if (!sideways) HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
-        },
-        second = {
-            Reciters(state) {
-                controller.selectReciter(it)
-                dismiss()
+    val choices = rememberReciterChoices(state.reciter)
+    val list = rememberLazyListState()
+    val choose = { reciter: Reciter ->
+        controller.selectReciter(reciter)
+        dismiss()
+    }
+    if (LocalWindowShape.current.sideways) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                SpeedChoices(state.speed, controller::setSpeed, compact = true)
             }
-        },
-    )
+            LazyColumn(Modifier.weight(1f).selectableGroup(), list) { reciters(choices, state, choose) }
+        }
+    } else {
+        LazyColumn(Modifier.selectableGroup(), list) {
+            item(key = "speed") {
+                Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SpeedChoices(state.speed, controller::setSpeed)
+                    HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
+                }
+            }
+            reciters(choices, state, choose)
+        }
+    }
 }
 
 /** Each draw, and the order of the mushaf after them. Choosing the running draw again draws anew. */

@@ -284,10 +284,10 @@ progress ring and Arabic percentage show determinate progress.
     «سرعة التلاوة» and the speed), and the connected buttons ٠٫٧٥×، ١×، ١٫٥×، ٢× (none filled at a speed between
     them, such as ١٫٣٥×). Each change is heard at once from the same word, at the same pitch, and kept for the next
     ayahs and launches (change it while paused: nothing starts playing); a saved speed off the steps opens as ١×. Then «ابحث عن قارئ» (a field «اسم القارئ», any
-    part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
-    the 72 recitations, the one chosen when the sheet opened first, each with a radio, a tag
+    part of the name, with or without hamza and tashkeel, «عبدالله» as one word or two, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
+    the 169 recitations, the one chosen when the sheet opened first, each with a radio, a tag
     after the name of a special recording («مجوّد», «المصحف المعلّم», «رواية ورش»; on the card the tag follows «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
-    «تُبثّ من الإنترنت». Twelve reciters play one file per ayah; the others play whole-surah
+    «تُبثّ من الإنترنت». Thirteen reciters play one file per ayah; the others play whole-surah
     files that the app cuts at each ayah's time (Wahy's or MP3Quran's timings). Eight of these recite Warsh, whose
     ayahs are moved to the count of the mushaf: with «محمود خليل الحصري» «رواية ورش», al-Fatihah starts with the
     basmala as ayah ١, and البقرة ١ and ٢ are heard as one. Check that a surah-file reciter such as «ماهر
@@ -558,7 +558,7 @@ progress ring and Arabic percentage show determinate progress.
     suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
     to retire it. Reopen after a restart. Coloured marks remain on the page.
   - «استمع وردّد» plays per-ayah clips from [EveryAyah](https://everyayah.com/data/) or the ayah's part of a
-    surah file from [Wahy](https://web.wahy.net/mushaf) or [MP3Quran](https://www.mp3quran.net/), downloaded or streamed. Choose one of the 72 recitations, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
+    surah file from [Wahy](https://web.wahy.net/mushaf) or [MP3Quran](https://www.mp3quran.net/), downloaded or streamed. Choose one of the 169 recitations, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
     With a reciter of «رواية ورش», ayahs heard as one (البقرة ١ and ٢) play that same stretch at each one's turn.
     Check pauses for repetition, progressive hiding, pause and resume, network failure and retry.
     Dismissal stops playback. Finishing offers microphone recitation of the same passage.
@@ -1390,7 +1390,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   it changes nothing, a tap plays). The palette fades into the next surah's colours with the recitation. A tablet on its
   side or a desktop puts the ayah in the left half; a phone on its side puts it beside the controls without the dial.
   Back or Escape leaves the screen and the recitation keeps playing.
-  - All 72 recitations of the native catalog, the six first: twelve play one EveryAyah file per ayah, the other 60 one
+  - All 169 recitations of the native catalog, the six first: thirteen play one EveryAyah file per ayah, the other 156 one
     file per surah, cut at each ayah by Wahy's, Quran.com's or MP3Quran's timings, the eight of «رواية ورش» by the
     count of the mushaf (a skipped ayah is heard within the one before
     it). Check «ماهر المعيقلي»: it starts on the chosen ayah, runs into the next without a gap, and previous, next
