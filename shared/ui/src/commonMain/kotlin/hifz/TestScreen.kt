@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +28,13 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
 import com.haithamassoli.aywabayan.core.hifz.placementRounds
+import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finish
@@ -49,10 +51,14 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_placed_next
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_result
+import com.haithamassoli.aywabayan.ui.resources.hifz_result_before
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_right
+import com.haithamassoli.aywabayan.ui.resources.hifz_retry_missed
 import com.haithamassoli.aywabayan.ui.resources.hifz_score
 import com.haithamassoli.aywabayan.ui.resources.hifz_stay
+import com.haithamassoli.aywabayan.ui.resources.ic_refresh
+import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -78,7 +84,8 @@ internal fun TestScreen(
     val underway = run != null && run.answers.isNotEmpty() && !finished
     SystemBack({ leaving = true }.takeIf { underway })
     val back = { if (underway) leaving = true else doors.back() }
-    SaveOnce(spec, run.takeIf { finished }, now, viewModel.changes)
+    val savedAt = saveOnce(spec, run.takeIf { finished && spec.again.isEmpty() }, now, viewModel.changes)
+    val voice = rememberTestVoice(viewModel)
     val texts = test.rows
     val question = run?.question
     when {
@@ -86,7 +93,7 @@ internal fun TestScreen(
             Explained(spec, doors.back, Res.string.hifz_no_texts)
         }
 
-        run == null || texts == null || now == null -> {
+        run == null || texts == null || now == null || voice == null -> {
             HifzScaffold(testTitle(spec), back) { CircularProgressIndicator() }
         }
 
@@ -95,12 +102,12 @@ internal fun TestScreen(
         }
 
         finished -> {
-            TestResult(spec, run, now, doors, next)
+            TestResult(spec, run, savedAt, now, doors, next)
         }
 
         question != null -> {
             key(run.answers.size) {
-                QuestionPage(spec, run, question, texts, test.similar, back, test::answer)
+                QuestionPage(spec, run, question, texts, test.similar, voice, back, test::answer)
             }
         }
     }
@@ -114,6 +121,19 @@ internal fun TestScreen(
             doors.back,
         )
     }
+}
+
+/** `null` until the reader's choices have been read. */
+@Composable
+private fun rememberTestVoice(viewModel: HifzViewModel): TestVoice? {
+    val options = viewModel.voiceOptions.collectAsStateWithLifecycle(null).value
+    // Once: the choices are the reader's elsewhere, and a new voice would throw away the take that is running.
+    val voice =
+        remember(options == null) {
+            options?.let { TestVoice(it.recitationIntroduced, it.vibration, viewModel::introduceVoice) }
+        }
+    if (voice != null) TestVoiceHost(voice)
+    return voice
 }
 
 /** The ayahs a test asks about and how far it has come, kept as text so that it survives the process. */
@@ -157,6 +177,7 @@ private fun rememberTestProgress(
     LaunchedEffect(progress.rows, record == null) {
         val rows = progress.rows
         if (rows == null || record == null || progress.run != null) return@LaunchedEffect
+        if (spec.again.isNotEmpty()) return@LaunchedEffect progress.begin(spec.again)
         val texts = rows.map { it.text }
         progress.begin(
             withContext(Dispatchers.Default) {
@@ -171,20 +192,24 @@ private fun rememberTestProgress(
 /**
  * Records a finished test, and the ayahs missed in it as weak spots, when its last answer is in: turning the phone on
  * the result must not count it twice.
+ *
+ * @return when it was recorded, to tell this test from the ones before it.
  */
 @Composable
-private fun SaveOnce(
+private fun saveOnce(
     spec: HifzTestSpec,
     finished: HifzTestRun?,
     now: HifzNow?,
     changes: HifzChanges,
-) {
-    var kept by rememberSaveable { mutableStateOf(false) }
+): Long? {
+    var kept by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(finished == null, now == null) {
-        if (finished == null || now == null || kept) return@LaunchedEffect
-        kept = true
-        changes.finish(finished.commands(spec, now.record, changes.now(), now.today, now.kept))
+        if (finished == null || now == null || kept != null) return@LaunchedEffect
+        val at = changes.now()
+        kept = at
+        changes.finish(finished.commands(spec, now.record, at, now.today, now.kept))
     }
+    return kept
 }
 
 @Composable
@@ -199,10 +224,18 @@ private fun Explained(
 }
 
 @Composable
-internal fun testTitle(spec: HifzTestSpec): String =
-    spec.juz?.let {
-        stringResource(Res.string.hifz_history_line, stringResource(spec.kind.title), juzName(it))
-    } ?: stringResource(if (spec.aboutSimilar) Res.string.hifz_kind_similar else spec.kind.title)
+internal fun testTitle(spec: HifzTestSpec): String {
+    val surah = spec.request.surah
+    val juz = spec.juz
+    return when {
+        spec.again.isNotEmpty() -> stringResource(Res.string.hifz_retry_missed)
+        surah != null -> stringResource(Res.string.recite_surah, surahName(surah))
+        juz != null && spec.kind == HifzTestKind.JUZ -> juzName(juz)
+        juz != null -> stringResource(Res.string.hifz_history_line, stringResource(spec.kind.title), juzName(juz))
+        spec.aboutSimilar -> stringResource(Res.string.hifz_kind_similar)
+        else -> stringResource(spec.kind.title)
+    }
+}
 
 private val HifzTestSpec.aboutSimilar: Boolean get() = request.kinds == listOf(HifzQuestionKind.SIMILAR)
 
@@ -210,41 +243,78 @@ private val HifzTestSpec.aboutSimilar: Boolean get() = request.kinds == listOf(H
 private fun TestResult(
     spec: HifzTestSpec,
     run: HifzTestRun,
+    savedAt: Long?,
     now: HifzNow,
     doors: HifzDoors,
     next: (HifzTestSpec) -> Unit,
 ) {
-    val test = remember(run) { hifzTest(spec.kind, spec.request, run.answers, at = 0, now.today, spec.marking) }
+    val test =
+        remember(run, savedAt) {
+            hifzTest(spec.kind, spec.request, run.answers, at = savedAt ?: 0, now.today, spec.marking)
+        }
     val placed = run.placed().takeIf { spec.kind == HifzTestKind.PLACEMENT }
     val juz = spec.juz
     val quiet = now.record.plan.quiet
+    val before = if (quiet || savedAt == null) null else now.record.tests.previous(test)
     val scheme = MaterialTheme.colorScheme
-    val following =
-        if (spec.kind == HifzTestKind.PLACEMENT) now.record.untestedJuzs().firstOrNull { it != juz } else null
     HifzScaffold(
         stringResource(Res.string.hifz_result),
         doors.back,
-        foot = {
-            if (following != null) {
-                val name = juzName(following)
-                PrimaryButton(stringResource(Res.string.hifz_placed_next, name), { next(placementOf(following)) })
-                SecondaryButton(stringResource(Res.string.hifz_finish), doors.back, Modifier.fillMaxWidth())
-            } else {
-                PrimaryButton(stringResource(Res.string.hifz_finish), doors.back)
-            }
-        },
+        foot = { AfterTest(spec, run, now, doors.back, next) },
     ) {
-        HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+        HifzCard(Modifier.fadesIn(), color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
             Text(
                 headline(test, placed, juz, quiet),
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style = MaterialTheme.typography.displayMediumEmphasized,
             )
             Text(
                 details(spec, test, placed, quiet),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMedium,
             )
+            if (before != null) {
+                val score = stringResource(Res.string.hifz_score, before.score.toArabicIndicDigits())
+                Text(
+                    stringResource(Res.string.hifz_result_before, score),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         Missed(test, doors)
+    }
+}
+
+/** One next step: the juz still to be placed, or what was missed once more; and always the way out. */
+@Composable
+private fun ColumnScope.AfterTest(
+    spec: HifzTestSpec,
+    run: HifzTestRun,
+    now: HifzNow,
+    back: () -> Unit,
+    next: (HifzTestSpec) -> Unit,
+) {
+    val placing = spec.kind == HifzTestKind.PLACEMENT
+    val following = if (placing) now.record.untestedJuzs().firstOrNull { it != spec.juz } else null
+    val again = remember(run) { spec.retry(run) }
+    when {
+        following != null -> {
+            val name = juzName(following)
+            PrimaryButton(stringResource(Res.string.hifz_placed_next, name), { next(placementOf(following)) })
+            QuietButton(stringResource(Res.string.hifz_finish), back)
+        }
+
+        again != null -> {
+            PrimaryButton(
+                stringResource(Res.string.hifz_retry_missed),
+                { next(again) },
+                icon = Res.drawable.ic_refresh,
+                large = true,
+            )
+            QuietButton(stringResource(Res.string.hifz_finish), back)
+        }
+
+        else -> {
+            PrimaryButton(stringResource(Res.string.hifz_finish), back)
+        }
     }
 }
 

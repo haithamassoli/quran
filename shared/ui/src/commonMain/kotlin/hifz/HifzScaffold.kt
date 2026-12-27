@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -142,18 +143,44 @@ internal fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: DrawableResource? = null,
+    large: Boolean = false,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (large) 68.dp else 56.dp),
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), null, Modifier.size(if (large) 26.dp else 20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        val type = MaterialTheme.typography
+        Text(
+            label,
+            style = if (large) type.titleLargeEmphasized else type.titleMediumEmphasized,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The other way on, under a [PrimaryButton]: as wide, and without a ground of its own. */
+@Composable
+internal fun QuietButton(
+    label: String,
+    onClick: () -> Unit,
+    icon: DrawableResource? = null,
+) {
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         if (icon != null) {
             Icon(painterResource(icon), null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(label, style = MaterialTheme.typography.titleMediumEmphasized, textAlign = TextAlign.Center)
+        Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 

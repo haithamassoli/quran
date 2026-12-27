@@ -26,9 +26,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
@@ -50,47 +52,76 @@ import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What is asked about, then, on request, the ayahs of the answer. */
+/** What is asked about, then, on request or once recited ([heard]), the ayahs of the answer. */
 @Composable
 internal fun RecalledAnswer(
     question: HifzQuestion,
     rows: List<SearchableAyah>,
     revealed: Boolean,
+    words: AnswerWords,
+    heard: HifzHeard?,
 ) {
     val row = rows[question.ayah]
-    val opening = question.kind == HifzQuestionKind.CONTINUE || question.kind == HifzQuestionKind.COMPLETE
     when {
         question.kind == HifzQuestionKind.FIRST -> {
             Unit
         }
 
         // The answer begins with these words, so the whole of it takes their place.
-        opening && revealed -> {
+        question.opens && revealed -> {
             Unit
         }
 
-        opening -> {
+        question.opens -> {
             // Many ayahs begin alike, and the reader should not have to guess which is meant.
-            Quiet(stringResource(Res.string.hifz_place, surahName(row.key.surah), row.page.toArabicIndicDigits()))
-            QuranCard(row.text.openingWords(question.kind))
+            val place = stringResource(Res.string.hifz_place, surahName(row.key.surah), row.page.toArabicIndicDigits())
+            QuranCard(row.text.openingWords(question.kind), title = place, goesOn = true)
         }
 
         else -> {
             QuranCard(row.text)
         }
     }
-    if (!revealed) {
-        Quiet(stringResource(Res.string.hifz_question_hint))
-        return
-    }
+    if (!revealed) return
+    if (heard != null) HeardLegend(heard)
     Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (index in question.first..question.last) {
             val answer = rows[index]
-            Quiet(recitationPlace(answer.key))
-            QuranCard(answer.text)
+            val marks = heard?.let { words.marks(index - question.first, it) }
+            QuranCard(answer.text, title = recitationPlace(answer.key), marks = marks)
         }
     }
 }
+
+/** Those of [HifzQuestionKind] that show how the ayah begins and ask for the rest of it. */
+private val HifzQuestion.opens: Boolean
+    get() = kind == HifzQuestionKind.CONTINUE || kind == HifzQuestionKind.COMPLETE
+
+/** The words of the answer, those that stand in the question told apart. */
+internal fun HifzQuestion.answerWords(rows: List<SearchableAyah>): AnswerWords {
+    val given =
+        if (opens) {
+            rows[ayah]
+                .text
+                .openingWords(kind)
+                .split(' ')
+                .size
+        } else {
+            0
+        }
+    return AnswerWords(rows.subList(first, last + 1), given)
+}
+
+/** The words of one ayah that went wrong and those not heard, by their places in it. */
+internal class WordMarks(
+    val faults: Set<Int>,
+    val unheard: Set<Int>,
+)
+
+private fun AnswerWords.marks(
+    ayah: Int,
+    heard: HifzHeard,
+) = WordMarks(within(ayah, heard.faults), within(ayah, heard.unheard))
 
 /** [row] with where it is, as the question is where else; then every other place, under the text they share. */
 @Composable
@@ -197,38 +228,64 @@ internal fun Verdict(right: Boolean) {
 }
 
 /**
- * The text of an ayah on a card, in the mushaf's script; [badge] is its place in the order the reader gives, and with
- * [goesOn] there is more of it to recite.
+ * The text of an ayah on a card, in the mushaf's script, under its [title]; [badge] is its place in the order the
+ * reader gives, and with [goesOn] there is more of it to recite.
  */
 @Composable
 internal fun QuranCard(
     text: String,
+    title: String? = null,
     badge: String? = null,
     goesOn: Boolean = false,
+    marks: WordMarks? = null,
     color: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
     onClick: (() -> Unit)? = null,
 ) {
     HifzCard(onClick = onClick, color = color) {
+        if (title != null) Hint(title)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (badge != null) {
                 val scheme = MaterialTheme.colorScheme
                 NumberBadge(badge, scheme.primary, scheme.onPrimary)
             }
-            Text(
-                buildAnnotatedString {
-                    append(text.withoutQuranMarks())
-                    // The mushaf's font has no ellipsis.
-                    if (goesOn) withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("\u00A0…") }
-                },
-                Modifier.weight(1f),
-                fontFamily = rememberQuranFont(),
-                fontSize = 24.sp,
-                lineHeight = 48.sp,
-                textAlign = TextAlign.Center,
-            )
+            QuranText(text, Modifier.weight(1f), goesOn, marks)
         }
     }
 }
 
+/** Words of the Quran as the cards of a test print them; those that went wrong are marked by more than a colour. */
+@Composable
+internal fun QuranText(
+    text: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    goesOn: Boolean = false,
+    marks: WordMarks? = null,
+) {
+    val look = HifzStrength.WEAK.look()
+    val fault = SpanStyle(look.ink, background = look.fill, textDecoration = TextDecoration.Underline)
+    val quiet = SpanStyle(AyWaBayanThemeTokens.colors.secondaryText.copy(alpha = UNHEARD_ALPHA))
+    Text(
+        buildAnnotatedString {
+            text.withoutQuranMarks().split(' ').forEachIndexed { place, word ->
+                if (place > 0) append(' ')
+                when {
+                    marks == null -> append(word)
+                    place in marks.faults -> withStyle(fault) { append(word) }
+                    place in marks.unheard -> withStyle(quiet) { append(word) }
+                    else -> append(word)
+                }
+            }
+            // The mushaf's font has no ellipsis.
+            if (goesOn) withStyle(SpanStyle(fontFamily = FontFamily.Default)) { append("\u00A0…") }
+        },
+        modifier,
+        fontFamily = rememberQuranFont(),
+        fontSize = 24.sp,
+        lineHeight = 48.sp,
+        textAlign = TextAlign.Center,
+    )
+}
+
 private const val CUE_WORDS = 5
 private const val COMPLETE_CUE = 3
+private const val UNHEARD_ALPHA = 0.75f

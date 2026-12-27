@@ -13,6 +13,11 @@ import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.hifz_ayahs_few
+import com.haithamassoli.aywabayan.ui.resources.hifz_ayahs_many
+import com.haithamassoli.aywabayan.ui.resources.hifz_ayahs_one
+import com.haithamassoli.aywabayan.ui.resources.hifz_ayahs_other
+import com.haithamassoli.aywabayan.ui.resources.hifz_ayahs_two
 import com.haithamassoli.aywabayan.ui.resources.hifz_day_ago
 import com.haithamassoli.aywabayan.ui.resources.hifz_day_today
 import com.haithamassoli.aywabayan.ui.resources.hifz_day_yesterday
@@ -193,6 +198,15 @@ internal val PlaceForms =
         Res.string.hifz_places_few,
         Res.string.hifz_places_many,
         Res.string.hifz_places_other,
+    )
+
+internal val AyahForms =
+    CountForms(
+        Res.string.hifz_ayahs_one,
+        Res.string.hifz_ayahs_two,
+        Res.string.hifz_ayahs_few,
+        Res.string.hifz_ayahs_many,
+        Res.string.hifz_ayahs_other,
     )
 
 /** «٤ أيام». */
