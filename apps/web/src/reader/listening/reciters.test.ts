@@ -29,6 +29,9 @@ describe("searchReciters", () => {
       "ibrahim-dosari",
       "ibrahim-al-dosari-warsh",
     ]);
+    // Names are often typed joined, and hamza on its seat as the bare letter.
+    expect(searchReciters("عبدالله كامل").map(({ id }) => id)).toEqual(["abdullah-kamel"]);
+    expect(searchReciters("عبدالباري الثبيتي").map(({ id }) => id)).toEqual(["abdulbari-thubaiti"]);
     // The tag is part of the name, so the recitations of Warsh are found together.
     expect(searchReciters("ورش")).toHaveLength(8);
     expect(searchReciters("صديق المنشاوي")).toHaveLength(2);

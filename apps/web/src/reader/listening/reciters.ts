@@ -18,16 +18,19 @@ export function reciterName(id: string) {
   return findReciter(id)?.name ?? "";
 }
 
+/** Beyond the normalizer's folding, which the search of the mushaf shares: a hamza on its seat is the bare letter. */
+const foldName = (text: string) => normalizeArabic(text).replaceAll("ئ", "ي").replaceAll("ؤ", "و");
+
 /**
  * The reciters whose name holds every word typed, in catalog order, however the reader spells hamza, ta marbuta or
- * the tashkeel (native `searchReciters` in ListeningReciters.kt).
+ * the tashkeel, and whether «عبدالله» is typed as one word or two (native `matching` in ListSearchField.kt).
  */
 export function searchReciters(query: string) {
   const reciters = listReciters();
-  const words = normalizeArabic(query).split(" ").filter(Boolean);
+  const words = foldName(query).split(" ").filter(Boolean);
   if (!words.length) return reciters;
   return reciters.filter(({ name }) => {
-    const folded = normalizeArabic(name);
+    const folded = foldName(name).replaceAll(" ", "");
     return words.every((word) => folded.includes(word));
   });
 }

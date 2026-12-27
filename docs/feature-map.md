@@ -284,7 +284,7 @@ progress ring and Arabic percentage show determinate progress.
     «سرعة التلاوة» and the speed), and the connected buttons ٠٫٧٥×، ١×، ١٫٥×، ٢× (none filled at a speed between
     them, such as ١٫٣٥×). Each change is heard at once from the same word, at the same pitch, and kept for the next
     ayahs and launches (change it while paused: nothing starts playing); a saved speed off the steps opens as ١×. Then «ابحث عن قارئ» (a field «اسم القارئ», any
-    part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
+    part of the name, with or without hamza and tashkeel, «عبدالله» as one word or two, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
     the 169 recitations, the one chosen when the sheet opened first, each with a radio, a tag
     after the name of a special recording («مجوّد», «المصحف المعلّم», «رواية ورش»; on the card the tag follows «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
     «تُبثّ من الإنترنت». Thirteen reciters play one file per ayah; the others play whole-surah
