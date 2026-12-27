@@ -18,9 +18,13 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.TestClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +32,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What the screens of «حفظي» work out themselves, between the reader and the record. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HifzFlowTest {
     private val begun =
         HifzRecord().after(
@@ -109,6 +114,19 @@ class HifzFlowTest {
         val paused = done.copy(plan = done.plan.copy(paused = true))
         assertTrue(settings.knowing(paused).portionDays.isEmpty())
     }
+
+    @Test
+    fun aReminderLearnsOfTheDaysOffAsItIsTurnedOn() =
+        runTest(UnconfinedTestDispatcher()) {
+            Reminders.save(ReminderSettings())
+            val hifz = FakeHifzRepository(begun.copy(plan = begun.plan.copy(weekdays = setOf(0, 2, 4))))
+            backgroundScope.launch { tellPortionReminder(hifz, Logger(StaticConfig())) }
+            assertEquals(0, hifz.record.subscriptionCount.value, "Read for a reminder that is off")
+
+            Reminders.save(ReminderSettings(portion = true))
+            assertEquals(setOf(0, 2, 4), Reminders.settings.value.portionDays)
+            Reminders.save(ReminderSettings())
+        }
 
     @Test
     fun whatATestMissesIsAskedAboutAmongTheWeakSpotsAgain() =

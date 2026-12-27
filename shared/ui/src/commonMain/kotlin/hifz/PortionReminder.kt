@@ -35,7 +35,10 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_reminder_when
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -154,19 +157,29 @@ private val portionTimes =
     List(PRAYERS) { PortionTime(it, null) } +
         (FIRST_HOUR * MINUTES..LAST_HOUR * MINUTES step HALF_HOUR).map { PortionTime(null, it) }
 
-/**
- * Tells the reminder which days the plan has and whether today's portion is done, while the app is open: the record
- * cannot change otherwise. Nothing is planned again when the answer is the same, or when the reminder is off.
- */
+/** Keeps the reminder in step with the record while the app is open, as the record cannot change otherwise. */
 @Composable
 internal fun PortionReminderEffect() {
     val hifz = koinInject<HifzRepository>()
     val logger = koinInject<Logger>()
-    LaunchedEffect(hifz) {
-        combine(hifz.record, Reminders.settings) { record, settings -> settings.knowing(record) to settings }
-            .catch { e -> logger.w(e) { "Could not read the portion for its reminder" } }
-            .collect { (known, settings) -> if (settings.portion && known != settings) Reminders.save(known) }
-    }
+    LaunchedEffect(hifz) { tellPortionReminder(hifz, logger) }
+}
+
+/**
+ * Tells the reminder which days the plan has and whether today's portion is done. Nothing is planned again when the
+ * answer is the same.
+ *
+ * The record is read only while the reminder is on, and turning it on begins with that: what it was told last may be of
+ * another plan, or of none.
+ */
+internal suspend fun tellPortionReminder(
+    hifz: HifzRepository,
+    logger: Logger,
+) = Reminders.settings.map { it.portion }.distinctUntilChanged().collectLatest { on ->
+    if (!on) return@collectLatest
+    combine(hifz.record, Reminders.settings) { record, settings -> settings.knowing(record) to settings }
+        .catch { e -> logger.w(e) { "Could not read the portion for its reminder" } }
+        .collect { (known, settings) -> if (settings.portion && known != settings) Reminders.save(known) }
 }
 
 internal fun ReminderSettings.knowing(record: HifzRecord): ReminderSettings {
