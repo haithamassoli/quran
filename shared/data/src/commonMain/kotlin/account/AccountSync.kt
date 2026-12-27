@@ -75,11 +75,14 @@ internal class AccountSync(
         return quietly { of.any { it.account() == user.id && it.waiting(user.id, sessions.install()) } } ?: false
     }
 
-    /** One sync, whole; what became of it is in [state]. */
-    suspend fun run() =
+    /**
+     * One sync, whole; what became of it is in [state]. It waits for the one before it, which may leave nothing that this
+     * one was [due] for.
+     */
+    suspend fun run(due: suspend () -> Boolean = { true }) =
         lock.withLock {
             val shown = signedIn ?: return@withLock
-            if (shown.sync in WAITS_FOR_READER) return@withLock
+            if (shown.sync in WAITS_FOR_READER || !due()) return@withLock
             try {
                 val first = stores.any { it.account() == null } || shown.sync == SyncStatus.MERGING
                 show { it.copy(sync = if (first) SyncStatus.MERGING else SyncStatus.SYNCING) }
@@ -146,9 +149,19 @@ internal class AccountSync(
         }
     }
 
-    suspend fun learnProviders() {
+    /**
+     * Asks for the ways into the account.
+     *
+     * @param again the reader has just added one. An answer from before that must not hide it, so any other is only taken
+     *   while there is none.
+     */
+    suspend fun learnProviders(again: Boolean = false) {
         val current = sessions.current ?: return
-        quietly { api.providers(current) }?.let { found -> show { it.copy(providers = found) } }
+        val found = quietly { api.providers(current) } ?: return
+        show {
+            // Another reader may have signed in before the answer came.
+            if (it.user.id == current.user.id && (again || it.providers == null)) it.copy(providers = found) else it
+        }
     }
 
     fun show(change: (AccountState.SignedIn) -> AccountState.SignedIn) =

@@ -36,15 +36,24 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 /** The sync of whole devices: the real database, the settings' format and the requests, against the server's rules. */
 class AccountTest {
@@ -337,6 +346,88 @@ class AccountTest {
             assertEquals(listOf("آية الكرسي"), phone.notes())
         }
 
+    /** The app opens while the session is still being read, and one sync does for both. */
+    @Test
+    fun theAppSyncsOnceAsItStartsAndOnlyWithAReasonTo() =
+        runBlocking {
+            phone.signIn()
+            val before = server.exchanges
+            phone.restart()
+            assertEquals(before, server.exchanges, "Synced a moment ago")
+            assertNotNull((phone.account.state.value as AccountState.SignedIn).providers)
+
+            phone.clock += 2.minutes
+            phone.restart()
+            assertEquals(before + 1, server.exchanges)
+
+            // Read within the minute, by a process that was ended before it sent it.
+            phone.settings.setLastPage(60)
+            phone.restart()
+            assertEquals(before + 2, server.exchanges)
+            assertFalse(phone.account.syncs.hasNews())
+
+            // The clock was a day ahead at the last sync, and is right again.
+            phone.clock -= 1.days
+            phone.restart()
+            assertEquals(before + 3, server.exchanges)
+
+            // Ended as it erased the data to sign out, a moment after it had sent the last of it.
+            RecordSyncStore(phone.store).erase()
+            phone.restart()
+            assertEquals(60, phone.settings.lastPage.first())
+        }
+
+    /** The first sync of an account may take a while, and the reader leave the app and come back meanwhile. */
+    @Test
+    fun theAppOpenedAgainDuringASyncAsksForNoOther() =
+        runBlocking {
+            phone.signIn()
+            phone.clock += 2.minutes
+            val before = server.exchanges
+            server.exchanging = {
+                val asked = phone.timeAsked.value
+                phone.account.opened()
+                // Until it has found that the last sync is too long ago.
+                phone.timeAsked.first { it > asked }
+            }
+            phone.account.syncs.run()
+            phone.settle()
+            assertEquals(before + 1, server.exchanges)
+        }
+
+    @Test
+    fun aLateAnswerDoesNotHideTheProviderAddedMeanwhile() =
+        runBlocking {
+            phone.signIn()
+            server.providers = {
+                server.providers = { listOf("apple", "google") }
+                phone.browse("empty")
+                listOf("apple")
+            }
+            phone.restart()
+            assertEquals(
+                setOf(AccountProvider.APPLE, AccountProvider.GOOGLE),
+                (phone.account.state.value as AccountState.SignedIn).providers,
+            )
+        }
+
+    @Test
+    fun aLateAnswerAboutOneReaderIsNotShownToTheNext() =
+        runBlocking {
+            phone.signIn()
+            server.providers = { user ->
+                // The next one gets no answer, which would hide a late one that is shown.
+                if (user != READER) throw IOException("Connection reset")
+                phone.account.signOut(erase = false)
+                phone.account.signIn(AccountProvider.GOOGLE, SystemToken("other", "nonce"))
+                listOf("apple")
+            }
+            phone.restart()
+            val shown = phone.account.state.value as AccountState.SignedIn
+            assertEquals("other", shown.user.id)
+            assertNull(shown.providers)
+        }
+
     @Test
     fun anAddressTheAppDidNotAskForSignsNobodyIn() =
         runBlocking {
@@ -345,16 +436,22 @@ class AccountTest {
         }
 
     private class Device(
-        server: AccountServerDouble,
+        private val server: AccountServerDouble,
         settings: Preferences = emptyPreferences(),
         failReads: Boolean = false,
     ) {
         /** What nothing in the account caught: it would end the app. */
         var crash: Throwable? = null
-        private val scope =
-            CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> crash = e })
+
+        /** Stands still until a test turns it on. */
+        var clock = Clock.System.now()
+
+        /** How often the account asked for the time. */
+        val timeAsked = MutableStateFlow(0)
+        private var scope = process()
         private val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
         private val vault = MemoryVault()
+        private val device = InMemoryPreferencesDataStore()
         val store = InMemoryPreferencesDataStore(settings, failReads)
         val settings = DataStoreSettingsRepository(store)
         val hifz = DataStoreHifzRepository(store)
@@ -363,11 +460,20 @@ class AccountTest {
         private val mushaf = OnePageMushaf(42)
         val saved = RoomSavedAyahRepository(database.savedAyahDao(), mushaf)
         val passages = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), mushaf)
-        val account =
+        var account = repository()
+            private set
+
+        /** How often what is kept besides the stores of the sync was erased. */
+        var restErased = 0
+
+        private fun process() =
+            CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> crash = e })
+
+        private fun repository() =
             LocalAccountRepository(
                 api = server.api(),
                 vault = vault,
-                device = InMemoryPreferencesDataStore(),
+                device = device,
                 stores =
                     listOf(
                         LibrarySyncStore(database, mushaf::pageOf),
@@ -376,10 +482,22 @@ class AccountTest {
                     ),
                 scope = scope,
                 eraseRest = { restErased++ },
+                now = {
+                    timeAsked.update { it + 1 }
+                    clock.toEpochMilliseconds()
+                },
             )
 
-        /** How often what is kept besides the stores of the sync was erased. */
-        var restErased = 0
+        /** The process is ended, and the app opened again: returns when it has nothing more to do for that. */
+        suspend fun restart() {
+            scope.coroutineContext.job.cancelAndJoin()
+            scope = process()
+            account = repository()
+            account.opened()
+            settle()
+            // A sync that waits for another is one more of the start.
+            account.syncs.lock.withLock {}
+        }
 
         val status get() = (account.state.value as AccountState.SignedIn).sync
 
@@ -393,8 +511,8 @@ class AccountTest {
         }
 
         /**
-         * Waits for the syncs the account began by itself: when a reader signs in, and when it could not send everything
-         * before they sign out. The first of its jobs watches the stores and never ends.
+         * Waits for the syncs the account began by itself: when the app opens, when a reader signs in, and when it could
+         * not send everything before they sign out. The first of its jobs watches the stores and never ends.
          */
         suspend fun settle() =
             scope.coroutineContext.job.children

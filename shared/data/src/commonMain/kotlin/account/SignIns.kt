@@ -34,7 +34,7 @@ internal class SignIns(
             val current = session
             if (current == null) enter(api.signIn(provider, token)) else api.link(current, provider, token)
             token.appleCode?.let { code -> scope.launch { syncs.keepAppleCode(code) } }
-            syncs.learnProviders()
+            syncs.learnProviders(again = true)
             AccountResult.DONE
         }
 
@@ -75,7 +75,7 @@ internal class SignIns(
                 AccountResult.DONE
             } else if (current?.user?.id == started.joins) {
                 join(current, entered)
-                syncs.learnProviders()
+                syncs.learnProviders(again = true)
                 AccountResult.DONE
             } else {
                 // The account it was for is no longer the one signed in to.
