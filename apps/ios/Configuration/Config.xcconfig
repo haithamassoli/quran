@@ -21,8 +21,8 @@ APP_ICON_NAME[config=Debug] = AppIcon-Debug
 // until there is a production one. Without it the app has no account. Public: it is in every address.
 ACCOUNT_DEPLOYMENT = aromatic-blackbird-787
 
-MARKETING_VERSION = 1.4.0
-CURRENT_PROJECT_VERSION = 6
+MARKETING_VERSION = 1.5.0
+CURRENT_PROJECT_VERSION = 7
 IPHONEOS_DEPLOYMENT_TARGET = 16.0
 
 // The shared Kotlin framework is built for Apple silicon only (iosArm64 and iosSimulatorArm64); Kotlin no
