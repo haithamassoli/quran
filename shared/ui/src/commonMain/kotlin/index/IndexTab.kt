@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.stableNavigationBars
@@ -225,7 +225,7 @@ private fun TabLabel(text: String) {
                 textDirection = TextDirection.Content,
             ),
         maxLines = 1,
-        autoSize = TextAutoSize.StepBased(minFontSize = MinLabelSize, maxFontSize = style.fontSize),
+        autoSize = LargestFirst(smallest = MinLabelSize, largest = style.fontSize),
     )
 }
 
