@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -75,9 +76,10 @@ internal class StartupPrewarm(
         // The reader opens on the last read page, as no route opens another page at start (ReaderViewModel).
         val page = logger.loadOrNull("the last page") { settings.lastPage.first() }?.takeIf(Mushaf::isValidPage) ?: 1
         coroutineScope {
-            launch { pages.load(page) }
+            val loaded = async { pages.load(page) }
             launch { logger.loadOrNull("the line images of page $page") { images.lineMasks(page) } }
-            launch { logger.loadOrNull("the page ornaments") { images.ornaments(theme) } }
+            // What the page draws comes first, and only its data tells what that is.
+            launch { logger.loadOrNull("the page ornaments") { images.ornaments(theme, first = loaded.await()?.page) } }
             launch { logger.loadOrNull("the numbers font") { fonts.family(PackFont.QURAN_NUMBERS) } }
         }
     }

@@ -232,6 +232,24 @@ internal class PackImageCacheTest {
             assertTrue(coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))))
         }
 
+    /** At the start of the app, where the page it opens on has the decoders to itself. */
+    @Test
+    fun theOrnamentsOfTheFirstPageAreDecodedBeforeTheOthers() =
+        runTest {
+            files.pageGates[10] = CompletableDeferred()
+            val cache = cache()
+            val lines = async { cache.lineMasks(10) }
+            lateinit var coming: PageOrnaments
+            val all = async { cache.ornaments(Day, first = page(), onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertTrue(coming.areReadyFor(page()))
+            assertNull(coming.chapterHeader, "a surah's frame, which the page has not, waits for the lines")
+            files.pageGates.getValue(10).complete(Unit)
+            lines.await()
+            assertNotNull(all.await().chapterHeader)
+        }
+
     @Test
     fun theMarkerOfAnAyahComesWithItsBookmark() =
         runTest {

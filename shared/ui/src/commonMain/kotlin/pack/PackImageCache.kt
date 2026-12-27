@@ -235,13 +235,15 @@ internal class PackImageCache(
 
     /**
      * The ornaments of [theme], returned once all are decoded. [onStart] gets them at once, for a page to draw each as
-     * it comes. Every page needs them, so urgent.
+     * it comes. Every page needs them, so urgent; at the start, which knows the [first] page to show, those it does not
+     * draw wait until nothing urgent is left.
      */
     suspend fun ornaments(
         theme: OrnamentTheme,
+        first: MushafPage? = null,
         onStart: (PageOrnaments) -> Unit = {},
     ): PageOrnaments {
-        val load = lock.withLock { ornaments.getOrPut(theme) { OrnamentLoad(theme) } }
+        val load = lock.withLock { ornaments.getOrPut(theme) { OrnamentLoad(theme, first) } }
         onStart(load.ornaments)
         awaitOrForget(load.decoding) { ornaments.remove(theme, load) }
         return load.ornaments
@@ -263,10 +265,41 @@ internal class PackImageCache(
 
     /** The decode of one theme's ornaments, shared by every request for it. Created under [lock]. */
     private inner class OrnamentLoad(
-        theme: OrnamentTheme,
+        private val theme: OrnamentTheme,
+        first: MushafPage?,
     ) {
         val ornaments = PageOrnaments()
-        val decoding: Deferred<Unit> = scope.async { ornaments.decode(theme) }.also(::countAsUrgent)
+        private val drawn = Ornament.entries.filter { first == null || it.isDrawnOn(first) }
+        private val urgent = scope.async { decode(drawn) }.also(::countAsUrgent)
+        val decoding: Deferred<Unit> =
+            scope.async {
+                urgent.await()
+                val others = Ornament.entries - drawn.toSet()
+                if (others.isEmpty()) return@async
+                urgentLoads.first { it == 0 }
+                decode(others)
+            }
+
+        private suspend fun decode(names: List<Ornament>) =
+            coroutineScope {
+                // They come together, and there is no page without them.
+                if (names.containsAll(AyahMarkers)) launch { decodeAyahMarkers() }
+                for (name in names - AyahMarkers.toSet()) launch { ornaments[name] = image(name) }
+            }
+
+        private suspend fun decodeAyahMarkers() =
+            coroutineScope {
+                val marker = async { image(Ornament.VERSE_MARKER) }
+                // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
+                val outline = if (theme.night) marker else async { image(Ornament.VERSE_MARKER_OUTLINE) }
+                val symbol = async { image(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL) }
+                val images = AyahMarkers.zip(awaitAll(marker, outline, symbol))
+                // All at once: a bookmarked ayah would show its number, or the symbol on the plain frame, until the
+                // rest is there.
+                Snapshot.withMutableSnapshot { for ((name, image) in images) ornaments[name] = image }
+            }
+
+        private suspend fun image(name: Ornament) = files.ornamentImage(name, theme, decodeImage, remakeImage)
     }
 
     /** One page's decode, shared by every request for it. Created and promoted under [lock]. */
@@ -336,25 +369,6 @@ internal class PackImageCache(
                     }.awaitAll()
             traceSection("stackLines") { stackMasks(key.page, masks, key.sample) }
         }
-
-    private suspend fun PageOrnaments.decode(theme: OrnamentTheme) {
-        val ornaments = this
-
-        suspend fun image(name: Ornament) = files.ornamentImage(name, theme, decodeImage, remakeImage)
-        coroutineScope {
-            launch {
-                val marker = async { image(Ornament.VERSE_MARKER) }
-                // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
-                val outline = if (theme.night) marker else async { image(Ornament.VERSE_MARKER_OUTLINE) }
-                val symbol = async { image(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL) }
-                val images = AyahMarkers.zip(awaitAll(marker, outline, symbol))
-                // All at once: a bookmarked ayah would show its number, or the symbol on the plain frame, until the
-                // rest is there.
-                Snapshot.withMutableSnapshot { for ((name, image) in images) ornaments[name] = image }
-            }
-            for (name in Ornament.entries - AyahMarkers) launch { ornaments[name] = image(name) }
-        }
-    }
 
     /** A page decoded at one size: the two sizes of a page are two entries. */
     private data class MaskKey(
