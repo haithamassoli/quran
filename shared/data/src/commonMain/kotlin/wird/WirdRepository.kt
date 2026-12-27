@@ -38,7 +38,7 @@ internal class DataStoreWirdRepository(
             .readPreferences()
             .map { it[WIRD] }
             .distinctUntilChanged()
-            .map { it?.let(::decodeWird) ?: WirdRecord() }
+            .map { text -> text?.let { entry.read(it) } ?: WirdRecord() }
             .flowOn(Dispatchers.Default)
 
     // Repaired as every reader of the text gets it: the caller holds the same record as the next one to ask.

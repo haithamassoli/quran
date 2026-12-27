@@ -93,7 +93,7 @@ internal class DataStoreSettingsRepository(
             preferences
                 .map { it[MEMORIZATION] }
                 .distinctUntilChanged()
-                .map(::decodePractice)
+                .map { text -> text?.let { practice.read(it) } ?: MemorizationPreferences() }
                 .flowOn(Dispatchers.Default),
             device.readPreferences().map { it[BACKGROUND_LISTENING] ?: false }.distinctUntilChanged(),
         ) { options, background -> options.copy(backgroundListening = background) }

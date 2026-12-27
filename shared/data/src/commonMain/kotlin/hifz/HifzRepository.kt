@@ -11,8 +11,11 @@ import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.repaired
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
 import com.haithamassoli.aywabayan.data.settings.JsonEntry
+import com.haithamassoli.aywabayan.data.settings.LastRead
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
-import com.haithamassoli.aywabayan.data.settings.decodePractice
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.PageResult
+import com.haithamassoli.aywabayan.data.settings.decodePracticeOrNull
 import com.haithamassoli.aywabayan.data.settings.readPreferences
 import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,7 @@ internal class DataStoreHifzRepository(
     dataStore: DataStore<Preferences>,
 ) : HifzRepository {
     private val entry = JsonEntry(dataStore, HIFZ, HIFZ_UNREADABLE, ::decodeHifz, ::encodeHifz)
+    private val practice = LastRead(::decodePracticeOrNull)
 
     override val record: Flow<HifzRecord> =
         dataStore
@@ -47,7 +51,7 @@ internal class DataStoreHifzRepository(
             // The practice options only matter until there is a record; the pages turned never do.
             .distinctUntilChanged { old, new ->
                 old[HIFZ] == new[HIFZ] && (new[HIFZ] != null || old[MEMORIZATION] == new[MEMORIZATION])
-            }.map(::hifzOf)
+            }.map { preferences -> hifzOf(preferences, { entry.read(it) }, { practice.read(it) }) }
             .flowOn(Dispatchers.Default)
 
     override suspend fun update(transform: (HifzRecord) -> HifzRecord) {
@@ -56,12 +60,19 @@ internal class DataStoreHifzRepository(
 }
 
 /** The stored record; before there is one, what the map of the pages already knew. */
-internal fun hifzOf(preferences: Preferences): HifzRecord =
-    preferences[HIFZ]?.let { decodeHifz(it) ?: HifzRecord() } ?: seeded(preferences)
+internal fun hifzOf(preferences: Preferences): HifzRecord = hifzOf(preferences, ::decodeHifz, ::decodePracticeOrNull)
 
-private fun seeded(preferences: Preferences): HifzRecord =
+private inline fun hifzOf(
+    preferences: Preferences,
+    record: (String) -> HifzRecord?,
+    practice: (String) -> MemorizationPreferences?,
+): HifzRecord =
+    preferences[HIFZ]?.let { record(it) ?: HifzRecord() }
+        ?: seeded(preferences[MEMORIZATION]?.let(practice)?.pages.orEmpty())
+
+private fun seeded(pages: Map<Int, PageResult>): HifzRecord =
     seedHifz(
-        decodePractice(preferences[MEMORIZATION]).pages.map { (page, result) ->
+        pages.map { (page, result) ->
             SeedPage(page, result.at, localDayOf(result.at), result.standing, result.mistakes + result.hints)
         },
     )

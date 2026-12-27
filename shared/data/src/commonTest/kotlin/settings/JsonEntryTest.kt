@@ -1,7 +1,11 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -10,12 +14,13 @@ import kotlin.test.assertEquals
 
 class JsonEntryTest {
     private val store = InMemoryPreferencesDataStore()
+    private var reads = 0
     private val entry =
         JsonEntry(
             store,
-            key = stringPreferencesKey("count"),
+            key = COUNT,
             aside = stringPreferencesKey("count_unreadable"),
-            decode = String::toIntOrNull,
+            decode = { text -> text.toIntOrNull().also { reads++ } },
             encode = Int::toString,
         )
 
@@ -43,4 +48,22 @@ class JsonEntryTest {
             edits.joinAll()
             assertEquals(asked, written)
         }
+
+    @Test
+    fun aRecordIsReadOnceForAllWhoFollowItAndAnewWhenASyncWroteIt() =
+        runTest {
+            store.edit { it[COUNT] = "7" }
+            val seen = List(20) { async(Dispatchers.Default) { entry.read("7") } }.awaitAll()
+            assertEquals(List(20) { 7 }, seen)
+            assertEquals(8, entry.update { stored -> (stored ?: 0) + 1 })
+            assertEquals(8, entry.read("8"))
+            assertEquals(1, reads)
+
+            store.edit { it[COUNT] = "20" }
+            assertEquals(21, entry.update { stored -> (stored ?: 0) + 1 })
+        }
+
+    private companion object {
+        val COUNT = stringPreferencesKey("count")
+    }
 }
