@@ -36,8 +36,9 @@ internal class SimilarTables(
     suspend fun load(): SimilarTable? =
         table.value ?: loading.withLock {
             table.value ?: logger.loadOrNull("the table of similar passages") {
-                val text = Res.readBytes("files/search/similar.tsv")
                 withContext(Dispatchers.Default) {
+                    // The read too: it suspends, but reads (and on Android inflates) the file on the thread that asks.
+                    val text = Res.readBytes("files/search/similar.tsv")
                     SimilarTable(text.decodeToString()).also {
                         // It builds each of its indexes on first use, which would be while a page is composed.
                         it.of(FIRST)
