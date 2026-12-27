@@ -66,7 +66,7 @@ internal class AccountServerDouble {
     fun api() =
         AccountApi(
             AccountServer(deployment = "test", scheme = "aywabayan"),
-            HttpClient(MockEngine { answer(it) }),
+            lazyOf(HttpClient(MockEngine { answer(it) })),
         )
 
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {

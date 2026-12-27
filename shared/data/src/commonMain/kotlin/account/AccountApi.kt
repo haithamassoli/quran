@@ -39,11 +39,18 @@ internal data class Session(
     val user: AccountUser,
 )
 
-/** The requests of docs/sync.md, each failing with an [AccountFailure]. */
+/**
+ * The requests of docs/sync.md, each failing with an [AccountFailure].
+ *
+ * The [client] is opened by the first of them: the account is asked for while the app composes its first frame, and
+ * most readers have none, so nothing would ever use it.
+ */
 internal class AccountApi(
     private val server: AccountServer,
-    private val client: HttpClient,
+    client: Lazy<HttpClient>,
 ) {
+    private val client by client
+
     suspend fun signIn(
         provider: AccountProvider,
         token: SystemToken,
