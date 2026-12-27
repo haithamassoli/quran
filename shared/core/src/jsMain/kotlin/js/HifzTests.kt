@@ -22,8 +22,8 @@ fun hifzSurahRequest(surah: Int): String = json.encodeToString(HifzRequest.seria
 
 /**
  * What the microphone made of an answer, a `HifzHeard`: its `grade` is `null` when it heard too little. [question] is a
- * `HifzQuestion`; [words] is how many each ayah of its answer has;
- * [read], [faults] and [told] are places of words in its answer, from 0.
+ * `HifzQuestion`; [words] is how many each ayah of its answer has; [read], [left], [changed] and [told] are places of
+ * words in it, from 0.
  *
  * LongParameterList is suppressed: only plain values cross, so what the shared code passes as sets comes one by one.
  */
@@ -34,11 +34,12 @@ fun hifzHeard(
     words: Array<Int>,
     given: Int,
     read: Array<Int>,
-    faults: Array<Int>,
+    left: Array<Int>,
+    changed: Array<Int>,
     told: Array<Int>,
     lines: Int,
 ): String {
     val asked = json.decodeFromString(HifzQuestion.serializer(), question)
-    val heard = asked.heard(words.toList(), given, read.toSet(), faults.toSet(), lines, told.toSet())
+    val heard = asked.heard(words.toList(), given, read.toSet(), left.toSet(), lines, changed.toSet(), told.toSet())
     return json.encodeToString(HifzHeard.serializer(), heard)
 }

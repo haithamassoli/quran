@@ -145,14 +145,21 @@ export class AnswerTake {
     // A word added beside the right one leaves that one as it is.
     const wrong = Array.from(this.notes.values())
       .filter(({ kind }) => isMemorizationNote(kind) && kind !== "added_word")
-      .map(({ word }) => word.key);
+      .map(({ word, kind }) => ({ word: word.key, kind }))
+      .concat(Array.from(this.teacher?.missed.values() ?? []));
+    const [left, changed] = [false, true].map((other) =>
+      words.places(
+        wrong.filter(({ kind }) => (kind === "wrong_word") === other).map(({ word }) => word),
+      ),
+    ) as [number[], number[]];
     return JSON.parse(
       hifzHeard(
         JSON.stringify(question),
         words.sizes,
         words.given,
         words.places(this.metrics.reached([])),
-        words.places([...wrong, ...(this.teacher?.missed.keys() ?? [])]),
+        left,
+        changed,
         words.places(this.given),
         lines,
       ),

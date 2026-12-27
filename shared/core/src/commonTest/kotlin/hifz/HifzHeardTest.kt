@@ -25,6 +25,17 @@ class HifzHeardTest {
         assertEquals(HifzStrength.FAIR, gap.grade)
         assertEquals((6..12).toList() to emptyList(), gap.faults to gap.unheard)
         assertEquals(1 to 0, gap.prompts to gap.openings)
+        // One said as another is that word alone: those the engine then missed are no mistake.
+        val changed =
+            answer.heard(
+                listOf(20),
+                3,
+                (3 until 20).toSet() - (6..8),
+                emptySet(),
+                lines = 3,
+                changed = setOf(6),
+            )
+        assertEquals(listOf(6) to listOf(7, 8), changed.faults to changed.unheard)
         // Also when it begins in the words on the screen.
         assertEquals((3..6).toList(), heard(setOf(0, 1) + (7 until 20), listOf(2)).faults)
         assertEquals(HifzStrength.WEAK, heard(3 until 20, listOf(5, 9, 14)).grade)
@@ -69,7 +80,7 @@ class HifzHeardTest {
             read: Iterable<Int>,
             faults: Set<Int> = emptySet(),
             told: Set<Int> = emptySet(),
-        ) = question.heard(listOf(10, 10, 10), 3, read.toSet(), faults, lines = 15, told).ayahs
+        ) = question.heard(listOf(10, 10, 10), 3, read.toSet(), faults, lines = 15, told = told).ayahs
         assertEquals(emptyList(), ayahs(3 until 30))
         assertEquals(listOf(301), ayahs(3 until 30, setOf(12, 19)))
         // Words given weigh more than a slip put right.

@@ -25,17 +25,18 @@ data class HifzHeard(
 )
 
 /**
- * How an answer went whose ayahs have so many [words] each, when [read] of them were heard, [faults] were left out or
- * changed and [told] were given to the reader. The first [given] stood on the screen already, so nothing is made of
- * them. Faults side by side are one slip: a phrase left out is forgotten once. [lines] is how much was asked for, which
- * can end within a long ayah of the answer.
+ * How an answer went whose ayahs have so many [words] each, when [read] of them were heard, something was [left] out from
+ * these on, [changed] were said as another word and [told] were given to the reader. The first [given] stood on the
+ * screen already, so nothing is made of them. Faults side by side are one slip: a phrase left out is forgotten once.
+ * [lines] is how much was asked for, which can end within a long ayah of the answer.
  */
 fun HifzQuestion.heard(
     words: List<Int>,
     given: Int,
     read: Set<Int>,
-    faults: Set<Int>,
+    left: Set<Int>,
     lines: Int,
+    changed: Set<Int> = emptySet(),
     told: Set<Int> = emptySet(),
 ): HifzHeard {
     val size = words.sum()
@@ -44,7 +45,7 @@ fun HifzQuestion.heard(
     if (answer.count { it in read } < minOf(FEWEST_WORDS, asked.count())) return HifzHeard(null)
     // From the whole answer: a reader who went on past what was asked can slip there too.
     // A gap can begin in the words on the screen and go on past them.
-    val slipped = (faults + told).flatMapTo(mutableSetOf()) { it..gapEnd(it, read, size) }
+    val slipped = (left + told).flatMapTo(changed.toMutableSet()) { it..gapEnd(it, read, size) }
     val wrong = answer.filter { it in slipped }
     val unheard = asked.filter { it !in read && it !in wrong }
     val reached = asked.count() - unheard.size
@@ -79,15 +80,15 @@ fun HifzQuestion.heard(
 }
 
 /**
- * The last word of the gap that begins at [fault], or [fault] itself. The engine names only the first word of a phrase
+ * The last word of the gap that begins at [start], or [start] itself. The engine names only the first word of a phrase
  * left out; the rest of it, up to where the voice went on, was only not heard. After the last word heard there is no gap:
  * the reader stopped.
  */
 private fun gapEnd(
-    fault: Int,
+    start: Int,
     read: Set<Int>,
     size: Int,
-): Int = (fault + 1 until size).firstOrNull { it in read }?.let { it - 1 } ?: fault
+): Int = (start + 1 until size).firstOrNull { it in read }?.let { it - 1 } ?: start
 
 /** Where the reader stopped, of what was not heard: after the last word that was, as one before it can be a miss. */
 private fun List<Int>.stoppedAt(read: Set<Int>): Int? {

@@ -19,6 +19,7 @@ import com.haithamassoli.aywabayan.ui.reader.Passage
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.reader.Reciter
+import com.haithamassoli.aywabayan.ui.reader.Suspicions.Companion.WRONG_WORD
 import com.haithamassoli.aywabayan.ui.reader.TakeMetrics
 import com.haithamassoli.aywabayan.ui.reader.TakeRequest
 import com.haithamassoli.aywabayan.ui.reader.Teacher
@@ -47,6 +48,8 @@ internal class AnswerWords(
         val ayah = rows.indexOfFirst { it.key == word.ayah }.takeIf { it >= 0 } ?: return null
         return (word.textWord - 1).takeIf { it in texts[ayah].indices }?.plus(starts[ayah])
     }
+
+    fun placesOf(notes: List<Warning>): Set<Int> = notes.mapNotNullTo(mutableSetOf()) { placeOf(it.word) }
 
     /** The places of the words [read] says yes to. */
     fun places(read: (WordRef) -> Boolean): Set<Int> =
@@ -289,16 +292,16 @@ internal class AnswerTake(
         val wrong =
             warnings.values
                 .filter { !it.provisional && it.kind != ADDED_WORD && isMemorizationNote(it.kind) }
-                .map { it.word }
-        val faults = (wrong + teacher?.missed?.keys.orEmpty()).mapNotNullTo(mutableSetOf(), words::placeOf)
+        val (changed, left) = (wrong + teacher?.missed?.values.orEmpty()).partition { it.kind == WRONG_WORD }
         val read = words.places(metrics.evidence::read)
         val heard =
             question.heard(
                 words.sizes,
                 words.given,
                 read,
-                faults,
+                words.placesOf(left),
                 lines,
+                words.placesOf(changed),
                 given.mapNotNullTo(mutableSetOf(), words::placeOf),
             )
         if (heard.grade == null) unheard = true else done(heard)
