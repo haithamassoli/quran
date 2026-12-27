@@ -91,7 +91,8 @@ private fun TextMeasurer.words(
     style: TextStyle,
     em: Float,
 ): AyahWords {
-    val line = measure(text, style, maxLines = 1)
+    // Held to one line only if it breaks: for that limit iOS builds and shapes all of it a second time.
+    val line = measure(text, style).takeIf { it.lineCount == 1 } ?: measure(text, style, maxLines = 1)
     val spaces = text.indices.filter { text[it] == ' ' }
     // From the right, where the line starts.
     val from = { offset: Int -> (line.getLineRight(0) - line.getHorizontalPosition(offset, true)).toDouble() / em }
