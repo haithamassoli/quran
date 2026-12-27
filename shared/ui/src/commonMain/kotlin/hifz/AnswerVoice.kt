@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -226,11 +227,25 @@ internal fun HeardGrade(
 
 /** What the marks in the answer mean, where it has any. */
 @Composable
-internal fun HeardLegend(heard: HifzHeard) {
-    val marked = stringResource(Res.string.hifz_answer_marked).takeIf { heard.faults.isNotEmpty() }
-    val unmarked = stringResource(Res.string.hifz_answer_unmarked).takeIf { heard.unheard.isNotEmpty() }
-    val says = listOfNotNull(marked, unmarked)
-    if (says.isNotEmpty()) Quiet(says.joinToString(" "))
+internal fun HeardLegend(
+    heard: HifzHeard,
+    words: AnswerWords,
+) {
+    val says =
+        listOf(
+            stringResource(Res.string.hifz_answer_marked) to heard.faults,
+            stringResource(Res.string.hifz_answer_unmarked) to heard.unheard,
+        ).filter { (_, places) -> places.isNotEmpty() }
+    if (says.isEmpty()) return
+    // A screen reader does not tell how a word looks.
+    val spoken =
+        says.joinToString(
+            " ",
+        ) { (text, places) -> "$text ${places.joinToString("، ", transform = words::text)}." }
+    Hint(
+        says.joinToString(" ") { (text) -> text },
+        Modifier.padding(horizontal = 4.dp).semantics { contentDescription = spoken },
+    )
 }
 
 @Composable

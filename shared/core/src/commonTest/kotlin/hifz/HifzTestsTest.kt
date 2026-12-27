@@ -78,6 +78,8 @@ class HifzTestsTest {
         assertEquals(2, earlier.previous(test(4, juzRequest(30)))?.at)
         assertNull(earlier.previous(test(2, surahRequest(2))))
         assertNull(earlier.previous(test(4, juzRequest(30), HifzTestKind.EXAM)))
+        // An exam of five questions says little beside one of twenty.
+        assertNull(earlier.previous(test(4, juzRequest(30)).copy(asked = 20)))
         val quick = test(1, quickRequest(), HifzTestKind.QUICK)
         assertNull(listOf(quick).previous(quick.copy(at = 2)))
     }

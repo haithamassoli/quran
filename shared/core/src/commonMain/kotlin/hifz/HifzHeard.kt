@@ -20,56 +20,87 @@ data class HifzHeard(
     /** An examiner's counts: the slips the reader put right, and the times the words had to be given. */
     val prompts: Int = 0,
     val openings: Int = 0,
+    /** The ayahs to go over again if this was no good answer: where the words went wrong and where they ended. */
+    val ayahs: List<Int> = emptyList(),
 )
 
 /**
- * How an answer of [words] words went when [read] of them were heard, [faults] were left out or changed and [told] were
- * given to the reader. The first [given] stood on the screen already, so nothing is made of them. Faults side by side
- * are one slip: a phrase left out is forgotten once. [lines] is how much was asked for, which can end within a long
- * ayah of the answer.
+ * How an answer went whose ayahs have so many [words] each, when [read] of them were heard, [faults] were left out or
+ * changed and [told] were given to the reader. The first [given] stood on the screen already, so nothing is made of
+ * them. Faults side by side are one slip: a phrase left out is forgotten once. [lines] is how much was asked for, which
+ * can end within a long ayah of the answer.
  */
 fun HifzQuestion.heard(
-    words: Int,
+    words: List<Int>,
     given: Int,
     read: Set<Int>,
     faults: Set<Int>,
     lines: Int,
     told: Set<Int> = emptySet(),
 ): HifzHeard {
-    val answer = given until words
-    val asked = given until due(words, lines).coerceAtLeast(minOf(given + 1, words))
+    val size = words.sum()
+    val answer = given until size
+    val asked = given until due(size, lines).coerceAtLeast(minOf(given + 1, size))
     if (answer.count { it in read } < minOf(FEWEST_WORDS, asked.count())) return HifzHeard(null)
     // From the whole answer: a reader who went on past what was asked can slip there too.
-    val wrong = answer.filter { it in faults || it in told }
+    val slipped = (faults + told).filter { it in answer }.flatMapTo(mutableSetOf()) { it..gapEnd(it, read, size) }
+    val wrong = answer.filter { it in slipped }
     val unheard = asked.filter { it !in read && it !in wrong }
     val reached = asked.count() - unheard.size
     val whole = reached >= asked.count() * WHOLE
     val slips = wrong.runs()
+    // A stretch with a word given in it was one opening, however it began.
+    val openings = slips.count { run -> run.any { it in told } }
     val grade =
         when {
-            reached < asked.count() * HALF || slips > FEW_SLIPS -> HifzStrength.WEAK
-            slips == 0 && whole -> HifzStrength.STRONG
+            // An exam would take off no more than a slip for all that was left out or never reached.
+            asked.count { it in read } < asked.count() * HALF -> HifzStrength.LOST
+
+            slips.size > FEW_SLIPS -> HifzStrength.WEAK
+
+            slips.isEmpty() && whole -> HifzStrength.STRONG
+
             else -> HifzStrength.FAIR
         }
+    val opened = answer.filter { it in told }
+    val ends = words.runningReduce { sum, count -> sum + count }
+    // An examiner thinks more of a word they had to give than of one put right.
+    val stumbles = opened.ifEmpty { wrong } + listOfNotNull(unheard.firstOrNull().takeIf { !whole })
     return HifzHeard(
         grade,
         wrong,
         unheard,
-        prompts = wrong.filter { it !in told }.runs(),
+        prompts = slips.size - openings,
         // A reader who stops short would have had to be given the rest.
-        openings = answer.filter { it in told }.runs() + if (whole) 0 else 1,
+        openings = openings + if (whole) 0 else 1,
+        ayahs = stumbles.map { place -> first + ends.indexOfFirst { place < it } }.distinct().sorted(),
     )
 }
 
-/** How many stretches of neighbouring places there are. */
-private fun List<Int>.runs(): Int = count { it - 1 !in this }
+/**
+ * The last word of the gap that begins at [fault], or [fault] itself. The engine names only the first word of a phrase
+ * left out; the rest of it, up to where the voice went on, was only not heard. After the last word heard there is no gap:
+ * the reader stopped.
+ */
+private fun gapEnd(
+    fault: Int,
+    read: Set<Int>,
+    size: Int,
+): Int = (fault + 1 until size).firstOrNull { it in read }?.let { it - 1 } ?: fault
+
+/** The stretches of neighbouring places. */
+private fun List<Int>.runs(): List<List<Int>> =
+    fold(mutableListOf<MutableList<Int>>()) { runs, place ->
+        if (runs.lastOrNull()?.last() == place - 1) runs.last() += place else runs += mutableListOf(place)
+        runs
+    }
 
 /** How many of the answer's [words] fill the [lines] asked for. A question about an ayah asks for all of it. */
 private fun HifzQuestion.due(
     words: Int,
     lines: Int,
 ): Int {
-    if (kind != HifzQuestionKind.CONTINUE && kind != HifzQuestionKind.FIRST) return words
+    if (kind != HifzQuestionKind.CONTINUE) return words
     val filled = (first..last).sumOf { index -> ayahAt(index).let { MushafUnits.ofAyah(it).lines(it.ayah, it.ayah) } }
     return if (filled <= lines) words else ceil(words.toDouble() * lines / filled).toInt()
 }

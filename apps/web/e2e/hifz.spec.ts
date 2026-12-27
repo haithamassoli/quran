@@ -109,7 +109,7 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
 
   await openHub(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await expect(hub(page).getByRole("button", { name: /٣ أسئلة$/ })).toHaveCount(1);
+  await expect(hub(page).getByRole("button", { name: /اليوم، / })).toHaveCount(1);
   await press(page, /اليوم، ٣ أسئلة$/);
   await expect(hub(page).getByText("ما فاتك")).toBeVisible();
 });
@@ -155,6 +155,15 @@ test("an exam with a listener shows them the answer, and takes off what they cou
   // The next question starts from nothing.
   await press(page, "السؤال التالي");
   await expect(hub(page).locator("output").first()).toHaveText("٠");
+  await press(page, "زد مرات الفتح");
+  await press(page, "زد مرات الفتح");
+  for (const at of ["٣", "٤", "٥"]) {
+    await press(page, "السؤال التالي");
+    await expect(hub(page).getByText(`السؤال ${at} من ٥`)).toBeVisible();
+  }
+  await press(page, "أظهر النتيجة");
+  // Half a mark for the prompt and two for the openings.
+  await expect(hub(page).locator(".hifz-hero p").first()).toHaveText("٩٨");
 });
 
 test("an ayah missed in a test waits in the drill of the weak spots until it is mastered", async ({

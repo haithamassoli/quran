@@ -45,7 +45,7 @@ test("an answer is judged by its words across ayahs, without those the question 
   expect(whole).toMatchObject({ grade: "strong", faults: [], unheard: [] });
   // The fifth word of the line is the first of the second ayah.
   const slip = reciting(heard([2, 1], [4, 3]), check("a", "confirmed", [3, 1], "wrong_word"));
-  expect(slip).toMatchObject({ grade: "fair", faults: [4] });
+  expect(slip).toMatchObject({ grade: "fair", faults: [4], ayahs: [5996] });
 });
 
 test("only what the engine still says at the end is a mistake, and an added word leaves its neighbour right", () => {

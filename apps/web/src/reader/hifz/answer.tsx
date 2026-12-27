@@ -177,7 +177,7 @@ export function useAnswer({
     /** «افتح عليّ». */
     tell: () => {
       const answer = log.current;
-      if (!answer) return;
+      if (!answer || phase !== "listening") return;
       answer.tell();
       setShown({
         recognized: answer.recognized,
@@ -334,13 +334,24 @@ export function HeardGrade({ grade, change }: { grade: Grade; change: () => void
 }
 
 /** What the marks in the answer mean, where it has any. */
-export function HeardLegend({ heard }: { heard: Heard }) {
+export function HeardLegend({ heard, words }: { heard: Heard; words: AnswerWords }) {
   const t = useTranslations("Hifz");
   const says = [
-    heard.faults.length > 0 && t("answer.marked"),
-    heard.unheard.length > 0 && t("answer.unmarked"),
-  ].filter(Boolean);
-  return says.length > 0 && <p className="px-1 text-muted-foreground">{says.join(" ")}</p>;
+    { text: t("answer.marked"), places: heard.faults },
+    { text: t("answer.unmarked"), places: heard.unheard },
+  ].filter(({ places }) => places.length);
+  return (
+    says.length > 0 && (
+      <p className="px-1 text-muted-foreground">
+        {says.map(({ text, places }) => (
+          <span key={text}>
+            {text} {/* A screen reader does not tell how a word looks. */}
+            <span className="sr-only">{places.map((place) => words.text(place)).join("، ")}. </span>
+          </span>
+        ))}
+      </p>
+    )
+  );
 }
 
 /** The text of one ayah of an answer; [from] is the place of its first word in the whole of it. */

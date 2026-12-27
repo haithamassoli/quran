@@ -404,7 +404,7 @@ export function TestSetup({
       <div className="hifz-field">
         <p className="font-semibold">{t("howMany")}</p>
         <Numbers label={t("howMany")} value={count} choices={[5, 10, 15, 20]} onChange={setCount} />
-        {(exam || asked.some((id) => id === "continue" || id === "first")) && (
+        {(exam || asked.includes("continue")) && (
           <>
             <p className="font-semibold">{t("howLong")}</p>
             <Numbers

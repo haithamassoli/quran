@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
+import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -40,7 +41,7 @@ internal fun ColumnScope.QuestionFoot(
         take?.running == true -> ListeningFoot(take)
         !state.answered -> Asking(take) { state.revealed = true }
         exam -> ExamMarks(question, state.heard, answer)
-        else -> Grading(question, state.heard?.grade, answer)
+        else -> Grading(question, state.heard, answer)
     }
 }
 
@@ -77,20 +78,22 @@ private fun ColumnScope.Asking(
     }
 }
 
-/** The reader's own word for how it went, unless they go on with what the microphone made of it, [proposed]. */
+/** The reader's own word for how it went, unless they go on with what the microphone made of it, [heard]. */
 @Composable
 private fun ColumnScope.Grading(
     question: HifzQuestion,
-    proposed: HifzStrength?,
+    heard: HifzHeard?,
     answer: (HifzAnswer) -> Unit,
 ) {
     var changing by rememberSaveable { mutableStateOf(false) }
+    val proposed = heard?.grade
+    val finish = { grade: HifzStrength -> answer(HifzAnswer(question, grade, ayahs = heard?.ayahs.orEmpty())) }
     if (proposed != null && !changing) {
         HeardGrade(proposed) { changing = true }
-        PrimaryButton(stringResource(Res.string.hifz_next), { answer(HifzAnswer(question, proposed)) }, large = true)
+        PrimaryButton(stringResource(Res.string.hifz_next), { finish(proposed) }, large = true)
     } else {
         Text(stringResource(Res.string.hifz_how_answer), style = MaterialTheme.typography.titleSmall)
-        StrengthChoices(Grades, { it.gradeLabel }) { answer(HifzAnswer(question, it)) }
+        StrengthChoices(Grades, { it.gradeLabel }, finish)
     }
 }
 

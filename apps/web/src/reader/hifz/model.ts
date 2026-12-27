@@ -238,6 +238,8 @@ export interface Answer {
   grade: Grade;
   prompts?: number;
   openings?: number;
+  /** Where it went wrong, when the microphone heard it. */
+  ayahs?: number[];
 }
 
 /** What the microphone made of an answer, by the places of its words from 0. */
@@ -249,6 +251,8 @@ export interface Heard {
   /** An examiner's counts. */
   prompts: number;
   openings: number;
+  /** The ayahs to go over again if this was no good answer. */
+  ayahs: number[];
 }
 
 /** What a page of the map is: `undefined` for one not memorized, with how long ago it was recited (0 to 2). */

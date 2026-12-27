@@ -70,7 +70,7 @@ data class HifzRequest(
     val lastPage: Int,
     val kinds: List<HifzQuestionKind>,
     val count: Int,
-    /** How much to recite from a [HifzQuestionKind.CONTINUE] or [HifzQuestionKind.FIRST]. */
+    /** How much to recite from a [HifzQuestionKind.CONTINUE]. */
     val lines: Int = 3,
     /** Ask more about what is weak or long unrecited. An exam does not. */
     val leaning: Boolean = true,
@@ -217,7 +217,7 @@ private class Asker(
             }
 
             HifzQuestionKind.FIRST -> {
-                HifzQuestion(kind, ayah, ayah, reach(ayah)).takeIf { opensPage(unit, key) }
+                HifzQuestion(kind, ayah, ayah, ayah).takeIf { opensPage(unit, key) }
             }
 
             HifzQuestionKind.JOIN -> {
@@ -356,6 +356,8 @@ data class HifzAnswer(
     val grade: HifzStrength,
     val prompts: Int = 0,
     val openings: Int = 0,
+    /** Where it went wrong, when the microphone heard it ([HifzHeard.ayahs]). An answer can run into the next page. */
+    val ayahs: List<Int> = emptyList(),
 ) {
     /** The reader did not know it, or was told it: what to go over again. */
     val missed: Boolean get() = grade <= HifzStrength.WEAK || openings > 0
@@ -408,19 +410,30 @@ fun hifzTest(
         asked = answers.size,
         right = answers.count { !it.missed },
         score = (marks + HUNDRED / 2) / HUNDRED,
-        missed = missed.map { AllAyahs[it.question.first].toString() }.distinct(),
+        missed =
+            missed
+                .flatMap {
+                    it.ayahs.ifEmpty {
+                        listOf(
+                            it.question.first,
+                        )
+                    }
+                }.distinct()
+                .map { AllAyahs[it].toString() },
         surah = request.surah,
     )
 }
 
 /**
  * The test before [test] that asked about the same thing, to set its score beside. Three quick questions out of
- * everything, or a practice of chosen kinds, are too different from one time to the next.
+ * everything, or a practice of chosen kinds, are too different from one time to the next, and so are an exam of five and
+ * one of twenty.
  */
 fun List<HifzTest>.previous(test: HifzTest): HifzTest? =
     filter {
         test.kind in ComparedKinds && it.kind == test.kind && it.at < test.at &&
-            it.firstPage == test.firstPage && it.lastPage == test.lastPage && it.surah == test.surah
+            it.firstPage == test.firstPage && it.lastPage == test.lastPage && it.surah == test.surah &&
+            it.asked == test.asked
     }.maxByOrNull { it.at }
 
 /**

@@ -22,13 +22,17 @@ const LEAD_WORDS = 3;
 export class AnswerWords {
   readonly passage: MemorizationPassage;
   readonly keys: number[];
+  /** How many words each ayah has. */
+  readonly sizes: number[];
   private readonly texts: string[];
 
   constructor(
     rows: Ayah[],
     readonly given: number,
   ) {
-    const words = rows.flatMap((row) => printedWords(row.key, row.text));
+    const ayahs = rows.map((row) => printedWords(row.key, row.text));
+    const words = ayahs.flat();
+    this.sizes = ayahs.map(({ length }) => length);
     this.keys = words.map(({ key }) => key);
     this.texts = words.map(({ text }) => text);
     const [first, last] = [rows[0], rows.at(-1)];
@@ -145,7 +149,7 @@ export class AnswerTake {
     return JSON.parse(
       hifzHeard(
         JSON.stringify(question),
-        words.keys.length,
+        words.sizes,
         words.given,
         words.places(this.metrics.reached([])),
         words.places([...wrong, ...(this.teacher?.missed.keys() ?? [])]),

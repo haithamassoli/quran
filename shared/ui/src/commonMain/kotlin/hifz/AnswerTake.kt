@@ -37,7 +37,9 @@ internal class AnswerWords(
 ) {
     private val texts = rows.map { it.text.withoutQuranMarks().split(' ') }
     private val starts = texts.runningFold(0) { sum, words -> sum + words.size }
-    val size: Int get() = starts.last()
+
+    /** How many words each ayah has. */
+    val sizes: List<Int> get() = texts.map { it.size }
     val passage: Passage get() = Passage(rows.first().key.surah, rows.first().key.ayah, rows.last().key.ayah)
 
     /** `null` for a word of another ayah, or of the basmala that the text of البقرة 1 leaves out. */
@@ -179,6 +181,7 @@ internal class AnswerTake(
 
     /** «افتح عليّ». */
     fun tell() {
+        if (phase != Phase.LISTENING) return
         val word = teacher?.stop?.word ?: return
         given += word
         told = word
@@ -291,7 +294,7 @@ internal class AnswerTake(
         val read = words.places(metrics.evidence::read)
         val heard =
             question.heard(
-                words.size,
+                words.sizes,
                 words.given,
                 read,
                 faults,

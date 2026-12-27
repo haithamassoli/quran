@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * An examiner's sheet: how often the reader was stopped, and how often told the words. The one who listens fills it, or
- * the microphone did ([heard]) and the reader can put it right.
+ * the microphone did ([heard]) and the reader can put it right. Of an answer it heard too little of, it says so instead.
  */
 @Composable
 internal fun ColumnScope.ExamMarks(
@@ -52,7 +53,13 @@ internal fun ColumnScope.ExamMarks(
     var prompts by rememberSaveable { mutableIntStateOf(heard?.prompts ?: 0) }
     var openings by rememberSaveable { mutableIntStateOf(heard?.openings ?: 0) }
 
-    fun answer(grade: HifzStrength) = done(HifzAnswer(question, grade, prompts, openings))
+    fun answer(grade: HifzStrength) = done(HifzAnswer(question, grade, prompts, openings, heard?.ayahs.orEmpty()))
+    var counting by rememberSaveable { mutableStateOf(heard?.grade != HifzStrength.LOST) }
+    if (!counting) {
+        HeardGrade(HifzStrength.LOST) { counting = true }
+        PrimaryButton(stringResource(Res.string.hifz_next), { answer(HifzStrength.LOST) }, large = true)
+        return
+    }
     HifzCard {
         CounterRow(Res.string.hifz_prompts, prompts) { prompts = it }
         CounterRow(Res.string.hifz_openings, openings) { openings = it }

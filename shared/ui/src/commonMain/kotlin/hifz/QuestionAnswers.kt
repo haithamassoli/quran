@@ -83,7 +83,7 @@ internal fun RecalledAnswer(
         }
     }
     if (!revealed) return
-    if (heard != null) HeardLegend(heard)
+    if (heard != null) HeardLegend(heard, words)
     Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (index in question.first..question.last) {
             val answer = rows[index]

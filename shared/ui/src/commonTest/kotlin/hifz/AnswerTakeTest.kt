@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
+import com.haithamassoli.aywabayan.core.hifz.ayahIndex
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.ui.reader.FakeReciter
 import com.haithamassoli.aywabayan.ui.reader.Passage
@@ -76,7 +77,7 @@ class AnswerTakeTest {
         // Only suspected when the reader ended it, and taken back: neither is held against them.
         misses(4, 9, confirmed = false)
         take.ended()
-        assertEquals(HifzHeard(HifzStrength.FAIR, listOf(13), prompts = 1), heard)
+        assertEquals(HifzHeard(HifzStrength.FAIR, listOf(13), prompts = 1, ayahs = listOf(ayahIndex(2, 4))), heard)
     }
 
     @Test

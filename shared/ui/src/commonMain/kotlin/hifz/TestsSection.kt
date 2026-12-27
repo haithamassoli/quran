@@ -40,6 +40,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
+import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
@@ -72,6 +73,8 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_practice
 import com.haithamassoli.aywabayan.ui.resources.hifz_practice_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_quick
 import com.haithamassoli.aywabayan.ui.resources.hifz_quick_hint
+import com.haithamassoli.aywabayan.ui.resources.hifz_result_before
+import com.haithamassoli.aywabayan.ui.resources.hifz_score
 import com.haithamassoli.aywabayan.ui.resources.hifz_similar
 import com.haithamassoli.aywabayan.ui.resources.hifz_similar_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_tests_need
@@ -256,10 +259,27 @@ private fun History(
                 .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (!quiet) {
+                Quiet(stringResource(Res.string.hifz_score, test.score.toArabicIndicDigits()))
+                previousScore(tests, test)?.let { Quiet(it) }
+            }
             Missed(test, doors)
         }
     }
 }
+
+/** «المرة السابقة: ٨٠٪», of the test before [test] about the same thing. */
+@Composable
+internal fun previousScore(
+    tests: List<HifzTest>,
+    test: HifzTest,
+): String? =
+    tests.previous(test)?.let {
+        stringResource(
+            Res.string.hifz_result_before,
+            stringResource(Res.string.hifz_score, it.score.toArabicIndicDigits()),
+        )
+    }
 
 /** «محاكاة اختبار رسمي · الجزء ٢»; a quick test is about everything, and one of a juz or a surah is named by it alone. */
 @Composable

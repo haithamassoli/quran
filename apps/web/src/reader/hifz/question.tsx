@@ -100,6 +100,9 @@ function opening(text: string, kind: Question["kind"]) {
 /** The answer was not known, or was told: what to go over again, as `HifzAnswer.missed` of shared/core has it. */
 const missed = ({ grade, openings = 0 }: Answer) => grades.indexOf(grade) >= 2 || openings > 0;
 
+/** As on the phones. */
+const mostFaults = 20;
+
 function Counter({
   label,
   value,
@@ -128,6 +131,7 @@ function Counter({
           type="button"
           className="icon-btn tonal"
           aria-label={t("more", { label })}
+          disabled={value >= mostFaults}
           onClick={() => onChange(value + 1)}
         >
           <Plus aria-hidden />
@@ -146,7 +150,7 @@ function cardOf(table: SimilarTable | undefined, first: number, second: number) 
 
 /**
  * An examiner's sheet: how often the reader was stopped, and how often told the words. The one who listens fills it, or
- * the microphone did ([heard]) and the reader can put it right.
+ * the microphone did ([heard]) and the reader can put it right. Of an answer it heard too little of, it says so instead.
  */
 function ExamMarks({
   heard,
@@ -160,6 +164,20 @@ function ExamMarks({
   const t = useTranslations("Hifz");
   const [prompts, setPrompts] = useState(heard?.prompts ?? 0);
   const [openings, setOpenings] = useState(heard?.openings ?? 0);
+  const [counting, setCounting] = useState(heard?.grade !== "lost");
+  if (!counting)
+    return (
+      <>
+        <HeardGrade grade="lost" change={() => setCounting(true)} />
+        <button
+          type="button"
+          className="primary-btn hifz-main w-full"
+          onClick={() => finish("lost", prompts, openings)}
+        >
+          {t(last ? "lastQuestion" : "nextQuestion")}
+        </button>
+      </>
+    );
   return (
     <>
       <div className="hifz-paper w-full space-y-1">
@@ -291,7 +309,7 @@ function Ask({
       ? rows[first - 1]
       : undefined;
   const rule = card?.notes.find(({ rule }) => rule)?.rule;
-  const finish = (grade: Grade) => answer({ question, grade });
+  const finish = (grade: Grade) => answer({ question, grade, ayahs: heard?.ayahs });
   // A take is of one surah, and of whole ayahs.
   const recited = !choosing && !cue && !same && start.surah === end.surah;
   /** A button that offers one [value] of several: a press is the answer, and shows which was the [correct] one. */
@@ -423,7 +441,7 @@ function Ask({
           </div>
         )}
         {revealed && cue && card && <Told catalog={catalog} card={card} />}
-        {heard && <HeardLegend heard={heard} />}
+        {heard && <HeardLegend heard={heard} words={said} />}
         {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
@@ -527,7 +545,9 @@ function Ask({
           <ExamMarks
             heard={heard}
             last={final}
-            finish={(grade, prompts, openings) => answer({ question, grade, prompts, openings })}
+            finish={(grade, prompts, openings) =>
+              answer({ question, grade, prompts, openings, ayahs: heard?.ayahs })
+            }
           />
         ) : heard?.grade && !changing ? (
           <>

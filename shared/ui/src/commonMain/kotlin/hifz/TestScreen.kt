@@ -28,7 +28,6 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
 import com.haithamassoli.aywabayan.core.hifz.placementRounds
-import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -51,7 +50,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_placed_next
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_result
-import com.haithamassoli.aywabayan.ui.resources.hifz_result_before
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_retry_missed
@@ -153,7 +151,8 @@ private class TestProgress(
     }
 
     fun answer(answer: HifzAnswer) {
-        val now = run ?: return
+        // Two buttons pressed at once are one answer.
+        val now = run?.takeIf { it.question == answer.question } ?: return
         saved.value = Json.encodeToString(now.copy(answers = now.answers + answer))
     }
 }
@@ -255,7 +254,7 @@ private fun TestResult(
     val placed = run.placed().takeIf { spec.kind == HifzTestKind.PLACEMENT }
     val juz = spec.juz
     val quiet = now.record.plan.quiet
-    val before = if (quiet || savedAt == null) null else now.record.tests.previous(test)
+    val before = if (quiet || savedAt == null) null else previousScore(now.record.tests, test)
     val scheme = MaterialTheme.colorScheme
     HifzScaffold(
         stringResource(Res.string.hifz_result),
@@ -271,13 +270,7 @@ private fun TestResult(
                 details(spec, test, placed, quiet),
                 style = MaterialTheme.typography.titleMedium,
             )
-            if (before != null) {
-                val score = stringResource(Res.string.hifz_score, before.score.toArabicIndicDigits())
-                Text(
-                    stringResource(Res.string.hifz_result_before, score),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
+            if (before != null) Text(before, style = MaterialTheme.typography.bodyLarge)
         }
         Missed(test, doors)
     }

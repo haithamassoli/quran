@@ -13,14 +13,18 @@ class HifzHeardTest {
         faults: Iterable<Int> = emptyList(),
         question: HifzQuestion = answer,
         words: Int = 20,
-    ) = question.heard(words, given = 3, read.toSet(), faults.toSet(), lines = 3)
+    ) = question.heard(listOf(words), given = 3, read.toSet(), faults.toSet(), lines = 3)
 
     @Test
     fun aSlipIsCountedOnceAndWhatWasShownNever() {
         assertEquals(HifzStrength.STRONG, heard(0 until 20).grade)
         // The reader need not say again the words on the screen, nor is a slip in them one.
         assertEquals(HifzStrength.STRONG, heard(3 until 20, listOf(0, 1)).grade)
-        assertEquals(HifzStrength.FAIR, heard((3 until 20) - (6..9), 6..9).grade)
+        // The engine names the first word of a phrase left out, and the whole phrase is marked.
+        val gap = heard((3 until 20) - (6..12), listOf(6))
+        assertEquals(HifzStrength.FAIR, gap.grade)
+        assertEquals((6..12).toList() to emptyList(), gap.faults to gap.unheard)
+        assertEquals(1 to 0, gap.prompts to gap.openings)
         assertEquals(HifzStrength.WEAK, heard(3 until 20, listOf(5, 9, 14)).grade)
     }
 
@@ -38,16 +42,38 @@ class HifzHeardTest {
         val half = heard(3 until 14)
         assertEquals(HifzStrength.FAIR, half.grade)
         assertEquals((14 until 20).toList(), half.unheard)
-        assertEquals(HifzStrength.WEAK, heard(3 until 9).grade)
+        assertEquals(HifzStrength.LOST, heard(3 until 9).grade)
+        // Its two ends are not the answer.
+        assertEquals(HifzStrength.LOST, heard(listOf(3, 4, 18, 19), listOf(5)).grade)
+        // Nor is what follows the last word a phrase left out.
+        assertEquals(listOf(13), heard(3 until 13, listOf(13)).faults)
     }
 
     /** The examiner's sheet: put right is a prompt, given is an opening, and so is an end never reached. */
     @Test
     fun whatWasToldIsNotAlsoAPrompt() {
-        val heard = answer.heard(20, 3, (3 until 20).toSet(), setOf(5, 10, 11), lines = 3, told = setOf(10, 11))
+        val heard = answer.heard(listOf(20), 3, (3 until 20).toSet(), setOf(5, 10, 11), lines = 3, told = setOf(10, 11))
         assertEquals(1 to 1, heard.prompts to heard.openings)
         assertEquals(listOf(5, 10, 11), heard.faults)
         assertEquals(0 to 1, heard(3 until 14).run { prompts to openings })
+    }
+
+    /** Of an answer over several ayahs only those that went wrong are gone over again, not the one it begins with. */
+    @Test
+    fun aMistakeIsHeldAgainstItsOwnAyah() {
+        val question = HifzQuestion(HifzQuestionKind.CONTINUE, 300, 300, 302)
+
+        fun ayahs(
+            read: Iterable<Int>,
+            faults: Set<Int> = emptySet(),
+            told: Set<Int> = emptySet(),
+        ) = question.heard(listOf(10, 10, 10), 3, read.toSet(), faults, lines = 15, told).ayahs
+        assertEquals(emptyList(), ayahs(3 until 30))
+        assertEquals(listOf(301), ayahs(3 until 30, setOf(12, 19)))
+        // Words given weigh more than a slip put right.
+        assertEquals(listOf(302), ayahs(3 until 30, setOf(5, 20), told = setOf(20)))
+        // Left short: where the reader stopped, and not all that would have followed.
+        assertEquals(listOf(301), ayahs(3 until 15))
     }
 
     /** «أكمل ٣ أسطر» of the longest ayah, a page of it: the rest is neither asked for nor missed. */

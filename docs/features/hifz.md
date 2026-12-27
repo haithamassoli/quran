@@ -54,8 +54,8 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 - «سمّع الجواب» listens to an answer said from memory. It marks what went wrong and proposes a grade; going on accepts
   it, «تعديل» gives another. Nothing heard is another attempt, never a mistake. Outside an exam nothing is shown or
   said during the answer, or the test would help. «أظهر الجواب» needs no microphone, and the reader grades themselves.
-- A question whose answer goes into the next surah, or whose text stands in several places, offers no microphone: a
-  take is of one surah.
+- A question whose text stands in several places, or that goes on from what two ayahs share, offers no microphone.
+- In an answer of several ayahs the mistake is kept for the ayah it was in, not for the one the answer begins with.
 - «اختبر جزءًا أو سورة» offers only what is memorized. Its result stands beside the last one of the same juz or surah.
 - «أعد ما فاتك» asks the questions missed once more. It is practice: the record keeps nothing of it.
 - In «محاكاة اختبار رسمي» either «التطبيق» listens, stops the reader at a mistake as «وضع المعلّم» does and counts, or
