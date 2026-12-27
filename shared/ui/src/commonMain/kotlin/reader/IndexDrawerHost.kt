@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerDefaults
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -21,8 +28,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.awaitFullyDrawn
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Ayah's index drawer container: it slides in from the right edge because it belongs to the right-to-left mushaf,
@@ -36,6 +50,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
  * readable beside the index. A tap on that page still closes the drawer.
  *
  * The sheet adds no window insets: [drawerContent] pads itself for the status and navigation bars.
+ *
+ * The sheet stands beside the page from the first frame, but empty: its lists are as much to compose as the reader's own
+ * controls, and the page would wait for them. They fill it once the page is there ([DrawerState.awaitUse]) and stay.
  *
  * Material's drawer opens from the start edge, so it runs in a right-to-left layout and hands the ambient
  * direction back to [drawerContent] and [content].
@@ -60,6 +77,11 @@ internal fun IndexDrawerHost(
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection, content = inner)
         }
     }
+    var used by remember(drawerState) { mutableStateOf(false) }
+    LaunchedEffect(drawerState) {
+        drawerState.awaitUse()
+        used = true
+    }
     BoxWithConstraints {
         val drawerWidth = indexDrawerWidth(shape, maxWidth)
         MaterialTheme(motionScheme = IndexDrawerMotion) {
@@ -76,13 +98,43 @@ internal fun IndexDrawerHost(
                             drawerTonalElevation = 0.dp,
                             // The index content pads itself so that its top band and bottom bar run behind the bars.
                             windowInsets = WindowInsets(0),
-                        ) { ambient(drawerContent) }
+                        ) {
+                            // The target too, which is known a frame earlier: the menu button opens a filled drawer.
+                            if (used || drawerState.targetValue == DrawerValue.Open) ambient(drawerContent)
+                        }
                     },
                 ) { ambient(content) }
             }
         }
     }
 }
+
+/**
+ * Returns when the drawer has to have its content: as soon as it leaves its closed place, by its edge or the menu
+ * button, and otherwise shortly after the page is drawn, when nothing moves. Not at the first opening alone: the list
+ * would be composed in the middle of the slide.
+ */
+private suspend fun DrawerState.awaitUse() {
+    val moved =
+        flow {
+            val offsets = snapshotFlow { currentOffset }.filterNot { it.isNaN() }
+            val closed = offsets.first()
+            emit(offsets.first { it != closed })
+        }
+    val pageDrawn =
+        flow {
+            awaitFullyDrawn()
+            delay(AFTER_PAGE)
+            emit(currentOffset)
+        }
+    merge(moved, pageDrawn).first()
+}
+
+/**
+ * How long after the page the drawer is filled. Long enough for the screen the reader comes back from to have faded, and
+ * well before the bars that greet them slide away (a second after the page).
+ */
+private val AFTER_PAGE = 300.milliseconds
 
 /**
  * The drawer's motion: Material's standard spatial spring, which ends within a pixel of its place.

@@ -10,4 +10,4 @@ internal actual inline fun <T> traceSection(
 ): T = block()
 
 @Composable
-internal actual fun ReportFullyDrawnWhen(ready: Boolean) = Unit
+internal actual fun ReportToSystemWhen(ready: Boolean) = Unit

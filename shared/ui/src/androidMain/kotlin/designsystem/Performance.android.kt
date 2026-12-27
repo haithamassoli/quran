@@ -10,6 +10,6 @@ internal actual inline fun <T> traceSection(
 ): T = trace(name, block)
 
 @Composable
-internal actual fun ReportFullyDrawnWhen(ready: Boolean) {
+internal actual fun ReportToSystemWhen(ready: Boolean) {
     ReportDrawnWhen { ready }
 }

@@ -51,7 +51,9 @@ import org.koin.dsl.module
  * windows ([IndexTabRail], [indexTabsAtSide]), next to the lists. The tab chosen stays when the window changes
  * between the two, as when a folding phone opens.
  *
- * The drawer stays composed while it is closed, so that its list already shows the current surah when it opens.
+ * The drawer stays composed while it is closed, from shortly after the first page is drawn
+ * ([com.haithamassoli.aywabayan.ui.reader.IndexDrawerHost]), so that its list already shows the current surah when it
+ * opens.
  * [currentPage] is therefore read in an effect, never in composition: turning a page reaches the view model
  * without recomposing the hidden drawer.
  *
