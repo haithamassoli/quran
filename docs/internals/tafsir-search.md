@@ -67,5 +67,5 @@ Keep it so.
 touching code. Its first section, «يُراجع أولًا», holds the subjects where a mapping could be mistaken for a ruling.
 All of it is active.
 
-**A scholar has to review it before the first release of the apps that ships this search.** No release did up to
-1.4.0; the site has it already.
+**No scholar has reviewed it yet.** The site has it, and the apps ship it from 1.5.0 on. The review is still owed,
+the first section above all.
