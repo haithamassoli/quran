@@ -78,7 +78,7 @@ internal fun AyahText(
             modifier = modifier,
         )
     } else {
-        val range = followed?.let { printedWordRange(key, text, it.word) }
+        val range = followed?.wordIn(key)?.let { printedWordRange(key, text, it) }
         val tint = colors.quranTint.copy(alpha = FOLLOWED_WORD_ALPHA)
         val shown =
             remember(text, key, range, tint) {

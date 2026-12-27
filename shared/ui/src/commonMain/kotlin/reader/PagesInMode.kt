@@ -38,7 +38,7 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * @param recited the recited ayah, asked here: nothing around the pages shows it.
  * @param followed the word the reader is reciting ([VoiceFollow.following]): on the mushaf page, which asks as it
- *   draws, and in the text mushaf.
+ *   draws, and in the text mushaf, where the text of its ayah does.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
  * @param barsVisible whether the top bar is shown, for the place of that tip. Asked there ([TafsirMode]): read here,
@@ -124,7 +124,7 @@ internal fun PagesInMode(
             presses = rememberAyahPresses(viewModel, haptics, inText, onTap, similar),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
-            followed = if (inText) followed?.invoke() else null,
+            followed = followed.takeIf { inText },
             tipWaits = moving,
             barsVisible = barsVisible,
             page = mushaf,

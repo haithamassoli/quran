@@ -480,7 +480,7 @@ internal fun TafsirReading(
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
     column: TextColumn? = null,
-    followed: WordRef? = null,
+    followed: (() -> WordRef?)? = null,
     textPage: CurrentTextPage? = null,
     tipWaits: Boolean = false,
     tipRaise: Dp = 0.dp,

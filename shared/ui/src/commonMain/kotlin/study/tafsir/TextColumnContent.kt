@@ -51,7 +51,7 @@ internal fun TextColumnContent(
     contentPadding: PaddingValues,
     presses: AyahPresses,
     onPinch: () -> Unit,
-    followed: WordRef?,
+    followed: (() -> WordRef?)?,
 ) {
     // Rows read before are shown in the first frame: coming back from another mode has nothing to wait for.
     val shown = remember(column) { read()?.also(column::show) != null }
@@ -105,7 +105,7 @@ private fun ColumnList(
     selectedAyahs: AyahSpan?,
     contentPadding: PaddingValues,
     presses: AyahPresses,
-    followed: WordRef?,
+    followed: (() -> WordRef?)?,
 ) {
     KeepUnderPinch(list, zoom)
     LaunchedEffect(column, list) {
@@ -150,7 +150,7 @@ private fun ColumnList(
                         large = true,
                         zoom = zoom,
                         presses = presses,
-                        followed = following.takeIf { followed?.ayah == ayah },
+                        followed = following,
                     )
                 }
 
