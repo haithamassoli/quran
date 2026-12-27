@@ -69,15 +69,17 @@ class WirdCounterTest {
         }
 
     @Test
-    fun nothingIsKeptBeforeThereIsAWird() =
+    fun beforeThereIsAWirdNothingIsKeptAndTheStoreIsLeftAlone() =
         runTest {
             val wird = FakeWirdRepository(WirdRecord())
             val counter = counter(wird)
             counter.show(this, WirdDoing.MUSHAF, listOf(1))
-            advanceTimeBy(60 * SECOND)
+            backgroundScope.launch { counter.keep() }
+            advanceTimeBy(61 * SECOND)
             counter.leave(this@runTest)
             runCurrent()
             assertEquals(WirdRecord(), wird.record.value)
+            assertEquals(0, wird.edits)
         }
 
     @Test
