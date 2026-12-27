@@ -15,7 +15,7 @@ class ListeningLabelsTest {
         assertEquals(listOf("ahmed-al-ajamy"), searchReciters("احمد العجمي").map { it.id })
         assertEquals(listOf("muhammad-ayyoub"), searchReciters("ايوب").map { it.id })
         assertEquals(
-            setOf("husary", "husary-muallim", "husary-iza3a", "husary-mujawwad"),
+            setOf("husary", "husary-muallim", "husary-iza3a", "husary-mujawwad", "husary-warsh"),
             searchReciters("الحصري").map { it.id }.toSet(),
         )
         assertEquals(emptyList(), searchReciters("لا أحد"))

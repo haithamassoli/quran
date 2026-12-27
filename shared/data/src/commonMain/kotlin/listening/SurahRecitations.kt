@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.AyahSpan
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.surahUrl
+import com.haithamassoli.aywabayan.core.practice.timedAyahs
 import com.haithamassoli.aywabayan.core.practice.timingUrl
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,7 +13,7 @@ import okio.FileSystem
 import okio.Path
 
 /**
- * Reciters with one file per surah, cut at each ayah by Wahy's timings. A surah file plays offline only with its
+ * Reciters with one file per surah, cut at each ayah by its timings. A surah file plays offline only with its
  * timings, which are kept apart from it in `timing/`: they are small, and streaming needs them too, so removing a
  * download keeps them. A surah counts as downloaded once both are on the device.
  */
@@ -69,12 +70,15 @@ internal class SurahRecitations(
     ): List<AyahSpan> {
         disk.withLock { timings[reciter to surah] }?.let { return it }
         val ayahs = ayahCount(surah)
+        val openings = timedAyahs(audio, surah) ?: (1..ayahs).toList()
+
+        fun parse(text: String) = parseTiming(audio.timing, text, ayahs, openings)
         val path = root() / TIMING / reciter / "$surah.json"
         val saved = disk.withLock { if (files.exists(path)) files.read(path) { readUtf8() } else null }
         val spans =
-            saved?.let { runCatchingIo { parseTiming(audio.timing, it, ayahs) } }
+            saved?.let { runCatchingIo { parse(it) } }
                 ?: fetchTiming(timingUrl(audio, surah)).let { text ->
-                    parseTiming(audio.timing, text, ayahs).also {
+                    parse(text).also {
                         disk.withLock { files.writeAtomically(path, text.encodeToByteArray()) }
                     }
                 }

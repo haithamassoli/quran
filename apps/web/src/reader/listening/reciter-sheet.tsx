@@ -28,7 +28,7 @@ import { useTransfers, voiceSource } from "./saved";
 import "./reciter-sheet.css";
 
 /**
- * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed ([SpeedPicker]), then the 57
+ * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed ([SpeedPicker]), then the
  * reciters with a search. Neither choice closes the sheet: the voice answers at once and the reader goes on until it
  * sounds right.
  */

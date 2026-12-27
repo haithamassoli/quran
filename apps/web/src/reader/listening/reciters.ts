@@ -1,7 +1,7 @@
 import { type CatalogReciter, normalizeArabic, reciterCatalog } from "@/lib/quran";
 
 /**
- * All 57 voices of the shared catalog (shared/core practice/Reciters.kt) in its order: the six the apps started with,
+ * All the voices of the shared catalog (shared/core practice/Reciters.kt) in its order: the six the apps started with,
  * then the others by name. Ids name saved choices and downloads.
  */
 export function listReciters(): CatalogReciter[] {

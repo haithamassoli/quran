@@ -61,7 +61,7 @@ interface ListeningLibrary {
 
     /**
      * The reciters with a folder of their own on the device, from one listing. Only they can have downloads, so an
-     * inventory counts those alone instead of listing a missing folder for each of the 57 reciters.
+     * inventory counts those alone instead of listing a missing folder for every reciter.
      */
     suspend fun reciterFolders(): Set<String>
 

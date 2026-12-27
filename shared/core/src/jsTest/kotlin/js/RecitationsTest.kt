@@ -10,12 +10,12 @@ class RecitationsTest {
     @Test
     fun listsEveryVoiceWithTheSixFirst() {
         val all = recitations()
-        assertEquals(57, all.size)
+        assertEquals(72, all.size)
         assertContentEquals(
             arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym"),
             all.take(6).map { it.id }.toTypedArray(),
         )
-        assertEquals(11, all.count { it.kind == "ayah" })
+        assertEquals(12, all.count { it.kind == "ayah" })
         assertTrue(all.all { it.bytes > 0 && it.name.isNotBlank() })
     }
 
@@ -32,6 +32,9 @@ class RecitationsTest {
             surahAudioUrl("abdulbasit-mujawwad", 9),
         )
         assertEquals("qurancom", surahTimingKind("abdulbasit-mujawwad"))
+        assertEquals("mp3quran", surahTimingKind("laayoun-al-kouchi-warsh"))
+        assertContentEquals(arrayOf(2, 3, 4, 5, 6, 7, 0), surahTimedAyahs("laayoun-al-kouchi-warsh", 1))
+        assertNull(surahTimedAyahs("maher-muaiqly", 1))
     }
 
     @Test
@@ -40,6 +43,7 @@ class RecitationsTest {
         assertNull(surahTimingKind("husary"))
         assertNull(surahAudioUrl("maher-muaiqly", 115))
         assertNull(surahTimingUrl("nobody", 1))
+        assertNull(surahTimedAyahs("husary", 1))
     }
 
     @Test

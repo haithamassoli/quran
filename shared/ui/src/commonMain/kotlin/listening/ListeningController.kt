@@ -533,7 +533,10 @@ internal class ListeningController(
     private companion object {
         const val MINUTE = 60
 
-        /** Ayahs in a row without a time of their own that a surah's timing may have (see parseTiming). */
+        /**
+         * Ayahs in a row without a time of their own that a surah's timing may have (see parseTiming), and that one
+         * ayah of Warsh may hold (AyahNumbering in core, whose test keeps to this).
+         */
         const val MAX_SHARED = 3
     }
 }

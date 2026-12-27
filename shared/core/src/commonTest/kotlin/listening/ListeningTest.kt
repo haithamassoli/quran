@@ -46,6 +46,28 @@ class ListeningTest {
     }
 
     @Test
+    fun aDrawnVoiceKeepsTheRiwaya() {
+        val random = Random(0)
+        for (reciter in listOf(Reciters.require("husary"), Reciters.require("husary-warsh"))) {
+            val heard = SurahInVoice(1, reciter)
+            repeat(200) {
+                assertEquals(
+                    reciter.numbering,
+                    ListeningShuffle.RECITER
+                        .after(heard, random)
+                        .reciter.numbering,
+                )
+                assertEquals(
+                    reciter.numbering,
+                    ListeningShuffle.ALL
+                        .after(heard, random)
+                        .reciter.numbering,
+                )
+            }
+        }
+    }
+
+    @Test
     fun ammanSunsetShiftsWithTheSeason() {
         assertTrue(listeningSky("Asia/Amman", 180, 172, 18 * 60) in 3.0..4.0)
         assertTrue(listeningSky("Asia/Amman", 180, 355, 18 * 60) in 4.0..5.0)

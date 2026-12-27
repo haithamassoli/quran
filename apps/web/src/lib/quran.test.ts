@@ -11,6 +11,7 @@ import {
   surahAudioUrl,
   surahCount,
   surahTimingUrl,
+  timedAyahs,
   timingKind,
 } from "./quran";
 
@@ -114,9 +115,9 @@ describe("hasSearchTerm", () => {
 });
 
 describe("reciterCatalog", () => {
-  it("lists the 57 voices with the six the apps started with first", () => {
+  it("lists the 72 voices with the six the apps started with first", () => {
     const all = reciterCatalog();
-    expect(all).toHaveLength(57);
+    expect(all).toHaveLength(72);
     expect(all.slice(0, 6).map(({ id, name }) => [id, name])).toEqual([
       ["husary", "محمود خليل الحصري"],
       ["minshawi", "محمد صدّيق المنشاوي"],
@@ -125,7 +126,7 @@ describe("reciterCatalog", () => {
       ["sudais", "عبد الرحمن السديس"],
       ["shuraym", "سعود الشريم"],
     ]);
-    expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(11);
+    expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(12);
     expect(all[0]?.recording).toBeUndefined();
     expect(all.find(({ id }) => id === "husary-mujawwad")).toMatchObject({
       name: "محمود خليل الحصري (مجوّد)",
@@ -141,8 +142,17 @@ describe("reciterCatalog", () => {
     expect(surahTimingUrl("maher-muaiqly", 1)).toBe("https://web.wahy.net/api/verse-timing/17/1");
     expect(timingKind("maher-muaiqly")).toBe("wahy");
     expect(timingKind("abdulbasit-mujawwad")).toBe("qurancom");
+    expect(timingKind("muhammad-al-luhaidan")).toBe("mp3quran");
     expect(timingKind("husary")).toBeNull();
     expect(surahAudioUrl("husary", 1)).toBeNull();
+  });
+
+  it("says which ayah of the mushaf each timed ayah opens", () => {
+    // Counted as the mushaf in hand, which decides how many ayahs there are.
+    expect(timedAyahs("maher-muaiqly", 1)).toBeUndefined();
+    // Warsh leaves out the basmala and divides the last ayah.
+    expect(timedAyahs("husary-warsh", 1)).toEqual([2, 3, 4, 5, 6, 7, 0]);
+    expect(timedAyahs("husary", 1)).toBeUndefined();
   });
 });
 

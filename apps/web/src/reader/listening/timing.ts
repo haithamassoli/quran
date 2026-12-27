@@ -1,20 +1,26 @@
-import { type AyahSpan, spansFromStarts } from "@/lib/quran";
+import { type AyahSpan, spansFromStarts, type TimingKind } from "@/lib/quran";
 
 /**
- * Reads Wahy's timings of one surah file into one span per ayah, by the rules of the native reader
+ * Reads the timings of one surah file into one span per ayah, by the rules of the native reader
  * (shared/data/src/commonMain/kotlin/listening/RecitationTiming.kt, `parseTiming`): change both together.
  *
- * Its own alignment (`wahy`: `{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; Quran.com's
- * (`qurancom`: `{"ayas":[[ayah,start,end,…],…]}`) also gives where the last one ends.
+ * Wahy's own alignment (`wahy`: `{"ayas":[[ayah,start],…],"start":…,"end":…}`) gives where each ayah starts; Quran.com's
+ * (`qurancom`: `{"ayas":[[ayah,start,end,…],…]}`) and MP3Quran's (`mp3quran`:
+ * `[{"ayah":…,"start_time":…,"end_time":…},…]`, where ayah 0 is the opening) also give where the last one ends.
  *
  * Wahy's alignment skips an ayah here and there, most often the last of a surah. A skipped ayah is heard within the
  * one before it, so both get that one stretch. A response that numbers the ayahs out of order, misses the first one
  * or more than [maxMissing], is refused, so a stretch never plays the wrong ayah.
+ *
+ * [openings] is the ayah of the mushaf that each timed ayah opens, 0 for one that begins inside an ayah of the mushaf
+ * (`timedAyahs`): a recitation of Warsh is timed by another count. An ayah of the mushaf that opens none is heard
+ * like a skipped one.
  */
 export function parseTiming(
-  kind: "wahy" | "qurancom",
+  kind: TimingKind,
   text: string,
   ayahCount: number,
+  openings: number[] = Array.from({ length: ayahCount }, (_, i) => i + 1),
 ): AyahSpan[] {
   let root: unknown;
   try {
@@ -22,23 +28,18 @@ export function parseTiming(
   } catch (error) {
     throw new Error("Unreadable timing", { cause: error });
   }
-  if (!isObject(root)) throw new Error("Unreadable timing");
-  const ayas = Array.isArray(root.ayas)
-    ? root.ayas.map((row) => (Array.isArray(row) ? (numbers(row) ?? []) : []))
-    : [];
-  if (!fits(ayas, ayahCount)) throw new Error("Timing does not match the surah");
+  const timed = kind === "mp3quran" ? mp3QuranRows(root) : rows(root);
+  if (!fits(timed, openings.length)) throw new Error("Timing does not match the surah");
+  const ayas = inMushaf(timed, openings);
+  if (!ayas.length) throw new Error("Timing does not match the surah");
   const numbered = ayas.map((row) => row[0] ?? 0);
   const starts = ayas.map((row) => row[1] ?? 0);
-  const last = ayas[ayas.length - 1] ?? [];
+  const last = timed[timed.length - 1] ?? [];
   const spans =
     kind === "wahy"
-      ? spansFromStarts(starts, whole(root.start), whole(root.end))
+      ? spansFromStarts(starts, whole(field(root, "start")), whole(field(root, "end")))
       : // The last timed ayah's own end would cut off a last ayah the timing skipped: run to the file's end then.
-        spansFromStarts(
-          starts,
-          null,
-          numbered[numbered.length - 1] === ayahCount ? (last[2] ?? null) : null,
-        );
+        spansFromStarts(starts, null, last[0] === openings.length ? (last[2] ?? null) : null);
   const byAyah = new Map(numbered.map((ayah, i) => [ayah, spans[i]]));
   let previous = spans[0];
   const result: AyahSpan[] = [];
@@ -48,6 +49,38 @@ export function parseTiming(
     result.push(previous);
   }
   return result;
+}
+
+/** Wahy's and Quran.com's rows: the numbers at the start of each. */
+function rows(root: unknown): number[][] {
+  const ayas = field(root, "ayas");
+  return Array.isArray(ayas)
+    ? ayas.map((row) => (Array.isArray(row) ? (numbers(row) ?? []) : []))
+    : [];
+}
+
+/** MP3Quran's rows in the same form, without the opening. A row that lacks a number is empty, and so refused. */
+function mp3QuranRows(root: unknown): number[][] {
+  if (!Array.isArray(root)) return [];
+  return root
+    .map((row) => {
+      const read = ["ayah", "start_time", "end_time"].map((name) => whole(field(row, name)));
+      return read.every((value) => value !== null) ? read : [];
+    })
+    .filter((row) => row[0] !== 0);
+}
+
+/**
+ * The timed ayahs under the numbers of the mushaf, without those that begin inside one of its ayahs. Warsh does not
+ * count the basmala of al-Fatihah: it is what is heard before the first ayah.
+ */
+function inMushaf(timed: number[][], openings: number[]): number[][] {
+  const ayas = timed.flatMap(([number = 0, start = 0]) => {
+    const ayah = openings[number - 1];
+    return ayah ? [[ayah, start]] : [];
+  });
+  const [first = 1, start = 0] = ayas[0] ?? [];
+  return first > 1 && start > 0 ? [[1, 0], ...ayas] : ayas;
 }
 
 /** More than this many ayahs of a surah without a time of their own is an alignment of something else. */
@@ -95,6 +128,9 @@ function whole(value: unknown): number | null {
   return null;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+/** A field of a JSON object, or undefined for anything that is not one. */
+function field(value: unknown, name: string): unknown {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)[name]
+    : undefined;
 }
