@@ -207,7 +207,7 @@ private fun SingleColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
         ListeningControls(
             state,
             controller,
@@ -227,7 +227,7 @@ private fun SidewaysRow(scene: ListeningScene) =
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 ListeningHeader(state, back, open, veil.modifier)
-                ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
+                ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
             }
             ListeningControls(
                 state,
@@ -261,6 +261,7 @@ private fun BoxScope.TwoPanes(
             .align(AbsoluteAlignment.CenterLeft)
             .width(arrangement.stageEnd)
             .fillMaxHeight(),
+        gone = veil.gone,
         sides = true,
     )
     val pane = Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight()
@@ -300,7 +301,7 @@ private fun BoxScope.AboveAndBelowFold(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
     }
     Box(
         Modifier

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -78,6 +83,9 @@ internal fun rememberVerses(current: AyahKey): Map<AyahKey, String?> {
 /**
  * The ayah on its stage, as large as the stage can hold, with the ones before and after it when they have room
  * ([AyahWords]). A stage that ends beside a spine instead of at the window's edges also fades at its [sides].
+ *
+ * Once it is [gone] with the controls only its room is left: the ayahs that come while the screen rests would all be
+ * laid out here too, out of sight, in the frames in which they slide in at their other size ([RestingAyah]).
  */
 @Composable
 internal fun ListeningAyahs(
@@ -85,10 +93,22 @@ internal fun ListeningAyahs(
     verses: Map<AyahKey, String?>,
     place: AyahPlace,
     modifier: Modifier = Modifier,
+    gone: Boolean = false,
     sides: Boolean = false,
 ) {
-    AyahTurns(state.key, TRAVEL, modifier.fillMaxWidth().withinStage(sides)) { key ->
+    // Kept outside what leaves: an ayah that is still heard when the stage comes back is where it was scrolled to.
+    val scroll = key(state.key) { rememberScrollState() }
+    KeepPlace(scroll, place)
+    val stage = modifier.fillMaxWidth()
+    if (gone) {
+        Spacer(stage)
+        return
+    }
+    AyahTurns(state.key, TRAVEL, stage.withinStage(sides)) { key ->
         val lit = state.heard && state.key == key
+        // The ayah that slides out keeps its own: by then [scroll] is the next one's.
+        var own by remember { mutableStateOf(scroll) }
+        if (state.key == key) own = scroll
         AyahOrNotice(verses, key) { text, hafs ->
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val words = rememberAyahWords(text, hafs, place)
@@ -100,9 +120,7 @@ internal fun ListeningAyahs(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     if (fit.neighbours) Neighbour(verses[key.neighbour(-1)], hafs)
-                    val scroll = rememberScrollState()
-                    if (state.key == key) KeepPlace(scroll, place)
-                    LitAyah(text, hafs, fit, lit, scroll, Modifier.weight(1f, fill = false))
+                    LitAyah(text, hafs, fit, lit, own, Modifier.weight(1f, fill = false))
                     if (fit.neighbours) Neighbour(verses[key.neighbour(1)], hafs)
                 }
             }

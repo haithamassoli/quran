@@ -155,8 +155,12 @@ private fun PointerEvent.moves() = type == PointerEventType.Scroll || changes.an
 internal class Veil(
     val modifier: Modifier,
     seen: () -> Boolean,
+    resting: () -> Boolean,
 ) {
     val seen by derivedStateOf(seen)
+
+    /** Out of sight until the next touch, which puts everything back in its place before any of it is [seen]. */
+    val gone by derivedStateOf { resting() && !seen() }
 
     /** By a modal sheet, and the scene behind them too: what moves by itself stands still then, and goes on from there. */
     var covered by mutableStateOf(false)
@@ -169,11 +173,16 @@ internal fun rememberVeil(rest: SceneRest): Veil {
             if (rest.resting) 0f else 1f,
             if (rest.resting) tween(LEAVING_MILLIS) else tween(RETURNING_MILLIS, RETURNING_DELAY),
         )
-    return remember(alpha) { Veil(Modifier.graphicsLayer { this.alpha = alpha.value }) { alpha.value > 0f } }
+    return remember(alpha, rest) {
+        val fading = Modifier.graphicsLayer { this.alpha = alpha.value }
+        Veil(fading, seen = { alpha.value > 0f }, resting = { rest.resting })
+    }
 }
 
 private const val ASK_AGAIN_MILLIS = 1_000L
 private const val REST_AFTER_MILLIS = 8_000L
 private const val LEAVING_MILLIS = 900
 private const val RETURNING_MILLIS = 260
+
+/** The ayah at rest goes first, and the one on the stage is laid out again meanwhile. */
 private const val RETURNING_DELAY = 100
