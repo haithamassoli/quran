@@ -68,7 +68,7 @@ internal fun TafsirMode(
     onOpenPicker: () -> Unit,
     followed: WordRef?,
     tipWaits: Boolean,
-    barsVisible: Boolean,
+    barsVisible: () -> Boolean,
     page: @Composable (Modifier, onLongPress: (PageSelection) -> Unit) -> Unit,
 ) {
     val textPage = position.textPage
@@ -82,7 +82,7 @@ internal fun TafsirMode(
             // The column goes to it with the jump to its page ([TextColumn.jump]).
             foundAyah = foundAyah.takeIf { column == null },
             contentPadding = tafsirListPadding(),
-            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible) BarHeight else 0.dp,
+            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible()) BarHeight else 0.dp,
             presses = presses,
             onOpenPicker = onOpenPicker,
             column = column,

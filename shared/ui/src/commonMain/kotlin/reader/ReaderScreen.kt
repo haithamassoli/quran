@@ -123,7 +123,8 @@ private fun Reader(
     val practicing = panels.practicing
     val mode = ReaderMode.current(pageMode, practicing)
     val textPages = mode.textPages
-    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || mode.keepsBars
+    val barsShown = barsShown(viewModel, mode)
+    val barsVisible = barsShown()
     ReaderAwake(viewModel.keepAwake)
     ReaderDoNotDisturb(viewModel.doNotDisturb)
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
@@ -259,7 +260,7 @@ private fun Reader(
                         recited = sessions.recited,
                         followed = voice.word,
                         moving = sessions.moving,
-                        barsVisible = barsVisible,
+                        barsVisible = barsShown,
                         onTap = onTap,
                         onOpenTafsirPicker = onOpenTafsirPicker,
                         onOpenSimilar = panels.similarOpener(reciting = voice.running),
@@ -343,6 +344,19 @@ private fun Reader(
         mode = mode.linkMode,
     )
     ReadingSimilarSheet(panels)
+}
+
+/**
+ * Whether the top and the bottom bar are shown. Asked rather than told, so that the pages, which hardly look at it, are
+ * not composed again each time the bars show or hide ([PagesInMode]).
+ */
+@Composable
+private fun barsShown(
+    viewModel: ReaderViewModel,
+    mode: ReaderMode,
+): () -> Boolean {
+    val shown by viewModel.barsVisible.collectAsStateWithLifecycle()
+    return { shown || mode.keepsBars }
 }
 
 /**

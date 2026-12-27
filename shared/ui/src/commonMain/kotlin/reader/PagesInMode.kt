@@ -32,9 +32,14 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The pages in the chosen mode. They collect what only they draw, so a new bookmark leaves the bars alone.
  *
+ * The pager keeps three pages composed, and composes each of them again when anything it is given is new. So the bars
+ * are only asked for where they matter ([barsVisible]), and the callbacks made here are remembered.
+ *
  * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
+ * @param barsVisible whether the top bar is shown, for the place of that tip. Asked there ([TafsirMode]): read here,
+ *   each show or hide of the bars would compose the pages again.
  * @param onOpenSimilar a tap on a word underlined for its similar passages; `null` where none is underlined, whatever
  *   the setting says: while the reader recites or recalls.
  * @param onTap a tap on the mushaf page or the text mushaf that is not for a number: it shows or hides the bars.
@@ -48,7 +53,7 @@ internal fun PagesInMode(
     recited: PageSelection?,
     followed: WordRef?,
     moving: Boolean,
-    barsVisible: Boolean,
+    barsVisible: () -> Boolean,
     onTap: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenSimilar: ((ComparisonRequest) -> Unit)?,
@@ -76,7 +81,7 @@ internal fun PagesInMode(
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
     // The text mushaf answers to the same presses as the page: used there, they need no tip any more.
     val inText = mode == ReaderMode.TEXT
-    val pageLongPress = viewModel.selectWithBuzz(haptics, fromPage = true)
+    val pageLongPress = remember(viewModel, haptics) { viewModel.selectWithBuzz(haptics, fromPage = true) }
     val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
@@ -113,7 +118,7 @@ internal fun PagesInMode(
             beside = besidePage,
             selectedAyahs = selection?.hit?.span,
             foundAyah = foundAyah?.hit?.ayah,
-            presses = viewModel.ayahPresses(haptics, inText, onTap, similar),
+            presses = rememberAyahPresses(viewModel, haptics, inText, onTap, similar),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
             followed = followed.takeIf { inText },
@@ -145,24 +150,27 @@ private fun ReaderViewModel.similarIn(
 }
 
 /** What a press on an ayah's text does ([AyahPresses]): in the tafsir mode, its actions on a long press alone. */
-private fun ReaderViewModel.ayahPresses(
+@Composable
+private fun rememberAyahPresses(
+    viewModel: ReaderViewModel,
     haptics: HapticFeedback,
     inText: Boolean,
     onTap: () -> Unit,
     similar: SimilarMarks?,
-): AyahPresses {
-    val longPress = selectWithBuzz(haptics, fromPage = inText)
-    val study = { page: Int, word: WordRef -> longPress(PageSelection(page, PageHit.Word(word))) }
-    return AyahPresses(
-        actions = { page, ayah, byTap ->
-            val target = PageSelection(page, PageHit.Ayah(ayah))
-            if (byTap) select(target, fromPage = true) else longPress(target)
-        },
-        study = study.takeIf { inText },
-        tap = onTap.takeIf { inText },
-        similar = similar,
-    )
-}
+): AyahPresses =
+    remember(viewModel, haptics, inText, onTap, similar) {
+        val longPress = viewModel.selectWithBuzz(haptics, fromPage = inText)
+        val study = { page: Int, word: WordRef -> longPress(PageSelection(page, PageHit.Word(word))) }
+        AyahPresses(
+            actions = { page, ayah, byTap ->
+                val target = PageSelection(page, PageHit.Ayah(ayah))
+                if (byTap) viewModel.select(target, fromPage = true) else longPress(target)
+            },
+            study = study.takeIf { inText },
+            tap = onTap.takeIf { inText },
+            similar = similar,
+        )
+    }
 
 /** A long press: it buzzes, then selects its target ([ReaderViewModel.select]). */
 private fun ReaderViewModel.selectWithBuzz(
