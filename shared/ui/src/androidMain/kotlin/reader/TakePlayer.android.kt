@@ -10,59 +10,75 @@ import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import com.haithamassoli.aywabayan.ui.designsystem.PendingAnswer
 import com.haithamassoli.aywabayan.ui.listening.HeadphonesWatch
 import com.haithamassoli.aywabayan.ui.listening.speechAttributes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
 @Composable
-internal actual fun rememberTakePlayer(path: String): TakePlayer {
+internal actual fun rememberTakeOpener(): TakeOpener {
     val context = LocalContext.current.applicationContext
-    val player = remember(path) { AndroidTakePlayer(context, path) }
-    DisposableEffect(player) { onDispose(player::release) }
-    return player
+    return remember(context) { { path -> AndroidTakePlayer(context, preparedPlayer(path)) } }
+}
+
+/**
+ * A player of the file at [path], `null` when it does not play. Android wants a MediaPlayer made and used on one
+ * thread; this is the main one, and the player prepares on its own.
+ */
+private suspend fun preparedPlayer(path: String): MediaPlayer? {
+    // Making one waits for the system's media service, 13 to 24 ms on a Galaxy S23: not in the review's first frame.
+    withFrameNanos {}
+    val player = MediaPlayer()
+    val prepared = CompletableDeferred<Boolean>()
+    player.setAudioAttributes(speechAttributes())
+    player.setOnPreparedListener { prepared.complete(true) }
+    // Told as handled only here: a player that fails later on is one that came to its end.
+    player.setOnErrorListener { _, _, _ -> prepared.complete(false) }
+    var plays = false
+    try {
+        player.setDataSource(path)
+        player.prepareAsync()
+        plays = prepared.await()
+    } catch (_: IOException) {
+        // No such file, or not a recording: as one that cannot be prepared.
+    } finally {
+        if (!plays) player.release()
+    }
+    return player.takeIf { plays }
 }
 
 /**
  * The voice is the reader's own: it stops for any other sound, and when the headphones go, rather than move to the
  * speaker. It does not go on by itself afterwards.
+ *
+ * @param player prepared; `null` for a file that does not play.
  */
 private class AndroidTakePlayer(
     context: Context,
-    path: String,
+    private var player: MediaPlayer?,
 ) : TakePlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val attributes = speechAttributes()
     private val focus =
         AudioFocusRequest
             .Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(attributes)
+            .setAudioAttributes(speechAttributes())
             .setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener({ if (it < 0) pause() }, Handler(Looper.getMainLooper()))
             .build()
-    private val headphones = HeadphonesWatch(context) { pause() }.apply { start() }
+    private val headphones = HeadphonesWatch(context) { pause() }
 
-    /** Prepared at once: the file is short and local. `null` when it does not play. */
-    private var player: MediaPlayer? =
-        MediaPlayer().run {
-            setAudioAttributes(attributes)
-            setOnCompletionListener { audio.abandonAudioFocusRequest(focus) }
-            try {
-                setDataSource(path)
-                prepare()
-                this
-            } catch (_: IOException) {
-                release()
-                null
-            }
-        }
+    init {
+        player?.setOnCompletionListener { audio.abandonAudioFocusRequest(focus) }
+        headphones.start()
+    }
 
     override val duration = player?.duration?.toLong() ?: 0
     override val position get() = player?.currentPosition?.toLong() ?: 0
@@ -82,7 +98,7 @@ private class AndroidTakePlayer(
         player?.seekTo(position, MediaPlayer.SEEK_CLOSEST)
     }
 
-    fun release() {
+    override fun release() {
         headphones.stop()
         audio.abandonAudioFocusRequest(focus)
         player?.release()

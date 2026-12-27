@@ -38,7 +38,8 @@ import kotlinx.coroutines.withContext
  * Owns the [player] of the word's recitation and releases it when the panel closes (the sheet scopes this view
  * model to itself, see [rememberSheetViewModelStoreOwner]).
  *
- * @param textDispatcher where the tafsirs are searched for content: off the main thread, as one runs to 170k characters.
+ * @param textDispatcher where the texts of an ayah are searched for what the panel can offer: off the main thread, as a
+ *   tafsir runs to 170k characters.
  */
 internal class StudyPanelViewModel(
     start: StudyFocus,
@@ -56,7 +57,7 @@ internal class StudyPanelViewModel(
 
     /** Kept by this panel only, unlike the tabs: the next long-pressed word opens on الكلمة again. */
     private val segment = MutableStateFlow(StudySegment.WORD)
-    private val ayahJobs = mutableListOf<Job>()
+    private var ayahJob: Job? = null
     private var pageJob: Job? = null
     private var surahJob: Job? = null
     private var moveJob: Job? = null
@@ -202,25 +203,29 @@ internal class StudyPanelViewModel(
     }
 
     private fun loadAyah(ayah: AyahKey) {
-        ayahJobs.forEach { it.cancel() }
-        ayahJobs.clear()
+        ayahJob?.cancel()
         content.update { it.copy(ayahWords = Loadable.Loading, ayah = Loadable.Loading) }
-        ayahJobs +=
+        ayahJob =
             viewModelScope.launch {
-                val words = log.loadOrNull("words of $ayah") { studyRepository.wordsOf(ayah) }
-                content.update { it.copy(ayahWords = words?.ifEmpty { null }.toLoadable()) }
-            }
-        ayahJobs +=
-            viewModelScope.launch {
+                val words = async { log.loadOrNull("words of $ayah") { studyRepository.wordsOf(ayah) } }
+                // On their own, for الكلمة, which the panel opens on: the tafsirs take longer to read.
+                launch {
+                    val read = words.await()
+                    content.update { it.copy(ayahWords = read?.ifEmpty { null }.toLoadable()) }
+                }
                 val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
                 val tafsirs = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
                 // With the pack's, so the tabs and the books of التفسير do not change under the reader's finger.
                 val downloaded = async { downloadedTafsirs(ayah) }
                 val read = tafsirs.await().orEmpty() + downloaded.await()
-                val present = withContext(textDispatcher) { read.filter { it.text.present() != null } }
-                val raw = AyahRaw(ayah, study.await(), TafsirShelves.sorted(present) { it.book.slug })
-                // Whether there is anything to show is decided with the words, in [ayahPart].
-                content.update { it.copy(ayah = Loadable.Ready(raw)) }
+                val ayahStudy = study.await()
+                val ayahWords = words.await().orEmpty()
+                val ready =
+                    withContext(textDispatcher) {
+                        val present = read.filter { it.text.present() != null }
+                        AyahContent(ayah, ayahStudy, ayahWords, TafsirShelves.sorted(present) { it.book.slug })
+                    }
+                content.update { it.copy(ayah = Loadable.Ready(ready)) }
             }
     }
 

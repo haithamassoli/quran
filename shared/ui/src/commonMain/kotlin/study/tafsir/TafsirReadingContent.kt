@@ -81,7 +81,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; the page that holds it scrolls to it.
  * @param contentPadding room for the reader's bars, which stay over the list.
- * @param followed the word the reader is reciting, tinted where it is and kept in view on the page on screen.
+ * @param followed the word the reader is reciting, tinted where it is and kept in view on the page on screen; `null`
+ *   where the voice is not followed. Asked by the texts of the ayahs ([FollowedWord]).
  * @param textPage told which page and which list are on screen, for the reader's automatic scroll.
  */
 @Composable
@@ -97,7 +98,7 @@ internal fun TafsirReadingPager(
     onOpenPicker: () -> Unit,
     onPinch: () -> Unit,
     modifier: Modifier = Modifier,
-    followed: WordRef? = null,
+    followed: (() -> WordRef?)? = null,
     textPage: CurrentTextPage? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
@@ -156,7 +157,7 @@ internal fun TafsirReadingPager(
                         presses = presses,
                         onOpenPicker = onOpenPicker,
                         followed = followed,
-                        revealFollowed = settled,
+                        revealFollowed = { settled },
                         textPage = textPage,
                     )
                 }
@@ -194,8 +195,8 @@ private fun TafsirPageContent(
     reportsFirstDraw: Boolean,
     presses: AyahPresses,
     onOpenPicker: () -> Unit,
-    followed: WordRef?,
-    revealFollowed: Boolean,
+    followed: (() -> WordRef?)?,
+    revealFollowed: () -> Boolean,
     textPage: CurrentTextPage?,
 ) {
     // Keeps showing the last page while the texts of a new selection load, instead of flashing a spinner.
@@ -262,8 +263,8 @@ private fun TafsirRows(
     contentPadding: PaddingValues,
     presses: AyahPresses,
     onOpenPicker: () -> Unit,
-    followed: WordRef?,
-    revealFollowed: Boolean,
+    followed: (() -> WordRef?)?,
+    revealFollowed: () -> Boolean,
     textPage: CurrentTextPage?,
 ) {
     val listState = rememberLazyListState()
@@ -319,7 +320,7 @@ private fun TafsirRows(
                             loaded.largeAyahs,
                             zoom,
                             presses,
-                            followed = following.takeIf { followed?.ayah == row.ayah.key },
+                            followed = following,
                         )
                     }
 

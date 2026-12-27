@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.components.roomAbove
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
@@ -480,7 +481,7 @@ internal fun TafsirReading(
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
     column: TextColumn? = null,
-    followed: WordRef? = null,
+    followed: (() -> WordRef?)? = null,
     textPage: CurrentTextPage? = null,
     tipWaits: Boolean = false,
     tipRaise: Dp = 0.dp,
@@ -501,7 +502,7 @@ internal fun TafsirReading(
     LaunchedEffect(zoom, initial) { zoom.sync(initial) }
     // `null` until read, when no tip shows: one that came and went at once would only distract.
     val tip = tipsSeen?.let { mode !in it } == true
-    val raise by animateDpAsState(tipRaise, MaterialTheme.motionScheme.defaultSpatialSpec())
+    val raise = animateDpAsState(tipRaise, MaterialTheme.motionScheme.defaultSpatialSpec())
     val onPinch = { if (tip) viewModel.tipSeen(mode) }
     Box(modifier) {
         if (column != null) {
@@ -542,9 +543,8 @@ internal fun TafsirReading(
                     .align(Alignment.TopCenter)
                     .absolutePadding(
                         left = contentPadding.calculateLeftPadding(LayoutDirection.Ltr) + 12.dp,
-                        top = contentPadding.calculateTopPadding() - raise + 8.dp,
                         right = contentPadding.calculateRightPadding(LayoutDirection.Ltr) + 12.dp,
-                    ),
+                    ).roomAbove { contentPadding.calculateTopPadding() - raise.value + 8.dp },
         )
     }
 }

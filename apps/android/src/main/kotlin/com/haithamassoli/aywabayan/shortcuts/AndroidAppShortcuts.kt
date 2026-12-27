@@ -34,6 +34,8 @@ import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 internal class AndroidAppShortcuts(
     private val context: Context,
 ) : AppShortcutHost {
+    /** Under the lock that `AndroidAppIcons` changes the icon under: the list belongs to the icon in use. */
+    @Synchronized
     override fun publish(items: List<AppShortcutItem>): Boolean {
         val icon = context.iconInUse().component(context)
         val shortcuts =

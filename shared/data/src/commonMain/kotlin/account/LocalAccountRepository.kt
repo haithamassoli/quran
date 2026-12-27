@@ -7,6 +7,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -43,7 +44,6 @@ internal class LocalAccountRepository(
             }
             for (store in stores) launch { syncs.follow(store) }
             launch { syncs.retry(front) }
-            syncs.run()
         }
     }
 
@@ -129,8 +129,22 @@ internal class LocalAccountRepository(
     override fun opened() {
         front.value = true
         scope.launch {
-            val last = syncs.signedIn?.syncedAt ?: 0
-            if (now() - last > OPENED_AGAIN.inWholeMilliseconds) syncs.run()
+            // The app opens while the session is still being read, and with it when the last sync was.
+            state.first { it != AccountState.Loading }
+            val due: suspend () -> Boolean = {
+                // Less than nothing once the clock was set back: how long ago the last sync was is not known then.
+                val age = now() - (syncs.signedIn?.syncedAt ?: 0)
+                // Where a process was ended as it erased the data to sign out, which the account then fills again.
+                val halfErased = syncs.signedIn?.sync == SyncStatus.MERGING
+                // What a process that was ended left unsent is no change to those who follow the stores.
+                age !in 0..OPENED_AGAIN.inWholeMilliseconds || halfErased || syncs.hasNews()
+            }
+            when {
+                due() -> syncs.run(due)
+
+                // The settings show the providers, which the first sync of a process asks for.
+                syncs.signedIn?.providers == null -> syncs.learnProviders()
+            }
         }
     }
 

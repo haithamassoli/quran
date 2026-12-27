@@ -353,10 +353,10 @@ keep the names `decodePage`, `stackLines`, `layoutPageTexts` and `rasterInk`, th
 
 The app ships a baseline profile, `apps/android/src/release/generated/baselineProfiles/` (class and method names
 only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it
-by running cold start, page turning, the slider, the index, the search, the tafsir mode, the text mushaf and the
-screens around the page on the `nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to
-those paths, and commit the result (the beta build uses the same files). It needs the pack and leaves the app in the
-mushaf mode on page 300:
+by running cold start, page turning, the slider, the index, the search, the tafsir mode, the text mushaf, the
+screens around the page, the study of a word, the pages in one list down the screen, «وردي» and «حفظي» on the
+`nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and commit the
+result (the beta build uses the same files). It needs the pack and leaves the app in the mushaf mode on page 300:
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \

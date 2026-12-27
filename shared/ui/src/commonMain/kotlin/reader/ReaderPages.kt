@@ -4,33 +4,36 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlin.concurrent.Volatile
 
 /**
  * The pages the pager draws, read from [mushaf] with their header text, and the last few of them kept at hand.
  *
- * The pager asks from composition, on the main thread, where [load] also resumes; the kept pages are only touched
- * there and need no lock.
+ * One for the whole process: the start reads the page the reader opens on before there is a reader
+ * ([com.haithamassoli.aywabayan.ui.pack.StartupPrewarm]), from a thread of its own, so what is kept is replaced as a
+ * whole rather than changed in place.
  */
 internal class ReaderPages(
     private val mushaf: MushafRepository,
     private val logger: Logger,
 ) {
-    // The pager composes three pages; the rest are the last few it turned away from.
-    private val pages = LruMap<Int, ReaderPage>(CAPACITY)
+    // The most recent last. The pager composes three pages; the rest are the last few it turned away from.
+    private val kept = MutableStateFlow<List<ReaderPage>>(emptyList())
 
     // The header names of the 114 surahs, built once rather than for every page read.
-    private var surahNames: Map<Int, String>? = null
+    @Volatile private var surahNames: Map<Int, String>? = null
 
     /**
      * Page [number] if it was loaded lately, without waiting; `null` otherwise. A page that comes back into
      * composition (the mushaf after the tafsir mode, the reader after another screen) starts from it and draws its
      * text in its first frame, rather than a frame or two later after a round trip to the database thread.
      */
-    fun cached(number: Int): ReaderPage? = pages[number]
+    fun cached(number: Int): ReaderPage? = kept.value.lastOrNull { it.page.number == number }
 
     suspend fun pageOf(ayah: AyahKey): Int? = logger.loadOrNull("page of $ayah") { mushaf.pageOf(ayah) }
 
@@ -52,14 +55,17 @@ internal class ReaderPages(
     ): Boolean? = load(number)?.page?.lines?.any { line -> line.words.any { it.word == word } }
 
     /** Loads page [number] with its header text; `null` when it cannot be read (the error is logged). */
-    suspend fun load(number: Int): ReaderPage? =
-        pages[number] ?: logger
-            .loadOrNull("page $number") {
-                val page = mushaf.page(number)
-                val names =
-                    surahNames ?: mushaf.surahs().associate { it.number to it.nameArabic }.also { surahNames = it }
-                ReaderPage(page, page.headerSurahs.mapNotNull(names::get).joinToString(" "))
-            }?.also { pages[number] = it }
+    suspend fun load(number: Int): ReaderPage? {
+        val page = cached(number) ?: logger.loadOrNull("page $number") { read(number) } ?: return null
+        kept.update { pages -> pages.filterNot { it.page.number == number }.takeLast(CAPACITY - 1) + page }
+        return page
+    }
+
+    private suspend fun read(number: Int): ReaderPage {
+        val page = mushaf.page(number)
+        val names = surahNames ?: mushaf.surahs().associate { it.number to it.nameArabic }.also { surahNames = it }
+        return ReaderPage(page, page.headerSurahs.mapNotNull(names::get).joinToString(" "))
+    }
 
     private companion object {
         const val CAPACITY = 8

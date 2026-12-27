@@ -6,10 +6,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.practice.CheckLevel
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class DataStoreSettingsRepositoryTest {
     @Test
@@ -134,6 +138,28 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
             assertEquals(value, DataStoreSettingsRepository(store).memorization.first())
         }
+
+    /** The reader reads them before it opens on a page: a wait would show that page a frame or two later. */
+    @Test
+    fun practiceThatWasReadBeforeIsThereWithinTheCall() =
+        runTest {
+            val fresh = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+            assertEquals(MemorizationPreferences(), practiceNow(fresh))
+
+            val stored = preferencesOf(stringPreferencesKey("memorization") to """{"tenths":8}""")
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore(stored))
+            assertNull(practiceNow(repository), "a text is read on another thread")
+            repository.memorization.first()
+            repository.setBackgroundListening(true)
+            assertEquals(MemorizationPreferences(tenths = 8, backgroundListening = true), practiceNow(repository))
+        }
+
+    /** What a caller gets that does not wait; `null` when it would have to. */
+    private fun TestScope.practiceNow(repository: SettingsRepository): MemorizationPreferences? {
+        var practice: MemorizationPreferences? = null
+        launch(start = CoroutineStart.UNDISPATCHED) { practice = repository.memorization.first() }.cancel()
+        return practice
+    }
 
     @Test
     fun editingMarksPreservesThePreviousScreenPreference() =

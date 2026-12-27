@@ -64,8 +64,7 @@ final class ReadingWidgets: @preconcurrency ReadingWidgetHost {
 }
 
 extension ReadingStore {
-    /// The same cards are reported again at every launch, and the forty days of the wird at every change of the
-    /// record: only a difference is worth a reload.
+    /// The same cards are reported again at every launch: only a difference is worth a reload.
     @MainActor
     static func update<Card: Codable & Equatable>(_ kind: Kind, to card: Card) {
         let saved: Card? = load(kind)

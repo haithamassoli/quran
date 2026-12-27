@@ -4,10 +4,8 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
-import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.core.study.WordStudy
 
 /** Content that is read from the pack: loading, missing (or unreadable), or there. */
@@ -87,24 +85,10 @@ internal data class StudyPanelUiState(
 internal data class StudyPanelContent(
     val focus: StudyFocus,
     val ayahWords: Loadable<List<WordStudy>> = Loadable.Loading,
-    val ayah: Loadable<AyahRaw> = Loadable.Loading,
+    /** Waits for the words too, so the tab row does not change shape once they arrive. */
+    val ayah: Loadable<AyahContent> = Loadable.Loading,
     val page: Loadable<List<String>> = Loadable.Loading,
     val surah: Loadable<SurahStudy> = Loadable.Loading,
-)
-
-/**
- * What the pack and the downloaded tafsirs hold for one ayah, before the words (read separately, as the word part
- * needs them too).
- */
-internal data class AyahRaw(
-    val ayah: AyahKey,
-    val study: AyahStudy?,
-    /**
-     * The texts of the pack's books and the downloaded ones, in the order of the tafsir screen's tabs. Only those with
-     * content: finding that out scans the whole text, which runs to 170k characters a book, so it is done once off the
-     * main thread and not with every change of the state.
-     */
-    val tafsirs: List<TafsirEntry>,
 )
 
 /** The panel's state from what has been read and what the reader picked; tab choices fall back per item. */
@@ -118,7 +102,7 @@ internal fun studyPanelUiState(
         segment = segment,
         focus = focus,
         word = content.ayahWords.wordPart(focus.word, choices),
-        ayah = content.ayah.ayahPart(content.ayahWords, choices),
+        ayah = content.ayah.ayahPart(choices),
         page = content.page.mapReady { PagePart(focus.page, it) },
         surah = content.surah.surahPart(choices),
         canGoBack = canStep(segment, focus, content.ayahWords, forward = false),
@@ -136,28 +120,20 @@ private fun Loadable<List<WordStudy>>.wordPart(
         WordPart(study, words, tabs, pick(choices.wordTab, tabs))
     }
 
-private fun Loadable<AyahRaw>.ayahPart(
-    words: Loadable<List<WordStudy>>,
-    choices: StudyPanelChoices,
-): Loadable<AyahPart> {
-    // Wait for the words too, so the tab row does not change shape once they arrive.
-    if (words == Loadable.Loading) return Loadable.Loading
-    return mapReady { raw ->
-        val ayahContent = AyahContent(raw.study, (words as? Loadable.Ready)?.value.orEmpty(), raw.tafsirs)
-        val tabs = ayahContent.availableTabs()
-        if (tabs.isEmpty() && raw.study == null) return@mapReady null
-        val books = ayahContent.tafsirBooks
+private fun Loadable<AyahContent>.ayahPart(choices: StudyPanelChoices): Loadable<AyahPart> =
+    mapReady { content ->
+        if (content.tabs.isEmpty() && content.study == null) return@mapReady null
+        val books = content.tafsirBooks
         AyahPart(
-            ayah = raw.ayah,
-            text = raw.study?.textUthmani,
-            content = ayahContent,
-            tabs = tabs,
-            selected = pick(choices.ayahTab, tabs),
+            ayah = content.ayah,
+            text = content.study?.textUthmani,
+            content = content,
+            tabs = content.tabs,
+            selected = pick(choices.ayahTab, content.tabs),
             tafsirBook = books.firstOrNull { it.id == choices.tafsirBook } ?: books.firstOrNull(),
-            irabSource = pick(choices.irabSource, ayahContent.irabSources),
+            irabSource = pick(choices.irabSource, content.irabSources),
         )
     }
-}
 
 private fun Loadable<SurahStudy>.surahPart(choices: StudyPanelChoices): Loadable<SurahPart> =
     mapReady { study ->

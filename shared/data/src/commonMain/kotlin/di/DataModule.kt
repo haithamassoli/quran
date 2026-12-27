@@ -103,7 +103,7 @@ val dataModule: Module =
                 NoAccountRepository
             } else {
                 LocalAccountRepository(
-                    api = AccountApi(server, downloadClient(ACCOUNT_TIMEOUT_MILLIS)),
+                    api = AccountApi(server, lazy { downloadClient(ACCOUNT_TIMEOUT_MILLIS) }),
                     vault = get(),
                     device = get(named(DEVICE_SETTINGS)),
                     stores =

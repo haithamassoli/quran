@@ -181,7 +181,7 @@ internal class PackImageCacheTest {
                 (night.quarterMarkerLeft as FakeImageBitmap).name,
             )
             val day = cache.ornaments(Day)
-            assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
+            assertEquals("ornaments/chapter_header.png @2", (day.chapterHeader as FakeImageBitmap).name)
         }
 
     @Test
@@ -200,7 +200,8 @@ internal class PackImageCacheTest {
                 )
             for ((theme, ground) in grounds) {
                 val painted = cache.ornaments(theme)
-                assertEquals("$ground ornaments/chapter_header.png", (painted.chapterHeader as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/chapter_header.png @2", (painted.chapterHeader as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/verse_marker.png", (painted.verseMarker as FakeImageBitmap).name)
                 assertEquals("$ground ornaments/page_marker.png @2", (painted.pageMarker as FakeImageBitmap).name)
                 // Not a frame: it takes the bookmark's colour when it is drawn.
                 assertEquals(
@@ -229,6 +230,24 @@ internal class PackImageCacheTest {
             header.complete(Unit)
             assertSame(coming, all.await())
             assertTrue(coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))))
+        }
+
+    /** At the start of the app, where the page it opens on has the decoders to itself. */
+    @Test
+    fun theOrnamentsOfTheFirstPageAreDecodedBeforeTheOthers() =
+        runTest {
+            files.pageGates[10] = CompletableDeferred()
+            val cache = cache()
+            val lines = async { cache.lineMasks(10) }
+            lateinit var coming: PageOrnaments
+            val all = async { cache.ornaments(Day, first = page(), onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertTrue(coming.areReadyFor(page()))
+            assertNull(coming.chapterHeader, "a surah's frame, which the page has not, waits for the lines")
+            files.pageGates.getValue(10).complete(Unit)
+            lines.await()
+            assertNotNull(all.await().chapterHeader)
         }
 
     @Test

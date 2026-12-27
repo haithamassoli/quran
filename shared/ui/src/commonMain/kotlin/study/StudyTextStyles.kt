@@ -170,13 +170,15 @@ internal fun footnoteMarker(number: Int): String = "(${number.toArabicIndicDigit
  * Long study text in the reading size, followed by its footnotes (if any) in a smaller size under a hairline,
  * each starting with the marker it belongs to. Laid out whole: in a lazy list, show [StudyDocument.cardParts] as
  * items with [StudyCardPartText] instead.
+ *
+ * @param styles from the list, when the text is one of its many short ones (see [StudyTextStyles]).
  */
 @Composable
 internal fun StudyTextBlock(
     raw: String,
     modifier: Modifier = Modifier,
+    styles: StudyTextStyles = rememberStudyTextStyles(),
 ) {
-    val styles = rememberStudyTextStyles()
     val parts = remember(raw) { studyDocument(raw, chunked = false).cardParts() }
     Column(modifier) {
         parts.forEach { StudyCardPartText(it, styles) }
@@ -188,6 +190,9 @@ internal fun StudyTextBlock(
  * size, 12 dp under what comes before it, and the first one under a hairline. Stacked, the parts of a text look as
  * one text with its notes. [scale] multiplies the sizes, as the reader pinched them in the tafsir mode; the spans
  * of [styles] are relative ([em]) or size-free, so they follow.
+ *
+ * @param gapAbove whether a footnote brings those 12 dp ([FootnoteGap]) itself, or the list puts them under the part
+ *   before it.
  */
 @Composable
 internal fun StudyCardPartText(
@@ -195,6 +200,7 @@ internal fun StudyCardPartText(
     styles: StudyTextStyles,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
+    gapAbove: Boolean = true,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     when (part) {
@@ -209,7 +215,7 @@ internal fun StudyCardPartText(
         }
 
         is StudyCardPart.Footnote -> {
-            Column(modifier.padding(top = FootnoteGap)) {
+            Column(if (gapAbove) modifier.padding(top = FootnoteGap) else modifier) {
                 if (part.number == 1) {
                     CardDivider()
                     Spacer(Modifier.height(FootnoteGap))
@@ -225,7 +231,8 @@ internal fun StudyCardPartText(
     }
 }
 
-private val FootnoteGap = 12.dp
+/** Between a footnote and what comes before it. */
+internal val FootnoteGap = 12.dp
 
 private fun footnoteLine(
     number: Int,

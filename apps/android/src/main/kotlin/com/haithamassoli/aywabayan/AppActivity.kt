@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.shortcuts.savePendingShortcut
 import com.haithamassoli.aywabayan.ui.app.App
 import com.haithamassoli.aywabayan.ui.listening.CarListening
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
+import com.haithamassoli.aywabayan.ui.pack.prewarmFirstPage
 import com.haithamassoli.aywabayan.ui.reader.ReaderVolumeButtons
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
@@ -103,6 +104,8 @@ class AppActivity :
             finish()
             return
         }
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        prewarmFirstPage(systemDark = night == Configuration.UI_MODE_NIGHT_YES)
         if (savedInstanceState == null) {
             openWhatIsAsked(intent)
         } else {

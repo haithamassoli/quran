@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.designsystem
 
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -34,6 +36,8 @@ internal suspend fun <T> attemptOrNull(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        // The failure of a load that was left meanwhile comes before its cancellation, and is nobody's answer any more.
+        currentCoroutineContext().ensureActive()
         onFailure(e)
         null
     }

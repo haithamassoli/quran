@@ -31,7 +31,10 @@ internal class OrnamentPixels(
     }
 }
 
-/** The mean of four colours, each counted by how opaque it is: a clear one has no colour to give. */
+/**
+ * The mean of four colours, each counted by how opaque it is: a clear one has no colour to give. It runs for each pixel
+ * of a frame, so it creates nothing.
+ */
 private fun mean(
     a: Int,
     b: Int,
@@ -43,12 +46,12 @@ private fun mean(
     val alphas = (a ushr ALPHA) + (b ushr ALPHA) + (c ushr ALPHA) + (d ushr ALPHA)
     // Four clear ones weigh nothing: their mean is clear, whatever it is divided by but zero.
     val weight = maxOf(alphas, 1)
-    var mean = ((alphas + 2) / 4) shl ALPHA
-    for (shift in intArrayOf(RED, GREEN, 0)) {
+
+    fun channel(shift: Int): Int {
         val sum = weighed(a, shift) + weighed(b, shift) + weighed(c, shift) + weighed(d, shift)
-        mean = mean or ((sum + weight / 2) / weight shl shift)
+        return (sum + weight / 2) / weight shl shift
     }
-    return mean
+    return (((alphas + BLOCK / 2) / BLOCK) shl ALPHA) or channel(RED) or channel(GREEN) or channel(0)
 }
 
 private fun weighed(
@@ -56,6 +59,8 @@ private fun weighed(
     shift: Int,
 ): Int = ((colour ushr shift) and CHANNEL) * (colour ushr ALPHA)
 
+/** The pixels that become one. */
+private const val BLOCK = 4
 private const val ALPHA = 24
 private const val RED = 16
 private const val GREEN = 8

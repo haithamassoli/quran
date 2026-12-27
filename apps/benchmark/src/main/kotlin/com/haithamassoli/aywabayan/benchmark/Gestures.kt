@@ -49,6 +49,22 @@ internal fun UiDevice.flingScreen(times: Int) {
     waitForIdle()
 }
 
+/** One fast swipe up the middle of the screen, which moves what is there on towards its end. */
+internal fun UiDevice.scrollScreenDown() {
+    val x = displayWidth / 2
+    swipe(x, (displayHeight * FLING_BOTTOM).toInt(), x, (displayHeight * FLING_TOP).toInt(), FAST_SWIPE_STEPS)
+    waitForIdle()
+}
+
+/**
+ * Presses a word half-way down the page for a second, longer than the system's long press. In the right half of the
+ * screen: where two pages face each other, there is none in the middle.
+ */
+internal fun UiDevice.holdWord() {
+    val x = (displayWidth * WORD_X).toInt()
+    swipe(x, displayHeight / 2, x, displayHeight / 2, HOLD_STEPS)
+}
+
 /** Pinches the text of the page larger, then smaller by the same span: about two sizes each way. */
 internal fun UiDevice.pinchText(times: Int = 1) {
     val page = find(By.scrollable(true))
@@ -76,15 +92,25 @@ internal fun UiDevice.tapCentre() {
 
 /**
  * Taps above the first line of the page, while the bars that cover it are hidden. In the middle of a page may lie
- * the number of an ayah, and a tap on one opens the ayah's actions instead of the bars.
+ * the number of an ayah, and a tap on one opens the ayah's actions instead of the bars. In the vertical list one may
+ * lie up here as well: the next [attempt] taps a little lower, which closes the actions, and the one after lower still.
  */
-internal fun UiDevice.tapPageHeader() {
-    click(displayWidth / 2, (displayHeight * PAGE_HEADER).toInt())
+internal fun UiDevice.tapPageHeader(attempt: Int) {
+    val height = PAGE_HEADER + attempt % HEADER_TAPS * HEADER_STEP
+    click(displayWidth / 2, (displayHeight * height).toInt())
 }
 
 /** A swipe of 4 steps (about 20 ms) is a fling, which the pager turns into one page whatever its length. */
 private const val FAST_SWIPE_STEPS = 4
+
+/** About 5 ms a step. */
+private const val HOLD_STEPS = 200
+
+/** Within a word on page 300 of an upright phone, and on page 299 beside it on an open foldable or a tablet. */
+private const val WORD_X = 0.72f
 private const val PAGE_HEADER = 0.07f
+private const val HEADER_STEP = 0.04f
+private const val HEADER_TAPS = 4
 private const val SWIPE_FROM = 0.15f
 private const val SWIPE_TO = 0.85f
 

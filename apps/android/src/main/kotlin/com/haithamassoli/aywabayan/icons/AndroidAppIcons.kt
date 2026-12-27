@@ -28,9 +28,12 @@ internal class AndroidAppIcons(
     private val context: Context,
     private val shortcuts: AndroidAppShortcuts,
 ) : AppIcons {
-    private var enabled = context.enabledIcons()
-    private val chosen = MutableStateFlow(enabled.inUse())
-    override val current: StateFlow<AppIcon> = chosen.asStateFlow()
+    /** The icons the system has enabled, asked at the first need: a call for each icon, which a start does without. */
+    private var asked: Set<AppIcon>? = null
+    private val enabled: Set<AppIcon> get() = asked ?: context.enabledIcons().also { asked = it }
+
+    private val chosen by lazy { MutableStateFlow(enabled.inUse()) }
+    override val current: StateFlow<AppIcon> by lazy { chosen.asStateFlow() }
 
     /** Whether the app is about to be left for a screen it opened, in the task of another app maybe. */
     private var visiting = false
@@ -63,17 +66,21 @@ internal class AndroidAppIcons(
         val icon = chosen.value
         if (enabled == setOf(icon) || visiting || !activity.canBeClosed()) return
         val before = enabled - icon
-        // The new one first: with none enabled, even for a moment, a launcher takes the app off the home screen.
-        context.enable(icon, true)
-        if (shortcuts.moveTo(icon.component(context))) {
-            before.forEach { context.enable(it, false) }
-            activity.finishAndRemoveTask()
-        } else if (icon !in enabled) {
-            // Without the old icon the shortcuts on the home screen would be turned off for good, so it stays for now.
-            shortcuts.moveTo(enabled.inUse().component(context))
-            context.enable(icon, false)
+        // Not while the shortcuts are being listed, off the main thread: they would go to the icon that is taken away.
+        synchronized(shortcuts) {
+            // The new one first: with none enabled, even for a moment, a launcher takes the app off the home screen.
+            context.enable(icon, true)
+            if (shortcuts.moveTo(icon.component(context))) {
+                before.forEach { context.enable(it, false) }
+                activity.finishAndRemoveTask()
+            } else if (icon !in enabled) {
+                // Without the old icon the shortcuts on the home screen would be turned off for good, so it stays for
+                // now.
+                shortcuts.moveTo(enabled.inUse().component(context))
+                context.enable(icon, false)
+            }
         }
-        enabled = context.enabledIcons()
+        asked = context.enabledIcons()
     }
 }
 

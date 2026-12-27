@@ -1,10 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -31,7 +26,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -41,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
-import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
+import com.haithamassoli.aywabayan.ui.designsystem.rememberIndicatorClock
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -190,20 +185,10 @@ private fun ListeningBars(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    // iOS does not scale Compose animations down, so the reduced motion setting is read here on both platforms.
-    val phase =
-        if (rememberReducedMotion()) {
-            RESTING_PHASE
-        } else {
-            val transition = rememberInfiniteTransition()
-            val moving by transition.animateFloat(
-                0f,
-                1f,
-                infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
-            )
-            moving
-        }
-    Canvas(modifier) {
+    val clock = rememberIndicatorClock()
+    // Its own layer: without one each step of the bars redrew the texts and the button beside them.
+    Canvas(modifier.graphicsLayer()) {
+        val phase = if (clock == null) RESTING_PHASE else clock() / WAVE_SECONDS
         val gap = size.width / (BARS * 2 - 1)
         repeat(BARS) { bar ->
             val wave = sin((phase - bar * BAR_DELAY) * 2 * PI).toFloat()
@@ -318,7 +303,7 @@ private const val NOTICE_MILLIS = 4000L
 /** Where the bars rest when they stand still: a low, rising wave rather than five equal bars. */
 private const val RESTING_PHASE = 0.3f
 private const val BARS = 5
-private const val BARS_MILLIS = 1000
+private const val WAVE_SECONDS = 1f
 private const val BAR_DELAY = 0.15f
 private const val MIN_BAR = 0.3f
 private val DashLength = 6.dp

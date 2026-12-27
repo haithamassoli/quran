@@ -7,12 +7,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -21,8 +20,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.rememberLoopClock
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import kotlin.math.PI
 import kotlin.math.sin
@@ -32,8 +34,10 @@ import kotlin.math.sin
  * wavy progress does, and lies flat while paused.
  *
  * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
- * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase. With
- * reduced motion the heard part lies flat, as it does while paused.
+ * the right in this layout. The wave travels towards the thumb in the steps of all that moves beside a voice
+ * ([rememberLoopClock]), and only its drawing reads that clock, once there is a heard part to see. [covered] by a sheet,
+ * the wave stops travelling and goes on from there. With reduced motion the heard part lies flat, as it does while
+ * paused.
  */
 @Composable
 internal fun WavySliderTrack(
@@ -41,27 +45,30 @@ internal fun WavySliderTrack(
     heard: Color,
     rest: Color,
     waving: Boolean,
+    covered: Boolean = false,
 ) {
     val moving = waving && !rememberReducedMotion()
     val amplitude by animateDpAsState(
         if (moving) WaveAmplitude else 0.dp,
         MaterialTheme.motionScheme.slowEffectsSpec(),
     )
-    var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(moving) {
-        if (!moving) return@LaunchedEffect
-        val from = phase
-        val start = withFrameNanos { it }
-        while (true) {
-            withFrameNanos { phase = (from + (it - start) / WAVE_PERIOD_NANOS) % 1f }
-        }
-    }
-    // One path for every frame: each frame only rewinds and refills it.
+    var width by remember { mutableIntStateOf(0) }
+    val gap = with(LocalDensity.current) { ThumbGap.toPx() }
+    // At the first ayahs of a surah the thumb and the gap beside it leave nothing of the heard part.
+    val seen by remember(state, gap) { derivedStateOf { width * state.coercedValueAsFraction > gap } }
+    val clock = rememberLoopClock(moving && seen && !covered)
+    // One path for every step: each only rewinds and refills it.
     val path = remember { Path() }
-    // Its own layer: the phase changes every frame, and without one each frame redrew the whole screen it is
-    // drawn into, the sky behind it included, instead of the track alone.
-    Canvas(Modifier.fillMaxWidth().height(TrackHeight).graphicsLayer()) {
-        drawTrack(state.coercedValueAsFraction, heard, rest, amplitude.toPx(), phase, path)
+    // Its own layer: without one each step of the wave redrew the whole screen it is drawn into, the sky behind it
+    // included, instead of the track alone.
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(TrackHeight)
+            .onSizeChanged { width = it.width }
+            .graphicsLayer(),
+    ) {
+        drawTrack(state.coercedValueAsFraction, heard, rest, amplitude.toPx(), clock() / WAVE_SECONDS % 1, path)
     }
 }
 
@@ -114,4 +121,6 @@ private val ThumbGap = 6.dp
 private val WaveAmplitude = 3.dp
 private val WaveLength = 24.dp
 private val WaveStep = 2.dp
-private const val WAVE_PERIOD_NANOS = 1_000_000_000f
+
+/** How long the wave takes to travel its own length. */
+private const val WAVE_SECONDS = 1f

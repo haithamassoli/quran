@@ -10,6 +10,15 @@ enum WorshipActivities {
     /// Cards already requested. One that is missing although its time has come was dismissed by the reader.
     private static let requestedKey = "activities.requested"
 
+    /// The first question to ActivityKit connects to its service, which takes milliseconds: asked off the main thread,
+    /// before the ones that follow on it.
+    static func connect() async {
+        await Task.detached {
+            _ = ActivityAuthorizationInfo().areActivitiesEnabled
+            _ = Activity<WorshipActivity>.activities
+        }.value
+    }
+
     static func report() {
         let access: ActivityAccess = if !ActivityAuthorizationInfo().areActivitiesEnabled {
             .denied

@@ -95,12 +95,6 @@ internal fun parseStudyText(raw: String): List<StudySpan> {
 }
 
 /**
- * Whether [this] study text shows nothing once its markup is gone, e.g. a tafsir that is only `<br>` (seven
- * الطبري entries are). Spec 03 §4.14: such a text means there is no entry for the ayah.
- */
-internal fun String.isEmptyStudyText(): Boolean = normalizeLineBreaks(this).isEmpty()
-
-/**
  * [raw] with `<br>` and carriage returns turned into line breaks, at most one blank line in a row, and no outer
  * whitespace.
  */
@@ -188,10 +182,32 @@ private val BREAK_TAG = Regex("""[ \t]*<br\s*/?>[ \t]*""", RegexOption.IGNORE_CA
 private val EXTRA_BLANK_LINES = Regex("""\n[ \t]*\n(?:[ \t]*\n)+""")
 
 /**
- * `this` unless it is empty: blank, empty once its markup is stripped ([isEmptyStudyText]), or the lone `-` the
- * Surah app's database fills most missing texts with (58k of them), which means "nothing here" and must not be
- * shown as content.
+ * `this` unless there is nothing in it to show, which means that there is no entry (spec 03 §4.14): only whitespace
+ * and `<br>` tags, as in seven الطبري entries of the full pack, or the lone `-` the Surah app's database fills most
+ * missing texts with (58k of them).
+ *
+ * The screens ask this of every text they may show, on the main thread and again with each change of their state, and
+ * a text can run to 170k characters. So it is read only up to the first character that shows, which settles it.
  */
-internal fun String?.present(): String? = this?.takeUnless { it.trim() == MISSING_PLACEHOLDER || it.isEmptyStudyText() }
+internal fun String?.present(): String? {
+    val start = this?.contentStart() ?: return null
+    val isNothing = start == length || (this[start] == '-' && trim() == MISSING_PLACEHOLDER)
+    return if (isNothing) null else this
+}
+
+/** Where [this] begins to show something, past the whitespace and `<br>` tags it opens with; its length if nowhere. */
+private fun String.contentStart(): Int {
+    var i = 0
+    while (i < length) {
+        val tag = if (this[i] == '<') BREAK_TAG.matchAt(this, i) else null
+        i =
+            when {
+                tag != null -> tag.range.last + 1
+                this[i].isWhitespace() -> i + 1
+                else -> break
+            }
+    }
+    return i
+}
 
 private const val MISSING_PLACEHOLDER = "-"

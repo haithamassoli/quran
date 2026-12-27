@@ -96,11 +96,16 @@ struct SavedLooks: Codable, Equatable, Sendable {
         (try? JSONDecoder().decode(Self.self, from: data)) ?? .none
     }
 
+    /// Whether `snapshot` is the one kept.
+    static func has(_ snapshot: String) -> Bool {
+        guard let file else { return true }
+        return (try? Data(contentsOf: file)) == Data(snapshot.utf8)
+    }
+
     /// Whether `snapshot` was another than the one kept, which is what makes a reload worth its place in the budget.
     static func save(_ snapshot: String) throws -> Bool {
-        let data = Data(snapshot.utf8)
-        guard let file, (try? Data(contentsOf: file)) != data else { return false }
-        try AppGroup.save(data, to: file)
+        guard !has(snapshot) else { return false }
+        try AppGroup.save(Data(snapshot.utf8), to: file)
         return true
     }
 }

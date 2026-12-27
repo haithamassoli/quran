@@ -61,17 +61,27 @@ enum class RecitationCommand { PLAY, PAUSE, PREVIOUS, NEXT }
 /**
  * A surah's cover for the widgets, scaled and encoded off the main thread: the bitmap for a platform that draws it
  * at once, the PNG for one that keeps it on disk (Android does both, iOS only stores it).
+ *
+ * @property design the [ARTWORK_DESIGN] it was drawn in, by which the platform knows it again at a later start. 0 for one
+ *   without the calligraphic title, as before the pack is in place: that one is drawn again.
  */
 internal class WidgetArtwork(
     val image: ImageBitmap,
     val png: ByteArray,
+    val design: Int,
 )
 
 /** The platform's widgets, which draw a snapshot. Called on main. */
 internal interface WidgetSink {
     fun show(snapshot: RecitationSnapshot)
 
-    /** The cover of [surah], drawn once per surah after [show] named it. */
+    /** Whether the cover of [surah] is on disk already, drawn in [design]. */
+    fun hasArtwork(
+        surah: Int,
+        design: Int,
+    ): Boolean
+
+    /** The cover of [surah], drawn after [show] named it, when the widgets do not have it. */
     fun showArtwork(
         surah: Int,
         artwork: WidgetArtwork,
@@ -88,6 +98,9 @@ internal expect fun widgetFonts(): FontFamily.Resolver
  * Follows the controller for as long as the process lives, independently of any screen, and hands each change the
  * widgets show to [sink]. Downloads, the background and the speed do not reach it.
  *
+ * The controller names a surah at every start, with no recitation and no widget either, and the widgets keep its cover
+ * on disk. So one they have is neither drawn again nor held in memory.
+ *
  * @param cover draws a surah's cover, on main: see [widgetCover].
  * @param prepare turns the cover into what the sink takes, on [background]: see [widgetArtwork]. A launch
  *   encoded it on the main thread before: 22–29 ms on a Galaxy S23, about 15 ms on an iPhone 11.
@@ -95,9 +108,9 @@ internal expect fun widgetFonts(): FontFamily.Resolver
 internal class ListeningWidgets(
     controller: ListeningController,
     private val sink: WidgetSink,
-    private val cover: suspend (surah: Int) -> ImageBitmap,
+    private val cover: suspend (surah: Int) -> SurahCover,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-    private val prepare: (ImageBitmap) -> WidgetArtwork = ::widgetArtwork,
+    private val prepare: (SurahCover) -> WidgetArtwork = ::widgetArtwork,
     private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private var drawn = 0
@@ -123,6 +136,7 @@ internal class ListeningWidgets(
         if (drawn == surah) return
         drawn = surah
         drawing?.cancel()
+        if (sink.hasArtwork(surah, ARTWORK_DESIGN)) return
         drawing =
             scope.launch {
                 val artwork =
@@ -147,15 +161,24 @@ private const val WIDGET_ARTWORK_PIXELS = 360
  * A surah's cover for the widgets. It is the size the system's media controls ask for, which [SurahArtworks]
  * keeps, so the surah is drawn once for both; [widgetArtwork] scales it down.
  */
-internal suspend fun SurahArtworks.widgetCover(surah: Int): ImageBitmap = image(surah, widgetFonts())
+internal suspend fun SurahArtworks.widgetCover(surah: Int): SurahCover {
+    val titled = title(surah).font != null
+    return SurahCover(image(surah, widgetFonts()), titled)
+}
+
+/** A surah's cover, and whether it has the calligraphic title or the plain name that stands in for it. */
+internal class SurahCover(
+    val image: ImageBitmap,
+    val titled: Boolean,
+)
 
 /**
- * [cover] at the widgets' size, with its PNG. Off the main thread: it only reads [cover], which the caches of
+ * [cover] at the widgets' size, with its PNG. Off the main thread: it only reads the image, which the caches of
  * [SurahArtworks] never change once drawn.
  */
-internal fun widgetArtwork(cover: ImageBitmap): WidgetArtwork {
-    val image = cover.scaled(WIDGET_ARTWORK_PIXELS)
-    return WidgetArtwork(image, image.encodeToPng())
+internal fun widgetArtwork(cover: SurahCover): WidgetArtwork {
+    val image = cover.image.scaled(WIDGET_ARTWORK_PIXELS)
+    return WidgetArtwork(image, image.encodeToPng(), if (cover.titled) ARTWORK_DESIGN else 0)
 }
 
 private fun ImageBitmap.scaled(side: Int): ImageBitmap =

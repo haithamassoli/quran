@@ -25,8 +25,12 @@ import org.koin.compose.koinInject
  * The bitmap of the ornament [name] in [theme], `null` when the pack does not have it. The painted styles repaint
  * the day frames ([paintFrame]), by night too. Call it off the main thread.
  *
- * The frames around a page number are drawn about a sixth of their size, and never at half of it: half of each side is
- * kept, a quarter of the memory. It draws cleaner too: the GPU skips over fewer of the drawing's thin lines.
+ * The frames of a surah's title and of a page number keep half of each side, a quarter of the memory. An upright phone
+ * does not draw them with more: those around a number are about a sixth of their size, and a title's is still 1710
+ * pixels wide where the lines of text beside it are 1440. They draw cleaner there too: the GPU skips over fewer of the
+ * drawing's thin lines. Only a page wider than some 1780 pixels draws a title's frame larger than it is kept here: one
+ * across a phone on its side, by about a fifth on a Galaxy S23, or one on the largest upright tablets. Its thin lines
+ * are a touch softer for it.
  */
 internal suspend fun DataPackFiles.ornamentImage(
     name: Ornament,
@@ -37,12 +41,12 @@ internal suspend fun DataPackFiles.ornamentImage(
     val kind = name.frameKind
     val paint = theme.style.paint.takeIf { kind != null }
     val bytes = ornament(name, night = theme.night && paint == null) ?: return null
-    return if (kind == null || (paint == null && kind != FrameKind.PAGE)) {
+    return if (kind == null || (paint == null && kind == FrameKind.AYAH)) {
         decode(bytes)
     } else {
         remake(bytes) { pixels ->
             if (paint != null) paintFrame(pixels.argb, pixels.width, kind, paint, theme.night)
-            if (kind == FrameKind.PAGE) pixels.halved() else pixels
+            if (kind == FrameKind.AYAH) pixels else pixels.halved()
         }
     }
 }

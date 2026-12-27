@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,17 +14,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -55,27 +64,42 @@ private fun ayahStyle(hafs: FontFamily?): TextStyle =
     )
 
 /**
- * The widths of the words of [text], from one line that holds them all. The last word ends with the line and not with
- * the text: the ayah's number runs from left to right, where the position of the text's end is the platform's choice.
+ * The widths of the words of [text], measured once for both of its sizes: the view that asks second finds them in
+ * [place]. Asking where every word of a long ayah ends takes time in the very frame the ayah slides in.
  */
 @Composable
 internal fun rememberAyahWords(
     text: String,
     hafs: FontFamily?,
+    place: AyahPlace,
 ): AyahWords {
     val measurer = rememberTextMeasurer(cacheSize = 1)
     val style = ayahStyle(hafs).copy(fontSize = MeasuredAt)
     val em = with(LocalDensity.current) { MeasuredAt.toPx() }
+    val fonts = LocalFontFamilyResolver.current
     return remember(text, style, measurer, em) {
-        val line = measurer.measure(text, style, maxLines = 1)
-        val spaces = text.indices.filter { text[it] == ' ' }
-        // From the right, where the line starts.
-        val from = { offset: Int -> (line.getLineRight(0) - line.getHorizontalPosition(offset, true)).toDouble() / em }
-        val starts = listOf(0.0) + spaces.map { from(it + 1) }
-        val ends = spaces.map(from) + (line.getLineRight(0) - line.getLineLeft(0)).toDouble() / em
-        val gap = if (spaces.isEmpty()) 0.0 else starts[1] - ends[0]
-        AyahWords(DoubleArray(starts.size) { ends[it] - starts[it] }, gap)
+        place.words(listOf(text, style, em, fonts)) { measurer.words(text, style, em) }
     }
+}
+
+/**
+ * From one line that holds them all. The last word ends with the line and not with the text: the ayah's number runs
+ * from left to right, where the position of the text's end is the platform's choice.
+ */
+private fun TextMeasurer.words(
+    text: String,
+    style: TextStyle,
+    em: Float,
+): AyahWords {
+    // Held to one line only if it breaks: for that limit iOS builds and shapes all of it a second time.
+    val line = measure(text, style).takeIf { it.lineCount == 1 } ?: measure(text, style, maxLines = 1)
+    val spaces = text.indices.filter { text[it] == ' ' }
+    // From the right, where the line starts.
+    val from = { offset: Int -> (line.getLineRight(0) - line.getHorizontalPosition(offset, true)).toDouble() / em }
+    val starts = listOf(0.0) + spaces.map { from(it + 1) }
+    val ends = spaces.map(from) + (line.getLineRight(0) - line.getLineLeft(0)).toDouble() / em
+    val gap = if (spaces.isEmpty()) 0.0 else starts[1] - ends[0]
+    return AyahWords(DoubleArray(starts.size) { ends[it] - starts[it] }, gap)
 }
 
 @Composable
@@ -87,7 +111,7 @@ internal fun LitAyah(
     scroll: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    val glow by animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    var letters by remember { mutableStateOf<TextLayoutResult?>(null) }
     val density = LocalDensity.current
     Box(
         modifier
@@ -97,21 +121,62 @@ internal fun LitAyah(
             .padding(vertical = AyahEdge),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            Modifier.width(fit.width.dp),
-            style =
-                with(density) {
-                    ayahStyle(hafs).copy(
-                        fontSize = fit.size.dp.toSp(),
-                        color = if (playing) Color.White else Pearl,
-                        shadow =
-                            Shadow(Gold.copy(alpha = 0.8f * glow), blurRadius = (fit.size * SHADOW).dp.toPx()),
-                    )
-                },
-        )
+        Box(Modifier.width(fit.width.dp)) {
+            Glow({ letters }, playing, blur = (fit.size * SHADOW).dp, Modifier.matchParentSize())
+            Text(
+                text,
+                Modifier.fillMaxWidth(),
+                onTextLayout = { letters = it },
+                style =
+                    with(density) {
+                        ayahStyle(hafs).copy(
+                            fontSize = fit.size.dp.toSp(),
+                            color = if (playing) Color.White else Pearl,
+                        )
+                    },
+            )
+        }
     }
 }
+
+/**
+ * The gold around the [letters] while they are heard: their shadow alone, drawn once behind them in a layer that comes
+ * and goes. The text cannot carry it itself: iOS builds and lays out a text again whenever its shadow changes, and one
+ * that fades changes in every frame.
+ *
+ * The layer fades each drawing in it by itself, which looks the same as fading the colour of the shadow. One with a
+ * buffer of its own is only as large as the text, and would cut the [blur] off at its edges. Where the opacity of a
+ * layer does not reach a shadow ([layerFadesShadows]) its colour fades instead, drawn anew in every frame.
+ */
+@Composable
+private fun Glow(
+    letters: () -> TextLayoutResult?,
+    playing: Boolean,
+    blur: Dp,
+    modifier: Modifier = Modifier,
+) {
+    // Read by the layer or by the drawing: its frames compose nothing.
+    val glow = animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    Canvas(
+        modifier.graphicsLayer {
+            if (layerFadesShadows) {
+                alpha = glow.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+        },
+    ) {
+        val strength = if (layerFadesShadows) 1f else glow.value
+        if (strength == 0f) return@Canvas
+        val shadow = Shadow(Gold.copy(alpha = GLOW * strength), blurRadius = blur.toPx())
+        letters()?.let { drawText(it, Unseen, shadow = shadow) }
+    }
+}
+
+/**
+ * Whether the opacity of a layer fades the shadow of a text in it. Up to Android 10 the letters take their shadow along
+ * into the renderer, in a colour of its own that the layer does not change.
+ */
+internal expect val layerFadesShadows: Boolean
 
 /**
  * The halo of the ayah being heard, in the middle of its stage and fainter behind a long one. No shade is needed under
@@ -154,3 +219,9 @@ private const val SHORT_LINES = 2
 
 /** The blur of the glow, in the text size: 9 dp at the size of a short ayah on a phone. */
 private const val SHADOW = 0.26
+
+/** Its opacity while the ayah is heard. */
+private const val GLOW = 0.8f
+
+/** The letters the glow is the shadow of, too faint to be seen. Android draws none for fully transparent ones. */
+private val Unseen = Color.White.copy(alpha = 1 / 255f)

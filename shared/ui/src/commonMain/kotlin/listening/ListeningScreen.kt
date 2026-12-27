@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -116,7 +117,7 @@ internal fun ListeningScreen(
             state.sky,
             state.key.surah,
             Modifier.matchParentSize(),
-            moving = resumed && state.heard,
+            moving = resumed && state.heard && !veil.covered,
         )
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
@@ -149,11 +150,7 @@ internal fun ListeningScreen(
             }
             if (inPane == null) {
                 // One the screen opens with waits for the recitation it is about.
-                sheet?.takeIf { state.ready }?.let {
-                    ListeningSheetTheme(state.key.surah) {
-                        ListeningOptions(it, state, controller, dismiss = { sheet = null }, onOpenDownloads)
-                    }
-                }
+                sheet?.takeIf { state.ready }?.let { SheetOver(scene, it) }
             }
         }
     }
@@ -210,8 +207,16 @@ private fun SingleColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
-        ListeningControls(state, controller, open, veil.modifier, dial = arrangement.dial, seen = veil.seen)
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
+        ListeningControls(
+            state,
+            controller,
+            open,
+            veil.modifier,
+            dial = arrangement.dial,
+            seen = veil.seen,
+            covered = veil.covered,
+        )
     }
 }
 
@@ -222,7 +227,7 @@ private fun SidewaysRow(scene: ListeningScene) =
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                 ListeningHeader(state, back, open, veil.modifier)
-                ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
+                ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
             }
             ListeningControls(
                 state,
@@ -231,6 +236,7 @@ private fun SidewaysRow(scene: ListeningScene) =
                 veil.modifier.weight(1f).verticalScroll(rememberScrollState()),
                 dial = false,
                 seen = veil.seen,
+                covered = veil.covered,
             )
         }
     }
@@ -255,6 +261,7 @@ private fun BoxScope.TwoPanes(
             .align(AbsoluteAlignment.CenterLeft)
             .width(arrangement.stageEnd)
             .fillMaxHeight(),
+        gone = veil.gone,
         sides = true,
     )
     val pane = Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight()
@@ -294,7 +301,7 @@ private fun BoxScope.AboveAndBelowFold(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ListeningHeader(state, back, open, veil.modifier)
-        ListeningAyahs(state, verses, place, veil.modifier.weight(1f))
+        ListeningAyahs(state, verses, place, veil.modifier.weight(1f), gone = veil.gone)
     }
     Box(
         Modifier
@@ -310,8 +317,22 @@ private fun BoxScope.AboveAndBelowFold(
             veil.modifier.verticalScroll(rememberScrollState()),
             dial = arrangement.dial,
             seen = veil.seen,
+            covered = veil.covered,
         )
     }
+}
+
+/** [sheet] over the whole screen, which stands still behind it. In a pane it leaves the scene in view, and moving. */
+@Composable
+private fun SheetOver(
+    scene: ListeningScene,
+    sheet: ListeningSheet,
+) = with(scene) {
+    DisposableEffect(veil) {
+        veil.covered = true
+        onDispose { veil.covered = false }
+    }
+    ListeningSheetTheme(state.key.surah) { ListeningOptions(sheet, state, controller, close, openDownloads) }
 }
 
 /** Kept clear above and below the content, besides the insets. */

@@ -19,6 +19,7 @@ import com.haithamassoli.aywabayan.data.settings.ReaderNavigationSettings
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.components.GestureTip
+import com.haithamassoli.aywabayan.ui.designsystem.components.roomAbove
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_touch
 import com.haithamassoli.aywabayan.ui.resources.reader_study_tip
@@ -54,7 +55,7 @@ internal fun BoxScope.StudyTip(
     val chrome = readerChrome(LocalWindowShape.current)
     val edges = railEdges()
     val bar = if (chrome == ReaderChrome.BARS && barsVisible) BarHeight else 0.dp
-    val top by animateDpAsState(edges.top + bar + TipGap, MaterialTheme.motionScheme.defaultSpatialSpec())
+    val top = animateDpAsState(edges.top + bar + TipGap, MaterialTheme.motionScheme.defaultSpatialSpec())
     val left = if (chrome.rails) railRoom(edges.left) else edges.left + TipGap
     val right = if (chrome.rails) railRoom(edges.right) else edges.right + TipGap
     GestureTip(
@@ -62,7 +63,8 @@ internal fun BoxScope.StudyTip(
         body = stringResource(Res.string.reader_study_tip),
         icon = painterResource(Res.drawable.ic_touch),
         onClose = onClose,
-        modifier = Modifier.align(Alignment.TopCenter).absolutePadding(left = left, top = top, right = right),
+        modifier =
+            Modifier.align(Alignment.TopCenter).absolutePadding(left = left, right = right).roomAbove { top.value },
     )
 }
 

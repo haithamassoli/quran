@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
 import com.haithamassoli.aywabayan.ui.bookmarks.lastPlaced
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.awaitFullyDrawn
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -247,7 +248,7 @@ internal fun ClosedByAppShortcut(close: () -> Unit) {
  * Hands the platform's shortcut list to the app, which shows it at the next long press on the icon. False when the
  * platform refused it, as Android does when an app updates its shortcuts too often from the background.
  */
-internal expect fun publishAppShortcuts(items: List<AppShortcutItem>): Boolean
+internal expect suspend fun publishAppShortcuts(items: List<AppShortcutItem>): Boolean
 
 /** What the shortcuts are chosen by, and the names of two of them. */
 private data class ShortcutFacts(
@@ -284,6 +285,8 @@ internal fun shortcutsFor(
  *
  * Until the app is stopped and not only paused: the last pages read are written down as it pauses (`WirdCounter`), and
  * the page of the khatma would stay behind them.
+ *
+ * At a start they wait for the first page: nobody presses the icon of the app they are opening.
  */
 @Composable
 internal fun AppShortcutsEffect() {
@@ -307,6 +310,7 @@ internal fun AppShortcutsEffect() {
                 bookmarks.bookmarks.map { it.lastPlaced() }.orNone("the bookmarks"),
             ) { page, started, last -> ShortcutFacts(page, started == true, last) }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            awaitFullyDrawn()
             facts.distinctUntilChanged().collect {
                 val published =
                     attemptOrNull({ publishAppShortcuts(shortcutItems(it)) }) { e ->

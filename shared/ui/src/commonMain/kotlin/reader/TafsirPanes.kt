@@ -52,7 +52,8 @@ import kotlin.math.abs
  * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted on the page and in the tafsir.
  * @param foundAyah the ayah a search result opened; the tafsir scrolls to it.
  * @param page the mushaf pager, placed by [Modifier] and calling back with what was long-pressed on it.
- * @param followed the word the reader is reciting ([VoiceFollow]), in the text mushaf.
+ * @param followed the word the reader is reciting ([VoiceFollow.following]), in the text mushaf; `null` in the tafsir
+ *   mode.
  * @param tipWaits the pinch tip waits while the page moves by itself.
  * @param barsVisible whether the top bar, where there is one, is shown: the tip moves into its place while it hides.
  */
@@ -66,9 +67,9 @@ internal fun TafsirMode(
     presses: AyahPresses,
     onLongPressPage: (PageSelection) -> Unit,
     onOpenPicker: () -> Unit,
-    followed: WordRef?,
+    followed: (() -> WordRef?)?,
     tipWaits: Boolean,
-    barsVisible: Boolean,
+    barsVisible: () -> Boolean,
     page: @Composable (Modifier, onLongPress: (PageSelection) -> Unit) -> Unit,
 ) {
     val textPage = position.textPage
@@ -82,7 +83,7 @@ internal fun TafsirMode(
             // The column goes to it with the jump to its page ([TextColumn.jump]).
             foundAyah = foundAyah.takeIf { column == null },
             contentPadding = tafsirListPadding(),
-            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible) BarHeight else 0.dp,
+            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible()) BarHeight else 0.dp,
             presses = presses,
             onOpenPicker = onOpenPicker,
             column = column,

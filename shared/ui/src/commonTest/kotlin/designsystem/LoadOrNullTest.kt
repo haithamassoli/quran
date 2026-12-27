@@ -1,6 +1,11 @@
 package com.haithamassoli.aywabayan.ui.designsystem
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,5 +35,27 @@ class LoadOrNullTest {
                     attemptOrNull<Unit>({ throw cancellation }) { fail("Cancellation is not a load failure") }
                 }
             assertSame(cancellation, thrown)
+        }
+
+    /** A page whose colours were chosen anew must not take the failure of those before for its own. */
+    @Test
+    fun aLoadThatWasLeftBeforeItFailedAnswersNobody() =
+        runTest {
+            val connectionLost = CompletableDeferred<Unit>()
+            val answers = mutableListOf<String?>()
+            val load =
+                launch {
+                    val answer =
+                        attemptOrNull<String>({
+                            withContext(NonCancellable) { connectionLost.await() }
+                            error("offline")
+                        }) { fail("Nobody waits for it") }
+                    answers += answer
+                }
+            runCurrent()
+            load.cancel()
+            connectionLost.complete(Unit)
+            load.join()
+            assertEquals(emptyList(), answers)
         }
 }

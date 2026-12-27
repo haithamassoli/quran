@@ -13,7 +13,11 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeWirdRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -21,10 +25,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** A Sunday: 2026-12-20. */
 private const val TODAY = 20_807
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class WirdCenterTest : MainDispatcherTest() {
     private val wird =
         FakeWirdRepository(
@@ -33,7 +39,12 @@ internal class WirdCenterTest : MainDispatcherTest() {
                 .after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), TODAY), TODAY),
         )
     private val host = TestHost()
-    private val center by lazy { WirdCenter(wird, host, Logger, WirdWords { text, _ -> text.key }, { TODAY }) }
+    private val words = WirdWords { text, _ -> text.key }
+    private val center by lazy { WirdCenter(wird, host, Logger, words, { TODAY }) }
+
+    /** The center of an app that has just come to the front, on the clock of the test. */
+    private fun TestScope.opened() =
+        WirdCenter(wird, host, logger, words, { TODAY }, backgroundScope, EmptyCoroutineContext).also { it.refresh() }
 
     @BeforeTest
     fun remind() = Reminders.attach(SilentHost, """{"wird":true,"portion":true}""")
@@ -129,14 +140,41 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(false, host.days.first { it.day == TODAY + 1 }.alone)
         }
 
+    @Test
+    fun comingBackToTheAppTellsNothingThatIsKnown() =
+        runTest {
+            Reminders.attach(SilentHost, "")
+            val center = opened()
+            advanceTimeBy(5.seconds)
+            assertEquals(1, host.told)
+            center.refresh()
+            advanceTimeBy(5.seconds)
+            assertEquals(1, host.told)
+
+            // The days are the same, and the reminder that is turned on has not heard of them.
+            Reminders.save(Reminders.settings.value.copy(wird = true))
+            advanceTimeBy(5.seconds)
+            assertEquals(1, host.told)
+            assertEquals(
+                TODAY,
+                Reminders.settings.value.wirdDays
+                    .first()
+                    .day,
+            )
+        }
+
     private class TestHost : WirdWidgetHost {
         var days = emptyList<WirdCardDay>()
         var taps = emptyList<WirdTapped>()
+
+        /** How often it was given days to draw. */
+        var told = 0
 
         fun today() = days.first { it.day == TODAY }
 
         override fun showDays(days: List<WirdCardDay>) {
             this.days = days
+            told++
         }
 
         override fun tapped() = taps

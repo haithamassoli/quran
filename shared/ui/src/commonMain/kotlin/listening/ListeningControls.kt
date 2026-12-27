@@ -93,7 +93,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. A pane of its own
- * has the room for a [large] transport. Out of sight ([seen] false) nothing in them moves.
+ * has the room for a [large] transport. Out of sight ([seen] false) nothing in them moves, and [covered] by a sheet the
+ * wave of the slider is still.
  */
 @Composable
 internal fun ListeningControls(
@@ -104,6 +105,7 @@ internal fun ListeningControls(
     dial: Boolean = true,
     large: Boolean = false,
     seen: Boolean = true,
+    covered: Boolean = false,
 ) {
     Column(
         modifier.padding(top = 8.dp),
@@ -122,8 +124,8 @@ internal fun ListeningControls(
         // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
         val palette = animatedPalette(state.key.surah)
         ReciterCard(state) { open(ListeningSheet.VOICE) }
-        AyahSlider(state.key, seen && state.heard, palette.accent, controller::selectAyah)
-        Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR)
+        AyahSlider(state.key, seen && state.heard, palette.accent, controller::selectAyah, covered)
+        Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR, seen)
         SceneActions(state, controller, open)
         if (dial) SurahDial(state.key.surah, controller::selectSurah)
     }
@@ -197,6 +199,7 @@ private fun Transport(
     controller: ListeningController,
     palette: SurahPalette,
     size: TransportSize,
+    seen: Boolean,
 ) {
     val haptics = LocalHapticFeedback.current
     val step = { previous: Boolean ->
@@ -224,7 +227,11 @@ private fun Transport(
                 share = PLAY_SHARE,
                 squarer = state.playing,
             ) {
-                if (state.loading) LoadingIndicator(Modifier.size(size.loading), palette.base.copy(alpha = 0.22f))
+                // An ayah with a file of its own loads for a moment. At rest nobody sees this turn, and it would be
+                // built in the very frame the ayah arrives in: on iOS with all of its shapes, each time.
+                if (state.loading && seen) {
+                    LoadingIndicator(Modifier.size(size.loading), palette.base.copy(alpha = 0.22f))
+                }
                 Icon(
                     painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
                     null,

@@ -1,8 +1,8 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,27 +14,20 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.WordStudy
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
-import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -50,18 +43,13 @@ import com.haithamassoli.aywabayan.ui.resources.study_tab_tajweed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.StudyBodyFontSize
 import com.haithamassoli.aywabayan.ui.study.StudyBodyLineHeight
-import com.haithamassoli.aywabayan.ui.study.StudyCardPart
-import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyChip
 import com.haithamassoli.aywabayan.ui.study.StudyChips
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
-import com.haithamassoli.aywabayan.ui.study.cardParts
+import com.haithamassoli.aywabayan.ui.study.cardRows
 import com.haithamassoli.aywabayan.ui.study.present
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
-import com.haithamassoli.aywabayan.ui.study.studyDocument
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -76,63 +64,62 @@ internal fun AyahSegment(
         loadable = ayah,
         tabs = { part -> SegmentTabs(part.tabs, part.selected, AyahTab::title, actions::selectAyahTab) },
     ) { part ->
-        if (part.selected == AyahTab.TAFSIR) {
-            TafsirTab(part, booksRow, actions)
-        } else {
-            ScrollingBody { AyahTabBody(part, actions) }
+        val study = part.content.study
+        when (part.selected) {
+            AyahTab.MUKHTASAR -> AyahText(part, part.content.mukhtasar)
+            AyahTab.TAFSIR -> TafsirTab(part, booksRow, actions)
+            AyahTab.TAJWEED -> AyahText(part, study?.tajweedNotes.present())
+            AyahTab.QIRAAT -> QiraatTab(part)
+            AyahTab.SARF -> WordList(part) { it.sarf.present() }
+            AyahTab.IRAB -> IrabTab(part, actions)
+            AyahTab.NOZOOL -> AyahText(part, study?.nozool.present())
+            null -> AyahText(part, text = null)
         }
     }
 }
 
-/** The ayah over the text of the selected tab, for every tab but التفسير ([TafsirTab]). */
+/** The ayah over one [text] on it, with the [choices] of the tab between them. */
 @Composable
-private fun AyahTabBody(
+private fun AyahText(
     part: AyahPart,
-    actions: StudyPanelActions,
+    text: String?,
+    choices: (@Composable () -> Unit)? = null,
 ) {
-    part.text?.let { AyahCard(it, part.ayah) }
-    when (part.selected) {
-        AyahTab.MUKHTASAR -> {
-            TextCard(part.content.mukhtasar)
-        }
-
-        AyahTab.TAJWEED -> {
-            TextCard(
-                part.content.study
-                    ?.tajweedNotes
-                    .present(),
-            )
-        }
-
-        AyahTab.QIRAAT -> {
-            QiraatTab(part.content)
-        }
-
-        AyahTab.SARF -> {
-            WordList(part.content.words) { it.sarf.present() }
-        }
-
-        AyahTab.IRAB -> {
-            IrabTab(part, actions)
-        }
-
-        AyahTab.NOZOOL -> {
-            TextCard(
-                part.content.study
-                    ?.nozool
-                    .present(),
-            )
-        }
-
-        AyahTab.TAFSIR, null -> {}
+    ScrollingBody {
+        part.text?.let { AyahCard(it, part.ayah) }
+        choices?.invoke()
+        TextCard(text)
     }
 }
 
 /**
- * The books of التفسير as chips (only those with text for this ayah), then the chosen book's text. A downloaded book
- * runs to 170k characters for one ayah, so the text is parsed off the main thread and its card is cut into the items
- * of a lazy list, as on the tafsir screen.
+ * The ayah over a card with a [row] for each of [words] and what the tab has on it, with the [choices] of the tab
+ * between them. A lazy list, as the longest ayah has 128 words: each brings a text or more, and all of them would be
+ * laid out in one frame.
  */
+@Composable
+private fun <T> AyahWords(
+    part: AyahPart,
+    words: List<Pair<WordStudy, T>>,
+    choices: (@Composable () -> Unit)? = null,
+    row: @Composable (WordStudy, T) -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 16.dp)) {
+        part.text?.let { ayah ->
+            item(key = "ayah", contentType = "ayah") {
+                AyahCard(ayah, part.ayah, Modifier.padding(bottom = 16.dp))
+            }
+        }
+        if (choices != null) {
+            item(key = "choices", contentType = "choices") {
+                Box(Modifier.padding(bottom = 16.dp)) { choices() }
+            }
+        }
+        cardRows(words, key = { it.first.ref.word }, contentType = "word") { (word, study) -> row(word, study) }
+    }
+}
+
+/** The books of التفسير as chips (only those with text for this ayah), then the chosen book's text under its author. */
 @Composable
 private fun TafsirTab(
     part: AyahPart,
@@ -141,16 +128,13 @@ private fun TafsirTab(
 ) {
     val books = part.content.tafsirBooks
     val book = part.tafsirBook ?: return
-    val text = part.content.tafsirText(book.id).orEmpty()
-    val parts by
-        produceState<List<StudyCardPart>?>(null, text) {
-            value = withContext(Dispatchers.Default) { studyDocument(text).cardParts() }
-        }
-    val styles = rememberStudyTextStyles()
-    // The saved place is taken up once the text is there: the few items shown before would clamp it to the top, and a
-    // reader back from «خيارات الآية» would have to find their line again.
-    val listState = if (parts == null) remember { LazyListState() } else rememberLazyListState()
-    LazyColumn(Modifier.fillMaxWidth(), state = listState, contentPadding = PaddingValues(vertical = 16.dp)) {
+    LongTextBody(
+        text = part.content.tafsirText(book.id).orEmpty(),
+        head = {
+            Text(text = book.authorArabic, fontSize = 13.sp, color = AyWaBayanThemeTokens.colors.secondaryText)
+            Spacer(Modifier.height(8.dp))
+        },
+    ) {
         part.text?.let { ayah ->
             item(key = "ayah", contentType = "ayah") {
                 AyahCard(ayah, part.ayah, Modifier.padding(bottom = 16.dp))
@@ -161,43 +145,7 @@ private fun TafsirTab(
                 TafsirBooksRow(books, book, booksRow, actions, Modifier.padding(bottom = 16.dp))
             }
         }
-        item(key = "author", contentType = "author") {
-            TafsirSlice(first = true) {
-                Text(text = book.authorArabic, fontSize = 13.sp, color = AyWaBayanThemeTokens.colors.secondaryText)
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        val shown = parts
-        if (shown == null) {
-            item(key = "parsing", contentType = "parsing") {
-                TafsirSlice(last = true) {
-                    LoadingIndicator(
-                        color = AyWaBayanThemeTokens.colors.tint,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-            }
-        } else {
-            items(shown, key = { it.key }, contentType = { it::class }) { piece ->
-                TafsirSlice(last = piece === shown.last()) { StudyCardPartText(piece, styles) }
-            }
-        }
     }
-}
-
-@Composable
-private fun TafsirSlice(
-    first: Boolean = false,
-    last: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    CardSlice(
-        first = first,
-        last = last,
-        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        modifier = Modifier.padding(horizontal = 16.dp),
-        content = content,
-    )
 }
 
 /**
@@ -233,14 +181,12 @@ private fun TafsirBooksRow(
 
 /** The words of the ayah whose readers differ, each followed by its القراءات. */
 @Composable
-private fun QiraatTab(content: AyahContent) {
-    GroupedCard {
-        content.qiraatWords.forEachIndexed { index, (word, sections) ->
-            if (index > 0) CardDivider()
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuotedWord(word)
-                QiraatView(sections)
-            }
+private fun QiraatTab(part: AyahPart) {
+    val font = rememberQuranFont()
+    AyahWords(part, part.content.qiraatWords) { word, sections ->
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuotedWord(word, font)
+            QiraatView(sections)
         }
     }
 }
@@ -277,27 +223,24 @@ private fun IrabTab(
     part: AyahPart,
     actions: StudyPanelActions,
 ) {
-    val sources = part.content.irabSources
+    val content = part.content
+    val sources = content.irabSources
     val source = part.irabSource ?: return
-    if (sources.size > 1) {
-        StudyChips(
-            labels = sources.map { stringResource(it.title) },
-            selectedIndex = sources.indexOf(source),
-            onSelect = { actions.selectIrabSource(sources[it]) },
-        )
-    }
+    val chips: (@Composable () -> Unit)? =
+        if (sources.size > 1) {
+            {
+                StudyChips(
+                    labels = sources.map { stringResource(it.title) },
+                    selectedIndex = sources.indexOf(source),
+                    onSelect = { actions.selectIrabSource(sources[it]) },
+                )
+            }
+        } else {
+            null
+        }
     when (source) {
-        IrabSource.WORDS -> {
-            WordList(part.content.words) { it.irab.present() }
-        }
-
-        IrabSource.AYAH -> {
-            TextCard(
-                part.content.study
-                    ?.irab
-                    .present(),
-            )
-        }
+        IrabSource.WORDS -> WordList(part, chips) { it.irab.present() }
+        IrabSource.AYAH -> AyahText(part, content.study?.irab.present(), chips)
     }
 }
 
@@ -307,27 +250,30 @@ private fun IrabTab(
  */
 @Composable
 private fun WordList(
-    words: List<WordStudy>,
+    part: AyahPart,
+    choices: (@Composable () -> Unit)? = null,
     text: (WordStudy) -> String?,
 ) {
-    val entries = words.mapNotNull { word -> text(word)?.let { word to it } }
-    GroupedCard {
-        entries.forEachIndexed { index, (word, body) ->
-            if (index > 0) CardDivider()
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!body.trimStart().startsWith('{')) QuotedWord(word)
-                StudyTextBlock(body)
-            }
+    val font = rememberQuranFont()
+    val styles = rememberStudyTextStyles()
+    val entries = part.content.words.mapNotNull { word -> text(word)?.let { word to it } }
+    AyahWords(part, entries, choices) { word, body ->
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!body.trimStart().startsWith('{')) QuotedWord(word, font)
+            StudyTextBlock(body, styles = styles)
         }
     }
 }
 
 /** The word an entry is about, in the reference colour and the Hafs font. */
 @Composable
-private fun QuotedWord(word: WordStudy) {
+private fun QuotedWord(
+    word: WordStudy,
+    font: FontFamily,
+) {
     Text(
         text = word.displayText,
-        fontFamily = rememberQuranFont(),
+        fontFamily = font,
         fontSize = 22.sp,
         lineHeight = 40.sp,
         color = AyWaBayanThemeTokens.colors.tafsirReference,

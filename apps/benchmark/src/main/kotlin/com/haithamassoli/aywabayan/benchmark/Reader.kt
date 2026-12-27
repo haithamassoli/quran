@@ -104,6 +104,7 @@ internal fun MacrobenchmarkScope.launchReader() {
  */
 internal fun UiDevice.showBars() {
     val deadline = SystemClock.uptimeMillis() + LAUNCH_TIMEOUT_MS
+    var taps = 0
     while (SystemClock.uptimeMillis() < deadline) {
         check(!hasObject(By.text(PACK_MISSING))) {
             "The app has no data pack: build it with -Paywabayan.packDir=<folder that holds quran-data/>"
@@ -128,7 +129,7 @@ internal fun UiDevice.showBars() {
             else -> {
                 // A tap on the page toggles the bars. On the empty background before the reader opens it does
                 // nothing.
-                tapPageHeader()
+                tapPageHeader(taps++)
                 // The bars slide in: a click before they stop would miss its button.
                 if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) SystemClock.sleep(BARS_ANIMATION_MS)
             }

@@ -121,7 +121,7 @@ internal actual fun releaseLineMask(mask: ImageBitmap) = mask.asAndroidBitmap().
 
 internal actual fun decodeOrnament(bytes: ByteArray): ImageBitmap {
     val bitmap = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Not a decodable ornament" }
-    // The surah frame alone is 3420×384 (5 MB): have it uploaded now rather than in the middle of a swipe.
+    // Uploaded now rather than in the middle of a swipe.
     bitmap.prepareToDraw()
     return bitmap.asImageBitmap()
 }
@@ -142,6 +142,7 @@ internal actual fun decodeOrnamentPixels(bytes: ByteArray): OrnamentPixels {
 
 internal actual fun OrnamentPixels.toImageBitmap(): ImageBitmap {
     val bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
+    // The surah's frame alone is more than a megabyte: uploaded now rather than in the middle of a swipe.
     bitmap.prepareToDraw()
     return bitmap.asImageBitmap()
 }

@@ -86,6 +86,23 @@ class BaselineProfileGenerator {
             device.visitScreens()
         }
 
+    /** What a held word opens, the pages in one list down the screen, and the reader's daily portions. */
+    @Test
+    fun studying() =
+        rule.collect(packageName = PACKAGE, maxIterations = MAX_ITERATIONS) {
+            restartReader()
+            device.setTafsirMode(on = false)
+            device.goToPage(START_PAGE)
+            device.studyWord()
+
+            device.setVerticalScroll(true)
+            device.hideBars()
+            device.flingScreen(times = FLINGS)
+            device.setVerticalScroll(false)
+
+            device.visitPortions()
+        }
+
     /**
      * Puts the app in the mushaf mode on [START_PAGE], turning sideways: before a journey, as the cold start opens
      * whatever the app was closed on, and in another mode the startup profile would lack the mushaf, and in the

@@ -11,5 +11,12 @@ internal class FakeWirdRepository(
 ) : WirdRepository {
     override val record = MutableStateFlow(initial)
 
-    override suspend fun update(transform: (WirdRecord) -> WirdRecord): WirdRecord = record.updateAndGet(transform)
+    /** How often the store was asked for an edit, whether it changed anything or not. */
+    var edits = 0
+        private set
+
+    override suspend fun update(transform: (WirdRecord) -> WirdRecord): WirdRecord {
+        edits++
+        return record.updateAndGet(transform)
+    }
 }

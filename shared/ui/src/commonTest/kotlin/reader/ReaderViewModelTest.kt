@@ -4,8 +4,12 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
+import com.haithamassoli.aywabayan.data.settings.MarkColor
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
+import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 import com.haithamassoli.aywabayan.ui.similar.SimilarTables
@@ -19,7 +23,15 @@ import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -41,7 +53,7 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
 
     private val saved = FakeSavedAyahRepository()
 
-    private fun viewModel() =
+    private fun viewModel(settings: SettingsRepository = this.settings) =
         ReaderViewModel(
             mushaf,
             bookmarks,
@@ -52,6 +64,31 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             SimilarTables(logger),
             logger,
         )
+
+    private val words = listOf(1, 2).map { WordRef(AyahKey(1, 1), it) }
+
+    /** The exercise on page 1, which takes in what changes elsewhere as the page on the screen does. */
+    private fun TestScope.practiceOf(viewModel: ReaderViewModel): Memorization =
+        viewModel.practiceSessions.of(1, words).also { practice ->
+            backgroundScope.launch(Dispatchers.Main) { viewModel.practiceChanges.collect(practice::adopt) }
+        }
+
+    /** Answers with what is stored, and tells of a change only when the test sends it. Writes once [writing] ended. */
+    private inner class SlowStore(
+        private val sent: Flow<MemorizationPreferences>,
+        val writing: Job? = null,
+    ) : SettingsRepository by settings {
+        override val memorization =
+            flow {
+                emit(settings.memorization.value)
+                emitAll(sent)
+            }
+
+        override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
+            writing?.join()
+            settings.updateMemorization(transform)
+        }
+    }
 
     @Test
     fun opensTheLastReadPage() =
@@ -424,6 +461,43 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             val next = viewModel()
             assertEquals(1, next.startPage.value)
             assertEquals(TajweedFocus.QALQALAH, next.tajweedFocus.value)
+        }
+
+    /** The store works on other threads: what it sends for one mark may arrive after the next one is written. */
+    @Test
+    fun whatTheStoreSendsLateDoesNotUndoANewerMark() =
+        runTest {
+            val sent = MutableSharedFlow<MemorizationPreferences>()
+            val viewModel = viewModel(SlowStore(sent))
+            val practice = practiceOf(viewModel)
+            practice.marks.toggle(words.first())
+            val older = settings.memorization.value
+            practice.marks.toggle(words.last())
+            sent.emit(older)
+            assertEquals(words, words.filter { practice.marks.color(it) != null })
+
+            settings.updateMemorization { it.copy(defaultColor = MarkColor.BLUE) }
+            sent.emit(settings.memorization.value)
+            assertEquals(MarkColor.BLUE, practice.options.defaultColor)
+            assertEquals(words, words.filter { practice.marks.color(it) != null })
+        }
+
+    @Test
+    fun aMarkOfAnotherDeviceThatComesWhileOneIsWrittenShowsBesideIt() =
+        runTest {
+            val sent = MutableSharedFlow<MemorizationPreferences>()
+            val store = SlowStore(sent, writing = Job())
+            val viewModel = viewModel(store)
+            val practice = practiceOf(viewModel)
+            practice.marks.toggle(words.first())
+            settings.updateMemorization {
+                it.copy(marks = mapOf(words.last().toString() to WordMark(1, MarkColor.GREEN)))
+            }
+            sent.emit(settings.memorization.value)
+            assertEquals(MarkColor.ORANGE, practice.marks.color(words.first()))
+
+            store.writing?.cancel()
+            assertEquals(listOf(MarkColor.ORANGE, MarkColor.GREEN), words.map(practice.marks::color))
         }
 
     @Test

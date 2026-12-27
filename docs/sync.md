@@ -74,9 +74,10 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 ## When a phone syncs
 
 Seconds after a change to `library` or `passages`, minutes after one to `record`, which changes with every page and half
-minute; when the app opens, if the last sync is over a minute old; when it goes to the back with something still to send;
-and at «المزامنة الآن». One that failed is tried again while the app is in front: every minute without a connection, and
-ever more rarely, up to half an hour, when the server or a store refused.
+minute; when the app opens, if the last sync is over a minute old, something is still to be sent, or the data was half
+erased when the app was ended; when it goes to the back with something still to send; and at «المزامنة الآن». One that
+failed is tried again while the app is in front: every minute without a connection, and ever more rarely, up to half an
+hour, when the server or a store refused.
 
 «الخروج وحذفها من هذا الجهاز» erases only what the account has: each store looks again in the transaction that erases it.
 What no store of the sync has goes too: the copy an import can be undone with, the history of reading, and the records set

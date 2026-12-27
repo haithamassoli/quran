@@ -49,6 +49,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/share_paths" />
         </provider>
+        <!--
+            ONNX Runtime adds this provider, which only sets up its own telemetry and loads its 36 MB library for that,
+            on the main thread before every start of the process, a widget's or an alarm's too. The library loads itself
+            when a recitation first runs a model.
+            MissingClass: it comes in behind shared/ui, and Lint only knows the classes this module compiles against.
+        -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
         <service
             android:name=".ui.listening.ListeningService"
             android:exported="false"

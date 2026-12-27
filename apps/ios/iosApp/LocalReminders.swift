@@ -19,9 +19,13 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
 
     func start() {
         center.delegate = self
-        Reminders.shared.alarms.report(access: alarmAccess)
+        if #available(iOS 26.0, *) {
+            // Until the first pass has the system's answer. A switch turned on before that asks for the access itself.
+            Reminders.shared.alarms.report(access: .notAsked)
+        } else {
+            Reminders.shared.alarms.report(access: .unsupported)
+        }
         if #available(iOS 17.0, *) {
-            WorshipActivities.report()
             WorshipActions.refill = { await Self.shared.refresh().value }
         }
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
@@ -192,6 +196,8 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         Reminders.shared.tasbih.update(total: Int32(clamping: TasbihStore.total(from: .app)))
         update?.cancel()
         let task = Task { [update] in
+            // Before anything can end this pass early.
+            await reportAccess()
             await update?.value
             guard !Task.isCancelled else { return }
             let status = await center.notificationSettings().authorizationStatus
@@ -199,7 +205,6 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             let allowed = status == .authorized || status == .provisional || status == .ephemeral
             let available = UIApplication.shared.backgroundRefreshStatus == .available
             Reminders.shared.permission(allowed: allowed, background: available ? .available : .restricted)
-            Reminders.shared.alarms.report(access: alarmAccess)
             // Settling may save the settings, which starts the next pass and cancels this one.
             await settleWird()
             guard !Task.isCancelled else { return }
@@ -291,6 +296,24 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             }
         } catch {
             reminderLog.info("Background refresh unavailable: \(error)")
+        }
+    }
+}
+
+private extension LocalReminders {
+    /// What the settings show of the alarms and the cards. The first pass runs while the first page is drawn, so the
+    /// services are reached off the main thread.
+    func reportAccess() async {
+        if #available(iOS 26.0, *) {
+            let access = await AdhanAlarms.askAccess()
+            // The pass that replaced this one brings a newer answer.
+            guard !Task.isCancelled else { return }
+            Reminders.shared.alarms.report(access: access)
+        }
+        if #available(iOS 17.0, *) {
+            await WorshipActivities.connect()
+            guard !Task.isCancelled else { return }
+            WorshipActivities.report()
         }
     }
 }

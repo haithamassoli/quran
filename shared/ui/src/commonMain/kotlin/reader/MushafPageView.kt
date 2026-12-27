@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +18,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
@@ -60,7 +65,6 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.followedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
-import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
 import com.haithamassoli.aywabayan.ui.reader.rendering.markerTapAt
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
@@ -70,6 +74,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import com.haithamassoli.aywabayan.ui.similar.rememberMarkedRuns
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.
@@ -81,6 +86,8 @@ import kotlinx.coroutines.CoroutineScope
  *
  * Any input may be `null` while it is still loading; the page then draws what it has.
  *
+ * @param tajweed the rules whose words are coloured ([rememberTajweedPicture]); `null` for the plain page.
+ * @param covered what the rails cover of the page's sides, which only the message over the coloured page needs.
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
  * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
@@ -89,9 +96,10 @@ import kotlinx.coroutines.CoroutineScope
  * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
  *   only toggles the bars (the page beside the tafsir mode or the text mushaf). Where it is set, screen readers
  *   reach the same actions, and the study of the ayah's words, on a node over each number ([AyahNumberNodes]).
- * @param followed the word the reader is reciting ([VoiceFollow]), tinted where this page prints it. When
- *   [revealFollowed] says the page is the one on screen, its line is scrolled into view where the page scrolls (a
- *   wide window, the vertical list).
+ * @param followed the word the reader is reciting ([VoiceFollow.following]), tinted where this page prints it. Asked
+ *   as the page is drawn, so a word only draws its page again. When [revealFollowed] says the page is the one on
+ *   screen, its line is scrolled into view where the page scrolls (a wide window, the vertical list), unless the
+ *   word opens the next page.
  * @param similar the words underlined as those that tell their ayahs from others like them, and what a tap on one
  *   opens; `null` where they are not marked, always while memorizing.
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
@@ -100,7 +108,8 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 internal fun MushafPageView(
     page: ReaderPage?,
-    tajweed: TajweedPage?,
+    tajweed: TajweedFocus?,
+    covered: PaddingValues,
     masks: PageLineMasks?,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
@@ -115,7 +124,7 @@ internal fun MushafPageView(
     modifier: Modifier = Modifier,
     facing: FacingSide? = null,
     onTapMarker: ((AyahKey) -> Unit)? = null,
-    followed: WordRef? = null,
+    followed: (() -> WordRef?)? = null,
     revealFollowed: () -> Boolean = { false },
     similar: SimilarMarks? = null,
 ) {
@@ -159,10 +168,7 @@ internal fun MushafPageView(
                     }
                 }
             }
-        val coloredLines =
-            remember(page, tajweed, geometry, densityScope, measurer) {
-                with(densityScope) { layoutTajweed(page?.page, tajweed, geometry, measurer) }
-            }
+        val colored = rememberTajweedPicture(page?.page, tajweed, geometry, covered)
         val footerTexts =
             remember(page, geometry, colors, labelFont, densityScope, measurer) {
                 page?.let {
@@ -173,7 +179,7 @@ internal fun MushafPageView(
             }
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val reveal = remember { BringIntoViewRequester() }
-        val followedBox = rememberFollowedBox(page, followed, geometry, reveal, revealFollowed)
+        val followedBox = rememberFollowedBox(page, followed, geometry, revealFollowed) { reveal.bringIntoView(it) }
         val similarRuns = rememberMarkedRuns(page?.page, similar)
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
@@ -197,14 +203,14 @@ internal fun MushafPageView(
                     .bringIntoViewRequester(reveal)
                     .drawWithCache {
                         val tint = textTint(colors.quranText)
-                        val words = WordMarks(followedBox, similarRuns)
                         onDrawBehind {
+                            val words = WordMarks(followedBox?.value, similarRuns)
                             translate(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat()) {
                                 drawImageArea(
                                     page = page,
                                     texts = texts,
                                     masks = masks,
-                                    tajweed = coloredLines,
+                                    tajweed = colored,
                                     ornaments = ornaments,
                                     geometry = geometry,
                                     colors = colors,
@@ -423,19 +429,32 @@ internal fun Density.facingGeometry(
         outerMargin = facing.outerMargin.roundToPx(),
     )
 
-/** Where this page prints [followed], its line brought into view by [requester] while [reveal] says it is on screen. */
+/**
+ * Where this page prints [followed], its line brought into view by [show] while [reveal] says the page is on screen. A
+ * state, for the drawing to read: it changes with each word heard on this page, and stays empty on the others.
+ *
+ * The word that opens the next page ([pageAfter]) is not scrolled to. Its turn waits until the word is looked up, and
+ * is not made while the pages move ([VoiceFollowHost]): the scroll would come first, and the turn be dropped.
+ */
 @Composable
-private fun rememberFollowedBox(
+internal fun rememberFollowedBox(
     page: ReaderPage?,
-    followed: WordRef?,
+    followed: (() -> WordRef?)?,
     geometry: PageGeometry,
-    requester: BringIntoViewRequester,
     reveal: () -> Boolean,
-): FollowedBox? {
-    val box = remember(page, followed) { page?.page?.followedBox(followed) }
+    show: suspend (Rect) -> Unit,
+): State<FollowedBox?>? {
+    if (followed == null) return null
+    val box = remember(page, followed) { derivedStateOf { page?.page?.followedBox(followed()) } }
     val revealNow by rememberUpdatedState(reveal)
+    val currentShow by rememberUpdatedState(show)
     LaunchedEffect(box, geometry) {
-        if (box != null && revealNow()) requester.bringIntoView(geometry.followedArea(box))
+        snapshotFlow { box.value }.collectLatest { word ->
+            val shown = page?.page ?: return@collectLatest
+            if (word != null && shown.pageAfter(word.box.word) == shown.number && revealNow()) {
+                currentShow(geometry.followedArea(word))
+            }
+        }
     }
     return box
 }

@@ -24,8 +24,14 @@ final class WidgetLookStore: @preconcurrency WidgetLookHost {
             LocalReminders.shared.refresh()
         }
         WidgetLooks.shared.attach(host: self, stored: UserDefaults.standard.string(forKey: key) ?? "")
-        // An update may bring other colours, or widgets that have no file yet.
-        publish()
+        // An update may bring other colours, or widgets that have no file yet. Hardly any other start does, and the
+        // colours of every theme take a while to write out: they are compared after the first page, in the background.
+        // Only the main thread writes the file, so this never puts older looks over those the reader chooses meanwhile.
+        Task {
+            try? await MainViewControllerKt.firstScreenDrawn()
+            let old = await Task.detached(priority: .utility) { !SavedLooks.has(WidgetLooks.shared.snapshot()) }.value
+            if old { publish() }
+        }
     }
 
     /// `publish` finds out by itself whether anything the widgets show changed.

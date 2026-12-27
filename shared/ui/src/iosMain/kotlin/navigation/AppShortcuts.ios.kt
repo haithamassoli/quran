@@ -11,7 +11,7 @@ import platform.UIKit.shortcutItems
  * [AppShortcuts.open] (`PhoneSceneDelegate.swift`). The symbols are SF Symbols, monochrome as the HIG asks;
  * `ReadingIntents.swift` shows the same ones in Spotlight and on the Action button.
  */
-internal actual fun publishAppShortcuts(items: List<AppShortcutItem>): Boolean {
+internal actual suspend fun publishAppShortcuts(items: List<AppShortcutItem>): Boolean {
     UIApplication.sharedApplication.shortcutItems =
         items.map { item ->
             UIApplicationShortcutItem(

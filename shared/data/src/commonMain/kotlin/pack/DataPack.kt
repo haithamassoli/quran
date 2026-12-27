@@ -21,6 +21,12 @@ import kotlinx.coroutines.flow.StateFlow
 interface DataPack {
     val state: StateFlow<DataPackState>
 
+    /**
+     * Looks whether the databases are in place, and copies none: the state turns to [DataPackState.Ready] if they are, and
+     * stays as it is otherwise. For the start of a process, which may be there for a widget or a reminder alone.
+     */
+    suspend fun look()
+
     /** Installs or updates the databases when needed. Safe to call repeatedly; concurrent calls share the work. */
     suspend fun ensureInstalled()
 }

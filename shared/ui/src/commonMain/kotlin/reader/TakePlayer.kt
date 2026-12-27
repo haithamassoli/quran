@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import com.haithamassoli.aywabayan.ui.resources.recording_save_failed
 import com.haithamassoli.aywabayan.ui.resources.recording_saved
 import com.haithamassoli.aywabayan.ui.resources.recording_saved_short
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -72,11 +74,11 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
 /**
- * Plays the recording of a take, a short local file, so nothing here loads or buffers: the row asks for the position
- * while it plays. Times are in milliseconds.
+ * Plays the recording of a take, a short local file, so nothing here loads or buffers once it is open: the row asks for
+ * the position while it plays. Times are in milliseconds.
  */
 internal interface TakePlayer {
-    /** 0 for a file that does not play. */
+    /** 0 or less for a file that does not play. */
     val duration: Long
     val position: Long
     val playing: Boolean
@@ -87,11 +89,42 @@ internal interface TakePlayer {
     fun pause()
 
     fun seek(position: Long)
+
+    fun release()
 }
 
-/** Released when it leaves the composition. */
+/**
+ * Opens the recording at a path, called on the main thread. What takes long, reading the file and setting up its
+ * decoder, holds nothing up there; Android still wants its player made and given the file on that thread. Cancelled
+ * meanwhile, it leaves nothing open.
+ */
+internal typealias TakeOpener = suspend (path: String) -> TakePlayer
+
 @Composable
-internal expect fun rememberTakePlayer(path: String): TakePlayer
+internal expect fun rememberTakeOpener(): TakeOpener
+
+/**
+ * The player of the recording at [path], `null` until it is open: the first frame of the review does not wait for it.
+ * Released when it leaves the composition.
+ */
+@Composable
+internal fun rememberTakePlayer(
+    path: String,
+    open: TakeOpener,
+): TakePlayer? {
+    val currentOpen by rememberUpdatedState(open)
+    var player by remember(path) { mutableStateOf<TakePlayer?>(null) }
+    LaunchedEffect(path) {
+        val opened = currentOpen(path)
+        player = opened
+        try {
+            awaitCancellation()
+        } finally {
+            opened.release()
+        }
+    }
+    return player
+}
 
 /** Copies the file to where the reader chooses. `null` when they chose nowhere, `false` when it could not be copied. */
 internal typealias TakeSaver = suspend (path: String, fileName: String) -> Boolean?
@@ -102,15 +135,22 @@ internal expect fun rememberTakeSaver(): TakeSaver
 /**
  * What the reader does with the recording. The review keeps it, not its player card: that one is a row of a list, and
  * the voice must go on, and a file still be saved, while the reader scrolls down to the notes.
+ *
+ * @param player `null` while the recording is opened, for a moment as the review comes. Its card has its place by then,
+ *   so that the notes do not move, and closing the review asks about the voice as it does later.
  */
 @Stable
 internal class TakePlayback(
-    private val player: TakePlayer,
+    private val player: TakePlayer?,
     private val recording: TakeRecording,
     private val saver: TakeSaver,
     private val scope: CoroutineScope,
 ) {
-    val length = player.duration
+    val ready = player != null
+    val length = player?.duration ?: 0
+
+    /** The file was opened and does not play: the review is one without a voice. */
+    val silent = ready && length <= 0L
     val slider = SliderState(0f, 0, 0f..length.coerceAtLeast(1).toFloat())
     var dragging by mutableStateOf(false)
         private set
@@ -124,12 +164,12 @@ internal class TakePlayback(
         private set
 
     fun toggle() {
-        if (playing) pause() else player.play()
-        playing = player.playing
+        if (playing) pause() else player?.play()
+        playing = player?.playing == true
     }
 
     fun pause() {
-        player.pause()
+        player?.pause()
         playing = false
     }
 
@@ -139,12 +179,13 @@ internal class TakePlayback(
     }
 
     fun drop() {
-        player.seek(slider.value.toLong())
+        player?.seek(slider.value.toLong())
         dragging = false
     }
 
     /** Moves the slider while it plays. The player also stops by itself: at the end, for a call, without headphones. */
     suspend fun follow() {
+        if (player == null) return
         while (playing) {
             if (!dragging) slider.value = player.position.toFloat()
             playing = player.playing
@@ -165,7 +206,7 @@ internal class TakePlayback(
 
 @Composable
 internal fun rememberTakePlayback(recording: TakeRecording): TakePlayback {
-    val player = rememberTakePlayer(recording.path)
+    val player = rememberTakePlayer(recording.path, rememberTakeOpener())
     val saver = rememberTakeSaver()
     val scope = rememberCoroutineScope()
     val playback = remember(player, saver) { TakePlayback(player, recording, saver, scope) }
@@ -211,7 +252,7 @@ internal fun TakePlayerCard(
             val saved = playback.saved == true
             FilledTonalButton(
                 onClick = playback::save,
-                enabled = !playback.saving && !saved,
+                enabled = playback.ready && !playback.saving && !saved,
                 shapes = ButtonDefaults.shapes(),
                 colors = tonalColors(),
             ) {
@@ -232,6 +273,7 @@ private fun PlayTake(playback: TakePlayback) {
         onClick = playback::toggle,
         shapes = morphingShapes(playback.playing, PlaySize, presses),
         modifier = Modifier.size(PlaySize),
+        enabled = playback.ready,
         interactionSource = presses,
     ) {
         Icon(
@@ -281,6 +323,7 @@ private fun TakePosition(
             state = playback.slider,
             onValueChange = playback::drag,
             onValueChangeFinished = playback::drop,
+            enabled = playback.ready,
             modifier =
                 Modifier.semantics {
                     contentDescription = label

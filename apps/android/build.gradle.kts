@@ -113,6 +113,10 @@ android {
     androidResources {
         // The app is in Arabic only; drop the other locales libraries ship.
         localeFilters += listOf("ar")
+        // The interface's three fonts, which the first composition opens on the main thread: stored as they are, they are
+        // mapped from the APK instead of unpacked into memory. They make it 0.4 MB larger. The pack's fonts end in ttf
+        // and are read in the background.
+        noCompress += "otf"
     }
 }
 

@@ -72,19 +72,19 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun theAyahWaitsForTheWordsBeforeReportingMissingContent() {
-        val raw = AyahRaw(ayah, null, emptyList())
-        val content = StudyPanelContent(StudyFocus(word, page = 594), ayah = Loadable.Ready(raw))
-        val pending = studyPanelUiState(content, StudyPanelChoices(), StudySegment.WORD)
-        assertEquals(Loadable.Loading, pending.ayah)
-        assertEquals(Loadable.Loading, pending.word)
-        assertEquals(Loadable.Loading, pending.page)
-        assertEquals(Loadable.Loading, pending.surah)
+    fun theAyahWaitsForItsWords() =
+        runTest {
+            // Its texts are there first; tabs shown for them alone would change once the words arrive.
+            study.wordsGate = CompletableDeferred()
+            val viewModel = viewModel()
+            assertEquals(Loadable.Loading, viewModel.state.value.ayah)
+            assertEquals(Loadable.Loading, viewModel.state.value.word)
 
-        val missing =
-            studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices(), StudySegment.WORD)
-        assertEquals(Loadable.Unavailable, missing.ayah)
-    }
+            study.wordsGate?.complete(Unit)
+            advanceUntilIdle()
+            val ayahPart = assertIs<Loadable.Ready<AyahPart>>(viewModel.state.value.ayah).value
+            assertTrue(AyahTab.MUKHTASAR in ayahPart.tabs && AyahTab.SARF in ayahPart.tabs)
+        }
 
     @Test
     fun theAyahOffersOnlyTabsWithContent() =
@@ -151,7 +151,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             val content = assertIs<Loadable.Ready<AyahPart>>(viewModel(repository).state.value.ayah).value.content
 
             assertEquals(listOf(word), content.qiraatWords.map { it.first.ref })
-            assertTrue(AyahTab.QIRAAT in content.availableTabs())
+            assertTrue(AyahTab.QIRAAT in content.tabs)
         }
 
     @Test

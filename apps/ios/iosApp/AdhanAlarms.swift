@@ -15,8 +15,15 @@ enum AdhanAlarms {
     /// icon, lighter so it can be read on the black of the Dynamic Island.
     private static let tint = Color(red: 0.2, green: 0.66, blue: 0.46)
 
-    static var access: AlarmAccess {
-        switch AlarmManager.shared.authorizationState {
+    static var access: AlarmAccess { access(in: AlarmManager.shared.authorizationState) }
+
+    /// [access], asked off the main thread: the first question connects to the service, which takes milliseconds.
+    static func askAccess() async -> AlarmAccess {
+        await access(in: Task.detached { AlarmManager.shared.authorizationState }.value)
+    }
+
+    private static func access(in state: AlarmManager.AuthorizationState) -> AlarmAccess {
+        switch state {
         case .authorized: .allowed
         case .denied: .denied
         default: .notAsked

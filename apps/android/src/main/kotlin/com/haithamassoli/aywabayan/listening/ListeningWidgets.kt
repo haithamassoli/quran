@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.widgets.provider
 import com.haithamassoli.aywabayan.widgets.update
 import org.koin.core.context.GlobalContext
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
@@ -74,8 +75,8 @@ internal fun Intent.openListeningIfRequested() {
  * for that, and [refresh] runs at every process start. The widget's play and pause are separate commands, so a stale
  * pause button never starts a recitation (see [RecitationCommand]).
  *
- * Nothing here touches the disk on the main thread when no widget is placed: the cover is written by [disk], and
- * read back only for a widget to draw.
+ * With no widget placed, the main thread does no more with the disk than to look once whether the cover is there: it is
+ * written by [disk], and read back only for a widget to draw.
  */
 internal class AndroidListeningWidgets(
     private val context: Context,
@@ -100,20 +101,46 @@ internal class AndroidListeningWidgets(
     private var live: RecitationSnapshot? = null
     private var cover: WidgetCover? = null
 
+    /** Which cover the disk holds, or will once [disk] has written the newest: the record itself is behind until then. */
+    private var stored: CoverRecord? = null
+
     override fun show(snapshot: RecitationSnapshot) {
         live = snapshot
         save(snapshot)
         render()
     }
 
+    override fun hasArtwork(
+        surah: Int,
+        design: Int,
+    ): Boolean {
+        // The first question comes at the process start, before any cover was written.
+        val kept = stored ?: coverOnDisk()?.also { stored = it }
+        return kept == CoverRecord(surah, design)
+    }
+
+    /**
+     * Which cover the file holds. None when it is not as long as the one the record tells of: a phone that lost its
+     * power may have kept the record without the file, or with the file before it. A record that names no length, from an
+     * earlier version of the app, is believed.
+     */
+    private fun coverOnDisk(): CoverRecord? {
+        val bytes = coverFile.length()
+        return CoverRecord(saved.getInt(COVER_SURAH, 0), saved.getInt(COVER_DESIGN, 0))
+            .takeIf { saved.getLong(COVER_BYTES, bytes) == bytes }
+    }
+
     override fun showArtwork(
         surah: Int,
         artwork: Bitmap,
         png: ByteArray,
+        design: Int,
     ) {
         cover = WidgetCover(surah, artwork)
-        unsaved.set(SavedCover(surah, png))
-        disk.execute { unsaved.getAndSet(null)?.let { store(it.surah, it.png) } }
+        val record = CoverRecord(surah, design)
+        stored = record
+        unsaved.set(SavedCover(record, png))
+        disk.execute { unsaved.getAndSet(null)?.let(::store) }
         render()
     }
 
@@ -122,20 +149,25 @@ internal class AndroidListeningWidgets(
      * before the file changes, so a crash at any step leaves no cover rather than another surah's: [coverOf] trusts
      * the record.
      */
-    private fun store(
-        surah: Int,
-        png: ByteArray,
-    ) {
+    private fun store(new: SavedCover) {
         val partial = File(coverFile.path + ".part")
         try {
             saved.edit(commit = true) { remove(COVER_SURAH) }
-            partial.writeBytes(png)
+            FileOutputStream(partial).use {
+                it.write(new.png)
+                // The record is synced as well, and must not be there before what it tells of.
+                it.fd.sync()
+            }
             // With [coverOf]'s read: a check that saw the old record must not decode the new file. Only the rename
             // and an in-memory record are held, so the main thread waits no longer than a rename; the record reaches
             // the disk after the file, as a crash needs.
             synchronized(coverLock) {
                 if (!partial.renameTo(coverFile)) throw IOException("Could not replace the widget cover")
-                saved.edit { putInt(COVER_SURAH, surah) }
+                saved.edit {
+                    putInt(COVER_SURAH, new.record.surah)
+                    putInt(COVER_DESIGN, new.record.design)
+                    putLong(COVER_BYTES, new.png.size.toLong())
+                }
             }
         } catch (_: IOException) {
             // Only a later process start loses it: the cover is drawn again with the next recitation.
@@ -183,7 +215,7 @@ internal class AndroidListeningWidgets(
         cover?.takeIf { it.surah == surah }?.let { return it }
         val decoded =
             synchronized(coverLock) {
-                if (saved.getInt(COVER_SURAH, 0) == surah) BitmapFactory.decodeFile(coverFile.path) else null
+                if (coverOnDisk()?.surah == surah) BitmapFactory.decodeFile(coverFile.path) else null
             }
         return decoded?.let { WidgetCover(surah, it) }?.also { cover = it }
     }
@@ -214,8 +246,13 @@ internal class AndroidListeningWidgets(
     }
 
     private class SavedCover(
-        val surah: Int,
+        val record: CoverRecord,
         val png: ByteArray,
+    )
+
+    private data class CoverRecord(
+        val surah: Int,
+        val design: Int,
     )
 
     private companion object {
@@ -227,5 +264,7 @@ internal class AndroidListeningWidgets(
         const val FAILED = "failed"
         const val SHUFFLED = "shuffled"
         const val COVER_SURAH = "cover"
+        const val COVER_DESIGN = "coverDesign"
+        const val COVER_BYTES = "coverBytes"
     }
 }

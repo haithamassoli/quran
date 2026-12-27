@@ -161,7 +161,7 @@ internal fun <T> SegmentTabs(
     StudyTabRow(tabs.map { stringResource(title(it)) }, tabs.indexOf(selected), onSelect = { onSelect(tabs[it]) })
 }
 
-/** A segment's texts one under the other, all laid out at once: for all but the downloaded tafsirs, which run long. */
+/** A segment's texts one under the other, all laid out at once: for all but the long ones ([LongTextBody]). */
 @Composable
 internal fun ScrollingBody(content: @Composable ColumnScope.() -> Unit) {
     Column(

@@ -65,7 +65,8 @@ import kotlin.math.abs
  * @param onTapMarker opens the actions of the ayah whose number was tapped; `null` where a tap on a number toggles
  *   the bars like any other ([MushafPageView]).
  * @param margin kept from the left and the right edge of each page ([cutoutSide] for a pager across the window).
- * @param followed the word the reader is reciting ([VoiceFollow]), tinted on its page and kept in view there.
+ * @param followed the word the reader is reciting ([VoiceFollow.following]), tinted on its page and kept in view
+ *   there. Asked by the pages as they draw, so that none is composed again for a word.
  * @param similar the words underlined on every page ([MushafPageView]).
  */
 @Composable
@@ -87,7 +88,7 @@ internal fun MushafPager(
     modifier: Modifier = Modifier,
     margin: Dp = cutoutSide,
     onTapMarker: ((PageSelection) -> Unit)? = null,
-    followed: WordRef? = null,
+    followed: (() -> WordRef?)? = null,
     similar: SimilarMarks? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
@@ -301,7 +302,7 @@ private fun PageContent(
     logger: Logger,
     facing: FacingSide?,
     covered: PaddingValues,
-    followed: WordRef?,
+    followed: (() -> WordRef?)?,
     revealFollowed: () -> Boolean,
     similar: SimilarMarks?,
 ) {
@@ -333,29 +334,27 @@ private fun PageContent(
         }
         ReportFullyDrawnWhen(decorated && masks != null && numbersFont != null)
     }
-    Box(Modifier.fillMaxSize()) {
-        val colored = tajweed?.let { focus -> page?.let { rememberTajweedPage(it.page, focus, covered, logger) } }
-        MushafPageView(
-            tajweed = colored,
-            page = page,
-            masks = masks,
-            ornaments = ornaments,
-            numbersFont = numbersFont,
-            measurer = measurer,
-            showSections = showSections,
-            bookmarkColors = bookmarksHere,
-            savedMarks = savedHere,
-            selectedAyahs = selectedAyahs,
-            practice = practice,
-            onTap = onTap,
-            onLongPress = onLongPress,
-            facing = facing,
-            onTapMarker = onTapMarker,
-            followed = followed,
-            revealFollowed = revealFollowed,
-            similar = similar,
-        )
-    }
+    MushafPageView(
+        page = page,
+        tajweed = tajweed,
+        covered = covered,
+        masks = masks,
+        ornaments = ornaments,
+        numbersFont = numbersFont,
+        measurer = measurer,
+        showSections = showSections,
+        bookmarkColors = bookmarksHere,
+        savedMarks = savedHere,
+        selectedAyahs = selectedAyahs,
+        practice = practice,
+        onTap = onTap,
+        onLongPress = onLongPress,
+        facing = facing,
+        onTapMarker = onTapMarker,
+        followed = followed,
+        revealFollowed = revealFollowed,
+        similar = similar,
+    )
 }
 
 /** The entries of this map that belong to the ayahs of [page]; empty while the page loads. */

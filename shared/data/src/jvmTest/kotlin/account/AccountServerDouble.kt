@@ -37,6 +37,16 @@ internal class AccountServerDouble {
     var sessionsEnded = false
     val deleted = mutableListOf<String>()
 
+    /** What `list-accounts` answers a reader. */
+    var providers: suspend (user: String) -> List<String> = { listOf("apple", "credential") }
+
+    /** How often `sync:exchange` was asked for. */
+    var exchanges = 0
+        private set
+
+    /** What happens while the server has the request of a sync. */
+    var exchanging: suspend () -> Unit = {}
+
     /** The accounts' data: by reader and space, then by key. */
     private val rows = mutableMapOf<Pair<String, SyncSpace>, MutableMap<String, SyncRemote>>()
     private val epochs = mutableMapOf<Pair<String, SyncSpace>, String>()
@@ -66,7 +76,7 @@ internal class AccountServerDouble {
     fun api() =
         AccountApi(
             AccountServer(deployment = "test", scheme = "aywabayan"),
-            HttpClient(MockEngine { answer(it) }),
+            lazyOf(HttpClient(MockEngine { answer(it) })),
         )
 
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
@@ -81,11 +91,14 @@ internal class AccountServerDouble {
             sessionsEnded -> respond("{}", HttpStatusCode.Unauthorized)
             path.endsWith("/join-account") -> join(bearer, sent.text("token"))
             path.endsWith("/convex/token") -> respond("""{"token":"$bearer"}""")
-            path.endsWith("/list-accounts") -> respond("""[{"providerId":"apple"},{"providerId":"credential"}]""")
+            path.endsWith("/list-accounts") -> accounts(bearer)
             path.endsWith("/api/mutation") -> mutation(bearer, sent)
             else -> respond("""{"success":true}""").also { if (path.endsWith("/delete-user")) delete(bearer) }
         }
     }
+
+    private suspend fun MockRequestHandleScope.accounts(user: String) =
+        respond(providers(user).joinToString(",", "[", "]") { """{"providerId":"$it"}""" })
 
     private fun MockRequestHandleScope.signIn(sent: JsonObject): HttpResponseData {
         val token = sent["idToken"] ?: return respond("""{"url":"https://provider.test"}""")
@@ -109,10 +122,12 @@ internal class AccountServerDouble {
         wipe(user)
     }
 
-    private fun MockRequestHandleScope.mutation(
+    private suspend fun MockRequestHandleScope.mutation(
         bearer: String,
         sent: JsonObject,
     ): HttpResponseData {
+        exchanges++
+        exchanging()
         failure?.let { return respond("""{"status":"error","errorMessage":"","errorData":"$it"}""") }
         val spaces =
             sent

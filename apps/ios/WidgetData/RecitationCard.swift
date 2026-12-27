@@ -17,7 +17,7 @@ struct RecitationCard: Codable, Equatable, Sendable {
     /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too.
     let shuffled: Bool
     /// When the app wrote it. A card left on «playing» by an app that ended is only believed for a while.
-    let written: Date
+    private(set) var written: Date
 
     /// The listening slider's fraction: the first ayah is the start of the bar and the last its end.
     var progress: Double { ayahCount <= 1 ? 1 : Double(ayah - 1) / Double(ayahCount - 1) }
@@ -28,6 +28,13 @@ struct RecitationCard: Codable, Equatable, Sendable {
         var card = self
         card.playing = false
         return card
+    }
+
+    /// Whether the widget would look the same with `other`. One that plays is always worth writing again, for its time.
+    func shows(_ other: Self) -> Bool {
+        var card = self
+        card.written = other.written
+        return !playing && card == other
     }
 }
 
@@ -61,8 +68,10 @@ enum RecitationStore {
 
     static func load() -> RecitationCard? { AppGroup.load(cardFile) }
 
-    static func save(_ card: RecitationCard) {
-        try? AppGroup.save(JSONEncoder().encode(card), to: cardFile)
+    /// Whether the card is stored.
+    static func save(_ card: RecitationCard) -> Bool {
+        guard let cardFile else { return false }
+        return (try? AppGroup.save(JSONEncoder().encode(card), to: cardFile)) != nil
     }
 
     static func cover(of surah: Int) -> URL? {
@@ -71,12 +80,23 @@ enum RecitationStore {
         return file
     }
 
+    /// Whether the cover of `surah` is there in the `design` the app draws now. An update of the app may change that.
+    static func hasCover(of surah: Int, design: Int) -> Bool {
+        AppGroup.defaults.integer(forKey: designKey) == design && cover(of: surah) != nil
+    }
+
+    /// The number of the design the one cover on disk is drawn in.
+    private static let designKey = "recitation.coverDesign"
+
     /// Keeps only the newest cover: the widget shows one surah at a time.
-    static func saveCover(_ png: Data, of surah: Int) {
+    static func saveCover(_ png: Data, of surah: Int, design: Int) {
         guard let folder else { return }
         let manager = FileManager.default
         let name = "cover-\(surah).png"
-        try? AppGroup.save(png, to: folder.appendingPathComponent(name))
+        // Not the old design's number beside a cover that could not be written.
+        AppGroup.defaults.removeObject(forKey: designKey)
+        do { try AppGroup.save(png, to: folder.appendingPathComponent(name)) } catch { return }
+        AppGroup.defaults.set(design, forKey: designKey)
         let old = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
         for file in old where file.hasPrefix("cover-") && file != name {
             try? manager.removeItem(at: folder.appendingPathComponent(file))

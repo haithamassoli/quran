@@ -8,14 +8,14 @@ import UIKit
 final class DeviceLocation: NSObject, @preconcurrency LocationFinder, CLLocationManagerDelegate {
     static let shared = DeviceLocation()
 
-    private let manager = CLLocationManager()
-    private var waitingForAccess = false
-
-    override init() {
-        super.init()
+    /// Made at the first search: it connects to the location service, and only a reader of «موقع الجهاز» needs it.
+    private lazy var manager = {
+        let manager = CLLocationManager()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyReduced
-    }
+        return manager
+    }()
+    private var waitingForAccess = false
 
     /// Without `prompt` a phone that has not granted access is reported as denied rather than asked.
     func find(prompt: Bool) {

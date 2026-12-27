@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -116,6 +117,12 @@ internal class WirdCounter(
         val day = today()
         val read = clock.take(now(), day) ?: return
         logger.attempt("save what was read of the wird") {
+            // An edit that changes nothing still has the store read its whole file: without a wird there is none.
+            val known = wird.record.first()
+            if (!known.follows(day)) {
+                clock.paced(known.pace(day))
+                return@attempt
+            }
             var done = false
             val record =
                 wird.update { before ->
