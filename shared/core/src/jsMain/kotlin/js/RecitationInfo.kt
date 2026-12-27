@@ -29,8 +29,11 @@ class RecitationInfo internal constructor(
     /** `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah, cut at each ayah by its timings. */
     val kind = if (reciter.audio is RecitationAudio.PerAyah) "ayah" else "surah"
 
-    /** The approximate size of the whole recitation. A Double: JavaScript has no Long. */
+    /** The approximate size of all the voice recorded. A Double: JavaScript has no Long. */
     val bytes = reciter.downloadBytes.toDouble()
+
+    /** The surahs of the voice in the order of the mushaf, fewer than 114 for one that recorded only some. */
+    val surahs = reciter.surahs.toTypedArray()
 }
 
 /** Every voice in the native catalog's order: the six the apps started with, then the others by name. */
@@ -39,19 +42,27 @@ fun recitations(): Array<RecitationInfo> = Reciters.all.map(::RecitationInfo).to
 
 private fun surahAudio(reciter: String) = Reciters.find(reciter)?.audio as? RecitationAudio.PerSurah
 
-/** HTTPS audio of a whole surah, or null for an unknown reciter, one with a file per ayah, or no such surah. */
+private fun surahAudio(
+    reciter: String,
+    surah: Int,
+) = surahAudio(reciter)?.takeIf { Reciters.require(reciter).recites(surah) }
+
+/**
+ * HTTPS audio of a whole surah, or null for an unknown reciter, one with a file per ayah, or a surah the voice does
+ * not have.
+ */
 @JsExport
 fun surahAudioUrl(
     reciter: String,
     surah: Int,
-): String? = surahAudio(reciter)?.let { audio -> runCatching { surahFile(audio, surah) }.getOrNull() }
+): String? = surahAudio(reciter, surah)?.let { audio -> runCatching { surahFile(audio, surah) }.getOrNull() }
 
 /** Where the ayah timings of one surah file are, or null as for [surahAudioUrl]. */
 @JsExport
 fun surahTimingUrl(
     reciter: String,
     surah: Int,
-): String? = surahAudio(reciter)?.let { audio -> runCatching { timing(audio, surah) }.getOrNull() }
+): String? = surahAudio(reciter, surah)?.let { audio -> runCatching { timing(audio, surah) }.getOrNull() }
 
 /**
  * How the timings of a surah-file reciter are written: `wahy` (`{"ayas":[[ayah,start],…],"start":…,"end":…}`),
@@ -77,7 +88,7 @@ fun surahTimedAyahs(
     reciter: String,
     surah: Int,
 ): Array<Int>? =
-    surahAudio(reciter)
+    surahAudio(reciter, surah)
         ?.let { audio -> runCatching { openings(audio, surah) }.getOrNull() }
         ?.map { it ?: 0 }
         ?.toTypedArray()

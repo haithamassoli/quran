@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.practice
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 
 /**
@@ -9,15 +10,36 @@ import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
  *
  * @property person whose voice it is. Several recordings can be of the same person.
  * @property recording what sets a recording apart from the plain one of the same person, such as «مجوّد».
+ * @property partial the surahs of a voice that recorded only some, in the order of the mushaf; null for all of them.
+ *   What is listed, played next, drawn or downloaded goes by [surahs], never by the count of the mushaf.
  */
 data class Reciter(
     val id: String,
     val person: String,
     val audio: RecitationAudio,
-    /** Approximate size of the whole recitation, measured when the entry was added. The source may re-encode. */
+    /** Approximate size of all it recorded, measured when the entry was added. The source may re-encode. */
     val downloadBytes: Long,
     val recording: String? = null,
+    val partial: List<Int>? = null,
 ) {
+    /** The surahs of this voice, in the order of the mushaf. */
+    val surahs: List<Int> get() = partial ?: wholeMushaf
+
+    val complete: Boolean get() = partial == null
+
+    /** Every ayah it recorded: what a finished download holds. */
+    val ayahCount: Int get() = surahs.sumOf { Surahs.all[it - 1].ayahCount }
+
+    fun recites(surah: Int): Boolean = surah in surahs
+
+    /** The surah it recorded before or after [surah], which it need not have itself; null past either end. */
+    fun surahAfter(surah: Int): Int? = surahs.firstOrNull { it > surah }
+
+    fun surahBefore(surah: Int): Int? = surahs.lastOrNull { it < surah }
+
+    /** [surah], or where this voice can go on instead: its next surah, and its first after its last. */
+    fun surahAtOrAfter(surah: Int): Int = surahs.firstOrNull { it >= surah } ?: surahs.first()
+
     /**
      * The count of the ayahs in what is recited, and so its riwaya: only a surah file can be of another than Hafs, for
      * the files per ayah are cut by the mushaf's own count.
@@ -89,6 +111,8 @@ data class AyahSpan(
     val start: Long,
     val end: Long?,
 )
+
+private val wholeMushaf = (1..TOTAL_SURAHS).toList()
 
 private const val FILE_DIGITS = 3
 
