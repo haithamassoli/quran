@@ -64,6 +64,7 @@ packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
 tools/prayer-cities/                    makes the list of cities of the prayer times (Python)
+tools/link-cards/                       draws the words of the link cards' titles as outlines (Python)
 tools/release_android.py                signs and checks an Android release (docs/android-release.md)
 tools/check-public-files.sh             checks file sizes in the index (CI, pre-commit)
 tools/check-rtl.sh                      the right-to-left rules a pattern can recognise (CI, pre-commit)

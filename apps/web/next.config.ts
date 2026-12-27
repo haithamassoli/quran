@@ -46,6 +46,8 @@ const storeRedirects = [
   permanent: false,
 }));
 
+const bundledPack = env.QURAN_PACK_BUNDLE === "1";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -59,23 +61,30 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /no visitor needs a page of its own/,
   // Internal packages ship TypeScript source.
   transpilePackages: ["@aywabayan/ui"],
-  // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the
-  // images and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern is resolved from apps/web and matches
-  // pack.ts's default location, which the route resolves from the same folder. The route is named to the letter: the
-  // build writes the catalog and the pages (/api/mushaf/page/[page]), whose functions must not take 190 MB as well.
-  ...(env.QURAN_PACK_BUNDLE === "1" && {
-    outputFileTracingIncludes: {
+  // Files that a function reads by their path, which the build cannot see by itself. The patterns are resolved from
+  // apps/web, the folder the functions run in.
+  outputFileTracingIncludes: {
+    // What the pictures of links are drawn from (reader/share/card.ts).
+    "/og/**": [
+      "./src/reader/share/card-band.webp",
+      "../../shared/ui/src/commonMain/composeResources/font/thmanyah_sans_{bold,medium}.otf",
+      ...(bundledPack ? ["../../build/quran-pack/quran-data/quran-core.db"] : []),
+    ],
+    // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the images
+    // and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern matches pack.ts's default location. The route
+    // is named to the letter: the build writes the catalog and the pages (/api/mushaf/page/[page]), whose functions
+    // must not take 190 MB as well.
+    ...(bundledPack && {
       "/api/mushaf/\\[...path\\]": [
         "../../build/quran-pack/quran-data/quran-{core,study}.db",
         // The indexes of the search in the tafsirs, 18 MB (scripts/build-tafsir-index.mjs).
         "../../build/quran-pack/quran-data/tafsir-search/*",
       ],
-      // What needs an ayah's text alone: the picture of a link and the preview of an ayah's page. The share page's
-      // texts are written by the build too (/api/share/[surah]).
-      "/og/**": ["../../build/quran-pack/quran-data/quran-core.db"],
+      // The preview of an ayah's page needs an ayah's text alone, as its picture does. The share page's texts are
+      // written by the build too (/api/share/[surah]).
       "/surah/\\[id\\]/\\[ayahs\\]": ["../../build/quran-pack/quran-data/quran-core.db"],
-    },
-  }),
+    }),
+  },
   // The service worker must reach every visitor as soon as it changes: no cache along the way may keep an old one.
   // Its scope is the whole site, which a worker at the root has without a Service-Worker-Allowed header.
   async headers() {

@@ -1,15 +1,17 @@
 /**
- * The picture beside a shared link in a chat: 1200 × 630, on the green of the site's own picture
- * (assets/og-image.jpg), with the ayahs in the mushaf's Hafs and the surah's name in its title font. Every word on it
- * is drawn by those two faces, so a deployment needs no other font: Hafs draws a run of Arabic-Indic digits as the
- * mushaf's medallion, which is how the card says a number.
+ * The picture beside a shared link in a chat: 1200 × 630, in the black and gold of the site's own picture
+ * (assets/og-image.jpg) and of the store images, over the band of their mushaf frame. The ayahs are in the mushaf's
+ * Hafs, which draws a run of Arabic-Indic digits as the mushaf's medallion; every other word is in Thmanyah, the
+ * titles as outlines (card-title.ts) and the small lines in the sans file that the apps ship.
  *
  * Drawn on the server by Pango (sharp), which shapes the marks of the Quran's text as a browser does. Ayahs that do
  * not fit at a size one can read in a chat are never cut: the card then names the place alone.
  */
 import { access, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { getTranslations } from "next-intl/server";
 import sharp from "sharp";
 import { env } from "@/env";
 import type { Place } from "@/lib/address";
@@ -17,6 +19,8 @@ import { formatNumber } from "@/lib/format";
 import type { FoundLink } from "@/lib/quran";
 import { coreDatabase, uthmaniAyahs } from "../ayah-texts";
 import { packRoot } from "../pack";
+import { ayahsLabel, cardText, type Span } from "./card-text";
+import { titleGroup } from "./card-title";
 import { dots, letters } from "./logo";
 
 /** A folder of this process alone: under a name one could guess, another user of the machine could put files first. */
@@ -55,17 +59,35 @@ function preparePango(): Promise<void> {
 
 const width = 1200;
 const height = 630;
-const cream = "#F8EFD9";
+const cream = "#F6EEDC";
 const gold = "#E2C27A";
+/** The side margin of the top row, and the height of the band at the foot. */
+const margin = 60;
+const band = 81;
 
-/** The box of the ayahs, and the sizes tried in it from the largest: under the last one a chat shows only grey. */
-const box = { width: 1040, height: 350 };
-const sizes = [66, 58, 50, 44, 39];
+/** The box of the ayahs, between the top row and the band. */
+const box = { width: 1080, height: 385, top: 130, bottom: height - band - 22 };
+/** The sizes tried in it from the largest: under the last one a chat shows only grey. */
+const sizes = [84, 76, 68, 62, 56, 50, 44, 39];
+/** Ayahs that fit on one line at this size or a larger one stay on it, rather than leave a word alone on a second. */
+const oneLine = 68;
 
 const faces = {
-  hafs: { file: "Hafs_18.ttf", family: "KFGQPC HAFS Uthmanic Script" },
-  titles: { file: "quran_titles.ttf", family: "QuranTitles" },
+  hafs: "KFGQPC HAFS Uthmanic Script",
+  bold: "thmanyah sans Bold",
+  medium: "thmanyah sans Med",
 } as const;
+
+/**
+ * The files of this repository that a card is drawn from, which a serverless build has to be told of
+ * (`outputFileTracingIncludes` in next.config.ts). Pango does not read the web's own WOFF2 of the face.
+ */
+const own = {
+  bold: "../../shared/ui/src/commonMain/composeResources/font/thmanyah_sans_bold.otf",
+  medium: "../../shared/ui/src/commonMain/composeResources/font/thmanyah_sans_medium.otf",
+  band: "src/reader/share/card-band.webp",
+};
+const ownFile = (name: keyof typeof own) => resolve(/* turbopackIgnore: true */ own[name]);
 
 const fetched = new Map<string, Promise<string>>();
 
@@ -82,7 +104,7 @@ function fontFile(name: string): Promise<string> {
   return file;
 }
 
-/** From the site's own asset host (`QURAN_ASSETS_URL`) and under a name of [faces]: no request chooses either. */
+/** From the site's own asset host (`QURAN_ASSETS_URL`) and under a name of the pack's: no request chooses either. */
 async function fetchFont(url: string, name: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
@@ -102,18 +124,19 @@ async function write(
   face: keyof typeof faces,
   size: number,
   color: string,
+  // Pango breaks a line by the advances of its letters, and their ink may reach a few pixels past them.
+  wrap = box.width - 10,
 ): Promise<Drawn> {
-  const { file, family } = faces[face];
   await preparePango();
-  const fontfile = await fontFile(file);
+  const fontfile = face === "hafs" ? await fontFile("Hafs_18.ttf") : ownFile(face);
   // Pango draws a missing face as boxes instead of failing.
   await access(fontfile);
   const { data, info } = await sharp({
     text: {
       text: `<span foreground="${color}">${text}</span>`,
-      font: `${family} ${size}`,
+      font: `${faces[face]} ${size}`,
       fontfile,
-      width: box.width,
+      width: wrap,
       align: "centre",
       rgba: true,
       dpi: 72,
@@ -127,9 +150,18 @@ async function write(
 
 /** The ayahs at the largest size that holds them all, or undefined when none does. */
 async function writeAyahs(ayahs: { ayah: number; text: string }[]): Promise<Drawn | undefined> {
+  const length = ayahs.reduce((sum, { text }) => sum + text.length, 0);
   // Far more than any card holds: not worth laying out.
-  if (ayahs.reduce((sum, { text }) => sum + text.length, 0) > 900) return undefined;
-  const text = ayahs.map(({ ayah, text }) => `${text}\u00a0${formatNumber(ayah)}`).join(" ");
+  if (length > 900) return undefined;
+  const text = ayahs
+    .map(({ ayah, text }) => `${text}\u00a0<span foreground="${gold}">${formatNumber(ayah)}</span>`)
+    .join(" ");
+  // Nor is a text on one line that is far longer than one.
+  if (length < 120)
+    for (const size of sizes.filter((size) => size >= oneLine)) {
+      const drawn = await write(text, "hafs", size, cream, 4 * box.width);
+      if (drawn.width <= box.width) return drawn;
+    }
   for (const size of sizes) {
     const drawn = await write(text, "hafs", size, cream);
     if (drawn.height <= box.height && drawn.width <= box.width) return drawn;
@@ -137,78 +169,63 @@ async function writeAyahs(ayahs: { ayah: number; text: string }[]): Promise<Draw
   return undefined;
 }
 
-/** The place in words, for a card without its ayahs. */
-function placeName(place: Place): string | undefined {
-  switch (place.kind) {
-    case "surah":
-      return undefined;
-    case "page":
-      return `الصفحة ${formatNumber(place.number)}`;
-    case "juz":
-      return `الجزء ${formatNumber(place.number)}`;
-    case "hizb":
-      return `الحزب ${formatNumber(place.number)}`;
-    case "ayahs":
-      return place.first === place.last
-        ? `الآية ${formatNumber(place.first)}`
-        : `الآيات ${formatNumber(place.first)} إلى ${formatNumber(place.last)}`;
-  }
-}
-
-const background = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-<defs><radialGradient id="g" cx="0.75" cy="0.2" r="1"><stop offset="0" stop-color="#1D7355"/><stop offset="1" stop-color="#114A38"/></radialGradient></defs>
-<rect width="100%" height="100%" fill="url(#g)"/>
-<g fill="none" stroke="${gold}"><rect x="22.5" y="22.5" width="1155" height="585" rx="8" stroke-opacity="0.45"/><rect x="29.5" y="29.5" width="1141" height="571" rx="4" stroke-opacity="0.2"/></g>
-<g stroke="${gold}" stroke-width="1.5" stroke-opacity="0.8"><path d="M420 543H550M650 543H780"/></g>
-<g transform="translate(566 509) scale(0.68)"><rect width="100" height="100" rx="22" fill="#1B6B4F" stroke="${gold}" stroke-opacity="0.6" stroke-width="1.5"/>
+/** The app's name and icon in the left corner, on the black. */
+function ground(siteName: string, title = "") {
+  const name = titleGroup(siteName, { x: margin, y: 85, size: 38, maxWidth: 300, align: "left" });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+<rect width="100%" height="100%" fill="#171614"/>
+<g fill="${cream}">${name.svg}${title}</g>
+<g transform="translate(${margin + name.width + 18} 44) scale(0.6)"><rect width="100" height="100" rx="22" fill="#1B6B4F"/>
 <path d="${letters}" fill="#FFF8E7"/>
 <path d="${dots}" fill="${gold}"/></g>
 </svg>`;
+}
 
-/** The space the title and the text share, between the frame and the app's icon. */
-const middle = { top: 50, bottom: 495 };
+/** What a page, a juz or a hizb (four quarters) is called in the table of the ayahs. */
+const spans = { page: "page=?", juz: "juz=?", hizb: "(quarter+3)/4=?" };
+
+function spanOf(core: DatabaseSync, { kind, number }: Place): Span | undefined {
+  if (kind === "surah" || kind === "ayahs") return undefined;
+  return core
+    .prepare(`SELECT min(surah) first,max(surah) last,min(juz) juz FROM ayah WHERE ${spans[kind]}`)
+    .get(number) as unknown as Span;
+}
 
 /**
  * The picture of a link as a JPEG, a tenth of what a chat still fetches; undefined without the pack's text or fonts.
  */
-export async function linkCard({ address: { place }, page }: FoundLink) {
+export async function linkCard({ address: { place } }: FoundLink) {
   const core = coreDatabase();
   if (!core) return undefined;
-  const surah =
-    place.kind === "surah" || place.kind === "ayahs"
-      ? place.number
-      : Number(
-          core.prepare("SELECT surah FROM ayah WHERE page=? ORDER BY ayah_key LIMIT 1").get(page)
-            ?.surah,
-        );
-  const title = Number(
-    core.prepare("SELECT title_code_point code FROM surah WHERE surah=?").get(surah)?.code,
-  );
+  const t = await getTranslations();
   const ayahs =
     place.kind === "ayahs"
       ? await writeAyahs(uthmaniAyahs(place.number, place.first, place.last) ?? [])
       : undefined;
-  const name = placeName(place);
-  const heading = await write(
-    String.fromCodePoint(title),
-    "titles",
-    ayahs ? 62 : name ? 130 : 170,
-    ayahs ? gold : cream,
-  );
-  const body = ayahs ?? (name ? await write(name, "hafs", 66, gold) : undefined);
-  const gap = ayahs ? 34 : 50;
-  const total = heading.height + (body ? gap + body.height : 0);
-  const top = Math.round(middle.top + (middle.bottom - middle.top - total) / 2);
-  const centred = (drawn: Drawn, y: number) => ({
+  const middle = width / 2;
+  const at = (drawn: Drawn, left: number, centre: number) => ({
     input: drawn.data,
-    left: Math.round((width - drawn.width) / 2),
-    top: Math.max(0, y),
+    left: Math.round(left),
+    top: Math.round(centre - drawn.height / 2),
   });
-  return sharp(Buffer.from(background))
-    .composite([
-      centred(heading, top),
-      ...(body ? [centred(body, top + heading.height + gap)] : []),
-    ])
+  let title: string | undefined;
+  const drawn = [];
+  if (place.kind === "ayahs" && ayahs) {
+    const label = await write(ayahsLabel(t, place), "bold", 38, gold);
+    drawn.push(
+      at(label, width - margin - label.width, 74),
+      at(ayahs, middle - ayahs.width / 2, (box.top + box.bottom) / 2),
+    );
+  } else {
+    const text = cardText(t, place, spanOf(core, place));
+    title = titleGroup(text.title, { x: middle, y: 340, size: 160, maxWidth: box.width }).svg;
+    if (text.detail) {
+      const detail = await write(text.detail, "medium", 46, gold);
+      drawn.push(at(detail, middle - detail.width / 2, 446));
+    }
+  }
+  return sharp(Buffer.from(ground(t("Site.name"), title)))
+    .composite([{ input: ownFile("band"), left: 0, top: height - band }, ...drawn])
     .jpeg({ quality: 86, mozjpeg: true })
     .toBuffer();
 }
