@@ -775,6 +775,21 @@
   z-index: 2;
 }
 /*
+ * Chrome leaves a mask out of the largest contentful paint until its element is painted a second time. The basmala
+ * is the largest thing on the first screen of most surahs, and was reported seconds after it could be read. A brief
+ * animation between two values that draw the same has it painted again at once, in the still shorter time that
+ * globals.css leaves an animation for a reader who asked for less motion as well. The words while memorizing go
+ * without: a page has a hundred of them, and none is large.
+ */
+.ink:not(.word-ink) {
+  animation: ink 1ms;
+}
+@keyframes ink {
+  from {
+    mask-repeat: repeat;
+  }
+}
+/*
  * One ayah's glyphs in its page's QCF 4 font (qcf-runs.tsx), where the page draws its text with the font instead
  * of the line image: in the page's ink, or the tajweed colours its palette holds (a palette entry of 0xFFFF takes
  * the text colour). Sizes are in cqw of the page, like the rest of .mushaf, so the letters keep their place on the
