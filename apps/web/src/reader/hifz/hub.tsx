@@ -24,7 +24,7 @@ import { Placement, Result, TestRun, WithAyahs } from "./question";
 import { MySimilar } from "./similar";
 import { Start } from "./start";
 import { allUnits, pageOfAyah, useHifz } from "./store";
-import { juzTest, type Setup, type SetupKind, TestSetup, Tests } from "./tests";
+import { juzTest, type Setup, type SetupKind, TestPick, TestSetup, Tests } from "./tests";
 import { offerPlacement, Today } from "./today";
 import { useWords } from "./words";
 import "./hifz.css";
@@ -195,7 +195,7 @@ export function Hifz({
         : screen.at === "juz"
           ? t("juz", { number: formatNumber(screen.juz) })
           : screen.at === "setup"
-            ? t(`test.${screen.kind}`)
+            ? t(screen.kind === "juz" ? "whichTest" : `test.${screen.kind}`)
             : screen.at === "test"
               ? screen.setup.request.kinds.every((kind) => kind === "similar")
                 ? t("kind.similar")
@@ -263,6 +263,7 @@ export function Hifz({
                   start={(setup) => go({ at: "test", setup })}
                   setup={(kind) => go({ at: "setup", kind })}
                   review={() => go({ at: "weak" })}
+                  add={openKnown}
                   similar={hifz.book.nothingMemorized ? undefined : () => go({ at: "similar" })}
                   show={(test) => go({ at: "result", test })}
                 />
@@ -414,11 +415,20 @@ export function Hifz({
           )}
           {screen.at === "setup" && (
             <div className="hifz-form">
-              <TestSetup
-                catalog={catalog}
-                kind={screen.kind}
-                start={(setup) => go({ at: "test", setup })}
-              />
+              {screen.kind === "juz" ? (
+                <TestPick
+                  catalog={catalog}
+                  record={record}
+                  start={(setup) => go({ at: "test", setup })}
+                />
+              ) : (
+                <TestSetup
+                  catalog={catalog}
+                  kind={screen.kind}
+                  record={record}
+                  start={(setup) => go({ at: "test", setup })}
+                />
+              )}
             </div>
           )}
           {(screen.at === "test" || screen.at === "place" || screen.at === "weak") && (
@@ -457,6 +467,7 @@ export function Hifz({
               <Result
                 catalog={catalog}
                 test={screen.test}
+                before={hifz.testBefore(screen.test)}
                 quiet={record.plan.quiet}
                 open={onRead}
               />

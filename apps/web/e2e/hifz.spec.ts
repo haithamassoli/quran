@@ -88,21 +88,73 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
 }) => {
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /فحص دقيقتين/);
+  await press(page, /^اختبار سريع/);
+  // Every ayah ends in its number, which only the answer shows.
+  const texts = hub(page).locator(".hifz-paper");
   for (const at of ["١", "٢", "٣"]) {
     await expect(hub(page).getByText(`السؤال ${at} من ٣`)).toBeVisible();
-    const texts = hub(page).locator(".hifz-paper");
-    await expect(texts).toHaveCount(1);
+    await expect(texts).not.toContainText("رقم");
     await press(page, "أظهر الجواب");
-    await expect(texts).toHaveCount(2);
+    await expect(texts).toContainText("رقم");
     await press(page, at === "٢" ? "لم أستحضره" : "بلا خطأ");
   }
   await expect(hub(page).getByText("أصبت ٢ من ٣")).toBeVisible();
 
+  // What was missed is asked once more, and that is no test of its own.
+  await press(page, "أعد ما فاتك");
+  await expect(hub(page).getByText("السؤال ١ من ١")).toBeVisible();
+  await press(page, "أظهر الجواب");
+  await press(page, "بلا خطأ");
+  await expect(hub(page).getByText("لم يفتك شيء.")).toBeVisible();
+
   await openHub(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /فحص دقيقتين.*٣ أسئلة/);
+  await expect(hub(page).getByRole("button", { name: /٣ أسئلة$/ })).toHaveCount(1);
+  await press(page, /اليوم، ٣ أسئلة$/);
   await expect(hub(page).getByText("ما فاتك")).toBeVisible();
+});
+
+test("a surah is tested alone, and its result stands beside the one before", async ({ page }) => {
+  await begin(page);
+  const take = async (answer: string) => {
+    await hub(page).getByText("اختبارات", { exact: true }).click();
+    await press(page, /^اختبر جزءًا أو سورة/);
+    await hub(page).getByText("سور", { exact: true }).click();
+    // Only what is memorized is offered.
+    await expect(hub(page).locator(".hifz-cells button")).toHaveText(["نموذج"]);
+    await press(page, "نموذج");
+    const next = hub(page).getByRole("button", { name: answer });
+    for (;;) {
+      await press(page, "أظهر الجواب");
+      await next.click();
+      const more = hub(page).getByRole("button", { name: "أظهر الجواب" });
+      await expect(more.or(hub(page).getByText(/^أصبت/))).toBeVisible();
+      if (!(await more.isVisible())) break;
+    }
+  };
+  await take("خطأ أو اثنان");
+  await expect(hub(page).getByText(/^المرة السابقة/)).toHaveCount(0);
+  const score = await hub(page).locator(".hifz-hero p").first().textContent();
+  await press(page, "تم");
+  await take("بلا خطأ");
+  await expect(hub(page).getByText(`المرة السابقة: ${score}`)).toBeVisible();
+});
+
+test("an exam with a listener shows them the answer, and takes off what they count", async ({
+  page,
+}) => {
+  await begin(page);
+  await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, /^المزيد من الاختبارات/);
+  await press(page, /^محاكاة اختبار رسمي/);
+  await hub(page).getByText("شخص معي", { exact: true }).click();
+  await press(page, "ابدأ الاختبار");
+  await expect(hub(page).locator(".hifz-paper").first()).toContainText("رقم");
+  await press(page, "زد تنبيهات");
+  await expect(hub(page).locator("output").first()).toHaveText("١");
+  // The next question starts from nothing.
+  await press(page, "السؤال التالي");
+  await expect(hub(page).locator("output").first()).toHaveText("٠");
 });
 
 test("an ayah missed in a test waits in the drill of the weak spots until it is mastered", async ({
@@ -110,7 +162,7 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
 }) => {
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /فحص دقيقتين/);
+  await press(page, /^اختبار سريع/);
   for (const answer of ["بلا خطأ", "لم أستحضره", "بلا خطأ"]) {
     await press(page, "أظهر الجواب");
     await press(page, answer);
@@ -118,7 +170,7 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
   // «ما فاتك» names the ayah and its page: «الفاتحة ٣ الصفحة ١».
   const missed = await hub(page).locator(".hifz-row .font-medium").textContent();
   await press(page, "تم");
-  await press(page, /^مواضع ضعفي.*آية واحدة/);
+  await press(page, /^راجع أخطائي.*آية واحدة/);
   await expect(
     hub(page).getByText((missed ?? "").replace(" ", ": "), { exact: true }),
   ).toBeVisible();
@@ -129,7 +181,7 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
   await press(page, "أظهر الإجابة");
   await press(page, "أتقنته");
   await press(page, "تم");
-  await expect(hub(page).getByRole("button", { name: /^مواضع ضعفي/ })).not.toContainText("آية");
+  await expect(hub(page).getByRole("button", { name: /^راجع أخطائي/ })).toContainText("لا أخطاء");
   expect(await record()).toBe(before);
 });
 
@@ -165,6 +217,7 @@ test("a pair the reader mixed is asked about beside the portion, and comes back 
   await expect(hub(page).getByText("ثبّت ما تخلط فيه")).toHaveCount(0);
 
   await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, /^المزيد من الاختبارات/);
   await press(page, /^متشابهات محفوظي/);
   await expect(hub(page).getByRole("button", { name: /نموذج ٢ · نموذج ٥.*غدًا/ })).toBeVisible();
   // The comparison was opened from the page of the pairs, and the way back leads there.
