@@ -39,10 +39,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -91,6 +95,18 @@ internal fun GestureTip(
         Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
     }
 }
+
+/**
+ * Keeps a tip [top] below the edge, as a padding would. The tips move with the reader's bars, and are composed whether
+ * they show or not: [top] is read as a tip is laid out, so the frames of that move compose nothing, and lay nothing out
+ * for a tip closed long ago.
+ */
+internal fun Modifier.roomAbove(top: () -> Dp): Modifier =
+    layout { measurable, constraints ->
+        val room = top().roundToPx()
+        val tip = measurable.measure(constraints.offset(vertical = -room))
+        layout(tip.width, constraints.constrainHeight(tip.height + room)) { tip.place(0, room) }
+    }
 
 @Composable
 private fun ArrivingTip(
