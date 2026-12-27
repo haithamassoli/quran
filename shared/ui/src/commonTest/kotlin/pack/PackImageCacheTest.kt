@@ -181,7 +181,7 @@ internal class PackImageCacheTest {
                 (night.quarterMarkerLeft as FakeImageBitmap).name,
             )
             val day = cache.ornaments(Day)
-            assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
+            assertEquals("ornaments/chapter_header.png @2", (day.chapterHeader as FakeImageBitmap).name)
         }
 
     @Test
@@ -200,7 +200,8 @@ internal class PackImageCacheTest {
                 )
             for ((theme, ground) in grounds) {
                 val painted = cache.ornaments(theme)
-                assertEquals("$ground ornaments/chapter_header.png", (painted.chapterHeader as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/chapter_header.png @2", (painted.chapterHeader as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/verse_marker.png", (painted.verseMarker as FakeImageBitmap).name)
                 assertEquals("$ground ornaments/page_marker.png @2", (painted.pageMarker as FakeImageBitmap).name)
                 // Not a frame: it takes the bookmark's colour when it is drawn.
                 assertEquals(

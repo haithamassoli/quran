@@ -100,7 +100,7 @@ private fun Ornament.isDrawnOn(page: MushafPage): Boolean =
  * on screen, its two pre-composed neighbours and two pages the reader swiped back from, at about 5 MB a page
  * of 8-bit alpha masks on both platforms ([decodeLineMask]).
  *
- * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 7 MB of
+ * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (3.5 MB of
  * bitmaps) is not needed until the next switch.
  *
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
