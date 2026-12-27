@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.practice
 
+import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -70,7 +71,26 @@ class ReciterTest {
         assertEquals("https://example.org/9.mp3", surahUrl(plain, 9))
         assertEquals("https://web.wahy.net/api/verse-timing/17/114", timingUrl(padded, 114))
         assertEquals("https://web.wahy.net/api/timing/1/2", timingUrl(plain, 2))
+        val mp3Quran = RecitationAudio.PerSurah("https://example.org/{surah3}.mp3", SurahTiming.Mp3Quran(70))
+        assertEquals("https://www.mp3quran.net/api/v3/ayat_timing?read=70&surah=2", timingUrl(mp3Quran, 2))
         assertFailsWith<IllegalArgumentException> { surahUrl(padded, 115) }
+    }
+
+    @Test
+    fun theAyahsOfWarshAreMovedToTheCountOfTheMushaf() {
+        val warsh = (1..TOTAL_SURAHS).map { AyahNumbering.WARSH.mushafAyahs(it) }
+        assertEquals(6_214, warsh.sumOf { it.size })
+        // No ayah of the mushaf is opened twice or out of order.
+        for (opened in warsh.map { it.filterNotNull() }) assertEquals(opened.distinct().sorted(), opened)
+        // The basmala is not counted, and «غير المغضوب عليهم» is an ayah.
+        assertEquals(listOf(2, 3, 4, 5, 6, 7, null), warsh[0])
+        // «الم» and «ذلك الكتاب» are one ayah.
+        assertEquals(listOf(1, 3, 4), warsh[1].take(3))
+        // «إنا أعطيناك الكوثر» and its surah are counted alike.
+        assertEquals(listOf(1, 2, 3), warsh[107])
+        // «كاظمين» ends an ayah of Ghafir in Warsh: the counts are one apart before it and agree after it.
+        assertEquals(listOf(18, null, 19, 20), warsh[39].slice(16..19))
+        assertEquals((1..286).toList(), AyahNumbering.HAFS.mushafAyahs(2))
     }
 
     @Test
@@ -83,6 +103,8 @@ class ReciterTest {
             listOf(AyahSpan(5_000, 16_838), AyahSpan(16_838, 37_136)),
             ayahSpans(listOf(10_700, 16_838), start = 5_000, end = 37_136),
         )
+        // A source's impossible times: an end that is not after the last start, and a start before the file's.
+        assertEquals(listOf(AyahSpan(0, 900), AyahSpan(900, null)), ayahSpans(listOf(-5, 900), start = -9, end = 900))
         assertFailsWith<IllegalArgumentException> { ayahSpans(listOf(2, 1), null, null) }
     }
 }

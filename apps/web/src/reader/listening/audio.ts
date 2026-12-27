@@ -3,6 +3,7 @@ import {
   recitationUrl,
   surahAudioUrl,
   surahTimingUrl,
+  timedAyahs,
   timingKind,
 } from "@/lib/quran";
 import type { Catalog } from "../types";
@@ -79,7 +80,7 @@ async function fetchTiming(reader: string, surah: number, count: number, signal:
   });
   if (!response.ok) throw new Error("Missing timings");
   const text = await response.text();
-  return { spans: parseTiming(kind, text, count), text };
+  return { spans: parseTiming(kind, text, count, timedAyahs(reader, surah)), text };
 }
 
 async function keepTiming(reader: string, surah: number, text: string) {
@@ -139,7 +140,7 @@ export async function surahTiming(
     const saved = await caches.match(url, { cacheName: timings }).catch(() => undefined);
     if (saved) {
       try {
-        spans = parseTiming(kind, await saved.text(), count);
+        spans = parseTiming(kind, await saved.text(), count, timedAyahs(reader, surah));
       } catch {
         // A kept copy that no longer reads is fetched again.
       }
@@ -188,7 +189,7 @@ export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<
 const clipUrls = (reader: string, surah: number, count: number) =>
   Array.from({ length: count }, (_, i) => recitationUrl(reader, surah, i + 1));
 
-/** The reciters with something downloaded, without opening a cache for each of the 57. */
+/** The reciters with something downloaded, without opening a cache for each voice. */
 export async function downloadedReciters() {
   const names = await caches.keys();
   return names

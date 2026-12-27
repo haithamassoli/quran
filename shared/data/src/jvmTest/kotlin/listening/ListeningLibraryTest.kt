@@ -2,9 +2,11 @@ package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.practice.AyahNumbering
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.SurahTiming
+import com.haithamassoli.aywabayan.core.practice.mushafAyahs
 import com.haithamassoli.aywabayan.core.practice.surahUrl
 import com.haithamassoli.aywabayan.data.inFolder
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
@@ -211,6 +213,44 @@ class ListeningLibraryTest {
             listOf(0L to 4_370L, 4_370L to null, 4_370L to null),
             parseTiming(SurahTiming.QuranCom(2), quranCom, 3).map { it.start to it.end },
         )
+    }
+
+    @Test
+    fun mp3QuranTimesTheOpeningAsAyahZero() {
+        val text =
+            """[{"ayah":0,"start_time":0,"end_time":3503},{"ayah":1,"start_time":3920,"end_time":6061,"x":null},""" +
+                """{"ayah":2,"start_time":6460,"end_time":8140}]"""
+        val spans = parseTiming(SurahTiming.Mp3Quran(107), text, 2).map { it.start to it.end }
+        assertEquals(listOf(0L to 6_460L, 6_460L to 8_140L), spans)
+        val broken = text.replace(""","end_time":8140""", "")
+        assertFailsWith<IOException> { parseTiming(SurahTiming.Mp3Quran(107), broken, 2) }
+    }
+
+    @Test
+    fun aRecitationOfWarshIsCutAtTheAyahsOfTheMushaf() {
+        fun spans(
+            starts: List<Int>,
+            surah: Int,
+        ): List<Pair<Long, Long?>> {
+            val text = starts.withIndex().joinToString(",", """{"ayas":[""", "]}") { (i, at) -> "[${i + 1},$at]" }
+            val timing = SurahTiming.Wahy(79, AyahNumbering.WARSH)
+            val ayahs = Surahs.all[surah - 1].ayahCount
+            return parseTiming(timing, text, ayahs, timing.numbering.mushafAyahs(surah)).map { it.start to it.end }
+        }
+        // The basmala is what comes before the first ayah, and the last ayah of Hafs holds two of Warsh.
+        val fatihah = spans(listOf(1_000, 2_000, 3_000, 4_000, 5_000, 6_000, 7_000), 1)
+        assertEquals(listOf(0L to 1_000L, 1_000L to 2_000L), fatihah.take(2))
+        assertEquals(6_000L to null, fatihah.last())
+        // MP3Quran also times the end, which the last ayah takes from the one of Warsh inside it.
+        val timed = (1..7).joinToString(",", "[", "]") { """{"ayah":$it,"start_time":${it}000,"end_time":${it}900}""" }
+        val kouchi = SurahTiming.Mp3Quran(16, AyahNumbering.WARSH)
+        val end = parseTiming(kouchi, timed, 7, kouchi.numbering.mushafAyahs(1)).last()
+        assertEquals(6_000L to 7_900L, end.start to end.end)
+        // Without a time of its own it is heard with the first.
+        assertEquals(List(2) { 0L to 2_000L }, spans(listOf(0) + (2..7).map { it * 1_000 }, 1).take(2))
+        // «الذي أطعمهم من جوع وآمنهم من خوف»: Warsh divides it, and joins the last two ayahs of al-Ma'un.
+        assertEquals(listOf(4_000L to null), spans((1..5).map { it * 1_000 }, 106).takeLast(1))
+        assertEquals(List(2) { 6_000L to null }, spans((1..6).map { it * 1_000 }, 107).takeLast(2))
     }
 
     @Test

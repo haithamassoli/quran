@@ -18,6 +18,17 @@ data class Reciter(
     val downloadBytes: Long,
     val recording: String? = null,
 ) {
+    /**
+     * The count of the ayahs in what is recited, and so its riwaya: only a surah file can be of another than Hafs, for
+     * the files per ayah are cut by the mushaf's own count.
+     */
+    val numbering: AyahNumbering
+        get() =
+            when (audio) {
+                is RecitationAudio.PerAyah -> AyahNumbering.HAFS
+                is RecitationAudio.PerSurah -> audio.timing.numbering
+            }
+
     /** Both in one line, «محمود خليل الحصري (مجوّد)», for a place without a layout: a widget, the car, a spoken label. */
     val name: String get() = if (recording == null) person else "$person ($recording)"
 }
@@ -40,14 +51,20 @@ sealed interface RecitationAudio {
 }
 
 /**
- * The ayah timings of a surah file. Both come from Wahy (https://web.wahy.net/mushaf), which aligned its own
- * catalog: [Wahy] is its own alignment of the file, [QuranCom] its copy of Quran.com's timings for that file.
+ * The ayah timings of a surah file. [Wahy] is Wahy's own alignment of the file (https://web.wahy.net/mushaf),
+ * [QuranCom] its copy of Quran.com's timings for that file, and [Mp3Quran] the timings MP3Quran publishes for its own
+ * files (https://www.mp3quran.net/api): each fits only the file it was made for.
  */
 sealed interface SurahTiming {
+    /** The address without the surah number at its end. */
     val url: String
+
+    /** How the timings number the ayahs: a recitation of Warsh counts them otherwise than the mushaf. */
+    val numbering: AyahNumbering
 
     data class Wahy(
         val id: Int,
+        override val numbering: AyahNumbering = AyahNumbering.HAFS,
     ) : SurahTiming {
         override val url get() = "https://web.wahy.net/api/verse-timing/$id/"
     }
@@ -56,6 +73,14 @@ sealed interface SurahTiming {
         val id: Int,
     ) : SurahTiming {
         override val url get() = "https://web.wahy.net/api/timing/$id/"
+        override val numbering get() = AyahNumbering.HAFS
+    }
+
+    data class Mp3Quran(
+        val id: Int,
+        override val numbering: AyahNumbering = AyahNumbering.HAFS,
+    ) : SurahTiming {
+        override val url get() = "https://www.mp3quran.net/api/v3/ayat_timing?read=$id&surah="
     }
 }
 
@@ -101,10 +126,26 @@ fun timingUrl(
 }
 
 /**
+ * The ayah of the mushaf that each ayah timed in one surah file opens, in order, or null for one that begins inside an
+ * ayah of the mushaf ([AyahNumbering.mushafAyahs]). Null instead of a list when the timings count as the mushaf does:
+ * the ayahs are then those of the pack the app holds, which decides how many there are.
+ */
+fun timedAyahs(
+    audio: RecitationAudio.PerSurah,
+    surah: Int,
+): List<Int?>? {
+    require(surah in 1..TOTAL_SURAHS)
+    return audio.timing.numbering
+        .takeIf { it != AyahNumbering.HAFS }
+        ?.mushafAyahs(surah)
+}
+
+/**
  * The stretch of each ayah of a surah file, from the start of every ayah in order. An ayah ends where the next one
  * starts, so the voice runs on without a gap. The first one starts at [start] when the recitation has an opening to
  * skip, and at the beginning of the file otherwise, so the isti'adha and basmala are heard with it. The last one
- * runs to [end], or to the end of the file.
+ * runs to [end], or to the end of the file, also when a source gives an [end] that is not after its start. A time
+ * before the file's beginning is its beginning.
  */
 fun ayahSpans(
     starts: List<Long>,
@@ -112,8 +153,10 @@ fun ayahSpans(
     end: Long?,
 ): List<AyahSpan> {
     require(starts.isNotEmpty() && starts.zipWithNext().all { (a, b) -> a <= b })
-    return starts.mapIndexed { index, at ->
-        val from = if (index == 0) minOf(at, start ?: 0) else at
-        AyahSpan(from, starts.getOrNull(index + 1) ?: end)
+    val times = starts.map { it.coerceAtLeast(0) }
+    val last = end?.takeIf { it > times.last() }
+    return times.mapIndexed { index, at ->
+        val from = if (index == 0) minOf(at, (start ?: 0).coerceAtLeast(0)) else at
+        AyahSpan(from, times.getOrNull(index + 1) ?: last)
     }
 }

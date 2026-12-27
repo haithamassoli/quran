@@ -62,6 +62,49 @@ describe("parseTiming", () => {
     expect(quranCom[2]).toBe(quranCom[1]);
   });
 
+  it("takes MP3Quran's ayah zero for the opening and its own end for the last", () => {
+    const text = JSON.stringify([
+      { ayah: 0, start_time: 0, end_time: 3503 },
+      { ayah: 1, start_time: 3920, end_time: 6061, x: null },
+      { ayah: 2, start_time: 6460, end_time: 8140 },
+    ]);
+    expect(parseTiming("mp3quran", text, 2)).toEqual([
+      { start: 0, end: 6460 },
+      { start: 6460, end: 8140 },
+    ]);
+    expect(() => parseTiming("mp3quran", text.replace(',"end_time":8140', ""), 2)).toThrow();
+    expect(() => parseTiming("mp3quran", '{"error":"none"}', 2)).toThrow();
+  });
+
+  it("cuts a recitation of Warsh at the ayahs of the mushaf", () => {
+    const fatihah = (first: number) =>
+      JSON.stringify({
+        ayas: [first, 2000, 3000, 4000, 5000, 6000, 7000].map((at, i) => [i + 1, at]),
+        start: null,
+        end: 9000,
+      });
+    const openings = [2, 3, 4, 5, 6, 7, 0];
+    // The basmala is what comes before the first ayah, and the last ayah of Hafs holds two of Warsh.
+    const spans = parseTiming("wahy", fatihah(1000), 7, openings);
+    expect(spans.slice(0, 2)).toEqual([
+      { start: 0, end: 1000 },
+      { start: 1000, end: 2000 },
+    ]);
+    expect(spans[6]).toEqual({ start: 6000, end: 9000 });
+    // MP3Quran also times the end, which the last ayah takes from the one of Warsh inside it.
+    const timed = openings.map((_, i) => ({
+      ayah: i + 1,
+      start_time: (i + 1) * 1000,
+      end_time: (i + 1) * 1000 + 900,
+    }));
+    const last = parseTiming("mp3quran", JSON.stringify(timed), 7, openings)[6];
+    expect(last).toEqual({ start: 6000, end: 7900 });
+    // Without a time of its own it is heard with the first.
+    const joined = parseTiming("wahy", fatihah(0), 7, openings);
+    expect(joined[0]).toEqual({ start: 0, end: 2000 });
+    expect(joined[1]).toBe(joined[0]);
+  });
+
   it.each([
     ["not JSON", "<html>"],
     ["not an object", "[1,2]"],

@@ -71,6 +71,7 @@ export {
   searchSurahs,
   SettingsSearch,
   surahAudioUrl,
+  surahTimedAyahs,
   surahTimingKind,
   surahTimingUrl,
   TafsirDump,

@@ -482,7 +482,8 @@ internal class ListeningController(
                 val found = mutableListOf<Pair<AyahKey, RecitationClip>>()
                 var key = from
                 var sharing = true
-                while (sharing && found.size <= MAX_SHARED) {
+                // Ayahs that share the stretch being heard are passed with it, however many: no more than the surah has.
+                while (sharing && found.size < from.surahInfo.ayahCount) {
                     val next = step(key)
                     val clip = if (next.stop) null else attempt { library.clip(voiceAfter(key).id, next.key) }
                     if (clip != null) found += next.key to clip
@@ -532,9 +533,6 @@ internal class ListeningController(
 
     private companion object {
         const val MINUTE = 60
-
-        /** Ayahs in a row without a time of their own that a surah's timing may have (see parseTiming). */
-        const val MAX_SHARED = 3
     }
 }
 

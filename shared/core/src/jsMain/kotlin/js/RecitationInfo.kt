@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.SurahTiming
 import com.haithamassoli.aywabayan.core.practice.ayahSpans as spans
 import com.haithamassoli.aywabayan.core.practice.surahUrl as surahFile
+import com.haithamassoli.aywabayan.core.practice.timedAyahs as openings
 import com.haithamassoli.aywabayan.core.practice.timingUrl as timing
 
 // The reciter catalog for the web player. The web app asks by id and gets plain values back: the sealed audio types
@@ -25,7 +26,7 @@ class RecitationInfo internal constructor(
     val person = reciter.person
     val recording = reciter.recording
 
-    /** `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah, cut at each ayah by Wahy's timings. */
+    /** `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah, cut at each ayah by its timings. */
     val kind = if (reciter.audio is RecitationAudio.PerAyah) "ayah" else "surah"
 
     /** The approximate size of the whole recitation. A Double: JavaScript has no Long. */
@@ -53,16 +54,33 @@ fun surahTimingUrl(
 ): String? = surahAudio(reciter)?.let { audio -> runCatching { timing(audio, surah) }.getOrNull() }
 
 /**
- * How the timings of a surah-file reciter are written: `wahy` (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) or
- * `qurancom` (`{"ayas":[[ayah,start,end,…],…]}`); null for any other reciter.
+ * How the timings of a surah-file reciter are written: `wahy` (`{"ayas":[[ayah,start],…],"start":…,"end":…}`),
+ * `qurancom` (`{"ayas":[[ayah,start,end,…],…]}`) or `mp3quran` (`[{"ayah":…,"start_time":…,"end_time":…},…]`); null for
+ * any other reciter.
  */
 @JsExport
 fun surahTimingKind(reciter: String): String? =
     when (surahAudio(reciter)?.timing) {
         is SurahTiming.Wahy -> "wahy"
         is SurahTiming.QuranCom -> "qurancom"
+        is SurahTiming.Mp3Quran -> "mp3quran"
         null -> null
     }
+
+/**
+ * The ayah of the mushaf that each ayah timed in one surah file opens, 0 for one that begins inside an ayah of the
+ * mushaf: a recitation of Warsh is timed by another count. Null when the timings count as the mushaf does, and where
+ * [surahTimingUrl] is null.
+ */
+@JsExport
+fun surahTimedAyahs(
+    reciter: String,
+    surah: Int,
+): Array<Int>? =
+    surahAudio(reciter)
+        ?.let { audio -> runCatching { openings(audio, surah) }.getOrNull() }
+        ?.map { it ?: 0 }
+        ?.toTypedArray()
 
 /**
  * The stretches of a surah file's ayahs from their starts, in milliseconds, flattened as `[start, end, start, end, …]`

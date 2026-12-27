@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { listReciters, recitationSize, reciterName, searchReciters } from "./reciters";
 
 describe("listReciters", () => {
-  it("offers the 57 voices with the six the apps started with first", () => {
+  it("offers the 72 voices with the six the apps started with first", () => {
     const all = listReciters();
-    expect(all).toHaveLength(57);
+    expect(all).toHaveLength(72);
     expect(all.slice(0, 6).map(({ id }) => id)).toEqual([
       "husary",
       "minshawi",
@@ -24,9 +24,14 @@ describe("searchReciters", () => {
       "maher-muaiqly",
       "maher-muaiqly-muallim",
     ]);
-    expect(searchReciters("ابراهيم").map(({ id }) => id)).toEqual(["ibrahim-al-akhdar"]);
+    expect(searchReciters("ابراهيم").map(({ id }) => id)).toEqual([
+      "ibrahim-al-akhdar",
+      "ibrahim-al-dosari-warsh",
+    ]);
+    // The tag is part of the name, so the recitations of Warsh are found together.
+    expect(searchReciters("ورش")).toHaveLength(8);
     expect(searchReciters("صديق المنشاوي")).toHaveLength(2);
-    expect(searchReciters("   ")).toHaveLength(57);
+    expect(searchReciters("   ")).toHaveLength(72);
     expect(searchReciters("zzz")).toEqual([]);
   });
 });
