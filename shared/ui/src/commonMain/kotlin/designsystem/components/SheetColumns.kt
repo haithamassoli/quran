@@ -40,7 +40,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
  * @param columnPadding inside each scroll, around its part: the room a part keeps from the sheet's edges.
  *
  * Turning the phone moves the parts between the two layouts without recreating them, so what they remember (a
- * search typed in the reciters, a choice half made) survives; the first part's scroll position carries over too.
+ * choice half made) survives; the first part's scroll position carries over too.
  */
 @Composable
 internal fun SheetColumns(
