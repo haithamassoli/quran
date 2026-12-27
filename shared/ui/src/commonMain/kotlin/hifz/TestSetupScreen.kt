@@ -248,12 +248,14 @@ private fun RangeSetup(
                 last = to
             }
             NumberRow(stringResource(Res.string.hifz_setup_count), count, MOST_QUESTIONS) { count = it }
-            NumberRow(
-                stringResource(Res.string.hifz_setup_lines),
-                lines,
-                MOST_LINES,
-                { counted(it, LineForms) },
-            ) { lines = it }
+            if (exam || HifzQuestionKind.CONTINUE in chosen) {
+                NumberRow(
+                    stringResource(Res.string.hifz_setup_lines),
+                    lines,
+                    MOST_LINES,
+                    { counted(it, LineForms) },
+                ) { lines = it }
+            }
         }
         if (exam) MarkRows(prompt, { prompt = it }, opening) { opening = it }
     }

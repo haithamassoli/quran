@@ -25,6 +25,8 @@ class HifzHeardTest {
         assertEquals(HifzStrength.FAIR, gap.grade)
         assertEquals((6..12).toList() to emptyList(), gap.faults to gap.unheard)
         assertEquals(1 to 0, gap.prompts to gap.openings)
+        // Also when it begins in the words on the screen.
+        assertEquals((3..6).toList(), heard(setOf(0, 1) + (7 until 20), listOf(2)).faults)
         assertEquals(HifzStrength.WEAK, heard(3 until 20, listOf(5, 9, 14)).grade)
     }
 
@@ -74,6 +76,7 @@ class HifzHeardTest {
         assertEquals(listOf(302), ayahs(3 until 30, setOf(5, 20), told = setOf(20)))
         // Left short: where the reader stopped, and not all that would have followed.
         assertEquals(listOf(301), ayahs(3 until 15))
+        assertEquals(listOf(302), ayahs((3 until 20) - 6))
     }
 
     /** «أكمل ٣ أسطر» of the longest ayah, a page of it: the rest is neither asked for nor missed. */

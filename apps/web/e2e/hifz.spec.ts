@@ -151,7 +151,8 @@ test("an exam with a listener shows them the answer, and takes off what they cou
   await press(page, "ابدأ الاختبار");
   await expect(hub(page).locator(".hifz-paper").first()).toContainText("رقم");
   await press(page, "زد تنبيهات");
-  await expect(hub(page).locator("output").first()).toHaveText("١");
+  await press(page, "زد تنبيهات");
+  await expect(hub(page).locator("output").first()).toHaveText("٢");
   // The next question starts from nothing.
   await press(page, "السؤال التالي");
   await expect(hub(page).locator("output").first()).toHaveText("٠");
@@ -162,8 +163,8 @@ test("an exam with a listener shows them the answer, and takes off what they cou
     await expect(hub(page).getByText(`السؤال ${at} من ٥`)).toBeVisible();
   }
   await press(page, "أظهر النتيجة");
-  // Half a mark for the prompt and two for the openings.
-  await expect(hub(page).locator(".hifz-hero p").first()).toHaveText("٩٨");
+  // One mark for the prompts and two for the openings.
+  await expect(hub(page).locator(".hifz-hero p").first()).toHaveText("٩٧");
 });
 
 test("an ayah missed in a test waits in the drill of the weak spots until it is mastered", async ({

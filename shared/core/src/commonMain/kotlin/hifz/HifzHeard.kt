@@ -43,7 +43,8 @@ fun HifzQuestion.heard(
     val asked = given until due(size, lines).coerceAtLeast(minOf(given + 1, size))
     if (answer.count { it in read } < minOf(FEWEST_WORDS, asked.count())) return HifzHeard(null)
     // From the whole answer: a reader who went on past what was asked can slip there too.
-    val slipped = (faults + told).filter { it in answer }.flatMapTo(mutableSetOf()) { it..gapEnd(it, read, size) }
+    // A gap can begin in the words on the screen and go on past them.
+    val slipped = (faults + told).flatMapTo(mutableSetOf()) { it..gapEnd(it, read, size) }
     val wrong = answer.filter { it in slipped }
     val unheard = asked.filter { it !in read && it !in wrong }
     val reached = asked.count() - unheard.size
@@ -65,7 +66,7 @@ fun HifzQuestion.heard(
     val opened = answer.filter { it in told }
     val ends = words.runningReduce { sum, count -> sum + count }
     // An examiner thinks more of a word they had to give than of one put right.
-    val stumbles = opened.ifEmpty { wrong } + listOfNotNull(unheard.firstOrNull().takeIf { !whole })
+    val stumbles = opened.ifEmpty { wrong } + listOfNotNull(unheard.stoppedAt(read).takeIf { !whole })
     return HifzHeard(
         grade,
         wrong,
@@ -87,6 +88,12 @@ private fun gapEnd(
     read: Set<Int>,
     size: Int,
 ): Int = (fault + 1 until size).firstOrNull { it in read }?.let { it - 1 } ?: fault
+
+/** Where the reader stopped, of what was not heard: after the last word that was, as one before it can be a miss. */
+private fun List<Int>.stoppedAt(read: Set<Int>): Int? {
+    val last = read.maxOrNull() ?: return firstOrNull()
+    return firstOrNull { it > last } ?: firstOrNull()
+}
 
 /** The stretches of neighbouring places. */
 private fun List<Int>.runs(): List<List<Int>> =
