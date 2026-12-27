@@ -74,7 +74,7 @@
           "level": "error",
           "options": {
             "paths": {
-              "@aywabayan/core": "Import it through @/lib/quran: apps/web/src/lib/quran.ts and quran/ are the only modules that use the Kotlin package (DEVELOPMENT.md, \"The Kotlin to TypeScript package\")."
+              "@aywabayan/core": "Import it through @/lib/quran: apps/web/src/lib/quran.ts and quran/ are the only modules that use the Kotlin package (docs/internals/kotlin-to-web.md)."
             }
           }
         }

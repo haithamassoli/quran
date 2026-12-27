@@ -48,5 +48,5 @@ web app as the generated package `@aywabayan/core`. Do not reimplement it in Typ
 6. **Verify**: `pnpm check:changed` (Kotlin tests, the Kotlin/JS tests through `pnpm test`, typecheck and knip,
    which flags an export nothing uses).
 
-Nothing generated is committed. The full background is in [DEVELOPMENT.md](../../../DEVELOPMENT.md), "The Kotlin to
-TypeScript package".
+Nothing generated is committed. Why it is set up this way is in
+[docs/internals/kotlin-to-web.md](../../../docs/internals/kotlin-to-web.md).

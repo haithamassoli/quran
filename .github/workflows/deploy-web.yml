@@ -10,7 +10,7 @@ name: Deploy web
 # The pack's databases go into the server bundle (QURAN_PACK_BUNDLE), with the search index of the tafsirs that this
 # workflow builds from them: the code that writes the index is the code that reads it. The line images, ornaments
 # and fonts are served from R2 at QURAN_ASSETS_URL, a Vercel environment variable that names the same release as
-# PACK_RELEASE below; DEVELOPMENT.md ("Deploying to Vercel") lists the steps for a new pack.
+# PACK_RELEASE below; docs/operations/web-deployment.md lists the steps for a new pack.
 
 on:
   push:
@@ -146,7 +146,7 @@ jobs:
           esac
           for file in chapter_header.webp chapter_header_night.webp; do
             if ! curl --fail --silent --show-error --head --location --retry 3 -o /dev/null "${url%/}/ornaments/$file"; then
-              echo "::error::${url%/}/ornaments/$file is missing: upload a pack built with the WebP frames (DEVELOPMENT.md)."
+              echo "::error::${url%/}/ornaments/$file is missing: upload a pack built with the WebP frames (docs/operations/web-deployment.md)."
               exit 1
             fi
           done

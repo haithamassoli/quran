@@ -95,8 +95,8 @@ launch on an iPhone 11 some 60 ms longer. Close the session and stop its daemon 
 
 ## Simulator
 
-Lease one from the shared pool and use only its UDID (global CLAUDE.md, the verify-ios skill). Keep the lease
-alive with `simpilot heartbeat` and release it however the run ends:
+Lease one from the shared pool and use only its UDID (the `verify-ios` skill). Keep the lease alive with
+`simpilot heartbeat` and release it however the run ends:
 
 ```sh
 simpilot acquire --project . --task minimal --owner perf
