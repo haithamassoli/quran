@@ -32,8 +32,21 @@ internal class InstallingDataPack(
 
     private val runLock = Mutex()
     private var run: Deferred<Unit>? = null
+    private var looked: Deferred<Unit>? = null
+
+    override suspend fun look() {
+        val current =
+            runLock.withLock {
+                if (mutableState.value != DataPackState.Checking) return
+                looked
+                    ?: scope.async { if (isInstalled()) mutableState.value = DataPackState.Ready }.also { looked = it }
+            }
+        current.await()
+    }
 
     override suspend fun ensureInstalled() {
+        // The look the process began with. It mostly finds the databases in place, and then this is all there is to do.
+        runLock.withLock { looked }?.await()
         val current =
             runLock.withLock {
                 // An earlier caller may have finished the install while this caller waited for the lock.
@@ -55,6 +68,17 @@ internal class InstallingDataPack(
         check(current == DataPackState.Ready) { "The data pack is not available: $current" }
         return store.path(file)
     }
+
+    /** `false` also when it cannot be told, which [check] then finds the reason of. */
+    private suspend fun isInstalled(): Boolean =
+        try {
+            val manifest = bundled.read(MANIFEST_FILE_NAME)?.decodeToString()?.let(PackManifest::parse)
+            manifest?.schemaVersion == SUPPORTED_SCHEMA_VERSION && staleDatabases(manifest).isEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
 
     private suspend fun check() {
         mutableState.value = DataPackState.Checking

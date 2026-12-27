@@ -15,6 +15,8 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -36,7 +38,9 @@ import com.haithamassoli.aywabayan.ui.resources.pack_missing_title
 import com.haithamassoli.aywabayan.ui.resources.pack_preparing
 import com.haithamassoli.aywabayan.ui.resources.pack_progress
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Shows [content] once the data pack is [DataPackState.Ready], and a full-screen status on the mushaf
@@ -70,7 +74,12 @@ internal fun PackGate(
         ) {
             when (state) {
                 DataPackState.Checking -> {
-                    Preparing(progress = null)
+                    // Mostly over before the first frame is on screen, and then nothing should come and go.
+                    val slow by produceState(false) {
+                        delay(CHECK_SHOWN_AFTER)
+                        value = true
+                    }
+                    if (slow) Preparing(progress = null)
                 }
 
                 is DataPackState.Installing -> {
@@ -104,6 +113,8 @@ internal fun PackGate(
         }
     }
 }
+
+private val CHECK_SHOWN_AFTER = 300.milliseconds
 
 /** [progress] `null` while the pack is only being checked, which is usually too quick to show a number for. */
 @Composable

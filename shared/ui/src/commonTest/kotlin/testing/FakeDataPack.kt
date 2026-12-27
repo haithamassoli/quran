@@ -19,6 +19,8 @@ internal class FakeDataPack(
     var installCalls = 0
         private set
 
+    override suspend fun look() = Unit
+
     override suspend fun ensureInstalled() {
         state.value = outcomes[minOf(installCalls, outcomes.lastIndex)]
         installCalls++

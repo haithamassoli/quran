@@ -52,6 +52,36 @@ class InstallingDataPackTest {
             assertEquals(listOf(0f, 0.15f, 0.3f, 0.65f, 1f), progress)
         }
 
+    /** The start of a process, which may be there for a widget alone, looks for the pack this way. */
+    @Test
+    fun aLookFindsThePackInPlaceAndCopiesNothingWhereItIsNot() =
+        runTest {
+            val pack = dataPack()
+            pack.look()
+            assertEquals(DataPackState.Checking, pack.state.value)
+            assertTrue(fake.installs.isEmpty())
+
+            pack.ensureInstalled()
+            assertEquals(DataPackState.Ready, pack.state.value)
+
+            val next = dataPack()
+            next.look()
+            assertEquals(DataPackState.Ready, next.state.value)
+        }
+
+    @Test
+    fun aLookThatFailsLeavesTheReasonToTheInstall() =
+        runTest {
+            fake.bundledManifest = "{"
+            val pack = dataPack()
+
+            pack.look()
+            assertEquals(DataPackState.Checking, pack.state.value)
+
+            pack.ensureInstalled()
+            assertIs<DataPackState.Failed>(pack.state.value)
+        }
+
     @Test
     fun anUpToDateInstallIsReadyWithoutCopying() =
         runTest {
