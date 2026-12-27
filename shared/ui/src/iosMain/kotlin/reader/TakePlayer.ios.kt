@@ -19,13 +19,20 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
 
 @Composable
-internal actual fun rememberTakeOpener(): TakeOpener = { path -> IosTakePlayer(playerOf(path)) }
+internal actual fun rememberTakeOpener(): TakeOpener = ::openTake
+
+internal suspend fun openTake(path: String): TakePlayer = IosTakePlayer(playerOf(path))
 
 /** A player of the file at [path], `null` when it does not play. The system reads the file within the call. */
 @OptIn(ExperimentalForeignApi::class)
 private suspend fun playerOf(path: String): AVAudioPlayer? =
     withContext(Dispatchers.IO) {
-        AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf { it.duration > 0 }
+        try {
+            AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf { it.duration > 0 }
+        } catch (_: NullPointerException) {
+            // The initializer gives `nil` for a file it cannot read, and Kotlin has no constructor that gives none.
+            null
+        }
     }
 
 @OptIn(ExperimentalForeignApi::class)
