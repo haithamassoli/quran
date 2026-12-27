@@ -5,15 +5,21 @@ package com.haithamassoli.aywabayan.core.practice
  * [com.haithamassoli.aywabayan.core.study.DownloadableTafsirs]: the list changes only with app updates, and holding it
  * avoids a network request at startup.
  *
- * The voices are those of Wahy's catalog (https://web.wahy.net/api/catalog): 64 recitations of Hafs, and eight of
- * Warsh with their own tag, whose words differ from the mushaf's here and there and whose ayahs [AyahNumbering] moves
- * to its count. The six the app started with come first and keep their EveryAyah recordings, then the others by name.
+ * They are the voices of Wahy's catalog (https://web.wahy.net/api/catalog), and with them every other reciter of Hafs
+ * whose 114 surahs MP3Quran (https://www.mp3quran.net/api) offers with timings: 161 recitations of Hafs in all, and
+ * eight of Warsh with their own tag, whose words differ from the mushaf's here and there and whose ayahs
+ * [AyahNumbering] moves to its count. The six the app started with come first and keep their EveryAyah recordings,
+ * and after the eleventh the others are in the order of their names, «ال» aside.
  *
  * Where Wahy's own source does not serve, the same voice comes from elsewhere. Its streams no longer answer, a few of
  * its files of Yassin Al-Jazaery are broken, and MP3Quran's timings are the better ones of Al-Aloosi and most of Warsh:
  * those play MP3Quran's files with the timings made for them. Ayman Suwaid's teaching recording is EveryAyah's, for
- * Wahy's timings miss most of al-Qiyamah. Left out: the audio tafsir and the translated recitation, which are not
- * recitations alone, and Ahmed Anwar, whose files no source has with timings that fit.
+ * Wahy's timings miss most of al-Qiyamah, and so is Karim Mansoori's.
+ *
+ * Left out: the audio tafsir and the translated recitation, which are not recitations alone; Ahmed Anwar, whose files
+ * no source has with timings that fit; and of MP3Quran's, Mahmoud Abdulhakam and Yousef bin Nouh Ahmad, whose files of
+ * al-Ma'idah and an-Nas are not the ones that were timed, and Nasser Al-Majed, whose al-An'am has no timings. Two
+ * ayahs of Parhizgar at EveryAyah are cut short. A second recording of a voice already here is left out too.
  *
  * Every surah file and its timings were checked against the ayah count when an entry was added; a few ayahs without a
  * time of their own are played with the ayah before (see [RecitationAudio.PerSurah]). Sizes are the sum of the surah
@@ -110,6 +116,8 @@ private val catalog: List<Reciter> =
             ),
             480_855_137,
         ),
+        mp3Quran("ibrahim-jormy", "إبراهيم الجرمي", 164, 1_652_316_307),
+        mp3Quran("ibrahim-dosari", "إبراهيم الدوسري", 232, 2_133_041_581, folder = "ibrahim-dosari/r2"),
         Reciter(
             "ibrahim-al-dosari-warsh",
             "إبراهيم الدوسري",
@@ -120,15 +128,9 @@ private val catalog: List<Reciter> =
             549_054_344,
             recording = "رواية ورش",
         ),
-        Reciter(
-            "ahmed-al-ajamy",
-            "أحمد العجمي",
-            RecitationAudio.PerSurah(
-                "https://download.quranicaudio.com/quran/ahmed_ibn_3ali_al-3ajamy/{surah3}.mp3",
-                SurahTiming.Wahy(25),
-            ),
-            1_897_834_598,
-        ),
+        mp3Quran("ibrahim-shahri", "إبراهيم الشهري", 10911, 2_310_943_403),
+        mp3Quran("ibrahim-asiri", "إبراهيم العسيري", 3, 1_727_299_250),
+        mp3Quran("ahmad-hawashi", "أحمد الحواشي", 6, 1_308_043_111),
         Reciter(
             "ahmed-khalil-shahin",
             "أحمد خليل شاهين",
@@ -138,6 +140,21 @@ private val catalog: List<Reciter> =
             ),
             1_661_171_202,
         ),
+        mp3Quran("ahmad-deeban", "أحمد ديبان", 265, 3_890_584_816),
+        mp3Quran("ahmad-suwailem", "أحمد السويلم", 252, 2_262_743_764),
+        mp3Quran("ahmad-saber", "أحمد صابر", 8, 782_837_619),
+        mp3Quran("ahmad-tarabulsi", "أحمد الطرابلسي", 201, 3_277_942_396, folder = "ahmad-tarabulsi/r2"),
+        mp3Quran("ahmad-amer", "أحمد عامر", 203, 4_030_963_901),
+        Reciter(
+            "ahmed-al-ajamy",
+            "أحمد العجمي",
+            RecitationAudio.PerSurah(
+                "https://download.quranicaudio.com/quran/ahmed_ibn_3ali_al-3ajamy/{surah3}.mp3",
+                SurahTiming.Wahy(25),
+            ),
+            1_897_834_598,
+        ),
+        mp3Quran("ahmad-masarawi", "أحمد عيسى المعصراوي", 289, 1_298_235_415),
         Reciter(
             "ahmed-naina",
             "أحمد نعينع",
@@ -147,6 +164,8 @@ private val catalog: List<Reciter> =
             ),
             1_743_928_981,
         ),
+        mp3Quran("ahmad-nufais", "أحمد النفيس", 259, 1_986_934_769),
+        mp3Quran("idrees-abkar", "إدريس أبكر", 12, 1_787_989_287),
         Reciter(
             "akram-al-aalakmi",
             "أكرم العلاقمي",
@@ -156,6 +175,7 @@ private val catalog: List<Reciter> =
             ),
             1_619_614_474,
         ),
+        mp3Quran("anas-emadi", "أنس العمادي", 314, 1_481_354_299),
         Reciter(
             "ayman-suwaid",
             "أيمن سويد",
@@ -163,6 +183,7 @@ private val catalog: List<Reciter> =
             1_190_120_408,
             recording = "تعليمي",
         ),
+        mp3Quran("badr-turki", "بدر التركي", 254, 2_163_073_534),
         Reciter(
             "bandar-baleela",
             "بندر بليلة",
@@ -172,6 +193,7 @@ private val catalog: List<Reciter> =
             ),
             1_672_190_486,
         ),
+        mp3Quran("peshawa-kurdi", "بيشه وا قادر الكردي", 268, 2_128_293_543),
         Reciter(
             "tawfeeq-as-sayegh",
             "توفيق الصائغ",
@@ -181,6 +203,12 @@ private val catalog: List<Reciter> =
             ),
             1_469_630_720,
         ),
+        mp3Quran("jamal-abdullah", "جمال شاكر عبد الله", 18, 648_139_148),
+        mp3Quran("jamaan-osaimi", "جمعان العصيمي", 181, 1_049_622_698),
+        mp3Quran("junaid-abdullah", "جنيد آدم عبد الله", 10908, 1_821_026_083),
+        mp3Quran("hatem-waer", "حاتم فريد الواعر", 163, 1_507_758_441),
+        mp3Quran("hassan-daghriri", "حسن الدغريري", 10905, 1_515_684_852),
+        mp3Quran("hassan-saleh", "حسن صالح", 299, 1_420_530_823),
         Reciter(
             "khalid-al-jalil",
             "خالد الجليل",
@@ -199,6 +227,18 @@ private val catalog: List<Reciter> =
             ),
             1_799_234_772,
         ),
+        mp3Quran("khalid-ziyadi", "خالد الزيادي", 10909, 4_508_605_295),
+        Reciter(
+            "khalid-al-qahtaanee",
+            "خالد عبد الله القحطاني",
+            RecitationAudio.PerSurah(
+                "https://download.quranicaudio.com/quran/khaalid_al-qahtaanee/{surah3}.mp3",
+                SurahTiming.Wahy(34),
+            ),
+            2_356_616_627,
+        ),
+        mp3Quran("khalid-abdulkafi", "خالد عبد الكافي", 22, 1_286_225_930),
+        mp3Quran("khalid-mohammadi", "خالد كريم محمدي", 295, 1_173_520_183),
         Reciter(
             "khaled-al-muhanna",
             "خالد المهنا",
@@ -209,15 +249,6 @@ private val catalog: List<Reciter> =
             1_108_989_186,
         ),
         Reciter(
-            "khalid-al-qahtaanee",
-            "خالد عبد الله القحطاني",
-            RecitationAudio.PerSurah(
-                "https://download.quranicaudio.com/quran/khaalid_al-qahtaanee/{surah3}.mp3",
-                SurahTiming.Wahy(34),
-            ),
-            2_356_616_627,
-        ),
-        Reciter(
             "khalefa-al-tunaiji",
             "خليفة الطنيجي",
             RecitationAudio.PerSurah(
@@ -226,6 +257,11 @@ private val catalog: List<Reciter> =
             ),
             1_617_675_999,
         ),
+        mp3Quran("dawood-hamza", "داود حمزة", 25, 1_385_866_104),
+        mp3Quran("rami-duais", "رامي الدعيس", 230, 3_485_831_297),
+        mp3Quran("raad-kurdi", "رعد محمد الكردي", 221, 1_997_725_372),
+        mp3Quran("zaki-daghistani", "زكي داغستاني", 33, 2_358_244_057),
+        mp3Quran("zain-ahmad", "الزين محمد أحمد", 13, 1_012_791_137),
         Reciter(
             "saad-al-ghamadi",
             "سعد الغامدي",
@@ -235,6 +271,7 @@ private val catalog: List<Reciter> =
             ),
             1_448_565_191,
         ),
+        mp3Quran("saad-muqrin", "سعد المقرن", 257, 1_014_588_061),
         Reciter(
             "sahl-yasin",
             "سهل ياسين",
@@ -244,6 +281,9 @@ private val catalog: List<Reciter> =
             ),
             1_402_161_455,
         ),
+        mp3Quran("sayed-hashemi", "سيد أحمد هاشمي", 294, 1_238_633_065),
+        mp3Quran("sayed-ramadan", "سيد رمضان", 36, 1_444_047_239),
+        mp3Quran("shirzad-taher", "شيرزاد عبد الرحمن طاهر", 38, 1_665_483_181),
         Reciter(
             "sabir-abdulhakam",
             "صابر عبد الحكم",
@@ -253,6 +293,9 @@ private val catalog: List<Reciter> =
             ),
             1_678_695_985,
         ),
+        mp3Quran("saleh-sahood", "صالح الصاهود", 40, 1_548_082_569),
+        mp3Quran("saleh-quraishi", "صالح القريشي", 306, 3_925_251_642),
+        mp3Quran("saleh-habdan", "صالح الهبدان", 42, 2_303_098_279),
         Reciter(
             "salah-al-budair",
             "صلاح البدير",
@@ -271,6 +314,57 @@ private val catalog: List<Reciter> =
             ),
             1_362_672_918,
         ),
+        mp3Quran("salah-hashim", "صلاح الهاشم", 44, 1_546_646_406),
+        mp3Quran("adel-rayyan", "عادل ريان", 48, 1_439_778_675),
+        mp3Quran("adel-kalbani", "عادل الكلباني", 160, 1_239_791_492),
+        mp3Quran("asim-luhaidan", "عاصم اللحيدان", 10922, 1_590_838_878),
+        Reciter(
+            "abdullah-basfar",
+            "عبد الله بصفر",
+            RecitationAudio.PerSurah(
+                "https://download.quranicaudio.com/quran/abdullaah_basfar/archive/{surah3}.mp3",
+                SurahTiming.Wahy(20),
+            ),
+            1_721_813_198,
+        ),
+        mp3Quran("abdullah-buaijan", "عبد الله البعيجان", 58, 1_191_364_042),
+        Reciter(
+            "abdullah-al-juhaynee",
+            "عبد الله الجهني",
+            RecitationAudio.PerSurah(
+                "https://download.quranicaudio.com/quran/abdullaah_3awwaad_al-juhaynee/mobile/{surah3}.mp3",
+                SurahTiming.Wahy(19),
+            ),
+            588_739_308,
+        ),
+        mp3Quran("abdullah-khalaf", "عبد الله الخلف", 244, 1_500_089_740),
+        mp3Quran("abdullah-khayyat", "عبد الله خياط", 61, 1_129_877_097),
+        mp3Quran("abdullah-abdal", "عبد الله عبدل", 284, 1_773_277_418),
+        Reciter(
+            "abdullah-ghailan",
+            "عبد الله غيلان",
+            RecitationAudio.PerSurah(
+                "https://audio.ayah.app/ghailan/{surah3}-1.mp3",
+                SurahTiming.Wahy(71),
+            ),
+            1_220_773_159,
+        ),
+        mp3Quran("abdullah-qarafi", "عبد الله القرافي", 10914, 2_459_224_675),
+        mp3Quran("abdullah-kamel", "عبد الله كامل", 267, 681_333_743),
+        mp3Quran("abdullah-kandari", "عبد الله الكندري", 202, 3_038_226_827),
+        Reciter(
+            "abdullah-matroud",
+            "عبد الله مطرود",
+            RecitationAudio.PerSurah(
+                "https://download.quranicaudio.com/quran/abdullah_matroud/{surah3}.mp3",
+                SurahTiming.Wahy(23),
+            ),
+            1_610_459_447,
+        ),
+        mp3Quran("abdullah-mousa", "عبد الله الموسى", 243, 1_697_472_562),
+        mp3Quran("abdulelah-aoun", "عبد الإله بن عون", 136, 1_523_432_637),
+        mp3Quran("abdulbari-thubaiti", "عبد البارئ الثبيتي", 49, 1_140_238_723),
+        mp3Quran("abdulbari-muhammad", "عبد البارئ محمد", 50, 1_571_252_560),
         Reciter(
             "abdulbasit-mujawwad",
             "عبد الباسط عبد الصمد",
@@ -291,6 +385,18 @@ private val catalog: List<Reciter> =
             501_427_820,
             recording = "رواية ورش",
         ),
+        mp3Quran("abdulbadi-ghailan", "عبد البديع غيلان", 10915, 2_960_052_001),
+        mp3Quran("abdulrahman-badr", "عبد الرحمن بن عبد الرزاق البدر", 10913, 2_589_097_496),
+        Reciter(
+            "abdulrahman-benmoussa-warsh",
+            "عبد الرحمن بن موسى",
+            RecitationAudio.PerSurah(
+                "https://mirrors.quranicaudio.com/tvquran/warsh/abderrahmane_benmoussa/{surah3}.mp3",
+                SurahTiming.Wahy(77, AyahNumbering.WARSH),
+            ),
+            1_708_823_606,
+            recording = "رواية ورش",
+        ),
         Reciter(
             "abdulrahman-al-shahat",
             "عبد الرحمن الشحات",
@@ -309,16 +415,7 @@ private val catalog: List<Reciter> =
             ),
             1_587_402_191,
         ),
-        Reciter(
-            "abdulrahman-benmoussa-warsh",
-            "عبد الرحمن بن موسى",
-            RecitationAudio.PerSurah(
-                "https://mirrors.quranicaudio.com/tvquran/warsh/abderrahmane_benmoussa/{surah3}.mp3",
-                SurahTiming.Wahy(77, AyahNumbering.WARSH),
-            ),
-            1_708_823_606,
-            recording = "رواية ورش",
-        ),
+        mp3Quran("abdulrahman-majed", "عبد الرحمن الماجد", 236, 1_374_877_767),
         Reciter(
             "abdurrashid-sufi",
             "عبد الرشيد صوفي",
@@ -328,6 +425,8 @@ private val catalog: List<Reciter> =
             ),
             1_405_684_435,
         ),
+        mp3Quran("abdulaziz-ahmad", "عبد العزيز الأحمد", 55, 1_703_218_857),
+        mp3Quran("abdulaziz-turki", "عبد العزيز التركي", 282, 1_640_490_535),
         Reciter(
             "abdulaziz-al-zahrani",
             "عبد العزيز الزهراني",
@@ -337,42 +436,9 @@ private val catalog: List<Reciter> =
             ),
             1_844_306_061,
         ),
-        Reciter(
-            "abdullah-al-juhaynee",
-            "عبد الله الجهني",
-            RecitationAudio.PerSurah(
-                "https://download.quranicaudio.com/quran/abdullaah_3awwaad_al-juhaynee/mobile/{surah3}.mp3",
-                SurahTiming.Wahy(19),
-            ),
-            588_739_308,
-        ),
-        Reciter(
-            "abdullah-basfar",
-            "عبد الله بصفر",
-            RecitationAudio.PerSurah(
-                "https://download.quranicaudio.com/quran/abdullaah_basfar/archive/{surah3}.mp3",
-                SurahTiming.Wahy(20),
-            ),
-            1_721_813_198,
-        ),
-        Reciter(
-            "abdullah-ghailan",
-            "عبد الله غيلان",
-            RecitationAudio.PerSurah(
-                "https://audio.ayah.app/ghailan/{surah3}-1.mp3",
-                SurahTiming.Wahy(71),
-            ),
-            1_220_773_159,
-        ),
-        Reciter(
-            "abdullah-matroud",
-            "عبد الله مطرود",
-            RecitationAudio.PerSurah(
-                "https://download.quranicaudio.com/quran/abdullah_matroud/{surah3}.mp3",
-                SurahTiming.Wahy(23),
-            ),
-            1_610_459_447,
-        ),
+        mp3Quran("abdulkareem-hazmi", "عبد الكريم الحازمي", 316, 1_693_702_181),
+        mp3Quran("abdulmohsen-harthi", "عبد المحسن الحارثي", 66, 1_055_482_160),
+        mp3Quran("abdulmohsen-obaikan", "عبد المحسن العبيكان", 69, 1_098_664_128),
         Reciter(
             "abdul-muhsin-al-qasim",
             "عبد المحسن القاسم",
@@ -391,6 +457,8 @@ private val catalog: List<Reciter> =
             ),
             1_601_823_705,
         ),
+        mp3Quran("abdulwadood-haneef", "عبد الودود حنيف", 71, 1_120_611_027),
+        mp3Quran("abdulwali-arkani", "عبد الولي الأركاني", 72, 1_419_703_708),
         Reciter(
             "aziz-alili",
             "عزيز العليلي",
@@ -399,15 +467,6 @@ private val catalog: List<Reciter> =
                 SurahTiming.Wahy(45),
             ),
             1_477_809_521,
-        ),
-        Reciter(
-            "ali-al-hudhaify",
-            "علي الحذيفي",
-            RecitationAudio.PerSurah(
-                "https://mirrors.quranicaudio.com/qurancomplex/ali_hudhayfi/{surah3}.mp3",
-                SurahTiming.Wahy(31),
-            ),
-            863_141_773,
         ),
         Reciter(
             "ali-jaber",
@@ -428,6 +487,18 @@ private val catalog: List<Reciter> =
             1_774_654_490,
         ),
         Reciter(
+            "ali-al-hudhaify",
+            "علي الحذيفي",
+            RecitationAudio.PerSurah(
+                "https://mirrors.quranicaudio.com/qurancomplex/ali_hudhayfi/{surah3}.mp3",
+                SurahTiming.Wahy(31),
+            ),
+            863_141_773,
+        ),
+        mp3Quran("alijon-hamdan", "عليجان قوري حمدان", 10917, 4_435_938_322),
+        mp3Quran("imad-hafez", "عماد زهير حافظ", 78, 625_202_267),
+        mp3Quran("omar-duraiwiz", "عمر الدريويز", 260, 1_891_529_752),
+        Reciter(
             "omar-al-qazabri-warsh",
             "عمر القزابري",
             RecitationAudio.PerSurah(
@@ -437,6 +508,7 @@ private val catalog: List<Reciter> =
             1_821_832_139,
             recording = "رواية ورش",
         ),
+        mp3Quran("issa-sanankoua", "عيسى عمر سناكو", 303, 2_332_898_827),
         Reciter(
             "laayoun-al-kouchi-warsh",
             "العيون الكوشي",
@@ -447,6 +519,7 @@ private val catalog: List<Reciter> =
             1_535_461_813,
             recording = "رواية ورش",
         ),
+        mp3Quran("fouad-khamiri", "فؤاد الخامري", 293, 1_520_663_127),
         Reciter(
             "fares-abbad",
             "فارس عباد",
@@ -456,6 +529,17 @@ private val catalog: List<Reciter> =
             ),
             1_349_304_332,
         ),
+        mp3Quran("faisal-hajri", "فيصل الهاجري", 307, 4_401_661_407),
+        Reciter(
+            "karim-mansoori",
+            "كريم منصوري",
+            RecitationAudio.PerAyah("Karim_Mansoori_40kbps"),
+            1_052_913_291,
+            recording = "مجوّد",
+        ),
+        mp3Quran("majed-zamil", "ماجد الزامل", 139, 1_726_693_270),
+        mp3Quran("malallah-jaber", "مال الله عبد الرحمن الجابر", 297, 1_140_783_441),
+        mp3Quran("maher-shakhashiro", "ماهر شخاشيرو", 149, 1_268_769_868),
         Reciter(
             "maher-muaiqly",
             "ماهر المعيقلي",
@@ -484,6 +568,8 @@ private val catalog: List<Reciter> =
             ),
             1_856_939_268,
         ),
+        mp3Quran("muhammad-bukhait", "محمد البخيت", 250, 2_454_771_594),
+        mp3Quran("muhammad-burhaji", "محمد برهجي", 340, 3_511_753_756),
         Reciter(
             "muhammad-jibreel",
             "محمد جبريل",
@@ -493,6 +579,7 @@ private val catalog: List<Reciter> =
             ),
             1_519_208_756,
         ),
+        mp3Quran("muhammad-khalil", "محمد خليل القارئ", 229, 1_820_893_344),
         Reciter(
             "muhammad-rashad-al-shereef",
             "محمد رشاد الشريف",
@@ -502,6 +589,11 @@ private val catalog: List<Reciter> =
             ),
             1_732_263_584,
         ),
+        mp3Quran("muhammad-zubaidi", "محمد الزبيدي", 10918, 4_066_299_237),
+        mp3Quran("muhammad-shah", "محمد صالح عالم شاه", 110, 1_285_927_889),
+        mp3Quran("muhammad-abdulkareem", "محمد عبد الكريم", 115, 1_083_057_652),
+        mp3Quran("muhammad-khan", "محمد عثمان خان", 206, 1_384_786_629),
+        mp3Quran("muhammad-faqih", "محمد الفقيه", 10906, 2_156_967_464),
         Reciter(
             "muhammad-al-luhaidan",
             "محمد اللحيدان",
@@ -511,6 +603,7 @@ private val catalog: List<Reciter> =
             ),
             1_461_098_685,
         ),
+        mp3Quran("muhammad-muhaisni", "محمد المحيسني", 108, 1_765_141_755),
         Reciter(
             "hady-toure",
             "محمد هادي توري",
@@ -529,6 +622,7 @@ private val catalog: List<Reciter> =
             ),
             1_507_332_061,
         ),
+        mp3Quran("mahmoud-harfoush", "محمود حرفوش", 10923, 4_247_652_051),
         Reciter(
             "husary-iza3a",
             "محمود خليل الحصري",
@@ -559,6 +653,8 @@ private val catalog: List<Reciter> =
             1_237_148_444,
             recording = "رواية ورش",
         ),
+        mp3Quran("mahmoud-rifai", "محمود الرفاعي", 165, 1_533_967_065),
+        mp3Quran("mukhtar-haj", "مختار الحاج", 283, 1_601_296_441),
         Reciter(
             "alafasy-california",
             "مشاري راشد العفاسي",
@@ -578,6 +674,7 @@ private val catalog: List<Reciter> =
             ),
             1_749_578_199,
         ),
+        mp3Quran("mustafa-azzawi", "مصطفى رعد العزاوي", 127, 1_460_268_237),
         Reciter(
             "mustapha-gharbi-warsh",
             "مصطفى الغربي",
@@ -588,6 +685,9 @@ private val catalog: List<Reciter> =
             1_971_986_266,
             recording = "رواية ورش",
         ),
+        mp3Quran("mustafa-lahouni", "مصطفى اللاهوني", 126, 625_619_763),
+        mp3Quran("moeedh-harthi", "معيض الحارثي", 197, 1_189_563_318),
+        mp3Quran("muftah-saltani", "مفتاح السلطني", 182, 1_859_987_305, folder = "muftah-saltani/r3"),
         Reciter(
             "mansour-al-salimi",
             "منصور السالمي",
@@ -597,6 +697,8 @@ private val catalog: List<Reciter> =
             ),
             3_392_518_621,
         ),
+        mp3Quran("musa-bilal", "موسى بلال", 161, 1_295_496_287),
+        mp3Quran("nasser-asfour", "ناصر العصفور", 248, 1_842_934_720),
         Reciter(
             "nasser-alqatami",
             "ناصر القطامي",
@@ -615,6 +717,9 @@ private val catalog: List<Reciter> =
             ),
             1_406_526_399,
         ),
+        mp3Quran("nadhir-maliki", "نذير المالكي", 271, 1_512_873_148),
+        mp3Quran("neama-hassan", "نعمة الحسان", 88, 1_324_842_664),
+        mp3Quran("hashim-abudalal", "هاشم أبو دلال", 292, 3_579_934_918),
         Reciter(
             "haitham-al-dukhain",
             "هيثم الدخين",
@@ -652,6 +757,7 @@ private val catalog: List<Reciter> =
             499_019_664,
             recording = "حدر",
         ),
+        mp3Quran("yasser-qurashi", "ياسر القرشي", 93, 1_708_408_658),
         Reciter(
             "yassin-al-jazaery-warsh",
             "ياسين الجزائري",
@@ -662,4 +768,23 @@ private val catalog: List<Reciter> =
             1_276_227_276,
             recording = "رواية ورش",
         ),
+        mp3Quran("yahya-hawwa", "يحيى حوا", 96, 690_171_391),
+        mp3Quran("yousef-shoaey", "يوسف الشويعي", 97, 1_592_085_631),
+        mp3Quran("yousef-aidarous", "يوسف العيدروس", 10904, 2_040_581_531),
     )
+
+/**
+ * A voice of Hafs with MP3Quran's own files and the timings it publishes for them.
+ *
+ * @param read the number of the recitation in MP3Quran's timings.
+ */
+private fun mp3Quran(
+    id: String,
+    person: String,
+    read: Int,
+    downloadBytes: Long,
+    folder: String = "$id/r1",
+): Reciter {
+    val files = "https://cdn.mp3quran.net/audio/$folder/{surah3}.mp3"
+    return Reciter(id, person, RecitationAudio.PerSurah(files, SurahTiming.Mp3Quran(read)), downloadBytes)
+}

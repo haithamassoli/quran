@@ -115,9 +115,9 @@ describe("hasSearchTerm", () => {
 });
 
 describe("reciterCatalog", () => {
-  it("lists the 72 voices with the six the apps started with first", () => {
+  it("lists the 169 voices with the six the apps started with first", () => {
     const all = reciterCatalog();
-    expect(all).toHaveLength(72);
+    expect(all).toHaveLength(169);
     expect(all.slice(0, 6).map(({ id, name }) => [id, name])).toEqual([
       ["husary", "محمود خليل الحصري"],
       ["minshawi", "محمد صدّيق المنشاوي"],
@@ -126,7 +126,7 @@ describe("reciterCatalog", () => {
       ["sudais", "عبد الرحمن السديس"],
       ["shuraym", "سعود الشريم"],
     ]);
-    expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(12);
+    expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(13);
     expect(all[0]?.recording).toBeUndefined();
     expect(all.find(({ id }) => id === "husary-mujawwad")).toMatchObject({
       name: "محمود خليل الحصري (مجوّد)",
@@ -167,6 +167,10 @@ describe("spansFromStarts", () => {
       { start: 0, end: 900 },
       { start: 900, end: null },
     ]);
+    // Ayahs from one moment are one stretch, told by the same object.
+    const [, second, third] = spansFromStarts([0, 6481, 6481], null, 9000);
+    expect(second).toEqual({ start: 6481, end: 9000 });
+    expect(third).toBe(second);
     // An end that is not after the last start is no end.
     expect(spansFromStarts([400, 900], null, 500)[1]).toEqual({ start: 900, end: null });
   });

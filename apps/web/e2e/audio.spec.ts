@@ -137,7 +137,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("listening-speed")))
     .toBe("1.35");
-  await expect(sheet.getByRole("radio")).toHaveCount(72);
+  await expect(sheet.getByRole("radio")).toHaveCount(169);
   await sheet.getByRole("textbox", { name: "ابحث عن قارئ" }).fill("العفاسي");
   await expect(sheet.getByRole("radio")).toHaveCount(2);
   await sheet.getByRole("textbox", { name: "ابحث عن قارئ" }).fill("لا أحد");

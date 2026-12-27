@@ -721,7 +721,7 @@ test("listen repeats the selected recording then offers recitation without openi
   await trainingPage(page);
   await openTool(page, "استمع وردّد");
   const reciters = page.getByRole("combobox", { name: "القارئ" });
-  await expect(reciters.locator("option")).toHaveCount(72);
+  await expect(reciters.locator("option")).toHaveCount(169);
   await reciters.selectOption("minshawi");
   await page.getByRole("combobox", { name: "تكرار كل آية" }).selectOption("2");
   await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");

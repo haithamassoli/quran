@@ -10,12 +10,12 @@ class RecitationsTest {
     @Test
     fun listsEveryVoiceWithTheSixFirst() {
         val all = recitations()
-        assertEquals(72, all.size)
+        assertEquals(169, all.size)
         assertContentEquals(
             arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym"),
             all.take(6).map { it.id }.toTypedArray(),
         )
-        assertEquals(12, all.count { it.kind == "ayah" })
+        assertEquals(13, all.count { it.kind == "ayah" })
         assertTrue(all.all { it.bytes > 0 && it.name.isNotBlank() })
     }
 
