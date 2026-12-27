@@ -66,18 +66,17 @@ data class WordMark(
 @Serializable
 enum class MarkColor { ORANGE, BLUE, GREEN, GRAY }
 
-/** Whether this version can read the stored practice options. */
-private fun readsAsPractice(text: String): Boolean =
+/** The stored practice options, or `null` when this version cannot read [text]. */
+internal fun decodePracticeOrNull(text: String): MemorizationPreferences? =
     try {
         practiceJson.decodeFromString<MemorizationPreferences>(text)
-        true
     } catch (_: SerializationException) {
-        false
+        null
     }
 
 /** Marks a fixed version could still read are set aside rather than overwritten by the defaults. */
 internal fun MutablePreferences.dropUnreadablePractice() =
-    setAsideUnreadable(MEMORIZATION, MEMORIZATION_UNREADABLE, ::readsAsPractice)
+    setAsideUnreadable(MEMORIZATION, MEMORIZATION_UNREADABLE) { decodePracticeOrNull(it) != null }
 
 /** [this] with what [stored] has and [from] did not know, and without what it no longer has. The options are [this]'s. */
 internal fun MemorizationPreferences.over(

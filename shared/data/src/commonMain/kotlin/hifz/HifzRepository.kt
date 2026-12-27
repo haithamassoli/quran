@@ -3,13 +3,14 @@ package com.haithamassoli.aywabayan.data.hifz
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.SeedPage
 import com.haithamassoli.aywabayan.core.hifz.decodeHifz
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
+import com.haithamassoli.aywabayan.core.hifz.repaired
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
+import com.haithamassoli.aywabayan.data.settings.JsonEntry
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
 import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.readPreferences
@@ -36,8 +37,10 @@ interface HifzRepository {
 }
 
 internal class DataStoreHifzRepository(
-    private val dataStore: DataStore<Preferences>,
+    dataStore: DataStore<Preferences>,
 ) : HifzRepository {
+    private val entry = JsonEntry(dataStore, HIFZ, HIFZ_UNREADABLE, ::decodeHifz, ::encodeHifz)
+
     override val record: Flow<HifzRecord> =
         dataStore
             .readPreferences()
@@ -48,7 +51,7 @@ internal class DataStoreHifzRepository(
             .flowOn(Dispatchers.Default)
 
     override suspend fun update(transform: (HifzRecord) -> HifzRecord) {
-        dataStore.edit { it.write(transform(hifzOf(it))) }
+        entry.update { stored -> transform(stored ?: hifzOf(this)).repaired() }
     }
 }
 
@@ -65,11 +68,6 @@ private fun seeded(preferences: Preferences): HifzRecord =
 
 /** Leaves no record in the place of one this version cannot read, which is set aside. */
 internal fun MutablePreferences.dropUnreadable() = setAsideUnreadable(HIFZ, HIFZ_UNREADABLE) { decodeHifz(it) != null }
-
-private fun MutablePreferences.write(record: HifzRecord) {
-    dropUnreadable()
-    this[HIFZ] = encodeHifz(record)
-}
 
 private fun localDayOf(at: Long): Int =
     Instant

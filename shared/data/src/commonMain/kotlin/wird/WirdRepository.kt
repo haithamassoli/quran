@@ -3,11 +3,12 @@ package com.haithamassoli.aywabayan.data.wird
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
+import com.haithamassoli.aywabayan.core.wird.repaired
+import com.haithamassoli.aywabayan.data.settings.JsonEntry
 import com.haithamassoli.aywabayan.data.settings.readPreferences
 import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +29,10 @@ interface WirdRepository {
 }
 
 internal class DataStoreWirdRepository(
-    private val dataStore: DataStore<Preferences>,
+    dataStore: DataStore<Preferences>,
 ) : WirdRepository {
+    private val entry = JsonEntry(dataStore, WIRD, WIRD_UNREADABLE, ::decodeWird, ::encodeWird)
+
     override val record: Flow<WirdRecord> =
         dataStore
             .readPreferences()
@@ -38,16 +41,12 @@ internal class DataStoreWirdRepository(
             .map { it?.let(::decodeWird) ?: WirdRecord() }
             .flowOn(Dispatchers.Default)
 
+    // Repaired as every reader of the text gets it: the caller holds the same record as the next one to ask.
     override suspend fun update(transform: (WirdRecord) -> WirdRecord): WirdRecord =
-        wirdOf(dataStore.edit { it.write(transform(wirdOf(it))) })
+        entry.update { stored -> transform(stored ?: WirdRecord()).repaired() }
 }
 
 internal fun wirdOf(preferences: Preferences): WirdRecord = preferences[WIRD]?.let(::decodeWird) ?: WirdRecord()
-
-private fun MutablePreferences.write(record: WirdRecord) {
-    dropUnreadableWird()
-    this[WIRD] = encodeWird(record)
-}
 
 /** Leaves no record in the place of one this version cannot read, which is set aside. */
 internal fun MutablePreferences.dropUnreadableWird() =

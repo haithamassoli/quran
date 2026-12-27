@@ -12,10 +12,12 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -48,6 +50,8 @@ internal class DataStoreSettingsRepository(
     UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore),
     DeviceConsents by DataStoreDeviceConsents(device) {
     private val preferences = dataStore.readPreferences()
+    private val practice =
+        JsonEntry(dataStore, MEMORIZATION, MEMORIZATION_UNREADABLE, ::decodePracticeOrNull) { Json.encodeToString(it) }
 
     override val tourCompleted: Flow<Boolean> =
         preferences.map { it[TOUR_COMPLETED] ?: false }.distinctUntilChanged()
@@ -77,23 +81,29 @@ internal class DataStoreSettingsRepository(
                 old[KEEP_AWAKE] == new[KEEP_AWAKE] && old[MEMORIZATION] == new[MEMORIZATION]
             }.map(::keepAwakeOf)
             .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override suspend fun setKeepAwake(enabled: Boolean) {
         dataStore.edit { it[KEEP_AWAKE] = enabled }
     }
 
+    // The text holds every marked word: it is not read on the thread of the screens that follow it.
     override val memorization: Flow<MemorizationPreferences> =
         combine(
-            preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice),
+            preferences
+                .map { it[MEMORIZATION] }
+                .distinctUntilChanged()
+                .map(::decodePractice)
+                .flowOn(Dispatchers.Default),
             device.readPreferences().map { it[BACKGROUND_LISTENING] ?: false }.distinctUntilChanged(),
-        ) { practice, background -> practice.copy(backgroundListening = background) }
+        ) { options, background -> options.copy(backgroundListening = background) }
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
-        dataStore.edit {
+        practice.update { stored ->
             // Move the old flag before the first mark edit drops it from the practice JSON.
-            it[KEEP_AWAKE] = keepAwakeOf(it)
-            it.dropUnreadablePractice()
-            it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
+            this[KEEP_AWAKE] = keepAwakeOf(this)
+            // The consent is not in the text: with it, options that did not change would look changed.
+            transform(stored ?: MemorizationPreferences()).copy(backgroundListening = false)
         }
     }
 
@@ -457,7 +467,8 @@ private inline fun <reified T : Any> decodeOr(
         default()
     }
 
-internal fun decodePractice(encoded: String?): MemorizationPreferences = decodeOr(encoded) { MemorizationPreferences() }
+internal fun decodePractice(encoded: String?): MemorizationPreferences =
+    encoded?.let(::decodePracticeOrNull) ?: MemorizationPreferences()
 
 // A choice a later version drops or renames falls back to the defaults rather than failing.
 internal fun decodeSharing(encoded: String?): SharePreferences = decodeOr(encoded) { SharePreferences() }
