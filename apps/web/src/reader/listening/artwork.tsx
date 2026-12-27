@@ -15,8 +15,9 @@ import { formatNumber } from "@/lib/format";
 import { cookie } from "../cookie";
 import type { Catalog } from "../types";
 import { mix, surahPalette } from "./palettes";
+import "./artwork.css";
 
-/** The font-face of listening.css for the pack's `quran_titles.ttf`. */
+/** The font-face of artwork.css for the pack's `quran_titles.ttf`. */
 const titleFont = "QuranTitles";
 /** The widest the title may be inside the medallion, and the heights of the title and the number. */
 const titleWidth = 56;

@@ -9,9 +9,8 @@ import {
   removeSurahAudio,
   savedAyahs,
   storageRoom,
-  totalAyahs,
 } from "./audio";
-import { listReciters } from "./reciters";
+import { listReciters, recitedSurahs, totalAyahs } from "./reciters";
 
 /**
  * The downloads of every reciter, for «التلاوات المحفوظة», «السور» and the notes of «القارئ والسرعة». They live
@@ -140,11 +139,11 @@ export function surahsSaved(job: Transfer | undefined, catalog: Catalog) {
 }
 
 /** How far the download is through what was asked for: the whole recitation, or the surahs picked. */
-export function downloadPercent(job: Transfer, catalog: Catalog) {
+export function downloadPercent(reader: string, job: Transfer, catalog: Catalog) {
   if (job.stage === "preparing") return 100;
   let total = 0;
   let arrived = 0;
-  for (const { surah, count } of catalog.surahs) {
+  for (const { surah, count } of recitedSurahs(reader, catalog)) {
     if (!job.whole && !job.picked.has(surah) && !job.queue.includes(surah)) continue;
     total += count;
     const saved = Math.min(count, job.saved.get(surah) ?? 0);
@@ -232,7 +231,7 @@ function countAll(catalog: Catalog) {
 /** The whole recitation: every surah still missing, after those already asked for. */
 export function save(reader: string, bytes: number, catalog: Catalog) {
   const job = current(reader);
-  const missing = catalog.surahs
+  const missing = recitedSurahs(reader, catalog)
     .map(({ surah }) => surah)
     .filter((surah) => !has(job, catalog, surah) && !job.queue.includes(surah));
   return enqueue(reader, bytes, catalog, { queue: [...job.queue, ...missing], whole: true });
@@ -311,7 +310,7 @@ async function write(reader: string, bytes: number, catalog: Catalog) {
       if (surah === undefined) break;
       // The whole is measured once: its size is an estimate, which grows wrong as the long surahs come first.
       if (!whole || !roomForAll) {
-        const needed = bytesOf(whole ? queue : [surah], current(reader), bytes, catalog);
+        const needed = bytesOf(reader, whole ? queue : [surah], bytes, catalog);
         const room = await storageRoom();
         signal.throwIfAborted();
         if (room !== undefined && room < needed) {
@@ -369,14 +368,15 @@ function unfinished(reader: string) {
   ]);
 }
 
-/** What [surahs] still need, as their share of the ayahs of a whole recitation of [bytes]. */
-function bytesOf(surahs: readonly number[], job: Transfer, bytes: number, catalog: Catalog) {
+/** What [surahs] still need, as their share of the ayahs of the reciter's whole recitation of [bytes]. */
+function bytesOf(reader: string, surahs: readonly number[], bytes: number, catalog: Catalog) {
+  const job = current(reader);
   const missing = surahs.reduce(
     (sum, surah) =>
       sum + Math.max(0, (catalog.surahs[surah - 1]?.count ?? 0) - (job.saved.get(surah) ?? 0)),
     0,
   );
-  return (bytes * missing) / totalAyahs(catalog);
+  return (bytes * missing) / totalAyahs(reader, catalog);
 }
 
 /** Stops the reciter's download, whatever was asked for. The ayahs it finished stay. */
@@ -484,10 +484,10 @@ export function useTransfers(catalog: Catalog) {
 }
 
 /** What a reciter's row says of its voice: on the device, a download under way, or the network. */
-export function voiceSource(transfer: Transfer | undefined, catalog: Catalog) {
+export function voiceSource(reader: string, transfer: Transfer | undefined, catalog: Catalog) {
   if (transfer && isRunning(transfer))
-    return { kind: "downloading" as const, percent: downloadPercent(transfer, catalog) };
-  if (ayahsSaved(transfer) >= totalAyahs(catalog) && transfer?.ready)
+    return { kind: "downloading" as const, percent: downloadPercent(reader, transfer, catalog) };
+  if (ayahsSaved(transfer) >= totalAyahs(reader, catalog) && transfer?.ready)
     return { kind: "offline" as const };
   return { kind: "streaming" as const };
 }

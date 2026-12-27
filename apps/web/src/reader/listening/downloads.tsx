@@ -5,9 +5,8 @@ import { counted, formatNumber } from "@/lib/format";
 import type { CatalogReciter } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
-import { totalAyahs } from "./audio";
-import { ReciterSearch, ReciterTitle } from "./reciter-sheet";
-import { searchReciters } from "./reciters";
+import { ReciterSearch } from "./reciter-sheet";
+import { searchReciters, totalAyahs } from "./reciters";
 import {
   ayahsSaved,
   cancel,
@@ -22,6 +21,7 @@ import {
 } from "./saved";
 import { useSize } from "./size";
 import { SurahPicker } from "./surah-list";
+import { ReciterTitle } from "./voice-title";
 import "./reciter-sheet.css";
 
 /**
@@ -66,7 +66,12 @@ export function Downloads({
           <p role="alert">{t("unsupported")}</p>
         ) : (
           <>
-            <ReciterSearch query={query} onQuery={setQuery} />
+            <ReciterSearch
+              query={query}
+              onQuery={setQuery}
+              label={t("search")}
+              hint={t("searchHint")}
+            />
             {!order.length && (
               <p role="status" className="py-4 text-center text-muted-foreground">
                 {t("none")}
@@ -111,14 +116,14 @@ function DownloadRow({
 }) {
   const t = useTranslations("Audio");
   const [confirm, setConfirm] = useState(false);
-  const total = totalAyahs(catalog);
+  const total = totalAyahs(reciter.id, catalog);
   const count = ayahsSaved(job);
   const surahs = surahsSaved(job, catalog);
   const whole = count >= total;
   const running = isRunning(job);
   const busy = running || job?.stage === "removing";
   const size = useSize();
-  const percent = job ? downloadPercent(job, catalog) : 0;
+  const percent = job ? downloadPercent(reciter.id, job, catalog) : 0;
   // The surahs are what the reader picks, so they are what is counted; a first surah stopped midway has only ayahs.
   const note = () => {
     if (whole && job?.ready) return t("offline");

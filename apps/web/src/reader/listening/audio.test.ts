@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { recitationUrl } from "@/lib/quran";
+import { recitationUrl, surahAudioUrl, surahTimingUrl } from "@/lib/quran";
 import type { Catalog } from "../types";
 import {
   downloadComplete,
@@ -39,6 +39,28 @@ describe("a reciter's download", () => {
     expect(await downloadComplete("husary", catalog)).toBe(false);
     device(2);
     expect(await downloadComplete("husary", catalog)).toBe(true);
+  });
+
+  it("is complete with all that a voice of only some surahs recorded", async () => {
+    // Muhammad Refaat recorded the last three of these.
+    const surahs = [1, 72, 73, 98].map((surah) => ({ surah, count: 5 }));
+    const kept = [72, 73];
+    const urls = (name: string) =>
+      kept.map((surah) =>
+        name.startsWith("aywabayan-timing")
+          ? surahTimingUrl("muhammad-refaat", surah)
+          : surahAudioUrl("muhammad-refaat", surah),
+      );
+    vi.stubGlobal("caches", {
+      has: async () => true,
+      open: async (name: string) => ({
+        keys: async () => urls(name).map((url) => new Request(url ?? "")),
+      }),
+    });
+    const whole = { surahs } as Catalog;
+    expect(await downloadComplete("muhammad-refaat", whole)).toBe(false);
+    kept.push(98);
+    expect(await downloadComplete("muhammad-refaat", whole)).toBe(true);
   });
 
   it("fetches only what a surah misses, and deletes a surah without touching the others", async () => {

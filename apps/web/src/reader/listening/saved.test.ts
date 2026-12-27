@@ -64,7 +64,6 @@ vi.mock("./audio", () => ({
   },
   savedAyahs: (reader: string) => device.held.get(reader) ?? Promise.resolve(new Map(device.kept)),
   storageRoom: async () => device.room,
-  totalAyahs: (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0),
 }));
 vi.mock("../offline", () => ({
   hasOfflineReader: async () => device.readerReady,
@@ -78,7 +77,17 @@ vi.mock("../offline", () => ({
       device.waits.set(String(device.waits.size), { resolve });
     }),
 }));
-vi.mock("./reciters", () => ({ listReciters: () => [{ id: "first" }, { id: "second" }] }));
+vi.mock("./reciters", () => {
+  // The second voice has only the first and the third surah.
+  const recitedSurahs = (id: string, catalog: Catalog) =>
+    catalog.surahs.filter(({ surah }) => id !== "second" || surah !== 2);
+  return {
+    listReciters: () => [{ id: "first" }, { id: "second" }],
+    recitedSurahs,
+    totalAyahs: (id: string, catalog: Catalog) =>
+      recitedSurahs(id, catalog).reduce((sum, { count }) => sum + count, 0),
+  };
+});
 
 const catalog = { surahs: [{ surah: 1, count: 2 }] } as Catalog;
 /** Three surahs of 2, 4 and 4 ayahs. */
@@ -230,10 +239,36 @@ describe("saved recitations", () => {
     first.arrive();
     await settle();
     expect(device.started).toEqual([1, 3]);
-    expect(downloadPercent(job() as NonNullable<ReturnType<typeof job>>, several)).toBe(20);
+    expect(downloadPercent("first", job() as NonNullable<ReturnType<typeof job>>, several)).toBe(
+      20,
+    );
     third.arrive();
     await settle();
     expect(device.started).toEqual([1, 3, 2]);
+  });
+
+  it("downloads and measures a voice of only some surahs by its own", async () => {
+    const { downloadPercent, save, useTransfers, voiceSource } = await import("./saved");
+    const job = () => useTransfers(several).second;
+    const third = arrival(3);
+    // 60 bytes for its 6 ayahs.
+    device.room = 59;
+    void save("second", 60, several);
+    await settle();
+    expect(job()).toMatchObject({ stage: "full", needed: 60 });
+    device.room = 60;
+    device.readerReady = true;
+    void save("second", 60, several);
+    await settle();
+    expect(device.started).toEqual([1, 3]);
+    expect(downloadPercent("second", job() as NonNullable<ReturnType<typeof job>>, several)).toBe(
+      33,
+    );
+    third.arrive();
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    expect(voiceSource("second", job(), several)).toEqual({ kind: "offline" });
   });
 
   it("goes on downloading a surah asked for while the reader is being prepared", async () => {

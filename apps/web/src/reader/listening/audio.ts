@@ -7,7 +7,7 @@ import {
   timingKind,
 } from "@/lib/quran";
 import type { Catalog } from "../types";
-import { findReciter } from "./reciters";
+import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
 import { parseTiming } from "./timing";
 
@@ -15,7 +15,7 @@ import { parseTiming } from "./timing";
  * The recordings kept in Cache Storage, in three kinds of cache:
  * - `aywabayan-recent-v1`: the last 100 ayah clips heard, which turn over without evicting a single ayah of an
  *   explicit download;
- * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to its 6,236 ayah clips or its 114 surah
+ * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to all its ayah clips or its surah
  *   files, keyed by their catalog URLs;
  * - `aywabayan-timing-v1`: the timings of surah files, small, which streaming needs too, so removing a download keeps
  *   them (as the native SurahRecitations.kt does). A surah counts as downloaded once its file and timings are kept.
@@ -106,17 +106,17 @@ export async function hasDownload(reader: string) {
   return caches.has(library(reader)).catch(() => false);
 }
 
-export const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0);
-
 /**
- * Whether every ayah of [reader] is on the device, as «التلاوات المحفوظة» counts it: only then does it play without
+ * Whether every ayah [reader] recorded is on the device, as «التلاوات المحفوظة» counts it: only then does it play without
  * the network. A cache left by an interrupted download holds some of it, or nothing.
  */
 export async function downloadComplete(reader: string, catalog: Catalog) {
   if (typeof caches === "undefined") return false;
   try {
     const saved = await savedAyahs(reader, catalog);
-    return catalog.surahs.every(({ surah, count }) => (saved.get(surah) ?? 0) >= count);
+    return recitedSurahs(reader, catalog).every(
+      ({ surah, count }) => (saved.get(surah) ?? 0) >= count,
+    );
   } catch {
     return false;
   }
@@ -175,7 +175,7 @@ export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<
   const files = await urls(library(reader));
   // A surah file counts with its timings beside it: without them no ayah can be found in it.
   const timed = reciterKind(reader) === "surah" ? await urls(timings) : undefined;
-  const saved = catalog.surahs.map(({ surah, count }): [number, number] => {
+  const saved = recitedSurahs(reader, catalog).map(({ surah, count }): [number, number] => {
     if (!timed)
       return [surah, clipUrls(reader, surah, count).filter((url) => files.has(url)).length];
     const whole =

@@ -86,6 +86,7 @@ export {
   withoutDiacritics,
 } from "@aywabayan/core";
 export * from "./quran/counts";
+export * from "./quran/excerpts";
 export * from "./quran/links";
 export * from "./quran/search";
 export * from "./quran/segments";

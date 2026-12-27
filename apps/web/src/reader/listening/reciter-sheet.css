@@ -184,6 +184,27 @@
   border-color: var(--primary);
   background: radial-gradient(circle, var(--primary) 45%, transparent 50%);
 }
+/* «الكل», «القرّاء» and «تلاوات مختارة»: on the colour of the rows below it. */
+.voice-filter {
+  --choice: var(--card);
+}
+.voice-filter button:last-of-type {
+  flex: 1.4;
+}
+.voice-group {
+  display: grid;
+  gap: 0.5rem;
+}
+.voice-title {
+  padding-inline: 0.25rem;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 0.925rem;
+}
+.voice-title span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
 .download-row {
   display: grid;
   gap: 0.35rem;
