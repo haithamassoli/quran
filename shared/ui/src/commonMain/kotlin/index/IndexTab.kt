@@ -211,7 +211,7 @@ internal fun railSides(shape: WindowShape): WindowInsetsSides =
 /**
  * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» can be wider than a fifth of the
  * drawer, with larger text or on a narrow phone. `BasicText` does not read the theme, so it takes the tab's style, colour and the content direction
- * (docs/rtl.md, rule 7).
+ * (docs/internals/rtl.md, rule 7).
  */
 @Composable
 private fun TabLabel(text: String) {

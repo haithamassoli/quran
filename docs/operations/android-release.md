@@ -1,13 +1,18 @@
+---
+paths:
+  - "tools/release_android.py"
+  - ".github/workflows/android-release.yml"
+---
+
 # Android release
 
-Run `python3 tools/release_android.py` from the checkout on the signing Mac with Python 3.11+, JDK 21,
-`ANDROID_HOME` and the [offline pack](../tools/quran-data/README.md) in `build/quran-pack`.
-Set `versionName` and a strictly increasing `versionCode` in [Gradle](../apps/android/build.gradle.kts)
-before each new release. A beta is `1.5.0-beta.1`: publish it on GitHub as a pre-release, so that the latest release
-stays the stable one, and give the final version a higher `versionCode`.
-Run `pnpm check:changed` first. The script never uploads anything.
-To try the release code on your own phone first, next to the store copy, run `./gradlew :apps:android:installBeta`
-(the `beta` build type: R8 and the baseline profile, signed with the debug key; see DEVELOPMENT.md).
+Run `python3 tools/release_android.py` from the checkout on the signing Mac with Python 3.11+, JDK 21, `ANDROID_HOME`
+and the [data pack](../../tools/quran-data/README.md) in `build/quran-pack`. Set `versionName` and a strictly
+increasing `versionCode` in [Gradle](../../apps/android/build.gradle.kts) before each new release. A beta is
+`1.5.0-beta.1`: publish it on GitHub as a pre-release, so that the latest release stays the stable one, and give the
+final version a higher `versionCode`. Run `pnpm check:changed` first. The script never uploads anything. To try the
+release code on your own phone first, next to the store copy, run `./gradlew :apps:android:installBeta` (the `beta`
+build type: R8 and the baseline profile, signed with the debug key).
 
 The script stages only manifest entries and page images, excluding optional local tafsir downloads.
 Normal Gradle builds still work without a pack. Keep the release keys off CI and outside the checkout.
@@ -35,10 +40,11 @@ destination is preserved. Move it aside before rebuilding the same version.
 
 ## GitHub Actions
 
-After merge, run **Actions → Android release → Run workflow** on `main`. Leave **draft** unchecked
-for a rehearsal. This downloads the [versioned pack](https://github.com/haithamassoli/quran/releases/tag/data-2026-12-13),
-checks its pinned SHA-256, builds both release archives and verifies their contents without signing.
-Update the URL and digest together after reviewing a new pack. Pull requests never trigger signing.
+After merge, run **Actions → Android release → Run workflow** on `main`. Leave **draft** unchecked for a rehearsal.
+This downloads the [versioned pack](https://github.com/haithamassoli/quran/releases/tag/data-2026-12-13), checks its
+pinned SHA-256, builds both release archives and verifies their contents without signing. Update the URL and digest
+together after reviewing a new pack ([web-deployment.md](web-deployment.md) names the other places). Pull requests
+never trigger signing.
 
 For signed drafts, configure the **android-release** environment first. Restrict deployments to main
 and require a trusted reviewer. Review the entire commit, including build scripts, before approving.

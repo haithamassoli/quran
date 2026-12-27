@@ -2,7 +2,7 @@
   The list that opens the index, wherever it appears (drawer tab, reader and memorization bars, listening screen,
   tour): three rounded lines, the last one shorter and ending on the left, as the last line of an Arabic paragraph
   does. Drawn that way instead of autoMirrored because the reader's top bar is laid out left to right on purpose
-  (docs/rtl.md, rule 5), and the icon must read the same there as in the drawer.
+  (docs/internals/rtl.md, rule 5), and the icon must read the same there as in the drawer.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"

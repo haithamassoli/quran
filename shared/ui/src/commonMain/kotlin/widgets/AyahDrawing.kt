@@ -67,7 +67,7 @@ private fun picture(
     val room = width - 2 * margin
     val measurer = TextMeasurer(widgetFonts(), density, LayoutDirection.Rtl)
 
-    // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/rtl.md, 7).
+    // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/internals/rtl.md, 7).
     fun layout(size: Int): TextLayoutResult =
         measurer.measure(
             text,
