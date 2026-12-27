@@ -19,7 +19,8 @@
 // build and Swift tests only when apps/ios changed (pnpm test runs the Kotlin/JS tests of shared/core, which the web app
 // imports). It leaves to CI (and --full) Android Lint, the Android host and iOS runs of the shared tests, the
 // APK, the benchmarks and the web production build: they take minutes and fail rarely once the fast set passes.
-// The summary lists what it left out.
+// The summary lists what it left out. It also names the pages of docs/ about the changed code that did not change:
+// no check can tell whether what they say is still true.
 //
 // The result is one of (a local result: CI decides the pull request):
 //   PASS     every selected check ran and passed
@@ -45,6 +46,7 @@ import {
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import { classify, git, localChanges } from "./changes.mjs";
+import { pagesToReread } from "./docs.mjs";
 
 // The usage is the comment at the top of this file, from its fifth line.
 const HEADER = readFileSync(new URL(import.meta.url), "utf8").split("\n");
@@ -164,8 +166,8 @@ function pinned(machine, tool, versionName, args) {
   return { missing: `no ${versionName} in ci.yml for uvx, and ${tool} not installed` };
 }
 
-// The change detection itself: its tests are quick and need nothing but git.
-const DETECTION = /^tools\/(changes|check-changed|test-repo)(\.test)?\.mjs$/;
+// The check scripts themselves: their tests are quick and need nothing but git.
+const SCRIPTS = /^tools\/(changes|check-changed|docs|test-repo)(\.test)?\.mjs$/;
 
 // The Gradle tasks of the kotlin job of ci.yml, and the fast subset. The shared tests are common code, so one
 // target catches nearly every failure: the JVM, the broadest one locally (shared/data has JVM-only tests), and
@@ -204,17 +206,14 @@ export function plan(areas, files, options, machine) {
   const leftToCi = (label, hint) => add(label, [], { optional: `CI runs it; ${hint}` });
 
   light("public files", ["sh", "tools/check-public-files.sh"]);
+  // Always, as in CI: a file that moved or a label that changed breaks a page as well as an edit of the page does.
+  light("docs", [process.execPath, "tools/docs.mjs", "check"]);
   // CI runs it on every change; here only when the UI code or the script itself can have changed the result.
   if (areas.web || areas.kotlin || files.includes("tools/check-rtl.sh")) {
     light("rtl", ["sh", "tools/check-rtl.sh"]);
   }
-  if (files.some((file) => DETECTION.test(file))) {
-    light("change detection tests", [
-      process.execPath,
-      "--test",
-      "tools/changes.test.mjs",
-      "tools/check-changed.test.mjs",
-    ]);
+  if (files.some((file) => SCRIPTS.test(file))) {
+    light("tests of the check scripts", [process.execPath, "--test", "tools/*.test.mjs"]);
   }
 
   // The app build and its Swift tests are the only check of a change in apps/ios, so that change selects them;
@@ -529,7 +528,10 @@ function runLogs(root) {
   return mkdtempSync(`${logs}/run-${new Date().toISOString().replace(/[:.]/g, "-")}-`);
 }
 
-function printSummary(results) {
+// A change of shared code reaches half the pages, and nobody reads a long list: the ones it touches most come first.
+const SHOWN_PAGES = 8;
+
+function printSummary(results, pages) {
   const list = (title, items) => {
     if (items.length > 0) console.log(`${title}:\n${items.map((item) => `  ${item}`).join("\n")}`);
   };
@@ -539,6 +541,13 @@ function printSummary(results) {
   list("skipped on request", results.requested);
   list("could not run", results.missing);
   list("FAILED", results.failed);
+  if (pages.length > 0) {
+    const more = pages.length - SHOWN_PAGES;
+    console.log(
+      `\nPages about the changed code: ${pages.slice(0, SHOWN_PAGES).join(", ")}${more > 0 ? ` and ${more} more` : ""}.` +
+        " Correct what is no longer true in them; most changes need nothing (AGENTS.md).",
+    );
+  }
 }
 
 async function main(argv) {
@@ -623,6 +632,7 @@ async function main(argv) {
     return 0;
   }
 
+  const pages = pagesToReread(counted, root);
   // A run with a check that cannot run here is not replayed: the PASS it would show came from a machine that
   // had the tool. --no-cache still computes the key, so that a failure it finds clears the cached PASS.
   const key = fingerprint(root, changes, options, checks);
@@ -631,7 +641,7 @@ async function main(argv) {
     console.log(
       `\nThe same changes passed these checks at ${last.at}; nothing ran again (--no-cache runs them anyway).`,
     );
-    printSummary(last.results);
+    printSummary(last.results, pages);
     const { status, note, exitCode } = verdict(last.results, options.strict);
     console.log(`\n${status}: ${note}. A local result; CI runs the full jobs on the pull request.`);
     return exitCode;
@@ -676,7 +686,7 @@ async function main(argv) {
     else if (status === 0) results.passed.push(`${check.label} (${took})`);
     else results.failed.push(`${check.label} (${took}; ${log})`);
   }
-  printSummary(results);
+  printSummary(results, pages);
 
   const { status, note, exitCode } = verdict(results, options.strict);
   if (status === "PASS" || status === "PARTIAL") {

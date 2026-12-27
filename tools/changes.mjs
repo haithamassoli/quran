@@ -67,9 +67,9 @@ const RULES = {
 
 export const AREAS = Object.keys(RULES);
 
-// Paths no CI job reads, once the rules above have had their say (a JSON file under .vscode is still linted).
-// The public-files and rtl jobs run on every change, so they cover their own scripts. The tools/perf scripts
-// run by hand on a Mac with a simulator or emulator, never in CI.
+// Paths that start no CI job, once the rules above have had their say (a JSON file under .vscode is still linted).
+// The public-files, rtl and docs jobs run on every change, so they cover their own scripts and every page. The
+// tools/perf scripts run by hand on a Mac with a simulator or emulator, never in CI.
 const INERT = [
   /^docs\//,
   /^\.(agents|claude|vscode)\//,

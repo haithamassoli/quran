@@ -75,7 +75,8 @@ describe("classify", () => {
     for (const path of [
       "README.md",
       "AGENTS.md",
-      "docs/rtl.md",
+      "docs/internals/rtl.md",
+      ".claude/rules/internals",
       ".agents/skills/verify-ios/SKILL.md",
       ".claude/skills",
       "tools/check-public-files.sh",
@@ -93,7 +94,7 @@ describe("classify", () => {
   });
 
   test("a path no rule knows affects every area and is reported", () => {
-    const { areas, unknown } = classify(["docs/rtl.md", ".gitignore", "lefthook.yml"]);
+    const { areas, unknown } = classify(["docs/README.md", ".gitignore", "lefthook.yml"]);
     assert.deepEqual(unknown, [".gitignore", "lefthook.yml"]);
     assert.ok(AREAS.every((area) => areas[area]));
   });
