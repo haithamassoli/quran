@@ -12,6 +12,8 @@ private const val SETTINGS = "الإعدادات"
 private const val PRACTICE_MODE = "وضع الحفظ"
 private const val LEAVE_PRACTICE = "إنهاء وضع الحفظ"
 private const val LISTENING_MODE = "وضع الاستماع"
+private const val DAILY_PORTIONS = "وردي"
+private const val MEMORIZED = "حفظي"
 private const val BACK = "رجوع"
 private const val APPEARANCE_SECTION = "المظهر والألوان"
 private const val DISPLAY_SHEET = "حركة الصفحات"
@@ -50,6 +52,18 @@ internal fun UiDevice.visitScreens() {
 
     openListening()
     closeListening()
+}
+
+/** Looks into «وردي» and «حفظي», under the modes in their menu. Starts and ends on the page. */
+internal fun UiDevice.visitPortions() {
+    for (screen in listOf(DAILY_PORTIONS, MEMORIZED)) {
+        openFromModes(screen)
+        find(By.desc(BACK))
+        flingScreen(times = 1)
+        find(By.desc(BACK)).click()
+        find(By.desc(INDEX))
+        waitForIdle()
+    }
 }
 
 /**
