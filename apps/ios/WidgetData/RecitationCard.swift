@@ -71,12 +71,23 @@ enum RecitationStore {
         return file
     }
 
+    /// Whether the cover of `surah` is there in the `design` the app draws now. An update of the app may change that.
+    static func hasCover(of surah: Int, design: Int) -> Bool {
+        AppGroup.defaults.integer(forKey: designKey) == design && cover(of: surah) != nil
+    }
+
+    /// The number of the design the one cover on disk is drawn in.
+    private static let designKey = "recitation.coverDesign"
+
     /// Keeps only the newest cover: the widget shows one surah at a time.
-    static func saveCover(_ png: Data, of surah: Int) {
+    static func saveCover(_ png: Data, of surah: Int, design: Int) {
         guard let folder else { return }
         let manager = FileManager.default
         let name = "cover-\(surah).png"
-        try? AppGroup.save(png, to: folder.appendingPathComponent(name))
+        // Not the old design's number beside a cover that could not be written.
+        AppGroup.defaults.removeObject(forKey: designKey)
+        do { try AppGroup.save(png, to: folder.appendingPathComponent(name)) } catch { return }
+        AppGroup.defaults.set(design, forKey: designKey)
         let old = (try? manager.contentsOfDirectory(atPath: folder.path)) ?? []
         for file in old where file.hasPrefix("cover-") && file != name {
             try? manager.removeItem(at: folder.appendingPathComponent(file))

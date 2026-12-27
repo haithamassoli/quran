@@ -13,10 +13,17 @@ import platform.Foundation.NSData
 interface RecitationWidgetHost {
     fun show(snapshot: RecitationSnapshot)
 
-    /** The cover of [surah] as a PNG. */
+    /** Whether the host has the cover of [surah] on disk, given to [showArtwork] with this [design]. */
+    fun hasArtwork(
+        surah: Int,
+        design: Int,
+    ): Boolean
+
+    /** The cover of [surah] as a PNG, and the number of the [design] it is drawn in. */
     fun showArtwork(
         surah: Int,
         png: NSData,
+        design: Int,
     )
 }
 
@@ -25,10 +32,15 @@ internal actual fun widgetSink(): WidgetSink? {
     return object : WidgetSink {
         override fun show(snapshot: RecitationSnapshot) = host.show(snapshot)
 
+        override fun hasArtwork(
+            surah: Int,
+            design: Int,
+        ) = host.hasArtwork(surah, design)
+
         override fun showArtwork(
             surah: Int,
             artwork: WidgetArtwork,
-        ) = host.showArtwork(surah, artwork.png.toNSData())
+        ) = host.showArtwork(surah, artwork.png.toNSData(), artwork.design)
     }
 }
 

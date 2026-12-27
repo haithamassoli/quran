@@ -44,8 +44,12 @@ final class RecitationWidgets: @preconcurrency RecitationWidgetHost {
         reload()
     }
 
-    func showArtwork(surah: Int32, png: Data) {
-        RecitationStore.saveCover(png, of: Int(surah))
+    func hasArtwork(surah: Int32, design: Int32) -> Bool {
+        RecitationStore.hasCover(of: Int(surah), design: Int(design))
+    }
+
+    func showArtwork(surah: Int32, png: Data, design: Int32) {
+        RecitationStore.saveCover(png, of: Int(surah), design: Int(design))
         reload()
     }
 

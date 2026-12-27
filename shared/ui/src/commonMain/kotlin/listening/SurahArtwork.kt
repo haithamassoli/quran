@@ -62,6 +62,12 @@ import kotlin.math.sin
 private const val SYSTEM_ARTWORK_PIXELS = 720
 
 /**
+ * Raise it with every change to what [drawSurahArtwork] draws, a surah's palette and the title font of the pack
+ * included: the home-screen widgets keep a surah's cover on disk, and draw it again only when this is another number.
+ */
+internal const val ARTWORK_DESIGN = 1
+
+/**
  * How a surah is named on its artwork: the mushaf's calligraphic «سورة …» from the pack's title font, or, without the
  * pack, the plain name in [labelFont], the bold interface face that also writes the surah's number.
  */
@@ -76,7 +82,8 @@ internal class ArtworkTitle(
  * media controls (the notification, the lock screen, quick settings), where Android 13 and later also take the
  * player's colours from it. Both come from [drawSurahArtwork], so they cannot drift apart.
  *
- * Nothing about the artwork is stored: it is drawn from the surah's number, its palette and the pack's fonts.
+ * It is drawn from the surah's number, its palette and the pack's fonts. Only the home-screen widgets store it, one
+ * surah at a time ([ARTWORK_DESIGN]).
  */
 internal class SurahArtworks(
     private val mushaf: MushafRepository,
@@ -126,7 +133,8 @@ internal class SurahArtworks(
 
     /**
      * The artwork of [surah] as a square of [SYSTEM_ARTWORK_PIXELS]. The last few are kept: the system asks again on
-     * every ayah, and a recitation stays in one surah for many of them.
+     * every ayah, and a recitation stays in one surah for many of them. Not one with the plain name, which only stands in
+     * until the pack's font is there: the widgets would keep it on disk as the finished cover.
      */
     suspend fun image(
         surah: Int,
@@ -147,7 +155,7 @@ internal class SurahArtworks(
                     }
                 }
             }
-        images[surah] = image
+        if (title.font != null) images[surah] = image
         if (images.size > KEPT_IMAGES) images.remove(images.keys.first())
         return image
     }

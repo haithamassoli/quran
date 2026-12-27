@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.ui.graphics.ImageBitmap
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
@@ -100,7 +99,7 @@ class ListeningWidgetsTest {
     fun aLateCoverOfASurahLeftMeanwhileIsDropped() =
         runTest {
             val controller = controller()
-            val covers = mutableMapOf<Int, CompletableDeferred<ImageBitmap>>()
+            val covers = mutableMapOf<Int, CompletableDeferred<SurahCover>>()
             ListeningWidgets(
                 controller,
                 sink,
@@ -114,12 +113,12 @@ class ListeningWidgetsTest {
             assertEquals(listOf(1), sink.shown.map { it.surah }.distinct())
             controller.selectSurah(2)
             runCurrent()
-            covers.getValue(1).complete(FakeImageBitmap("1"))
+            covers.getValue(1).complete(fakeCover(1))
             runCurrent()
             held.release()
             runCurrent()
             assertTrue(sink.covers.isEmpty())
-            covers.getValue(2).complete(FakeImageBitmap("2"))
+            covers.getValue(2).complete(fakeCover(2))
             runCurrent()
             held.release()
             runCurrent()
@@ -135,7 +134,7 @@ class ListeningWidgetsTest {
             ListeningWidgets(
                 controller,
                 sink,
-                { surah -> if (fail) error("No pack") else FakeImageBitmap("$surah") },
+                { surah -> if (fail) error("No pack") else fakeCover(surah) },
                 backgroundScope,
                 ::fakeArtwork,
                 held,
@@ -155,7 +154,7 @@ class ListeningWidgetsTest {
     fun theCoverIsEncodedOffMainAndHandedOverBackOnIt() =
         runTest {
             val controller = controller()
-            ListeningWidgets(controller, sink, { FakeImageBitmap("$it") }, backgroundScope, ::fakeArtwork, held)
+            ListeningWidgets(controller, sink, ::fakeCover, backgroundScope, ::fakeArtwork, held)
             runCurrent()
             // Drawn, then waiting for the background: nothing reached the sink yet.
             assertEquals(1, held.waiting)
@@ -170,7 +169,7 @@ class ListeningWidgetsTest {
     fun aSurahLeftWhileItsCoverWasEncodedGetsNoCover() =
         runTest {
             val controller = controller()
-            ListeningWidgets(controller, sink, { FakeImageBitmap("$it") }, backgroundScope, ::fakeArtwork, held)
+            ListeningWidgets(controller, sink, ::fakeCover, backgroundScope, ::fakeArtwork, held)
             runCurrent()
             controller.selectSurah(2)
             runCurrent()
@@ -180,11 +179,53 @@ class ListeningWidgetsTest {
             assertEquals(listOf("2"), sink.pngs.map { it.decodeToString() })
         }
 
+    @Test
+    fun aCoverTheWidgetsKeptIsNotDrawnAgainUntilItsSurahChanges() =
+        runTest {
+            val controller = controller()
+            val drawn = mutableListOf<Int>()
+            sink.stored = 1 to ARTWORK_DESIGN
+            ListeningWidgets(
+                controller,
+                sink,
+                { surah -> fakeCover(surah).also { drawn += surah } },
+                backgroundScope,
+                ::fakeArtwork,
+                held,
+            )
+            runCurrent()
+            held.release()
+            runCurrent()
+            assertEquals(1, sink.shown.last().surah)
+            assertTrue(drawn.isEmpty())
+            controller.selectSurah(2)
+            runCurrent()
+            held.release()
+            runCurrent()
+            assertEquals(listOf(2), drawn)
+            assertEquals(listOf(2), sink.covers)
+        }
+
+    @Test
+    fun aCoverOfAnEarlierDesignIsDrawnAgain() =
+        runTest {
+            val controller = controller()
+            sink.stored = 1 to ARTWORK_DESIGN - 1
+            ListeningWidgets(controller, sink, ::fakeCover, backgroundScope, ::fakeArtwork, held)
+            runCurrent()
+            held.release()
+            runCurrent()
+            assertEquals(listOf(1), sink.covers)
+        }
+
     private val held = HeldDispatcher()
 }
 
+private fun fakeCover(surah: Int) = SurahCover(FakeImageBitmap("$surah"), titled = true)
+
 /** Encoding without Skia or android.graphics: the PNG is the cover's name. */
-private fun fakeArtwork(cover: ImageBitmap) = WidgetArtwork(cover, (cover as FakeImageBitmap).name.encodeToByteArray())
+private fun fakeArtwork(cover: SurahCover) =
+    WidgetArtwork(cover.image, (cover.image as FakeImageBitmap).name.encodeToByteArray(), ARTWORK_DESIGN)
 
 /** The background the widgets encode on, which runs what it was given only when the test releases it. */
 private class HeldDispatcher : CoroutineDispatcher() {
@@ -208,9 +249,17 @@ private class TestSink : WidgetSink {
     val covers = mutableListOf<Int>()
     val pngs = mutableListOf<ByteArray>()
 
+    /** The surah and the design of the one cover on disk. */
+    var stored: Pair<Int, Int>? = null
+
     override fun show(snapshot: RecitationSnapshot) {
         shown += snapshot
     }
+
+    override fun hasArtwork(
+        surah: Int,
+        design: Int,
+    ) = stored == surah to design
 
     override fun showArtwork(
         surah: Int,
@@ -218,6 +267,7 @@ private class TestSink : WidgetSink {
     ) {
         covers += surah
         pngs += artwork.png
+        stored = surah to artwork.design
     }
 }
 

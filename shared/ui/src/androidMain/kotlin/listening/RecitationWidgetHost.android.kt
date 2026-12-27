@@ -14,11 +14,21 @@ import org.koin.mp.KoinPlatform
 interface RecitationWidgetHost {
     fun show(snapshot: RecitationSnapshot)
 
-    /** The cover of [surah], with [png] already encoded off the main thread for the host to keep on disk. */
+    /** Whether the host has the cover of [surah] on disk, given to [showArtwork] with this [design]. */
+    fun hasArtwork(
+        surah: Int,
+        design: Int,
+    ): Boolean
+
+    /**
+     * The cover of [surah], with [png] already encoded off the main thread for the host to keep on disk, and the number
+     * of the [design] it is drawn in.
+     */
     fun showArtwork(
         surah: Int,
         artwork: Bitmap,
         png: ByteArray,
+        design: Int,
     )
 }
 
@@ -27,10 +37,15 @@ internal actual fun widgetSink(): WidgetSink? {
     return object : WidgetSink {
         override fun show(snapshot: RecitationSnapshot) = host.show(snapshot)
 
+        override fun hasArtwork(
+            surah: Int,
+            design: Int,
+        ) = host.hasArtwork(surah, design)
+
         override fun showArtwork(
             surah: Int,
             artwork: WidgetArtwork,
-        ) = host.showArtwork(surah, artwork.image.asAndroidBitmap(), artwork.png)
+        ) = host.showArtwork(surah, artwork.image.asAndroidBitmap(), artwork.png, artwork.design)
     }
 }
 
