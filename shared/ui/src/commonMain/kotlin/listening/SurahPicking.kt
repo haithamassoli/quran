@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,8 +53,7 @@ internal fun rememberSurahPicking(): SurahPicking {
  */
 @Stable
 internal class DownloadsPlace(
-    val list: LazyListState,
-    val field: TextFieldState,
+    val searched: SearchedPlace,
     val opened: Map<Reciter, DownloadState>,
 )
 

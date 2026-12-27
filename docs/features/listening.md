@@ -87,3 +87,5 @@ A surah plays in the current voice, a reciter takes over the current surah.
 - Shuffle, press next twice, then previous twice: what was heard comes back.
 - Flight mode: a downloaded surah plays, another fails and can be tried again.
 - Lock the phone at the end of a streamed surah: the next one starts.
+- Search the surahs, the voices and the downloads on a phone and on a tablet, both on their side: the keyboard stays
+  open, and matches show above it.

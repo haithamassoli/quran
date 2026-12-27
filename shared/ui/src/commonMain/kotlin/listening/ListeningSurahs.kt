@@ -3,16 +3,15 @@ package com.haithamassoli.aywabayan.ui.listening
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SurahList(
     state: ListeningState,
     controller: ListeningController,
+    title: @Composable () -> Unit,
     play: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -72,7 +72,7 @@ internal fun SurahList(
     // Any choice made in the list closes it, so only the recitation moving on to another surah changes these:
     // the surah it finished is no longer left part way.
     val remembered = remember(current) { controller.rememberedAyahs() }
-    DownloadableSurahs(state.reciter, state, controller, first = current) { surah, download, place, press ->
+    DownloadableSurahs(state.reciter, state, controller, title, first = current) { surah, download, place, press ->
         val playing = surah.number == current && state.playing
         SurahRow(
             surah,
@@ -102,8 +102,9 @@ internal fun SurahPicker(
     reciter: Reciter,
     state: ListeningState,
     controller: ListeningController,
+    title: @Composable () -> Unit,
 ) {
-    DownloadableSurahs(reciter, state, controller, first = 1) { surah, download, place, press ->
+    DownloadableSurahs(reciter, state, controller, title, first = 1) { surah, download, place, press ->
         SurahRow(
             surah,
             SurahNote.Details,
@@ -123,14 +124,15 @@ private class RowPlace(
 )
 
 /**
- * The search and the surahs it finds, opened at [first]. [row] draws one with [reciter]'s download of it, and calls
- * `press` to download it, stop it, or delete it once the reader confirms.
+ * The [title], whose voice it is, the search and the surahs it finds, opened at [first]. [row] draws one with
+ * [reciter]'s download of it, and calls `press` to download it, stop it, or delete it once the reader confirms.
  */
 @Composable
 private fun DownloadableSurahs(
     reciter: Reciter,
     state: ListeningState,
     controller: ListeningController,
+    title: @Composable () -> Unit,
     first: Int,
     row: @Composable (surah: SurahInfo, download: SurahDownload, place: RowPlace, press: () -> Unit) -> Unit,
 ) {
@@ -143,20 +145,16 @@ private fun DownloadableSurahs(
     val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
     // Every letter typed changes the matches, and the best ones are at the top.
     LaunchedEffect(query) { list.scrollToItem(if (query.isEmpty()) start else 0) }
-    // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
-    Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ListSearchField(
-            field,
-            stringResource(Res.string.listening_surah_search),
-            stringResource(Res.string.listening_surah_search_hint),
-        )
-        if (downloads.removalFailed) {
-            Text(
-                stringResource(Res.string.listening_remove_failed),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+    SearchedList(
+        head = {
+            title()
+            VoiceLine(reciter)
+            SurahSearch(field, downloads.removalFailed)
+        },
+        gap = 12.dp,
+        // The number of a surah, its name and its download.
+        listWidth = 280.dp,
+    ) {
         LazyColumn(
             state = list,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -189,6 +187,26 @@ private fun DownloadableSurahs(
         SurahRemovalDialog(surah, reciter, dismiss = { removing = null }) {
             controller.removeDownload(reciter, surah.number)
         }
+    }
+}
+
+/** The search over the surahs, and under it that one could not be deleted. */
+@Composable
+private fun SurahSearch(
+    field: TextFieldState,
+    removalFailed: Boolean,
+) {
+    ListSearchField(
+        field,
+        stringResource(Res.string.listening_surah_search),
+        stringResource(Res.string.listening_surah_search_hint),
+    )
+    if (removalFailed) {
+        Text(
+            stringResource(Res.string.listening_remove_failed),
+            Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 

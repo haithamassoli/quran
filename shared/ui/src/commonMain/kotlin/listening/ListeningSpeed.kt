@@ -107,8 +107,8 @@ internal fun SpeedPill(
  * sheet stays open: the voice answers at once, and the reader goes on until it sounds right. Slower is at the start
  * of the row, the right, as it is on the slider.
  *
- * @param compact the smaller buttons and number of a phone on its side, where the speed shares the sheet's height
- *   with nothing but its title and has half its width.
+ * @param compact the smaller buttons and number of a phone on its side, where the speed stands under the title and the
+ *   search, in half of the sheet's width.
  */
 @Composable
 internal fun SpeedChoices(

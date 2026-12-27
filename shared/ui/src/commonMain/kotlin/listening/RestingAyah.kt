@@ -7,13 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -138,7 +136,7 @@ internal fun Modifier.restingRoom(
 /** What the smaller of two opposite insets lacks: with it the middle of the content is the middle of the window. */
 @Composable
 private fun evenInsets(): PaddingValues {
-    val insets = WindowInsets.safeDrawing
+    val insets = sceneInsets()
     val direction = LocalLayoutDirection.current
     return with(LocalDensity.current) {
         val across = insets.getRight(this, direction) - insets.getLeft(this, direction)
