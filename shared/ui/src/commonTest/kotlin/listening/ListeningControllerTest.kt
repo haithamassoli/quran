@@ -460,6 +460,21 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun aLongRunOfAyahsInOneStretchIsHeardOnce() =
+        runTest {
+            // As when a timing misses ayahs next to some that Warsh joins.
+            library.missing += (2..6).map { AyahKey(1, it) }
+            val controller = controller()
+            controller.selectReciter(Reciters.require(SURAH_RECITER))
+            controller.selectSurah(1)
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(1, 7), controller.state.value.key)
+            assertEquals(1, player.continued)
+        }
+
+    @Test
     fun aStoppingTimerDoesNotCarryTheVoiceIntoTheNextAyah() =
         runTest {
             val controller = controller()

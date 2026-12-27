@@ -144,7 +144,8 @@ fun timedAyahs(
  * The stretch of each ayah of a surah file, from the start of every ayah in order. An ayah ends where the next one
  * starts, so the voice runs on without a gap. The first one starts at [start] when the recitation has an opening to
  * skip, and at the beginning of the file otherwise, so the isti'adha and basmala are heard with it. The last one
- * runs to [end], or to the end of the file.
+ * runs to [end], or to the end of the file, also when a source gives an [end] that is not after its start. A time
+ * before the file's beginning is its beginning.
  */
 fun ayahSpans(
     starts: List<Long>,
@@ -152,8 +153,10 @@ fun ayahSpans(
     end: Long?,
 ): List<AyahSpan> {
     require(starts.isNotEmpty() && starts.zipWithNext().all { (a, b) -> a <= b })
-    return starts.mapIndexed { index, at ->
-        val from = if (index == 0) minOf(at, start ?: 0) else at
-        AyahSpan(from, starts.getOrNull(index + 1) ?: end)
+    val times = starts.map { it.coerceAtLeast(0) }
+    val last = end?.takeIf { it > times.last() }
+    return times.mapIndexed { index, at ->
+        val from = if (index == 0) minOf(at, (start ?: 0).coerceAtLeast(0)) else at
+        AyahSpan(from, times.getOrNull(index + 1) ?: last)
     }
 }

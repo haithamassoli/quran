@@ -167,6 +167,8 @@ describe("spansFromStarts", () => {
       { start: 0, end: 900 },
       { start: 900, end: null },
     ]);
+    // An end that is not after the last start is no end.
+    expect(spansFromStarts([400, 900], null, 500)[1]).toEqual({ start: 900, end: null });
   });
 
   it("is empty for starts out of order", () => {

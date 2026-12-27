@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.core.practice
 
-import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,12 +82,6 @@ class ReciterTest {
         assertEquals(6_214, warsh.sumOf { it.size })
         // No ayah of the mushaf is opened twice or out of order.
         for (opened in warsh.map { it.filterNotNull() }) assertEquals(opened.distinct().sorted(), opened)
-        // At most three ayahs in a row are heard with the one before: the player skips no more (MAX_SHARED in
-        // ListeningController).
-        for ((index, opened) in warsh.withIndex()) {
-            val starts = listOf(1) + opened.filterNotNull() + (Surahs.all[index].ayahCount + 1)
-            assertTrue(starts.zipWithNext().all { (from, to) -> to - from - 1 <= 3 }, "surah ${index + 1}")
-        }
         // The basmala is not counted, and «غير المغضوب عليهم» is an ayah.
         assertEquals(listOf(2, 3, 4, 5, 6, 7, null), warsh[0])
         // «الم» and «ذلك الكتاب» are one ayah.
@@ -110,6 +103,8 @@ class ReciterTest {
             listOf(AyahSpan(5_000, 16_838), AyahSpan(16_838, 37_136)),
             ayahSpans(listOf(10_700, 16_838), start = 5_000, end = 37_136),
         )
+        // A source's impossible times: an end that is not after the last start, and a start before the file's.
+        assertEquals(listOf(AyahSpan(0, 900), AyahSpan(900, null)), ayahSpans(listOf(-5, 900), start = -9, end = 900))
         assertFailsWith<IllegalArgumentException> { ayahSpans(listOf(2, 1), null, null) }
     }
 }
