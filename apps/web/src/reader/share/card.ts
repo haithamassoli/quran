@@ -108,7 +108,8 @@ function fontFile(name: string): Promise<string> {
 async function fetchFont(url: string, name: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
-  const file = join(await ownFolder(), name);
+  // Without the comment the build cannot tell where this is, and copies the whole of apps/web into the function.
+  const file = join(/* turbopackIgnore: true */ await ownFolder(), name);
   await writeFile(file, Buffer.from(await response.arrayBuffer()));
   return file;
 }
