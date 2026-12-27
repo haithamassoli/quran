@@ -1,0 +1,80 @@
+---
+paths:
+  - "apps/web/public/sw.js"
+  - "apps/web/next.config.ts"
+  - "apps/web/src/app/{app,privacy,offline,account,og}/**"
+  - "apps/web/src/app/{error,global-error,not-found,manifest,page,robots,sitemap}.{ts,tsx}"
+  - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
+  - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
+  - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
+  - "apps/web/src/reader/{offline,opening,boot,data,features}.{ts,tsx}"
+  - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
+---
+
+# The web app alone
+
+What only the site has: reading offline and installing it, the pages around the reader, the previews of its links, and
+what it shows without a data pack. The reader itself is in [reader.md](reader.md), its addresses in
+[links.md](links.md).
+
+## Offline
+
+There are two layers, and only a production build has either.
+
+- **Every visitor** gets the service worker, which keeps one page: «لا يوجد اتصال بالإنترنت», shown at the address
+  that failed. It has to work without its scripts.
+- **«تنزيل المصحف للقراءة دون اتصال»** in the settings keeps the pages, the search and the reader's code. Then every
+  address of a place opens offline. Downloading a recitation brings this download with it.
+- The worker asks the network first for a page, and its cache only when that fails. It never keeps searches or
+  anything the reader typed.
+- Offline, a reader who left the text mushaf or the tafsir mode open finds «المصحف». Tafsirs, word audio and tajweed
+  fonts not seen yet need the network unless they were kept on their own.
+- A download that stops goes on where it was. A cancelled first one leaves nothing behind; a cancelled update leaves
+  the older copy working.
+- Removing it asks first, and leaves the worker in place.
+- When the reader needs something new to work offline, add it to the list in
+  [offline.tsx](../../apps/web/src/reader/offline.tsx) and raise the version of the shell there. Without that, older
+  downloads go on without it and nobody is told. The worker hands out only the paths it names (`sw.js`); anything else
+  is taken from the cache by the code that needs it (`data.ts`).
+- The cache keeps its name, so that an older download still opens. Only a change of the pages' own format needs
+  another name, in `sw.js`, `data.ts` and `boot.tsx` together.
+
+## While something is on its way
+
+The page answers before the code of its sheets and modes has come. What is tapped in the meantime shows a thin line at
+the top of the window and opens by itself. Another choice drops it, and so does scrolling its page out of sight. If it
+cannot come, a short message says so and the page stays in use.
+
+## Pages around the reader
+
+- **`/app`** is the one link that is shared. The server sends an iPhone to the App Store and an Android device to
+  Google Play. An iPad calls itself a Mac, so it goes on only once the page has loaded. Everyone else gets the page,
+  the crawlers that make a chat's preview too, although they call themselves phones.
+- **`/privacy`** is [privacy.md](../privacy.md) as it was at the build. It reads only headings, paragraphs, flat
+  lists, bold and links. The apps, both stores and Google's sign-in screen link to it.
+- **`/account/delete`** is for the stores and for a reader without the app. It leads to «الحساب والمزامنة»
+  ([account.md](account.md)) and is a 404 in a build without accounts.
+- **A page that is not there, or fails.** «افتح فهرس السور» on both leads to `/`, which is the reader. When the root
+  layout itself fails, the error page brings its own theme and texts.
+
+## Previews of links
+
+- A link to a place has a title and a card of its own, at `/og` and the same path with `.jpg`. Ayahs that do not fit
+  at a readable size are never cut: the card then names the place alone. Without a pack it is the site's card.
+- The address in a preview has no query, because the pages are static. A tap on the card that Facebook or LinkedIn
+  draws opens the ayah in the reader's own mode.
+- For search engines an ayah, a page, a juz and a hizb are parts of their surah's page.
+
+## Without a data pack
+
+`/` shows «لا تتضمن هذه النسخة بيانات المصحف» above an index of the 114 surahs with a search of its own. A surah's
+page shows its facts and the links to its neighbours. Fresh checkouts and CI run like this, so it has to keep working.
+
+## Check
+
+- Offline needs a production server on localhost or HTTPS. Download, disconnect, then reload, turn pages, search and
+  open `/surah/2/255`.
+- Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
+- A slow connection: tap a word or a mode in the first seconds, then tap another.
+- `/app` as an iPhone, an Android phone, an iPad, a computer and `facebookexternalhit`.
+- Without a pack: the first surah has no link before it and the last none after it.

@@ -9,9 +9,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
 // How the benchmarks drive the app. A link would skip the work they measure on the way, so they get around the way a
-// reader does (docs/feature-map.md, "Getting around"): through the Arabic content descriptions and texts of
-// shared/ui's string resources, and screen coordinates for the page itself. The layout is right to left: page 1
-// is at the right, and the next page is a swipe from left to right.
+// reader does (docs/features/getting-around.md): through the Arabic content descriptions and texts of shared/ui's
+// string resources, and screen coordinates for the page itself. The layout is right to left: page 1 is at the right,
+// and the next page is a swipe from left to right.
 
 // The `benchmarkRelease` and `nonMinifiedRelease` builds have their own ID (apps/android/build.gradle.kts), so that
 // they install next to the store copy.
