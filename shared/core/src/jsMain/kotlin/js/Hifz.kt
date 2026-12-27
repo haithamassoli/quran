@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.core.hifz.lessonTwins
 import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.pairsToAsk
+import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
 import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
@@ -92,6 +93,12 @@ class HifzBook internal constructor(
         val questions = deck(record, asked, texts.toList(), similar = similar?.table)
         return json.encodeToString(ListSerializer(HifzQuestion.serializer()), questions)
     }
+
+    /** The `HifzTest` before this one that asked about the same thing, or `null`. */
+    fun previousTest(test: String): String? =
+        record.tests
+            .previous(json.decodeFromString(HifzTest.serializer(), test))
+            ?.let { json.encodeToString(HifzTest.serializer(), it) }
 
     private val memorized = record.memorized
 

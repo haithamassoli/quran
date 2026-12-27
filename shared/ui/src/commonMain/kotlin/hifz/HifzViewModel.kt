@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.SavedComparisons
+import com.haithamassoli.aywabayan.ui.reader.weakSpots
 import com.haithamassoli.aywabayan.ui.reader.withComparison
 import com.haithamassoli.aywabayan.ui.reader.withConfirmed
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +43,8 @@ internal class HifzNow(
     val today: Int,
     /** The comparisons the reader saved to review, by [pairId]. */
     val kept: Set<String> = emptySet(),
+    /** How many ayahs «راجع أخطائي» would ask about. */
+    val weak: Int = 0,
 ) {
     /** The similar ayahs to look at today ([pairId]). */
     val due: List<String> = record.duePairs(today, kept)
@@ -56,19 +59,31 @@ internal class HifzViewModel(
     private val settings: SettingsRepository,
     private val logger: Logger,
 ) : ViewModel() {
-    private val kept = settings.memorization.map { it.comparisons.keys }.distinctUntilChanged()
+    private val asked = settings.memorization.map { it.comparisons.keys to it.weakSpots().size }.distinctUntilChanged()
 
     /** `null` until the record has been read. */
     val state: StateFlow<HifzNow?> =
-        combine(hifz.record, localDays(), kept) { record, today, kept ->
+        combine(hifz.record, localDays(), asked) { record, today, (kept, weak) ->
             val planned = record.on(today)
-            HifzNow(planned, hifzView(planned, today), today, kept)
+            HifzNow(planned, hifzView(planned, today), today, kept, weak)
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of memorization" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
 
     /** What the parts of a screen change the record with, so that they need not know the view model. */
     val changes = HifzChanges(hifz, settings, viewModelScope, logger, Clock.System)
+
+    /** What the microphone of a test needs to know of the reader's choices, and to write down. */
+    val voiceOptions = settings.memorization
+
+    /** The reader has read what listening does, downloads and keeps, here or in «تتبّع قراءتي». */
+    fun introduceVoice() {
+        viewModelScope.launch {
+            logger.attempt("save that listening was explained") {
+                settings.updateMemorization { it.copy(recitationIntroduced = true) }
+            }
+        }
+    }
 
     /** The pages the plan of an earlier version has gone over, offered when the reader says what they know. */
     suspend fun previousPlan(): IntRange? {

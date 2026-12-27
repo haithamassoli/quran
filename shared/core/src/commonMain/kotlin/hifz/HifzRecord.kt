@@ -282,6 +282,8 @@ data class HifzTest(
     val score: Int,
     /** The ayahs that went wrong, `surah:ayah`. */
     val missed: List<String> = emptyList(),
+    /** The surah it was about, when it was one alone: a [HifzTestKind.JUZ] to the apps from before there were such. */
+    val surah: Int? = null,
 )
 
 /** The days after memorizing on which it is reviewed again, before it joins the round. */

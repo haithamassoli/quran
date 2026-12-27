@@ -164,6 +164,7 @@ private fun HifzRecord.juzToTest(): Int? {
     val tested =
         tests
             .filter { it.kind == HifzTestKind.JUZ || it.kind == HifzTestKind.EXAM || it.kind == HifzTestKind.PLACEMENT }
+            .filter { it.surah == null }
             .map { it.firstPage..it.lastPage }
     // Only what was memorized with the app: a reader who came with twenty ajza' is not sent twenty tests.
     return (1..MushafUnits.JUZS).firstOrNull { juz ->

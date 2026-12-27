@@ -86,6 +86,8 @@ export interface Test {
   score: number;
   /** `surah:ayah`. */
   missed: string[];
+  /** The surah it was about, when it was one alone. */
+  surah?: number | null;
 }
 
 export interface HifzRecord {
@@ -227,6 +229,8 @@ export interface Request {
   leaning?: boolean;
   /** The similar ayahs to ask about, `surah:ayah|surah:ayah`, and nothing else. */
   pairs?: string[];
+  /** This surah alone: it can begin or end within a page of the range. */
+  surah?: number | null;
 }
 
 export interface Answer {
@@ -234,6 +238,21 @@ export interface Answer {
   grade: Grade;
   prompts?: number;
   openings?: number;
+  /** Where it went wrong, when the microphone heard it. */
+  ayahs?: number[];
+}
+
+/** What the microphone made of an answer, by the places of its words from 0. */
+export interface Heard {
+  /** `null` when it heard too little to say anything. */
+  grade: Grade | null;
+  faults: number[];
+  unheard: number[];
+  /** An examiner's counts. */
+  prompts: number;
+  openings: number;
+  /** The ayahs to go over again if this was no good answer. */
+  ayahs: number[];
 }
 
 /** What a page of the map is: `undefined` for one not memorized, with how long ago it was recited (0 to 2). */

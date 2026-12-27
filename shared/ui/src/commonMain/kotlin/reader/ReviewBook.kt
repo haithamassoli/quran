@@ -7,12 +7,14 @@ import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.ReviewBook
 
 /** Keep a single question per ayah even if several words in it require attention. */
-internal fun Memorization.weakSpots(): List<AyahKey> {
-    val book = options.review
+internal fun Memorization.weakSpots(): List<AyahKey> = options.weakSpots()
+
+internal fun MemorizationPreferences.weakSpots(): List<AyahKey> {
+    val book = review
     val due =
         buildSet {
-            addAll(options.marks.keys.map { it.substringBeforeLast(':') })
-            options.comparisons.keys.forEach { addAll(it.split("|")) }
+            addAll(marks.keys.map { it.substringBeforeLast(':') })
+            comparisons.keys.forEach { addAll(it.split("|")) }
             addAll(book.confirmed.map { it.ayahId() })
             book.peeks.forEach { (word, n) -> if (weaknessDue(n, 0, false)) add(word.ayahId()) }
             book.retries.forEach { (key, n) -> if (weaknessDue(0, n, false)) add(key) }

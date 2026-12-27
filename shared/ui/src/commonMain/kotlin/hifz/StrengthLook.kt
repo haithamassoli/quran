@@ -1,8 +1,16 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
@@ -12,6 +20,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * How firm something is, as a colour and a mark: the colours alone would tell a reader who cannot tell them apart
@@ -59,6 +68,15 @@ internal fun HifzStrength?.look(): StrengthLook {
                 null,
             )
         }
+    }
+}
+
+/** The mark of [look] on a round ground of its own, beside words in large type. */
+@Composable
+internal fun StrengthMark(look: StrengthLook) {
+    val mark = look.mark ?: return
+    Box(Modifier.size(40.dp).background(look.ink, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(painterResource(mark), null, Modifier.size(22.dp), tint = look.fill)
     }
 }
 

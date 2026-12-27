@@ -13,11 +13,18 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.PLACEMENT_ROUND
 import com.haithamassoli.aywabayan.core.hifz.answeredPairs
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
+import com.haithamassoli.aywabayan.core.hifz.juzRequest
 import com.haithamassoli.aywabayan.core.hifz.mushaf
 import com.haithamassoli.aywabayan.core.hifz.pairId
 import com.haithamassoli.aywabayan.core.hifz.placement
+import com.haithamassoli.aywabayan.core.hifz.quickRequest
+import com.haithamassoli.aywabayan.core.hifz.surahRequest
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import kotlinx.serialization.Serializable
+
+/** Who listens to an exam and stops the reader. */
+@Serializable
+internal enum class HifzExaminer { APP, PERSON }
 
 /** A test to take, kept in the back stack. [marking] makes it an exam, which counts prompts instead of a grade. */
 @Serializable
@@ -25,29 +32,37 @@ internal data class HifzTestSpec(
     val kind: HifzTestKind,
     val request: HifzRequest,
     val marking: HifzMarking? = null,
+    /** Without one the reader recites to the microphone or grades themselves, as they like at each question. */
+    val examiner: HifzExaminer? = null,
+    /** «أعد ما فاتك»: the questions missed, asked again. It is practice, and the record keeps nothing of it. */
+    val again: List<HifzQuestion> = emptyList(),
+    /** How often they were asked again: missed once more they would be the same screen, already at its result. */
+    val round: Int = 0,
 )
 
-internal val quickTest =
-    HifzTestSpec(
-        HifzTestKind.QUICK,
-        HifzRequest(1, Mushaf.PAGE_COUNT, listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.COMPLETE), QUICK_COUNT),
-    )
+/** The questions missed in this test, to go over at once; `null` when none was. */
+internal fun HifzTestSpec.retry(run: HifzTestRun): HifzTestSpec? {
+    val missed = run.answers.filter { it.missed }.map { it.question }
+    if (missed.isEmpty() || kind == HifzTestKind.PLACEMENT) return null
+    return copy(marking = null, examiner = null, again = missed, round = round + 1)
+}
 
-internal fun juzTestOf(juz: Int): HifzTestSpec =
-    HifzTestSpec(
-        HifzTestKind.JUZ,
-        juzRequest(
-            juz,
-            listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.PREVIOUS, HifzQuestionKind.JOIN),
-            QUARTERS,
-        ),
-    )
+internal val quickTest = HifzTestSpec(HifzTestKind.QUICK, quickRequest())
+
+internal fun juzTestOf(juz: Int) = HifzTestSpec(HifzTestKind.JUZ, juzRequest(juz))
+
+/** Of the kind of a juz: the apps from before there were such could not read a record with another. */
+internal fun surahTestOf(surah: Int) = HifzTestSpec(HifzTestKind.JUZ, surahRequest(surah))
 
 /** All the questions it may need: after five of them the answers can already be enough ([placement]). */
 internal fun placementOf(juz: Int): HifzTestSpec =
     HifzTestSpec(
         HifzTestKind.PLACEMENT,
-        juzRequest(juz, listOf(HifzQuestionKind.CONTINUE), 2 * PLACEMENT_ROUND).copy(leaning = false),
+        juzRequest(juz).copy(
+            kinds = listOf(HifzQuestionKind.CONTINUE),
+            count = 2 * PLACEMENT_ROUND,
+            leaning = false,
+        ),
     )
 
 /** About [pairs] of similar ayahs ([pairId]) and nothing else. */
@@ -59,17 +74,12 @@ internal fun similarTest(): HifzTestSpec = HifzTestSpec(HifzTestKind.PRACTICE, s
 
 private fun similarRequest(count: Int) = HifzRequest(1, Mushaf.PAGE_COUNT, listOf(HifzQuestionKind.SIMILAR), count)
 
-private fun juzRequest(
-    juz: Int,
-    kinds: List<HifzQuestionKind>,
-    count: Int,
-): HifzRequest = MushafUnits.pagesOfJuz(juz).let { HifzRequest(it.first, it.last, kinds, count) }
-
 /** The juz that is exactly [pages], when one is. */
 internal fun juzOf(pages: IntRange): Int? = (1..MushafUnits.JUZS).firstOrNull { MushafUnits.pagesOfJuz(it) == pages }
 
 /** The juz a test is about, when it is about one. */
-internal val HifzTestSpec.juz: Int? get() = juzOf(request.firstPage..request.lastPage)
+internal val HifzTestSpec.juz: Int?
+    get() = if (request.surah == null) juzOf(request.firstPage..request.lastPage) else null
 
 /** A test under way: its questions stay the same when the app is closed and opened again in the middle. */
 @Serializable
@@ -112,8 +122,4 @@ internal fun HifzTestRun.commands(
     )
 }
 
-private const val QUICK_COUNT = 3
 internal const val SIMILAR_COUNT = 5
-
-/** «سؤال من كل ربع»: a juz has eight. */
-private const val QUARTERS = 8

@@ -84,15 +84,18 @@ export function useHifz() {
   const send = useSendHifz();
   const today = useToday();
   const stored = useSyncExternalStore(subscribeHifz, store.latest, emptyHifz);
-  const { book, record, view } = useMemo(() => {
+  const { book, record, view, testBefore } = useMemo(() => {
     const book = stored.on(today);
     return {
       book,
       record: JSON.parse(book.record()) as HifzRecord,
       view: JSON.parse(book.view(today)) as View,
+      /** The test before [test] that asked about the same thing, to set its score beside. */
+      testBefore: (test: Test): Test | undefined =>
+        JSON.parse(book.previousTest(JSON.stringify(test)) ?? "null") ?? undefined,
     };
   }, [stored, today]);
-  return { book, record, view, today, send };
+  return { book, record, view, today, send, testBefore };
 }
 export type Hifz = ReturnType<typeof useHifz>;
 

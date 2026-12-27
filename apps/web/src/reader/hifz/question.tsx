@@ -1,18 +1,27 @@
-import type { MemorizationPassage } from "@tilawa/core";
-import { ArrowLeft, Check, Mic, Minus, Plus, X } from "lucide-react";
+import { ArrowLeft, Check, Eye, Mic, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { ayahCount, hifzPlacement, readsLike, repeatsOf } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
-import { Guided } from "../practice/guided";
 import { Excerpt, placeName, Rules, Source } from "../similar/card";
 import { pack } from "../similar/ids";
 import { loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
 import type { Ayah, Catalog, GoTo } from "../types";
 import { useRead } from "../use-read";
-import type { Answer, Grade, Question, Request, Test } from "./model";
+import {
+  AnswerIntro,
+  HeardGrade,
+  HeardLegend,
+  ListeningAnswer,
+  ListeningFoot,
+  MarkedText,
+  UnheardAnswer,
+  useAnswer,
+} from "./answer";
+import { AnswerWords } from "./answer-take";
+import type { Answer, Grade, Heard, Question, Request, Test } from "./model";
 import { grades } from "./model";
 import { testPairs } from "./pairs";
 import { GradeChoice, Row, Rows, Section, StrengthIcon } from "./parts";
@@ -25,7 +34,7 @@ import {
   unitsOfPages,
   useKeepTest,
 } from "./store";
-import type { Setup } from "./tests";
+import type { Examiner, Setup } from "./tests";
 import { useWords } from "./words";
 
 /**
@@ -77,15 +86,22 @@ function deckOf({ book }: Hifz, request: Request, rows: Ayah[], table?: SimilarT
   );
 }
 
+/** Those that show how the ayah begins and ask for the rest of it. */
+const opens = (kind: Question["kind"]) => kind === "continue" || kind === "complete";
 /**
  * The words an ayah is begun with: enough to know it by, and never all of them. «فَإِذَا» alone begins too many to be
  * a question.
  */
 function opening(text: string, kind: Question["kind"]) {
   const words = text.trim().split(" ");
-  const shown = Math.min(kind === "complete" ? 3 : 5, Math.floor((words.length + 1) / 2));
-  return `${words.slice(0, shown).join(" ")} …`;
+  return words.slice(0, Math.min(kind === "complete" ? 3 : 5, Math.floor((words.length + 1) / 2)));
 }
+
+/** The answer was not known, or was told: what to go over again, as `HifzAnswer.missed` of shared/core has it. */
+const missed = ({ grade, openings = 0 }: Answer) => grades.indexOf(grade) >= 2 || openings > 0;
+
+/** As on the phones. */
+const mostFaults = 20;
 
 function Counter({
   label,
@@ -115,6 +131,7 @@ function Counter({
           type="button"
           className="icon-btn tonal"
           aria-label={t("more", { label })}
+          disabled={value >= mostFaults}
           onClick={() => onChange(value + 1)}
         >
           <Plus aria-hidden />
@@ -129,6 +146,62 @@ function cardOf(table: SimilarTable | undefined, first: number, second: number) 
   const card = table?.pair(first, second);
   const [a, b] = card?.places.map(({ words }) => words.map(({ text }) => text).join(" ")) ?? [];
   return a !== undefined && b !== undefined && !readsLike(a, b) ? card : undefined;
+}
+
+/**
+ * An examiner's sheet: how often the reader was stopped, and how often told the words. The one who listens fills it, or
+ * the microphone did ([heard]) and the reader can put it right. Of an answer it heard too little of, it says so instead.
+ */
+function ExamMarks({
+  heard,
+  last,
+  finish,
+}: {
+  heard?: Heard;
+  last?: boolean;
+  finish: (grade: Grade, prompts: number, openings: number) => void;
+}) {
+  const t = useTranslations("Hifz");
+  const [prompts, setPrompts] = useState(heard?.prompts ?? 0);
+  const [openings, setOpenings] = useState(heard?.openings ?? 0);
+  const [counting, setCounting] = useState(heard?.grade !== "lost");
+  if (!counting)
+    return (
+      <>
+        <HeardGrade grade="lost" change={() => setCounting(true)} />
+        <button
+          type="button"
+          className="primary-btn hifz-main w-full"
+          onClick={() => finish("lost", prompts, openings)}
+        >
+          {t(last ? "lastQuestion" : "nextQuestion")}
+        </button>
+      </>
+    );
+  return (
+    <>
+      <div className="hifz-paper w-full space-y-1">
+        <Counter label={t("prompts")} value={prompts} onChange={setPrompts} />
+        <Counter label={t("openings")} value={openings} onChange={setOpenings} />
+      </div>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="primary-btn hifz-main flex-1"
+          onClick={() => finish(prompts || openings ? "fair" : "strong", prompts, openings)}
+        >
+          {t(last ? "lastQuestion" : "nextQuestion")}
+        </button>
+        <button
+          type="button"
+          className="pill tonal hifz-main"
+          onClick={() => finish("lost", prompts, openings)}
+        >
+          {t("gaveUp")}
+        </button>
+      </div>
+    </>
+  );
 }
 
 const toldClass = "flex items-center justify-center gap-2 [&>svg]:size-5";
@@ -151,7 +224,7 @@ function Ask({
   rows,
   table,
   lines,
-  exam,
+  examiner,
   last: final,
   answer,
 }: {
@@ -160,7 +233,8 @@ function Ask({
   rows: Ayah[];
   table?: SimilarTable;
   lines: number;
-  exam: boolean;
+  /** An exam, and who listens to it: it counts prompts instead of a grade. */
+  examiner?: Examiner;
   /** The one after which there is only the result. */
   last?: boolean;
   answer: (answer: Answer) => void;
@@ -168,11 +242,12 @@ function Ask({
   const words = useWords(catalog);
   const { t, n } = words;
   const { kind, ayah, first, last, options } = question;
-  const [revealed, reveal] = useState(false);
+  // The one who listens holds the device, and follows the answer from the start.
+  const [revealed, reveal] = useState(examiner === "person");
+  const [heard, setHeard] = useState<Heard>();
+  /** The reader says otherwise than the microphone. */
+  const [changing, setChanging] = useState(false);
   const [picked, pick] = useState<number[]>([]);
-  const [prompts, setPrompts] = useState(0);
-  const [openings, setOpenings] = useState(0);
-  const [range, setRange] = useState<MemorizationPassage>();
   const [pair] = useState(() => (Math.random() < 0.5 ? [first, ayah] : [ayah, first]));
   const row = rows[ayah];
   const start = rows[first];
@@ -199,6 +274,24 @@ function Ask({
     [kind, start, row, ayah, rows],
   );
   const same = repeats.length > 0;
+  const said = useMemo(
+    () =>
+      new AnswerWords(
+        rows.slice(first, last + 1),
+        opens(kind) && row ? opening(row.text, kind).length : 0,
+      ),
+    [rows, first, last, kind, row],
+  );
+  const take = useAnswer({
+    question,
+    words: said,
+    lines,
+    exam: examiner === "app",
+    onHeard: (heard) => {
+      setHeard(heard);
+      reveal(true);
+    },
+  });
   if (!row || !start || !end) return null;
   const where = ({ key }: Ayah) => placeName(catalog, key);
   const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue && !same);
@@ -216,7 +309,9 @@ function Ask({
       ? rows[first - 1]
       : undefined;
   const rule = card?.notes.find(({ rule }) => rule)?.rule;
-  const finish = (grade: Grade) => answer({ question, grade, prompts, openings });
+  const finish = (grade: Grade) => answer({ question, grade, ayahs: heard?.ayahs });
+  // A take is of one surah, and of whole ayahs.
+  const recited = !choosing && !cue && !same && start.surah === end.surah;
   /** A button that offers one [value] of several: a press is the answer, and shows which was the [correct] one. */
   const option = (value: number, correct: number) => ({
     disabled: revealed,
@@ -232,17 +327,19 @@ function Ask({
   });
 
   const title =
-    kind === "first"
-      ? t("ask.first", { page: formatNumber(start.page) })
-      : kind === "continue"
-        ? t("ask.continue", { lines: t("lines", n(lines)) })
-        : cue
-          ? before
-            ? t("ask.goOnAfter", { surah: words.surah(start.surah) })
-            : t("ask.goOn", { surah: words.surah(start.surah) })
-          : same
-            ? t(repeats.length > 1 ? "ask.sameAll" : "ask.same")
-            : t(`ask.${kind}`);
+    examiner === "person"
+      ? t("ask.examiner", { lines: t("lines", n(lines)) })
+      : kind === "first"
+        ? t("ask.first", { page: formatNumber(start.page) })
+        : kind === "continue"
+          ? t("ask.continue", { lines: t("lines", n(lines)) })
+          : cue
+            ? before
+              ? t("ask.goOnAfter", { surah: words.surah(start.surah) })
+              : t("ask.goOn", { surah: words.surah(start.surah) })
+            : same
+              ? t(repeats.length > 1 ? "ask.sameAll" : "ask.same")
+              : t(`ask.${kind}`);
   let shown: ReactNode;
   if (cue)
     shown = (!revealed || before) && (
@@ -262,12 +359,13 @@ function Ask({
         {before && <p className="hifz-ayah">{before.text}</p>}
       </>
     );
-  else if (kind !== "order" && kind !== "first")
+  // The answer begins with the words of the question, and takes their place.
+  else if (kind !== "order" && kind !== "first" && !(opens(kind) && revealed))
     shown = (
       <>
         {kind !== "place" && <p className="hifz-where">{where(row)}</p>}
         <p className="hifz-ayah">
-          {kind === "continue" || kind === "complete" ? opening(row.text, kind) : row.text}
+          {opens(kind) ? `${opening(row.text, kind).join(" ")} …` : row.text}
         </p>
       </>
     );
@@ -343,6 +441,7 @@ function Ask({
           </div>
         )}
         {revealed && cue && card && <Told catalog={catalog} card={card} />}
+        {heard && <HeardLegend heard={heard} words={said} />}
         {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
@@ -355,7 +454,11 @@ function Ask({
             <p className="hifz-ayah">
               {rows.slice(first, last + 1).map((item) => (
                 <span key={item.key}>
-                  {item.text}
+                  {heard ? (
+                    <MarkedText text={item.text} from={said.start(item.key)} heard={heard} />
+                  ) : (
+                    item.text
+                  )}
                   {!same && (
                     <>
                       {"\u00a0"}
@@ -382,9 +485,15 @@ function Ask({
             <Source />
           </div>
         )}
-        {!revealed && !choosing && (
-          <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
-        )}
+        {!revealed &&
+          !choosing &&
+          (take.running ? (
+            <ListeningAnswer take={take} words={said} />
+          ) : take.error || take.unheard ? (
+            <UnheardAnswer take={take} />
+          ) : (
+            !recited && <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
+          ))}
       </div>
       <div className="plan-foot flex-col">
         {choosing ? (
@@ -408,45 +517,48 @@ function Ask({
               </button>
             )
           )
+        ) : take.running ? (
+          <ListeningFoot take={take} />
         ) : !revealed ? (
-          <>
+          recited ? (
+            <>
+              <button type="button" className="primary-btn hifz-main w-full" onClick={take.ask}>
+                <Mic aria-hidden />
+                {t(take.unheard || take.error ? "answer.again" : "answer.say")}
+              </button>
+              <button type="button" className="hifz-quiet" onClick={() => reveal(true)}>
+                <Eye aria-hidden />
+                {t("reveal")}
+              </button>
+            </>
+          ) : (
             <button
               type="button"
               className="primary-btn hifz-main w-full"
               onClick={() => reveal(true)}
             >
+              <Eye aria-hidden />
               {t("reveal")}
             </button>
-            {/* A take is of one surah, and of whole ayahs. */}
-            {start.surah === end.surah && !cue && !same && (
-              <button
-                type="button"
-                className="pill tonal hifz-main w-full"
-                onClick={() =>
-                  setRange({ surah: start.surah, fromAyah: start.ayah, toAyah: end.ayah })
-                }
-              >
-                <Mic aria-hidden />
-                {t("recite")}
-              </button>
-            )}
-          </>
-        ) : exam ? (
+          )
+        ) : examiner ? (
+          <ExamMarks
+            heard={heard}
+            last={final}
+            finish={(grade, prompts, openings) =>
+              answer({ question, grade, prompts, openings, ayahs: heard?.ayahs })
+            }
+          />
+        ) : heard?.grade && !changing ? (
           <>
-            <Counter label={t("prompts")} value={prompts} onChange={setPrompts} />
-            <Counter label={t("openings")} value={openings} onChange={setOpenings} />
-            <div className="flex gap-2">
-              <button
-                type="button"
-                className="primary-btn hifz-main flex-1"
-                onClick={() => finish("strong")}
-              >
-                {t(final ? "lastQuestion" : "nextQuestion")}
-              </button>
-              <button type="button" className="pill tonal hifz-main" onClick={() => finish("lost")}>
-                {t("gaveUp")}
-              </button>
-            </div>
+            <HeardGrade grade={heard.grade} change={() => setChanging(true)} />
+            <button
+              type="button"
+              className="primary-btn hifz-main w-full"
+              onClick={() => heard.grade && finish(heard.grade)}
+            >
+              {t(final ? "lastQuestion" : "nextQuestion")}
+            </button>
           </>
         ) : cue ? (
           <fieldset className="hifz-choices grades">
@@ -478,9 +590,7 @@ function Ask({
           />
         )}
       </div>
-      {range && (
-        <Guided rows={rows} range={range} catalog={catalog} close={() => setRange(undefined)} />
-      )}
+      {take.phase === "intro" && <AnswerIntro take={take} />}
     </>
   );
 }
@@ -516,14 +626,20 @@ function Steps({ at, total, name }: { at: number; total: number; name?: string }
 export function Result({
   catalog,
   test,
+  before,
   quiet,
   open,
+  foot,
   children,
 }: {
   catalog: Catalog;
   test: Test;
+  /** The one before it that asked about the same thing. */
+  before?: Test;
   quiet: boolean;
   open: GoTo;
+  /** What to do next, above the way out. */
+  foot?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useWords(catalog);
@@ -538,6 +654,7 @@ export function Result({
             <h3 className="text-lg">
               {t("rightOf", { right: formatNumber(test.right), asked: formatNumber(test.asked) })}
             </h3>
+            {before && <p>{t("before", { score: formatNumber(before.score) })}</p>}
           </>
         )}
       </section>
@@ -569,17 +686,25 @@ export function Result({
           <p className="text-center text-muted-foreground">{t("noneMissed")}</p>
         )}
       </div>
-      {children && <div className="plan-foot">{children}</div>}
+      {children && (
+        <div className="plan-foot flex-col">
+          {foot}
+          {children}
+        </div>
+      )}
     </>
   );
 }
 
-/** A test from its first question to its result, which the record keeps. */
+/**
+ * A test from its first question to its result, which the record keeps. «أعد ما فاتك» asks the questions missed in it
+ * once more: that is practice, and the record keeps nothing of it.
+ */
 export function TestRun({
   catalog,
   rows,
   table,
-  setup: { kind, request, marking },
+  setup: { kind, request, marking, examiner },
   hifz,
   open,
   close,
@@ -594,39 +719,75 @@ export function TestRun({
 }) {
   const { t } = useWords(catalog);
   const keepTest = useKeepTest();
-  const [deck] = useState(() => deckOf(hifz, request, rows, table));
+  const [deck, setDeck] = useState(() => deckOf(hifz, request, rows, table));
+  /** How often the missed ones were asked again. */
+  const [round, setRound] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
-  const [test, setTest] = useState<Test>();
+  const [done, setDone] = useState<{ test: Test; before?: Test }>();
   const question = deck[answers.length];
-  if (test)
+  if (done) {
+    const again = answers.filter(missed).map(({ question }) => question);
     return (
-      <Result catalog={catalog} test={test} quiet={hifz.record.plan.quiet} open={open}>
-        <button type="button" className="primary-btn hifz-main flex-1" onClick={close}>
+      <Result
+        catalog={catalog}
+        test={done.test}
+        before={done.before}
+        quiet={hifz.record.plan.quiet}
+        open={open}
+        foot={
+          again.length > 0 && (
+            <button
+              type="button"
+              className="primary-btn hifz-main w-full"
+              onClick={() => {
+                setDeck(again);
+                setRound(round + 1);
+                setAnswers([]);
+                setDone(undefined);
+              }}
+            >
+              <RotateCcw aria-hidden />
+              {t("retryMissed")}
+            </button>
+          )
+        }
+      >
+        <button
+          type="button"
+          className={again.length ? "hifz-quiet" : "primary-btn hifz-main w-full"}
+          onClick={close}
+        >
           {t("finish")}
         </button>
       </Result>
     );
+  }
   if (!question)
     return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
   return (
     <>
-      <Steps at={answers.length + 1} total={deck.length} />
+      <Steps
+        at={answers.length + 1}
+        total={deck.length}
+        name={round ? t("retryMissed") : undefined}
+      />
       <Ask
-        key={answers.length}
+        key={`${round}-${answers.length}`}
         catalog={catalog}
         question={question}
         rows={rows}
         table={table}
         lines={request.lines ?? 3}
-        exam={kind === "exam"}
+        examiner={round ? undefined : examiner}
         last={answers.length + 1 === deck.length}
         answer={(answer) => {
           const next = [...answers, answer];
           setAnswers(next);
           if (next.length < deck.length) return;
-          const test = scoreTest(kind, request, next, marking);
+          const test = scoreTest(kind, request, next, round ? undefined : marking);
+          if (round) return setDone({ test });
+          setDone({ test, before: hifz.testBefore(test) });
           keepTest(test, ...testPairs(test.at, next));
-          setTest(test);
         }}
       />
     </>
@@ -725,7 +886,6 @@ export function Placement({
         question={question}
         rows={rows}
         lines={3}
-        exam={false}
         answer={(answer) => {
           const next = [...answers, answer];
           const right = next.filter(({ grade }) => grades.indexOf(grade) < 2).length;

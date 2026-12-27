@@ -377,7 +377,7 @@ internal class Recitation(
 }
 
 /** A note goes when Tilawa takes it back, and when it is in doubt again about something else. */
-private fun Map<String, Warning>.settle(
+internal fun Map<String, Warning>.settle(
     event: Check,
     word: WordRef?,
 ): Map<String, Warning> {
@@ -477,7 +477,7 @@ internal fun printedWord(
 }
 
 /** The printed words Tilawa takes back with one of its own: at 2:1 also the basmala, which its one word uncovered. */
-private fun withdrawnWords(place: RecitationLocation): List<WordRef> {
+internal fun withdrawnWords(place: RecitationLocation): List<WordRef> {
     val word = printedWord(place.surah, place.ayah, place.word) ?: return emptyList()
     return if (word.ayah == BAQARAH_OPENING) (1..word.word).map { WordRef(word.ayah, it) } else listOf(word)
 }

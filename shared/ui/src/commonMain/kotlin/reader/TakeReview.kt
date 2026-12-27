@@ -226,4 +226,4 @@ private fun Warning.saved() =
     ReportWarning(word.ayah.toString(), word.word, kind, slip?.expected, slip?.heard, madd?.rule?.id, madd?.held)
 
 /** Tilawa's name for a word the mushaf does not have there. */
-private const val ADDED_WORD = "added_word"
+internal const val ADDED_WORD = "added_word"

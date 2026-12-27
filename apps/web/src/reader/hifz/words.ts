@@ -45,8 +45,13 @@ export function useWords(catalog: Catalog) {
         : day === today - 1
           ? t("yesterday")
           : dayDate(day, { day: "numeric", month: "long" }),
-    /** «الجزء ٢», «٥ أجزاء» or the pages a test was about. */
-    scope: ({ firstPage, lastPage }: Pick<Test, "firstPage" | "lastPage">) => {
+    /** «سورة الكهف», «الجزء ٢», «٥ أجزاء» or the pages a test was about. */
+    scope: ({
+      firstPage,
+      lastPage,
+      surah: one,
+    }: Pick<Test, "firstPage" | "lastPage" | "surah">) => {
+      if (one) return t("surahName", { name: surah(one) });
       const first = juzs.find((juz) => pagesOfJuz(juz)[0] === firstPage);
       const last = juzs.find((juz) => pagesOfJuz(juz)[1] === lastPage);
       if (first === 1 && last === 30) return t("quran");

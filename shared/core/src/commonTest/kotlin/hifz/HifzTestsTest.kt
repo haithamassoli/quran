@@ -59,6 +59,43 @@ class HifzTestsTest {
         assertEquals(closest, other("1\t2:58:1-5/2,7:161:1-6/2\tضابط"))
     }
 
+    /** Surahs share pages: a test of one must not wander into its neighbours. */
+    @Test
+    fun aSurahIsAskedAboutAlone() {
+        val questions = deck(knowing(582..604), surahRequest(112))
+        assertTrue(questions.isNotEmpty())
+        assertTrue(questions.all { ayahAt(it.first).surah == 112 && ayahAt(it.last).surah == 112 })
+    }
+
+    @Test
+    fun aScoreIsSetBesideTheLastTestOfTheSameThing() {
+        fun test(
+            at: Long,
+            request: HifzRequest,
+            kind: HifzTestKind = HifzTestKind.JUZ,
+        ) = hifzTest(kind, request, emptyList(), at, 20_000)
+        val earlier = listOf(test(3, surahRequest(2)), test(2, juzRequest(30)), test(1, juzRequest(30)))
+        assertEquals(2, earlier.previous(test(4, juzRequest(30)))?.at)
+        assertNull(earlier.previous(test(2, surahRequest(2))))
+        assertNull(earlier.previous(test(4, juzRequest(30), HifzTestKind.EXAM)))
+        // An exam of five questions says little beside one of twenty.
+        assertNull(earlier.previous(test(4, juzRequest(30)).copy(asked = 20)))
+        val quick = test(1, quickRequest(), HifzTestKind.QUICK)
+        assertNull(listOf(quick).previous(quick.copy(at = 2)))
+    }
+
+    /** A surah of forty-eight pages runs through whole ajza', but a few questions on it are no test of them. */
+    @Test
+    fun aTestOfASurahLeavesItsJuzToBeTested() {
+        val learned = MushafUnits.ofJuz(2).map { HifzUnit(it.id, it.firstAyah, it.lastAyah, HifzState(since = 1)) }
+        val record = HifzRecord(units = learned, started = true)
+
+        fun after(request: HifzRequest) =
+            hifzView(record.copy(tests = listOf(hifzTest(HifzTestKind.JUZ, request, emptyList(), 1, 20_000))), 20_000)
+        assertEquals(2, after(surahRequest(2)).juzToTest)
+        assertNull(after(juzRequest(2)).juzToTest)
+    }
+
     @Test
     fun everyKindAsksWhatItSays() {
         val record = knowing(562..604)

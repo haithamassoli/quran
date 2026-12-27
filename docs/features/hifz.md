@@ -13,8 +13,8 @@ paths:
 
 «حفظي» knows what the reader has memorized and how firm each page is, and gives a portion to review each day. Hiding
 the words of a page is [the memorization mode](memorization.md), and [«سمّع»](recitation.md) listens through the
-microphone and can grade a page for it. [Its design](../internals/memorization.md) has the reasons: the unit, the
-grades, the round, why nothing is ever overdue.
+microphone, for a page of the portion and for the answer of a test. [Its design](../internals/memorization.md) has the
+reasons: the unit, the grades, the round, why nothing is ever overdue.
 
 It opens from the menu of the modes, «الأدوات» in «وضع الحفظ», the settings, the widget, the app icon's shortcut and
 its reminder; on the web from «الأدوات», the rail or the settings.
@@ -51,7 +51,17 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 ## «اختبارات»
 
 - Every ayah shown is the Quran's own: a wrong choice is a real ayah from elsewhere.
-- One right answer never makes a page firmer. A wrong one can lower it, and adds the ayah to «راجع مواضع ضعفي».
+- «سمّع الجواب» listens to an answer said from memory. It marks what went wrong and proposes a grade; going on accepts
+  it, «تعديل» gives another. Nothing heard is another attempt, never a mistake. Outside an exam nothing is shown or
+  said during the answer, or the test would help. «أظهر الجواب» needs no microphone, and the reader grades themselves.
+- A question whose text stands in several places, or that goes on from what two ayahs share, offers no microphone.
+- In an answer of several ayahs the mistake is kept for the ayah it was in, not for the one the answer begins with.
+- «اختبر جزءًا أو سورة» offers only what is memorized. Its result stands beside the last one of the same juz or surah.
+- «أعد ما فاتك» asks the questions missed once more. It is practice: the record keeps nothing of it.
+- In «محاكاة اختبار رسمي» either «التطبيق» listens, stops the reader at a mistake as «وضع المعلّم» does and counts, or
+  «شخص معي» holds the device, sees the answer from the start and counts. The counts can be corrected either way.
+- One right answer never makes a page firmer. A wrong one can lower it, and adds the ayah to «راجع أخطائي», the same
+  drill as «راجع مواضع ضعفي» of the memorization tools.
 - «تحديد المستوى» changes only pages that were never recited.
 - A test left in the middle records nothing. The phones ask first and keep the test when the system ends the app; the
   web does neither.
@@ -74,4 +84,6 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 - Recite one take over two items: both are done. One over half of a page known whole counts for nothing.
 - In «تقدّمي» each strength has a sign besides its colour.
 - Memorize nothing and choose no new lesson: «اليوم» says what to do next.
+- Answer a test with the microphone: rightly, leaving an ayah out, and in silence. In an exam leave a word out, then
+  press «افتح عليّ».
 - End the app in the middle of the first questions, of a portion and of a test.

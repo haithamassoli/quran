@@ -155,16 +155,17 @@ internal fun Warning.place(): String =
 internal fun MicrophoneTile(
     listening: Boolean,
     size: Dp = TileSize,
+    color: Color = MaterialTheme.colorScheme.errorContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val name = stringResource(Res.string.recite_mic_listening)
     Box(
-        Modifier.size(size).background(scheme.errorContainer, RoundedCornerShape(size * TILE_CORNER)),
+        Modifier.size(size).background(color, RoundedCornerShape(size * TILE_CORNER)),
         contentAlignment = Alignment.Center,
     ) {
         if (listening) {
             ListeningBars(
-                scheme.onErrorContainer,
+                contentColor,
                 Modifier.size(size / 2).semantics {
                     contentDescription = name
                     role = Role.Image
@@ -174,7 +175,7 @@ internal fun MicrophoneTile(
             // The status beside it says what is being prepared.
             LoadingIndicator(
                 Modifier.size(size * LOADING_SHARE).clearAndSetSemantics {},
-                color = scheme.onErrorContainer,
+                color = contentColor,
             )
         }
     }
