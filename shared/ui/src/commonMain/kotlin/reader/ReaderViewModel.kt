@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -163,7 +164,8 @@ internal class ReaderViewModel(
     /** Kept in memory so page turns see the latest mark even while its write is pending. */
     private var practiceOptions = MemorizationPreferences()
 
-    private var practiceWrites = 0
+    /** The reader's own writes on their way to the store. */
+    private val practiceWrites = MutableStateFlow(0)
     private val mutablePracticeChanges =
         MutableSharedFlow<MemorizationPreferences>(
             extraBufferCapacity = 1,
@@ -171,23 +173,50 @@ internal class ReaderViewModel(
         )
 
     /**
-     * Preferences changed outside the reader (the settings screen). The reader's own writes are not echoed: while
-     * one is pending, the store may still hold an older value, which must not undo a fresh mark. The consent to listen
-     * with the phone locked is never the reader's own write, so taking it back always arrives.
+     * Preferences changed outside the reader (the settings screen, another device). The reader's own writes are not
+     * echoed, and what the store sends late does not undo a fresh mark ([followPractice]).
      */
     val practiceChanges: SharedFlow<MemorizationPreferences> = mutablePracticeChanges.asSharedFlow()
 
     private fun savePractice(value: MemorizationPreferences) {
         val before = practiceOptions
         practiceOptions = value
-        practiceWrites++
+        practiceWrites.value++
         viewModelScope.launch {
             try {
                 logger.attempt("save memorization preferences") { settings.setMemorization(value, before) }
             } finally {
-                practiceWrites--
+                practiceWrites.value--
             }
         }
+    }
+
+    /**
+     * Takes in what changes in the store. A value it sends may be older than the latest mark, also when that mark is
+     * written by the time the value arrives: the store works on other threads. So one that differs from what the
+     * reader has only says to ask again, which [settledPractice] does.
+     */
+    private suspend fun followPractice() =
+        settings.memorization.collectLatest { sent ->
+            // The consent to listen with the phone locked is never the reader's own write: taking it back waits for none.
+            adoptPractice(practiceOptions.copy(backgroundListening = sent.backgroundListening))
+            if (sent != practiceOptions) adoptPractice(settledPractice())
+        }
+
+    /** What the store holds with every write of the reader's in it: none was pending or began while it was asked. */
+    private suspend fun settledPractice(): MemorizationPreferences {
+        while (true) {
+            practiceWrites.first { it == 0 }
+            val latest = practiceOptions
+            val stored = settings.memorization.first()
+            if (practiceOptions === latest) return stored
+        }
+    }
+
+    private fun adoptPractice(value: MemorizationPreferences) {
+        if (value == practiceOptions) return
+        practiceOptions = value
+        mutablePracticeChanges.tryEmit(value)
     }
 
     /** The comparisons kept for review, which the reader also opens and keeps outside the memorization. */
@@ -224,20 +253,7 @@ internal class ReaderViewModel(
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
             mutableStartPage.value = settings.lastPage.first()?.takeIf(Mushaf::isValidPage) ?: 1
-            logger.attempt("follow memorization preferences") {
-                settings.memorization.collect { stored ->
-                    val changes =
-                        if (practiceWrites == 0) {
-                            stored
-                        } else {
-                            practiceOptions.copy(backgroundListening = stored.backgroundListening)
-                        }
-                    if (changes != practiceOptions) {
-                        practiceOptions = changes
-                        mutablePracticeChanges.tryEmit(changes)
-                    }
-                }
-            }
+            logger.attempt("follow memorization preferences") { followPractice() }
         }
         // Without the indexes the slider names pages only.
         viewModelScope.launch {
