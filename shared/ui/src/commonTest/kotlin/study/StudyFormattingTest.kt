@@ -53,10 +53,9 @@ internal class StudyFormattingTest {
 
     @Test
     fun placeholdersAreNotContent() {
-        assertNull("-".present())
-        assertNull("  ".present())
-        assertNull(null.present())
-        assertEquals("x", "x".present())
+        listOf(null, "", "  ", "-", "\n - ", "<br>", " <br/> ").forEach { assertNull(it.present(), it) }
+        // What only begins like one of them is content, and shown as it is.
+        listOf("x", "- text", " <br/> text", "<div>text</div>").forEach { assertEquals(it, it.present()) }
     }
 
     @Test
