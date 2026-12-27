@@ -5,6 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -99,6 +101,23 @@ internal fun rememberLoopClock(
     val hand = remember(stepMillis) { LoopClock.Hand(stepMillis.milliseconds) }
     LaunchedEffect(running, hand) { if (running) appClock.run(hand) }
     return remember(hand) { { hand.seconds } }
+}
+
+/**
+ * [rememberLoopClock] for bars that say something goes on; `null` where they stand still. Android can stretch or shorten
+ * the time every animation takes, down to 0 for a reader who removed them, and these bars follow as Compose's own
+ * animations do.
+ */
+@Composable
+internal fun rememberIndicatorClock(): (() -> Float)? {
+    val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+    val still = rememberReducedMotion() || scale == 0f
+    val clock = rememberLoopClock(running = !still)
+    return if (still) {
+        null
+    } else {
+        { clock() / scale }
+    }
 }
 
 /** One for the whole app: it tells the windows apart. */

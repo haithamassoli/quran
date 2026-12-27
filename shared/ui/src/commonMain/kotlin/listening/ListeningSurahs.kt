@@ -1,11 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,6 +30,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,7 +45,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
-import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
+import com.haithamassoli.aywabayan.ui.designsystem.rememberIndicatorClock
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_now
@@ -275,28 +271,12 @@ private fun SurahNote.text(surah: SurahInfo): String =
  */
 @Composable
 private fun Equalizer(color: Color) {
-    val bars: List<() -> Float> =
-        if (rememberReducedMotion()) {
-            Resting.map { level -> { level } }
-        } else {
-            val motion = rememberInfiniteTransition()
-            List(BARS) { bar ->
-                motion.animateFloat(
-                    initialValue = LOW,
-                    targetValue = 1f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            tween(BEAT_MILLIS),
-                            RepeatMode.Reverse,
-                            StartOffset(bar * BEAT_MILLIS / BARS),
-                        ),
-                )
-            }.map { level -> { level.value } }
-        }
-    Canvas(Modifier.size(18.dp).clearAndSetSemantics {}) {
+    val clock = rememberIndicatorClock()
+    // Its own layer: without one each step of the bars redrew the row they stand in.
+    Canvas(Modifier.size(18.dp).graphicsLayer().clearAndSetSemantics {}) {
         val width = size.width / (BARS * 2 - 1)
-        bars.forEachIndexed { bar, level ->
-            val height = size.height * level()
+        repeat(BARS) { bar ->
+            val height = size.height * if (clock == null) Resting[bar] else level(bar, clock())
             drawRoundRect(
                 color,
                 Offset(bar * width * 2, size.height - height),
@@ -307,9 +287,19 @@ private fun Equalizer(color: Color) {
     }
 }
 
+/** How high [bar] stands after [seconds]: up in one beat and down in the next, each a third of a beat after the last. */
+private fun level(
+    bar: Int,
+    seconds: Float,
+): Float {
+    val beats = (seconds / BEAT_SECONDS - bar.toFloat() / BARS).coerceAtLeast(0f)
+    val way = beats % 2
+    return LOW + (1 - LOW) * FastOutSlowInEasing.transform(if (way > 1) 2 - way else way)
+}
+
 /** Rows above the current surah left in view, so it is not pinned to the top edge. */
 private const val CONTEXT_ROWS = 2
 private const val BARS = 3
-private const val BEAT_MILLIS = 450
+private const val BEAT_SECONDS = 0.45f
 private const val LOW = 0.35f
 private val Resting = listOf(0.6f, 1f, 0.8f)
