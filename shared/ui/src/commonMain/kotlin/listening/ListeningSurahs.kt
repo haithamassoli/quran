@@ -68,17 +68,19 @@ internal fun SurahList(
     play: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val current = state.key.surah
+    // Nothing of an excerpt is a place in the list: it opens at the surah left for one.
+    val current = state.ownSurah
+    val own = state.excerpt == null
     // Any choice made in the list closes it, so only the recitation moving on to another surah changes these:
     // the surah it finished is no longer left part way.
     val remembered = remember(current) { controller.rememberedAyahs() }
     DownloadableSurahs(state.reciter, state, controller, title, first = current) { surah, download, place, press ->
-        val playing = surah.number == current && state.playing
+        val playing = own && surah.number == current && state.playing
         SurahRow(
             surah,
-            surahNote(surah.number, state.key, state.playing, remembered),
+            surahNote(surah.number, state, remembered),
             download,
-            selected = surah.number == current,
+            selected = own && surah.number == current,
             place,
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,10 +140,11 @@ private fun DownloadableSurahs(
 ) {
     val field = rememberTextFieldState()
     val query = field.text.toString()
-    val surahs = remember(query) { searchSurahs(query) }
-    val downloads = state.downloads[reciter] ?: DownloadState()
+    val surahs = remember(query, reciter) { searchSurahs(query).filter { reciter.recites(it.number) } }
+    val downloads = state.download(reciter)
     var removing by remember { mutableStateOf<SurahInfo?>(null) }
-    val start = (first - 1 - CONTEXT_ROWS).coerceAtLeast(0)
+    // The row of [first], or where it would be in a voice that does not have it.
+    val start = remember(reciter) { (reciter.surahs.count { it < first } - CONTEXT_ROWS).coerceAtLeast(0) }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = start)
     // Every letter typed changes the matches, and the best ones are at the top.
     LaunchedEffect(query) { list.scrollToItem(if (query.isEmpty()) start else 0) }
@@ -288,7 +291,7 @@ private fun SurahNote.text(surah: SurahInfo): String =
  * The row's words already say it.
  */
 @Composable
-private fun Equalizer(color: Color) {
+internal fun Equalizer(color: Color) {
     val clock = rememberIndicatorClock()
     // Its own layer: without one each step of the bars redrew the row they stand in.
     Canvas(Modifier.size(18.dp).graphicsLayer().clearAndSetSemantics {}) {

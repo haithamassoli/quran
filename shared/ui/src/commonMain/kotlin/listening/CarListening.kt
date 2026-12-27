@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.car_downloads
@@ -91,7 +92,7 @@ object CarListening {
         controller.watch(
             { state ->
                 val offline = state.downloads.filterValues { it.complete }.keys
-                listOf(state.ready, state.key.surah, state.reciter, state.playing, offline)
+                listOf(state.ready, state.key.surah, state.reciter, state.excerpt?.excerpt, state.playing, offline)
             },
         ) { onChange() }
 
@@ -144,8 +145,8 @@ internal fun ListeningController.choose(choice: CarChoice) {
     val current = state.value
     when (choice) {
         CarChoice.Resume -> play()
-        is CarChoice.Surah -> choose(current.reciter, choice.number)
-        is CarChoice.Voice -> choose(choice.reciter, current.key.surah)
+        is CarChoice.Surah -> choose(Reciters.forSurah(choice.number, current.reciter), choice.number)
+        is CarChoice.Voice -> chooseVoice(choice.reciter)
     }
 }
 

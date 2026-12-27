@@ -20,6 +20,10 @@ import com.haithamassoli.aywabayan.ui.resources.listening_saved_few
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_many
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_one
 import com.haithamassoli.aywabayan.ui.resources.listening_saved_two
+import com.haithamassoli.aywabayan.ui.resources.listening_surahs_few
+import com.haithamassoli.aywabayan.ui.resources.listening_surahs_many
+import com.haithamassoli.aywabayan.ui.resources.listening_surahs_one
+import com.haithamassoli.aywabayan.ui.resources.listening_surahs_two
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_few
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_many
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_one
@@ -28,6 +32,10 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_two
 /** «١١٠ آيات», «٧ آيات», «٢٨٦ آية». */
 @Composable
 internal fun ayahCount(n: Int): String = countLabel(n, ayahsWords)
+
+/** «٣ سور», «٤٥ سورة»: all there is of a voice. */
+@Composable
+internal fun surahCount(n: Int): String = countLabel(n, surahsWords)
 
 /** «١٠٠ آية متبقية», «هذه آخر آية». */
 @Composable
@@ -53,6 +61,14 @@ internal val ayahsWords =
         two = Res.string.listening_ayahs_two,
         few = Res.string.listening_ayahs_few,
         many = Res.string.listening_ayahs_many,
+    )
+
+private val surahsWords =
+    CountForms(
+        one = Res.string.listening_surahs_one,
+        two = Res.string.listening_surahs_two,
+        few = Res.string.listening_surahs_few,
+        many = Res.string.listening_surahs_many,
     )
 
 private val leftWords =
@@ -126,12 +142,12 @@ internal sealed interface SurahNote {
  */
 internal fun surahNote(
     surah: Int,
-    current: AyahKey,
-    playing: Boolean,
+    state: ListeningState,
     remembered: Map<Int, Int>,
 ): SurahNote {
-    if (surah == current.surah) {
-        return if (playing) SurahNote.Now(current.ayah) else noteAt(current.ayah)
+    // The place in an excerpt is not one in the surah.
+    if (state.excerpt == null && surah == state.key.surah) {
+        return if (state.playing) SurahNote.Now(state.key.ayah) else noteAt(state.key.ayah)
     }
     return noteAt(remembered[surah] ?: 1)
 }

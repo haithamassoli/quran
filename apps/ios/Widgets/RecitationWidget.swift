@@ -293,13 +293,13 @@ private struct Controls: View {
             let part = (space.size.width - 2 * Self.gap) / 3.5
             HStack(spacing: Self.gap) {
                 StepButton(
-                    action: .previous, symbol: "backward.end.fill", label: "السورة السابقة",
+                    action: .previous, symbol: "backward.end.fill", label: "السابق",
                     enabled: card?.hasPrevious ?? false
                 )
                 .frame(width: part)
                 ToggleButton(card: card)
                 StepButton(
-                    action: .next, symbol: "forward.end.fill", label: "السورة التالية",
+                    action: .next, symbol: "forward.end.fill", label: "التالي",
                     enabled: card?.hasNext ?? false
                 )
                 .frame(width: part)

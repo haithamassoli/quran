@@ -40,6 +40,18 @@ object Reciters {
 
     /** For an id that came from [all]; anything else, such as a path, is refused. */
     fun require(id: String): Reciter = find(id) ?: throw NoSuchElementException("Unknown reciter $id")
+
+    /**
+     * Who to hear [surah] from when it is the surah that was asked for, as from the mushaf: [voice], or if it does not
+     * have it the whole recording of the same person, and failing that the first voice.
+     */
+    fun forSurah(
+        surah: Int,
+        voice: Reciter,
+    ): Reciter =
+        voice.takeIf { it.recites(surah) }
+            ?: all.find { it.complete && it.person == voice.person && it.numbering == voice.numbering }
+            ?: all.first()
 }
 
 /** Apart from [Reciters], which would be too large a class with it: the list is data and only grows. */

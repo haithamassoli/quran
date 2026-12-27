@@ -225,10 +225,12 @@ internal class AndroidListeningWidgets(
             putInt(SURAH, snapshot.surah)
             putInt(AYAH, snapshot.ayah)
             putInt(COUNT, snapshot.ayahCount)
+            putFloat(PROGRESS, snapshot.progress)
             putString(NAME, snapshot.surahName)
             putString(RECITER, snapshot.reciter)
             putBoolean(FAILED, snapshot.failed)
-            putBoolean(SHUFFLED, snapshot.shuffled)
+            putBoolean(PREVIOUS, snapshot.hasPrevious)
+            putBoolean(NEXT, snapshot.hasNext)
         }
 
     private fun restore(): RecitationSnapshot? {
@@ -237,11 +239,13 @@ internal class AndroidListeningWidgets(
             surah = surah,
             ayah = saved.getInt(AYAH, 1),
             ayahCount = saved.getInt(COUNT, 1),
+            progress = saved.getFloat(PROGRESS, 0f),
             surahName = saved.getString(NAME, null).orEmpty(),
             reciter = saved.getString(RECITER, null).orEmpty(),
             playing = false,
             failed = saved.getBoolean(FAILED, false),
-            shuffled = saved.getBoolean(SHUFFLED, false),
+            hasPrevious = saved.getBoolean(PREVIOUS, true),
+            hasNext = saved.getBoolean(NEXT, true),
         )
     }
 
@@ -262,7 +266,9 @@ internal class AndroidListeningWidgets(
         const val NAME = "name"
         const val RECITER = "reciter"
         const val FAILED = "failed"
-        const val SHUFFLED = "shuffled"
+        const val PROGRESS = "progress"
+        const val PREVIOUS = "previous"
+        const val NEXT = "next"
         const val COVER_SURAH = "cover"
         const val COVER_DESIGN = "coverDesign"
         const val COVER_BYTES = "coverBytes"

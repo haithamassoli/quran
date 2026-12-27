@@ -5,8 +5,8 @@
     <string name="listening_stop">إنهاء التلاوة</string>
     <string name="listening_return">عُد إلى موضع التلاوة</string>
     <string name="listening_play">تشغيل التلاوة</string>
-    <string name="listening_next_surah">السورة التالية</string>
-    <string name="listening_previous_surah">السورة السابقة</string>
+    <string name="listening_next">التالي</string>
+    <string name="listening_previous">السابق</string>
     <string name="listening_next_ayah">الآية التالية</string>
     <string name="listening_previous_ayah">الآية السابقة</string>
     <string name="listening_voice">القارئ والسرعة</string>
@@ -19,6 +19,7 @@
     <string name="listening_timer_detail">عند انتهاء الوقت تكتمل الآية قبل أن تتوقّف التلاوة.</string>
     <string name="listening_timer_off">بدون مؤقّت</string>
     <string name="listening_timer_end">نهاية السورة</string>
+    <string name="listening_timer_end_excerpt">نهاية التلاوة</string>
     <string name="listening_timer_15">ربع ساعة</string>
     <string name="listening_timer_30">نصف ساعة</string>
     <string name="listening_timer_60">ساعة</string>
@@ -91,6 +92,33 @@
     <string name="listening_at_rest">%1$s · الآية %2$s</string>
     <string name="listening_of">من %1$s</string>
     <string name="listening_reciter">القارئ</string>
+    <string name="listening_found_search">ابحث عن قارئ أو سورة</string>
+    <string name="listening_found_hint">اسم القارئ أو السورة</string>
+    <string name="listening_found_none">لا يوجد قارئ أو تلاوة بهذا الاسم.</string>
+    <string name="listening_excerpts_none">لا توجد تلاوة مختارة بهذا الاسم.</string>
+    <string name="listening_found_elsewhere">ابحث في الكل</string>
+    <string name="listening_found_all">الكل</string>
+    <string name="listening_reciters">القرّاء</string>
+    <string name="listening_excerpts">تلاوات مختارة</string>
+    <string name="listening_excerpts_all">كل التلاوات المختارة</string>
+    <string name="listening_excerpts_source">المصدر: تي في قرآن</string>
+    <string name="listening_excerpt_detail">تلاوة مختارة · %1$s</string>
+    <string name="listening_excerpt_range">الآيات %1$s</string>
+    <string name="listening_excerpt_whole">السورة كاملة</string>
+    <string name="listening_excerpt_until">حتى %1$s</string>
+    <string name="listening_excerpt_progress">الآية %1$s، حتى الآية %2$s</string>
+    <!-- How long an excerpt is: «دقيقة واحدة»، «دقيقتان»، «٨ دقائق»، «١١ دقيقة». -->
+    <string name="listening_minutes_one">دقيقة واحدة</string>
+    <string name="listening_minutes_two">دقيقتان</string>
+    <string name="listening_minutes_few">%1$s دقائق</string>
+    <string name="listening_minutes_many">%1$s دقيقة</string>
+    <!-- Beside a reciter who recorded only some of the surahs: «٣ سور»، «٤٥ سورة». -->
+    <string name="listening_surahs_one">سورة واحدة</string>
+    <string name="listening_surahs_two">سورتان</string>
+    <string name="listening_surahs_few">%1$s سور</string>
+    <string name="listening_surahs_many">%1$s سورة</string>
+    <!-- Under a reciter who did not record the surah being heard: where the recitation goes on in that voice. -->
+    <string name="listening_goes_on_at">يبدأ من سورة %1$s</string>
     <string name="listening_reciter_search">ابحث عن قارئ</string>
     <string name="listening_reciter_search_hint">اسم القارئ</string>
     <string name="listening_reciter_none">لا يوجد قارئ بهذا الاسم.</string>
@@ -103,6 +131,7 @@
     <string name="listening_download_percent">تنزيل %1$s٪</string>
     <string name="listening_timer_running">مؤقّت · %1$s د</string>
     <string name="listening_timer_surah">مؤقّت · نهاية السورة</string>
+    <string name="listening_timer_excerpt">مؤقّت · نهاية التلاوة</string>
     <string name="listening_timer_ending">مؤقّت · ينتهي</string>
     <!-- The timer tile read out in full: «د» would be said as a letter. -->
     <string name="listening_timer_left_one">مؤقّت النوم، يتبقى دقيقة واحدة</string>
@@ -110,11 +139,13 @@
     <string name="listening_timer_left_few">مؤقّت النوم، يتبقى %1$s دقائق</string>
     <string name="listening_timer_left_many">مؤقّت النوم، يتبقى %1$s دقيقة</string>
     <string name="listening_timer_surah_spoken">مؤقّت النوم، حتى نهاية السورة</string>
+    <string name="listening_timer_excerpt_spoken">مؤقّت النوم، حتى نهاية التلاوة</string>
     <string name="listening_timer_ending_spoken">مؤقّت النوم، ينتهي عند تمام الآية</string>
     <string name="listening_timer_minutes">%1$s دقيقة</string>
     <string name="listening_timer_minutes_short">%1$s د</string>
     <string name="listening_timer_continues">تستمر التلاوة</string>
     <string name="listening_timer_end_detail">تتوقّف عند نهاية السورة</string>
+    <string name="listening_timer_end_excerpt_detail">تتوقّف عند نهاية التلاوة</string>
     <string name="listening_downloads_short">التنزيلات</string>
     <string name="listening_background_short">الخلفية</string>
     <!-- The lists of Android Auto and CarPlay: short, as a car's screen cuts long titles. Apple allows no

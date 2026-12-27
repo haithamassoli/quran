@@ -17,9 +17,9 @@ import androidx.core.graphics.scale
 import com.haithamassoli.aywabayan.ui.R
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
-import com.haithamassoli.aywabayan.ui.resources.listening_next_surah
+import com.haithamassoli.aywabayan.ui.resources.listening_next
 import com.haithamassoli.aywabayan.ui.resources.listening_play
-import com.haithamassoli.aywabayan.ui.resources.listening_previous_surah
+import com.haithamassoli.aywabayan.ui.resources.listening_previous
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -204,10 +204,10 @@ internal class AndroidSession(
             scope.launch {
                 labels =
                     ActionLabels(
-                        getString(Res.string.listening_previous_surah),
+                        getString(Res.string.listening_previous),
                         getString(Res.string.listening_play),
                         getString(Res.string.listen_pause),
-                        getString(Res.string.listening_next_surah),
+                        getString(Res.string.listening_next),
                     )
                 update()
             }
@@ -320,7 +320,8 @@ internal class AndroidSession(
                 positionMillis = position,
                 durationMillis = duration,
                 speed = speed,
-                shuffled = remote.shuffled,
+                hasPrevious = remote.hasPrevious,
+                hasNext = remote.hasNext,
             )
 
     private fun requestService() {

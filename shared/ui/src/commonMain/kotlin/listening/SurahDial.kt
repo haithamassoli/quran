@@ -40,32 +40,35 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/** The dial may scroll independently of the audio. Padding lets even the first and last station stop at centre. */
+/** The surahs of the voice being heard. The dial may scroll independently of the audio. Padding lets even the first and last station stop at centre. */
 @Composable
 internal fun SurahDial(
+    surahs: List<Int>,
     playing: Int,
     select: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = playing - 1)
+    val index = surahs.indexOf(playing).coerceAtLeast(0)
+    val list = rememberLazyListState(initialFirstVisibleItemIndex = index)
     val scope = rememberCoroutineScope()
     DialDetents(list)
-    LaunchedEffect(playing) { list.animateScrollToItem(playing - 1) }
+    LaunchedEffect(surahs, index) { list.animateScrollToItem(index) }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         val spacing = 90.dp
-        // One choice out of the 114: a screen reader hears each station as an option, and which one plays.
+        // One choice out of them all: a screen reader hears each station as an option, and which one plays.
         LazyRow(
             state = list,
             modifier = Modifier.selectableGroup(),
             flingBehavior = rememberSnapFlingBehavior(list),
             contentPadding = PaddingValues(horizontal = ((maxWidth - spacing) / 2).coerceAtLeast(0.dp)),
         ) {
-            items(Surahs.all, key = { it.number }) { surah ->
+            items(surahs, key = { it }) { number ->
+                val surah = Surahs.all[number - 1]
                 val current = playing == surah.number
                 Column(
                     modifier =
                         Modifier.width(spacing).selectable(current, role = Role.RadioButton) {
-                            if (current) scope.launch { list.animateScrollToItem(playing - 1) }
+                            if (current) scope.launch { list.animateScrollToItem(index) }
                             if (!current) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             select(surah.number)
                         },
@@ -97,7 +100,7 @@ internal fun SurahDial(
 
 /** A light tick for each surah the finger turns past, its fling included. The dial following the audio is silent. */
 @Composable
-private fun DialDetents(list: LazyListState) {
+internal fun DialDetents(list: LazyListState) {
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(list, haptics) {
         var byHand = false

@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.ui.listening
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import com.haithamassoli.aywabayan.core.listening.Excerpt
+import com.haithamassoli.aywabayan.core.listening.Excerpts
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
@@ -66,12 +68,14 @@ internal data class DownloadState(
     val failedSurahs: Set<Int> = emptySet(),
     /** The last removal failed: told apart from [failed], whose advice (connection, space) does not fit a removal. */
     val removalFailed: Boolean = false,
+    /** Every ayah the voice recorded, fewer than the mushaf's for one with only some of the surahs. */
+    val total: Int = TOTAL_AYAHS,
 ) {
     /** Ayahs on the device. */
     val count: Int = saved.values.sum()
 
-    /** Every ayah of the mushaf is on the device. */
-    val complete: Boolean get() = count >= TOTAL_AYAHS
+    /** All the voice recorded is on the device. */
+    val complete: Boolean get() = count >= total
 
     /** Surahs on the device from their first ayah to their last. */
     val surahs: Int = saved.keys.count(::has)
@@ -88,7 +92,7 @@ internal data class DownloadState(
                 // A long surah counts as it arrives, and one stopped midway before is not counted down first.
                 val first = queue.firstOrNull()
                 val arriving = first?.let { (progress * ayahsOf(it)).toInt() - (saved[it] ?: 0) } ?: 0
-                return ((count + arriving.coerceAtLeast(0)) * PERCENT / TOTAL_AYAHS).coerceIn(0, PERCENT - 1)
+                return ((count + arriving.coerceAtLeast(0)) * PERCENT / total).coerceIn(0, PERCENT - 1)
             }
             val total = picked.sumOf(::ayahsOf)
             val left = queue.sumOf(::ayahsOf) - progress * (queue.firstOrNull()?.let(::ayahsOf) ?: 0)
@@ -112,12 +116,26 @@ internal enum class PlaybackFailure {
     PLAYBACK,
 }
 
+/** Where in an excerpt the voice is: which of its marks, for an ayah may be recited more than once. */
+internal data class ExcerptPlace(
+    val excerpt: Excerpt,
+    val mark: Int = 0,
+) {
+    val key: AyahKey get() = excerpt.key(mark)
+}
+
 internal data class ListeningState(
     val ready: Boolean = false,
     /** A recitation was started and not closed yet, even while paused: the reader shows its controls. */
     val active: Boolean = false,
+    /** The ayah being heard, of the surah or of [excerpt]. */
     val key: AyahKey = AyahKey(1, 1),
+    /** The voice the reader chose, also while an [excerpt] of someone else is heard: [voice] is who that is. */
     val reciter: Reciter = Reciters.all.first(),
+    /** The selected recitation being heard, for as long as it is; the reader's own place waits behind it. */
+    val excerpt: ExcerptPlace? = null,
+    /** The surah left for the [excerpt], see [ownSurah]. */
+    val left: Int? = null,
     val playing: Boolean = false,
     val loading: Boolean = false,
     /** Why the voice stopped by itself, until the next attempt. */
@@ -134,4 +152,41 @@ internal data class ListeningState(
     val heard: Boolean get() = playing && !loading
 
     val failed: Boolean get() = failure != null
+
+    /** Who is heard, in one line. */
+    val voice: String get() = excerpt?.excerpt?.name ?: reciter.name
+
+    /** How far the voice is, from 1 to [places]: in ayahs of the surah, or in the marks of the excerpt. */
+    val place: Int get() = excerpt?.let { it.mark + 1 } ?: key.ayah
+    val places: Int get() = excerpt?.excerpt?.marks?.size ?: key.surahInfo.ayahCount
+
+    /** The ayahs still to come. One an excerpt goes back to is still one. */
+    val ayahsLeft: Int
+        get() {
+            val marks = excerpt?.excerpt?.marks ?: return places - place
+            val coming = marks.drop(place).map { it.ayah }
+            return (coming.toSet() - key.ayah).size
+        }
+
+    /** The surah of the reader's own recitation, which another voice would go on with. */
+    val ownSurah: Int get() = left ?: key.surah
+
+    /** The ayah recited at [place], for a slider that shows where it leads. */
+    fun ayahAt(place: Int): Int = excerpt?.excerpt?.let { it.key(place - 1).ayah } ?: place
+
+    val hasNext: Boolean
+        get() =
+            when {
+                excerpt != null -> Excerpts.after(excerpt.excerpt) != null
+                else -> shuffle != ListeningShuffle.OFF || reciter.surahAfter(key.surah) != null
+            }
+
+    val hasPrevious: Boolean
+        get() =
+            when {
+                excerpt != null -> Excerpts.before(excerpt.excerpt) != null
+                else -> shuffle != ListeningShuffle.OFF || reciter.surahBefore(key.surah) != null
+            }
+
+    fun download(reciter: Reciter): DownloadState = downloads[reciter] ?: DownloadState(total = reciter.ayahCount)
 }
