@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
 /**
- * The Convex deployment a build talks to (docs/sync.md). The app gives one to Koin; a build without it has no account
- * and makes none of its requests.
+ * The Convex deployment a build talks to (docs/operations/accounts-server.md). The app gives one to Koin; a build
+ * without it has no account and makes none of its requests.
  */
 data class AccountServer(
     /** `aromatic-blackbird-787`: public, it is in every address. */

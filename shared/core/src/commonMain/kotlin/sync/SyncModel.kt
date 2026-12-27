@@ -6,7 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
 /*
- * How a reader's devices keep the same data (docs/sync.md).
+ * How a reader's devices keep the same data (docs/internals/sync.md).
  *
  * The data stays in the stores each app has. For the account it is seen as rows: a key, `star/2:255`, and a small JSON
  * value. Beside its data a device keeps what it last agreed on with the server for each row ([SyncState]), and compares:

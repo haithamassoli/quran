@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // What the search finds in the tafsirs, among the results (SearchResults.kt): subjects of the Quran, each opening in
 // place to its ayahs, and ayahs with the line of a tafsir that matched. It shows places in books, in their words, never
-// an answer of its own (docs/tafsir-search-plan.md).
+// an answer of its own (docs/internals/tafsir-search.md).
 
 /** «في التفاسير» among the other groups: the first places found, with the way to all of them ([onShowAll]). */
 internal fun LazyListScope.tafsirsInShort(

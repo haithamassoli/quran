@@ -3,7 +3,7 @@ package com.haithamassoli.aywabayan.core.tafsirsearch
 import kotlin.math.ln
 
 // How passages are ranked. The weights were chosen on 100 questions written without looking at the search, and checked
-// on 213 questions of QuranQA 2023 they were not chosen on (docs/tafsir-search-plan.md).
+// on 213 questions of QuranQA 2023 they were not chosen on (docs/internals/tafsir-search.md).
 
 /** A passage found, with the [key] and the [number] it was added under. */
 internal class RankedPassage(

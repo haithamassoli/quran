@@ -30,7 +30,7 @@ class TafsirIndexException(
 
 /**
  * The index of one book: which passages have a word, and how often. It holds words, not text, and is a small part of the
- * book's size (docs/tafsir-search-plan.md has the figures).
+ * book's size (docs/internals/tafsir-search.md has the figures).
  *
  * One engine in common code rather than SQLite's FTS5, which the phones and the server have and the browser does not:
  * the books a reader downloads on the web are in IndexedDB, and results must not depend on where a book is kept. It also

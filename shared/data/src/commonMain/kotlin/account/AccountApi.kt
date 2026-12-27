@@ -40,7 +40,7 @@ internal data class Session(
 )
 
 /**
- * The requests of docs/sync.md, each failing with an [AccountFailure].
+ * The requests of the sync (docs/internals/sync.md), each failing with an [AccountFailure].
  *
  * The [client] is opened by the first of them: the account is asked for while the app composes its first frame, and
  * most readers have none, so nothing would ever use it.

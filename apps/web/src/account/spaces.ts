@@ -1,7 +1,7 @@
 /**
- * The stores of the reader as the three spaces of the sync (docs/sync.md). Each step is one transaction: it reads the
- * data and the state, and writes both or neither. The data keeps its own stores and shapes, and crosses to the sync's
- * through the backup's converters (reader/backup/convert.ts).
+ * The stores of the reader as the three spaces of the sync (docs/internals/sync.md). Each step is one transaction: it
+ * reads the data and the state, and writes both or neither. The data keeps its own stores and shapes, and crosses to
+ * the sync's through the backup's converters (reader/backup/convert.ts).
  *
  * `library` and `record` are in localStorage, where a step is one synchronous block that no other code of this tab can
  * come between; of two tabs only one syncs at a time (sync.ts). `passages` is in the annotations' IndexedDB, in a
