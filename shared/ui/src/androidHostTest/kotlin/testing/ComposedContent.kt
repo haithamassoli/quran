@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.testing
 
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
@@ -11,8 +12,11 @@ import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ComposeUiFlags
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -40,10 +44,10 @@ import kotlinx.coroutines.test.runCurrent
  * one whose arguments stayed the same, so each marker is a body that ran.
  *
  * Nothing is measured, so what a layout composes as it is measured (the items of a lazy list, the content of a
- * `BoxWithConstraints`) never runs here. The Android classes of the host are stubs without resources: a lazy list or
- * the window's insets fail as they are composed.
+ * `BoxWithConstraints`) never runs here. The Android classes of the host are stubs: a lazy list or the window's insets
+ * fail as they are composed. The app's texts and pictures are there, looked up in Arabic ([android.os.LocaleList]).
  */
-@OptIn(ExperimentalCoroutinesApi::class, InternalComposeTracingApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalCoroutinesApi::class, InternalComposeTracingApi::class)
 internal class ComposedContent(
     private val scope: TestScope,
     content: @Composable () -> Unit,
@@ -52,6 +56,8 @@ internal class ComposedContent(
     private var now = 0L
 
     init {
+        // The painters of a drawing share a cache that the window keeps, and there is none.
+        ComposeUiFlags.isVectorDrawCacheSharingEnabled = false
         val recomposer = Recomposer(scope.backgroundScope.coroutineContext)
         scope.backgroundScope.launch(clock) { recomposer.runRecomposeAndApplyChanges() }
         Composition(NoNodes(), recomposer).setContent { OnAPhone(content) }
@@ -107,6 +113,7 @@ internal class ComposedContent(
 @Composable
 private fun OnAPhone(content: @Composable () -> Unit) =
     CompositionLocalProvider(
+        LocalConfiguration provides Configuration(),
         LocalDensity provides Density(density = 3f),
         LocalLayoutDirection provides LayoutDirection.Rtl,
         LocalProvidableLocaleList provides LocaleList("ar"),
