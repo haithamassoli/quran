@@ -30,8 +30,8 @@ import kotlin.math.sin
  *
  * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
  * the right in this layout. The wave travels towards the thumb in the steps of all that moves beside a voice
- * ([rememberLoopClock]), and only its drawing reads that clock. With reduced motion the heard part lies flat, as it
- * does while paused.
+ * ([rememberLoopClock]), and only its drawing reads that clock. [covered] by a sheet, it stands where it is and goes on
+ * from there. With reduced motion the heard part lies flat, as it does while paused.
  */
 @Composable
 internal fun WavySliderTrack(
@@ -39,13 +39,14 @@ internal fun WavySliderTrack(
     heard: Color,
     rest: Color,
     waving: Boolean,
+    covered: Boolean = false,
 ) {
     val moving = waving && !rememberReducedMotion()
     val amplitude by animateDpAsState(
         if (moving) WaveAmplitude else 0.dp,
         MaterialTheme.motionScheme.slowEffectsSpec(),
     )
-    val clock = rememberLoopClock(moving)
+    val clock = rememberLoopClock(moving && !covered)
     // One path for every step: each only rewinds and refills it.
     val path = remember { Path() }
     // Its own layer: without one each step of the wave redrew the whole screen it is drawn into, the sky behind it

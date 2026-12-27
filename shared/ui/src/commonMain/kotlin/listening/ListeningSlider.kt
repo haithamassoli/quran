@@ -44,7 +44,8 @@ private const val MAX_DETENTS = 24
 
 /**
  * A drag previews the destination; only releasing the slider interrupts the current audio request. The part already
- * heard waves while the voice is heard, as Material's wavy progress does, and lies flat while paused.
+ * heard waves while the voice is heard, as Material's wavy progress does, and lies flat while paused. While a sheet has
+ * it [covered] the wave stands still.
  */
 @Composable
 internal fun AyahSlider(
@@ -52,6 +53,7 @@ internal fun AyahSlider(
     playing: Boolean,
     heard: Color,
     seek: (Int) -> Unit,
+    covered: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val count = key.surahInfo.ayahCount
@@ -84,7 +86,7 @@ internal fun AyahSlider(
                     stateDescription = progress
                 },
             colors = SliderDefaults.colors(thumbColor = Pearl),
-            track = { WavySliderTrack(it, heard, Unheard, waving = playing && !dragging) },
+            track = { WavySliderTrack(it, heard, Unheard, waving = playing && !dragging, covered) },
         )
         // The slider says both numbers already.
         Row(

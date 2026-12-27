@@ -93,7 +93,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. A pane of its own
- * has the room for a [large] transport. Out of sight ([seen] false) nothing in them moves.
+ * has the room for a [large] transport. The wave of the slider is still while they are out of sight ([seen] false) or
+ * [covered] by a sheet.
  */
 @Composable
 internal fun ListeningControls(
@@ -104,6 +105,7 @@ internal fun ListeningControls(
     dial: Boolean = true,
     large: Boolean = false,
     seen: Boolean = true,
+    covered: Boolean = false,
 ) {
     Column(
         modifier.padding(top = 8.dp),
@@ -122,7 +124,7 @@ internal fun ListeningControls(
         // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
         val palette = animatedPalette(state.key.surah)
         ReciterCard(state) { open(ListeningSheet.VOICE) }
-        AyahSlider(state.key, seen && state.heard, palette.accent, controller::selectAyah)
+        AyahSlider(state.key, seen && state.heard, palette.accent, controller::selectAyah, covered)
         Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR)
         SceneActions(state, controller, open)
         if (dial) SurahDial(state.key.surah, controller::selectSurah)

@@ -357,7 +357,8 @@ progress ring and Arabic percentage show determinate progress.
     setting. Turned while it rests, the ayah fits the new window at once.
   - **The background lives while the voice is heard**, slowly: the lights of «ألوان السورة» wander, thin clouds pass
     over «السماء» and its stars twinkle, a light moves behind the gold lines of «الزخرفة»; «الحبر» is always still.
-    A pause stops it where it is, without a jump. With reduced motion, and in the thumbnails, it is a still picture.
+    A pause stops it where it is, without a jump, and so does a sheet over the whole screen until it closes. With
+    reduced motion, and in the thumbnails, it is a still picture.
   - «الخلفية» opens «خلفية الاستماع», which remembers «ألوان السورة» (the default), «السماء» (the colours of the
     hour, with thin clouds and no sun or landscape, stars after sunset), «الزخرفة» (a faint gold star pattern on deep
     green) or «الحبر» (almost black). A former «الشفق القطبي» or «الكثبان» opens as «ألوان السورة». Sky colours follow

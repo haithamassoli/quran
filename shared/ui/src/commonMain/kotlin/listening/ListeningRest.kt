@@ -157,6 +157,9 @@ internal class Veil(
     seen: () -> Boolean,
 ) {
     val seen by derivedStateOf(seen)
+
+    /** By a modal sheet, and the scene behind them too: what moves by itself stands still then, and goes on from there. */
+    var covered by mutableStateOf(false)
 }
 
 @Composable
