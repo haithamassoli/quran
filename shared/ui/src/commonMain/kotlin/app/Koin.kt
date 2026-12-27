@@ -42,8 +42,8 @@ private fun beginReading(
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     scope.launch { pack.look() }
-    // The one setting that is kept in both files: what the reader allows on this device has a file of its own.
-    scope.launch { Logger.withTag("Settings").loadOrNull("the settings") { settings.memorization.first() } }
+    // They are all in one file, so any of them reads it.
+    scope.launch { Logger.withTag("Settings").loadOrNull("the settings") { settings.themeMode.first() } }
 }
 
 /** The home-screen widgets wear «السمة», also where the app was updated or restored and has not been opened since. */

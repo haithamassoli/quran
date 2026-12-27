@@ -28,6 +28,16 @@ internal class LastRead<T : Any>(
             record
         }
 
+    /** What [text] holds if that was read already, without waiting; `null` otherwise. */
+    fun known(text: String): T? {
+        if (!reading.tryLock()) return null
+        return try {
+            record.takeIf { text == this.text }
+        } finally {
+            reading.unlock()
+        }
+    }
+
     /** [text] was made of [record], and need not be read to know. */
     suspend fun keep(
         text: String,

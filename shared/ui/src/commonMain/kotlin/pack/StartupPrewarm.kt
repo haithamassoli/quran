@@ -47,11 +47,15 @@ internal class StartupPrewarm(
      * Checks the pack, and when it is in place and the app opens on the reader, loads the first page. A start that has
      * to copy the pack first leaves the page to the screen: it is a matter of seconds, in which the theme may change.
      *
+     * Reads the memorization options too, which the reader waits for before it shows its page. They are a longer text to
+     * decode than the other settings, and no use to a process without a screen.
+     *
      * @param systemDark the system is in its dark mode, which the reader may have chosen to follow.
      */
     fun begin(systemDark: Boolean): Job =
         scope.launch {
             launch { dataPack.ensureInstalled() }
+            launch { logger.loadOrNull("the memorization options") { settings.memorization.first() } }
             if (dataPack.state.first { it != DataPackState.Checking } != DataPackState.Ready) return@launch
             val theme = logger.loadOrNull("the theme of the first page") { themeOfReader(systemDark) } ?: return@launch
             prewarm(theme)

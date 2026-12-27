@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -50,6 +53,8 @@ internal class DataStoreSettingsRepository(
     UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore),
     DeviceConsents by DataStoreDeviceConsents(device) {
     private val preferences = dataStore.readPreferences()
+    private val listensInBackground =
+        device.readPreferences().map { it[BACKGROUND_LISTENING] ?: false }.distinctUntilChanged()
     private val practice =
         JsonEntry(dataStore, MEMORIZATION, MEMORIZATION_UNREADABLE, ::decodePracticeOrNull) { Json.encodeToString(it) }
 
@@ -88,15 +93,25 @@ internal class DataStoreSettingsRepository(
     }
 
     // The text holds every marked word: it is not read on the thread of the screens that follow it.
-    override val memorization: Flow<MemorizationPreferences> =
+    private val followedPractice =
         combine(
             preferences
                 .map { it[MEMORIZATION] }
                 .distinctUntilChanged()
                 .map { text -> text?.let { practice.read(it) } ?: MemorizationPreferences() }
                 .flowOn(Dispatchers.Default),
-            device.readPreferences().map { it[BACKGROUND_LISTENING] ?: false }.distinctUntilChanged(),
+            listensInBackground,
         ) { options, background -> options.copy(backgroundListening = background) }
+
+    // A text that was read before is not waited for, as with the other settings (KeptPreferences): the reader needs the
+    // options before its first page.
+    override val memorization: Flow<MemorizationPreferences> =
+        flow {
+            val text = preferences.first()[MEMORIZATION]
+            val known = if (text == null) MemorizationPreferences() else practice.known(text)
+            if (known != null) emit(known.copy(backgroundListening = listensInBackground.first()))
+            emitAll(followedPractice)
+        }.distinctUntilChanged()
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         practice.update { stored ->

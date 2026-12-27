@@ -33,6 +33,9 @@ internal class JsonEntry<T : Any>(
     /** The record in [text], which is what the entry holds or held; `null` when this version cannot read it. */
     suspend fun read(text: String): T? = last.read(text)
 
+    /** The record in [text] if it was read already, without waiting; `null` otherwise. */
+    fun known(text: String): T? = last.known(text)
+
     /**
      * Stores what [change] makes of the record, which is `null` when there is none this version can read, and returns
      * it. DataStore runs an edit where its caller is, so the caller moves. An edit of a screen that goes away right

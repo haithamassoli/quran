@@ -8,12 +8,14 @@ import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.reader.ReaderPages
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeReaderMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -28,7 +30,10 @@ internal class StartupPrewarmTest : MainDispatcherTest() {
     private val pages = ReaderPages(FakeReaderMushafRepository(), logger)
     private lateinit var images: PackImageCache
 
-    private fun TestScope.prewarm(pack: DataPack = FakeDataPack()): Pair<StartupPrewarm, PackFontCache> {
+    private fun TestScope.prewarm(
+        pack: DataPack = FakeDataPack(),
+        settings: SettingsRepository = this@StartupPrewarmTest.settings,
+    ): Pair<StartupPrewarm, PackFontCache> {
         images =
             PackImageCache(
                 files = files,
@@ -76,6 +81,21 @@ internal class StartupPrewarmTest : MainDispatcherTest() {
             assertNotNull(images.decodedLineMasks(42))
             assertNotNull(images.begunOrnaments(OrnamentTheme(night = true, OrnamentStyle.Default)))
             assertNotNull(fonts.loaded(PackFont.QURAN_NUMBERS))
+        }
+
+    /** The reader shows no page before it has them, and the store has them at hand only once they were read. */
+    @Test
+    fun aStartReadsTheMemorizationOptionsAsWell() =
+        runTest {
+            var reads = 0
+            val counting =
+                object : SettingsRepository by settings {
+                    override val memorization = settings.memorization.onStart { reads++ }
+                }
+
+            prewarm(settings = counting).first.begin(systemDark = false).join()
+
+            assertEquals(1, reads)
         }
 
     @Test
