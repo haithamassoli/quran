@@ -5,10 +5,14 @@ description: Build and run the Ay wa Bayan iOS app on a simulator to confirm tha
 
 # Verify on iOS
 
-Unit tests do not show a layout. Run the app and look at what changed.
-[docs/feature-map.md](../../../docs/feature-map.md) lists the screens a change reaches, how to get to each one and
-what it must show: it is the list your PASS is measured against. Read its "Links" and "Getting around" parts first: a link
-opens any page, ayah or mode, the bars hide after a second, and the app remembers tafsir mode between launches.
+Unit tests do not show a layout. Run the app and look at what changed. `node tools/docs.mjs for <path>...` names the
+pages about the files you changed. The page of a feature says how to get to it, which rules must hold and what to look
+at ("Check"): your PASS is measured against that and against what you changed. A change of shared code has no page of
+its own: [docs/README.md](../../../docs/README.md#code-that-many-features-share) says where to look.
+
+Read [getting-around.md](../../../docs/features/getting-around.md) first, and [links.md](../../../docs/features/links.md)
+for the addresses: a link opens any page, ayah or mode, the bars stay over the page until a first tap hides them, and
+the app remembers the tafsir mode between launches.
 
 This needs macOS with Xcode; on any other OS report BLOCKED.
 
@@ -22,12 +26,13 @@ Simulators may be shared with other agents and with the user.
   simpilot acquire --project . --task minimal --owner "<agent/thread>"
   ```
 
-  It prints `SIMPILOT_UDID` and `SIMPILOT_TOKEN`. Use only that UDID, run `simpilot heartbeat --token <TOKEN>` at
-  least every 10 minutes, and **release the lease however the verification ends**, including a failed build or
-  check, or stopping early: `simpilot release --token <TOKEN>`. Never boot, shut down, erase or delete
-  simulators yourself, and never use `booted` as a device name. Run `pnpm check:changed --ios` with `SIMPILOT_UDID`
-  exported, so its iOS tests use the leased simulator instead of leasing another (without it, `check:changed`
-  leases one through simpilot by itself).
+  `minimal` is for plain screens. Take `media` for sound and the microphone, `notifications` for alerts and
+  `widgets` for widgets. It prints `SIMPILOT_UDID` and `SIMPILOT_TOKEN`. Use only that UDID, run
+  `simpilot heartbeat --token <TOKEN>` at least every 10 minutes, and **release the lease however the verification
+  ends**, including a failed build or check, or stopping early: `simpilot release --token <TOKEN>`. Never boot, shut
+  down, erase or delete simulators yourself, and never use `booted` as a device name. Run `pnpm check:changed --ios`
+  with `SIMPILOT_UDID` exported, so its iOS tests use the leased simulator instead of leasing another (without it,
+  `check:changed` leases one through simpilot by itself).
 - **Otherwise** use a simulator the user names, or one that is already booted (`xcrun simctl list devices booted`),
   always by its UDID. Do not create or erase simulators unless the user asked for it.
 
@@ -55,6 +60,9 @@ xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulat
 xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan.debug
 ```
 
+To check the account, build with `CODE_SIGN_IDENTITY=-` in the place of `CODE_SIGNING_ALLOWED=NO`: nobody can sign in
+to an unsigned app ([accounts-server.md](../../../docs/operations/accounts-server.md)).
+
 Debug is the app `com.haithamassoli.aywabayan.debug`. A simulator may still hold an older Debug install under the
 store ID `com.haithamassoli.aywabayan`, named like the store copy: leave it alone and launch by the `.debug` ID.
 
@@ -76,7 +84,7 @@ swipes and screenshots.
   harness' screenshot tool.
 - The app must be in Arabic, system text included (the text selection menu), whatever the language of the
   simulator.
-- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
+- Read [docs/internals/rtl.md](../../../docs/internals/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
 - Sheets and the index drawer: open and dismiss them, including with a swipe.
 - When you changed colours, check the four backgrounds, light, white, dark and black, and the themes of «السمة». With

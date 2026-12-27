@@ -8,8 +8,11 @@ description: Run the Ay wa Bayan web app and look at a change in a real browser,
 Typecheck and unit tests do not show a page. Open the pages your change touches and look at them. Do not report
 PASS for a page you did not see rendered.
 
-[docs/feature-map.md](../../../docs/feature-map.md) lists the pages, what each one must show and which pages a
-change reaches: it is the list your PASS is measured against.
+`node tools/docs.mjs for <path>...` names the pages of the docs about the files you changed. The page of a feature says
+how to get to it, which rules must hold and what to look at ("Check"): your PASS is measured against that and against
+what you changed. A change of shared code has no page of its own:
+[docs/README.md](../../../docs/README.md#code-that-many-features-share) says where to look, and
+[links.md](../../../docs/features/links.md) has the addresses.
 
 The server reads the mushaf from the data pack, `build/quran-pack` of the main checkout; a git worktree has none, so
 start its server with `QURAN_PACK_DIR=<main checkout>/build/quran-pack`. Without a pack the site only shows «لا تتضمن
@@ -89,7 +92,7 @@ Check, for each page the change touches:
   console for errors and hydration warnings.
 - **Texts.** They come from `apps/web/messages/ar.json`; a missing key shows its name.
 - **Direction.** Every page is right to left: margins, icons and alignment sit on the right side for it. See
-  [docs/rtl.md](../../../docs/rtl.md), section "Web app".
+  the [rules for the web app](../../../docs/internals/rtl.md#web-app-appsweb).
 - **Widths.** A phone (390 px), a tablet (768 px) and a desktop (1280 px): the Tailwind `sm`, `md` and `lg`
   breakpoints. Nothing scrolls sideways, nothing overlaps. In the reader also a phone on its side (844 × 390), which
   the script does not take.
