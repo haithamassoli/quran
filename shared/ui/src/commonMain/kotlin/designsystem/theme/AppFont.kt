@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -20,14 +19,20 @@ import org.jetbrains.compose.resources.FontResource
  * [AyWaBayanTheme] sets it on every typography style. Only a style built from nothing, such as one for a
  * `TextMeasurer`, has to name it. Three weights, the ones the styles ask for: the family has no 600, so a semi-bold
  * text takes the bold file. The files are the publisher's own, since the licence of the font allows no change to them.
+ *
+ * Kept for the life of the process. On Android every call of `Font` opens its file and builds the typeface again, on the
+ * main thread, and the theme calls at each change of its colours: twice in a start with colours the reader chose.
  */
 @Composable
 internal fun rememberAppFont(): FontFamily {
+    loaded?.let { return it }
     val regular = appFont(Res.font.thmanyah_sans_regular, FontWeight.Normal)
     val medium = appFont(Res.font.thmanyah_sans_medium, FontWeight.Medium)
     val bold = appFont(Res.font.thmanyah_sans_bold, FontWeight.Bold)
-    return remember(regular, medium, bold) { FontFamily(regular, medium, bold) }
+    return FontFamily(regular, medium, bold).also { loaded = it }
 }
+
+private var loaded: FontFamily? = null
 
 // No variation settings: the default ones ask for a weight axis, which these static files do not have.
 @Composable
