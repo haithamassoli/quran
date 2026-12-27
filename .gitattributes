@@ -45,3 +45,6 @@ gradle/kotlin-js-store/** linguist-generated=true
 gradlew linguist-generated=true
 gradlew.bat linguist-generated=true
 apps/android/src/release/generated/baselineProfiles/*.txt linguist-generated=true
+
+# The outlines of the link cards' titles, written by tools/link-cards/build.py.
+apps/web/src/reader/share/card-title.json linguist-generated=true

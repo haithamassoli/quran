@@ -3,7 +3,7 @@
  * `openGraph` replaces the layout's whole object, site name and locale included. So each page builds its own from
  * [openGraph] instead. It carries the share image too: the `opengraph-image` file convention would not reach a page
  * that sets `openGraph` itself. Imported, the image gets a hashed, immutable URL, and its alt text comes from the
- * catalogue. The design is the "Ay wa Bayan OG image" canvas, 1200 × 630.
+ * catalogue. It shows the devices of the App Store header (docs/store), 1200 × 630.
  */
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";

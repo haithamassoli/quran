@@ -1111,9 +1111,12 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   itself fails, the same page fills the window alone, in the chosen theme.
 - **Install and sharing.** In production every visitor gets the service worker and Chrome offers to install the
   site (`/manifest.webmanifest`: name, Arabic and right to left, any and maskable icons). A shared link shows the
-  1200 × 630 card (the canvas "Ay wa Bayan OG image"), with the surah's own title and description on `/surah/N`. The
-  link of an ayah, a surah, a page, a juz or a hizb has a card of its own (`/og/surah/2/255.jpg`): the ayah in the Hafs
-  font while it fits, else the surah's title and its number. Without a pack the server answers with the site's card.
+  1200 × 630 card, black and gold as the store images: the app's icon and name, «المصحف والتفسير والحفظ في تطبيق
+  واحد» and the reader on a tablet beside «وردي» on a phone. The link of an ayah, a surah, a page, a juz or a hizb has a card of
+  its own (`/og/surah/2/255.jpg`), with the app's name in the corner: the ayahs in the Hafs font under «البقرة · الآية
+  ٢٥٥» while they fit, else what was shared in large letters («الصفحة ٥٠», «البقرة ٢٥٥–٢٥٧») over a line about it
+  («سورة آل عمران · الجزء ٣»). A surah's own title and description come with its link. Without a pack the server
+  answers with the site's card.
 - **Bars and rails.** A compact window (a phone held upright) has a top bar, laid out as on the phones:
   «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
   toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and

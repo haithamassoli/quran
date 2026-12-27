@@ -2,7 +2,7 @@
   "Site": {
     "name": "آي وبيان",
     "description": "اقرأ القرآن الكريم، وتصفّح التفاسير ومعاني الكلمات، وراجع محفوظك.",
-    "imageAlt": "آي وبيان: اقرأ القرآن، وتدبّر آياته، وراجع حفظك",
+    "imageAlt": "آي وبيان: المصحف والتفسير والحفظ في تطبيق واحد",
     "skipToContent": "انتقل إلى المحتوى",
     "footer": "أسماء السور وبياناتها تأتي من مكتبة واحدة مشتركة بين الويب وأندرويد وiOS."
   },
@@ -51,6 +51,11 @@
     "juz": "الجزء {number}",
     "hizb": "الحزب {number}",
     "description": "اقرأ {title} في المصحف، مع التفسير ومعاني الكلمات والتلاوة. {name}."
+  },
+  "LinkCard": {
+    "ayahs": "{name} · {count, plural, one {الآية {first}} two {الآيتان {first} و{last}} other {الآيات {first}–{last}}}",
+    "ayahsOf": "{count, plural, one {آية} two {آيتان} few {{formatted} آيات} other {{formatted} آية}} من سورة {name}",
+    "surahs": "من سورة {first} إلى سورة {last}"
   },
   "NotFound": {
     "title": "الصفحة غير موجودة",
