@@ -502,6 +502,7 @@ private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == 
 val readerModule: Module =
     module {
         includes(packModule)
+        single { ReaderPages(get(), get()) }
         // Observed once, with the pages' creation, as PackImageCache is.
         single { TajweedIndex() }
         single { TajweedDownload(IndexedTajweedFiles(get(), get<TajweedIndex>()::digests)) }
@@ -517,6 +518,7 @@ val readerModule: Module =
                 hifz = get(),
                 similar = get(),
                 logger = get(),
+                pages = get(),
             )
         }
     }

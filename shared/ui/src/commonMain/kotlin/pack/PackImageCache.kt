@@ -247,6 +247,20 @@ internal class PackImageCache(
         return load.ornaments
     }
 
+    /**
+     * The ornaments of [theme] if they were asked for already, without waiting, those not decoded yet still to come;
+     * `null` otherwise, and also when another caller holds the cache at that moment. As [decodedLineMasks], for the
+     * first frame of a page; it still asks [ornaments] for the rest.
+     */
+    fun begunOrnaments(theme: OrnamentTheme): PageOrnaments? {
+        if (!lock.tryLock()) return null
+        return try {
+            ornaments[theme]?.ornaments
+        } finally {
+            lock.unlock()
+        }
+    }
+
     /** The decode of one theme's ornaments, shared by every request for it. Created under [lock]. */
     private inner class OrnamentLoad(
         theme: OrnamentTheme,

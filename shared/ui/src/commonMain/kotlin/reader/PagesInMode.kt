@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -186,7 +187,10 @@ private fun rememberOrnaments(
     enabled: Boolean,
     logger: Logger,
 ): PageOrnaments? {
-    val ornaments by produceState<Pair<OrnamentTheme, PageOrnaments>?>(null, images, theme, enabled) {
+    // From the first frame, where the start has asked for them already (StartupPrewarm). Those of another theme are let
+    // go of, as PackImageCache does.
+    val begun = remember(theme) { if (enabled) images.begunOrnaments(theme)?.let { theme to it } else null }
+    val ornaments by produceState(begun, images, theme, enabled) {
         if (!enabled) return@produceState
         attemptOrNull({ images.ornaments(theme, onStart = { value = theme to it }) }) { e ->
             logger.e(e) { "Could not decode the page ornaments" }

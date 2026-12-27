@@ -75,6 +75,8 @@ internal class ReaderViewModel(
     hifz: HifzRepository,
     similar: SimilarTables,
     private val logger: Logger,
+    /** The pages of the mushaf with their header text, for the pager. */
+    val pages: ReaderPages = ReaderPages(mushaf, logger),
 ) : ViewModel() {
     private val sessions = ReadingSessionTracker(history)
     private val mutableStartPage = MutableStateFlow<Int?>(null)
@@ -210,8 +212,6 @@ internal class ReaderViewModel(
             if (seen != recitationIntroduced) savePractice(practiceOptions.copy(recitationIntroduced = seen))
         }
 
-    /** The pages of the mushaf with their header text, for the pager. */
-    val pages = ReaderPages(mushaf, logger)
     private var autoHide: Job? = null
 
     init {

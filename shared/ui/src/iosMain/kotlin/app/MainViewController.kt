@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.IosFold
 import com.haithamassoli.aywabayan.ui.designsystem.awaitFullyDrawn
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
+import com.haithamassoli.aywabayan.ui.pack.prewarmFirstPage
 import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
@@ -19,8 +20,11 @@ import com.haithamassoli.aywabayan.ui.wird.WirdWidgetHost
 import org.koin.dsl.module
 import platform.Foundation.NSBundle
 import platform.UIKit.UIDevice
+import platform.UIKit.UITraitCollection
 import platform.UIKit.UIUserInterfaceIdiomPad
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
+import platform.UIKit.currentTraitCollection
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -34,6 +38,8 @@ import kotlin.coroutines.cancellation.CancellationException
 @Suppress("ktlint:standard:function-naming")
 fun MainViewController(onSystemBarsVisibilityChange: (Boolean) -> Unit): UIViewController {
     trackFlingsOnScreen()
+    val style = UITraitCollection.currentTraitCollection.userInterfaceStyle
+    prewarmFirstPage(systemDark = style == UIUserInterfaceStyle.UIUserInterfaceStyleDark)
     val pad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
     val systemBars = SystemBarsHost(sameInEveryWindow = pad, onSystemBarsVisibilityChange)
     return ComposeUIViewController { systemBars.Provide { App() } }
