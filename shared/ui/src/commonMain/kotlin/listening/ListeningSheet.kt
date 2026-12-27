@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -32,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
-import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
@@ -85,6 +87,10 @@ internal enum class ListeningSheet(
     BACKGROUND(Res.string.listening_background),
     DOWNLOADS(Res.string.listening_downloads),
     SURAHS(Res.string.listening_surahs_title),
+    ;
+
+    /** It is a list with a search over it. */
+    val searched: Boolean get() = this == VOICE || this == DOWNLOADS || this == SURAHS
 }
 
 internal val SleepTimer.label: StringResource
@@ -156,13 +162,13 @@ internal fun ListeningOptions(
             picker,
             dismiss,
             openDownloads,
-            Modifier.padding(bottom = 16.dp),
         )
     }
 }
 
 /**
- * The title and the choices: in a sheet or in a pane of its own.
+ * The title and the choices: in a sheet or in a pane of its own. They end above the keyboard, which opens over both,
+ * so that the last matches of a search can be reached.
  *
  * @param close what ends the title: the ✕ of a pane, which cannot be pulled down as a sheet is.
  */
@@ -179,19 +185,21 @@ internal fun OptionsContent(
 ) {
     val list = rememberLazyListState()
     val field = rememberTextFieldState()
-    val place = remember(list, field) { DownloadsPlace(list, field, state.downloads) }
+    val place = remember(list, field) { DownloadsPlace(SearchedPlace(field, list), state.downloads) }
     val picking = picker.reciter
-    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+    Column(modifier.windowInsetsPadding(roomBelowChoices()).fillMaxWidth().padding(horizontal = 18.dp)) {
         if (picking != null) {
-            SheetTitle(
-                stringResource(Res.string.listening_pick_surahs),
-                start = { BackButton(picker::back) },
-                action = close,
-            )
-            VoiceLine(picking)
-            SurahPicker(picking, state, controller)
+            SurahPicker(picking, state, controller) {
+                SheetTitle(
+                    stringResource(Res.string.listening_pick_surahs),
+                    start = { BackButton(picker::back) },
+                    action = close,
+                )
+            }
         } else {
-            SheetTitle(stringResource(sheet.title), action = close)
+            val title = @Composable { SheetTitle(stringResource(sheet.title), action = close) }
+            // The lists with a search place the title themselves ([SearchedList]).
+            if (!sheet.searched) title()
             // Each scrolls by itself: the lists of surahs are lazy ones, which cannot sit in a scrolling column.
             when (sheet) {
                 ListeningSheet.SHUFFLE -> {
@@ -209,7 +217,7 @@ internal fun OptionsContent(
                 }
 
                 ListeningSheet.VOICE -> {
-                    Voices(state, controller, dismiss)
+                    Voices(state, controller, title, dismiss)
                 }
 
                 ListeningSheet.BACKGROUND -> {
@@ -220,12 +228,11 @@ internal fun OptionsContent(
                 }
 
                 ListeningSheet.DOWNLOADS -> {
-                    ListeningDownloads(state, controller, place, openDownloads, picker::open)
+                    ListeningDownloads(state, controller, place, title, openDownloads, picker::open)
                 }
 
                 ListeningSheet.SURAHS -> {
-                    VoiceLine(state.reciter)
-                    SurahList(state, controller) {
+                    SurahList(state, controller, title) {
                         controller.chooseSurah(it)
                         dismiss()
                     }
@@ -236,37 +243,44 @@ internal fun OptionsContent(
 }
 
 /**
- * The speed and the reciters: side by side on a phone on its side, where the list would start below the fold. What is
- * typed in the search and the place in the list are kept when the phone turns.
+ * The speed and the reciters. What is typed in the search and the place in the list are kept when the phone turns.
  */
 @Composable
 private fun Voices(
     state: ListeningState,
     controller: ListeningController,
+    title: @Composable () -> Unit,
     dismiss: () -> Unit,
 ) {
     val choices = rememberReciterChoices(state.reciter)
     val list = rememberLazyListState()
-    val choose = { reciter: Reciter ->
-        controller.selectReciter(reciter)
-        dismiss()
-    }
-    if (LocalWindowShape.current.sideways) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+    val sideways = LocalWindowShape.current.sideways
+    val place = remember(choices.field, list) { SearchedPlace(choices.field, list) }
+    MatchesInSight(place, sideways)
+    SearchedList(
+        head = {
+            title()
+            if (sideways) {
+                VoiceSearch(choices.field)
+                Spacer(Modifier.height(16.dp))
                 SpeedChoices(state.speed, controller::setSpeed, compact = true)
             }
-            LazyColumn(Modifier.weight(1f).selectableGroup(), list) { reciters(choices, state, choose) }
-        }
-    } else {
+        },
+    ) {
         LazyColumn(Modifier.selectableGroup(), list) {
-            item(key = "speed") {
-                Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    SpeedChoices(state.speed, controller::setSpeed)
-                    HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
+            if (!sideways) {
+                item(key = "speed") {
+                    Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        SpeedChoices(state.speed, controller::setSpeed)
+                        HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
+                    }
                 }
+                item(key = "search") { VoiceSearch(choices.field, Modifier.padding(bottom = 8.dp)) }
             }
-            reciters(choices, state, choose)
+            reciters(choices, state) { reciter ->
+                controller.selectReciter(reciter)
+                dismiss()
+            }
         }
     }
 }

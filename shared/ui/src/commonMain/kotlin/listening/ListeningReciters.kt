@@ -48,16 +48,7 @@ internal fun LazyListScope.reciters(
     choose: (Reciter) -> Unit,
 ) {
     val found = choices.found
-    item(key = "search") {
-        Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(Res.string.listening_reciter),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
-            )
-            ReciterSearch(choices.field, none = found.isEmpty())
-        }
-    }
+    if (found.isEmpty()) noReciter()
     itemsIndexed(found, key = { _, reciter -> reciter.id }) { index, reciter ->
         val selected = reciter == state.reciter
         val source = (state.downloads[reciter] ?: DownloadState()).source()
@@ -75,18 +66,35 @@ internal fun LazyListScope.reciters(
     }
 }
 
-/** The search over a list of reciters, and a line in the list's place when [none] matches. */
+/** The search over [reciters], under its own heading: the sheet begins with the speed. */
 @Composable
-internal fun ReciterSearch(
+internal fun VoiceSearch(
     field: TextFieldState,
-    none: Boolean,
+    modifier: Modifier = Modifier,
 ) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(Res.string.listening_reciter),
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
+        )
+        ReciterSearch(field)
+    }
+}
+
+/** The search over a list of reciters. */
+@Composable
+internal fun ReciterSearch(field: TextFieldState) {
     ListSearchField(
         field,
         stringResource(Res.string.listening_reciter_search),
         stringResource(Res.string.listening_reciter_search_hint),
     )
-    if (none) {
+}
+
+/** The line in the list's place when no reciter matches the search. */
+internal fun LazyListScope.noReciter() {
+    item(key = "none") {
         Text(
             stringResource(Res.string.listening_reciter_none),
             Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },

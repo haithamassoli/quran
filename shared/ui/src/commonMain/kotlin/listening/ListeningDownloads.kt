@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.downloads.DeleteButton
@@ -59,27 +62,50 @@ internal fun ListeningDownloads(
     state: ListeningState,
     controller: ListeningController,
     place: DownloadsPlace,
+    title: @Composable () -> Unit,
     openDownloads: () -> Unit,
     pick: (Reciter) -> Unit,
 ) {
-    val query = place.field.text.toString()
+    val query =
+        place.searched.field.text
+            .toString()
     val order = remember(query, place) { downloadOrder(searchReciters(query), state.reciter, place.opened) }
-    LazyColumn(state = place.list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "search") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton(
-                    onClick = openDownloads,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(Res.string.downloads_open))
-                }
-                ReciterSearch(place.field, none = order.isEmpty())
+    val sideways = LocalWindowShape.current.sideways
+    MatchesInSight(place.searched, sideways)
+    SearchedList(
+        head = {
+            title()
+            if (sideways) {
+                ReciterSearch(place.searched.field)
+                Spacer(Modifier.height(10.dp))
+                AboutDownloads(openDownloads)
+            }
+        },
+    ) {
+        LazyColumn(state = place.searched.list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!sideways) {
+                item(key = "about") { AboutDownloads(openDownloads) }
+                item(key = "search") { ReciterSearch(place.searched.field) }
+            }
+            if (order.isEmpty()) noReciter()
+            items(order, key = { it.id }) { reciter ->
+                DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller) { pick(reciter) }
             }
         }
-        items(order, key = { it.id }) { reciter ->
-            DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller) { pick(reciter) }
+    }
+}
+
+/** What a download keeps, and the way to «إدارة التنزيلات». */
+@Composable
+private fun AboutDownloads(openDownloads: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
+        FilledTonalButton(
+            onClick = openDownloads,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(Res.string.downloads_open))
         }
     }
 }

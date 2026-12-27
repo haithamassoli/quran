@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -120,7 +118,7 @@ internal fun ListeningScreen(
             moving = resumed && state.heard && !veil.covered,
         )
         BoxWithConstraints(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
+            Modifier.fillMaxSize().windowInsetsPadding(sceneInsets()).padding(vertical = ContentPadding),
             contentAlignment = Alignment.Center,
         ) {
             val arrangement = listeningArrangement(shape, DpRect(origin, DpSize(maxWidth, maxHeight)))
@@ -169,12 +167,12 @@ private fun InSight(controller: ListeningController) {
 }
 
 /**
- * Where the screen's content starts in the window, inside the safe-drawing insets and its own padding: the screen
- * fills the window, whose coordinates the fold is given in.
+ * Where the screen's content starts in the window, inside [sceneInsets] and its own padding: the screen fills the
+ * window, whose coordinates the fold is given in.
  */
 @Composable
 private fun contentOrigin(): DpOffset {
-    val insets = WindowInsets.safeDrawing
+    val insets = sceneInsets()
     val direction = LocalLayoutDirection.current
     return with(LocalDensity.current) {
         DpOffset(insets.getLeft(this, direction).toDp(), insets.getTop(this).toDp() + ContentPadding)

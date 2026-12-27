@@ -49,7 +49,7 @@ internal fun ListeningOptionsPane(
             picker,
             dismiss,
             openDownloads,
-            Modifier.padding(top = 12.dp, bottom = 16.dp),
+            Modifier.padding(top = 12.dp),
             close = {
                 // The room a button keeps around its icon would set the ✕ further in than the rows below it end.
                 IconButton(dismiss, shapes = IconButtonDefaults.shapes(), modifier = Modifier.offset(x = 8.dp)) {

@@ -186,7 +186,7 @@ private fun ExamStop(
             )
             TextButton(onClick = tell) { Text(stringResource(Res.string.hifz_answer_tell)) }
         }
-        if (place > 0) QuranText(words.before(place))
+        if (place > 0) QuranText(words.before(place), Modifier.fillMaxWidth())
     }
 }
 

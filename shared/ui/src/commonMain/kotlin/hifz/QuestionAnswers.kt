@@ -257,7 +257,7 @@ internal fun QuranCard(
 @Composable
 internal fun QuranText(
     text: String,
-    modifier: Modifier = Modifier.fillMaxWidth(),
+    modifier: Modifier = Modifier,
     goesOn: Boolean = false,
     marks: WordMarks? = null,
 ) {

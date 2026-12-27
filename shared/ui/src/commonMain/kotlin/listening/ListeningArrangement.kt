@@ -1,5 +1,15 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -12,7 +22,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
  * Nothing that is touched may sit on a fold, and each side of one is a screen of its own: two panes meet at the spine
  * with the ayah on the left and everything the thumbs need on the right, and a screen bent like a laptop shows the
  * ayah above the fold and the controls below it. Every distance is measured inside the content area, the window less
- * its safe-drawing insets, since the fold is reported in window coordinates and the screen pads itself.
+ * its [sceneInsets], since the fold is reported in window coordinates and the screen pads itself.
  *
  * A phone held upright, half of a split screen and a phone on its side keep the layouts they had before folds were
  * known: [Single] and [Sideways].
@@ -46,6 +56,26 @@ internal sealed interface ListeningArrangement {
         val dial: Boolean,
     ) : ListeningArrangement
 }
+
+/**
+ * What the scene keeps clear of: all of the safe-drawing insets but the keyboard. It opens only for the search of a
+ * sheet, which makes room for it by itself ([OptionsContent]). A tablet on its side that lost the keyboard's height
+ * here was as low as a phone: its two panes became one, the sheet moved out of its pane, and the search field was
+ * made anew without the focus, which closed the keyboard again.
+ */
+@Composable
+internal fun sceneInsets(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+/**
+ * Kept clear under the choices of a sheet, or the keyboard. The room goes behind it instead of standing over it: a phone on its
+ * side has none to spare.
+ */
+@Composable
+internal fun roomBelowChoices(): WindowInsets =
+    WindowInsets.navigationBars
+        .add(WindowInsets(bottom = 16.dp))
+        .union(WindowInsets.ime)
+        .only(WindowInsetsSides.Bottom)
 
 /** Whether the ayah and the controls stand on two sides of a fold of [shape], not of a line on a flat screen. */
 internal fun ListeningArrangement.splitByFold(shape: WindowShape): Boolean =
@@ -99,7 +129,8 @@ private fun stacked(
  *
  * The controls need [PaneWidth]: while a phone turns, the new window comes before the content has its size, and a
  * phone's upright width cut at the middle of its long side left them a few dp, less than the gaps of a button group,
- * which throws.
+ * which throws. The content then grows into the window, and on its way is as large as a tablet's: the window tells that
+ * it is a phone's. Two panes for a moment took the open sheet down, and what was typed in its search with it.
  */
 private fun panes(
     shape: WindowShape,
@@ -111,7 +142,8 @@ private fun panes(
     val panes = shape.panes ?: return null
     val stageEnd = panes.leftEnd - content.left - Gutter
     val controlsStart = panes.rightStart - content.left + Gutter
-    val fits = (panes.onFold || !low) && stageEnd > 0.dp && width - controlsStart >= PaneWidth
+    val tall = !low && !shape.sideways
+    val fits = (panes.onFold || tall) && stageEnd > 0.dp && width - controlsStart >= PaneWidth
     return if (fits) ListeningArrangement.Panes(stageEnd, controlsStart, dial = height >= PaneDialHeight) else null
 }
 

@@ -107,6 +107,14 @@ class ListeningArrangementTest {
         assertIs<ListeningArrangement.Single>(listeningArrangement(turned, DpRect(0.dp, 70.dp, 460.dp, 832.dp)))
     }
 
+    /** The content grows into the turned window. Two panes on the way would close the sheet and lose its search. */
+    @Test
+    fun aPhoneBeingTurnedNeverPassesThroughTwoPanes() {
+        val turned = window(874, 402)
+        val halfway = DpRect(40.dp, 40.dp, 740.dp, 600.dp)
+        assertIs<ListeningArrangement.Single>(listeningArrangement(turned, halfway))
+    }
+
     @Test
     fun aTabletHeldUprightIsOneColumn() {
         assertEquals(ListeningArrangement.Single(dial = true), arrange(820, 1180))
