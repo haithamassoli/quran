@@ -74,7 +74,7 @@ internal fun ReportSheet(
 ) {
     val review = state.review ?: return
     // Kept here, over the question: the reader who goes back finds the review as they left it.
-    val playback = review.recording?.let { rememberTakePlayback(it) }?.takeIf { it.length > 0 }
+    val playback = review.recording?.let { rememberTakePlayback(it) }?.takeUnless { it.silent }
     val scroll = rememberLazyListState()
     val facts = rememberReviewFacts(review)
     var leaving by remember(review) { mutableStateOf(false) }

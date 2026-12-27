@@ -1,12 +1,14 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
 import com.haithamassoli.aywabayan.ui.designsystem.DocumentPicker
 import com.haithamassoli.aywabayan.ui.listening.observeHeadphonesGone
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
@@ -17,22 +19,19 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
 
 @Composable
-internal actual fun rememberTakePlayer(path: String): TakePlayer {
-    val player = remember(path) { IosTakePlayer(path) }
-    DisposableEffect(player) { onDispose(player::release) }
-    return player
-}
+internal actual fun rememberTakeOpener(): TakeOpener = { path -> IosTakePlayer(playerOf(path)) }
+
+/** A player of the file at [path], `null` when it does not play. The system reads the file within the call. */
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun playerOf(path: String): AVAudioPlayer? =
+    withContext(Dispatchers.IO) {
+        AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf { it.duration > 0 }
+    }
 
 @OptIn(ExperimentalForeignApi::class)
 private class IosTakePlayer(
-    path: String,
+    private val player: AVAudioPlayer?,
 ) : TakePlayer {
-    /** `null` when the file does not play. */
-    private val player =
-        AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf {
-            it.duration > 0
-        }
-
     /** The reader's own voice must not move to the speaker when the headphones go. A call pauses the player itself. */
     private val headphones = observeHeadphonesGone(::pause)
 
@@ -55,7 +54,7 @@ private class IosTakePlayer(
         player?.currentTime = position / MILLIS
     }
 
-    fun release() {
+    override fun release() {
         NSNotificationCenter.defaultCenter.removeObserver(headphones)
         pause()
     }
