@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -17,6 +20,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.rememberLoopClock
@@ -30,8 +35,9 @@ import kotlin.math.sin
  *
  * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
  * the right in this layout. The wave travels towards the thumb in the steps of all that moves beside a voice
- * ([rememberLoopClock]), and only its drawing reads that clock. [covered] by a sheet, it stands where it is and goes on
- * from there. With reduced motion the heard part lies flat, as it does while paused.
+ * ([rememberLoopClock]), and only its drawing reads that clock, once there is a heard part to see. [covered] by a sheet,
+ * the wave stops travelling and goes on from there. With reduced motion the heard part lies flat, as it does while
+ * paused.
  */
 @Composable
 internal fun WavySliderTrack(
@@ -46,12 +52,22 @@ internal fun WavySliderTrack(
         if (moving) WaveAmplitude else 0.dp,
         MaterialTheme.motionScheme.slowEffectsSpec(),
     )
-    val clock = rememberLoopClock(moving && !covered)
+    var width by remember { mutableIntStateOf(0) }
+    val gap = with(LocalDensity.current) { ThumbGap.toPx() }
+    // At the first ayahs of a surah the thumb and the gap beside it leave nothing of the heard part.
+    val seen by remember(state, gap) { derivedStateOf { width * state.coercedValueAsFraction > gap } }
+    val clock = rememberLoopClock(moving && seen && !covered)
     // One path for every step: each only rewinds and refills it.
     val path = remember { Path() }
     // Its own layer: without one each step of the wave redrew the whole screen it is drawn into, the sky behind it
     // included, instead of the track alone.
-    Canvas(Modifier.fillMaxWidth().height(TrackHeight).graphicsLayer()) {
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(TrackHeight)
+            .onSizeChanged { width = it.width }
+            .graphicsLayer(),
+    ) {
         drawTrack(state.coercedValueAsFraction, heard, rest, amplitude.toPx(), clock() / WAVE_SECONDS % 1, path)
     }
 }
