@@ -60,9 +60,10 @@ written in its place.
 
 ## Estimates
 
-No trial with people who know the Quran by heart has been held. The limits of the grades (`HifzGrades.kt`), the gaps
-after a new lesson and after a weak recitation, the shares of the time (`Picker.kt`) and the length from which a round
-is too long (`HifzPace.kt`) are our estimates, and may change once there is one.
+No trial with people who know the Quran by heart has been held. The limits of the grades (`HifzGrades.kt`) and of an
+answer the microphone heard (`HifzHeard.kt`), the gaps after a new lesson and after a weak recitation, the shares of
+the time (`Picker.kt`) and the length from which a round is too long (`HifzPace.kt`) are our estimates, and may change
+once there is one.
 
 The test that places a reader asks five questions about a juz, and five more when the result is not clear. By our
 calculation, a juz known at 90% passes 94 times in 100, one at 80% 70 times and one at 60% 19 times. That is enough to
