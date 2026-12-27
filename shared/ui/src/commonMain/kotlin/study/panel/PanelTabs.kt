@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
@@ -96,24 +97,29 @@ internal fun WordStudy.textOf(tab: WordTab): String? =
 /** The id of المختصر in `tafsir_book`: it gets its own tab, the other books share التفسير. */
 internal const val MUKHTASAR_BOOK = 1
 
-/** Everything الآية shows about one ayah. */
+/**
+ * Everything الآية shows about one ayah, from the pack and the downloaded tafsirs. What it has to offer is found here
+ * once, off the main thread, and not with every change of the panel's state: القراءات of every word are parsed for it.
+ */
 internal data class AyahContent(
+    val ayah: AyahKey,
     val study: AyahStudy?,
     /** Every word of the ayah, in order. */
     val words: List<WordStudy>,
-    /** See [AyahRaw.tafsirs]: only texts with content. */
+    /**
+     * The texts of the pack's books and the downloaded ones, in the order of the tafsir screen's tabs. Only those with
+     * content.
+     */
     val tafsirs: List<TafsirEntry>,
 ) {
     /** المختصر, when the ayah has it. */
-    val mukhtasar: String? get() = tafsirText(MUKHTASAR_BOOK)
+    val mukhtasar: String? = tafsirText(MUKHTASAR_BOOK)
 
     /** The books of التفسير: all with a text for the ayah but المختصر. */
-    val tafsirBooks: List<TafsirBook> get() = tafsirs.map { it.book }.filter { it.id != MUKHTASAR_BOOK }
-
-    fun tafsirText(book: Int): String? = tafsirs.firstOrNull { it.book.id == book }?.text
+    val tafsirBooks: List<TafsirBook> = tafsirs.map { it.book }.filter { it.id != MUKHTASAR_BOOK }
 
     /** The words whose readers differ, with their parsed القراءات. */
-    val qiraatWords: List<Pair<WordStudy, List<QiraatSection>>> by lazy {
+    val qiraatWords: List<Pair<WordStudy, List<QiraatSection>>> =
         words.mapNotNull { word ->
             val sections =
                 word.qiraat
@@ -122,17 +128,16 @@ internal data class AyahContent(
                     .orEmpty()
             if (hasQiraatDifference(sections)) word to sections else null
         }
-    }
 
     /** The i'rab sources the ayah has, in [IrabSource] order. */
-    val irabSources: List<IrabSource>
-        get() =
-            buildList {
-                if (words.any { it.irab.present() != null }) add(IrabSource.WORDS)
-                if (study?.irab.present() != null) add(IrabSource.AYAH)
-            }
+    val irabSources: List<IrabSource> =
+        buildList {
+            if (words.any { it.irab.present() != null }) add(IrabSource.WORDS)
+            if (study?.irab.present() != null) add(IrabSource.AYAH)
+        }
 
-    fun availableTabs(): List<AyahTab> =
+    /** The tabs with something to show for the ayah. */
+    val tabs: List<AyahTab> =
         AyahTab.entries.filter { tab ->
             when (tab) {
                 AyahTab.MUKHTASAR -> mukhtasar != null
@@ -144,6 +149,8 @@ internal data class AyahContent(
                 AyahTab.NOZOOL -> study?.nozool.present() != null
             }
         }
+
+    fun tafsirText(book: Int): String? = tafsirs.firstOrNull { it.book.id == book }?.text
 }
 
 /** The tabs of علوم السورة that have content. */

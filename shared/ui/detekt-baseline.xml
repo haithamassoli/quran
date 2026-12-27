@@ -32,7 +32,6 @@
     <ID>ReturnCount:PageDrawing.kt:private fun TextLayoutResult.rasterInkCenterY: Float</ID>
     <ID>ReturnCount:PageHitTest.kt:internal fun MushafPage.hitTest: PageHit?</ID>
     <ID>ReturnCount:Qiraat.kt:private fun parseEntries: List&lt;QiraatEntry&gt;</ID>
-    <ID>ReturnCount:StudyPanelUiState.kt:private fun Loadable&lt;AyahRaw&gt;.ayahPart: Loadable&lt;AyahPart&gt;</ID>
     <ID>ReturnCount:StudyText.kt:private fun emphasisEnd: Int</ID>
     <ID>ReturnCount:StudyText.kt:private fun footnoteEnd: Int</ID>
     <ID>ReturnCount:StudyText.kt:private fun headingEnd: Int</ID>
