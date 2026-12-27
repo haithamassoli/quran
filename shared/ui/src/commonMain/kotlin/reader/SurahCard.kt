@@ -43,8 +43,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -224,7 +226,7 @@ internal fun PagePreviewCard(
 
 /**
  * The names of the surahs on [page] over «الصفحة ٥٠ · الجزء ٣». A page holding several surahs names them all
- * («البلد · الشمس · الليل»), shrinking the line to fit ([SurahLineAutoSize]); without a [guide] it names the page
+ * («البلد · الشمس · الليل»), shrinking the line to fit ([SurahLineSize]); without a [guide] it names the page
  * alone.
  */
 @Composable
@@ -260,11 +262,13 @@ private fun PageSummary(
                     ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                autoSize = SurahLineAutoSize,
+                autoSize = SurahLineSize,
             )
             Text(text = pageLine, color = colors.secondaryText, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
+
+private val SurahLineSize = LargestFirst(smallest = 13.sp, largest = 18.sp)
 
 internal const val SURAH_SEPARATOR = " · "

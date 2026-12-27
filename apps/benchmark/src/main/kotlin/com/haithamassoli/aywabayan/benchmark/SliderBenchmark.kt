@@ -20,7 +20,7 @@ class SliderBenchmark {
     val rule = MacrobenchmarkRule()
 
     // TraceSectionMetric is experimental API. The section is Compose's own text layout, here mostly the preview
-    // card's: its surah line's auto-size used to lay the line out once per candidate size (SurahLineAutoSize).
+    // card's: its surah line's auto-size used to lay the line out once per candidate size (LargestFirst).
     @OptIn(ExperimentalMetricApi::class)
     @Test
     fun scrub() =

@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -21,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -71,7 +71,7 @@ internal fun WirdChip(door: WirdDoor) {
                         style = style,
                         maxLines = 1,
                         // The ring does not grow with the text of the system.
-                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize),
+                        autoSize = LargestFirst(smallest = 8.sp, largest = style.fontSize),
                     )
                 }
             }
