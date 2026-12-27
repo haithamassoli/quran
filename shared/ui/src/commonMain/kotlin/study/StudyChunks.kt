@@ -195,7 +195,7 @@ private const val CHUNK_LENGTH = 1_500
  * make one long measure on their own. The value is a judgement, not a measurement: time the layout of a chunk on a
  * release build before tuning it.
  */
-private const val LONG_PARAGRAPH = 4_000
+internal const val LONG_PARAGRAPH = 4_000
 
 private const val SENTENCE_ENDS = ".؟!؛"
 

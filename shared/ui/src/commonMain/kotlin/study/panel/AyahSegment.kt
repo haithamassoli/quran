@@ -2,27 +2,20 @@ package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -33,7 +26,6 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
@@ -50,18 +42,11 @@ import com.haithamassoli.aywabayan.ui.resources.study_tab_tajweed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.StudyBodyFontSize
 import com.haithamassoli.aywabayan.ui.study.StudyBodyLineHeight
-import com.haithamassoli.aywabayan.ui.study.StudyCardPart
-import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyChip
 import com.haithamassoli.aywabayan.ui.study.StudyChips
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
-import com.haithamassoli.aywabayan.ui.study.cardParts
 import com.haithamassoli.aywabayan.ui.study.present
-import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
-import com.haithamassoli.aywabayan.ui.study.studyDocument
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,11 +113,7 @@ private fun AyahTabBody(
     }
 }
 
-/**
- * The books of التفسير as chips (only those with text for this ayah), then the chosen book's text. A downloaded book
- * runs to 170k characters for one ayah, so the text is parsed off the main thread and its card is cut into the items
- * of a lazy list, as on the tafsir screen.
- */
+/** The books of التفسير as chips (only those with text for this ayah), then the chosen book's text under its author. */
 @Composable
 private fun TafsirTab(
     part: AyahPart,
@@ -141,16 +122,13 @@ private fun TafsirTab(
 ) {
     val books = part.content.tafsirBooks
     val book = part.tafsirBook ?: return
-    val text = part.content.tafsirText(book.id).orEmpty()
-    val parts by
-        produceState<List<StudyCardPart>?>(null, text) {
-            value = withContext(Dispatchers.Default) { studyDocument(text).cardParts() }
-        }
-    val styles = rememberStudyTextStyles()
-    // The saved place is taken up once the text is there: the few items shown before would clamp it to the top, and a
-    // reader back from «خيارات الآية» would have to find their line again.
-    val listState = if (parts == null) remember { LazyListState() } else rememberLazyListState()
-    LazyColumn(Modifier.fillMaxWidth(), state = listState, contentPadding = PaddingValues(vertical = 16.dp)) {
+    LongTextBody(
+        text = part.content.tafsirText(book.id).orEmpty(),
+        head = {
+            Text(text = book.authorArabic, fontSize = 13.sp, color = AyWaBayanThemeTokens.colors.secondaryText)
+            Spacer(Modifier.height(8.dp))
+        },
+    ) {
         part.text?.let { ayah ->
             item(key = "ayah", contentType = "ayah") {
                 AyahCard(ayah, part.ayah, Modifier.padding(bottom = 16.dp))
@@ -161,43 +139,7 @@ private fun TafsirTab(
                 TafsirBooksRow(books, book, booksRow, actions, Modifier.padding(bottom = 16.dp))
             }
         }
-        item(key = "author", contentType = "author") {
-            TafsirSlice(first = true) {
-                Text(text = book.authorArabic, fontSize = 13.sp, color = AyWaBayanThemeTokens.colors.secondaryText)
-                Spacer(Modifier.height(8.dp))
-            }
-        }
-        val shown = parts
-        if (shown == null) {
-            item(key = "parsing", contentType = "parsing") {
-                TafsirSlice(last = true) {
-                    LoadingIndicator(
-                        color = AyWaBayanThemeTokens.colors.tint,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-            }
-        } else {
-            items(shown, key = { it.key }, contentType = { it::class }) { piece ->
-                TafsirSlice(last = piece === shown.last()) { StudyCardPartText(piece, styles) }
-            }
-        }
     }
-}
-
-@Composable
-private fun TafsirSlice(
-    first: Boolean = false,
-    last: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    CardSlice(
-        first = first,
-        last = last,
-        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-        modifier = Modifier.padding(horizontal = 16.dp),
-        content = content,
-    )
 }
 
 /**
