@@ -1,4 +1,3 @@
-import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type CSSProperties,
@@ -9,11 +8,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
+import { askAtOnce } from "./chrome-parts";
 import { offlineCache, readData, takeEarly } from "./data";
 import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
-import { decodeImage, lineImage, preparedLines, preparePage, within } from "./prepare";
+import { askedFirst, forgetLeft } from "./opening";
+import { decodeImage, isPrepared, lineImage, preparedLines, preparePage, within } from "./prepare";
 import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
 import type { ReaderPage } from "./types";
 
@@ -42,11 +44,12 @@ function prepare(number: number, priority: RequestPriority) {
     yes ? undefined : loadPlainPage(number, priority),
   );
   early.catch(() => {});
+  const data = readData<ReaderPage>(`page/${number}`, undefined, priority);
   const inTime = first
-    ? (takeEarly(`lines/${number}`) ?? within(early, LINES_AFTER_MS))
+    ? (takeEarly(`lines/${number}`) ?? data.then(() => within(early, LINES_AFTER_MS)))
     : Promise.resolve();
   inTime.catch(() => {});
-  return readData<ReaderPage>(`page/${number}`, undefined, priority).then(async (page) => {
+  return data.then(async (page) => {
     installed = page.lines.some((line) => line.image);
     const race = first && !(await plainFontKept(number));
     const font = () => {
@@ -88,26 +91,42 @@ function imagesFirst(page: ReaderPage) {
   );
 }
 
-// How long the neighbours of the opening page wait for its ayah numbers at the most: see [useOpened].
-const NUMBERS_WAIT_MS = 3000;
+// How long the neighbours of the opening page wait for the rest of it at the most: see [whenOpened].
+const REST_WAIT_MS = 3000;
+let letters: Promise<unknown> | undefined;
+let whole: Promise<void> | undefined;
 let opened = false;
 
 /**
- * Whether the page the reader opened on is whole, its ayah numbers included, so that the pages around it may load.
- * The numbers have a font of their own, which the stylesheet asks for once the page is drawn: the fonts of three
- * neighbours, asked for in the same moment, kept the numbers away for two seconds on a slow connection. A reader who
- * turns the page before that has the page they turn to loaded at once.
+ * Asks for the font of what the reader opens on, which only the stylesheet names, once the page is ready and before it
+ * is drawn: that of the ayah numbers for the mushaf, whose words have a font of their own, or that of its text. The host
+ * answers in the order it is asked, and what is written around the page asks for the interface font, 157 KB, as soon as
+ * the browser lays it out: the numbers belong to the page, and showed nothing until all had come.
+ */
+export function askForLetters(family: "Markers" | "Hafs") {
+  letters ??= document.fonts.load(`1em ${family}`).catch(() => {});
+}
+
+/**
+ * Settles when what the reader opened on is whole, its ayah numbers and its controls included, and what they tapped
+ * meanwhile is here, so that what comes next may load: the fonts of the three pages around, asked for in the same moment,
+ * kept the numbers away for two seconds on a slow connection.
+ */
+export function whenOpened() {
+  whole ??= within(Promise.all([letters, askAtOnce()]), REST_WAIT_MS).then(askedFirst, askedFirst);
+  return whole.then(() => {
+    opened = true;
+  });
+}
+
+/**
+ * [whenOpened], for a view of pages to draw by. A reader who turns the page before that has the page they turn to
+ * loaded at once.
  */
 export function useOpened() {
   const [done, set] = useState(opened);
   useEffect(() => {
-    if (done) return;
-    within(document.fonts.load("1em Markers"), NUMBERS_WAIT_MS)
-      .catch(() => {})
-      .then(() => {
-        opened = true;
-        set(true);
-      });
+    if (!done) whenOpened().then(() => set(true));
   }, [done]);
   return done;
 }
@@ -164,6 +183,9 @@ export function prefetchPage(number: number) {
     request(number, "low").catch(() => {});
 }
 
+/** Settles when every page asked for so far is complete or has failed. */
+export const pagesSettled = () => Promise.allSettled(cache.values());
+
 /** Page [number] if it is complete already, without waiting. */
 export function loadedPage(number: number) {
   const page = ready.get(number);
@@ -175,9 +197,10 @@ export function loadedPage(number: number) {
  * of its line (ink.tsx), and a page prepared with its font has not fetched them: a mask that fails to load would
  * leave its words blank without a word. A page prepared with its images has them decoded already.
  */
+const drawnFromImages = (page: ReaderPage) => isPrepared(page) && !preparedLines(page);
 const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
 export function decodeLines(page: ReaderPage) {
-  if (!preparedLines(page)) return Promise.resolve();
+  if (drawnFromImages(page)) return Promise.resolve();
   let pending = decodedLines.get(page);
   if (!pending) {
     pending = decodeImages(page).then(() => {});
@@ -205,7 +228,7 @@ export function useLineImages(page: ReaderPage) {
     };
   }, [page, failed]);
   return {
-    ready: !preparedLines(page) || settled?.failed === false,
+    ready: drawnFromImages(page) || settled?.failed === false,
     failed,
     // Forgetting the failure runs the effect again.
     retry: () => setResult(undefined),
@@ -213,7 +236,7 @@ export function useLineImages(page: ReaderPage) {
 }
 
 export function Retry({ retry }: { retry: () => void }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     // Positioned, so that it stays above a page's full-size toggle (the continuous view's slots).
     <div className="relative m-auto text-center p-6">
@@ -231,11 +254,31 @@ export function Retry({ retry }: { retry: () => void }) {
 export type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
 
 /**
+ * What is selected, recited and heard, where [page] has it: the pages around it are not built again for an ayah they do
+ * not show (mushaf.tsx), as those of the text column are not (study/text-column.tsx).
+ */
+export function onPage(
+  page: Pick<ReaderPage, "ayahs" | "words">,
+  { selected, last, playing, voice }: Partial<PageProps>,
+) {
+  const has = (from?: number, to = from) =>
+    page.ayahs.some(({ key }) => from && to && from <= key && key <= to);
+  const tinted = has(selected, last);
+  return {
+    selected: tinted ? selected : undefined,
+    last: tinted ? last : undefined,
+    playing: has(playing) ? playing : undefined,
+    voice: voice && page.words.some(({ key }) => key === voice.key) ? voice : undefined,
+  };
+}
+
+/**
  * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
  * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
- * turns onto it or past it: no fade replayed, no page drawn again. Without [load] a page that is not loaded yet
- * waits as its number, while the reader flings past it. [onLoaded] tells the view that the page arrived here, after
- * a retry for instance, where the reader's own request for it failed.
+ * turns onto it or past it: no fade replayed, no page drawn again. The reader's own page is loaded here as well where
+ * it was read as text until now, without what draws it (reader.tsx `drawsPage`). Without [load] a page that is not
+ * loaded yet waits as its number, while the reader flings past it. [onLoaded] tells the view that the page arrived
+ * here, after a retry for instance, where the reader's own request for it failed.
  */
 export function Slot({
   number,
@@ -245,16 +288,17 @@ export function Slot({
   ...props
 }: PageProps & { number: number; page: ReaderPage; load: boolean; onLoaded: () => void }) {
   const arrived = useEffectEvent(onLoaded);
-  const [loaded, set] = useState(() => (page.page === number ? page : loadedPage(number)));
+  const own = page.page === number && isPrepared(page) ? page : undefined;
+  const [loaded, set] = useState(() => own ?? loadedPage(number));
   const [failed, fail] = useState(false);
   // Keep the reader's page once the reader moves on: the slot goes on drawing it from its own state, not from a
   // fresh load that would show the placeholder for a frame and mount the page again.
-  if (page.page === number && loaded !== page) {
-    set(page);
+  if (own && loaded !== own) {
+    set(own);
     // The reader loaded it after all: whatever failed here earlier is over.
     if (failed) fail(false);
   }
-  const shown = page.page === number ? page : loaded;
+  const shown = own ?? (loaded?.page === number ? loaded : undefined);
   useEffect(() => {
     if (shown || failed || !load) return;
     let current = true;
@@ -272,7 +316,7 @@ export function Slot({
       current = false;
     };
   }, [number, shown, failed, load]);
-  if (shown) return <Mushaf {...props} page={shown} />;
+  if (shown) return <Mushaf {...props} {...onPage(shown, props)} page={shown} />;
   if (failed) return <Retry retry={() => fail(false)} />;
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }
@@ -507,7 +551,7 @@ export function Continuous({
   jump: number;
   auto?: AutomaticScroll;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const ref = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   // The height of a slot and the width of its page, measured on the probe (pageSize): 0 until then.
@@ -654,6 +698,7 @@ export function Continuous({
           const el = e.currentTarget;
           // A resize not measured yet (place): the measure puts the reader back where they were.
           if (!slot.current || el.clientHeight !== place.current.height) return;
+          forgetLeft();
           place.current.at = el.scrollTop / slot.current;
           const now = performance.now();
           const last = sample.current;

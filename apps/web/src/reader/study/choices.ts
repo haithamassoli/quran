@@ -1,11 +1,9 @@
-import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
-import { downloadedTafsirAuthor } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
 import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
-import { sortShelved } from "./shelves";
 import { installedBooks } from "./tafsir-db";
 
 /**
@@ -55,7 +53,7 @@ export function takeQuranOnly() {
  * one it was.
  */
 export function useBookName(catalog: Catalog) {
-  const t = useTranslations("Study");
+  const t = useFirstTranslations("Study");
   return (book: number) => {
     if (book === 0) return t("irabAyah");
     if (book === -1) return t("nozool");
@@ -64,9 +62,15 @@ export function useBookName(catalog: Catalog) {
   };
 }
 
-/** @param lent the one book a link asked to read by, shown in place of the reader's own until they choose. */
+/**
+ * The tafsirs on this device and those chosen. `available` is in no order for a list to show: that order comes from the
+ * Kotlin core, half of all the code a first visit loaded while this file asked for it. What lists the tafsirs sorts
+ * them (shelves.ts `sortShelved`), in code that opens later.
+ *
+ * @param lent the one book a link asked to read by, shown in place of the reader's own until they choose.
+ */
 export function useTafsir(catalog: Catalog, lent?: number) {
-  const t = useTranslations("Study");
+  const t = useFirstTranslations("Study");
   const [selection, setSelection] = useState([1]);
   const [borrowed, borrow] = useState(lent);
   const [installed, setInstalled] = useState<number[]>([]);
@@ -101,18 +105,14 @@ export function useTafsir(catalog: Catalog, lent?: number) {
       setStorageFailed(true);
     }
   }
-  const available = sortShelved<{ book: number; name: string; author?: string }>([
+  const available: { book: number; name: string; author?: string }[] = [
     ...catalog.books,
     ...extraBooks
       .filter(({ book }) => installed.includes(book))
-      .map(({ book, title }) => ({
-        book,
-        name: t(title),
-        author: downloadedTafsirAuthor(book),
-      })),
+      .map(({ book, title }) => ({ book, name: t(title) })),
     { book: 0, name: t("irabAyah") },
     { book: -1, name: t("nozool") },
-  ]);
+  ];
   const pick = (books: number[]) =>
     books.flatMap((id) => available.filter(({ book }) => book === id));
   // A borrowed book that is not on this device leaves the reader's own.

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { mushaf, pageOf } from "./reader";
+import { catalog, mushaf, pageOf } from "./reader";
 
 // The automatic scroll, Settings' directory and search, the index rail and the saved marks, on synthetic pages so that
 // they run in CI without a data pack.
@@ -139,6 +139,43 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
     "aria-pressed",
     "false",
   );
+});
+
+test("the index and the search show what a quarter begins with, or its name without that", async ({
+  page,
+}) => {
+  await reader(page);
+  const quarters = [
+    { quarter: 1, name: "الحزب ١", page: 1, surah: 1, ayah: 1, juz: 1 },
+    { quarter: 2, name: "١/٤ الحزب ١", page: 2, surah: 1, ayah: 2, juz: 1 },
+  ];
+  let texts: string[] | undefined = ["بداية أولى", "بداية ثانية"];
+  let own = {};
+  await mushaf(page, {
+    catalog: () => ({
+      ...catalog(2),
+      quarters: quarters.map((quarter) => ({ ...quarter, ...own })),
+    }),
+    texts: () => texts,
+  });
+  async function opened() {
+    await page.goto("/");
+    await button(page, "الفهرس").click();
+    await button(page, "الأرباع").click();
+    return page.getByRole("button", { name: "١/٤ الحزب ١" });
+  }
+  await expect(await opened()).toHaveAccessibleName(/^بداية ثانية /);
+  await page.keyboard.press("Escape");
+  await button(page, "البحث").click();
+  await page.getByRole("textbox").fill("١");
+  await expect(page.getByRole("button", { name: /^جزء/ })).toHaveAccessibleName("جزء بداية أولى");
+
+  texts = undefined;
+  // In place of the text, and before the details as always.
+  await expect(await opened()).toHaveAccessibleName(/^(?:١\/٤ الحزب ١ ){2}· /);
+  // The catalog of a mushaf downloaded before the texts had an address of their own.
+  own = { text: "بداية قديمة" };
+  await expect(await opened()).toHaveAccessibleName(/^بداية قديمة /);
 });
 
 test("a favorite shows a star in its medallion and a note wins over it", async ({ page }) => {

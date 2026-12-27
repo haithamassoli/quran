@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { FocusModality } from "@/components/focus-modality";
 import { ServiceWorker } from "@/components/service-worker";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
+import { pickFirst } from "@/i18n/first";
 import { fontVariables } from "@/lib/fonts";
 import { openGraph } from "@/lib/metadata";
 import { ReaderBoot } from "@/reader/boot";
 import { OrnamentsBoot } from "@/reader/ornaments/boot";
-import { surahStarts } from "@/reader/starts";
 import "./globals.css";
 
 /**
@@ -62,12 +62,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <ReaderBoot starts={surahStarts()} />
-        {/* After the reader's: a classic script waits for the stylesheets above it, and all below it waits too. */}
+        <ReaderBoot />
         <OrnamentsBoot />
       </head>
       <body className="flex flex-col">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={pickFirst(await getMessages())}>
           <ThemeProvider>
             <a
               href="#content"

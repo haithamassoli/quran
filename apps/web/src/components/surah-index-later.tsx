@@ -5,5 +5,8 @@
  * data pack, and its code came with every first load of the reader otherwise.
  */
 import dynamic from "next/dynamic";
+import { localized } from "@/i18n/full";
 
-export const SurahIndexLater = dynamic(() => import("./surah-index").then((m) => m.SurahIndex));
+export const SurahIndexLater = dynamic(
+  localized(() => import("./surah-index").then((m) => m.SurahIndex)),
+);

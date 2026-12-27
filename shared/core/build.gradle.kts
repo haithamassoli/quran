@@ -15,6 +15,10 @@ kotlin {
         // Consumed by apps/web as the `@aywabayan/core` workspace package (see package.json next to this file).
         // The compiled module is `aywabayan-core-kotlin.mjs`; the package entry `aywabayan-core.mjs` wraps it.
         outputModuleName = "aywabayan-core-kotlin"
+        // The output has a module for each Kotlin file (gradle.properties), so that a feature of the web app downloads
+        // the few it uses. Without this field in the package.json that Gradle writes beside them, the bundler keeps
+        // them all: for all it knows, loading one does something.
+        compilations["main"].packageJson { customField("sideEffects", false) }
         browser {
             // The library is pure logic, so its tests run on Node.js and no browser has to be provisioned.
             testTask {

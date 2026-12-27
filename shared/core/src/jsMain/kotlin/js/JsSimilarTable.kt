@@ -81,10 +81,13 @@ class SimilarBook(
     internal val table = SimilarTable(text)
     private var within: Pair<MemorizedAyahs, SimilarMarks>? = null
 
-    /** Kept until other ayahs are memorized: each grade makes a new record, and this goes over the whole table. */
+    /**
+     * Kept until other ayahs are memorized: each grade makes a new record, and this goes over the whole table. The
+     * lambda is no `memorized::contains`: that is code of the memorization, all of which would come with the table.
+     */
     internal fun marksWithin(memorized: MemorizedAyahs): SimilarMarks =
         within?.takeIf { it.first == memorized }?.second
-            ?: SimilarMarks(table.marked(memorized::contains)).also { within = memorized to it }
+            ?: SimilarMarks(table.marked { it in memorized }).also { within = memorized to it }
 
     /** The words of the ayah that a page underlines. */
     fun marks(

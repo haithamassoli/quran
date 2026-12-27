@@ -3,9 +3,9 @@ import { loadedPage } from "../pages";
 import type { ReaderPage } from "../types";
 
 /**
- * The pages of the text column (text-column.tsx) as text: a page's data without the font or the line images that draw
- * the page itself, so that the pages around the one being read cost a few kilobytes each. More are kept than the
- * column shows, for a reader who goes back and forth.
+ * The pages as text, for the text column (text-column.tsx) and the listening screen (listening/ayah.tsx): a page's data
+ * without the font or the line images that draw the page itself, so that the pages around the one being read cost a few
+ * kilobytes each. More are kept than the column shows, for a reader who goes back and forth.
  */
 const kept = new Map<number, ReaderPage>();
 const pending = new Map<number, Promise<ReaderPage>>();

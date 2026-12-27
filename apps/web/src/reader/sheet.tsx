@@ -1,5 +1,4 @@
 import { ArrowLeft, X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
   createContext,
@@ -12,6 +11,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { useFirstTranslations } from "@/i18n/use-first";
+import { forget } from "./opening";
 import { pointerDown } from "./pointers";
 
 interface SheetProps {
@@ -87,7 +88,7 @@ export function Sheet({
   hideTitle,
   bodyRef,
 }: SheetProps) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const look = useContext(SheetLook);
   const outer = useContext(SheetBeside);
   // The edge it opened at: the word panel goes from word to word, onto the other page too, and must not jump across.
@@ -117,6 +118,8 @@ export function Sheet({
     const opener = document.activeElement;
     dialog?.showModal();
     if (dialog) sheets.push(dialog);
+    // What was asked for before must not open in its place: a note may be half written by then.
+    forget();
     return () => {
       if (dialog && sheets.includes(dialog)) sheets.splice(sheets.indexOf(dialog), 1);
       dialog?.close();
@@ -125,20 +128,25 @@ export function Sheet({
         opener.focus({ preventScroll: true });
     };
   }, []);
+  const step = back?.onBack ?? (stays ? onClose : undefined);
+  /** What was asked for before the step back must not open over what it leads to. */
+  function stepBack() {
+    forget();
+    step?.();
+  }
   // Escape takes the way back of the top sheet, or the step of one that stays, wherever the focus is. Cancelling the
   // key keeps the dialog from turning it into a cancel: Chrome lets a page cancel that only once per user activation,
   // and Escape is not one, so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a
   // note's editor) is on top and takes its own Escape. Listening on the window lets a field that empties itself on
   // Escape go first.
-  const stepBack = useEffectEvent((e: KeyboardEvent) => {
-    const step = back?.onBack ?? (stays ? onClose : undefined);
+  const onEscape = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented || !step || sheets.at(-1) !== ref.current) return;
     e.preventDefault();
-    step();
+    stepBack();
   });
   useEffect(() => {
-    window.addEventListener("keydown", stepBack);
-    return () => window.removeEventListener("keydown", stepBack);
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
   }, []);
   // A control that is disabled or removed under the focus (a share stepper at its end, «التالي» while the next word
   // loads) drops it on the body, outside every sheet, where Tab starts over and a screen reader loses its place.
@@ -169,6 +177,7 @@ export function Sheet({
   useEffect(() => () => clearTimeout(timer.current), []);
   function leave() {
     if (leaving) return;
+    forget();
     if (stays) {
       onClose();
       return;
@@ -200,7 +209,7 @@ export function Sheet({
         e.preventDefault();
         const light = pressedBackdrop.current;
         pressedBackdrop.current = false;
-        if (back && !light) back.onBack();
+        if (back && !light) stepBack();
         else leave();
       }}
       closedby={held ? "closerequest" : "any"}
@@ -223,7 +232,7 @@ export function Sheet({
             aria-label={back.label}
             title={back.label}
             type="button"
-            onClick={back.onBack}
+            onClick={stepBack}
           >
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
           </button>

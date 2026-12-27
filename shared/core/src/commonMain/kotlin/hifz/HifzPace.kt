@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
-import com.haithamassoli.aywabayan.core.wird.ceilDiv
+import com.haithamassoli.aywabayan.core.util.ceilDiv
 
 /** Days a round of everything takes, at the share of the time the round gets. */
 internal fun HifzRecord.roundDays(today: Int): Int {

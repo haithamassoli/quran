@@ -3,7 +3,7 @@ import { listSurahs } from "../src/lib/quran";
 import { reader } from "./reader";
 
 // «حفظي» works from the real shape of the mushaf (@aywabayan/core); only the pages and the texts are synthetic.
-const lookup = listSurahs().flatMap(({ number: surah, ayahCount }) =>
+const ayahs = listSurahs().flatMap(({ number: surah, ayahCount }) =>
   Array.from({ length: ayahCount }, (_, i) => ({
     key: surah * 1000 + i + 1,
     surah,
@@ -27,7 +27,7 @@ async function openHub(page: Page) {
 /** A reader who memorized the first page, and has no new lesson. */
 async function begin(page: Page) {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: lookup }));
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.fulfill({ json: ayahs }));
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await openHub(page);
   await press(page, /حفظت ونسيت/);
@@ -184,10 +184,10 @@ test("the other place of an ayah the Quran repeats word for word is answered fro
 }) => {
   await begin(page);
   // A hizb mark before it changes nothing of how it reads.
-  const twice = lookup.map((row) =>
-    row.key === 1005 ? { ...row, text: `۞ ${lookup[1]?.text}` } : row,
+  const twice = ayahs.map((row) =>
+    row.key === 1005 ? { ...row, text: `۞ ${ayahs[1]?.text}` } : row,
   );
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: twice }));
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.fulfill({ json: twice }));
   await page.route("**/api/similar/*", (route) =>
     route.fulfill({ contentType: "text/plain", body: "1\t1:2:1-7,1:5:1-7\tضابط\n" }),
   );

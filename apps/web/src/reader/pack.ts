@@ -5,7 +5,7 @@ import { normalizeArabic } from "@/lib/quran";
 import type { SearchEntry } from "./search";
 import type { TafsirAnswer, TafsirQuery, Unavailable } from "./tafsir-search/query";
 import { PackTafsirSearch, readDictionary } from "./tafsir-search/server";
-import type { Catalog, ReaderPage } from "./types";
+import type { Ayah, Catalog, ReaderPage } from "./types";
 
 // Only the server opens the two read-only databases. No pack files are copied into Next's static output.
 export function packRoot() {
@@ -17,12 +17,18 @@ export function packRoot() {
 }
 
 /**
- * The headers of what the pack answers. A browser keeps a response for a day. Vercel's own cache may keep it until
- * the next deployment, which starts with an empty one and brings its pack with it: an answer that only the function
- * can give, a tafsir or a word's study, then rarely waits for the function again, rather than once a day.
+ * The headers of what the pack answers. A browser keeps a response for a day. In the week after that it still uses it
+ * at once and asks for its successor meanwhile, so that a reader who comes back the next morning, or to al-Kahf the
+ * next Friday, waits for no data. After a new pack such a reader sees the old answer once more, and code that reads an
+ * answer may be given last week's shape of it, as it may by an installed mushaf (offline.tsx).
+ *
+ * Vercel's own cache may keep it until the next deployment, which starts with an empty one and brings its pack with it:
+ * an answer that only the function can give, a tafsir or a word's study, then rarely waits for the function again,
+ * rather than once a day. Without a header of its own Vercel would take `stale-while-revalidate` for itself and hide
+ * it from the browser.
  */
 export const packHeaders = {
-  "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600",
+  "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
   "Vercel-CDN-Cache-Control": "max-age=31536000",
 };
 
@@ -67,12 +73,16 @@ export class Pack {
       juz: rows(this.core, "SELECT juz,name_ar name,page,surah,ayah FROM juz ORDER BY juz"),
       quarters: rows(
         this.core,
-        "SELECT quarter,title_ar name,page,start_text text,surah,ayah,juz FROM quarter ORDER BY quarter",
+        "SELECT quarter,title_ar name,page,surah,ayah,juz FROM quarter ORDER BY quarter",
       ),
       books: rows(
         this.study,
         "SELECT book,name_ar name,author_ar author FROM tafsir_book ORDER BY book",
       ),
+      pages: rows<{ ayahs: number }>(
+        this.core,
+        "SELECT COUNT(ayah_key) ayahs FROM page LEFT JOIN ayah USING (page) GROUP BY page ORDER BY page",
+      ).map(({ ayahs }) => ayahs),
     };
   }
 
@@ -115,6 +125,19 @@ export class Pack {
       .prepare(`SELECT word_key,text FROM word WHERE word_key IN (${keys.map(() => "?")})`)
       .all(...keys);
     return Object.fromEntries(records.map((w) => [w.word_key, w.text]));
+  }
+
+  /** Every ayah, as the pages have them. */
+  ayahs(): Ayah[] {
+    return rows(this.core, `SELECT ${ayahFields} FROM ayah ORDER BY ayah_key`);
+  }
+
+  /** What each quarter begins with, from the first on. */
+  quarterTexts(): string[] {
+    return rows<{ text: string }>(
+      this.core,
+      "SELECT start_text text FROM quarter ORDER BY quarter",
+    ).map(({ text }) => text);
   }
 
   searchIndex() {

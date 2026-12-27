@@ -35,8 +35,10 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -183,6 +185,7 @@ class AccountTest {
                     .size,
             )
             assertEquals(AccountResult.UNSENT, phone.account.signOut(erase = true))
+            phone.settle()
 
             server.full = null
             phone.account.syncs.run()
@@ -385,8 +388,19 @@ class AccountTest {
         suspend fun signIn(user: String = READER) {
             started()
             assertEquals(AccountResult.DONE, account.signIn(AccountProvider.APPLE, SystemToken(user, "nonce")))
+            settle()
             account.syncs.run()
         }
+
+        /**
+         * Waits for the syncs the account began by itself: when a reader signs in, and when it could not send everything
+         * before they sign out. The first of its jobs watches the stores and never ends.
+         */
+        suspend fun settle() =
+            scope.coroutineContext.job.children
+                .drop(1)
+                .toList()
+                .joinAll()
 
         /** A sign-in in the browser as [user]: its code is their id ([AccountServerDouble]). */
         suspend fun browse(user: String): AccountResult {
@@ -450,7 +464,8 @@ class AccountTest {
         }
 
         fun close() {
-            scope.cancel()
+            // A sync in the middle of a query on a closed database takes the whole JVM down.
+            runBlocking { scope.coroutineContext.job.cancelAndJoin() }
             database.close()
         }
     }

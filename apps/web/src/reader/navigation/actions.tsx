@@ -12,9 +12,9 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Styled } from "../annotations/text";
 import { readData } from "../data";
-import { loadSimilarPlaces } from "../features";
 import { useCopy } from "../notice";
 import { type Beside, Sheet } from "../sheet";
+import { hasCards } from "../similar/cards";
 import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
 import type { Ayah, Catalog } from "../types";
@@ -210,7 +210,7 @@ export function AyahActions({
               </span>
               <Preview ayah={ayah} title={catalog.books[0]?.name} />
             </button>
-            {/* Last, because it comes once the table is here. The lines under the words have no name: this is also how
+            {/* Last, because it comes once the list is here. The lines under the words have no name: this is also how
                 a screen reader gets to the cards. */}
             {resembles && onSimilar && (
               <button
@@ -255,15 +255,13 @@ function useResembles(key: number) {
   const [found, setFound] = useState<number>();
   useEffect(() => {
     let current = true;
-    loadSimilarPlaces()
-      .then((load) => load())
-      .then(
-        ({ has }) => {
-          if (current && has(key)) setFound(key);
-        },
-        // The row is one way to the cards; without the table there is nothing for it to open.
-        () => {},
-      );
+    hasCards(key).then(
+      (has) => {
+        if (current && has) setFound(key);
+      },
+      // The row is one way to the cards; without the table there is nothing for it to open.
+      () => {},
+    );
     return () => {
       current = false;
     };

@@ -336,7 +336,13 @@ export function Listening({
           <IndexIcon />
         </button>
       </header>
-      <AyahStages page={page} state={state} name={info?.name ?? ""} resting={resting} />
+      <AyahStages
+        player={player}
+        page={page}
+        state={state}
+        name={info?.name ?? ""}
+        resting={resting}
+      />
       <div className="listen-controls">
         {state.phase === "error" && (
           <div className="listen-error" role="alert">

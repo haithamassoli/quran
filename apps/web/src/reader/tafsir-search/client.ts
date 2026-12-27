@@ -5,11 +5,10 @@ import type { TafsirAnswer, TafsirQuery } from "./query";
 export type Request =
   | { type: "search"; query: TafsirQuery; books: number[] }
   | { type: "prepare"; book: number }
-  | { type: "forget"; book: number }
-  | { type: "files" };
+  | { type: "forget"; book: number };
 export type Reply = { id: number; value: unknown } | { id: number; error: string };
 
-// The worker holds the Kotlin core and the indexes it searched: it goes after a minute without a question.
+// The worker holds the Kotlin search and the indexes it searched: it goes after a minute without a question.
 const IDLE_MS = 60_000;
 
 // How long an answer may take: a moment for a search, and for an index several times the 51 seconds the largest tafsir
@@ -78,11 +77,6 @@ function ask<T>(request: Request, within = SEARCH_MS): Promise<T> {
     });
     asked.postMessage({ id, request });
   });
-}
-
-/** The addresses of the worker's code, for the copy of the reader that opens offline (offline.tsx). */
-export async function workerFiles() {
-  return await ask<string[]>({ type: "files" });
 }
 
 /**

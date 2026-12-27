@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { reader } from "./reader";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { coming, hold, lines, pageOf, reader, savesData, similar } from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -117,6 +117,53 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
   await sliderAt(page, "٦٠٠");
 });
+
+/**
+ * Whether [element] is still as React built it now. React keeps on an element the props it was last built with: built
+ * again it has others, which nothing on the page shows.
+ */
+async function asBuilt(element: Locator) {
+  const props = await element.evaluateHandle((node) => {
+    const kept = Object.entries(node).find(([name]) => name.startsWith("__reactProps$"));
+    if (!kept) throw new Error("React keeps the props of an element elsewhere now");
+    return kept[1];
+  });
+  return () => element.evaluate((node, props) => Object.values(node).includes(props), props);
+}
+
+for (const [view, vertical] of [
+  ["scrolled", "1"],
+  ["turned", "0"],
+] as const) {
+  test(`a page ${view} to is built once: its turn, the saved place, the bars and a sheet leave it alone`, async ({
+    page,
+  }) => {
+    await page.addInitScript((value) => localStorage.setItem("reader-vertical", value), vertical);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page);
+    await page.goto("/surah/1");
+    // Built beside the first page, before the reader comes to it.
+    const untouched = await asBuilt(page.locator("[data-page='2'] [data-word]"));
+
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("aywabayan.history")))
+      .toContain('"page":2');
+    expect(await untouched()).toBe(true);
+
+    const bars = page.locator(".reader-top");
+    for (const hidden of [true, false]) {
+      await page.mouse.click(195, 250);
+      await expect(bars).toHaveJSProperty("inert", hidden);
+    }
+    await button(page, "الفهرس").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await untouched()).toBe(true);
+  });
+}
 
 test("a phone on its side scrolls down a wide page, opens a link at its ayah and turns onto the same page", async ({
   page,
@@ -336,16 +383,13 @@ test("a missing line fails the whole page until retry succeeds", async ({ page }
 
 test("compare and recall a saved pair without revealing the page", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: ["نص تجريبي أول", "نص تجريبي ثان", "نص تجريبي أول", "تكملة"].map((text, i) => ({
-        key: 1001 + i,
-        surah: 1,
-        ayah: i + 1,
-        text,
-      })),
-    }),
-  );
+  const ayahs = ["نص تجريبي أول", "نص تجريبي ثان", "نص تجريبي أول", "تكملة"].map((text, i) => ({
+    key: 1001 + i,
+    surah: 1,
+    ayah: i + 1,
+    text,
+  }));
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.fulfill({ json: ayahs }));
   await enterPractice(page);
   await page.locator(".practice-stage [data-ayah]").click({ delay: 650 });
   await expect(page.getByText(/النص متطابق/)).toBeVisible();
@@ -360,12 +404,13 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await button(page, "حفظ").click();
   await button(page, "إغلاق").click();
   await expect(page.locator(".ink")).toHaveCount(0);
-  // The installed reader has the lookup in Cache Storage. A network request for it must not be needed.
-  await page.evaluate(async () => {
+  // The installed reader has the texts in Cache Storage, in the index of the search. A network request for them must
+  // not be needed.
+  await page.evaluate(async (index) => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.add("/api/mushaf/lookup");
-  });
-  await page.route("**/api/mushaf/lookup", (route) => route.abort());
+    await cache.put("/api/mushaf/lookup", Response.json(index));
+  }, ayahs);
+  await page.route("**/api/mushaf/texts/ayahs", (route) => route.abort());
   await page.reload();
   await enterPractice(page);
   await button(page, "أدوات الحفظ").click();
@@ -388,13 +433,12 @@ test("a tap on an underlined word opens the scholars' card, whose places compare
   page,
 }) => {
   await reader(page);
-  await page.route("**/api/similar/*", (route) =>
-    route.fulfill({
-      contentType: "text/plain",
-      body: "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
-    }),
+  await similar(
+    page,
+    "1\t1:1:1-3/3,1:2:1-3/3\tضابط تجريبي\tتوجيه تجريبي\tمرجع تجريبي\n2\t1:1:1/1,1:3:1/1\tضابط آخر\n",
+    "111",
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
+  await page.route("**/api/mushaf/texts/ayahs", (route) =>
     route.fulfill({
       json: ["نص تجريبي أول", "نص تجريبي ثان", "كلام ثالث"].map((text, i) => ({
         key: 1001 + i,
@@ -497,7 +541,7 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
 
 async function trainingPage(page: Page) {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) =>
+  await page.route("**/api/mushaf/texts/ayahs", (route) =>
     route.fulfill({
       json: [{ key: 1001, surah: 1, ayah: 1, page: 1, text: "نص تجريبي", section: 1 }],
     }),
@@ -759,6 +803,22 @@ test("listen and repeat still says it needs the network for an interrupted downl
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toBeVisible();
 });
 
+/** The first pages, a surah on each: what some of its ayahs say, by their numbers. */
+const writtenPages = (page: Page, ...surahs: Record<number, string>[]) =>
+  page.route("**/api/mushaf/page/*", (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+    const surah = Number(id);
+    const ayahs = Object.entries(surahs[surah - 1] ?? {}).map(([ayah, text]) => ({
+      surah,
+      ayah: Number(ayah),
+      key: surah * 1000 + Number(ayah),
+      page: surah,
+      text,
+      section: 1,
+    }));
+    return route.fulfill({ json: pageOf(id, { ayahs, lines: lines(), words: [], markers: [] }) });
+  });
+
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
   await button(page, "الوضع: المصحف").click();
@@ -774,8 +834,8 @@ test("listening follows the selected reciter and resumes each station at its own
     route.fulfill({
       json: {
         surahs: [
-          { surah: 1, name: "الأولى", page: 1, count: 7 },
-          { surah: 2, name: "الثانية", page: 2, count: 286 },
+          { surah: 1, name: "الأولى", page: 1, end: 1, count: 7 },
+          { surah: 2, name: "الثانية", page: 2, end: 2, count: 286 },
         ],
         juz: [],
         quarters: [],
@@ -783,16 +843,7 @@ test("listening follows the selected reciter and resumes each station at its own
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: [
-        { key: 1001, text: "أولى" },
-        { key: 1007, text: "الأخيرة" },
-        { key: 2001, text: "افتتاح" },
-        { key: 2002, text: "محفوظة" },
-      ],
-    }),
-  );
+  await writtenPages(page, { 1: "أولى", 7: "الأخيرة" }, { 1: "افتتاح", 2: "محفوظة" });
   const urls: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     const url = route.request().url();
@@ -841,17 +892,65 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });
 
+test("an offline download in a tab older than the site keeps all the code of the new one", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await reader(page);
+  await page.route(/\/api\/mushaf\/(lookup|texts\/.+|fonts\/.+)$/, (route) =>
+    route.fulfill({ body: "" }),
+  );
+  // The code comes before the pages, whose 150 MB this test does without: the download stops at the first one.
+  let pages = 0;
+  await page.route("**/api/mushaf/print/*", (route) => {
+    pages++;
+    return route.abort();
+  });
+  await page.goto("/");
+  await button(page, "الإعدادات").click();
+  await button(page, "القراءة والصفحات").click();
+  // The site changes under the open tab: its page names other files, and so do those files. The tab goes on with its
+  // own, of which the server has nothing left to give.
+  await page.route(/\/$|\/_next\/static\/chunks\//, async (route) => {
+    const url = route.request().url();
+    if (url.includes("/chunks/") && !url.includes("/new-"))
+      return route.request().resourceType() === "fetch"
+        ? route.fulfill({ status: 404 })
+        : route.fallback();
+    const response = await route.fetch({ url: url.replace("/new-", "/") });
+    const code = await response.text();
+    await route.fulfill({
+      response,
+      body: code.replaceAll("static/chunks/", "static/chunks/new-"),
+    });
+  });
+  await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
+  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
+  expect(pages).toBe(1);
+  const missing = await page.evaluate(
+    async (texts) => {
+      const cache = await caches.open("aywabayan-reader-v1");
+      const files = (await cache.keys()).filter(({ url }) => url.includes("/chunks/new-"));
+      const code = await Promise.all(files.map(async (file) => (await cache.match(file))?.text()));
+      return texts.filter((text) => !code.some((file) => file?.includes(text)));
+    },
+    // The messages, by one that no first screen shows, and the worker that searches the downloaded tafsirs, whose files
+    // only another feature's name.
+    ["تعذّر التنزيل", "/tafsir-search/dictionary"],
+  );
+  expect(missing).toEqual([]);
+});
+
 /** Simulates an already installed reader. */
 async function installReader(page: Page) {
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "14" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "15" } }));
   });
 }
 
 test("a saved recording plays offline and can be removed", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
   await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(32000)));
   await enterListening(page);
   await installReader(page);
@@ -886,7 +985,6 @@ test("one surah downloads from the list, plays offline and is deleted", async ({
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
   const fetched: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     fetched.push(new URL(route.request().url()).pathname.slice(-10));
@@ -926,21 +1024,14 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
   await page.route("**/api/mushaf/catalog", (route) =>
     route.fulfill({
       json: {
-        surahs: [{ surah: 1, page: 1, name: "نموذج", count: 7 }],
+        surahs: [{ surah: 1, page: 1, end: 1, name: "نموذج", count: 7 }],
         juz: [],
         quarters: [],
         books: [],
       },
     }),
   );
-  await page.route("**/api/mushaf/lookup", (route) =>
-    route.fulfill({
-      json: [
-        { key: 1001, text: "البداية" },
-        { key: 1002, text: "الثانية" },
-      ],
-    }),
-  );
+  await writtenPages(page, { 1: "البداية", 2: "الثانية" });
   await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(16000)));
   await enterListening(page);
   await button(page, "مؤقّت النوم").click();
@@ -1010,6 +1101,232 @@ test("without the code of the turning pages the page stays, alone, and still tur
   await expect(page.locator("[data-page='2'] .ink")).toBeVisible();
 });
 
+test("the reader goes on while the code of a sheet is on its way, and the sheet opens with it", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  await expect(button(page, "الفهرس")).toBeVisible();
+  chunks.start();
+  await button(page, "الفهرس").click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  await expect(coming(page)).toHaveCount(1);
+  // The page still answers: a tap on it hides the bars.
+  await page
+    .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
+    .first()
+    .click({ position: { x: 5, y: 60 } });
+  for (const bar of await page.locator(".reader-side").all())
+    await expect(bar).toHaveAttribute("inert");
+  chunks.release();
+  await expect(page.getByRole("dialog", { name: "الفهرس" })).toBeVisible();
+  await expect(coming(page)).toHaveCount(0);
+});
+
+test("a sheet asked for before a note was opened never takes the place of what is written in it", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  // The sheet of the ayah loads now, with the editor of its note: only the tafsirs wait below.
+  await page.locator("[data-page='1'] [data-ayah]").click();
+  await expect(button(page, "إضافة ملاحظة")).toBeVisible();
+  chunks.start();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  // Said in the sheet: a modal one hides the rest of the page from a screen reader.
+  await expect(coming(page.getByRole("dialog"))).toHaveCount(1);
+  await button(page, "إضافة ملاحظة").click();
+  await page.locator("textarea").fill("ملاحظة للاختبار");
+  // Dropped while its code is still held.
+  await expect(coming(page)).toHaveCount(0);
+  chunks.release();
+  await button(page, "حفظ").click();
+  await expect(button(page, "تعديل الملاحظة")).toBeVisible();
+});
+
+test("a sheet says that what was asked for from it is on its way, beside something else or in its place", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  const sheet = page.getByRole("dialog");
+  // Settings and the sheet of the ayah are here before anything is held.
+  await button(page, "الإعدادات").click();
+  await sheet.getByRole("button", { name: "إغلاق", exact: true }).click();
+  const ayah = page.locator("[data-page='1'] [data-ayah]");
+  await ayah.click();
+  chunks.start();
+  await button(page, "استمع من هنا").click();
+  await expect(coming(page)).toHaveCount(1);
+  await ayah.click();
+  await sheet.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect(coming(sheet)).toHaveCount(1);
+  await sheet.getByRole("button", { name: "إغلاق", exact: true }).click();
+  // The reciter to choose takes the place of the recitation that still waits for its player.
+  await button(page, "الإعدادات").click();
+  await sheet.getByRole("textbox").fill("القارئ");
+  await sheet.getByRole("button", { name: /^القارئ والسرعة/ }).click();
+  await expect(coming(sheet)).toHaveCount(1);
+});
+
+test("the panel of a word opens while its page is in the window, not once the reader has scrolled it away", async ({
+  page,
+}) => {
+  await reader(page);
+  const chunks = await holdChunks(page);
+  const far = await hold(page, 50);
+  await page.goto("/#page-1");
+  await expect(button(page, "الفهرس")).toBeVisible();
+  chunks.start();
+  await page.locator("[data-page='1'] [data-word]").click();
+  const scroll = () =>
+    page.locator("[data-continuous]").evaluate((el) => el.scrollBy(0, el.clientHeight * 0.6));
+  // The next page is the one being read by now, with the end of this one above it.
+  await scroll();
+  await sliderAt(page, "٢");
+  await expect(coming(page)).toHaveCount(1);
+  await scroll();
+  await expect(coming(page)).toHaveCount(0);
+  // One asked for while another page is on its way goes along to that page, until the reader has left it too.
+  await page.evaluate(() => {
+    location.hash = "page-50";
+  });
+  await page.locator("[data-page='2'] [data-word]").click();
+  far.release();
+  await sliderAt(page, "٥٠");
+  await expect(coming(page)).toHaveCount(1);
+  await scroll();
+  await scroll();
+  await expect(coming(page)).toHaveCount(0);
+  chunks.release();
+  await page.locator("[data-page='51'] [data-word]").click();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  /**
+   * Opens the reader on a clock that stands still but for the moments until [shown] is there. What the page does by
+   * itself a second or three later then waits for the test, however slow the machine.
+   */
+  async function openStill(page: Page, shown: Locator) {
+    const time = new Date("2026-03-12T08:00:00Z");
+    await page.clock.install({ time });
+    await page.clock.pauseAt(new Date(time.getTime() + 1000));
+    await page.goto("/#page-1");
+    await expect
+      .poll(
+        async () => {
+          await page.clock.runFor(20);
+          return shown.isVisible();
+        },
+        { intervals: [50] },
+      )
+      .toBe(true);
+  }
+
+  test("the bars, which leave by themselves, stay for the menu of the modes and for its code", async ({
+    page,
+  }) => {
+    await reader(page);
+    const chunks = await holdChunks(page);
+    const mode = button(page, "المصحف");
+    await openStill(page, mode);
+    chunks.start();
+    await mode.tap();
+    await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+    // Past the moment at which the bars leave a page that was only opened.
+    await page.clock.runFor(5000);
+    chunks.release();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.clock.runFor(5000);
+    await page.getByRole("menuitem", { name: "المصحف المجوّد" }).tap();
+    await expect(button(page, "المصحف المجوّد")).toBeVisible();
+  });
+
+  test("the bars, which leave by themselves, stay for the tools opened in them", async ({
+    page,
+  }) => {
+    await reader(page);
+    const tools = button(page, "الأدوات");
+    await openStill(page, tools);
+    await tools.tap();
+    const scroll = button(page, "التمرير التلقائي");
+    await expect(scroll).toBeVisible();
+    await page.clock.runFor(5000);
+    // Closed, they leave the bars to the reader too, who may be reaching for another button.
+    await tools.tap();
+    await expect(scroll).toHaveCount(0);
+    await page.clock.runFor(5000);
+    await tools.tap();
+    await expect(scroll).toBeVisible();
+  });
+
+  test("the pages around the first one leave the connection to what is tapped", async ({
+    page,
+  }) => {
+    await reader(page);
+    const chunks = await holdChunks(page);
+    const around: string[] = [];
+    await page.route(/\/api\/mushaf\/page\/[23]$/, (route) => {
+      around.push(route.request().url());
+      return route.fallback();
+    });
+    // The font of the ayah numbers, for which they wait as well, but not for long.
+    await page.route("**/api/mushaf/fonts/**", () => {});
+    await openStill(page, button(page, "الفهرس"));
+    chunks.start();
+    await button(page, "الفهرس").tap();
+    await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+    await page.clock.runFor(5000);
+    // Answered after whatever was asked for until now.
+    await page.evaluate(() => fetch("/api/mushaf/page/9").then((answer) => answer.text()));
+    expect(around).toEqual([]);
+    chunks.release();
+    await expect(page.getByRole("dialog", { name: "الفهرس" })).toBeVisible();
+    await expect.poll(() => around.length).toBe(2);
+  });
+});
+
+for (const [browser, popovers] of [
+  ["", true],
+  [" in Safari 16, which has no popovers", false],
+] as const) {
+  test(`a sheet whose code does not come leaves the reader as it was, and opens at a later tap${browser}`, async ({
+    page,
+  }) => {
+    await reader(page);
+    await savesData(page);
+    if (!popovers)
+      await page.addInitScript(() => {
+        const { setAttribute } = Element.prototype;
+        Element.prototype.setAttribute = function (name, value) {
+          if (name !== "popover") setAttribute.call(this, name, value);
+        };
+        Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+        Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
+      });
+    let online = true;
+    await page.route("**/_next/static/chunks/**", (route) =>
+      online ? route.continue() : route.abort("internetdisconnected"),
+    );
+    await page.goto("/#page-1");
+    await expect(button(page, "العرض")).toBeVisible();
+    online = false;
+    await button(page, "العرض").click();
+    await expect(page.getByText(/تعذّر الفتح/)).toBeVisible();
+    await expect(page.locator("[data-page='1'] .ink")).toBeVisible();
+    online = true;
+    await button(page, "العرض").click();
+    await expect(page.getByRole("dialog", { name: "العرض" })).toBeVisible();
+  });
+}
+
 test("a recitation started before the bars have come has its dock, and the bars come later", async ({
   page,
 }) => {
@@ -1018,12 +1335,12 @@ test("a recitation started before the bars have come has its dock, and the bars 
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
-  // The one file with the bars' code (chrome.tsx), known by a class only it draws.
+  // What the bars wait for with a mouse (chrome-parts.ts), known by a class only the tooltips draw.
   let lost = 0;
   let online = false;
   await page.route("**/_next/static/**/*.js", async (route) => {
     const response = await route.fetch();
-    if (online || !(await response.text()).includes("surah-navigator"))
+    if (online || !(await response.text()).includes("chrome-tooltip"))
       return route.fulfill({ response });
     lost++;
     return route.abort();

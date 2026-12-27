@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { Fragment, memo, type RefObject, useEffect } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { basmala, opensWithBasmala } from "../basmala";
 import type { Catalog, ReaderPage } from "../types";
@@ -49,8 +49,8 @@ export const PageText = memo(function PageText({
   advance,
   numbered,
 }: PageTextProps) {
-  const t = useTranslations("Reader");
-  const m = useTranslations("TextMushaf");
+  const t = useFirstTranslations("Reader");
+  const m = useFirstTranslations("TextMushaf");
   const name = (surah: number) => catalog.surahs[surah - 1]?.name ?? "";
   const label = t("page", { page: formatNumber(page.page) });
   const heard = voice && textWord(voice.key);

@@ -1,7 +1,7 @@
 import { Minus, Plus } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { type CSSProperties, type MouseEvent, type ReactNode, useRef, useState } from "react";
-import { Mushaf } from "../mushaf";
+import { useFirstTranslations } from "@/i18n/use-first";
+import { Slot } from "../pages";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
 import { useWindowShape } from "../window-shape";
@@ -75,7 +75,7 @@ export function TextPage({
   stays?: boolean;
   children: (selected: number | undefined, panes: boolean, last?: number) => ReactNode;
 }) {
-  const t = useTranslations("TextMushaf");
+  const t = useFirstTranslations("TextMushaf");
   const panes = useWindowShape().spread;
   const content = useRef<HTMLDivElement>(null);
   const tip = usePinchTip(mode, !hideTip, scale);
@@ -134,8 +134,11 @@ export function TextPage({
     <div className={panes ? "text-panes" : "contents"} data-panes={panes ? "" : undefined}>
       {panes && (
         <div className="page-pane" onClickCapture={choose}>
-          <Mushaf
+          <Slot
+            number={page.page}
             page={page}
+            load
+            onLoaded={() => {}}
             catalog={catalog}
             selected={studied ?? shown}
             last={studied ? undefined : until}

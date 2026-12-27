@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.wird
 
+import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlinx.serialization.Serializable
 
 // What a khatma asks of a day, the pages it takes, and when it ends.
@@ -21,11 +22,6 @@ internal fun WirdKhatma.portion(
 }
 
 internal fun List<WirdGoal>.asks(day: Int): Boolean = (inForce(day)?.on(day) ?: 0) > 0
-
-internal fun ceilDiv(
-    a: Int,
-    b: Int,
-): Int = (a + b - 1) / b
 
 /**
  * Takes the [pages] the khatma was waiting for: those from where it is up to a juz further than it has come. A reader on

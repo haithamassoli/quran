@@ -28,9 +28,11 @@ export function readingKey(e: Pick<KeyboardEvent, "key" | "shiftKey">) {
   }
 }
 
-/** The views of [step] pages each, from 0: the view that holds page [n], and the first page of view [view]. */
+/** The views of [step] pages each, from 0: the view that holds page [n], view [view]'s first page and all its pages. */
 export const viewOf = (n: number, step: number) => Math.floor((n - 1) / step);
 export const firstOf = (view: number, step: number) => view * step + 1;
+export const pagesOf = (view: number, step: number) =>
+  Array.from({ length: step }, (_, i) => firstOf(view, step) + i);
 
 /**
  * The page a juz's step of the page slider goes to from page [n], given the first page of every juz in order:

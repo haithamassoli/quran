@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoScrollDistance, pageSize, pagesInView, revealIn, turnedPlace } from "./pages";
+import { autoScrollDistance, onPage, pageSize, pagesInView, revealIn, turnedPlace } from "./pages";
 
 describe("the automatic scroll", () => {
   it("moves one page a minute at 1× and three at 3×", () => {
@@ -11,6 +11,27 @@ describe("the automatic scroll", () => {
   it("never jumps past a line after a stalled frame", () => {
     expect(autoScrollDistance(800, 1, 5_000)).toBe(autoScrollDistance(800, 1, 100));
     expect(autoScrollDistance(800, 1, -20)).toBe(0);
+  });
+});
+
+describe("a page among others", () => {
+  const ayah = (n: number) => ({ surah: 2, ayah: n, key: 2000 + n, page: 3, text: "", section: 1 });
+  const word = { surah: 2, ayah: 6, word: 1, key: 2006001, line: 1, text: "", left: 0, right: 1 };
+  const page = { ayahs: [ayah(6), ayah(7)], words: [word] };
+
+  it("shows its part of a range that starts before it, ends after it or does both", () => {
+    for (const range of [
+      { selected: 2001, last: 2006 },
+      { selected: 2007, last: 2010 },
+      { selected: 2001, last: 2010 },
+    ])
+      expect(onPage(page, range)).toMatchObject(range);
+  });
+
+  it("is not told what the others show, which would have it built again", () => {
+    const voice = { key: 2008001, locked: true };
+    const told = onPage(page, { selected: 2001, last: 2005, playing: 2008, voice });
+    expect(Object.values(told).filter(Boolean)).toEqual([]);
   });
 });
 

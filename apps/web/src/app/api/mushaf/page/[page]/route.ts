@@ -19,8 +19,12 @@ export function generateStaticParams() {
  * reads its pack as each request comes, since the pack may be mounted, or changed, after the build.
  */
 export async function GET(_request: Request, { params }: RouteContext<"/api/mushaf/page/[page]">) {
-  if (!bundled) await connection();
   const { page } = await params;
-  const data = /^[1-9]\d{0,2}$/.test(page) ? openPack()?.page(Number(page)) : undefined;
+  if (!/^[1-9]\d{0,2}$/.test(page) || Number(page) > PAGES) {
+    return new Response(null, { status: 404 });
+  }
+  // Only for one there is: a deployment runs without the flag, and would answer any other with an error here.
+  if (!bundled) await connection();
+  const data = openPack()?.page(Number(page));
   return data ? Response.json(data, { headers: packHeaders }) : new Response(null, { status: 404 });
 }

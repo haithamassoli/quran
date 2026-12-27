@@ -4,7 +4,7 @@
  * (mushaf.tsx), and that code cannot be the one to say so.
  */
 import { X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useFirstTranslations } from "@/i18n/use-first";
 import "./status.css";
 
 export type TajweedStatusKind = "loading" | "failed" | "unsupported";
@@ -18,8 +18,8 @@ export function TajweedStatus({
   retry: () => void;
   dismiss: () => void;
 }) {
-  const t = useTranslations("Tajweed");
-  const close = useTranslations("Reader")("close");
+  const t = useFirstTranslations("Tajweed");
+  const close = useFirstTranslations("Reader")("close");
   return (
     <>
       {status === "loading" && (

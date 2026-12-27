@@ -51,12 +51,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   typedRoutes: true,
+  // Next.js renders a page anew, past every cache, for the visitors this names, by default the crawlers, the link
+  // previews of the chats and Lighthouse: a page may stream its metadata after the <head>, where they do not look.
+  // None does here (`ensureStatic` in app/layout.tsx), so it names nobody. `/.*/`, which the guide has for a site
+  // without streamed metadata, names everybody, and no reader would get a page from a cache. A page that ever
+  // streams needs the default back.
+  htmlLimitedBots: /no visitor needs a page of its own/,
   // Internal packages ship TypeScript source.
   transpilePackages: ["@aywabayan/ui"],
   // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the
   // images and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern is resolved from apps/web and matches
-  // pack.ts's default location, which the route resolves from the same folder. The route is named to the letter:
-  // the pages (/api/mushaf/page/[page]) are written by the build, and their function must not take 190 MB as well.
+  // pack.ts's default location, which the route resolves from the same folder. The route is named to the letter: the
+  // build writes the catalog and the pages (/api/mushaf/page/[page]), whose functions must not take 190 MB as well.
   ...(env.QURAN_PACK_BUNDLE === "1" && {
     outputFileTracingIncludes: {
       "/api/mushaf/\\[...path\\]": [
@@ -64,8 +70,8 @@ const nextConfig: NextConfig = {
         // The indexes of the search in the tafsirs, 18 MB (scripts/build-tafsir-index.mjs).
         "../../build/quran-pack/quran-data/tafsir-search/*",
       ],
-      // What needs an ayah's text alone: the share page, the picture of a link and the preview of an ayah's page.
-      "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
+      // What needs an ayah's text alone: the picture of a link and the preview of an ayah's page. The share page's
+      // texts are written by the build too (/api/share/[surah]).
       "/og/**": ["../../build/quran-pack/quran-data/quran-core.db"],
       "/surah/\\[id\\]/\\[ayahs\\]": ["../../build/quran-pack/quran-data/quran-core.db"],
     },

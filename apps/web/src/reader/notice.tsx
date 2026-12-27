@@ -1,5 +1,5 @@
-import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 
 /**
  * A short message at the bottom of the reader, above its bar, the snackbar of the native app
@@ -15,31 +15,39 @@ export function notify(message: string) {
   window.dispatchEvent(new CustomEvent<string>(noticeEvent, { detail: message }));
 }
 
+/** Has the open sheet, the one on top, read [text] out, and no other. Answers its region; nothing without a sheet. */
+export function readInSheet(text: string) {
+  for (const other of document.querySelectorAll("[data-notice]")) other.textContent = "";
+  // The sheet opened last is the one on top, its portal the last in the document.
+  const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
+  const region = open[open.length - 1];
+  if (region) region.textContent = text;
+  return region;
+}
+
 export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   const [inSheet, setInSheet] = useState(false);
   useEffect(() => {
     let timer = 0;
-    const regions = () => document.querySelectorAll<HTMLElement>("[data-notice]");
     function show(event: Event) {
       const popover = ref.current;
       if (!popover) return;
       const text = (event as CustomEvent<string>).detail;
-      // The sheet opened last is the one on top, its portal the last in the document.
-      const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
-      const region = open[open.length - 1];
-      for (const other of regions()) other.textContent = "";
-      if (region) region.textContent = text;
-      setInSheet(!!region);
+      setInSheet(!!readInSheet(text));
       setMessage(text);
       clearTimeout(timer);
-      // Shown again, it rises above a sheet opened since the last message.
-      if (popover.matches(":popover-open")) popover.hidePopover();
-      popover.showPopover();
+      // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
+      if (popover.showPopover) {
+        // Shown again, it rises above a sheet opened since the last message.
+        if (popover.matches(":popover-open")) popover.hidePopover();
+        popover.showPopover();
+      }
       timer = window.setTimeout(() => {
-        popover.hidePopover();
-        for (const other of regions()) other.textContent = "";
+        popover.hidePopover?.();
+        setMessage("");
+        readInSheet("");
       }, SHOWN_MS);
     }
     window.addEventListener(noticeEvent, show);
@@ -54,7 +62,7 @@ export function Notices() {
       popover="manual"
       role={inSheet ? undefined : "status"}
       aria-hidden={inSheet || undefined}
-      className="inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] mx-auto max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
+      className="fixed not-supports-[selector(:popover-open)]:empty:hidden inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
     >
       {message}
     </div>
@@ -91,7 +99,7 @@ async function copyText(text: string) {
 
 /** Copies a text and tells the reader so: [done] when it worked, «تعذّر النسخ» when it did not. */
 export function useCopy() {
-  const t = useTranslations("Navigation");
+  const t = useFirstTranslations("Navigation");
   return async (text: string, done: string) => {
     const copied = await copyText(text);
     notify(copied ? done : t("copyFailed"));

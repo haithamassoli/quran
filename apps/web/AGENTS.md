@@ -23,3 +23,10 @@ to code that uses Next.js itself, the part that changed since your training data
 (`page`, `layout`, `not-found`, `sitemap`, `robots`, `manifest`), metadata and viewport, data fetching, caching
 and rendering options, server and client components, and `next.config.ts`. A change that stays inside JSX markup,
 Tailwind classes, `messages/ar.json` or a module that imports nothing from `next` does not need the guide.
+
+## Messages
+
+A page brings only the messages that its first screen can show, listed in `src/i18n/first.ts`: what can be on it
+takes them from `useFirstTranslations`. What opens later is loaded through `localized` (`src/i18n/full.tsx`), which
+gives it the whole of `messages/ar.json`, and uses next-intl's `useTranslations`. The compiler and
+`src/first-load.test.ts` catch a component that uses the wrong one.

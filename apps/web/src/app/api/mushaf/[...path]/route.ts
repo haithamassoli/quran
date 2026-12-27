@@ -26,7 +26,7 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
   const root = packRoot();
   const resource = path.join("/");
   const pack = openPack();
-  if (!pack) return resource === "catalog" ? Response.json(null) : missing();
+  if (!pack) return missing();
   if (
     /^lines\/[1-9]\d{0,2}\/(?:[1-9]|1[0-5])\.png$/.test(resource) ||
     /^ornaments\/(?:chapter_header|verse_marker|page_marker|quarter_marker_(?:left|right))(?:_night)?\.png$/.test(
@@ -51,7 +51,6 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
       return missing();
     }
   }
-  if (resource === "catalog") return json(pack.catalog());
   if (/^print\/[1-9]\d{0,2}$/.test(resource)) {
     const page = pack.page(Number(path[1]));
     if (!page) return missing();
@@ -72,7 +71,8 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     return json(pack.details(String(path[1]), Number(path[2])));
   if (/^words\/\d{6,9}(,\d{6,9}){0,63}$/.test(resource))
     return json(pack.words(String(path[1]).split(",").map(Number)));
-  if (/^tafsir\/(?:-1|[0-6])\/[1-9]\d{0,2}$/.test(resource) && Number(path[2]) <= 604)
+  // The first tafsir has a route of its own (../tafsir/1/[page]).
+  if (/^tafsir\/(?:-1|[02-6])\/[1-9]\d{0,2}$/.test(resource) && Number(path[2]) <= 604)
     return json(pack.tafsir(Number(path[1]), Number(path[2])));
   if (resource === "lookup") return json(pack.searchIndex());
   if (resource === "search") {

@@ -3,7 +3,9 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
+import { readData } from "../data";
 import type { Catalog } from "../types";
+import { useRead } from "../use-read";
 
 export const rowClass =
   "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-accent focus-visible:-outline-offset-2";
@@ -122,21 +124,41 @@ export function SurahEntry({
   );
 }
 
+type Quarter = Catalog["quarters"][number];
+
+/**
+ * What a quarter begins with. Asked for when the index or the search opens, so that a list which shows it has it: the
+ * catalog, which every visit waits for, goes without these 5 KB. That of a mushaf downloaded before still has them.
+ */
+export function useQuarterTexts({ quarters }: Catalog) {
+  const { data: texts } = useRead(
+    (signal) => readData<string[]>("texts/quarters", signal),
+    !quarters[0]?.text,
+  );
+  return (quarter?: Quarter) => quarter && (quarter.text ?? texts?.[quarter.quarter - 1]);
+}
+
+/**
+ * [text] is what it begins with; its name stands there until that is here, or when it does not come. `leading-none`
+ * keeps the taller letters of the mushaf from stretching the row: a list of 240 would move when they come.
+ */
 export function QuarterEntry({
   catalog,
   quarter,
+  text,
   current,
   onClick,
 }: {
   catalog: Catalog;
-  quarter: Catalog["quarters"][number];
+  quarter: Quarter;
+  text: string | undefined;
   current?: boolean;
   onClick: () => void;
 }) {
   const t = useTranslations("Navigation");
   return (
     <Entry
-      title={<span className="quran-font">{quarter.text}</span>}
+      title={text ? <span className="quran-font leading-none">{text}</span> : quarter.name}
       current={current}
       onClick={onClick}
       number={Math.ceil(quarter.quarter / 4)}

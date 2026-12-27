@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { forgetLeft } from "../opening";
 import { type AutomaticScroll, Retry, useAutoScroll } from "../pages";
 import type { Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
@@ -277,6 +278,7 @@ export function TextColumn({
     };
     const scrolled = () => {
       hold();
+      forgetLeft();
       moving = true;
       settleSoon();
       if (aimed !== undefined) landed = scroller.scrollTop;

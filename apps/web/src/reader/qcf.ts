@@ -63,9 +63,9 @@ function whole(index: string, page: number) {
 }
 
 /**
- * The part of the index with the row of [page], from the network, so that a deployment's reviewed fonts apply at once,
- * or the last copy offline. An answer that is something else, a login page of the network's say, or cut short, is
- * not kept.
+ * The part of the index with the row of [page], from the network, so that a deployment's reviewed fonts apply by the
+ * next visit (`rowsResponse`), or the last copy offline. An answer that is something else, a login page of the
+ * network's say, or cut short, is not kept.
  */
 async function readPart(part: string, page: number) {
   const url = `/api/${part}`;

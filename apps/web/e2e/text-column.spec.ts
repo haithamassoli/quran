@@ -49,6 +49,10 @@ async function reader(page: Page, stored: Record<string, string> = {}) {
         markers: [],
       });
     },
+    tafsir: (_, id) => {
+      const first = ((Number(id) - 1) % 400) * 2 + 1;
+      return { [1000 + first]: `تفسير الآية ${first}`, [1001 + first]: `تفسير الآية ${first + 1}` };
+    },
   });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -72,6 +76,36 @@ const pagesDrawn = (page: Page) =>
   page
     .locator(".text-column [data-page]")
     .evaluateAll((pages) => pages.map((el) => Number((el as HTMLElement).dataset.page)));
+
+for (const [mode, name] of [
+  ["text", "المصحف النصي"],
+  ["tafsir", "وضع التفسير"],
+] as const)
+  test(`${mode} on a phone asks for nothing that draws the page, until the mushaf is chosen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route("https://verses.quran.foundation/**", (route) => route.abort());
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(request.url()));
+    const drawing = () => asked.filter((url) => /\/p3\.ttf|\/lines\/3\//.test(url)).length;
+    await reader(page, { "reader-mode": mode });
+    await page.goto("/page/3");
+    await expect(page.getByText("نص3-1").first()).toBeVisible();
+    // The tafsir the first script asked for is the one that shows (boot.tsx).
+    if (mode === "tafsir") {
+      await expect(page.getByText("تفسير الآية ٥")).toBeVisible();
+      expect(asked.filter((url) => url.endsWith("/tafsir/1/3"))).toHaveLength(1);
+    }
+    expect(drawing()).toBe(0);
+
+    await button(page, name).click();
+    await page.getByRole("menuitem", { name: "المصحف", exact: true }).click();
+    await expect(
+      page.getByRole("article", { name: "الصفحة ٣" }).locator("[data-word]").first(),
+    ).toBeVisible();
+    expect(drawing()).toBeGreaterThan(0);
+  });
 
 test("the column goes on from page to page both ways, and a page asked for opens at its top", async ({
   page,
@@ -126,7 +160,8 @@ test("a page that does not come leaves the text above it and a way to ask again"
   offline = false;
   const bars = page.locator(".reader-top");
   const hidden = await bars.evaluate((el: HTMLElement) => el.inert);
-  await button(page, "إعادة المحاولة").click();
+  // Not a click, which scrolls to the button first: the column asks again by itself on the way.
+  await button(page, "إعادة المحاولة").dispatchEvent("click");
   // The button is not the text around it, whose taps are the bars'.
   await expect(bars).toHaveJSProperty("inert", hidden);
   await expect(pageText(page, 52)).toBeAttached();
@@ -139,7 +174,8 @@ const drawnFrame = (page: Page) =>
 test("a page that comes late does not take the address from the one gone back to", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Wide enough to draw the page beside the text: a phone reads it as the column has it.
+  await page.setViewportSize({ width: 1000, height: 700 });
   await reader(page);
   // Its text is here, for the column; the reader's own request for it is the one kept waiting.
   const late = await hold(page, 52, 1);
@@ -317,14 +353,12 @@ test.describe("on a touch screen", () => {
 
 test("the ayahs of a link are tinted together, over two pages too", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/search?*", (route) =>
-    route.fulfill({
-      json: {
-        ayahs: [{ key: 1006, surah: 1, ayah: 6, page: 3, text: "", section: 1 }],
-        topics: [],
-      },
-    }),
-  );
+  // The server names the ayah's page in the mushaf (page-hint.ts), which is another one on these synthetic pages.
+  await page.route("**/surah/1/6-7", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    await route.fulfill({ response, body: html.replaceAll("/surah/1/6-7=1", "/surah/1/6-7=3") });
+  });
   await page.goto("/surah/1/6-7");
   const tinted = page.locator(".text-ayah[aria-current]");
   await expect

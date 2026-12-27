@@ -1,11 +1,13 @@
-import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
+  Fragment,
   type MouseEvent,
+  memo,
   useEffect,
   useState,
   useSyncExternalStore,
 } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
@@ -120,7 +122,12 @@ function markedRuns(words: Word[], marks: NonNullable<Props["marks"]>) {
   return { marked, runs };
 }
 
-export function Mushaf(props: Props) {
+/**
+ * Memoized: a page is some hundreds of elements, and what stands around it is drawn again several times while one page
+ * is scrolled past, at every tap, sheet and saved place. Whatever it is given has to stay the same object or function
+ * until the page should look otherwise (reader.tsx `presses`).
+ */
+export const Mushaf = memo(function Mushaf(props: Props) {
   const { page, tajweed, practice } = props;
   const active = Boolean(tajweed && !practice);
   const { TajweedPage, failed } = useSyncExternalStore(
@@ -148,7 +155,7 @@ export function Mushaf(props: Props) {
     />
   );
   return <MushafPage {...props} colours={{ line: () => undefined, status }} />;
-}
+});
 
 /**
  * Only a page taller than the window needs scrolling here: one enlarged, or the vertical ones on a phone on its side.
@@ -184,7 +191,7 @@ function MushafPage({
   hideNumbers,
   colours,
 }: Props & { colours?: TajweedView }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const press = useWordPress();
   const waits = useTurns(
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
@@ -318,7 +325,7 @@ function MushafPage({
                   return true;
                 };
                 return (
-                  <div key={word.key}>
+                  <Fragment key={word.key}>
                     {look && (
                       <WordInk
                         shown={!look.hidden}
@@ -362,7 +369,7 @@ function MushafPage({
                         />
                       )}
                     </button>
-                  </div>
+                  </Fragment>
                 );
               })}
               {markers.map((m) => {

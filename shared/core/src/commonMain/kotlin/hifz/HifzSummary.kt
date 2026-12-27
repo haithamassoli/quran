@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.core.hifz
 
-import com.haithamassoli.aywabayan.core.wird.ceilDiv
+import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlin.math.ceil
 
 /** The whole view on [today]. Call it on a record that is [on] that day. */

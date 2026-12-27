@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
 import { SurahIndexLater } from "@/components/surah-index-later";
+import { env } from "@/env";
 import { formatNumber } from "@/lib/format";
 import { openGraph } from "@/lib/metadata";
 import { ayahCount, listSurahs, surahCount } from "@/lib/quran";
 import { absoluteUrl } from "@/lib/site";
+import { openPack } from "@/reader/pack";
 import { Reader } from "@/reader/reader";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const t = await getTranslations();
+  // The reader shows the list of surahs only on a site without the pack. A build that bundles its pack serves that very
+  // one, so it does not send a list nobody would see; any other server may run without the pack it was built beside.
+  const packed = env.QURAN_PACK_BUNDLE === "1" && openPack();
 
   return (
     <>
@@ -46,7 +51,7 @@ export default async function HomePage() {
               })}
             </p>
           </div>
-          <SurahIndexLater surahs={listSurahs()} />
+          {!packed && <SurahIndexLater surahs={listSurahs()} />}
         </div>
       </Reader>
     </>

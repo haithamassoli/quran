@@ -148,8 +148,6 @@ function handle(request: Request) {
       return build(request.book);
     case "forget":
       return forget(request.book);
-    case "files":
-      return [location.href, ...performance.getEntriesByType("resource").map(({ name }) => name)];
   }
 }
 

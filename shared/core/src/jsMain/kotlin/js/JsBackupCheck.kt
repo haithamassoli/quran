@@ -4,7 +4,6 @@ package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.backup.BackupProblem
 import com.haithamassoli.aywabayan.core.backup.BackupReading
-import com.haithamassoli.aywabayan.core.backup.WebBooks
 import com.haithamassoli.aywabayan.core.backup.decodeBackup
 import com.haithamassoli.aywabayan.core.backup.encodeBackup
 import com.haithamassoli.aywabayan.core.backup.backupFileName as coreBackupFileName
@@ -37,14 +36,6 @@ fun readBackup(text: String): JsBackupCheck =
 /** The name of a backup made on [date], the device's own day as `YYYY-MM-DD`. */
 @JsExport
 fun backupFileName(date: String): String = coreBackupFileName(date)
-
-/** The backup's id (a book's slug, `@irab` or `@nozool`) of the web's tafsir [book], or `null` for an unknown one. */
-@JsExport
-fun backupSourceOfBook(book: Int): String? = WebBooks.sourceOf(book)
-
-/** The web's tafsir number of a backup's [source], or `null` for a book the web app cannot show. */
-@JsExport
-fun bookOfBackupSource(source: String): Int? = WebBooks.numberOf(source)
 
 private val BackupProblem.id: String
     get() =

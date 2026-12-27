@@ -1,7 +1,8 @@
 /**
- * Reads the reader's data from /api/mushaf, or from the installed mushaf (offline.tsx) for the search index and
- * searches. The search itself is a split point (features.ts): it normalizes with the Kotlin core, which nothing on
- * the reader's first load needs, so it loads only for a search over an installed mushaf.
+ * Reads the reader's data from /api/mushaf, or from the installed mushaf (offline.tsx) for the search index, searches
+ * and texts, which public/sw.js leaves to this file. The search itself is a split point (features.ts): it normalizes
+ * with the Kotlin core, which nothing on the reader's first load needs, so it loads only for a search over an installed
+ * mushaf.
  */
 import { loadSearchAyahs } from "./features";
 import type { SearchEntry } from "./search";
@@ -36,26 +37,20 @@ export function clearIndex() {
   index = undefined;
 }
 
-/** [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). */
-export async function readData<T>(
-  path: string,
-  signal?: AbortSignal,
-  priority: RequestPriority = "auto",
-): Promise<T> {
-  if ((path === "lookup" || path.startsWith("search?")) && "caches" in window) {
-    if (!index) {
-      const saved = await caches
-        .match("/api/mushaf/lookup", { cacheName: offlineCache })
-        .catch(() => null);
-      if (saved) index = await saved.json();
-    }
-    if (index) {
-      if (path === "lookup") return index as T;
-      const params = new URLSearchParams(path.slice(7));
-      const searchAyahs = await loadSearchAyahs();
-      return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
-    }
-  }
+/** What the installed mushaf has at [path]; nothing without one. */
+async function installed(path: string) {
+  if (!("caches" in window)) return undefined;
+  return caches.match(`/api/mushaf/${path}`, { cacheName: offlineCache }).catch(() => undefined);
+}
+
+/** The index of the installed mushaf, kept once it was read. */
+async function installedIndex() {
+  const saved = index ? undefined : await installed("lookup");
+  if (saved) index = await saved.json();
+  return index;
+}
+
+async function get<T>(path: string, signal?: AbortSignal, priority?: RequestPriority): Promise<T> {
   const url = `/api/mushaf/${path}`;
   const early = takeEarly(path);
   const response = await (early
@@ -63,4 +58,37 @@ export async function readData<T>(
     : fetch(url, { signal, priority }));
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
+}
+
+// The texts of the whole mushaf (`texts/…`): several features need the same one, and to read every ayah takes a phone a
+// moment. Each is asked for once a visit.
+const texts = new Map<string, Promise<unknown>>();
+
+/**
+ * [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). The [signal] of who asks for
+ * `texts/…` ends nothing: others may wait for the same answer.
+ */
+export async function readData<T>(
+  path: string,
+  signal?: AbortSignal,
+  priority: RequestPriority = "auto",
+): Promise<T> {
+  const search = path.startsWith("search?");
+  if (search || path === "lookup" || path === "texts/ayahs") {
+    const index = await installedIndex();
+    if (index && !search) return index as T;
+    if (index) {
+      const params = new URLSearchParams(path.slice(7));
+      const searchAyahs = await loadSearchAyahs();
+      return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
+    }
+  }
+  if (!path.startsWith("texts/")) return get(path, signal, priority);
+  let answer = texts.get(path);
+  if (!answer) {
+    answer = installed(path).then((saved) => (saved ? saved.json() : get(path)));
+    texts.set(path, answer);
+    answer.catch(() => texts.delete(path));
+  }
+  return answer as Promise<T>;
 }

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { catalog, mushaf, pageOf } from "./reader";
+import { catalog, hold, lines, mushaf, pageOf } from "./reader";
 
 // Long enough that the passage found is far below the top of the study sheet that opens on it.
 const sentences = Array.from({ length: 40 }, (_, i) => `هذه الجملة رقم ${i + 1} من التفسير.`);
@@ -78,6 +78,36 @@ test("a result in the tafsirs opens its book at the passage", async ({ page }) =
   await expect(study.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" })).toBeInViewport();
 });
 
+test("a result whose page is on its way does not take the place of a note opened meanwhile", async ({
+  page,
+}) => {
+  await reader(page);
+  const { hits, ...rest } = answer([1, 2]);
+  await page.route("**/api/mushaf/tafsir-search?*", (route) =>
+    route.fulfill({ json: { ...rest, hits: hits.map((hit) => ({ ...hit, page: 50 })) } }),
+  );
+  const far = await hold(page, 50);
+  await page.goto("/surah/1");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const ayah = page.locator("[data-page='1'] [data-ayah]");
+  // The sheet that would take the note's place is here already: it would do so together with the page.
+  await ayah.click();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect(page.getByRole("dialog", { name: /^تفسير/ })).toBeVisible();
+  await button("إغلاق").click();
+  const sheet = await search(page, "الجملة");
+  await sheet.getByRole("button", { name: /هذه الجملة رقم ٣٥/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await ayah.click();
+  await button("إضافة ملاحظة").click();
+  await page.locator("textarea").fill("ملاحظة للاختبار");
+  far.release();
+  // The page turns under the note.
+  await expect(page.locator("[data-page='50']")).toHaveCount(1);
+  await button("حفظ").click();
+  await expect(button("تعديل الملاحظة")).toBeVisible();
+});
+
 /** «تفسير الجلالين» as a download leaves it, with one sentence for every ayah, and the reader opened again on it. */
 async function withDownloadedBook(page: Page) {
   await page.goto("/surah/1");
@@ -121,6 +151,51 @@ test("a downloaded tafsir is searched in the browser, without a connection", asy
     "تفسير الجلالين",
   );
   await expect(sheet.getByText("هذه نتائج الكتب التي نزّلتها.")).toBeVisible();
+});
+
+test.describe("with the service worker", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  /** The whole download, of a mushaf of synthetic pages: what the reader and the search need is then in this browser. */
+  test("the downloaded reader opens and searches the downloaded tafsirs without a connection", async ({
+    page,
+    context,
+  }) => {
+    // A downloaded page has the pictures of its lines in it.
+    const image =
+      "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'/>";
+    const print = (id: string) =>
+      pageOf(id, { lines: lines(8).map((line) => (line.empty ? line : { ...line, image })) });
+    await mushaf(page, { print, lookup: () => [], texts: () => ({}) }, context);
+    await context.route("**/api/mushaf/fonts/**", (route) => route.fulfill({ body: "" }));
+    await withDownloadedBook(page);
+    // Used before the download, the search has its worker in the list of what the page loaded.
+    await search(page, "الشفاعة");
+    const found = page.getByRole("button", { name: /الشفاعة بإذن الله/ }).first();
+    await expect(found).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+    await page.getByRole("button", { name: "القراءة والصفحات", exact: true }).click();
+    await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
+    await expect(page.getByText("المصحف متاح دون اتصال")).toBeVisible({ timeout: 25_000 });
+    // What no page has asked for yet: the frames of the other themes, and the texts of the quarters in the index.
+    const kept = await page.evaluate(async () => {
+      const cache = await caches.open("aywabayan-reader-v1");
+      return (await cache.keys()).map((request) => new URL(request.url).pathname);
+    });
+    for (const style of ["green", "blue", "lapis", "purple", "pink", "red", "onyx", "turquoise"])
+      for (const frame of ["surah", "ayah", "page"])
+        for (const light of ["", "_night"])
+          expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);
+    expect(kept).toContain("/api/mushaf/texts/quarters");
+
+    await context.unrouteAll();
+    await context.setOffline(true);
+    await page.goto("/page/3");
+    await expect(page.locator("[data-page='3'] [data-word]")).toBeVisible();
+    await search(page, "الشفاعة");
+    await expect(found).toBeVisible();
+  });
 });
 
 test("a book deleted while its results show leaves the filter", async ({ page }) => {

@@ -11,6 +11,7 @@ import { saveFile } from "../save-file";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
+import { sortShelved } from "../study/shelves";
 import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog } from "../types";
 import { useMedia } from "../window-shape";
@@ -149,7 +150,7 @@ export function SharePage({
   );
   const online = !!texts && !offline;
   const script: Script = online ? options.script : "uthmani";
-  const books = tafsir.available.filter((book) => book.book > 0);
+  const books = sortShelved(tafsir.available).filter((book) => book.book > 0);
   const book = books.find((b) => b.book === options.tafsir);
 
   // The chosen tafsir's texts of the range; the texts of another range or book must never be shared with this one.

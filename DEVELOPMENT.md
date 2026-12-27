@@ -97,7 +97,7 @@ shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
                 hifz, wird      the records of memorization and of the daily portion, their rules
                 backup, sync    the backup file; merging a reader's devices (docs/sync.md)
                 links, settings the addresses of the site; the search of Settings
-                util            LruMap
+                util            LruMap, ceilDiv
                 js              the facade exported to TypeScript (jsMain only)
 shared/data     mushaf, study, search, tafsirsearch
                                 read-only pack repositories, the downloaded tafsirs, their indexes
@@ -163,9 +163,7 @@ The Next.js server needs Node.js 26 with `node:sqlite`. For production run `pnpm
 `pnpm --filter @aywabayan/web start`. Mount the pack read-only on the application server,
 outside the public web root. Point `QURAN_PACK_DIR` at its absolute path, either the directory containing
 `quran-data` or that directory itself. The default is the checkout's `build/quran-pack/quran-data`.
-Restart the process after switching packs. A build that finds the pack also notes the first page of each surah in
-its pages, a hint that lets a surah's address ask for its page without waiting for the catalog; it is never relied on, so a build without the pack, or
-with another one, works the same. The server returns only reader resources through
+Restart the process after switching packs. The server returns only reader resources through
 `/api/mushaf` and never serves the SQLite files. A deployment without the mount shows the missing-pack
 message, searchable surah index and surah metadata. Keep the pack out of PRs and out of build artifacts,
 except the Vercel build below, which bundles the two databases.
@@ -231,13 +229,16 @@ a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHu
 
 A Vercel function has no pack mount and a size limit, so the pack is split:
 
-- The two databases go into the function of `/api/mushaf`, and `quran-core.db` alone into the ones of the shared
-  ayahs, the pictures of links and the ayah pages. The workflow downloads them from the release named
+- The two databases go into the function of `/api/mushaf`, and `quran-core.db` alone into the ones of the pictures of
+  links and the ayah pages. The workflow downloads them from the release named
   by `PACK_RELEASE`, writes the index of the tafsirs beside them (`tafsir-index`) and builds with
   `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
-  Such a build also writes the data of the 604 pages (`/api/mushaf/page/…`), which every visit waits for, so that
-  no page depends on the function having started. It writes the painted frames of «السمة» (`/api/mushaf/frames/…`) as
-  well, painted from the ornaments at `QURAN_ASSETS_URL`, and fails when it cannot read them.
+  Such a build also writes the catalog (`/api/mushaf/catalog`) and the data of the 604 pages (`/api/mushaf/page/…`),
+  which every visit waits for, the addresses of the pages themselves (`/page/…`), which the reader keeps while it is
+  read, the tafsir that the sheet of an ayah quotes (`/api/mushaf/tafsir/1/…`), the texts that some features need from
+  the whole mushaf (`/api/mushaf/texts/…`) and those of the share page (`/api/share/…`), so that none of them depends
+  on a function having started. It writes the painted frames of «السمة» (`/api/mushaf/frames/…`) as well, painted from
+  the ornaments at `QURAN_ASSETS_URL`, and fails when it cannot read them.
 - The line images, ornaments and fonts are in the R2 bucket `aywabayan-pack`, one folder per pack release.
   `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites
   `/api/mushaf/{lines,ornaments,fonts}/…` to it, so pages, the stylesheet and the offline copy keep their
@@ -436,7 +437,7 @@ Swift, Python and the workflows (tools installed separately; CI pins their versi
 
 ## The Kotlin to TypeScript package
 
-`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes the compiled module, and copies the package entry, two files written by hand in `shared/core/src/jsMain/entry`, next to it:
+`shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes the compiled modules, with `aywabayan-core-kotlin.mjs` in front of them, and copies the package entry, two files written by hand in `shared/core/src/jsMain/entry`, next to it:
 
 ```
 shared/core/build/dist/js/productionLibrary/aywabayan-core-kotlin.mjs, aywabayan-core-kotlin.d.mts
@@ -445,7 +446,13 @@ shared/core/build/dist/js/productionLibrary/aywabayan-core.mjs, aywabayan-core.d
 
 `shared/core/package.json` makes that directory a pnpm workspace package named `@aywabayan/core`: its `exports` point at the entry and its `build` script runs the Gradle task. `apps/web` depends on it with `"@aywabayan/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
 
-What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js`, `AyWaBayanCore.kt` and a file for each larger feature: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
+What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js`, `AyWaBayanCore.kt` and a file for each topic: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side only `apps/web/src/lib/quran.ts` and the files of `apps/web/src/lib/quran/` import the package, and the rest of the app imports from `@/lib/quran`.
+
+A feature of the web app downloads the part of the core it uses. Every Kotlin file becomes a JavaScript module (`kotlin.js.ir.output.granularity` in `gradle.properties`), which a feature gets whole, with all that it imports. Three rules keep the parts small; `apps/web/src/first-load.test.ts` checks the last two:
+
+- What two features share has a Kotlin file of its own, in common code as in the facade. In the file of one of them it brings that feature's code to the other.
+- `quran.ts` only re-exports. Code around an exported function goes into the file of its topic in `quran/`.
+- A dynamic `import()` names that file. `import("@/lib/quran")` can bring the whole core.
 
 ### Adding an exported function
 
@@ -455,7 +462,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun juzOf(surah: Int, ayah: Int): Int? = TODO()
    ```
 
-2. Expose it to JavaScript in the facade, in `AyWaBayanCore.kt` or the file of its feature. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
+2. Expose it to JavaScript in the facade, in the file of its topic or a new one. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
 
    ```kotlin
    /** The juz that contains the ayah, or `null` when there is no such ayah. */
@@ -471,10 +478,10 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    pnpm --filter @aywabayan/core build
    ```
 
-5. Use it in the web app through `apps/web/src/lib/quran.ts`.
+5. Use it in the web app through `apps/web/src/lib/quran.ts`, or through a file of `quran/` when it needs code around it.
 
    ```ts
-   import { getJuzOf } from "@aywabayan/core";
+   export { getJuzOf } from "@aywabayan/core";
    ```
 
 ## Tooling

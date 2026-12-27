@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { TafsirIndexWriter, TafsirTextSearch, tafsirIndexFormat } from "../src/lib/quran.ts";
+import { TafsirIndexWriter, TafsirTextSearch, tafsirIndexFormat } from "@aywabayan/core";
 
 const web = join(import.meta.dirname, "..");
 const pack = resolve(web, process.env.QURAN_PACK_DIR || "../../build/quran-pack");

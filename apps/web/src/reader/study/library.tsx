@@ -14,6 +14,7 @@ import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
+import { sortShelved } from "./shelves";
 import { present } from "./text";
 import { revealRow, TextPage, type TextPageProps, tinted } from "./text-page";
 
@@ -142,7 +143,7 @@ export function Library({
         reveal: { passage: reveal, surface: "sheet", key: ayah.key, book: initialBook },
       });
   }, []);
-  const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
+  const choices = sortShelved(tafsir.available).filter(({ book }) => !otherBooks || book > 1);
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
   const asked =

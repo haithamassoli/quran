@@ -1,8 +1,8 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { ServerError } from "@/components/server-error";
+import { useFirstTranslations } from "@/i18n/use-first";
 
 /**
  * A page that failed to render below the root layout: the header and footer stay, and «أعد المحاولة» fetches and
@@ -10,7 +10,7 @@ import { ServerError } from "@/components/server-error";
  * report can be matched with the server's log; its message never is, as it may carry internals.
  */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
-  const t = useTranslations("ServerError");
+  const t = useFirstTranslations("ServerError");
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : undefined;
 
   useEffect(() => {

@@ -2,7 +2,6 @@
 
 package com.haithamassoli.aywabayan.core.js
 
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
@@ -36,22 +35,12 @@ import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import com.haithamassoli.aywabayan.core.hifz.answeredPairs as pairsAnswered
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck as deck
 import com.haithamassoli.aywabayan.core.hifz.hifzGrade as grade
 import com.haithamassoli.aywabayan.core.hifz.hifzTest as test
 import com.haithamassoli.aywabayan.core.hifz.hifzView as view
 import com.haithamassoli.aywabayan.core.hifz.placement as place
-
-// The records cross as the JSON the browser stores, and what is worked out from them as JSON too: the web app needs no
-// second copy of the model. Every field is written, `null` ones too, as in a backup: a view has no missing ones, and
-// the web's converters read both.
-internal val json =
-    Json {
-        encodeDefaults = true
-        ignoreUnknownKeys = true
-    }
 
 /**
  * The record in memory between calls. Everything the page asks for goes through it, and reading 600 units back from
@@ -156,22 +145,6 @@ class HifzBook internal constructor(
         val results = slipPairs(slips.map { it.slip }, memorized)
         return json.encodeToString(ListSerializer(HifzPairResult.serializer()), results)
     }
-}
-
-/** The words a page underlines for one reader, by ayah. */
-@JsExport
-class SimilarMarks internal constructor(
-    private val words: Map<AyahKey, Set<Int>>,
-) {
-    fun of(
-        surah: Int,
-        ayah: Int,
-    ): Array<Int> =
-        AyahKey
-            .of(surah, ayah)
-            ?.let(words::get)
-            .orEmpty()
-            .toTypedArray()
 }
 
 /** `HifzPairResult[]` from the `HifzAnswer[]` of a test; [kept] are the ids of the comparisons the reader saved. */

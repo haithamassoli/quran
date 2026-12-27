@@ -17,12 +17,15 @@ import type { Surah } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { Star } from "./star";
 
-type SurahSearch = Pick<typeof import("@/lib/quran"), "hasSearchTerm" | "searchSurahNumbers">;
+type SurahSearch = Pick<
+  typeof import("@/lib/quran/search"),
+  "hasSearchTerm" | "searchSurahNumbers"
+>;
 
 // One load for every mount; a failed one (offline) is tried again on the next focus or keystroke.
 let surahSearch: Promise<SurahSearch> | undefined;
 function loadSurahSearch() {
-  surahSearch ??= import("@/lib/quran").catch((error: unknown) => {
+  surahSearch ??= import("@/lib/quran/search").catch((error: unknown) => {
     surahSearch = undefined;
     throw error;
   });

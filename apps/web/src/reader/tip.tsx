@@ -1,5 +1,4 @@
 import { X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type ReactNode,
   useCallback,
@@ -8,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { recall, remember } from "./settings";
 import "./tip.css";
 
@@ -92,7 +92,7 @@ export function TipCard({
   /** The sentence. */
   children: ReactNode;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const id = useId();
   // The live region stays mounted, so that screen readers hear the card when it arrives in it.
   return (

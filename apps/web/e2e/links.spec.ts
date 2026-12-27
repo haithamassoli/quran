@@ -1,10 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { reader as stub } from "./reader";
+import { coming, reader as stub } from "./reader";
 
 // What the site's addresses open, and what the reader writes into its own.
 
 async function reader(page: Page) {
   await stub(page);
+  // Another page than the one the server names for the ayah's own address (page-hint.ts), so that it shows which of
+  // the two the reader went by.
   await page.route("**/api/mushaf/search?*", (route) =>
     route.fulfill({
       json: {
@@ -31,7 +33,7 @@ test("a link's mode is for this visit alone, and the reader's own mode comes bac
 }) => {
   await reader(page);
   await page.goto("/surah/1/1?mode=text");
-  await expect(page.locator("[data-page='50'] [data-row='1001']")).toHaveAttribute(
+  await expect(page.locator("[data-page='1'] [data-row='1001']")).toHaveAttribute(
     "aria-current",
     "location",
   );
@@ -41,6 +43,23 @@ test("a link's mode is for this visit alone, and the reader's own mode comes bac
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goto("/page/50");
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
+});
+
+test("the page of a link is asked for before anything is known of the mushaf", async ({ page }) => {
+  await reader(page);
+  // Without the page the server names, or where the first script (boot.tsx) can no longer read it, the reader still
+  // opens the place: only later, by the catalog or a search.
+  await page.route(/\/api\/mushaf\/(?:catalog$|search\?)/, () => {});
+  for (const [path, first] of [
+    ["/surah/18", 293],
+    ["/surah/2/255-257", 42],
+    ["/juz/30", 582],
+    ["/hizb/60", 591],
+  ]) {
+    const asked = page.waitForRequest(`**/api/mushaf/page/${first}`);
+    await page.goto(String(path), { waitUntil: "commit" });
+    await asked;
+  }
 });
 
 test("an address of an older version opens its place and becomes one of today's", async ({
@@ -53,6 +72,39 @@ test("an address of an older version opens its place and becomes one of today's"
   await page.goto("/surah/1#page-600");
   await expect(page.locator("[data-page='600']")).toBeInViewport();
   await expect(page).toHaveURL(/\/page\/600$/);
+});
+
+test("an ayah typed over the address opens once it is looked up, and is dropped for what is opened meanwhile", async ({
+  page,
+}) => {
+  await reader(page);
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  let asked = 0;
+  await page.route("**/api/mushaf/search?*", async (route) => {
+    // The second one gets no answer.
+    if (asked++) return;
+    await answered;
+    await route.fallback();
+  });
+  const type = () =>
+    page.evaluate(() => {
+      location.hash = "ayah-1001";
+    });
+  await page.goto("/page/20");
+  await expect(page.locator("[data-page='20']")).toBeInViewport();
+  await type();
+  await expect(coming(page)).toHaveCount(1);
+  answer();
+  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page).toHaveURL(/\/surah\/1\/1$/);
+  await type();
+  await expect(coming(page)).toHaveCount(1);
+  await page.locator("[data-page='50'] [data-ayah]").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(coming(page)).toHaveCount(0);
 });
 
 test("Back returns from a place chosen in the search, and a reload stays on it", async ({
@@ -119,22 +171,31 @@ test("a link names a tafsir or a word of its ayah", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("تفسير تجريبي");
   // One nobody knows still opens the ayah.
   await page.goto("/surah/1/1?tafsir=nobody");
-  await expect(page.locator("[data-page='50']")).toBeInViewport();
+  await expect(page.locator("[data-page='1']")).toBeInViewport();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a place has a preview of its own and only the mushaf's places have a page", async ({
   request,
 }) => {
-  const html = await (await request.get("/surah/2/255")).text();
-  const content = (property: string) =>
-    new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(html)?.[1];
-  expect(content("og:title")).toBe("البقرة: ٢٥٥");
-  // A chat reads the preview from og:url: the surah's address would show the surah's.
-  expect(content("og:url")).toMatch(/\/surah\/2\/255$/);
-  expect(content("og:image")).toMatch(/\/og\/surah\/2\/255\.jpg$/);
-  expect(html).toMatch(/<link rel="canonical" href="[^"]*\/surah\/2"/);
-  expect(html).toContain("app-argument=https://quran.assoli.site/surah/2/255");
+  // Written by the build, and when it is first asked for.
+  for (const [path, title] of [
+    ["/surah/2/255", "البقرة: ٢٥٥"],
+    ["/surah/2/256", "البقرة: ٢٥٦"],
+  ] as const) {
+    const response = await request.get(path, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } });
+    // A chat gets the page every reader gets, from the same cache (`htmlLimitedBots` in next.config.ts).
+    expect(response.headers()["cache-control"], path).not.toContain("no-store");
+    const [head = ""] = (await response.text()).split("</head>");
+    const content = (property: string) =>
+      new RegExp(`<meta property="${property}" content="([^"]*)"`).exec(head)?.[1];
+    expect(content("og:title")).toBe(title);
+    // It reads the preview from og:url: the surah's address would show the surah's.
+    expect(content("og:url")).toMatch(new RegExp(`${path}$`));
+    expect(content("og:image")).toMatch(new RegExp(`/og${path}\\.jpg$`));
+    expect(head).toMatch(/<link rel="canonical" href="[^"]*\/surah\/2"/);
+    expect(head).toContain(`app-argument=https://quran.assoli.site${path}`);
+  }
 
   for (const path of ["/surah/2/255-257", "/page/604", "/juz/30", "/hizb/60"])
     expect((await request.get(path)).status(), path).toBe(200);

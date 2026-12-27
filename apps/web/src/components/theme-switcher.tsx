@@ -8,12 +8,12 @@
  */
 import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { SunMoon } from "lucide-react";
-import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import type { ThemeMenu } from "./theme-menu";
 
 export function ThemeSwitcher() {
-  const t = useTranslations("Header");
+  const t = useFirstTranslations("Header");
   const ref = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<{
     Menu: typeof ThemeMenu;

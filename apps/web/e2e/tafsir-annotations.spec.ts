@@ -78,7 +78,7 @@ test("a passage tapped under the toolbar's place scrolls clear of it", async ({ 
  */
 async function tafsirTab(context: BrowserContext, { later = false, clock = false } = {}) {
   const tab = await context.newPage();
-  // A clock of its own, to hold «تراجع» on the screen while another tab acts.
+  // A clock to stop, the one of every tab here, which holds «تراجع» on the screen while another tab acts.
   if (clock) await tab.clock.install();
   await reader(tab);
   await tab.goto("/surah/1");
@@ -140,11 +140,13 @@ test("undoing a deleted note keeps a colour changed meanwhile", async ({ context
   await expect(first.tab.locator("[data-note-marker]")).toHaveCount(1);
 
   const second = await tafsirTab(context, { later: true });
+  // The two tabs share the clock, and a text is cut into its passages when the browser is idle: before it stops.
+  await expect(second.passage).toBeVisible();
   await first.tab.locator("[data-note-marker]").click();
   await sheet.getByRole("button", { name: "حذف" }).click();
   const undo = first.tab.getByRole("button", { name: "تراجع" });
   await expect(undo).toBeVisible();
-  // «تراجع» shows for five seconds: time stands still in this tab while the other one changes the colour.
+  // «تراجع» shows for five seconds: time stands still while the other tab changes the colour.
   await first.tab.clock.pauseAt(Date.now() + 1000);
   await second.passage.click();
   await second.colour("سؤال").click();

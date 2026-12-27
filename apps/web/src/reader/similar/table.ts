@@ -3,7 +3,7 @@ import { readData } from "../data";
 import { keptText } from "../kept-text";
 import type { Ayah } from "../types";
 import { wordId } from "./ids";
-import { type SimilarPart, similarUrl } from "./parts";
+import { hasCard, type SimilarPart, similarUrl } from "./parts";
 
 /**
  * The scholars' table of similar passages, read by the shared Kotlin implementation (shared/core
@@ -29,8 +29,9 @@ const idle = () =>
       : setTimeout(done),
   );
 
-const books: { [part in SimilarPart]?: Promise<SimilarBook> } = {};
-async function read(part: SimilarPart) {
+type Copy = Exclude<SimilarPart, "cards">;
+const books: { [part in Copy]?: Promise<SimilarBook> } = {};
+async function read(part: Copy) {
   const text = await keptText(similarUrl(part), (text) => {
     if (!/^\d+\t\d+:\d+/m.test(text)) throw new Error("Not the table of similar passages");
     return text;
@@ -42,17 +43,13 @@ async function read(part: SimilarPart) {
   book.marks(1, 1);
   return book;
 }
-function load(part: SimilarPart) {
+function load(part: Copy) {
   books[part] ??= read(part);
   books[part].catch(() => {
     delete books[part];
   });
   return books[part];
 }
-
-/** Without a text for the excerpts, none is made. */
-const hasCard = (book: SimilarBook, key: number) =>
-  book.cards(indexOf(key), null, () => null).length > 0;
 
 /** What a page has to know of the table, from its small copy. */
 export interface SimilarPlaces {
@@ -68,7 +65,7 @@ export async function loadPlaces(): Promise<SimilarPlaces> {
   return {
     book,
     marks: (key) => book.marks(Math.floor(key / 1000), key % 1000).map((word) => key * 1000 + word),
-    has: (key) => hasCard(book, key),
+    has: (key) => hasCard(book, indexOf(key)),
   };
 }
 
@@ -101,7 +98,7 @@ export interface Heard {
   withdrawn: number[];
 }
 
-/** The whole table, its excerpts in the text of [rows], the ayahs of the search index. */
+/** The whole table, its excerpts in the text of [rows], the ayahs of the Quran. */
 export type SimilarTable = ReturnType<typeof tableOf>;
 export function tableOf(book: SimilarBook, rows: Ayah[]) {
   const texts = new Map(rows.map(({ key, text }) => [key, text]));
@@ -110,7 +107,7 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
     /** For the questions of «حفظي», which the core builds with it. */
     book,
     /** Whether the ayah [key] has a card. */
-    has: (key: number) => hasCard(book, key),
+    has: (key: number) => hasCard(book, indexOf(key)),
     /** The cards of the ayah [key], those of its [word] first. The ayah is the first place of each. */
     cards: (key: number, word?: number) =>
       book.cards(indexOf(key), word && word % 1000, text).map(cardOf),
@@ -140,6 +137,6 @@ export function tableOf(book: SimilarBook, rows: Ayah[]) {
 export const loadTable = () => load("table");
 /** The table with the ayahs, for whoever has neither. */
 export const loadTableOfAyahs = () =>
-  Promise.all([loadTable(), readData<Ayah[]>("lookup")]).then(([book, rows]) =>
+  Promise.all([loadTable(), readData<Ayah[]>("texts/ayahs")]).then(([book, rows]) =>
     tableOf(book, rows),
   );

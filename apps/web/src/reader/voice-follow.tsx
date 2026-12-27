@@ -1,18 +1,29 @@
 /** Free recitation shares the microphone and model with memorization. Only the current position lives here. */
 import type { PositionEvent } from "@tilawa/core";
 import { Mic, X } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
+import { loadTake } from "./features";
 import { pageOf } from "./page-of";
 import { loadedPage, loadPage } from "./pages";
-import { type Failure, type Sdk, startTake } from "./practice/reciter";
+import type { Failure, startTake } from "./practice/reciter";
 import { recall, remember } from "./settings";
 import { Sheet } from "./sheet";
+import { split } from "./split";
 import type { Catalog, ReaderPage } from "./types";
 import { pageAfter, voiceMark, wordPage } from "./voice-position";
 
 const introduced = "reader-voice-introduced";
+export const usedVoice = () => !!recall(introduced);
+
+/** What listens to the reader, 300 kB without its model: loaded with the intro, or ahead for a later visit (preload.ts). */
+export const voiceEngine = split(() =>
+  Promise.all([import("@tilawa/core/web"), loadTake()]).then(([sdk, startTake]) => ({
+    sdk,
+    startTake,
+  })),
+);
 
 /**
  * The vertical view keeps the pages around the centred one mounted, and `page` is only the centred one: a word drawn
@@ -49,28 +60,29 @@ export function useVoiceFollow({
   openIntro: () => void;
   close: () => void;
 }) {
-  const t = useTranslations("VoiceFollow");
-  const r = useTranslations("Reader");
-  const p = useTranslations("Practice");
-  const [known, setKnown] = useState(() => !!recall(introduced));
-  const [sdk, setSdk] = useState<Sdk>();
+  const t = useFirstTranslations("VoiceFollow");
+  const r = useFirstTranslations("Reader");
+  const p = useFirstTranslations("Practice");
+  const [known, setKnown] = useState(usedVoice);
+  // For the intro alone: elsewhere it is looked for at the tap (`entry`).
+  const [engine, setEngine] = useState(voiceEngine.current);
   const [failed, fail] = useState(false);
   const [session, set] = useState<Session>();
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
   const meter = useRef<HTMLSpanElement>(null);
 
-  // Have the SDK ready for the tap itself on a return visit. Neither the model nor the mic is opened here.
+  // «بدء التتبّع» waits for the engine, so that the tap itself finds it. Neither the model nor the mic is opened here.
   useEffect(() => {
-    if ((!known && !intro) || sdk || failed) return;
+    if (!intro || engine || failed) return;
     let current = true;
-    import("@tilawa/core/web").then(
-      (value) => current && setSdk(value),
+    voiceEngine.ask().then(
+      () => current && setEngine(voiceEngine.current),
       () => current && fail(true),
     );
     return () => {
       current = false;
     };
-  }, [known, intro, sdk, failed]);
+  }, [intro, engine, failed]);
 
   const end = useCallback(() => {
     take.current?.cancel();
@@ -89,14 +101,15 @@ export function useVoiceFollow({
   }, [end]);
 
   function start() {
-    if (!sdk) return;
+    const engine = voiceEngine.current();
+    if (!engine) return;
     if (intro) close();
     setKnown(true);
     remember(introduced, "1");
     onStart();
     set({});
-    take.current = startTake(
-      sdk,
+    take.current = engine.startTake(
+      engine.sdk,
       {},
       {
         progress: (progress) => set({ progress }),
@@ -118,13 +131,20 @@ export function useVoiceFollow({
   const visible = (key: number) =>
     page.words.some((w) => w.key === key) ||
     !!(facing && loadedPage(facing)?.words.some((w) => w.key === key));
-  const mark = position && voiceMark(position, visible);
-  const locked = mark?.locked ? mark.key : undefined;
+  const found = position && voiceMark(position, visible);
+  const marked = found?.key;
+  const locked = found?.locked ? marked : undefined;
+  // One object for as long as the mark stays where it is: this runs with everything that changes in the reader, and a
+  // page that is given another object is built again (mushaf.tsx).
+  const mark = useMemo(
+    () => (marked ? { key: marked, locked: locked !== undefined } : undefined),
+    [marked, locked],
+  );
   // A manual turn or scroll is left alone until the next distinct word. A new word, a lost lock or cancellation
   // also invalidates an outstanding lookup or page load before it can move the reader. The last printed word of a
   // page opens the next one (pageAfter), unless it is already open: the other page of the pair, or the centred one of
-  // the vertical view. A page on screen tells its own last word at once, without the ayah lookup (which may be missing
-  // offline) and without awaiting, so a turn by hand meanwhile is never undone.
+  // the vertical view. A page on screen tells its own last word at once, without awaiting, so a turn by hand meanwhile
+  // is never undone.
   const follow = useEffectEvent(async (key: number, signal: AbortSignal) => {
     const drawn = Number(
       document
@@ -180,10 +200,8 @@ export function useVoiceFollow({
   return {
     mark,
     end,
-    entry: {
-      onClick: known && sdk ? start : openIntro,
-      disabled: known && !sdk && !failed,
-    },
+    /** Starts at once for a reader who has used it. Until the engine is there it opens the intro, which waits for it. */
+    entry: () => (known && voiceEngine.current() ? start() : openIntro()),
     dialog: intro && (
       <Sheet title={r("voiceFollow")} onClose={close}>
         <div className="space-y-4 p-5">
@@ -199,7 +217,7 @@ export function useVoiceFollow({
                 {r("retry")}
               </button>
             ) : (
-              <button type="button" className="primary-btn" disabled={!sdk} onClick={start}>
+              <button type="button" className="primary-btn" disabled={!engine} onClick={start}>
                 <Mic size={18} aria-hidden />
                 {t("start")}
               </button>

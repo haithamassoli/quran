@@ -108,7 +108,7 @@ export function Tools({
     data: rows,
     failed,
     retry,
-  } = useRead((signal) => readData<Ayah[]>("lookup", signal), lookup);
+  } = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), lookup);
   return (
     <>
       <Sheet

@@ -27,11 +27,9 @@
  * `--reader-top` and `--reader-foot` (the room the bars take in a compact window) and `--rail-room` (the room a rail
  * takes at its edge), which text pages use as their padding.
  */
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   BookOpenCheck,
   CalendarCheck,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -50,16 +48,12 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
   type CSSProperties,
-  createContext,
-  type ReactElement,
   type ReactNode,
   type Ref,
   type RefObject,
-  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -69,10 +63,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
-import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
+import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
-import { type Mode, modeList, modes } from "./modes";
+import { modeMenu } from "./chrome-parts";
+import { HushTips, Tip, TipSide } from "./chrome-tip";
+import { ModeIcon } from "./mode-icon";
+import type { Mode } from "./modes";
 import { PagePlace, PageSlider, type SliderProps, surahsOn } from "./page-slider";
+import { useSplit } from "./split";
 import { FocusDot } from "./tajweed/dot";
 import { focusStore } from "./tajweed/focus";
 import { surahStep } from "./turns";
@@ -91,57 +89,16 @@ export interface ReaderActions {
    * reader without a record of it.
    */
   wirdChip?: (rail: boolean, instead?: ReactNode) => ReactNode;
+  /** «الأدوات» opened: what it leads to may be loaded. */
+  tools: () => void;
+  /** Whether the toolbar or a low rail has something open beside it: the bars, which leave by themselves, stay for it. */
+  onUnfold: (open: boolean) => void;
   listen: () => void;
   scroll?: () => void;
-  voice?: { onClick: () => void; disabled: boolean };
+  voice?: () => void;
   zoom?: { zoomed: boolean; toggle: () => void };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
-}
-
-/**
- * Which side the tooltips of a bar or a rail open on: away from the edge of the screen it stands at, so a tooltip
- * covers the page rather than the buttons beside its own.
- */
-const TipSide = createContext<"top" | "bottom" | "inline-start" | "inline-end">("top");
-
-/**
- * Whether the tooltips of a bar hold back an opening for [reason] for now: its buttons moved under a pointer that
- * did not ([BottomToolbar]).
- */
-const HushTips = createContext<(reason: string) => boolean>(() => false);
-
-/**
- * The name of an icon button, shown in a tooltip when a mouse rests on it or the keyboard reaches it. A tap only
- * presses the button. The tooltip names the button for screen readers too (`type="label"`), in place of its
- * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates. With
- * [describes] it is the description of a button named by what it shows.
- */
-function Tip({
-  label,
-  describes,
-  children,
-}: {
-  label: string;
-  /** Says what the button does beside the name it has of its own, which it keeps. */
-  describes?: boolean;
-  children: ReactElement;
-}) {
-  const side = useContext(TipSide);
-  const hushed = useContext(HushTips);
-  return (
-    <Tooltip
-      type={describes ? "description" : "label"}
-      onOpenChange={(open, details) => {
-        if (open && hushed(details.reason)) details.cancel();
-      }}
-    >
-      <TooltipTrigger render={children} />
-      <TooltipContent side={side} sideOffset={6} className="chrome-tooltip">
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  );
 }
 
 /** An icon alone with its name as a tooltip and for screen readers. */
@@ -150,10 +107,8 @@ function ChromeButton({
   label,
   onClick,
   tint,
-  disabled,
   badge,
 }: {
-  disabled?: boolean;
   /** At the icon's corner. */
   badge?: ReactNode;
   icon: LucideIcon;
@@ -166,7 +121,6 @@ function ChromeButton({
     <Tip label={label}>
       <button
         type="button"
-        disabled={disabled}
         className={tint ? "icon-btn" : "icon-btn plain"}
         aria-label={label}
         onClick={onClick}
@@ -184,8 +138,8 @@ function ChromeButton({
  * otherwise look like a failure.
  */
 function TajweedKeyButton({ onClick }: { onClick: () => void }) {
-  const t = useTranslations("Reader");
-  const names = useTranslations("Tajweed");
+  const t = useFirstTranslations("Reader");
+  const names = useFirstTranslations("Tajweed");
   const focus = useSyncExternalStore(focusStore.subscribe, focusStore.snapshot);
   const focused = focus !== "all";
   return (
@@ -223,21 +177,11 @@ const PageAppearance = createLucideIcon("page-appearance", [
   ["path", { d: "M12 8a4 4 0 0 1 0 8z", fill: "currentColor", key: "half" }],
 ]);
 
-function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
-  const { icon: Icon, directional } = modes[mode];
-  return (
-    <Icon
-      aria-hidden="true"
-      className={`${directional ? "rtl:rotate-180" : ""} ${className ?? ""}`}
-    />
-  );
-}
-
 /**
  * The mode. As a title in the top bar it shows its name (in the tafsir mode only its icon, the chosen tafsirs beside
- * it say the rest) and opens the menu of the six modes, the chosen one ticked and filled. In a rail its icon stands
- * over a chevron, and the menu opens beside the rail (native `ModeRailButton`). In the tajweed mushaf the key of the
- * colours follows it, in the tafsir mode the choice of tafsirs.
+ * it say the rest); in a rail its icon stands over a chevron. It opens the menu of the modes (mode-menu.tsx), which a
+ * phone may not have yet: the button then stands alone, and its first tap waits for the menu. In the tajweed mushaf the
+ * key of the colours follows it, in the tafsir mode the choice of tafsirs.
  */
 function ModeButton({
   mode,
@@ -246,6 +190,7 @@ function ModeButton({
   onChoose,
   onTajweedKey,
   onPickTafsir,
+  onAsk,
   onMenu,
 }: {
   mode: Mode;
@@ -255,10 +200,12 @@ function ModeButton({
   onChoose: (mode: Mode) => void;
   onTajweedKey: () => void;
   onPickTafsir: () => void;
+  /** Runs what it is given once the code of the menu is here, unless the reader asked for something else meanwhile. */
+  onAsk: (open: () => void) => void;
   /** Whether the menu of the modes is open: the reader keeps its tip out of the way meanwhile. */
   onMenu: (open: boolean) => void;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const name = t(mode);
   // The button, its menu with it, goes when the window crosses between the bars and the rails, and an open menu
   // does not say it closed then: the reader would keep its tip away for good.
@@ -266,49 +213,42 @@ function ModeButton({
   useEffect(() => () => onGone(), []);
   // A name alone would not say what the lone icon of a rail is.
   const label = rail ? t("modeCurrent", { mode: name }) : name;
+  const className = rail ? "mode-rail" : "mode-title";
+  const face = (
+    <>
+      <ModeIcon mode={mode} className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"} />
+      {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
+      <ChevronDown aria-hidden="true" className={rail ? "mode-rail-chevron" : "mode-chevron"} />
+    </>
+  );
+  const [asked, setAsked] = useState(false);
+  const ModeMenu = useSplit(modeMenu, asked);
   return (
     <>
-      <Menu onOpenChange={(open) => onMenu(open)}>
-        <Tip label={label}>
-          <MenuTrigger aria-label={label} className={rail ? "mode-rail" : "mode-title"}>
-            <ModeIcon
-              mode={mode}
-              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
-            />
-            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
-            <ChevronDown
-              aria-hidden="true"
-              className={rail ? "mode-rail-chevron" : "mode-chevron"}
-            />
-          </MenuTrigger>
-        </Tip>
-        <AppMenuContent
-          side={rail ? "inline-end" : "bottom"}
-          align={rail ? "end" : "start"}
-          sideOffset={rail ? 12 : undefined}
-          className="w-64 rounded-3xl p-2"
+      {ModeMenu ? (
+        <ModeMenu
+          mode={mode}
+          rail={rail}
+          label={label}
+          className={className}
+          asked={asked}
+          onChoose={onChoose}
+          onMenu={onMenu}
         >
-          {modeList.map((value) => {
-            const { summary } = modes[value];
-            const chosen = mode === value;
-            return (
-              <AppMenuItem
-                key={value}
-                data-chosen={chosen ? "" : undefined}
-                className="mode-item py-1"
-                onSelect={() => onChoose(value)}
-              >
-                <ModeIcon mode={value} className="size-5" />
-                <span className="flex-1">
-                  {t(value)}
-                  {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
-                </span>
-                {chosen && <Check aria-hidden="true" className="size-5" />}
-              </AppMenuItem>
-            );
-          })}
-        </AppMenuContent>
-      </Menu>
+          {face}
+        </ModeMenu>
+      ) : (
+        <button
+          type="button"
+          className={className}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={false}
+          onClick={() => onAsk(() => setAsked(true))}
+        >
+          {face}
+        </button>
+      )}
       {mode === "tajweed" && <TajweedKeyButton onClick={onTajweedKey} />}
       {mode === "tafsir" &&
         (rail ? (
@@ -339,7 +279,7 @@ function TopBar({
   /** The [ModeButton]. */
   mode: ReactNode;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <div className="reader-top" inert={!visible}>
       <TipSide value="bottom">
@@ -354,7 +294,7 @@ function TopBar({
 
 /** The page number over the rail's slider, which already says it to a screen reader: «ص ٢٩٣». */
 function PageNumber({ page }: { page: number }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <span className="page-label" aria-hidden="true">
       {t("pageShort", { page: formatNumber(page) })}
@@ -367,7 +307,6 @@ interface Tool {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
-  disabled?: boolean;
 }
 
 /**
@@ -375,7 +314,7 @@ interface Tool {
  * left rail lists them.
  */
 function useTools(actions: ReaderActions): Tool[] {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools: Tool[] = [
     { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
     { key: "wird", icon: BookOpenCheck, label: t("wird"), onClick: actions.wird },
@@ -388,7 +327,7 @@ function useTools(actions: ReaderActions): Tool[] {
       onClick: actions.scroll,
     });
   if (actions.voice)
-    tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), ...actions.voice });
+    tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), onClick: actions.voice });
   tools.push({
     key: "display",
     icon: PageAppearance,
@@ -400,6 +339,16 @@ function useTools(actions: ReaderActions): Tool[] {
 
 /** What the toolbar has opened above itself. */
 type Opened = "navigator" | "tools" | undefined;
+
+/** Tells the reader whether something is [open]. The bar that holds it may go first, when the window is turned. */
+function useUnfolded(open: boolean, { onUnfold }: ReaderActions) {
+  const tell = useEffectEvent(onUnfold);
+  useEffect(() => {
+    if (!open) return;
+    tell(true);
+    return () => tell(false);
+  }, [open]);
+}
 
 /**
  * Above the toolbar, opened by its surah chip: the surah before and the surah after around the surahs of the page,
@@ -415,7 +364,7 @@ function Navigator({
   goTo,
   slider,
 }: SliderProps & { id: string; shown: number; slider: ReactNode }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const previous = surahStep(catalog.surahs, page, false);
   const next = surahStep(catalog.surahs, page, true);
   // A name for the buttons at the ends, which have no surah to name: the label without its blank placeholder.
@@ -514,7 +463,7 @@ function ToolsButton({
   onChoose: () => void;
   trigger: Ref<HTMLButtonElement>;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <span className="tools-anchor">
       <Tip label={t("tools")}>
@@ -537,12 +486,11 @@ function ToolsButton({
       </Tip>
       {open && (
         <fieldset id={id} className="tools-menu" aria-label={t("tools")}>
-          {tools.map(({ key, icon: Icon, label, onClick, disabled }, i) => (
+          {tools.map(({ key, icon: Icon, label, onClick }, i) => (
             <button
               key={key}
               type="button"
               className="tool-pill"
-              disabled={disabled}
               // The lowest pops first, nearest the button.
               style={{ "--order": tools.length - 1 - i } as CSSProperties}
               onClick={() => {
@@ -576,7 +524,7 @@ export function BottomToolbar({
   docked,
   ...slider
 }: SliderProps & { visible: boolean; actions: ReaderActions; docked: boolean }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools = useTools(actions);
   const [opened, setOpened] = useState<Opened>();
   const chip = useRef<HTMLButtonElement>(null);
@@ -604,6 +552,7 @@ export function BottomToolbar({
     reason === "trigger-hover" ? hush.current.still : performance.now() < hush.current.until;
   // The bars hid under it: nothing is left to return the focus to.
   if (!visible && opened) setOpened(undefined);
+  useUnfolded(Boolean(opened), actions);
   const close = () => setOpened(undefined);
   const toggle = (which: Opened) => setOpened((current) => (current === which ? undefined : which));
   return (
@@ -657,7 +606,10 @@ export function BottomToolbar({
                         tools={tools}
                         open={opened === "tools"}
                         trigger={toolsButton}
-                        onToggle={() => toggle("tools")}
+                        onToggle={() => {
+                          toggle("tools");
+                          actions.tools();
+                        }}
                         onChoose={close}
                       />
                     </TipSide>
@@ -703,7 +655,7 @@ function Rails({
   mode,
   ...slider
 }: SliderProps & { visible: boolean; low: boolean; actions: ReaderActions; mode: ReactNode }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   const tools = useTools(actions);
   const id = useId();
   const [opened, setOpened] = useState(false);
@@ -712,6 +664,7 @@ function Rails({
   const close = () => setOpened(false);
   // The rails hid under it, or the window grew and shows each tool.
   if (opened && !(visible && low)) close();
+  useUnfolded(opened, actions);
   return (
     <>
       <div className="reader-side start" inert={!visible}>
@@ -748,7 +701,10 @@ function Rails({
                     tools={tools}
                     open={opened}
                     trigger={trigger}
-                    onToggle={() => setOpened((open) => !open)}
+                    onToggle={() => {
+                      setOpened((open) => !open);
+                      actions.tools();
+                    }}
                     onChoose={close}
                   />
                 ) : (
@@ -802,7 +758,7 @@ function PageArrows({
   visible: boolean;
   goTo: GoTo;
 }) {
-  const t = useTranslations("Reader");
+  const t = useFirstTranslations("Reader");
   return (
     <>
       <Tip label={t("previous")}>
@@ -834,9 +790,9 @@ function PageArrows({
 }
 
 /**
- * The arrows with the rails, or with the top bar of a compact window, whose foot is [BottomToolbar]. The reader draws
- * the page before this file and the library of its menus and tooltips have loaded (split.ts), and the row of what
- * runs over it between the two, which stays as it is when they come.
+ * The arrows with the rails, or with the top bar of a compact window, whose foot is [BottomToolbar]. The two are apart
+ * because the reader draws the page without them while what they show at once has not come (chrome-parts.ts), and the
+ * row of what runs over it between the two, which stays as it is when they come.
  */
 export function Bars({
   rails,

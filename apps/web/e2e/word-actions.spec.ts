@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { catalog, hold, mushaf, pageOf, texts } from "./reader";
+import { catalog, coming, hold, mushaf, pageOf, texts } from "./reader";
 import { silentClip } from "./silent-clip";
+import { holdChunks } from "./watch-recitation";
 
 /**
  * The word panel's way to the ayah actions, the tabs it remembers, the ayah number's wider target and the tip that
@@ -79,13 +80,18 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await expect.poll(() => shown(sheet, "نموذج: ١")).toBe(1);
   await expect(sheet).toHaveAccessibleName("نموذج: ١");
   const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  // On the page under the panel, which is drawn again only for what is given to it anew (mushaf.tsx).
+  const marked = (ayah: number) => page.locator(`[data-page='1'] [data-ayah='${ayah}'] svg`);
   await expect(place).toHaveAttribute("aria-pressed", "false");
+  await expect(marked(1001)).toHaveCount(0);
   await place.click();
   const remove = button(sheet, "إزالة الفاصل الأحمر من هذه الآية");
   await expect(remove).toHaveAttribute("aria-pressed", "true");
+  await expect(marked(1001)).toHaveCount(1);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
   await remove.click();
   await expect(place).toHaveAttribute("aria-pressed", "false");
+  await expect(marked(1001)).toHaveCount(0);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed).toBeUndefined();
 
   // Placed here, then the next word is in the second ayah: the same bookmark moves there.
@@ -94,6 +100,8 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await expect.poll(() => shown(sheet, "نموذج: ٢")).toBe(1);
   await button(sheet, "وضع الفاصل الأحمر على هذه الآية").click();
   await expect(button(sheet, "إزالة الفاصل الأحمر من هذه الآية")).toBeVisible();
+  await expect(marked(1002)).toHaveCount(1);
+  await expect(marked(1001)).toHaveCount(0);
   const slots = JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]");
   expect(slots[0].placed.key).toBe(1002);
   expect(slots.filter((slot: { placed?: unknown }) => slot.placed)).toHaveLength(1);
@@ -165,6 +173,28 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
   await expect(button(sheet, "المعنى")).toHaveAttribute("aria-pressed", "true");
   await expect(button(sheet, "خيارات الآية")).toBeFocused();
   expect(await body.evaluate((element) => element.scrollTop)).toBe(top);
+});
+
+test("a share page still on its way does not open over the word that the reader has gone back to", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  const chunks = await holdChunks(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  chunks.start();
+  const back = button(sheet, "العودة إلى دراسة الكلمة");
+  for (const stepBack of [() => back.click(), () => page.keyboard.press("Escape")]) {
+    await button(sheet, "خيارات الآية").click();
+    await button(sheet, "مشاركة").click();
+    await expect(coming(sheet)).toHaveCount(1);
+    await stepBack();
+    await expect(back).toHaveCount(0);
+    await expect(coming(sheet)).toHaveCount(0);
+  }
+  chunks.release();
+  await expect(button(sheet, "خيارات الآية")).toBeFocused();
 });
 
 test("Escape steps back from the share page and the ayah actions, then closes the panel", async ({

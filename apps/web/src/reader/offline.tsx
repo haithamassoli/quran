@@ -4,12 +4,11 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
-import { allFeatures } from "./features";
 import { frameFiles, paintedStyles } from "./ornaments";
+import { cacheName as keptCache } from "./qcf";
 import type { SettingId } from "./settings-catalog";
 import { similarParts, similarUrl } from "./similar/parts";
 import { createStore } from "./store";
-import { workerFiles } from "./tafsir-search/client";
 
 const path = "/api/mushaf/";
 type State = "idle" | "installed" | "failed" | number;
@@ -25,8 +24,28 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "14";
+const shellVersion = "15";
 const shellMark = "X-Aywabayan-Shell";
+
+/** What the reader asks the server for beside its pages and its code. */
+const data = [
+  `${path}catalog`,
+  `${path}lookup`,
+  `${path}texts/quarters`,
+  `${path}fonts/quran_numbers.ttf`,
+  `${path}fonts/Hafs_18.ttf`,
+  // The surah titles of a shared image and of the listening artwork.
+  `${path}fonts/quran_titles.ttf`,
+  // The files reader.css draws with: the surah frame is the pack's WebP copy of it.
+  ...["verse_marker.png", "page_marker.png", "chapter_header.webp"].flatMap((name) => [
+    `${path}ornaments/${name}`,
+    `${path}ornaments/${name.replace(".", "_night.")}`,
+  ]),
+  ...paintedStyles.flatMap((style) =>
+    Object.keys(frameFiles).map((file) => `${path}frames/${style}/${file}`),
+  ),
+  ...similarParts.map(similarUrl),
+];
 
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
 // nine thousand tiny image requests.
@@ -99,38 +118,14 @@ async function installReader() {
     const cache = await caches.open(cacheName);
     const shell = await fetch("/", { signal });
     if (!shell.ok) throw new Error("No reader shell");
-    const doc = new DOMParser().parseFromString(await shell.clone().text(), "text/html");
-    performance.setResourceTimingBufferSize(2048);
-    await Promise.all([...allFeatures.map((load) => load()), interfaceFaces()]);
-    const urls = new Set<string>([
-      `${path}catalog`,
-      `${path}lookup`,
-      `${path}fonts/quran_numbers.ttf`,
-      `${path}fonts/Hafs_18.ttf`,
-      // The surah titles of a shared image and of the listening artwork.
-      `${path}fonts/quran_titles.ttf`,
-      ...similarParts.map(similarUrl),
+    await Promise.all([
+      // Only into the browser's own cache for now: one that is missing fails here, before the pages.
+      ...data.map((url) => whole(url, signal)),
+      shell
+        .clone()
+        .text()
+        .then((page) => keepCode(page, cache, signal)),
     ]);
-    // The files reader.css draws with: the surah frame is the pack's WebP copy of it.
-    for (const name of ["verse_marker.png", "page_marker.png", "chapter_header.webp"]) {
-      const [base, type] = name.split(".");
-      for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${base}${suffix}.${type}`);
-    }
-    for (const style of paintedStyles)
-      for (const file of Object.keys(frameFiles)) urls.add(`${path}frames/${style}/${file}`);
-    function add(raw: string) {
-      const url = new URL(raw, location.origin);
-      if (url.origin === location.origin && url.pathname.startsWith("/_next/static/"))
-        urls.add(url.href);
-    }
-    for (const source of [doc, document])
-      for (const el of source.querySelectorAll("script[src],link[href]"))
-        add(el.getAttribute("src") ?? el.getAttribute("href") ?? "");
-    for (const entry of performance.getEntriesByType("resource")) add(entry.name);
-    // The search in the downloaded tafsirs runs in a worker, whose code the page's own list does not have. In a
-    // browser that cannot start it, the rest of the reader still opens offline.
-    for (const file of await workerFiles().catch(() => [])) add(file);
-    await cache.addAll([...urls].map((url) => new Request(url, { signal })));
     for (let n = 1; n <= 604; n++) {
       signal.throwIfAborted();
       const key = `${path}page/${n}`;
@@ -146,6 +141,15 @@ async function installReader() {
     // of the files above: the shell counts as kept only once the current worker is there.
     await currentServiceWorker(signal);
     signal.throwIfAborted();
+    // With the shell that reads it, not before: the older one, which an upgrade that fails leaves in place, may expect
+    // another shape of it. For the same reason all of it or none, which only `addAll` promises.
+    await cache.addAll(data.map((url) => new Request(url, { signal, cache: "force-cache" })));
+    // Offline, what the reader kept of these as it went (kept-text.ts) is found before the copies above, and is older. A
+    // browser that cannot delete it is no reason to stop.
+    await caches
+      .open(keptCache)
+      .then((kept) => Promise.all(similarParts.map((part) => kept.delete(similarUrl(part)))))
+      .catch(() => {});
     const headers = new Headers(shell.headers);
     headers.set(shellMark, shellVersion);
     await cache.put(
@@ -154,10 +158,13 @@ async function installReader() {
     );
     update("installed");
   } catch {
+    const cancelled = signal.aborted;
+    // What is still on its way after a failure is not to be kept any more.
+    current.abort();
     // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
     // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
     // chunks already added are the ones the next «تنزيل» skips.
-    if (!signal.aborted) update("failed");
+    if (!cancelled) update("failed");
     else if (previous) update("idle");
     else await remove();
   } finally {
@@ -165,17 +172,45 @@ async function installReader() {
   }
 }
 
+/** The server's whole answer for [url], in memory. */
+async function whole(url: string, signal: AbortSignal) {
+  // The browser may answer with last week's copy (`packHeaders`), which this cache would then keep for good. The hashed
+  // files of the code never change.
+  const cache = url.startsWith("/api/") ? "no-cache" : "default";
+  const response = await fetch(url, { signal, cache });
+  if (!response.ok) throw new Error(`Missing ${url}`);
+  // Made anew, it answers under the address it is asked for by. Its own has nothing behind the «#», where the worker of
+  // the search is told what to load.
+  return new Response(await response.blob(), response);
+}
+
 /**
- * Loads the weights of the interface face, for the list of downloads to find their files: nothing else asks for a
- * weight before the first text written in it (src/lib/fonts.ts), which may come only once offline. One that fails is
- * no reason to stop, here: a face keeps its failure for as long as the tab is open, and the download then asks for
- * its file again.
+ * How the files of the code name each other: a page and a script the chunks, a stylesheet its fonts, from its own place.
+ * The scripts name the engine of the voice too, 28 MB: it is left out.
  */
-function interfaceFaces() {
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui");
-  return Promise.allSettled(
-    [400, 500, 700].map((w) => document.fonts.load(`${w} 1em ${family}`, "ا")),
-  );
+const names = /static\/(chunks\/[\w.~-]+)|\.\.\/(media\/[\w.~-]+)/g;
+
+/**
+ * Keeps in [cache] all the code that [shell] may come to ask for: the files the page names, what those name, and so on
+ * down to the worker of the search in the downloaded tafsirs. The site may have changed since this tab was opened, whose
+ * own code is then another: what the server still has of it goes in too, for the tab to go on with until it is closed.
+ */
+async function keepCode(shell: string, cache: Cache, signal: AbortSignal) {
+  const files = new Set<string>();
+  const follow = async (text: string, needed: boolean): Promise<void> => {
+    const work = Array.from(text.matchAll(names), async ([, chunk, media]) => {
+      const file = `/_next/static/${chunk ?? media}`;
+      if (files.has(file)) return;
+      files.add(file);
+      const response = await whole(file, signal);
+      await cache.put(file, response.clone());
+      if (/\.(?:js|css)$/.test(file)) await follow(await response.text(), needed);
+    });
+    // A file that the shell lacks would be missed offline without a word.
+    await (needed ? Promise.all(work) : Promise.allSettled(work));
+  };
+  await follow(shell, true);
+  await follow(document.documentElement.outerHTML, false);
 }
 
 async function remove() {

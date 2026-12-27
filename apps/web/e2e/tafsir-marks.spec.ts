@@ -147,7 +147,8 @@ test("a tafsir's star that cannot be saved says so", async ({ page }) => {
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
   await page.getByRole("button", { name: /^تفسير الآية/ }).click();
-  const study = page.getByRole("dialog").last();
+  // By its name: the sheet of the ayah, which stays until this one is here, has the same text and a star of its own.
+  const study = page.getByRole("dialog", { name: /^تفسير/ });
   // Once the tafsir is shown, as a reader would: while it loads, its «جارٍ التحميل» is a second status in the sheet,
   // and under load the notice could be gone (it shows for 2.6 s) by the time that one went.
   await expect(study.getByText("تفسير تجريبي")).toBeVisible();
