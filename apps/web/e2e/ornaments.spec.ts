@@ -56,7 +56,19 @@ test("a colour theme reaches the whole site, before the first paint and in every
   await reader(page);
   // Without the site's code nothing but the script in the document can name the theme.
   await page.route("**/_next/**/*.js*", (route) => route.abort());
+  // The stylesheets come last, as on a slow line: after the browser has read the page as far as it can without them, and
+  // the reader's script in it has asked for the catalog. There must be no <body> by then. With one, the first frame can
+  // be drawn once they are in and before next-themes' script, the first thing in <body>, has named the dark theme.
+  const read = page.waitForRequest("**/api/mushaf/catalog");
+  const body: boolean[] = [];
+  await page.route("**/_next/**/*.css*", async (route) => {
+    await read;
+    body.push(await page.evaluate(() => document.body !== null));
+    await route.continue();
+  });
   await page.goto("/");
+  expect([...new Set(body)]).toEqual([false]);
+  await page.unroute("**/_next/**/*.css*");
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-ornaments", "blue");
   const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);

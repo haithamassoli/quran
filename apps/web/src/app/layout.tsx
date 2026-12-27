@@ -63,6 +63,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ReaderBoot />
+        {/* After the reader's: a classic script waits for the stylesheets above it, and the parser waits with it. */}
         <OrnamentsBoot />
       </head>
       <body className="flex flex-col">

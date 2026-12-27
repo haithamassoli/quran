@@ -23,10 +23,15 @@ const script = () =>
  * light and dark: after hydration the site would show in the default colours first and then change. Inert when React
  * renders it on the client, as the guide "Preventing flash before hydration" has it.
  *
- * An async module, as the reader's is (boot.tsx): a classic script waits for the stylesheets above it, and the parser
- * with it. Chrome holds back what is not urgent, the page's own scripts, until the parser has reached <body>: they were
- * asked for a round trip late, once every stylesheet was in. `blocking="render"` keeps the first paint behind this one;
- * a browser that does not know it paints once the stylesheets are in, by when this has run.
+ * Classic and not `async`, unlike the reader's (boot.tsx): it waits for the stylesheets above it, and the parser waits
+ * with it. So the parser comes to <body> with the stylesheets in, and next-themes' script, the first thing there, names
+ * the dark theme before a frame is drawn. An async module let the parser go on: that script and the first frame then
+ * waited for the same stylesheets, mostly the frame came first, and a reader in the dark saw a flash of the light page.
+ *
+ * Chrome asks for the page's own scripts only when the parser has come to <body>, so they wait too, and that is as well.
+ * Asked for beside the stylesheets they are answered beside them, the host knowing no order of urgency: in most visits
+ * one of the seven stylesheets came behind them, and on slow 4G the first paint was a second later, for a page less than
+ * a tenth of a second sooner.
  *
  * The effect does what the script cannot: it colours the browser's own bar on every page (React finds its `<meta>` by
  * the colour the server wrote, so that must not change before hydration), and names the theme where React made the
@@ -47,9 +52,7 @@ export function OrnamentsBoot() {
   }, []);
   return (
     <script
-      type={typeof window === "undefined" ? "module" : "text/plain"}
-      async
-      blocking="render"
+      type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
       suppressHydrationWarning
       // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only the names of the themes put into it.
       dangerouslySetInnerHTML={{ __html: typeof window === "undefined" ? script() : "" }}
