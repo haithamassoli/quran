@@ -32,7 +32,7 @@ internal const val DEVICE_SETTINGS_FILE_NAME = "device.preferences_pb"
 
 /** Creates the settings store. [producePath] returns the absolute path of a file ending in `.preferences_pb`. */
 internal fun createSettingsDataStore(producePath: () -> String): DataStore<Preferences> =
-    PreferenceDataStoreFactory.createWithPath(produceFile = { producePath().toPath() })
+    KeptPreferences(PreferenceDataStoreFactory.createWithPath(produceFile = { producePath().toPath() }))
 
 /** @param device the store of [DEVICE_SETTINGS_FILE_NAME]; the tests that do not look at it use one store. */
 internal class DataStoreSettingsRepository(

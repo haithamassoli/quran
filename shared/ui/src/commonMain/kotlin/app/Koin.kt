@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -25,8 +26,19 @@ fun initKoin(appDeclaration: KoinAppDeclaration): KoinApplication =
         modules(dataModule, uiModule)
     }.also {
         Logger.withTag("Koin").i { "Dependency injection started" }
+        beginReading(it.koin.get())
         followTheme(it.koin.get())
     }
+
+/**
+ * Reads what every screen begins with while the platform still prepares the window: the settings, which are kept once
+ * read. The first screen is then composed with them, rather than empty and once more for each that arrives.
+ */
+private fun beginReading(settings: SettingsRepository) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    // The one setting that is kept in both files: what the reader allows on this device has a file of its own.
+    scope.launch { Logger.withTag("Settings").loadOrNull("the settings") { settings.memorization.first() } }
+}
 
 /** The home-screen widgets wear «السمة», also where the app was updated or restored and has not been opened since. */
 private fun followTheme(settings: SettingsRepository) {
