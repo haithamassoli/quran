@@ -57,6 +57,7 @@ export {
   WirdClock,
   seededHifz,
   quizOrder,
+  excerpts,
   listeningAfter,
   listeningSky,
   listeningStep,
