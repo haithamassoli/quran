@@ -21,11 +21,14 @@ function find(from: string, name: string) {
     .find((file) => existsSync(file) && statSync(file).isFile());
 }
 
-/** What [code] imports as it loads: neither types, which are gone from the build, nor what `import()` brings later. */
+/**
+ * What [code] imports as it loads: neither types, which are gone from the build, nor what `import()` brings later.
+ * Biome has an import of types alone written as `import type`, so the first word tells.
+ */
 const importsOf = (code: string) =>
-  [...code.matchAll(/^(?:import|export)\s+(?!type\b)(?:([^"';]*?)\s*from\s+)?"([^"]+)"/gm)]
-    .filter(([, names]) => !names || !/^\{(?:\s*type\s[^,}]+,?)+\s*\}$/.test(names))
-    .flatMap(([, , name]) => name ?? []);
+  [...code.matchAll(/^(?:import|export)\s+(?!type\b)(?:[^"';]*?\s*from\s+)?"([^"]+)"/gm)].flatMap(
+    ([, name]) => name ?? [],
+  );
 
 const codeOf = (file: string) =>
   readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
