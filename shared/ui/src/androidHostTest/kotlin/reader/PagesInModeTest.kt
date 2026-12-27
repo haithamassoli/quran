@@ -8,11 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.pack.PackFontCache
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
+import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
 import com.haithamassoli.aywabayan.ui.similar.SimilarTables
 import com.haithamassoli.aywabayan.ui.testing.ComposedContent
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
@@ -30,6 +33,7 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
@@ -72,6 +76,16 @@ internal class PagesInModeTest : MainDispatcherTest() {
     private val practice = Memorization(page = 10, words = emptyList(), MemorizationPreferences(), save = {})
     private var bars by mutableStateOf(true)
     private var moving by mutableStateOf(false)
+    private val voice = VoiceFollow({ true }, {})
+    private val reciter = FakeReciter()
+
+    private fun hear(
+        word: Int,
+        ayah: AyahKey = AyahKey(surah = 2, ayah = 62),
+    ) {
+        reciter.emit(Heard(ayah.surah, ayah.ayah, word))
+        voice.located(WordRef(ayah, word), page = 10)
+    }
 
     @Test
     fun theBarsLeaveThePagesAlone() =
@@ -89,6 +103,19 @@ internal class PagesInModeTest : MainDispatcherTest() {
             assertFalse("MushafPager" in ran, "$ran")
         }
 
+    @Test
+    fun onlyANewAyahOfTheVoiceReachesThePages() =
+        runTest {
+            voice.request()
+            voice.start(reciter)
+            reciter.emit(RecitationEvent.Listening)
+            hear(word = 18)
+            val reader = ComposedContent(this) { Reader() }
+            assertEquals(emptyList(), reader.ranDuring { hear(word = 19) })
+            // Its ayah is highlighted, which the pages are told.
+            assertContains(reader.ranDuring { hear(word = 1, AyahKey(surah = 2, ayah = 63)) }, "MushafPager")
+        }
+
     /** Runs again with the bars, as the reader does: it shows them over the pages. */
     @Composable
     private fun Reader() =
@@ -100,8 +127,8 @@ internal class PagesInModeTest : MainDispatcherTest() {
                     ReaderMode.PRACTICE,
                     practice,
                     longPressed = null,
-                    recited = null,
-                    followed = null,
+                    recited = { voice.selection },
+                    followed = voice.following,
                     moving = moving,
                     barsVisible = { bars },
                     onTap = {},

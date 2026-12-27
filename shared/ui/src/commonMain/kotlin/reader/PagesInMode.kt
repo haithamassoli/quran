@@ -33,9 +33,12 @@ import org.koin.compose.viewmodel.koinViewModel
  * The pages in the chosen mode. They collect what only they draw, so a new bookmark leaves the bars alone.
  *
  * The pager keeps three pages composed, and composes each of them again when anything it is given is new. So the bars
- * are only asked for where they matter ([barsVisible]), and the callbacks made here are remembered.
+ * and the word of the voice are only asked for where they matter ([barsVisible], [followed]), and the callbacks made
+ * here are remembered.
  *
- * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
+ * @param recited the recited ayah, asked here: nothing around the pages shows it.
+ * @param followed the word the reader is reciting ([VoiceFollow.following]): on the mushaf page, which asks as it
+ *   draws, and in the text mushaf.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
  * @param barsVisible whether the top bar is shown, for the place of that tip. Asked there ([TafsirMode]): read here,
@@ -50,8 +53,8 @@ internal fun PagesInMode(
     mode: ReaderMode,
     practice: Memorization?,
     longPressed: PageSelection?,
-    recited: PageSelection?,
-    followed: WordRef?,
+    recited: () -> PageSelection?,
+    followed: (() -> WordRef?)?,
     moving: Boolean,
     barsVisible: () -> Boolean,
     onTap: () -> Unit,
@@ -67,7 +70,7 @@ internal fun PagesInMode(
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
     // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened,
     // else the one being recited.
-    val selection = longPressed ?: foundAyah ?: recited
+    val selection = longPressed ?: foundAyah ?: recited()
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val similar = viewModel.similarIn(mode, onOpenSimilar)
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
@@ -121,7 +124,7 @@ internal fun PagesInMode(
             presses = rememberAyahPresses(viewModel, haptics, inText, onTap, similar),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
-            followed = followed.takeIf { inText },
+            followed = if (inText) followed?.invoke() else null,
             tipWaits = moving,
             barsVisible = barsVisible,
             page = mushaf,

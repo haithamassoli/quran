@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,17 @@ internal class VoiceFollow(
      */
     var word by mutableStateOf<WordRef?>(null)
         private set
+
+    /** The ayah of [word]: what is drawn for the ayah reads this, or each of its words would compose it again. */
+    val ayah by derivedStateOf { word?.ayah }
+
+    private val heard = { word }
+
+    /**
+     * How the pages ask for [word] where they show it, so that none is composed again for each word. `null` without a
+     * session, which is most of the time: a page turned then sets up nothing to follow.
+     */
+    val following: (() -> WordRef?)? get() = heard.takeIf { phase != Phase.IDLE }
 
     /**
      * The page of [word], once looked up; the recited ayah is highlighted there. A new ayah keeps the page of the last
@@ -218,7 +230,7 @@ internal class VoiceFollow(
 /** The recited ayah, drawn on its page as the recited ayah of a listening is. */
 internal val VoiceFollow.selection: PageSelection?
     get() {
-        val ayah = word?.ayah ?: return null
+        val ayah = ayah ?: return null
         return page?.let { PageSelection(it, PageHit.Ayah(ayah)) }
     }
 
@@ -352,7 +364,7 @@ internal fun VoiceFollowBar(follow: VoiceFollow) {
 @Composable
 private fun followStatus(follow: VoiceFollow): String {
     val percent = (follow.progress * PERCENT).toInt()
-    val ayah = follow.word?.ayah
+    val ayah = follow.ayah
     return when {
         follow.phase == VoiceFollow.Phase.LOADING && percent in 1 until PERCENT -> {
             stringResource(Res.string.recite_loading, percent.toArabicIndicDigits())
