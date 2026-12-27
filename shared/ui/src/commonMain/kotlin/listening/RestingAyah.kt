@@ -83,7 +83,7 @@ internal fun RestingAyah(
         AyahTurns(state.key, REST_TRAVEL, Modifier.fillMaxSize()) { key ->
             val lit = state.heard && state.key == key
             AyahOrNotice(verses, key) { text, hafs ->
-                val fit = rememberAyahWords(text, hafs).atRest(width, height, scale)
+                val fit = rememberAyahWords(text, hafs, place).atRest(width, height, scale)
                 Box(Modifier.fillMaxSize().readingLight(lit, fit), contentAlignment = Alignment.Center) {
                     val scroll = rememberScrollState()
                     LaunchedEffect(scroll.maxValue) {

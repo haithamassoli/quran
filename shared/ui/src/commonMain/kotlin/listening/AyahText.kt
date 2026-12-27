@@ -28,7 +28,9 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
@@ -62,27 +64,41 @@ private fun ayahStyle(hafs: FontFamily?): TextStyle =
     )
 
 /**
- * The widths of the words of [text], from one line that holds them all. The last word ends with the line and not with
- * the text: the ayah's number runs from left to right, where the position of the text's end is the platform's choice.
+ * The widths of the words of [text], measured once for both of its sizes: the view that asks second finds them in
+ * [place]. Asking where every word of a long ayah ends takes time in the very frame the ayah slides in.
  */
 @Composable
 internal fun rememberAyahWords(
     text: String,
     hafs: FontFamily?,
+    place: AyahPlace,
 ): AyahWords {
     val measurer = rememberTextMeasurer(cacheSize = 1)
     val style = ayahStyle(hafs).copy(fontSize = MeasuredAt)
     val em = with(LocalDensity.current) { MeasuredAt.toPx() }
+    val fonts = LocalFontFamilyResolver.current
     return remember(text, style, measurer, em) {
-        val line = measurer.measure(text, style, maxLines = 1)
-        val spaces = text.indices.filter { text[it] == ' ' }
-        // From the right, where the line starts.
-        val from = { offset: Int -> (line.getLineRight(0) - line.getHorizontalPosition(offset, true)).toDouble() / em }
-        val starts = listOf(0.0) + spaces.map { from(it + 1) }
-        val ends = spaces.map(from) + (line.getLineRight(0) - line.getLineLeft(0)).toDouble() / em
-        val gap = if (spaces.isEmpty()) 0.0 else starts[1] - ends[0]
-        AyahWords(DoubleArray(starts.size) { ends[it] - starts[it] }, gap)
+        place.words(listOf(text, style, em, fonts)) { measurer.words(text, style, em) }
     }
+}
+
+/**
+ * From one line that holds them all. The last word ends with the line and not with the text: the ayah's number runs
+ * from left to right, where the position of the text's end is the platform's choice.
+ */
+private fun TextMeasurer.words(
+    text: String,
+    style: TextStyle,
+    em: Float,
+): AyahWords {
+    val line = measure(text, style, maxLines = 1)
+    val spaces = text.indices.filter { text[it] == ' ' }
+    // From the right, where the line starts.
+    val from = { offset: Int -> (line.getLineRight(0) - line.getHorizontalPosition(offset, true)).toDouble() / em }
+    val starts = listOf(0.0) + spaces.map { from(it + 1) }
+    val ends = spaces.map(from) + (line.getLineRight(0) - line.getLineLeft(0)).toDouble() / em
+    val gap = if (spaces.isEmpty()) 0.0 else starts[1] - ends[0]
+    return AyahWords(DoubleArray(starts.size) { ends[it] - starts[it] }, gap)
 }
 
 @Composable

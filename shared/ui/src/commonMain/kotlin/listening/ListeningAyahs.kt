@@ -91,7 +91,7 @@ internal fun ListeningAyahs(
         val lit = state.heard && state.key == key
         AyahOrNotice(verses, key) { text, hafs ->
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val words = rememberAyahWords(text, hafs)
+                val words = rememberAyahWords(text, hafs, place)
                 val width = maxWidth - AyahMargin * 2
                 val fit = words.onStage(width.inDp(), (maxHeight - AyahEdge * 2).inDp(), readerScale())
                 Column(
