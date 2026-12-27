@@ -48,6 +48,9 @@ ANDROID_SERIAL=<serial> sh tools/perf/android-bench.sh <out dir> StartupBenchmar
   `SliderBenchmark` reports `TextAnnotatedStringNode:measure`, Compose's text layout, most of it the slider's
   preview card. The traces also mark each lift of the slider with `pageSliderLift`; lift-to-drawn is from that
   section to the start of the first `stackLines` after it, when the last line of the page jumped to is decoded.
+- A message that arrives during a run pops up over the app, and the next tap of the test opens it. `adb shell cmd
+  statusbar send-disable-flag notification-alerts` keeps the pop-ups in the shade, `none` in its place brings them
+  back; it is a flag of the running status bar, not a setting of the phone.
 - Startup: `StartupBenchmark` gives time to initial and to full display of cold starts. For warm and hot starts,
   after the benchmark left the `.perf` app installed, go home and run `adb shell am start -W -n
   com.haithamassoli.aywabayan.perf/com.haithamassoli.aywabayan.AppActivity` five to ten times (`-f 0x10008000`
@@ -67,6 +70,9 @@ info apps` does not list store apps without `--include-all-apps`. Build it besid
 opened on an iPhone 11 that was half of the thread's time, and frames were late that are on time without it. For an
 animation of a few hundred milliseconds, start it from a temporary `LaunchedEffect` in the app and log the frame
 times (`withFrameNanos`) there.
+
+It costs a launch as well: while its runner is up, iOS loads accessibility into every app that starts, which made a
+launch on an iPhone 11 some 60 ms longer. Close the session and stop its daemon before you time launches.
 
 - **Launch.** `xcrun xctrace record --template 'App Launch' --device <device> --time-limit 5s --output
   <out dir>/launch1.trace --launch -- com.haithamassoli.aywabayan`, three launches. Export the tables you need
