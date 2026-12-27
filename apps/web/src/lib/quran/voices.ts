@@ -40,7 +40,8 @@ export interface AyahSpan {
 
 /**
  * The stretch of each ayah from the start of every ayah in order, by the shared `ayahSpans`: each ends where the
- * next starts, the first takes in an opening before [start], the last runs to [end]. Empty for starts out of order.
+ * next starts, the first takes in an opening before [start], the last runs to [end]. Ayahs that start at one moment
+ * share one span, the same object, which tells the player they were heard together. Empty for starts out of order.
  */
 export function spansFromStarts(
   starts: number[],
@@ -51,7 +52,9 @@ export function spansFromStarts(
   const spans: AyahSpan[] = [];
   for (let i = 0; i + 1 < flat.length; i += 2) {
     const to = flat[i + 1] ?? -1;
-    spans.push({ start: flat[i] ?? 0, end: to < 0 ? null : to });
+    const span = { start: flat[i] ?? 0, end: to < 0 ? null : to };
+    const before = spans.at(-1);
+    spans.push(before?.start === span.start && before.end === span.end ? before : span);
   }
   return spans;
 }
