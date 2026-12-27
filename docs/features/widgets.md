@@ -47,8 +47,8 @@ On iOS the last three are the sizes of one widget, «مشغّل التلاوة»
 - A tap on a bookmark leads to where that bookmark is by then.
 - The tasbih in the app's settings and on the home screen is one count.
 - **Players.** Play starts where the reader left off, without opening the app. Play and pause are separate commands: a
-  pause button left by an app that ended starts nothing. Before Al-Fatihah and after An-Nas there is a surah only
-  while the listening is shuffled.
+  pause button left by an app that ended starts nothing. Before the first and after the last surah of the voice there
+  is one only while the listening is shuffled.
 
 ## Looks
 

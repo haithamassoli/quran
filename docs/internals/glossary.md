@@ -22,6 +22,7 @@ not translations of each other: «وردي» is `wird`, but «حفظي» is `hif
 | «حفظي» | `hifz` | the record of what is memorized, its plan, today's portion and the tests |
 | «وردي» | `wird` | the daily reading, the khatma and the daily tafsir |
 | «وضع الاستماع» | `listening` | plays a recitation without the page |
+| «تلاوات مختارة» | `Excerpt`, `excerpts` | single recordings, listened to beside the reciters |
 | «استمع وردّد» | `ListenSession`, `practice/listen` | repeats a passage over the page, to learn it |
 | «المتشابهات» | `similar` | passages that are easily mixed, from the scholars' table |
 | «الفواصل» | `bookmarks` | named, coloured bookmarks, each on one ayah at most |
