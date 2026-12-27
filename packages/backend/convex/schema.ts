@@ -5,7 +5,7 @@ import { v } from "convex/values";
 export const space = v.union(v.literal("library"), v.literal("passages"), v.literal("record"));
 
 /**
- * The readers' synced data (docs/sync.md). Better Auth keeps the accounts themselves in its own component.
+ * The readers' synced data (docs/internals/sync.md). Better Auth keeps the accounts themselves in its own component.
  *
  * The server never reads a row's value: only the apps know what it means, and an older server must not lose what a newer
  * app writes. `user` is the id Better Auth gives, the JWT's subject.

@@ -71,14 +71,26 @@ pre-commit:
       run: sh tools/check-public-files.sh
 
     - name: rtl
-      # The right-to-left rules of docs/rtl.md that a pattern can recognise:
-      # physical Tailwind classes, TextAlign.Start/End and softWrap = false.
+      # The right-to-left rules of docs/internals/rtl.md that a pattern can
+      # recognise: physical Tailwind classes, TextAlign.Start/End and
+      # softWrap = false.
       # CI runs the same script.
       glob: "*.{kt,ts,tsx,css}"
       skip:
         - merge
         - rebase
       run: sh tools/check-rtl.sh
+
+    - name: docs
+      # The links, the index, the paths and the labels of the pages of docs/.
+      # CI and pnpm check:changed run the same script on every change; here a
+      # commit that touches no Markdown file does not wait for it.
+      glob: "*.md"
+      skip:
+        - merge
+        - rebase
+        - run: "! command -v node >/dev/null"
+      run: node tools/docs.mjs check
 
 pre-push:
   jobs:

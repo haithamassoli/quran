@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        The server of the reader's account (docs/sync.md): the development deployment for every build, until there is a
-        production one. Empty, the app has no account and asks nothing of the network for one. All of it is public: it is
-        in every address, the client in Google's.
+        The server of the reader's account (docs/operations/accounts-server.md): the development deployment for every
+        build, until there is a production one. Empty, the app has no account and asks nothing of the network for one.
+        All of it is public: it is in every address, the client in Google's.
     -->
     <string name="account_deployment" translatable="false">aromatic-blackbird-787</string>
     <!-- Of the address the browser returns to after a sign-in, `aywabayan://signed-in`. The debug and beta builds have their

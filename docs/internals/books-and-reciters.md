@@ -1,0 +1,56 @@
+---
+paths:
+  - "shared/core/src/*/kotlin/study/DownloadableTafsir*.kt"
+  - "shared/core/src/*/kotlin/study/quranpedia/**"
+  - "shared/core/src/*/kotlin/practice/{Reciters,Reciter,AyahNumbering}*.kt"
+  - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,DownloadedTafsir,TafsirSource}*.kt"
+  - "shared/data/src/*/kotlin/study/{AssetTafsirSource,DownloadResuming,TafsirFiles}*.kt"
+  - "shared/data/src/commonMain/kotlin/listening/**"
+  - "apps/web/src/reader/study/{wahy,quranpedia,downloads,tafsir-db}*"
+  - "apps/web/src/reader/listening/{sources,timing,reciters}*"
+  - "apps/web/src/app/api/{tafsir,recitation}/**"
+  - "apps/web/src/app/api/relay.ts"
+---
+
+# Books and reciters from elsewhere
+
+The data pack holds six tafsirs. The web serves them all; the phones carry المختصر alone (`mobile_pack.py`) and
+download the other five like any further book. Those, and every recitation, come from someone else's server, without
+an account and without saying where the reader is. The phones ask it directly. The browser does so where the host
+allows it, and otherwise through our own server (`/api/tafsir`, `/api/recitation`).
+
+The two catalogs are written into `shared/core` (`DownloadableTafsirs`, `Reciters`): they change with an update of the
+app, and nothing is asked at the start.
+
+**An id is for good.** It names the reader's choice, the folder or the file of a download and the backup. Append
+books, put a new reciter in the order of the names, and never remove, rename or reuse an id. A new book raises
+`SYNC_VERSION` as well ([sync.md](sync.md#adding-something-to-what-is-synced)).
+
+## Tafsirs
+
+- **Wahy** answers surah by surah. Its catalog has the source ids.
+- **Quranpedia** gives one file for each book, with the printed pages every ayah is on; the device turns them into
+  passages (`study/quranpedia`). Its licence lets apps include its books and asks for a link where possible.
+- **To add a book of Quranpedia**, download its dump, describe the edition in a `QuranpediaBook` (where the text
+  starts and ends, how it marks footnotes and passages) and compare the passages with the printed book. The editions
+  differ more than their format suggests. Introductions, indexes and running heads stay out; footnotes stay, at the
+  end of their passage.
+- **Installed whole or not at all.** A book is written to a temporary file, checked, then moved into place. One that
+  covers less than the catalog says never replaces an installed one. Quranpedia keeps correcting its books, so 95% of
+  the recorded coverage is enough there. Some books cover chosen ayahs only: that is not a failure.
+- **For development**, a folder of `<slug>.db` files replaces the network: `-Paywabayan.tafsirsDir=<folder>` on
+  Android, `QURAN_TAFSIRS_DIR` for Xcode and the JVM. Tests need no network and no book.
+
+## Recitations
+
+- **Timings fit only the file they were made for.** Never pair one source's times with another's file. Where a source
+  has no surah file with good timings, a file for each ayah is used instead.
+- **Before you add a reciter**, compare the length of each file with the end of its timings, and its ayahs with the
+  time other reciters take for them: a source may serve another recording than the one it timed. All 114 surahs and
+  every ayah have to be there. At most three ayahs of a surah may lack a time of their own; they are heard with the
+  ayah before. `Reciters.kt` says who was left out and why, so nobody checks them again.
+- **Warsh counts 6,214 ayahs**, not the 6,236 of the mushaf. `AyahNumbering` moves its timings: an ayah that begins
+  inside one of Warsh is heard with the one before.
+- **Sizes** are measured from the files, because the reader sees them before a download.
+- **The browser** plays any host, but can only save a file whose host allows it. The files of a host that does not,
+  and all timings, go through `/api/recitation` on our server.

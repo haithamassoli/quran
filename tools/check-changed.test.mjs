@@ -1,5 +1,5 @@
 // Tests of tools/check-changed.mjs: its options, how it ranks results, and whole runs in throwaway repositories
-// whose only check is a stub tools/check-public-files.sh. No Gradle, Xcode or app build is involved.
+// whose only checks are stubs of the two that every change runs. No Gradle, Xcode or app build is involved.
 //
 //   node --test tools/check-changed.test.mjs
 
@@ -227,11 +227,13 @@ describe("a run", () => {
   const { env, repo, write, cleanup } = scratchRepos("check-changed-test-");
   after(cleanup);
 
-  /** A repository with a stub public-files check that prints a line and exits with `status`. */
-  const project = (status = 0) =>
+  /** A repository with a docs check that passes and a public-files check that prints a line and exits with `status`. */
+  const project = (status = 0, files = {}) =>
     repo({
       "tools/check-public-files.sh": `echo "stub output"\nexit ${status}\n`,
+      "tools/docs.mjs": "",
       "README.md": "r\n",
+      ...files,
     });
   const run = (dir, ...args) => runWith({}, dir, ...args);
   const runWith = (extra, dir, ...args) => {
@@ -324,14 +326,26 @@ describe("a run", () => {
     assert.equal(run(dir).status, 1);
     assert.equal(run(dir).status, 1);
     // A check that fails only when STUB_FAIL is set: the same changes, so the same key, with another outcome.
-    const flaky = repo({
-      "tools/check-public-files.sh": 'test -z "$STUB_FAIL"\n',
-      "README.md": "r\n",
-    });
+    const flaky = project(0, { "tools/check-public-files.sh": 'test -z "$STUB_FAIL"\n' });
     write(flaky.dir, "docs/notes.md");
     assert.equal(run(flaky.dir).status, 0);
     assert.equal(runWith({ STUB_FAIL: "1" }, flaky.dir, "--no-cache").status, 1);
     assert.equal(runWith({ STUB_FAIL: "1" }, flaky.dir).status, 1);
+  });
+
+  test("names the pages about the changed code, but not one that changed with it", () => {
+    const page = '---\npaths:\n  - "tools/perf/*.sh"\n---\n\n# A page\n';
+    const { dir } = project(0, {
+      "docs/operations/performance.md": page,
+      "docs/operations/ci.md": page,
+      "docs/operations/other.md": page.replace("perf", "release"),
+    });
+    write(dir, "tools/perf/run.sh");
+    write(dir, "docs/operations/ci.md", `${page}\nEdited.\n`);
+    const named = /^Pages about the changed code: docs\/operations\/performance\.md\. /m;
+    assert.match(run(dir).output, named);
+    // Also when the result is replayed.
+    assert.match(run(dir).output, named);
   });
 
   test("an untracked file no rule covers is left out, except with --strict", () => {

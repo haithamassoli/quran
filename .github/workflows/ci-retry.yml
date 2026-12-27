@@ -5,7 +5,7 @@ name: Retry CI
 # nothing is wrong with the change. A workflow cannot re-run itself while it runs, so this one follows it.
 #
 # Only for that case: when any job really failed, or a person cancelled it, nothing is started again. A flaky test is
-# fixed, not retried (docs/testing.md).
+# fixed, not retried (docs/internals/testing.md).
 
 on:
   # GitHub runs this file as it is on main, never a pull request's version of it, and it neither checks out nor runs

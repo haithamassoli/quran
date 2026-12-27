@@ -5,10 +5,14 @@ description: Build, install and look at the Ay wa Bayan Android app on an emulat
 
 # Verify on Android
 
-Unit tests do not show a layout. Run the app and look at what changed.
-[docs/feature-map.md](../../../docs/feature-map.md) lists the screens a change reaches, how to get to each one and
-what it must show: it is the list your PASS is measured against. Read its "Links" and "Getting around" parts first: a link
-opens any page, ayah or mode, the bars hide after a second, and the app remembers tafsir mode between launches.
+Unit tests do not show a layout. Run the app and look at what changed. `node tools/docs.mjs for <path>...` names the
+pages about the files you changed. The page of a feature says how to get to it, which rules must hold and what to look
+at ("Check"): your PASS is measured against that and against what you changed. A change of shared code has no page of
+its own: [docs/README.md](../../../docs/README.md#code-that-many-features-share) says where to look.
+
+Read [getting-around.md](../../../docs/features/getting-around.md) first, and [links.md](../../../docs/features/links.md)
+for the addresses: a link opens any page, ayah or mode, the bars stay over the page until a first tap hides them, and
+the app remembers the tafsir mode between launches.
 
 ## 1. Pick one device
 
@@ -68,7 +72,7 @@ adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.ayw
   adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.AppActivity
   ```
 
-- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
+- Read [docs/internals/rtl.md](../../../docs/internals/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
 - When you changed colours, check the four backgrounds, light, white, dark and black, and the themes of «السمة». With
   «المظهر» on «حسب النظام», `adb shell cmd uimode night yes|no` switches light and dark; white is light plus «خلفية

@@ -387,7 +387,7 @@ export type SyncStep = (
 
 /**
  * Runs [step] in one transaction over the rows and the state of the sync. Rows no version could read are set aside
- * first, and the state is forgotten with them: they would otherwise count as deleted (docs/sync.md).
+ * first, and the state is forgotten with them: they would otherwise count as deleted (docs/internals/sync.md).
  */
 export async function syncAnnotations(step: SyncStep) {
   let failure: unknown;

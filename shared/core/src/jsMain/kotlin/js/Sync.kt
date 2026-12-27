@@ -30,8 +30,9 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import com.haithamassoli.aywabayan.core.sync.bookmarkIds as idsOfBookmarks
 
-// The sync of the reader's data with their account (docs/sync.md), for the web app: it keeps the stores and sends the
-// requests, and what is compared and merged stays here. The data crosses in the backup's shapes, as JSON text.
+// The sync of the reader's data with their account (docs/internals/sync.md), for the web app: it keeps the stores and
+// sends the requests, and what is compared and merged stays here. The data crosses in the backup's shapes, as JSON
+// text.
 
 // The server's validator refuses a `null` where a field may only be missing.
 private val requestJson =

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fails when the UI code breaks one of the right-to-left rules of docs/rtl.md that a pattern can recognise:
+# Fails when the UI code breaks one of the right-to-left rules of docs/internals/rtl.md that a pattern can recognise:
 #
 #   web (apps/web/src, packages/ui/src)  a physical Tailwind class (ml-*, pl-*, left-*, text-left, border-l,
 #                                        rounded-r ...) where a logical one belongs (web rule 3)
@@ -43,7 +43,7 @@ offending() {
 
 report() {
   if [ -n "$2" ]; then
-    echo "$1 (docs/rtl.md):"
+    echo "$1 (docs/internals/rtl.md):"
     echo "$2"
     status=1
   fi

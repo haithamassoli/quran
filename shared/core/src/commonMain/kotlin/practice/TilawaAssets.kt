@@ -6,7 +6,8 @@ package com.haithamassoli.aywabayan.core.practice
  * serves the v3 models. The SDK checks the size and hash of every file, and names its cache by the model, so a
  * reader who already has the files downloads nothing for a new address.
  *
- * An installed app keeps asking for this address: do not move or delete what it serves. DEVELOPMENT.md ("Recitation
- * models") says what has to be there and how to upload it, before a new version of the SDK is used.
+ * An installed app keeps asking for this address: do not move or delete what it serves.
+ * docs/operations/recitation-models.md says what has to be there and how to upload it, before a new version of the SDK
+ * is used.
  */
 const val TILAWA_ASSET_BASE: String = "https://models.assoli.site/tilawa/v3/"

@@ -1,6 +1,6 @@
 /**
  * One run of the sync: every space is put in order, the server is asked, its answers are written, and again until
- * neither side has anything new (docs/sync.md, "How a device keeps up").
+ * neither side has anything new (docs/internals/sync.md).
  */
 import { syncVersion } from "@/lib/quran";
 import { server } from "./present";

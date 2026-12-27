@@ -203,7 +203,7 @@ private fun measureArtwork(
 ): ArtworkText {
     fun sp(px: Float): TextUnit = with(density) { px.toSp() }
 
-    // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/rtl.md, 7).
+    // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/internals/rtl.md, 7).
     val style =
         TextStyle(
             color = Pearl,

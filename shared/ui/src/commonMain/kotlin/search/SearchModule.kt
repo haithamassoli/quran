@@ -6,7 +6,7 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-/** The dictionary and the topics, among the app's resources (docs/tafsir-search-plan.md). */
+/** The dictionary and the topics, among the app's resources (docs/internals/tafsir-search.md). */
 private object BundledTafsirSearchTexts : TafsirSearchTexts {
     override suspend fun dictionary(): String = Res.readBytes("files/search/dictionary.txt").decodeToString()
 

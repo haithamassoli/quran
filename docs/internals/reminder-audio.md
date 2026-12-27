@@ -1,3 +1,10 @@
+---
+paths:
+  - "apps/android/src/main/res/raw/**"
+  - "apps/ios/iosApp/Sounds/**"
+  - "shared/ui/src/commonMain/kotlin/reminders/DailyAlerts.kt"
+---
+
 # Mobile reminder audio
 
 Every bundled clip is under 30 seconds, so iOS can play it as a notification sound, and none needs a network

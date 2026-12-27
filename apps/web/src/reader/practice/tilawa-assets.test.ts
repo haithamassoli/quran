@@ -4,8 +4,8 @@ import { expect, test } from "vitest";
 
 /**
  * What a first recitation downloads from our own copy (`tilawaAssetBase`). A new version of either package can ask
- * for other files, and then nobody without the models can recite. When this fails, upload them first: DEVELOPMENT.md,
- * "Recitation models".
+ * for other files, and then nobody without the models can recite. When this fails, upload them first
+ * (docs/operations/recitation-models.md).
  */
 test("asks for the files that were uploaded", () => {
   const lite = MODEL_REGISTRY.tiers.find(({ tier }) => tier === "lite");

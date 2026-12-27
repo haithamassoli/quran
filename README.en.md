@@ -100,7 +100,7 @@ The full-size App Store images, with the header and the search results image, ar
 - **Account and sync** — Sign in with Apple or Google, if you like, to find your marks, notes, memorization and daily portion on all your devices. Everything works without an account, offline too.
 - **Themes** — Light and dark, on white or black if you like, and nine themes that colour the mushaf and the app.
 
-Some features are on Android and iOS only. The [feature map](docs/feature-map.md) covers every screen on every platform.
+Some features are on Android and iOS only. The [pages about the features](docs/README.md#features) say where the platforms differ.
 
 ## Books and recitation
 
@@ -134,7 +134,7 @@ Both builds require JDK 21 and Android SDK Platform 37.2. For iOS, you’ll also
 
 ## Contributing
 
-Start with the [feature map](docs/feature-map.md) and the [right-to-left guide](docs/rtl.md). When you report a problem with the text or its position, name the surah, the ayah number, the book and the app version. Run `pnpm check:changed` before you open a pull request. The [Android release guide](docs/android-release.md) covers local builds and GitHub Actions.
+Start with the [index of the docs](docs/README.md) and the [right-to-left guide](docs/internals/rtl.md). When you report a problem with the text or its position, name the surah, the ayah number, the book and the app version. Run `pnpm check:changed` before you open a pull request. The [Android release guide](docs/operations/android-release.md) covers local builds and GitHub Actions.
 
 ## Content sources
 

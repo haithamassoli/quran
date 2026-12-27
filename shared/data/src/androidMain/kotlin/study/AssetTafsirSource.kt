@@ -7,8 +7,9 @@ import java.io.IOException
 
 /**
  * Tafsir databases bundled as APK assets under [BUNDLED_TAFSIRS_DIRECTORY]/, which a development build does when
- * it is given `-Paywabayan.tafsirsDir` (see DEVELOPMENT.md). Assets are not files, so they are streamed rather than
- * copied by path; the catalog size stands in for the length, which a deflated asset does not report.
+ * it is given `-Paywabayan.tafsirsDir` (docs/internals/books-and-reciters.md). Assets are not files, so they are
+ * streamed rather than copied by path; the catalog size stands in for the length, which a deflated asset does not
+ * report.
  */
 internal class AssetTafsirSource(
     private val assets: AssetManager,

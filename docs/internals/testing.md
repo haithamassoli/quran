@@ -1,5 +1,4 @@
 ---
-# Claude Code loads this file by itself when it touches a matching file: .claude/rules/testing.md links here.
 paths:
   - "shared/*/src/*Test/**"
   - "apps/android/src/test/**"
@@ -12,16 +11,14 @@ paths:
 
 # Tests
 
-Read this before you add, change or delete a test, or decide which tests to run. [AGENTS.md](../AGENTS.md) says
-when a change is done; this file says how to get there quickly.
+Read this before you add, change or delete a test, or decide which tests to run. [AGENTS.md](../../AGENTS.md) says
+when a change is done; this page says how to get there quickly.
 
 ## Where the time goes
 
-The tests themselves are quick: the 800 or so shared UI tests run in about 5 seconds on the Android host, and the
-400 or so web unit tests take no longer. What takes minutes is around them: Android Lint (about a minute after a
-change in shared/ui), compiling and linking the Kotlin/Native test binaries for the iOS simulator, the Xcode build,
-and the web production build. So the local check runs the tests on one target and leaves those to CI, and deleting
-tests is never the way to make anything faster.
+The tests themselves take seconds. What takes minutes is around them: Android Lint, compiling and linking the
+Kotlin/Native test binaries for the iOS simulator, the Xcode build and the web production build. So the local check
+runs the tests on one target and leaves those to CI, and deleting tests is never the way to make anything faster.
 
 ## Run the narrowest thing while you work
 
@@ -34,10 +31,11 @@ tests is never the way to make anything faster.
 | `apps/web` logic | `pnpm --filter @aywabayan/web exec vitest run src/reader/offline.test.ts` |
 | `packages/backend` | `pnpm --filter @aywabayan/backend test` |
 | `apps/web` pages or flows | `pnpm build`, then from `apps/web`: `pnpm exec playwright test e2e/audio.spec.ts --reporter=line` |
-| `tools/changes.mjs`, `tools/check-changed.mjs` | `node --test tools/changes.test.mjs tools/check-changed.test.mjs` |
+| `tools/{changes,check-changed,docs}.mjs` | `node --test tools/*.test.mjs` |
 | `tools/quran-data` | `python3 -I tools/quran-data/test_build_data.py` |
 
-Then, before you say the change is done, `pnpm check:changed --compact` (AGENTS.md, "Verifying a change").
+Then, before you say the change is done, `pnpm check:changed --compact`
+([AGENTS.md](../../AGENTS.md#verifying-a-change)).
 
 ## What runs where
 
@@ -85,10 +83,9 @@ tests would miss, in behaviour a reader would notice. Proving a fix once is not 
   `expect.poll`), for a response, or drive time with `page.clock`. A sleep before a check that something did *not*
   happen passes just as well when the code is broken: run the clock past the moment instead. Biome reports
   `waitForTimeout` in `apps/web/e2e` (`config/biome/no-wait-for-timeout.grit`).
-- **No wall-clock budgets in correctness tests.** A shared CI runner misses them on correct code. Timing checks
-  are classes named `*Timing`, which `jvmTest` and `testAndroidHostTest` leave out (`:shared:data:jvmPackTiming`
-  and `:shared:ui:testAndroidHostTest -Paywabayan.timing` run them), or live in
-  [tools/perf](../tools/perf/README.md).
+- **No wall-clock budgets in correctness tests.** A shared CI runner misses them on correct code. Timing checks are
+  classes named `*Timing`, which `jvmTest` and `testAndroidHostTest` leave out (`:shared:data:jvmPackTiming` and
+  `:shared:ui:testAndroidHostTest -Paywabayan.timing` run them), or live in [tools/perf](../../tools/perf/README.md).
 - **Real data.** Tests that need the data pack skip themselves without one and fail when a pack is named
   (`-Paywabayan.packDir`, `QURAN_PACK_DIR`) but missing. The other tests use the frozen schemas in
   `tools/quran-data/schema` and build their own small databases.

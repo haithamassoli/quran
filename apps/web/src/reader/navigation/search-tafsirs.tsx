@@ -17,7 +17,7 @@ import type { NavigationProps } from "./library";
 /**
  * What the search finds in the text of the tafsirs (tafsir-search/): subjects of the Quran, each opening in place to
  * its ayahs, and ayahs with the line of a tafsir that matched. It shows places in books, in their words, never an
- * answer of its own (native `search/`; docs/tafsir-search-plan.md).
+ * answer of its own (native `search/`; docs/internals/tafsir-search.md).
  */
 
 /** The ayahs a subject shows before the rest is asked for: about a phone's screen. */

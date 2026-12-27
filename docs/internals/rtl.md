@@ -1,5 +1,4 @@
 ---
-# Claude Code loads this file by itself when it touches a matching file: .claude/rules/rtl.md links here.
 paths:
   - "shared/ui/src/**"
   - "apps/web/src/**"
@@ -8,10 +7,10 @@ paths:
 
 # Right-to-left layout and text
 
-Read this before changing a layout, a text style or an icon in `shared/ui` or `apps/web`; Claude Code loads it by
-itself when it opens a file there. Most rules below fix a bug that was shipped once; the code next to each one
-explains it in a comment. `tools/check-rtl.sh` (CI, pre-commit) enforces the ones a pattern can recognise: web
-rule 3 and native rules 8 and 9.
+Read this before changing a layout, a text style or an icon in `shared/ui` or `apps/web`. Most rules below fix a bug
+that was shipped once; the code next to each one explains it in a comment. `tools/check-rtl.sh` (CI, pre-commit)
+enforces the ones a pattern can recognise: web rule 3 and native rules 8 and 9. Comments in the code name these rules
+by their numbers, so a new rule goes at the end of its list.
 
 **The apps are in Arabic only and laid out right to left**, on the web as on Android and iOS. There is no other
 language to switch to. Text in Latin script still appears (a bookmark name typed in English, a file path in an error

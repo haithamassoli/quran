@@ -15,8 +15,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * The account and the sync of a phone (docs/sync.md). Whatever happens to a request, the reader's data is already in its
- * store, so nothing here is told as a failure but where the reader asked for it.
+ * The account and the sync of a phone (docs/internals/sync.md). Whatever happens to a request, the reader's data is
+ * already in its store, so nothing here is told as a failure but where the reader asked for it.
  */
 internal class LocalAccountRepository(
     private val api: AccountApi,

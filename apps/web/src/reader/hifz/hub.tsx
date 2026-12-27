@@ -83,9 +83,9 @@ function planned(
 }
 
 /**
- * «حفظي»: today's portion, what is known and the tests, in one sheet over the reader (docs/memorization-plan.md).
- * Until the reader has said where they stand it asks that instead. It shows the view shared/core works out of the
- * record and sends commands (store.ts); the portion itself is recited on the mushaf (session.tsx).
+ * «حفظي»: today's portion, what is known and the tests, in one sheet over the reader. Until the reader has said where
+ * they stand it asks that instead. It shows the view shared/core works out of the record and sends commands (store.ts);
+ * the portion itself is recited on the mushaf (session.tsx).
  */
 export function Hifz({
   catalog,
