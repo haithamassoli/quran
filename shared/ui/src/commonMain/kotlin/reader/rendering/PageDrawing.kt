@@ -274,7 +274,7 @@ internal fun DrawScope.drawImageArea(
     page: ReaderPage?,
     texts: PageTexts?,
     masks: PageLineMasks?,
-    tajweed: List<List<TajweedRun>>?,
+    tajweed: TajweedPicture?,
     ornaments: PageOrnaments?,
     geometry: PageGeometry,
     colors: AyahColors,
@@ -374,17 +374,14 @@ private fun DrawScope.drawLines(
     masks: PageLineMasks,
     geometry: PageGeometry,
     textTint: ColorFilter,
-    tajweed: List<List<TajweedRun>>?,
+    tajweed: TajweedPicture?,
 ) {
     val size = IntSize(geometry.imageWidth, geometry.lineHeight)
     for (line in 1..Mushaf.LINES_PER_PAGE) {
-        val colored = tajweed?.get(line - 1)
-        if (!colored.isNullOrEmpty()) {
-            colored.forEach { it.draw(this) }
-        } else {
-            drawLineMask(masks, line, IntOffset(0, geometry.lineTop(line)), size, textTint)
-        }
+        if (tajweed != null && tajweed.covers(line)) continue
+        drawLineMask(masks, line, IntOffset(0, geometry.lineTop(line)), size, textTint)
     }
+    tajweed?.draw(this, geometry)
 }
 
 /** Draws the header row with its top-left corner at the origin. */

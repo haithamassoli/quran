@@ -334,29 +334,27 @@ private fun PageContent(
         }
         ReportFullyDrawnWhen(decorated && masks != null && numbersFont != null)
     }
-    Box(Modifier.fillMaxSize()) {
-        val colored = tajweed?.let { focus -> page?.let { rememberTajweedPage(it.page, focus, covered, logger) } }
-        MushafPageView(
-            tajweed = colored,
-            page = page,
-            masks = masks,
-            ornaments = ornaments,
-            numbersFont = numbersFont,
-            measurer = measurer,
-            showSections = showSections,
-            bookmarkColors = bookmarksHere,
-            savedMarks = savedHere,
-            selectedAyahs = selectedAyahs,
-            practice = practice,
-            onTap = onTap,
-            onLongPress = onLongPress,
-            facing = facing,
-            onTapMarker = onTapMarker,
-            followed = followed,
-            revealFollowed = revealFollowed,
-            similar = similar,
-        )
-    }
+    MushafPageView(
+        page = page,
+        tajweed = tajweed,
+        covered = covered,
+        masks = masks,
+        ornaments = ornaments,
+        numbersFont = numbersFont,
+        measurer = measurer,
+        showSections = showSections,
+        bookmarkColors = bookmarksHere,
+        savedMarks = savedHere,
+        selectedAyahs = selectedAyahs,
+        practice = practice,
+        onTap = onTap,
+        onLongPress = onLongPress,
+        facing = facing,
+        onTapMarker = onTapMarker,
+        followed = followed,
+        revealFollowed = revealFollowed,
+        similar = similar,
+    )
 }
 
 /** The entries of this map that belong to the ayahs of [page]; empty while the page loads. */

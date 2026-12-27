@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader.rendering
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
 import com.haithamassoli.aywabayan.core.mushaf.AyahSegment
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
@@ -67,6 +68,8 @@ internal data class PageGeometry(
      * glyphs are sized from it; a page whose header stands beside it ([labelsBeside]) keeps the same measure.
      */
     val lineTextWidth: Int get() = headerFooterWidth(imageWidth)
+
+    val imageArea: IntSize get() = IntSize(imageWidth, imageHeight)
 
     /** Height of a line image: the 1440×232 source scaled to the image width. */
     val lineHeight: Int get() = imageWidth * LINE_HEIGHT / LINE_WIDTH
@@ -334,7 +337,7 @@ internal data class PageGeometry(
         fun lineMaskSample(imageWidth: Int): Int = if (imageWidth * 2 <= LINE_IMAGE_WIDTH) 2 else 1
 
         /** Width of the pack's line images. */
-        private const val LINE_IMAGE_WIDTH = 1440
+        const val LINE_IMAGE_WIDTH: Int = 1440
 
         /** A label row beside a facing page, as a share of the page's width: about twice the row above a page. */
         private const val LABEL_ROW = 0.09f

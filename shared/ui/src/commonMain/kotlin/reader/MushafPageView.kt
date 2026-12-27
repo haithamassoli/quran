@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
@@ -63,7 +65,6 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.followedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
-import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
 import com.haithamassoli.aywabayan.ui.reader.rendering.markerTapAt
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
@@ -85,6 +86,8 @@ import kotlinx.coroutines.flow.collectLatest
  *
  * Any input may be `null` while it is still loading; the page then draws what it has.
  *
+ * @param tajweed the rules whose words are coloured ([rememberTajweedPicture]); `null` for the plain page.
+ * @param covered what the rails cover of the page's sides, which only the message over the coloured page needs.
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
  * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
@@ -105,7 +108,8 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 internal fun MushafPageView(
     page: ReaderPage?,
-    tajweed: TajweedPage?,
+    tajweed: TajweedFocus?,
+    covered: PaddingValues,
     masks: PageLineMasks?,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
@@ -164,10 +168,7 @@ internal fun MushafPageView(
                     }
                 }
             }
-        val coloredLines =
-            remember(page, tajweed, geometry, densityScope, measurer) {
-                with(densityScope) { layoutTajweed(page?.page, tajweed, geometry, measurer) }
-            }
+        val colored = rememberTajweedPicture(page?.page, tajweed, geometry, covered)
         val footerTexts =
             remember(page, geometry, colors, labelFont, densityScope, measurer) {
                 page?.let {
@@ -209,7 +210,7 @@ internal fun MushafPageView(
                                     page = page,
                                     texts = texts,
                                     masks = masks,
-                                    tajweed = coloredLines,
+                                    tajweed = colored,
                                     ornaments = ornaments,
                                     geometry = geometry,
                                     colors = colors,
