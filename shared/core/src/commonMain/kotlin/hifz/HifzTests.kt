@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.core.hifz
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.practice.QuizPartners
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.repeatsOf
@@ -75,7 +76,26 @@ data class HifzRequest(
     val leaning: Boolean = true,
     /** The similar ayahs to ask about, by [pairId], and nothing else; [count], the pages and [kinds] say nothing then. */
     val pairs: List<String> = emptyList(),
+    /** Ask about this surah alone: it can begin or end within a page of the range. */
+    val surah: Int? = null,
 )
+
+/** «اختبار سريع»: three questions out of all that is memorized, each answered in a few words or lines. */
+fun quickRequest(): HifzRequest =
+    HifzRequest(1, Mushaf.PAGE_COUNT, listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.COMPLETE), QUICK_QUESTIONS)
+
+fun juzRequest(juz: Int): HifzRequest {
+    val pages = MushafUnits.pagesOfJuz(juz)
+    val kinds = listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.PREVIOUS, HifzQuestionKind.JOIN)
+    return HifzRequest(pages.first, pages.last, kinds, JUZ_QUESTIONS)
+}
+
+/** Without [HifzQuestionKind.JOIN]: many surahs end before a page does. */
+fun surahRequest(surah: Int): HifzRequest {
+    val units = MushafUnits.ofSurah(surah)
+    val kinds = listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.COMPLETE, HifzQuestionKind.PREVIOUS)
+    return HifzRequest(units.first().page, units.last().page, kinds, SURAH_QUESTIONS, surah = surah)
+}
 
 /**
  * Up to [HifzRequest.count] questions, spread over the pages: they are split into as many stretches and each gives
@@ -110,7 +130,10 @@ private class Asker(
             .toSet()
 
     init {
-        val units = (request.firstPage..request.lastPage).flatMap(MushafUnits::ofPage)
+        val units =
+            (request.firstPage..request.lastPage)
+                .flatMap(MushafUnits::ofPage)
+                .filter { request.surah == null || it.surah == request.surah }
         val known =
             units.mapNotNull { unit ->
                 states[unit.id]?.let { ayahIndex(unit.surah, it.from)..ayahIndex(unit.surah, it.to) }
@@ -333,7 +356,10 @@ data class HifzAnswer(
     val grade: HifzStrength,
     val prompts: Int = 0,
     val openings: Int = 0,
-)
+) {
+    /** The reader did not know it, or was told it: what to go over again. */
+    val missed: Boolean get() = grade <= HifzStrength.WEAK || openings > 0
+}
 
 /** The test to keep, from its answers. With [marking] a question starts at its share of 100 and loses marks. */
 fun hifzTest(
@@ -372,7 +398,7 @@ fun hifzTest(
                 }
             }
         }
-    val missed = answers.filter { it.grade <= HifzStrength.WEAK || it.openings > 0 }
+    val missed = answers.filter { it.missed }
     return HifzTest(
         at = at,
         day = today,
@@ -380,11 +406,22 @@ fun hifzTest(
         firstPage = request.firstPage,
         lastPage = request.lastPage,
         asked = answers.size,
-        right = answers.count { it.grade >= HifzStrength.FAIR && it.openings == 0 },
+        right = answers.count { !it.missed },
         score = (marks + HUNDRED / 2) / HUNDRED,
         missed = missed.map { AllAyahs[it.question.first].toString() }.distinct(),
+        surah = request.surah,
     )
 }
+
+/**
+ * The test before [test] that asked about the same thing, to set its score beside. Three quick questions out of
+ * everything, or a practice of chosen kinds, are too different from one time to the next.
+ */
+fun List<HifzTest>.previous(test: HifzTest): HifzTest? =
+    filter {
+        test.kind in ComparedKinds && it.kind == test.kind && it.at < test.at &&
+            it.firstPage == test.firstPage && it.lastPage == test.lastPage && it.surah == test.surah
+    }.maxByOrNull { it.at }
 
 /**
  * What [right] of [asked] questions about a juz say of it, or `null` when more must be asked: five questions, and five
@@ -410,6 +447,12 @@ fun placementRounds(deck: List<HifzQuestion>): List<HifzQuestion> =
     deck.filterIndexed { at, _ -> at % 2 == 0 } + deck.filterIndexed { at, _ -> at % 2 == 1 }
 
 const val PLACEMENT_ROUND = 5
+private val ComparedKinds = setOf(HifzTestKind.JUZ, HifzTestKind.EXAM)
+private const val QUICK_QUESTIONS = 3
+
+/** «سؤال من كل ربع»: a juz has eight. */
+private const val JUZ_QUESTIONS = 8
+private const val SURAH_QUESTIONS = 5
 private const val PLACEMENT_PASS = 8
 private const val TRIES = 40
 private const val WEAK_WEIGHT = 3.0

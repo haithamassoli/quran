@@ -62,6 +62,8 @@ fun HifzRecord.repaired(): HifzRecord {
                         }
                     pair.copy(step = pair.step.coerceIn(0, PAIR_STEPS), before = before)
                 },
+        // It is named by its number wherever the test is shown.
+        tests = tests.map { test -> test.copy(surah = test.surah?.takeIf { MushafUnits.ofSurah(it).isNotEmpty() }) },
         sweep = sweep.coerceIn(MushafUnits.all.indices),
         day = day?.run { copy(items = items.filter { valid(it.unit, it.from, it.to) }) },
         plan =
