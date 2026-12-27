@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -105,7 +107,8 @@ internal class IndexViewModel(
     /**
      * The index lists with the rows of the current page marked. The page and its span reach the lists together, so
      * a page turn rebuilds them once, after the span is known, and not a first time for the new page with the old
-     * span. A list equal to the one before keeps its earlier instance, so its rows can skip recomposition.
+     * span. A list equal to the one before keeps its earlier instance, so its rows can skip recomposition. Away from
+     * the main thread: over 400 rows are made and compared at each page turn, most often for a drawer that is closed.
      */
     private val lists: Flow<PageLists?> =
         combine(index, shownPage) { data, shown ->
@@ -115,6 +118,7 @@ internal class IndexViewModel(
                 }
             }
         }.runningReduce { previous, next -> next?.reusing(previous) }
+            .flowOn(Dispatchers.Default)
 
     // Kept apart from the lists, so turning a page does not look up the bookmarked pages again.
     private val bookmarks: Flow<List<BookmarkSlot>?> =
