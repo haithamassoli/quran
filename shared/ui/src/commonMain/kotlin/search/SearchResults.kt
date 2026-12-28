@@ -275,7 +275,6 @@ private fun HitRow(
             HitLayout(
                 title = hit.surah.nameArabic,
                 trailing = pageNumber,
-                subtitle = hit.surah.nameTransliterated,
             )
         }
 
@@ -313,7 +312,6 @@ private fun HitRow(
 private fun HitLayout(
     title: String,
     trailing: String,
-    subtitle: String? = null,
     quranText: String? = null,
     hafs: FontFamily = FontFamily.Default,
 ) {
@@ -328,9 +326,6 @@ private fun HitLayout(
             )
             Spacer(Modifier.width(16.dp))
             Text(text = trailing, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 1)
-        }
-        if (subtitle != null) {
-            Text(text = subtitle, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, maxLines = 1)
         }
         if (quranText != null) {
             Spacer(Modifier.size(8.dp))
