@@ -13,28 +13,34 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
 import com.haithamassoli.aywabayan.ui.designsystem.typefaceFromBytes
+import kotlin.math.ceil
 import android.graphics.Canvas as AndroidCanvas
 
 internal actual class PageFont actual constructor(
     bytes: ByteArray,
 ) {
     private val typeface = typefaceFromBytes("qcf4", bytes)
+    private val inks = GlyphInks(bytes)
 
     actual fun write(
         canvas: Canvas,
         size: Float,
         runs: List<TajweedRun>,
     ) {
+        // Android sets the glyphs of any other paint as at the whole size below its own, each as wide as whole pixels, and
+        // a run ended up to 16 px short of its place. Android 8 takes the whole size even so: the canvas does the rest.
+        val wholeSize = ceil(size)
         val paint =
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply {
                 typeface = this@PageFont.typeface
-                textSize = size
+                textSize = wholeSize
                 fontFeatureSettings = "kern 0"
             }
         for (run in runs) {
+            val (left, right) = inks.of(run.glyphs)
             canvas.nativeCanvas.withTranslation(run.left, run.baseline) {
-                scale((run.right - run.left) / paint.measureText(run.glyphs).coerceAtLeast(1f), 1f)
-                drawText(run.glyphs, 0f, 0f, paint)
+                scale((run.right - run.left) / ((right - left) * wholeSize), size / wholeSize)
+                drawText(run.glyphs, -left * wholeSize, 0f, paint)
             }
         }
     }

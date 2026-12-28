@@ -1,7 +1,7 @@
 ---
 paths:
   - "shared/ui/src/commonMain/kotlin/reader/Tajweed*.kt"
-  - "shared/ui/src/{commonMain,androidMain,iosMain}/kotlin/reader/rendering/{TajweedPicture,PageFont*}.kt"
+  - "shared/ui/src/{commonMain,androidMain,iosMain}/kotlin/reader/rendering/{TajweedPicture,PageFont*,RunInk}.kt"
   - "shared/ui/src/commonMain/kotlin/downloads/Tajweed*.kt"
   - "shared/ui/src/commonMain/composeResources/files/tajweed*.txt"
   - "shared/data/src/commonMain/kotlin/{mushaf/TajweedFonts,settings/TajweedFocus}.kt"

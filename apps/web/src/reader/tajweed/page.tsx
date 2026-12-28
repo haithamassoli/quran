@@ -94,7 +94,7 @@ function useFirstHolder(active: boolean) {
 }
 
 interface Tajweed {
-  /** The font and, per line, its runs and their widths; absent while the ordinary page shows. */
+  /** The font and, per line, its runs; absent while the ordinary page shows. */
   page?: QcfPage;
   lines?: TajweedRun[][];
   /** The message over the page. */
@@ -193,7 +193,7 @@ function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajweed }) {
     <QcfRuns
       font={page}
       runs={lines[index] ?? []}
-      widths={page.widths[index]}
+      inks={page.inks[index]}
       className="tajweed-run"
     />
   );

@@ -274,7 +274,7 @@ function MushafPage({
               )}
               {colours?.line(line - 1) ??
                 (plain && runs?.length ? (
-                  <QcfRuns font={plain} runs={runs} widths={plain.widths[line - 1]} />
+                  <QcfRuns font={plain} runs={runs} inks={plain.inks[line - 1]} />
                 ) : (
                   !empty && (!practice || !words.length) && <span className="ink" style={mask} />
                 ))}

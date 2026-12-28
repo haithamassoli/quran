@@ -186,26 +186,102 @@ export function hideColour(bytes: Uint8Array) {
   throw new Error("No COLR table to hide");
 }
 
+/** Where each table of a font starts, by its tag. */
+function fontTables(view: DataView) {
+  const tables = new Map<string, number>();
+  for (let i = 0; i < view.getUint16(4); i++) {
+    const record = 12 + 16 * i;
+    const tag = [0, 1, 2, 3].map((n) => String.fromCharCode(view.getUint8(record + n)));
+    tables.set(tag.join(""), view.getUint32(record + 8));
+  }
+  return (tag: string) => {
+    const offset = tables.get(tag);
+    if (offset === undefined) throw new Error(`No ${tag} table`);
+    return offset;
+  };
+}
+
 /**
  * The ascent and the ascent plus descent of a font in em, from its `hhea` table: what a browser that cannot report
  * a font's box to a canvas (`fontBoundingBoxAscent`) uses to place the baseline.
  */
 export function fontMetrics(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const tables = new Map<string, number>();
-  for (let i = 0; i < view.getUint16(4); i++) {
-    const record = 12 + 16 * i;
-    tables.set(
-      String.fromCharCode(...bytes.subarray(record, record + 4)),
-      view.getUint32(record + 8),
-    );
-  }
-  const head = tables.get("head");
-  const hhea = tables.get("hhea");
-  if (head === undefined || hhea === undefined) throw new Error("No head or hhea table");
+  const table = fontTables(view);
+  const em = view.getUint16(table("head") + 18);
+  const ascent = view.getInt16(table("hhea") + 4) / em;
+  return { ascent, height: ascent - view.getInt16(table("hhea") + 6) / em };
+}
+
+/** The ink of a run as the font sets it, in em: how far its left edge is from where the run starts, and its width. */
+export interface RunInk {
+  left: number;
+  width: number;
+}
+
+/**
+ * Tells the ink of runs of a verified page font, from its own tables: a canvas would not do, as Safari's does not say
+ * how far inside its advance the ink of a glyph starts. The glyphs stand one advance after the other from the right, as
+ * a run is drawn with the fonts' kerning off (`.qcf-run` in reader.css says why); the fonts have no GSUB and no other
+ * GPOS lookup, so nothing else moves a glyph within a run. The outlines
+ * are those of the ordinary page; the colour layers of a few glyphs reach past them, by less than 0.2 em.
+ */
+export function inkReader(bytes: Uint8Array): (glyphs: string) => RunInk {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const table = fontTables(view);
+  const [cmap, glyf, head, hhea, hmtx, loca] = [
+    table("cmap"),
+    table("glyf"),
+    table("head"),
+    table("hhea"),
+    table("hmtx"),
+    table("loca"),
+  ];
   const em = view.getUint16(head + 18);
-  const ascent = view.getInt16(hhea + 4) / em;
-  return { ascent, height: ascent - view.getInt16(hhea + 6) / em };
+  const longLoca = view.getInt16(head + 50) === 1;
+  const metrics = view.getUint16(hhea + 34);
+  // The page fonts have their characters in a format 4 table, for Unicode and for Windows alike.
+  let map = 0;
+  for (let i = 0; i < view.getUint16(cmap + 2); i++) {
+    const at = cmap + view.getUint32(cmap + 4 + 8 * i + 4);
+    if (view.getUint16(at) === 4) map = at;
+  }
+  if (!map) throw new Error("No format 4 cmap");
+  const segments = view.getUint16(map + 6); // twice their number, the length of each of the arrays
+  const glyphOf = (code: number) => {
+    for (let i = 0; i < segments; i += 2) {
+      if (code > view.getUint16(map + 14 + i)) continue;
+      const start = view.getUint16(map + 16 + segments + i);
+      if (code < start) return 0;
+      const delta = view.getUint16(map + 16 + 2 * segments + i);
+      const rangeAt = map + 16 + 3 * segments + i;
+      const range = view.getUint16(rangeAt);
+      if (!range) return (code + delta) & 0xffff;
+      const glyph = view.getUint16(rangeAt + range + 2 * (code - start));
+      return glyph && (glyph + delta) & 0xffff;
+    }
+    return 0;
+  };
+  const outline = (glyph: number) =>
+    longLoca ? view.getUint32(loca + 4 * glyph) : 2 * view.getUint16(loca + 2 * glyph);
+  return (glyphs) => {
+    const ids = Array.from(glyphs, (glyph) => glyphOf(glyph.charCodeAt(0)));
+    // The sign for a missing glyph has ink too.
+    if (ids.includes(0)) throw new Error("A glyph the font does not have");
+    const advances = ids.map((id) => view.getUint16(hmtx + 4 * Math.min(id, metrics - 1)));
+    let pen = advances.reduce((sum, advance) => sum + advance, 0);
+    let left = Number.POSITIVE_INFINITY;
+    let right = Number.NEGATIVE_INFINITY;
+    ids.forEach((id, i) => {
+      pen -= advances[i] ?? 0;
+      const at = outline(id);
+      if (at === outline(id + 1)) return; // nothing drawn
+      left = Math.min(left, pen + view.getInt16(glyf + at + 2));
+      right = Math.max(right, pen + view.getInt16(glyf + at + 6));
+    });
+    if (left > right) throw new Error("A run without ink");
+    return { left: left / em, width: (right - left) / em };
+  };
 }
 
 /** Lower-case hexadecimal SHA-256, as the index writes it. */
@@ -225,7 +301,12 @@ export const FONT_CQW = ((1 - 2 * 0.027) * 100) / 16.25;
  */
 export const BASELINE_CQW = (0.63 - 0.5) * ((232 / 1440) * 100);
 
-/** How much a run of natural width `width` (in em) is stretched to fill its ayah's words, as native scales it. */
-export function stretch(run: { left: number; right: number }, width: number) {
-  return ((run.right - run.left) * 100) / Math.max(width * FONT_CQW, 0.01);
+/**
+ * Where a run starts, as a fraction of the line from the left, and how much it is stretched, for its ink to fill its
+ * ayah's words. The word boxes are the ink of the words, but a letter may reach outside its own advance, as the top of
+ * a kaf does: fitted by the advances, it stood under the ayah number before it.
+ */
+export function placeRun(run: { left: number; right: number }, ink: RunInk) {
+  const stretch = ((run.right - run.left) * 100) / Math.max(ink.width * FONT_CQW, 0.01);
+  return { left: run.left - (ink.left * FONT_CQW * stretch) / 100, stretch };
 }
