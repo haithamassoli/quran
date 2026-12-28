@@ -3,10 +3,10 @@ plugins {
     id("androidx.baselineprofile")
 }
 
-// Macrobenchmarks of the Android app: startup, page turning, the page slider, the index drawer, the search and
-// the tafsir mode, measured on the `benchmarkRelease` build type of apps/android (release code, profileable). And
-// the generator of the app's baseline profile, which runs the same journeys on `nonMinifiedRelease`. Both build
-// types come from the baseline profile plugin. They run on a device or emulator only, against an app built with
+// Macrobenchmarks of the Android app: startup, reading and the main screens around the page, measured on the
+// `benchmarkRelease` build type of apps/android (release code, profileable). And the generator of the app's
+// baseline profile, which runs the same journeys on `nonMinifiedRelease`. Both build types come from the baseline
+// profile plugin. They run on a device or emulator only, against an app built with
 // the data pack (docs/operations/performance.md); tools/perf/android-bench.sh runs the benchmarks and summarises the
 // results.
 android {
