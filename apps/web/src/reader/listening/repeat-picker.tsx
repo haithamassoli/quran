@@ -56,6 +56,7 @@ export function RepeatPicker({
       from: from ?? ayah,
       to: to ?? usualEnd(ayah, count),
       times: repeat?.times ?? usualCount,
+      running: repeat,
     };
   });
   const { surah } = opened;
@@ -64,8 +65,8 @@ export function RepeatPicker({
   const info = player.catalog.surahs[surah - 1];
   const range = label(from, to);
   const done = () => {
-    // What is repeated already, a whole page too, keeps all but how often.
-    const { repeat } = state;
+    // What is repeated already, a whole page too, keeps all but how often. It may be complete by now.
+    const repeat = state.repeat ?? opened.running;
     const [first, last] = (repeat && repeatWithin(repeat, surah)) || [];
     player.setRepeat(
       repeat && first === from && last === to

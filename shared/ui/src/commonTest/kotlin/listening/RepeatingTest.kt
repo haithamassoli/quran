@@ -109,6 +109,8 @@ class RepeatingTest {
             val draft = RepeatDraft.of(state)
             assertEquals(state.repeat?.copy(times = 5), draft.copy(times = 5).repeat(state))
             assertEquals(AyahKey(113, 2), draft.startingAt(2).repeat(state).from)
+            // Complete by the time it is confirmed, it is the page still.
+            assertEquals(AyahKey(114, 6), draft.repeat(state.copy(repeat = null)).to)
         }
 
     @Test

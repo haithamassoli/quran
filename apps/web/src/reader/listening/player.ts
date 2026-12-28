@@ -734,7 +734,10 @@ export class Player {
   }
 
   play = () => {
-    if (!this.active) void this.start();
+    if (this.active) return;
+    // Heard again, from the system's controls before the reader was told that a repeat is complete.
+    this.update({ repeated: undefined });
+    void this.start();
   };
 
   private async start() {

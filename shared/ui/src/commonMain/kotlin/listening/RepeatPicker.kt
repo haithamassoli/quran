@@ -82,12 +82,17 @@ import com.haithamassoli.aywabayan.ui.resources.repeat_range
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-/** The passage being chosen in the listening mode, of one surah; nothing is repeated until it is confirmed. */
+/**
+ * The passage being chosen in the listening mode, of one surah; nothing is repeated until it is confirmed.
+ *
+ * @property running what was repeated when the choice began: it may be complete by the time it is confirmed.
+ */
 internal data class RepeatDraft(
     val surah: Int,
     val from: Int,
     val to: Int,
     val times: Int,
+    val running: ListeningRepeat? = null,
 ) {
     val count: Int get() = AyahKey(surah, 1).surahInfo.ayahCount
 
@@ -109,7 +114,7 @@ internal data class RepeatDraft(
 
     /** What confirming it repeats in [state]: what is repeated already, a whole page too, keeps all but how often. */
     fun repeat(state: ListeningState): ListeningRepeat =
-        state.repeat?.takeIf { it.within(surah) == from..to }?.copy(times = times) ?: repeat()
+        (state.repeat ?: running)?.takeIf { it.within(surah) == from..to }?.copy(times = times) ?: repeat()
 
     companion object {
         /** What is repeated already, as far as it lies in the surah being heard, or the ayahs from the one heard on. */
@@ -118,7 +123,7 @@ internal data class RepeatDraft(
             val running = state.repeat?.within(surah)
             val usual = state.repeatOf(RepeatScope.PASSAGE, USUAL_TIMES, page = null)?.within(surah)
             val range = running ?: usual ?: state.key.ayah..state.key.ayah
-            return RepeatDraft(surah, range.first, range.last, state.repeat?.times ?: USUAL_TIMES)
+            return RepeatDraft(surah, range.first, range.last, state.repeat?.times ?: USUAL_TIMES, state.repeat)
         }
     }
 }

@@ -432,7 +432,11 @@ export function Listening({
           className="listen-round"
           aria-label={t("surahs")}
           title={t("surahs")}
-          onClick={() => show("surahs")}
+          onClick={() => {
+            // It may lead to another surah than the passage is in.
+            setPicking(false);
+            show("surahs");
+          }}
         >
           <IndexIcon />
         </button>
@@ -489,8 +493,6 @@ export function Listening({
             onChoose={(n) => {
               // The surah being heard goes on as it is instead of starting its ayah over.
               if (excerpt || n !== surah || state.phase !== "playing") player.tune(n);
-              // The passage was one of the surah before.
-              if (n !== surah) setPicking(false);
               close();
             }}
           />
