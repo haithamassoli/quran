@@ -67,6 +67,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBeside
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -189,6 +190,9 @@ private fun SearchPane(
 ) {
     val edges = WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(sides)
     val background = AyWaBayanThemeTokens.colors.groupedBackground
+    // The bar and the results' background go across the pane; the field and the rows keep to the middle of a wide one.
+    val shape = LocalWindowShape.current
+    val side = sideRoom(searchPaneWidth(shape) ?: shape.size.width)
     val field = rememberTextFieldState(query)
 
     // Touches end here: under the search the page would turn, toggle the bars or open a sheet, and beside a pane
@@ -199,6 +203,7 @@ private fun SearchPane(
             hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
             field = field,
             edges = edges,
+            side = side,
             onQueryChange = onQueryChange,
             onClose = onClose,
             onSubmit = onSubmit,
@@ -229,6 +234,7 @@ private fun SearchPane(
                         current.sections,
                         tafsirs,
                         ResultActions(onOpen, destinations, search = field::setTextAndPlaceCursorAtEnd),
+                        side,
                     )
                 }
             }
@@ -244,13 +250,15 @@ private fun Modifier.paneBackground(
 
 /**
  * The top bar in search mode: back arrow on the right, the field, and a clear button on the left once something
- * is typed. The keyboard opens with it. [edges] are the insets of the screen's sides the bar reaches.
+ * is typed. The keyboard opens with it. [edges] are the insets of the screen's sides the bar reaches, [side] the room
+ * beside a field in the middle of a wide pane.
  */
 @Composable
 private fun SearchField(
     field: TextFieldState,
     hasResults: Boolean,
     edges: WindowInsets,
+    side: Dp,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
@@ -284,7 +292,7 @@ private fun SearchField(
                 .edgedBelow()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(edges)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp + side, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics {
                     contentDescription = hint

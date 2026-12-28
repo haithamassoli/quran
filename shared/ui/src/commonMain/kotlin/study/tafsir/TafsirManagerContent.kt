@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.downloads.bookSize
 import com.haithamassoli.aywabayan.ui.downloads.storageSize
@@ -102,9 +103,10 @@ internal fun TafsirManagerContent(
         containerColor = colors.groupedBackground,
         topBar = { TafsirTopBar(stringResource(Res.string.study_tafsir_manager_title), onBack) },
     ) { padding ->
+        val side = sideRoom()
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
-            contentPadding = PaddingValues(top = 16.dp, bottom = padding.calculateBottomPadding() + 16.dp),
+            contentPadding = PaddingValues(side, 16.dp, side, padding.calculateBottomPadding() + 16.dp),
         ) {
             item(key = "search") {
                 Box(Modifier.padding(horizontal = 16.dp)) {

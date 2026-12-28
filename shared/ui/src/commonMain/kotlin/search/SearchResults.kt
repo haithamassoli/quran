@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -77,12 +79,15 @@ import org.jetbrains.compose.resources.stringResource
  * A choice among the groups of the mushaf ends with the results it was made on: other words start with everything
  * visible. «في التفاسير» stays while the words are refined, with its filters, which only show there and so only count
  * there.
+ *
+ * @param side the room beside results in the middle of a wide pane.
  */
 @Composable
 internal fun ResultList(
     sections: List<SearchSection>,
     search: TafsirSearch,
     actions: ResultActions,
+    side: Dp,
 ) {
     val tafsirs = search.collect()
     var mushafKind by remember(sections) { mutableStateOf<SearchSectionKind?>(null) }
@@ -95,11 +100,11 @@ internal fun ResultList(
         mushafKind = it
     }
     Column(Modifier.fillMaxSize()) {
-        if (kinds.size > 1 || tafsirs.searched) KindChips(kinds, shown, select)
+        if (kinds.size > 1 || tafsirs.searched) KindChips(kinds, shown, side, select)
         if (kinds.isEmpty()) {
             ResultMessage(stringResource(Res.string.search_no_results))
         } else {
-            Groups(sections, shown, tafsirs, search, actions, select)
+            Groups(sections, shown, tafsirs, search, actions, side, select)
         }
     }
 }
@@ -112,6 +117,7 @@ private fun Groups(
     tafsirs: TafsirsFound,
     search: TafsirSearch,
     actions: ResultActions,
+    side: Dp,
     select: (SearchSectionKind?) -> Unit,
 ) {
     val hafs = rememberQuranFont()
@@ -127,7 +133,11 @@ private fun Groups(
     LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
+        contentPadding =
+            WindowInsets.navigationBars
+                .union(WindowInsets.ime)
+                .add(WindowInsets(left = side, right = side))
+                .asPaddingValues(),
     ) {
         sections.filter { all || it.kind == shown }.forEach { section ->
             section(section, short = all && tafsirs.searched, hafs, actions.open, select)
@@ -156,11 +166,12 @@ private fun Groups(
 private fun KindChips(
     kinds: List<SearchSectionKind>,
     selected: SearchSectionKind?,
+    side: Dp,
     onSelect: (SearchSectionKind?) -> Unit,
 ) {
     LazyRow(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
-        contentPadding = PaddingValues(horizontal = 12.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp + side),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {

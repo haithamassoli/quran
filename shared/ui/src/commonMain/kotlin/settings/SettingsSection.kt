@@ -4,6 +4,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsPlace
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
+import com.haithamassoli.aywabayan.ui.designsystem.ReadingWidth
 import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
 import com.haithamassoli.aywabayan.ui.navigation.ListeningRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
@@ -180,4 +181,4 @@ internal val SPINE_GUTTER = 24.dp
  * The widest the single list grows, on a phone held sideways or a tablet held upright: rows wider than this put
  * their switch too far from their title to read as one line.
  */
-internal val SINGLE_LIST_MAX_WIDTH = 640.dp
+internal val SINGLE_LIST_MAX_WIDTH = ReadingWidth
