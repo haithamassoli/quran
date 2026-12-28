@@ -484,6 +484,12 @@ class WirdTest {
             )
         assertEquals(FRIDAY to FRIDAY, outlook.from to outlook.end)
         assertEquals(1, outlook.days)
+        // Nothing is read on the Sunday it was to end by: the Saturday before is the last day of it.
+        val saturdays = WirdKhatmaPlan(end = SUNDAY + 7, weekdays = setOf(6))
+        for (first in listOf(603, 1)) {
+            val ends = wirdOutlook(WirdRecord(), WirdCommand.Khatma(saturdays, SATURDAY, first, first, 604), SATURDAY)
+            assertEquals(SATURDAY + 7, ends?.end, "from page $first")
+        }
     }
 
     @Test
