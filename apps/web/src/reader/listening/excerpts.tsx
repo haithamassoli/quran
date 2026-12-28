@@ -46,6 +46,7 @@ interface ListProps {
   excerpts: readonly CatalogExcerpt[];
   player: Player;
   favorites: Favorites;
+  onChosen(): void;
 }
 
 /**
@@ -59,6 +60,7 @@ export function ExcerptGroups({
   searching,
   opened,
   onOpened,
+  onChosen,
 }: ListProps & {
   searching: boolean;
   /** Whose recitations are shown. The sheet keeps them, for this list goes with its tab. */
@@ -86,6 +88,7 @@ export function ExcerptGroups({
       phase={heard?.info.id === excerpt.id ? phase : undefined}
       title={title}
       note={note}
+      onChosen={onChosen}
     />
   );
   return (
@@ -149,7 +152,7 @@ export function ExcerptGroups({
 }
 
 /** The starred recitations, each by its passage and then who recites it. */
-export function StarredExcerpts({ excerpts, player, favorites }: ListProps) {
+export function StarredExcerpts({ excerpts, player, favorites, onChosen }: ListProps) {
   const { excerpt: heard, phase } = useSyncExternalStore(
     player.subscribe,
     player.snapshot,
@@ -167,6 +170,7 @@ export function StarredExcerpts({ excerpts, player, favorites }: ListProps) {
           phase={heard?.info.id === excerpt.id ? phase : undefined}
           title={passage(excerpt)}
           note={`${excerpt.person} · ${minutes(excerpt)}`}
+          onChosen={onChosen}
         />
       ))}
     </div>
@@ -201,6 +205,7 @@ function ExcerptRow({
   phase,
   title,
   note,
+  onChosen,
 }: {
   excerpt: CatalogExcerpt;
   player: Player;
@@ -209,6 +214,7 @@ function ExcerptRow({
   phase: string | undefined;
   title: string;
   note: string;
+  onChosen(): void;
 }) {
   const a = useTranslations("Audio");
   const { passage } = useExcerptLabels(player.catalog);
@@ -223,7 +229,10 @@ function ExcerptRow({
         type="button"
         className="voice-choice"
         aria-current={phase !== undefined || undefined}
-        onClick={() => player.playExcerpt(excerpt)}
+        onClick={() => {
+          player.playExcerpt(excerpt);
+          onChosen();
+        }}
       >
         <span className="min-w-0 flex-1">
           <VoiceTitle voice={{ person: title, recording: excerpt.recording }} />

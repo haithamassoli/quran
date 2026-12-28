@@ -82,7 +82,7 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await sheet.getByRole("button", { name: "النتائج في التلاوات المختارة" }).click();
   await expect(sheet.getByRole("radio", { name: "المختارة ١" })).toBeFocused();
   await sheet.getByRole("button", { name: /^منصور السالمي.*مريم ١٦–٣٦ · ٦ دقائق/ }).click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
 
   await expect(page.getByRole("heading", { name: "سورة مريم" })).toBeVisible();
   await expect(page.getByText("تلاوة مختارة · الآيات ١٦–٣٦")).toBeVisible();
@@ -120,7 +120,7 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await expect(sheet.getByRole("button", { name: /^طه / })).toBeInViewport();
   await sheet.getByRole("radio", { name: "القرّاء" }).click();
   await sheet.locator("label").filter({ hasText: "محمود خليل الحصري" }).first().click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "سورة الفاتحة" })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "الآية ٢ من ٧");
   await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible();
@@ -190,6 +190,88 @@ test("a starred reciter and a starred recitation are found again after a reload"
   await tab("المفضلة").click();
   await expect(starRecitation).toHaveCount(0);
   await sheet.locator("label").filter({ hasText: "ماهر المعيقلي" }).click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(button(page, "القارئ ماهر المعيقلي")).toBeVisible();
+});
+
+test("the arrow keys pass through the voices, and Enter settles on one", async ({ page }) => {
+  await stub(page);
+  await page.goto("/surah/1?mode=listening");
+  const card = button(page, "القارئ محمود خليل الحصري");
+  await card.click();
+  const sheet = page.getByRole("dialog", { name: "القارئ" });
+  const heard = sheet.locator(".voice-choice input:checked");
+  await heard.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(card).toHaveCount(0);
+  await page.keyboard.press("ArrowUp");
+  await expect(heard).toBeFocused();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(sheet).toHaveCount(0);
+  await expect(card).toBeFocused();
+
+  // An arrow key let go in the search does not keep the next press from closing the sheet, though the only voice found
+  // is one it could not move from.
+  await card.click();
+  const search = sheet.getByRole("textbox");
+  await search.fill("إسلام");
+  await expect(sheet.locator(".voice-choice")).toHaveCount(1);
+  await sheet.locator(".voice-choice input").focus();
+  await page.keyboard.down("ArrowDown");
+  await search.click();
+  await page.keyboard.up("ArrowDown");
+  await sheet.locator(".voice-choice").click();
+  await expect(sheet).toHaveCount(0);
+});
+
+test("everything in the surah's colours moves into the next surah's together", async ({ page }) => {
+  await stub(page);
+  await page.goto("/surah/1?mode=listening");
+  await button(page, "القارئ محمود خليل الحصري").click();
+  await expect(page.getByRole("dialog", { name: "القارئ" })).toBeVisible();
+  // How far, of 255, the rows and the play button ever are from the colour they are painted with, while the palette
+  // of a surah that begins under the open sheet arrives.
+  const { moved, apart } = await page.evaluate(async () => {
+    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const channels = (color: string) => {
+      if (!context) return [];
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data];
+    };
+    const colour = (element: Element) => channels(getComputedStyle(element).backgroundColor);
+    const gap = (a: number[], b: number[]) =>
+      Math.max(...a.map((v, i) => Math.abs(v - (b[i] ?? 0))));
+    const pairs = (
+      [
+        [".listening-sheet", ".voice-row:not([data-heard])", "var(--card)"],
+        [".listening-sheet", ".segmented [data-checked]", "var(--primary)"],
+        [".listening", ".listen-play", "var(--surah-accent)"],
+      ] as const
+    ).map(([scope, part, background]) => {
+      const root = document.querySelector<HTMLElement>(scope);
+      const painted = root?.querySelector(part);
+      if (!root || !painted) throw new Error(`No ${part}`);
+      const wanted = document.createElement("i");
+      wanted.style.background = background;
+      root.append(wanted);
+      return { root, painted, wanted, first: colour(wanted) };
+    });
+    for (const { root } of pairs) {
+      root.style.setProperty("--surah-base", "#2e1218");
+      root.style.setProperty("--surah-mid", "#74303f");
+      root.style.setProperty("--surah-accent", "#ffb0bf");
+    }
+    let apart = 0;
+    const start = performance.now();
+    while (performance.now() - start < 1000) {
+      await new Promise(requestAnimationFrame);
+      for (const { painted, wanted } of pairs)
+        apart = Math.max(apart, gap(colour(painted), colour(wanted)));
+    }
+    return { moved: Math.min(...pairs.map((p) => gap(p.first, colour(p.wanted)))), apart };
+  });
+  expect(moved).toBeGreaterThan(10);
+  expect(apart).toBeLessThanOrEqual(2);
 });

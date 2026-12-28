@@ -37,8 +37,7 @@ const words = {
 
 /**
  * «القارئ» (native ListeningVoices.kt): the reciters, the selected recitations by who recites them, and what is starred
- * of both, under one search. It opens on the tab of what is heard. A choice does not close it: the voice answers at once
- * and the reader goes on until it sounds right.
+ * of both, under one search. It opens on the tab of what is heard, and a choice closes it.
  */
 export function ReciterSheet({ player, onClose }: { player: Player; onClose(): void }) {
   const t = useTranslations("Audio");
@@ -101,7 +100,13 @@ export function ReciterSheet({ player, onClose }: { player: Player; onClose(): v
     return () => cancelAnimationFrame(frame);
   }, []);
   const rows = (voices: readonly CatalogReciter[]) => (
-    <ReciterRows voices={voices} player={player} favorites={favorites} label={t("reciters")} />
+    <ReciterRows
+      voices={voices}
+      player={player}
+      favorites={favorites}
+      label={t("reciters")}
+      onChosen={onClose}
+    />
   );
   return (
     <Sheet title={t("reciter")} onClose={onClose} bodyRef={body}>
@@ -152,6 +157,7 @@ export function ReciterSheet({ player, onClose }: { player: Player; onClose(): v
                 searching={searching}
                 opened={people}
                 onOpened={showPeople}
+                onChosen={onClose}
               />
             )}
             {tab === "favorites" && !searching && count.favorites === 0 && (
@@ -180,6 +186,7 @@ export function ReciterSheet({ player, onClose }: { player: Player; onClose(): v
                   excerpts={starred.excerpts}
                   player={player}
                   favorites={favorites}
+                  onChosen={onClose}
                 />
                 <ExcerptSource />
               </section>
@@ -201,17 +208,23 @@ function ReciterRows({
   player,
   favorites,
   label,
+  onChosen,
 }: {
   voices: readonly CatalogReciter[];
   player: Player;
   favorites: Favorites;
   label: string;
+  /** Also for the voice that is heard already. Not for the arrow keys, which only pass through the voices. */
+  onChosen(): void;
 }) {
   const t = useTranslations("Audio");
   const group = useId();
   const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const transfers = useTransfers(player.catalog);
   const { surah: own } = ownPlace(state);
+  // An arrow key is down, and the browser clicks the radio it moves to. Ended by that click or by the next press, not by
+  // the key coming up: the focus may be in the search by then.
+  const passing = useRef(false);
   return (
     <div role="radiogroup" aria-label={label} className="voice-rows">
       {voices.map((reciter) => {
@@ -228,14 +241,32 @@ function ReciterRows({
             starred={isStarred(favorites, "reciters", reciter.id)}
             onStar={() => toggleStar("reciters", reciter.id)}
           >
-            {/* A real radio, drawn by the row: arrow keys move the choice, and the voice changes with it. */}
-            <label className="voice-choice">
+            {/* A real radio, drawn by the row: arrow keys move the choice, and the voice changes with it. Space, Enter
+                or a press settles on it. */}
+            <label
+              className="voice-choice"
+              onPointerDown={() => {
+                passing.current = false;
+              }}
+            >
               <input
                 type="radio"
                 name={group}
                 className="sr-only"
                 checked={heard}
                 onChange={() => player.setReader(reciter.id)}
+                onKeyDown={(e) => {
+                  passing.current = e.key.startsWith("Arrow");
+                  // None is chosen while a selected recitation is heard: Enter chooses, as Space does by itself.
+                  if (e.key !== "Enter") return;
+                  // Or the same press would open the sheet again, from the button that has the focus by then.
+                  e.preventDefault();
+                  e.currentTarget.click();
+                }}
+                onClick={() => {
+                  if (!passing.current) onChosen();
+                  passing.current = false;
+                }}
               />
               <span className="min-w-0 flex-1">
                 <ReciterTitle reciter={reciter} />

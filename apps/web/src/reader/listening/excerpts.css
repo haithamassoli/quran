@@ -41,7 +41,7 @@
   background: var(--person, var(--card));
   text-align: start;
   transition:
-    background-color 0.2s,
+    background-color var(--colour-fade, 0.2s),
     border-radius 0.2s var(--spatial);
 }
 .excerpt-person:focus-visible {

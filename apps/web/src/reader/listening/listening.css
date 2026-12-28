@@ -57,6 +57,11 @@
   --input: rgb(255 247 222 / 0.32);
   --track: rgb(255 247 222 / 0.16);
   --ring: var(--gold);
+  /*
+   * A control's own fade of its colour (background-color var(--colour-fade, …)). It would start over with every frame
+   * of the move into the next surah's colours, and so keep the old ones until that is over: a sheet in patches of both.
+   */
+  --colour-fade: 0s;
   color-scheme: dark;
   background: var(--sheet);
   color: var(--pearl);
@@ -691,6 +696,12 @@
   background: var(--surah-accent);
   color: var(--surah-base);
 }
+.listening .listen-play {
+  /* Without a fade of its colour, for the reason of --colour-fade above: it moves with the surah's. */
+  transition:
+    border-radius 0.25s var(--spatial),
+    scale 0.15s;
+}
 .listen-play[data-active] {
   border-radius: calc(var(--play) * 0.3);
 }
@@ -1001,7 +1012,7 @@
   text-align: center;
   transition:
     border-radius 0.2s var(--spatial),
-    background-color 0.2s;
+    background-color var(--colour-fade, 0.2s);
 }
 .listen-choice:nth-child(1) {
   border-start-start-radius: 1.5rem;

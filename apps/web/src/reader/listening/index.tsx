@@ -301,13 +301,11 @@ function SceneActions({
 function BackgroundSheet({
   scene,
   phase,
-  surah,
   choose,
   onClose,
 }: {
   scene: Scene;
   phase: number;
-  surah: number;
   choose: (scene: Scene) => void;
   onClose: () => void;
 }) {
@@ -328,12 +326,7 @@ function BackgroundSheet({
                 onClose();
               }}
             >
-              <Backdrop
-                scene={id}
-                phase={phase}
-                className="listen-thumb"
-                style={paletteStyle(surah)}
-              />
+              <Backdrop scene={id} phase={phase} className="listen-thumb" />
               <span className="flex-1 text-start">{t(id)}</span>
               <span className="listen-radio" aria-hidden="true" />
             </button>
@@ -508,7 +501,6 @@ export function Listening({
           <BackgroundSheet
             scene={scene}
             phase={phase}
-            surah={surah}
             onClose={close}
             choose={(id) => {
               setScene(id);

@@ -150,12 +150,10 @@ export function Backdrop({
   scene,
   phase,
   className = "",
-  style,
 }: {
   scene: Scene;
   phase: number;
   className?: string;
-  style?: CSSProperties;
 }) {
   const sky = scene === "sky" ? skyAt(phase) : undefined;
   const night = sky?.night ?? 0;
@@ -163,7 +161,7 @@ export function Backdrop({
     <div
       className={`listen-backdrop ${className}`}
       data-scene={scene}
-      style={sky ? { ...skyStyle(sky), ...style } : style}
+      style={sky && skyStyle(sky)}
       aria-hidden="true"
     >
       {lights[scene]?.map((light) => (

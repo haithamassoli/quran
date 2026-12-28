@@ -25,7 +25,7 @@
   color: var(--on-primary-container);
   transition:
     border-radius 0.2s var(--spatial),
-    background-color 0.2s;
+    background-color var(--colour-fade, 0.2s);
 }
 .speed-step svg {
   width: 1.5rem;
@@ -92,8 +92,8 @@
   white-space: nowrap;
   transition:
     border-radius 0.2s var(--spatial),
-    background-color 0.2s,
-    color 0.2s;
+    background-color var(--colour-fade, 0.2s),
+    color var(--colour-fade, 0.2s);
 }
 .speed-grid button:first-child {
   border-start-start-radius: 1.25rem;
