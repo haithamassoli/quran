@@ -62,13 +62,13 @@ internal fun BoxScope.ListenChrome(
     recite: (Passage) -> Unit,
 ) {
     val listen = practice.listen
-    var choosing by rememberSaveable { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf<ListenSheet?>(null) }
     SystemBack { if (listen.session == null) listen.close(practice) else listen.change() }
     listen.session?.let { ListenSound(it) }
     val top: @Composable (Modifier) -> Unit = { ListenTopRow(practice, it) }
     val dock: @Composable (Modifier) -> Unit = { modifier ->
         key(listen.stage) {
-            ListenDock(listen, { choosing = true }, modifier.fadesIn(BarRise)) {
+            ListenDock(listen, { sheet = it }, modifier.fadesIn(BarRise)) {
                 listen.leave()
                 recite(it)
             }
@@ -101,13 +101,28 @@ internal fun BoxScope.ListenChrome(
             }
         }
     }
-    if (choosing) {
-        ListenPassageSheet(listen.passage, { choosing = false }) {
-            choosing = false
-            listen.choose(it)
+    val close = { sheet = null }
+    when (sheet) {
+        null -> {}
+
+        ListenSheet.PASSAGE -> {
+            ListenPassageSheet(listen.passage, close) {
+                close()
+                listen.choose(it)
+            }
+        }
+
+        ListenSheet.RECITERS -> {
+            ListenRecitersSheet(listen.options.reciter, close) {
+                close()
+                listen.options = listen.options.copy(reciter = it)
+            }
         }
     }
 }
+
+/** What the setup opens over itself. */
+internal enum class ListenSheet { PASSAGE, RECITERS }
 
 /** On a phone held upright the row and the dock stand over the page, which slides clear of them ([ListenView]). */
 @Composable
@@ -202,13 +217,13 @@ internal fun passageName(passage: Passage): String {
 @Composable
 private fun ListenDock(
     listen: ListenPractice,
-    choose: () -> Unit,
+    open: (ListenSheet) -> Unit,
     modifier: Modifier = Modifier,
     recite: (Passage) -> Unit,
 ) {
     val session = listen.session
     when {
-        session == null -> ListenSetup(listen, choose, modifier)
+        session == null -> ListenSetup(listen, open, modifier)
         session.step == null -> ListenEnd(listen, session, recite, modifier)
         else -> ListenPlayer(session, modifier)
     }

@@ -24,10 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,7 +75,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ListenSetup(
     listen: ListenPractice,
-    choose: () -> Unit,
+    open: (ListenSheet) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val options = listen.options
@@ -88,7 +84,8 @@ internal fun ListenSetup(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
-            val reciter = @Composable { ReciterChoice(options.reciter) { listen.options = options.copy(reciter = it) } }
+            val choose = { open(ListenSheet.PASSAGE) }
+            val reciter = @Composable { ReciterChoice(options.reciter) { open(ListenSheet.RECITERS) } }
             if (largeText()) {
                 PassageTitle(options.passage, choose, Modifier.fillMaxWidth())
                 reciter()
@@ -153,13 +150,12 @@ private fun PassageTitle(
 @Composable
 private fun ReciterChoice(
     reciter: String,
-    change: (String) -> Unit,
+    open: () -> Unit,
 ) {
-    var open by rememberSaveable { mutableStateOf(false) }
     val label = stringResource(Res.string.listen_reader)
     val name = reciterName(reciter)
     Surface(
-        onClick = { open = true },
+        onClick = open,
         shape = CircleShape,
         color = AyWaBayanThemeTokens.colors.tertiaryBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
@@ -187,17 +183,11 @@ private fun ReciterChoice(
             Icon(painterResource(Res.drawable.ic_expand), null, Modifier.rotate(DOWN).size(16.dp))
         }
     }
-    if (open) {
-        ListenRecitersSheet(reciter, { open = false }) {
-            open = false
-            change(it)
-        }
-    }
 }
 
 /** Beside each other the parts of the setup would then have room for a word or two each: they stand one under the other. */
 @Composable
-private fun largeText() = LocalDensity.current.fontScale > COMPACT_FONT_SCALE
+internal fun largeText() = LocalDensity.current.fontScale > COMPACT_FONT_SCALE
 
 /** The three numbers beside each other, or in large text one under the other. */
 @Composable
