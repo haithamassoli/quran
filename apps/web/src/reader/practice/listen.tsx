@@ -63,7 +63,9 @@ const BEADS = 5;
 function useShownPage(first: ReaderPage) {
   const [number, turnTo] = useState(first.page);
   const [shown, show] = useState(first);
-  const [failed, fail] = useState(false);
+  // Of that page alone: another one is asked for all the same.
+  const [missing, miss] = useState<number>();
+  const failed = missing === number;
   useEffect(() => {
     if (failed) return;
     let current = true;
@@ -75,14 +77,14 @@ function useShownPage(first: ReaderPage) {
           if (current) show(page);
         },
         () => {
-          if (current) fail(true);
+          if (current) miss(number);
         },
       );
     return () => {
       current = false;
     };
   }, [number, failed]);
-  return { number, shown, failed, turnTo, retry: () => fail(false) };
+  return { number, shown, failed, turnTo, retry: () => miss(undefined) };
 }
 
 /**

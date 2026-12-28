@@ -855,9 +855,17 @@ test("listen and repeat takes its passage from the page, hides its words and ste
         markers: ayahs.map((ayah) => ({ key: 1000 + ayah, line: ayah, x: 0.1, y: 0.5 })),
       }),
   });
+  await page.route("**/api/mushaf/page/3", (route) => route.abort());
   await enterPractice(page);
   await openTool(page, "استمع وردّد");
   const screen = page.getByRole("dialog", { name: "استمع وردّد" });
+  // A page that did not load says so, and leaves the ones around it to be turned to.
+  await screen.getByRole("button", { name: "الصفحة التالية", exact: true }).click();
+  await screen.getByRole("button", { name: "الصفحة التالية", exact: true }).click();
+  await expect(screen.getByRole("alert")).toBeVisible();
+  await screen.getByRole("button", { name: "الصفحة السابقة", exact: true }).click();
+  await expect(screen.getByRole("alert")).toHaveCount(0);
+  await screen.getByRole("button", { name: "الصفحة السابقة", exact: true }).click();
   const from = screen.getByRole("slider", { name: "بداية المقطع" });
   const to = screen.getByRole("slider", { name: "نهاية المقطع" });
   await expect(to).toHaveAttribute("aria-valuetext", "الآية ٣");
