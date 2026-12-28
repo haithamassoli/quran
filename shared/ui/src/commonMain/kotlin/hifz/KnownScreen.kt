@@ -124,21 +124,37 @@ internal fun KnownScreen(
         }
     }
     if (LocalWindowShape.current.sideways) {
-        // Above and below each other, the tabs and the answers leave a phone on its side no room for the cells.
         HifzFrame(title, onBack) { padding ->
-            Row(Modifier.padding(padding).fillMaxSize()) {
-                grid(Modifier.weight(1f))
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    tabs()
-                    answers()
-                }
+            GridBeside(grid, Modifier.padding(padding)) {
+                tabs()
+                answers()
             }
         }
     } else {
-        HifzFrame(title, onBack, header = tabs, foot = answers) { padding -> grid(Modifier.padding(padding)) }
+        HifzFrame(title, onBack, header = tabs, foot = answers) { padding ->
+            grid(Modifier.padding(padding).padding(horizontal = ColumnEdge))
+        }
+    }
+}
+
+/** Above and below each other, the tabs and the answers leave a phone on its side no room for the cells of [grid]. */
+@Composable
+private fun GridBeside(
+    grid: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val columns = hifzColumns()
+    Row(
+        modifier.fillMaxSize().padding(horizontal = ColumnEdge),
+        horizontalArrangement = Arrangement.spacedBy(columns.gap),
+    ) {
+        grid(Modifier.weight(columns.first))
+        Column(
+            Modifier.weight(columns.second).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
     }
 }
 
@@ -175,7 +191,7 @@ private fun KnownGrid(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyVerticalGrid(
             GridCells.Adaptive(tab.cell),
-            Modifier.widthIn(max = HifzWidth).fillMaxSize().padding(horizontal = 16.dp),
+            Modifier.widthIn(max = HifzWidth - ColumnEdge * 2).fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(GridGap),
             verticalArrangement = Arrangement.spacedBy(GridGap),
         ) {
