@@ -43,6 +43,8 @@ internal class WirdDoors(
     /** Closes everything over the reader and asks it for this. */
     val read: (AppLink) -> Unit,
     val hifz: () -> Unit,
+    /** Back to where a wird was to be added, once it is: past the ready ones and the page it was made on. */
+    val made: () -> Unit,
 )
 
 private enum class WirdSection(
@@ -72,7 +74,7 @@ internal sealed interface WirdSheet {
     ) : WirdSheet
 }
 
-/** «وردي»: today's portions and how they went; before there is any, the four to begin with. */
+/** «وردي»: today's portions and how they went; before there is any, the ready ones to begin with. */
 @Composable
 internal fun WirdScreen(
     doors: WirdDoors,
@@ -85,7 +87,7 @@ internal fun WirdScreen(
         }
 
         now.fresh -> {
-            HifzScaffold(stringResource(Res.string.wird_title), doors.back) {
+            HifzScaffold(stringResource(Res.string.wird_title), doors.back, foot = { CustomWird(doors) }) {
                 WirdStart(now, { viewModel.send(it) }, doors)
             }
         }
@@ -109,7 +111,7 @@ private fun Hub(
         doors.back,
         actions = {
             val tint = AyWaBayanThemeTokens.colors.tint
-            if (!now.on.paused && now.kinds.isNotEmpty()) {
+            if (!now.on.paused && now.wirds.isNotEmpty()) {
                 DockIcon(
                     Res.drawable.ic_pause,
                     stringResource(Res.string.wird_pause),
@@ -157,7 +159,7 @@ private fun WirdSheets(
     when (sheet) {
         is WirdSheet.Hand -> HandSheet(now, sheet, send, close)
         is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) }, close)
-        is WirdSheet.Day -> DaySheet(now, sheet.day, open, close)
+        is WirdSheet.Day -> DaySheet(now, sheet.day, send, open, close)
         null -> Unit
     }
 }

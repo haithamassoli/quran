@@ -12,8 +12,10 @@ import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
+import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_open
@@ -61,12 +63,21 @@ internal class WirdWords(
         return (weekStart(local)..local + DAYS_AHEAD).map { day ->
             // A day lived twice on a trip shows the later one's reading, where the next minutes are counted too.
             val on = wirdOn(record, if (day == local) today else day, today)
+            // The week behind is of one wird, of several surahs the one the day asks for. A day to come has its own first:
+            // the khatma of Ramadan may begin, or one end, before the app is there to ask again.
             val stand =
-                on.stands.find { it.kind == shown } ?: WirdStand(shown, WirdState.NONE, shown == WirdKind.KHATMA)
+                on.main?.takeIf { day > local }
+                    ?: on.stands.find { it.kind == shown }
+                    ?: WirdStand(shown, WirdState.NONE, shown == WirdKind.KHATMA)
             val (tap, step, tapped) =
                 when {
-                    shown == WirdKind.TAFSIR -> Triple(TAFSIR, MINUTES_A_TAP, on.read.taps.tafsir)
+                    // A surah is read or it is not: there is nothing for a + to add.
+                    stand.kind == WirdKind.SURAH -> Triple(SURAH, 0, 0)
+
+                    stand.kind == WirdKind.TAFSIR -> Triple(TAFSIR, MINUTES_A_TAP, on.read.taps.tafsir)
+
                     stand.pages -> Triple(PAGES, 1, on.read.taps.pages)
+
                     else -> Triple(MINUTES, MINUTES_A_TAP, on.read.taps.minutes)
                 }
             WirdCardDay(
@@ -79,7 +90,7 @@ internal class WirdWords(
                 tap = tap,
                 step = step,
                 tapped = tapped,
-                alone = on.stands.none { it.pending && it.kind != shown },
+                alone = on.stands.none { it.pending && it != stand },
             )
         }
     }
@@ -90,8 +101,11 @@ internal class WirdWords(
             WirdState.PAUSED -> say(Res.string.wird_paused)
             WirdState.DONE -> say(Res.string.wird_done)
             WirdState.OPEN -> say(if (pages) Res.string.wird_open_pages else Res.string.wird_open_minutes)
-            else -> say(Res.string.wird_of_minutes, counted(target, formsAfter(pages)))
+            else -> surah?.let { named(it) } ?: say(Res.string.wird_of_minutes, counted(target, formsAfter(pages)))
         }
+
+    /** «سورة الكهف». */
+    private suspend fun named(surah: Int) = say(Res.string.recite_surah, surahName(surah))
 
     /** What each of the coming days asks for, while it has not got it. */
     suspend fun alerts(
@@ -115,14 +129,16 @@ internal class WirdWords(
     /** «١٥ دقيقة من القراءة، و٤ صفحات من ختمتك». The whole portion and not what is left, so that it stands all day. */
     private suspend fun asked(stands: List<WirdStand>): String =
         stands
-            .map {
+            .map { stand ->
                 val part =
-                    when (it.kind) {
+                    when (stand.kind) {
                         WirdKind.KHATMA -> Res.string.wird_alert_khatma
                         WirdKind.READING -> Res.string.wird_alert_reading
                         WirdKind.TAFSIR -> Res.string.wird_alert_tafsir
+                        WirdKind.SURAH -> null
                     }
-                say(part, counted(it.target, formsOf(it.pages)))
+                part?.let { say(it, counted(stand.target, formsOf(stand.pages))) }
+                    ?: stand.surah?.let { named(it) }.orEmpty()
             }.reduce { all, next -> say(Res.string.wird_alert_and, all, next) }
 
     suspend fun label(answer: WirdAnswer): String =
@@ -181,6 +197,7 @@ internal class WirdWords(
 internal const val PAGES = "pages"
 internal const val MINUTES = "minutes"
 internal const val TAFSIR = "tafsir"
+internal const val SURAH = "surah"
 private const val MINUTES_A_TAP = 5
 
 /** As far as the reminders are planned. */

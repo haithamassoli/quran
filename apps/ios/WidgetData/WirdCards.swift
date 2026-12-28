@@ -15,7 +15,7 @@ struct SavedWirdDay: Codable, Equatable, Sendable {
     let target: Int
     let detail: String
     let done: String
-    /// «pages», «minutes» or «tafsir»: what the + adds, `step` at a time.
+    /// «pages», «minutes» or «tafsir»: what the + adds, `step` at a time. «surah» for one, which has no +.
     let tap: String
     let step: Int
     /// The taps of this day, in units of `tap`, that `value` already includes.
@@ -34,7 +34,9 @@ struct SavedWirdDay: Codable, Equatable, Sendable {
         case "open": value > 0 ? .done : .due
         default: value > 0 ? .part(Double(value) / Double(max(target, 1))) : .due
         }
-        return WirdShown(value: value, target: target, mark: mark, text: finished ? done : detail)
+        return WirdShown(
+            value: value, target: target, mark: mark, text: finished ? done : detail, adds: tap != "surah"
+        )
     }
 }
 
@@ -56,6 +58,8 @@ struct WirdShown: Equatable, Sendable {
     let mark: Mark
     /// Under the number: «من ١٥ دقيقة», or «أتممت وردك».
     let text: String
+    /// Whether it has a +. A surah is read or it is not: a tap opens «وردي», where it is marked.
+    var adds = true
 
     var finished: Bool { mark == .done }
 

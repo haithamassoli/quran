@@ -140,6 +140,30 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(false, host.days.first { it.day == TODAY + 1 }.alone)
         }
 
+    // «الكهف» on a Friday and «الملك» every day: each day shows its own, with nothing for a + to count.
+    @Test
+    fun eachDayOfTheWidgetShowsTheSurahItAsksFor() =
+        runTest {
+            val friday = TODAY + 5
+            val everyDay = (0..6).toSet()
+            val surahs =
+                WirdRecord()
+                    .after(WirdCommand.Surah(18, setOf(5)), TODAY)
+                    .after(WirdCommand.Surah(67, everyDay), TODAY)
+            val cards = words.cards(surahs, TODAY).associateBy { it.day }
+            assertEquals(listOf("surah", "surah"), listOf(TODAY, friday).map { cards.getValue(it).tap })
+            assertEquals(listOf(3, 12), listOf(TODAY, friday).map { cards.getValue(it).target })
+            assertEquals(listOf(true, false), listOf(TODAY, friday).map { cards.getValue(it).alone })
+            // A khatma still to begin leads from its first day, though the app was not opened since.
+            val later = surahs.after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), friday), TODAY)
+            val ahead = words.cards(later, TODAY).associateBy { it.day }
+            assertEquals(listOf("surah", "pages"), listOf(TODAY, friday).map { ahead.getValue(it).tap })
+            // Alone it leaves the days between without a wird, and without a reminder.
+            val kahf = WirdRecord().after(WirdCommand.Surah(18, setOf(5)), TODAY)
+            assertEquals("none", words.cards(kahf, TODAY).first { it.day == TODAY }.state)
+            assertEquals(friday, words.alerts(kahf, TODAY).first().day)
+        }
+
     @Test
     fun comingBackToTheAppTellsNothingThatIsKnown() =
         runTest {

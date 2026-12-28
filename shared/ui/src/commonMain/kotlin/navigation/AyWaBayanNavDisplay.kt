@@ -66,10 +66,11 @@ import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import com.haithamassoli.aywabayan.ui.tour.NewsEffect
+import com.haithamassoli.aywabayan.ui.wird.WirdAddScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdCenter
+import com.haithamassoli.aywabayan.ui.wird.WirdCustomScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdDoors
-import com.haithamassoli.aywabayan.ui.wird.WirdGoalScreen
-import com.haithamassoli.aywabayan.ui.wird.WirdKhatmaScreen
+import com.haithamassoli.aywabayan.ui.wird.WirdOne
 import com.haithamassoli.aywabayan.ui.wird.WirdPlansScreen
 import com.haithamassoli.aywabayan.ui.wird.WirdScreen
 import kotlinx.coroutines.flow.collectLatest
@@ -264,11 +265,13 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             open = { backStack.add(it) },
             read = { AppShortcuts.open(it.id) },
             hifz = { backStack.openHub(HifzRoute()) },
+            made = { while (backStack.last().run { this is WirdAddRoute || this is WirdCustomRoute }) backStack.pop() },
         )
     entry<WirdRoute> { WirdScreen(doors) }
     entry<WirdPlansRoute> { WirdPlansScreen(doors) }
-    entry<WirdGoalRoute> { route -> WirdGoalScreen(route.kind, doors.back) }
-    entry<WirdKhatmaRoute> { WirdKhatmaScreen(doors.back) }
+    entry<WirdAddRoute> { WirdAddScreen(doors) }
+    entry<WirdCustomRoute> { route -> WirdCustomScreen(doors, template = route.template) }
+    entry<WirdEditRoute> { route -> WirdCustomScreen(doors, WirdOne(route.kind, route.surah)) }
 }
 
 /**

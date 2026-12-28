@@ -145,6 +145,6 @@ extension WidgetDay {
 
 extension WirdShown {
     func digits(western: Bool) -> Self {
-        Self(value: value, target: target, mark: mark, text: text.digits(western: western))
+        Self(value: value, target: target, mark: mark, text: text.digits(western: western), adds: adds)
     }
 }

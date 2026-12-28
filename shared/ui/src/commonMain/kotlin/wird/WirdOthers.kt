@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
@@ -12,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
@@ -23,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.wird_add_to
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
@@ -30,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_open
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
 import com.haithamassoli.aywabayan.ui.resources.wird_rest
+import com.haithamassoli.aywabayan.ui.resources.wird_surah_check
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -38,6 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun OtherWirds(
     now: WirdShown,
+    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
     open: (WirdSheet) -> Unit,
 ) {
@@ -48,16 +54,20 @@ internal fun OtherWirds(
     if (count == 0) return
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         others.forEachIndexed { index, stand ->
-            val label = stringResource(stand.kind.label)
+            val label = stand.one.name()
             HifzRow(
                 label,
                 stand.line(),
-                onClick = { doors.read(now.goOn(stand.kind)) },
+                onClick = { doors.read(now.goOn(stand)) },
                 shape = joinedShape(index, count),
                 leading = { RingedIcon(stand.share, stand.kind.icon, mirrored = stand.kind == WirdKind.TAFSIR) },
                 trailing = {
-                    AddButton(stringResource(Res.string.wird_add_to, label)) {
-                        open(WirdSheet.Hand(now.today, stand.kind))
+                    if (stand.kind == WirdKind.SURAH) {
+                        SurahCheck(stand, now.on.read, send)
+                    } else {
+                        AddButton(stringResource(Res.string.wird_add_to, label)) {
+                            open(WirdSheet.Hand(now.today, stand.kind))
+                        }
                     }
                 },
             )
@@ -105,6 +115,40 @@ private fun RingedIcon(
         val turned = if (mirrored) Modifier.mirroredInRtl() else Modifier
         Icon(painterResource(icon), null, Modifier.size(22.dp).then(turned), tint = MaterialTheme.colorScheme.primary)
     }
+}
+
+/**
+ * Marks a surah as read on the day [read], or takes the mark back. One the app saw read whole stays checked: there is no
+ * mark on it to take.
+ */
+@Composable
+internal fun SurahCheck(
+    stand: WirdStand,
+    read: WirdDay,
+    send: (WirdCommand) -> Unit,
+) {
+    val surah = stand.surah ?: return
+    val scheme = MaterialTheme.colorScheme
+    val mark = rememberSurahMark(send)
+    val inApp = surah in read.surahs
+    val label = stringResource(Res.string.wird_surah_check, surahTitle(surah))
+    FilledTonalIconToggleButton(
+        checked = inApp || surah in read.handSurahs,
+        onCheckedChange = { mark(read.day, surah, it) },
+        enabled = !inApp,
+        shapes = IconButtonDefaults.toggleableShapes(),
+        modifier = Modifier.size(48.dp),
+        colors =
+            IconButtonDefaults.filledTonalIconToggleButtonColors(
+                containerColor = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                checkedContainerColor = scheme.primary,
+                checkedContentColor = scheme.onPrimary,
+                // Not faint: it is as done as one marked by hand.
+                disabledContainerColor = scheme.primary,
+                disabledContentColor = scheme.onPrimary,
+            ),
+    ) { Icon(painterResource(Res.drawable.ic_check), label) }
 }
 
 @Composable

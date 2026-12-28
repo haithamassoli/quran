@@ -188,7 +188,7 @@ private struct SmallWird: View {
             DayRing(shown: shown).frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack(spacing: 4) {
                 WirdName(shown: shown).padding(.leading, 6)
-                AddButton().frame(width: 44, height: 44)
+                if shown.adds { AddButton().frame(width: 44, height: 44) }
             }
         }
         .padding(Metric.padding)
@@ -208,7 +208,7 @@ private struct MediumWird: View {
             HStack(spacing: 14) {
                 DayRing(shown: shown)
                 WirdName(shown: shown, large: true)
-                AddButton().frame(width: 60)
+                if shown.adds { AddButton().frame(width: 60) }
             }
             .frame(maxHeight: .infinity)
             WeekTiles(week: week, today: today).frame(height: 50)

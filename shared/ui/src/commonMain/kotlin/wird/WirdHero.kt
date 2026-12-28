@@ -31,15 +31,18 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.core.wird.prayerPages
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
+import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.wird_by_prayer
 import com.haithamassoli.aywabayan.ui.resources.wird_done
 import com.haithamassoli.aywabayan.ui.resources.wird_due
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_done
@@ -71,7 +74,11 @@ internal fun WirdHero(
                 WirdRing(main.share, Modifier.size(HeroRing))
                 HeroText(main)
             }
-            Week(now, main.kind, open)
+            // A guide and nothing more: the day asks for the whole of it, whenever it is read.
+            prayerPages(main.target)?.takeIf { main.pending && main.pages && main.kind != WirdKind.SURAH }?.let {
+                Hint(stringResource(Res.string.wird_by_prayer, counted(it, formsAfter(pages = true))))
+            }
+            Week(now, main.one, open)
         }
     }
 }
@@ -86,9 +93,10 @@ private fun HeroText(main: WirdStand) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                stringResource(main.kind.label),
+                main.one.name(),
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMediumEmphasized,
+                textAlign = TextAlign.Center,
             )
             val style = MaterialTheme.typography.displayLargeEmphasized
             Text(
@@ -132,13 +140,13 @@ internal fun WirdStand.detail(): String =
 @Composable
 private fun Week(
     now: WirdShown,
-    kind: WirdKind,
+    one: WirdOne,
     open: (WirdSheet) -> Unit,
 ) {
     val first = weekStart(now.today)
     Row(Modifier.fillMaxWidth()) {
         for (day in first until first + DAYS_IN_WEEK) {
-            val stand = remember(now, day) { wirdOn(now.record, day, now.today).stands.find { it.kind == kind } }
+            val stand = remember(now, day) { wirdOn(now.record, day, now.today).stands.find { it.one == one } }
             val name = stringResource(WeekdayNames[weekdayOf(day)])
             val said = stand?.state?.said?.let { stringResource(it) }
             Column(

@@ -20,7 +20,7 @@ internal fun ReminderOffer(now: WirdShown) {
     // Kept while the screen is open: turned on, it unfolds when it comes.
     val offered = rememberSaveable { !settings.wird }
     val began =
-        now.record.run { reading + tafsir + khatmaDays }.minOfOrNull { it.from } ?: return
+        now.record.run { reading + tafsir + khatmaDays + surahs.values.flatten() }.minOfOrNull { it.from } ?: return
     if (offered && !now.on.paused && now.today - began < DAYS_IN_WEEK) HifzGroup { WirdReminderRows() }
 }
 

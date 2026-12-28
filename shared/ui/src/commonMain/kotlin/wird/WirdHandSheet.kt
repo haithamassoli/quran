@@ -39,7 +39,9 @@ import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
 import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.counted
+import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_added
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
 import com.haithamassoli.aywabayan.ui.resources.wird_answer_undo
@@ -55,6 +57,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_hand_tafsir
 import com.haithamassoli.aywabayan.ui.resources.wird_hand_title
 import com.haithamassoli.aywabayan.ui.resources.wird_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
+import com.haithamassoli.aywabayan.ui.resources.wird_surah_check
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -231,17 +234,30 @@ private fun rememberAdded(send: (WirdCommand) -> Unit): (WirdCommand.Add) -> Uni
     return { command ->
         send(command)
         notices?.scope?.launch {
-            val parts =
+            val amounts =
                 listOf(
                     command.pages to formsAfter(pages = true),
                     command.minutes + command.tafsir to formsAfter(pages = false),
                 ).filter { it.first > 0 }
                     .map { (n, forms) -> getString(forms.of(n), n.toArabicIndicDigits()) }
+            val parts = amounts + command.surahs.map { getString(Res.string.recite_surah, surahName(it)) }
             val said = parts.reduce { all, next -> getString(Res.string.wird_alert_and, all, next) }
-            notices.say(getString(Res.string.wird_added, said), getString(Res.string.wird_answer_undo)) {
+            // «أضفت سورة الملك» would read as a surah added to the wirds.
+            val done = if (amounts.isEmpty()) Res.string.wird_surah_check else Res.string.wird_added
+            notices.say(getString(done, said), getString(Res.string.wird_answer_undo)) {
                 send(command.undone())
             }
         }
+    }
+}
+
+/** Marks a surah of a day as read, which is said and can be undone as any amount, or takes its mark back at once. */
+@Composable
+internal fun rememberSurahMark(send: (WirdCommand) -> Unit): (day: Int, surah: Int, read: Boolean) -> Unit {
+    val added = rememberAdded(send)
+    return { day, surah, read ->
+        val mark = WirdCommand.Add(day, surahs = listOf(surah))
+        if (read) added(mark) else send(mark.undone())
     }
 }
 

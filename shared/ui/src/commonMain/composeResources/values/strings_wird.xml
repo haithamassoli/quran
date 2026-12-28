@@ -9,15 +9,60 @@
     <string name="wird_khatma">الختمة</string>
     <string name="wird_tafsir">التفسير</string>
     <string name="wird_hifz">الحفظ</string>
+    <string name="wird_surah">سورة</string>
     <!-- Before there is any -->
     <string name="wird_start_title">ابدأ وردك</string>
-    <string name="wird_start_hint">اختر ما يناسبك، ويُحسب وقتك وصفحاتك وأنت تقرأ.</string>
-    <string name="wird_start_reading">ربع ساعة كل يوم</string>
-    <string name="wird_start_khatma">ختمة في شهر، نحو ٢٠ صفحة في اليوم</string>
-    <string name="wird_start_tafsir">١٠ دقائق كل يوم</string>
+    <string name="wird_start_hint">اختر واحدًا، وغيّره متى شئت.</string>
     <string name="wird_start_hifz">خطة للحفظ والمراجعة</string>
-    <string name="wird_start_later">تستطيع تغيير المقدار بعد ذلك متى شئت.</string>
-    <string name="wird_add_more">أضف وردًا آخر</string>
+    <!-- The ready wirds -->
+    <string name="wird_add_more">أضف وردًا</string>
+    <string name="wird_custom">ورد مخصص</string>
+    <string name="wird_group_reading">قراءة</string>
+    <string name="wird_group_khatma">ختمة</string>
+    <string name="wird_group_surahs">سور في وقتها</string>
+    <string name="wird_group_more">تفسير وحفظ</string>
+    <string name="wird_offer_set">من أورادك</string>
+    <string name="wird_every_day">كل يوم</string>
+    <string name="wird_offer_quarter">ربع ساعة</string>
+    <string name="wird_offer_pages">صفحتان</string>
+    <string name="wird_offer_open">ورد مفتوح</string>
+    <string name="wird_offer_open_line">يُحسب ما تقرؤه، بلا مقدار</string>
+    <string name="wird_offer_month">ختمة في شهر</string>
+    <string name="wird_offer_month_line">نحو ٢٠ صفحة كل يوم</string>
+    <string name="wird_offer_prayers">صفحتان بعد كل صلاة</string>
+    <string name="wird_offer_prayers_line">ختمة في شهرين</string>
+    <string name="wird_offer_year">ختمة خلال سنة</string>
+    <string name="wird_offer_year_line">صفحتان كل يوم</string>
+    <string name="wird_offer_ramadan">ختمة رمضان</string>
+    <string name="wird_offer_kahf_line">كل جمعة</string>
+    <string name="wird_offer_mulk_line">كل ليلة</string>
+    <string name="wird_offer_baqarah_line">مرة في الأسبوع</string>
+    <string name="wird_offer_tafsir">عشر دقائق من التفسير</string>
+    <string name="wird_from_to">من %1$s إلى %2$s</string>
+    <!-- What one of them comes to, before it begins -->
+    <string name="wird_fact_amount">المقدار</string>
+    <string name="wird_fact_days">الأيام</string>
+    <string name="wird_fact_prayer">بعد كل صلاة</string>
+    <string name="wird_fact_from">البداية</string>
+    <string name="wird_fact_end">الختام</string>
+    <string name="wird_fact_length">المدة</string>
+    <string name="wird_on_day">يوم %1$s</string>
+    <string name="wird_note_changes">يحل محل وردك الحالي.</string>
+    <string name="wird_note_keeps">تبقى في صفحة %1$s وتتغيّر الخطة.</string>
+    <string name="wird_note_drops">يُنسى موضعك في ختمتك الحالية.</string>
+    <string name="wird_note_paused">أورادك متوقفة الآن، فلا يُطلب منك شيء حتى تعود.</string>
+    <string name="wird_begin">ابدأ</string>
+    <string name="wird_customize">تخصيص</string>
+    <!-- «نحو ٤ صفحات بعد كل صلاة»: the day's pages over the five prayers -->
+    <string name="wird_by_prayer">نحو %1$s بعد كل صلاة</string>
+    <!-- A surah on days of its own -->
+    <string name="wird_surah_days">أيام قراءتها</string>
+    <string name="wird_surah_from">%1$s، تبدأ %2$s</string>
+    <string name="wird_surah_read">قرأتها</string>
+    <string name="wird_surah_unread">لم أقرأها</string>
+    <!-- The check of a surah among the wirds of a day -->
+    <string name="wird_surah_check">قرأت %1$s</string>
+    <string name="wird_next">التالي: %1$s</string>
     <!-- Today -->
     <!-- «من ١٥ دقيقة», under what was read -->
     <string name="wird_of_minutes">من %1$s</string>
@@ -32,6 +77,8 @@
     <string name="wird_progress_of">%1$s من %2$s</string>
     <string name="wird_khatma_starts">تبدأ %1$s</string>
     <string name="wird_khatma_done">ختمت المصحف، تقبّل الله</string>
+    <!-- A juz or some surahs, which are no khatma of the mushaf -->
+    <string name="wird_part_done">أتممت ما نويت قراءته، تقبّل الله</string>
     <string name="wird_khatma_again">ابدأ ختمة جديدة</string>
     <string name="wird_continue">تابع القراءة</string>
     <string name="wird_by_hand">من مصحفي</string>
@@ -95,13 +142,21 @@
     <!-- The khatma's plan -->
     <string name="wird_khatma_by_date">موعد أختم فيه</string>
     <string name="wird_khatma_by_rate">صفحات في اليوم</string>
+    <string name="wird_khatma_plan">خطة الختمة</string>
     <string name="wird_khatma_in">أختم في</string>
+    <string name="wird_khatma_length">عدد الأيام</string>
     <string name="wird_khatma_month">شهر</string>
     <string name="wird_khatma_two_months">شهرين</string>
     <string name="wird_khatma_ramadan">رمضان</string>
     <string name="wird_khatma_by">تختم %1$s، نحو %2$s في اليوم</string>
     <string name="wird_khatma_ramadan_hint">من %1$s إلى %2$s، والبداية تقديرية قبل رؤية الهلال.</string>
     <string name="wird_khatma_days">أيام القراءة</string>
+    <string name="wird_scope">النطاق</string>
+    <string name="wird_scope_whole">المصحف كله</string>
+    <string name="wird_scope_juz">أجزاء</string>
+    <string name="wird_scope_surahs">سور</string>
+    <string name="wird_scope_from">من</string>
+    <string name="wird_scope_to">إلى</string>
     <string name="wird_khatma_at">أنا في صفحة</string>
     <!-- «تقدّمي» -->
     <string name="wird_week">أسبوع</string>

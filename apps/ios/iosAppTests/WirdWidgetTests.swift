@@ -32,6 +32,17 @@ struct WirdWidgetTests {
         #expect(shown.text == (mark == .done ? "أتممت وردك" : day.detail))
     }
 
+    // Taps on a surah would be counted for nothing the app takes in.
+    @Test("A surah has no +, and the other wirds have one")
+    func adds() {
+        let surah = SavedWirdDay(
+            day: Self.sunday, state: "due", value: 3, target: 12, detail: "سورة الكهف", done: "أتممت وردك",
+            tap: "surah", step: 0, tapped: 0, alone: true
+        )
+        #expect(!surah.shown(counted: 0).adds)
+        #expect(Self.day(value: 5, tapped: 0).shown(counted: 0).adds)
+    }
+
     // The week of the app's screen starts on Saturday; the widget works it out itself on the midnights to come.
     @Test("The week of a day starts on the Saturday on or before it", arguments: [
         (sunday - 1, sunday - 1), (sunday, sunday - 1), (sunday + 5, sunday - 1), (sunday + 6, sunday + 6),

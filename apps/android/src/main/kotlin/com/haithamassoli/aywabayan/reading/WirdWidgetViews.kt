@@ -156,6 +156,8 @@ internal class WirdWidgetViews(
                 value
             },
         )
+        // A surah is read or it is not: the tap that is left opens «وردي», where it is marked.
+        show(R.id.wird_add, day.tap != "surah")
         setOnClickPendingIntent(R.id.wird_add, add(day))
         setContentDescription(R.id.wird_add, addLabel(day))
         paint(HomeWidget.DAILY_WIRD) {

@@ -95,6 +95,8 @@ class WirdCenter internal constructor(
         step: Int,
     ) {
         settle()
+        // A card of a surah has no +, but one drawn before can still be tapped.
+        if (tap == SURAH) return
         val day = today()
         send(
             when (tap) {
@@ -119,7 +121,10 @@ class WirdCenter internal constructor(
         settle()
         return when (WirdAnswer.of(id)) {
             WirdAnswer.READ -> {
-                val rest = wird.record.first().toComplete(day)
+                val record = wird.record.first()
+                val local = today()
+                // On a day lived twice on a trip, what the reminder said is of the record's own day.
+                val rest = record.toComplete(if (day == local) record.today(local) else day)
                 rest?.let { send(it) }
                 words.readReply(day, rest?.let { encodeWirdCommand(it.undone()) }.orEmpty())
             }

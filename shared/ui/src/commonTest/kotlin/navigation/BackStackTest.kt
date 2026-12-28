@@ -1,10 +1,23 @@
 package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BackStackTest {
+    @Test
+    fun aScreenThatIsGoneSinceTheUpdateDoesNotStopTheAppFromOpening() {
+        val json =
+            Json {
+                serializersModule = navSavedStateConfiguration.serializersModule
+                ignoreUnknownKeys = true
+            }
+        val gone = """{"type":"com.haithamassoli.aywabayan.ui.navigation.WirdGoalRoute","kind":"reading"}"""
+        assertEquals(WirdPlansRoute, json.decodeFromString(PolymorphicSerializer(NavKey::class), gone))
+    }
+
     @Test
     fun aPlanBegunAgainFromTheSettingsLeavesNoQuestionBehind() {
         val stack =

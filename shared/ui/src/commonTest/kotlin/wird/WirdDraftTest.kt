@@ -1,0 +1,78 @@
+package com.haithamassoli.aywabayan.ui.wird
+
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdKhatmaPlan
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
+import com.haithamassoli.aywabayan.core.wird.WirdTemplate
+import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.offers
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A Sunday: 2026-12-20. */
+private const val TODAY = 20_807
+
+class WirdDraftTest {
+    private fun shown(record: WirdRecord = WirdRecord()) = WirdShown(record, TODAY, hifz = null)
+
+    @Test
+    fun aTemplateLeftAsItIsSavesWhatItOffers() {
+        val now = shown()
+        for (offer in now.record.offers(TODAY)) {
+            val saved = draftOf(now, null, offer.template).command(now)
+            assertEquals(
+                now.record.after(offer.command, TODAY),
+                now.record.after(saved, TODAY),
+                offer.template.name,
+            )
+        }
+    }
+
+    @Test
+    fun lookingAtAnotherPartOfTheMushafDoesNotMoveTheKhatma() {
+        val record =
+            WirdRecord()
+                .after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), TODAY, at = 100), TODAY)
+        val now = shown(record)
+        val draft = draftOf(now, WirdOne(WirdKind.KHATMA), null)
+        val back = draft.copy(khatma = draft.khatma.over(KhatmaScope.JUZ, 30).over(KhatmaScope.WHOLE))
+        assertEquals(100, back.khatma.page(record.khatma))
+        assertEquals(record, record.after(back.command(now), TODAY))
+    }
+
+    @Test
+    fun aSurahTheReaderHasIsShownOnItsOwnDays() {
+        val now = shown(WirdRecord().after(WirdCommand.Surah(67, (0..6).toSet()), TODAY))
+        val chosen = draftOf(now, null, WirdTemplate.KAHF).surah.of(67, now)
+        assertEquals((0..6).toSet(), chosen.weekdays)
+    }
+
+    @Test
+    fun ramadanIsWaitedForByANewKhatmaAloneWhicheverIsChosenFirst() {
+        val now = shown(WirdRecord().after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), TODAY), TODAY))
+        val khatma = draftOf(now, WirdOne(WirdKind.KHATMA), null).khatma.copy(dated = true, ramadan = true)
+        assertEquals(false, khatma.waits(now))
+        assertEquals(true, khatma.startOf(KhatmaScope.JUZ).waits(now))
+        assertEquals(false, khatma.startOf(KhatmaScope.JUZ).startOf(KhatmaScope.WHOLE).waits(now))
+    }
+
+    @Test
+    fun surahsThatShareAPageAreAllNamed() {
+        val draft = draftOf(shown(), null, WirdTemplate.MONTH).khatma.over(KhatmaScope.SURAH, 113)
+        assertEquals(112 to 114, draft.over(draft.first..draft.last).run { from to to })
+    }
+
+    @Test
+    fun aPartOfTheMushafIsFoundAgainAsItWasChosen() {
+        val now = shown()
+        val draft = draftOf(now, null, WirdTemplate.MONTH)
+        for (scope in listOf(KhatmaScope.JUZ to 2..3, KhatmaScope.SURAH to 2..4)) {
+            val khatma = draft.khatma.over(scope.first, scope.second.first, scope.second.last)
+            val saved = shown(now.record.after(draft.copy(khatma = khatma).command(now), TODAY))
+            val again = draftOf(saved, WirdOne(WirdKind.KHATMA), null).khatma
+            assertEquals(khatma.run { listOf(from, to, first, last) }, again.run { listOf(from, to, first, last) })
+            assertEquals(scope.first, again.scope)
+        }
+    }
+}

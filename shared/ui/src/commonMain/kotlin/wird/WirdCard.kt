@@ -1,7 +1,8 @@
 package com.haithamassoli.aywabayan.ui.wird
 
 /**
- * One calendar day of the wird a widget shows: the khatma when there is one, else the reading, else the tafsir. All it
+ * One calendar day of the wird a widget shows: the khatma when there is one, else the reading, else the
+ * tafsir, else the surah of the day. All it
  * needs to draw the day alone, as at midnight the app is not there to ask.
  *
  * @property day days since 1970-01-01, as `LocalDate.toEpochDays` counts them.
@@ -9,7 +10,7 @@ package com.haithamassoli.aywabayan.ui.wird
  * @property value what is read, of [target]; both in pages or minutes as [tap] says. The target is 0 without an amount.
  * @property detail under the number while it is not done: «من ١٥ دقيقة», «يوم راحة».
  * @property done what stands there once the taps of the widget complete it: «أتممت وردك».
- * @property tap what the + adds: «pages», «minutes» or «tafsir».
+ * @property tap what the + adds: «pages», «minutes» or «tafsir». «surah» for one, which is read or not and has no +.
  * @property step how much of it one tap adds.
  * @property tapped the taps of this day, in units of [tap], that [value] already includes. A widget that counts its own
  * taps shows [value] and those after it.

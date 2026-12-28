@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
@@ -77,32 +78,35 @@ internal fun PauseSheet(
 internal fun DaySheet(
     now: WirdShown,
     day: Int,
+    send: (WirdCommand) -> Unit,
     open: (WirdSheet) -> Unit,
     close: () -> Unit,
 ) {
     val on = remember(now, day) { wirdOn(now.record, day, now.today) }
     val weekday = stringResource(WeekdayNames[weekdayOf(day)])
     WirdSheetFrame(weekday, dateText(day, now.today), close) {
-        val lines =
-            on.stands.map { it.kind.label to it.dayLine() } +
-                if (on.stands.none { it.pages } && on.read.allPages > 0) {
-                    listOf(Res.string.wird_pages to counted(on.read.allPages, PageForms))
-                } else {
-                    emptyList()
-                }
+        // Pages of a surah are its own, and those read of anything else would go unsaid.
+        val counts = on.stands.any { it.pages && it.kind != WirdKind.SURAH }
+        val pages = on.read.allPages.takeIf { it > 0 && !counts }
+        val lines: List<WirdStand?> = on.stands + listOfNotNull(pages).map { null }
         if (lines.isEmpty() && on.read.readSeconds == 0 && on.read.tafsirSeconds == 0) {
             Quiet(stringResource(Res.string.wird_day_nothing))
         }
-        JoinedRows(lines) { (label, line), shape ->
-            HifzRow(stringResource(label), line, onClick = null, shape = shape)
+        JoinedRows(lines) { stand, shape ->
+            HifzRow(
+                stand?.one?.name() ?: stringResource(Res.string.wird_pages),
+                stand?.dayLine() ?: counted(on.read.allPages, PageForms),
+                onClick = null,
+                shape = shape,
+                trailing = { if (stand?.kind == WirdKind.SURAH) SurahCheck(stand, on.read, send) },
+            )
         }
         on.read.byHand(tafsir = false)?.let { Quiet(stringResource(Res.string.wird_day_by_hand, it)) }
         SecondaryButton(
             stringResource(Res.string.wird_by_hand),
             {
-                open(
-                    WirdSheet.Hand(day, on.stands.firstOrNull { it.kind != WirdKind.TAFSIR }?.kind ?: WirdKind.READING),
-                )
+                val counted = on.stands.firstOrNull { it.kind == WirdKind.KHATMA || it.kind == WirdKind.READING }
+                open(WirdSheet.Hand(day, counted?.kind ?: WirdKind.READING))
             },
             Modifier.fillMaxWidth(),
         )
@@ -112,8 +116,13 @@ internal fun DaySheet(
 @Composable
 private fun WirdStand.dayLine(): String =
     when {
+        // Of a day that has passed it is only known whether all of it was read.
+        kind == WirdKind.SURAH && state != WirdState.DUE -> stringResource(state.said ?: Res.string.wird_rest)
+
         target > 0 -> progressText(value, target, pages)
+
         value > 0 || state == WirdState.OPEN -> counted(value, formsOf(pages))
+
         else -> stringResource(state.said ?: Res.string.wird_rest)
     }
 
