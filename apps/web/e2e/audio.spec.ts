@@ -122,8 +122,8 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await button(page, "نموذج: ٢، عُد إلى موضع التلاوة").click();
   await expect(page).toHaveURL(/\/page\/1(\?|$)/);
 
-  await button(page, "القارئ والسرعة، ١×").click();
-  const sheet = page.getByRole("dialog", { name: "القارئ والسرعة" });
+  await button(page, "سرعة التلاوة، ١×").click();
+  const sheet = page.getByRole("dialog", { name: "سرعة التلاوة" });
   await sheet.getByRole("button", { name: "١٫٥×" }).click();
   await expect(sheet.getByRole("button", { name: "١٫٥×" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("listening-speed"))).toBe("1.5");
@@ -137,21 +137,9 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("listening-speed")))
     .toBe("1.35");
-  const voices = sheet.locator(".reciter-row");
-  await expect(voices).toHaveCount(178);
-  await sheet.getByRole("textbox", { name: "ابحث عن قارئ أو سورة" }).fill("العفاسي");
-  await expect(voices).toHaveCount(2);
-  await sheet.getByRole("textbox", { name: "ابحث عن قارئ أو سورة" }).fill("لا أحد");
-  await expect(sheet.getByText("لا يوجد قارئ أو تلاوة بهذا الاسم.")).toBeVisible();
-  await sheet.getByRole("button", { name: "مسح البحث" }).click();
-  // The radio is drawn by its row, which is what a pointer clicks.
-  const alafasy = page.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ });
-  await sheet.locator("label").filter({ has: alafasy }).click();
-  await expect(alafasy).toBeChecked();
   await sheet.getByRole("button", { name: "إغلاق" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(button(page, "القارئ والسرعة، ١٫٣٥×")).toBeVisible();
-  await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();
+  await expect(button(page, "سرعة التلاوة، ١٫٣٥×")).toBeVisible();
   await button(page, "إنهاء التلاوة").click();
   await expect(button(page, "استماع")).toBeVisible();
   // An ended recitation leaves the system's media controls, which could otherwise start it again unseen.

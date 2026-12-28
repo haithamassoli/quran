@@ -141,7 +141,8 @@ export const settings = {
  */
 export const places = {
   TESTS: { title: "Settings.tests", way: "Hifz.title" },
-  RECITER: { title: "Audio.voice", way: "Reader.listening" },
+  RECITER: { title: "Audio.reciter", way: "Reader.listening" },
+  SPEED: { title: "Audio.speed", way: "Reader.listening" },
   TAFSIRS: { title: "Study.picker", way: "Study.tafsir" },
 } as const;
 

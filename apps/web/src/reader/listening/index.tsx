@@ -56,45 +56,50 @@ import { recitedSurahs } from "./reciters";
 import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
+import { SpeedSheet } from "./speed-sheet";
 import { SurahList, useSurahDetails } from "./surah-list";
 import { TimerSheet, useTimerLabel } from "./timer";
 import "./listening.css";
 
-type Panel = "surahs" | "reciter" | "shuffle" | "timer" | "downloads" | "background";
+type Panel = "surahs" | "reciter" | "speed" | "shuffle" | "timer" | "downloads" | "background";
 
-/** Who recites and how fast, as one button: both choices are in the sheet it opens. */
-function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
+/** Who recites and how fast, as the two halves of one card: each opens its own choices. */
+function ReciterCard({ state, open }: { state: State; open: (panel: Panel) => void }) {
   const t = useTranslations("ListeningUi");
   const voice = heardVoice(state);
   const name = voice?.name ?? "";
   const speed = t("speed", { value: formatNumber(state.speed) });
   return (
-    <button
-      type="button"
-      className="listen-card"
-      aria-label={t("reciterCard", { name, speed })}
-      onClick={onOpen}
-    >
-      <span className="listen-voice" aria-hidden="true">
-        <AudioLines />
-      </span>
-      <span className="min-w-0 flex-1 text-start" aria-hidden="true">
-        {/* The tag shares the line of the label: beside the name it would cut a long one short. */}
-        <span className="flex items-center gap-2 text-xs">
-          <span className="opacity-90">{t("reciter")}</span>
-          {voice?.recording && <span className="recording-tag">{voice.recording}</span>}
+    <div className="listen-card">
+      <button
+        type="button"
+        className="listen-reciter"
+        aria-label={t("reciterCard", { name })}
+        onClick={() => open("reciter")}
+      >
+        <span className="listen-voice" aria-hidden="true">
+          <AudioLines />
         </span>
-        <span className="block truncate font-semibold text-base">{voice?.person}</span>
-      </span>
-      <span
+        <span className="min-w-0 flex-1 text-start" aria-hidden="true">
+          {/* The tag shares the line of the label: beside the name it would cut a long one short. */}
+          <span className="flex items-center gap-2 text-xs">
+            <span className="opacity-90">{t("reciter")}</span>
+            {voice?.recording && <span className="recording-tag">{voice.recording}</span>}
+          </span>
+          <span className="block truncate font-semibold text-base">{voice?.person}</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
         className="listen-speed"
         data-golden={state.speed !== 1 || undefined}
-        aria-hidden="true"
+        aria-label={t("speedCard", { speed })}
+        onClick={() => open("speed")}
       >
         {speed}
-      </span>
-      <ChevronDown className="size-5 shrink-0" aria-hidden="true" />
-    </button>
+      </button>
+    </div>
   );
 }
 
@@ -300,15 +305,15 @@ export function Listening({
   catalog: Catalog;
   page: ReaderPage;
   player: Player;
-  /** It opens on «القارئ والسرعة», which the search of Settings leads to. */
-  choosing: boolean;
+  /** It opens on «القارئ» or «سرعة التلاوة», which the search of Settings leads to. */
+  choosing: "reciter" | "speed" | undefined;
   onExit: () => void;
 }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const surahDetails = useSurahDetails(catalog);
   const state = useSyncExternalStore(player.subscribe, player.snapshot);
-  const [panel, show] = useState<Panel | undefined>(choosing ? "reciter" : undefined);
+  const [panel, show] = useState<Panel | undefined>(choosing);
   const [scene, setScene] = useState<Scene>(savedScene);
   const phase = useSky();
   const screen = useRef<HTMLDivElement>(null);
@@ -373,7 +378,7 @@ export function Listening({
             </button>
           </div>
         )}
-        <ReciterCard state={state} onOpen={() => show("reciter")} />
+        <ReciterCard state={state} open={show} />
         <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} />
         <Transport state={state} player={player} />
         <SceneActions state={state} open={show} />
@@ -402,6 +407,7 @@ export function Listening({
           />
         )}
         {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
+        {panel === "speed" && <SpeedSheet player={player} onClose={close} />}
         {panel === "shuffle" && <ShuffleSheet player={player} onClose={close} />}
         {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
         {panel === "downloads" && (

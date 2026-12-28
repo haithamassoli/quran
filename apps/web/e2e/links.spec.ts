@@ -143,7 +143,7 @@ test("a link into memorization or listening opens it, silent, and leaves no sess
   expect(await saved(page, "reader-session")).toBe("");
   await page.goto("/page/3?mode=listening&reciter=minshawi");
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
-  await expect(button(page, "القارئ محمد صدّيق المنشاوي، السرعة ١×")).toBeVisible();
+  await expect(button(page, "القارئ محمد صدّيق المنشاوي")).toBeVisible();
   expect(await saved(page, "reader-session")).toBe("");
   expect(await saved(page, "listening-reader")).toBeNull();
 });

@@ -26,12 +26,13 @@
  * The sheets of the listening screen (sheet.tsx `SheetLook`): the theme's own variables, set again from the surah's
  * palette, so every control in them, shared with the reader's sheets, takes the scene's colours. A surface of the
  * surah's darkest colour lifted a little towards its light, pearl text, rows of pearl glass, the accent for what is
- * chosen and gold for focus. Opaque, so the sky at noon behind it never weakens the text. The same reciter sheet
+ * chosen and gold for focus. Opaque, so the sky at noon behind it never weakens the text. The same speed sheet
  * opened from the reader keeps the app's theme. Native: listening/ListeningSheetTheme.kt.
  */
 .reader-sheet.listening-sheet {
   --pearl: #fff7de;
   --gold: #ffda93;
+  --star: var(--gold);
   --sheet: color-mix(in srgb, var(--surah-base) 86%, var(--surah-mid));
   --muted: var(--sheet);
   --edge: transparent;
@@ -561,25 +562,51 @@
   font-size: 0.9rem;
 }
 
-/* The reciter card: a darker pane than the buttons, as it can sit on the brightest part of a scene. */
+/*
+ * The reciter card: a darker pane than the buttons, as it can sit on the brightest part of a scene, in two halves with
+ * small corners where they meet.
+ */
 .listen-card {
+  display: flex;
+  gap: 0.25rem;
   width: calc(100% - 2rem);
   max-width: calc(var(--group) - 2rem);
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+}
+.listen-reciter,
+.listen-speed {
   min-height: 3.75rem;
-  padding: 0.375rem;
-  padding-inline-end: 0.625rem;
-  border-radius: 999px;
   border: 1px solid rgb(255 247 222 / 0.18);
   background: rgb(16 25 41 / 0.55);
+  transition: border-radius 0.2s var(--spatial);
 }
-.listen-card:hover {
+.listen-reciter {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.375rem;
+  padding-inline-end: 0.875rem;
+  border-radius: 0.75rem;
+  border-start-start-radius: 1.875rem;
+  border-end-start-radius: 1.875rem;
+}
+.listen-speed {
+  flex: none;
+  min-width: 4.5rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.75rem;
+  border-start-end-radius: 1.875rem;
+  border-end-end-radius: 1.875rem;
+  font-weight: 600;
+}
+.listen-reciter:hover,
+.listen-speed:hover {
   background: rgb(16 25 41 / 0.7);
 }
-.listen-card:active {
-  border-radius: 1.25rem;
+.listen-reciter:active,
+.listen-speed:active {
+  border-radius: 1.125rem;
 }
 .listen-voice {
   display: grid;
@@ -588,19 +615,12 @@
   width: 3rem;
   height: 3rem;
   border-radius: 1rem;
+  border-start-start-radius: 1.5rem;
+  border-end-start-radius: 1.5rem;
   background: var(--gold);
   color: var(--deep-ink);
 }
-.listen-speed {
-  display: grid;
-  place-items: center;
-  flex: none;
-  min-height: 2.75rem;
-  padding-inline: 0.875rem;
-  border-radius: 1.375rem;
-  background: var(--pane);
-  font-weight: 600;
-}
+/* Golden when it is not the recorded pace. */
 .listen-speed[data-golden] {
   background: var(--gold);
   color: var(--deep-ink);

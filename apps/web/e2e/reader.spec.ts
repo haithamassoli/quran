@@ -887,7 +887,9 @@ test("listening follows the selected reciter and resumes each station at its own
   await enterListening(page);
   await expect(slider).toHaveValue("2");
   await expect(page.locator('.listening[data-scene="pattern"]')).toBeVisible();
-  await expect(page.getByRole("button", { name: /^القارئ مشاري راشد العفاسي،/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "القارئ مشاري راشد العفاسي", exact: true }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 });
@@ -1169,7 +1171,7 @@ test("a sheet says that what was asked for from it is on its way, beside somethi
   // The reciter to choose takes the place of the recitation that still waits for its player.
   await button(page, "الإعدادات").click();
   await sheet.getByRole("textbox").fill("القارئ");
-  await sheet.getByRole("button", { name: /^القارئ والسرعة/ }).click();
+  await sheet.getByRole("button", { name: /^القارئ/ }).click();
   await expect(coming(sheet)).toHaveCount(1);
 });
 
@@ -1356,14 +1358,14 @@ test("a recitation started before the bars have come has its dock, and the bars 
     .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
     .first()
     .click({ position: { x: 5, y: 60 } });
-  await page.getByRole("button", { name: "القارئ والسرعة" }).click();
+  await page.getByRole("button", { name: /^سرعة التلاوة/ }).click();
   online = true;
   // Asked for again by themselves (split.ts), a few seconds apart.
   const bars = page.locator(".reader-side");
   await expect(bars).toHaveCount(2, { timeout: 20_000 });
   for (const bar of await bars.all()) await expect(bar).not.toHaveAttribute("inert");
   // The dock is still the one that was there, with the sheet opened from it.
-  await expect(page.getByRole("dialog", { name: "القارئ والسرعة" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "سرعة التلاوة" })).toBeVisible();
   expect(failures).toEqual([]);
 });
 

@@ -13,7 +13,7 @@ import { useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Catalog } from "../types";
 import { heardVoice, type Player, progressOf } from "./player";
-import { ReciterSheet } from "./reciter-sheet";
+import { SpeedSheet } from "./speed-sheet";
 import "./dock.css";
 
 export interface RecitationDockProps {
@@ -33,7 +33,7 @@ export interface RecitationDockProps {
  * The recitation docked in the mushaf (native ReaderListening.kt): one row floating above the bottom toolbar (between
  * the rails in a wide window), that stays at the foot while the bars hide. Its play button is the toolbar's «استماع»
  * come up into the row (listen-morph.ts), which is why the toolbar's own goes meanwhile. From the right:
- * ✕ «إنهاء التلاوة», the ayah over its reciter with ⌃ (the full player), the speed (the reciter and speed sheet), the
+ * ✕ «إنهاء التلاوة», the ayah over its reciter with ⌃ (the full player), the speed (its sheet), the
  * previous ayah, play or pause and the next ayah. Where the row is narrow, the ⌃ goes first and then the previous
  * ayah, so the ayah's number always shows (dock.css). Away from the recited page the ayah offers the way back instead.
  */
@@ -99,8 +99,8 @@ export function RecitationDock({
         <button
           type="button"
           className={`icon-btn dock-speed ${speed === 1 ? "" : "tonal"}`}
-          aria-label={a("voiceValue", { speed: pace })}
-          title={a("voice")}
+          aria-label={a("speedNow", { speed: pace })}
+          title={a("speed")}
           onClick={() => choose(true)}
         >
           {pace}
@@ -144,7 +144,7 @@ export function RecitationDock({
           <ChevronRight className="rtl:rotate-180" />
         </button>
       </div>
-      {choosing && <ReciterSheet player={player} onClose={() => choose(false)} />}
+      {choosing && <SpeedSheet player={player} onClose={() => choose(false)} />}
     </div>
   );
 }
