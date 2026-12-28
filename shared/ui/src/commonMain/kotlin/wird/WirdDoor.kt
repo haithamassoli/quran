@@ -28,6 +28,7 @@ import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.wird_done_thanks
+import com.haithamassoli.aywabayan.ui.resources.wird_done_today
 import com.haithamassoli.aywabayan.ui.resources.wird_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -84,6 +85,7 @@ internal fun WirdChip(door: WirdDoor) {
 internal fun WirdDoneNotice() {
     val counter = koinInject<WirdCounter>()
     val notices = LocalNotices.current
+    val done = stringResource(Res.string.wird_done_today)
     val thanks = stringResource(Res.string.wird_done_thanks)
-    LaunchedEffect(counter, notices, thanks) { counter.finished.collect { notices?.say(thanks) } }
+    LaunchedEffect(counter, notices, done, thanks) { counter.finished.collect { notices?.celebrate(done, thanks) } }
 }

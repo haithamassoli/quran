@@ -176,6 +176,7 @@ class ThemeModeColorsTest {
                 assertContrast(TEXT, onTertiaryContainer, tertiaryContainer, "Tertiary container, $where")
                 assertContrast(TEXT, onErrorContainer, errorContainer, "Error container, $where")
                 assertContrast(TEXT, inverseOnSurface, inverseSurface, "Inverse surface, $where")
+                assertContrast(TEXT, inversePrimary, inverseSurface, "Button of a notice, $where")
             }
         }
     }

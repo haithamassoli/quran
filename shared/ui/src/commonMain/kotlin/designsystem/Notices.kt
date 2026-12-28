@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -20,6 +21,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.components.AchievementNotice
+import com.haithamassoli.aywabayan.ui.designsystem.components.Notice
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.copy_failed
@@ -39,7 +42,7 @@ internal class Notices(
 ) {
     /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
     fun say(message: String) {
-        scope.launch { show(message) }
+        scope.launch { show(NoticeVisuals(message)) }
     }
 
     /**
@@ -54,9 +57,17 @@ internal class Notices(
         onAction: suspend () -> Unit,
     ) {
         scope.launch {
-            val result = show(message, action, SnackbarDuration.Long)
+            val result = show(NoticeVisuals(message, action, SnackbarDuration.Long))
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
+    }
+
+    /** Says that the reader completed something, [title] over [line], in the look kept for that ([AchievementNotice]). */
+    fun celebrate(
+        title: String,
+        line: String,
+    ) {
+        scope.launch { show(NoticeVisuals(title, line = line)) }
     }
 
     /** Puts [clip] on the [clipboard] and says [confirmation], if there is one, or that the copy [failed]. */
@@ -70,25 +81,31 @@ internal class Notices(
             var message = confirmation
             // The platforms throw their own errors (a SecurityException, a full binder): each is a failed copy.
             attemptOrNull({ clipboard.setClipEntry(clip) }) { message = failed }
-            message?.let { show(it) }
+            message?.let { show(NoticeVisuals(it)) }
         }
     }
 
-    private suspend fun show(
-        message: String,
-        action: String? = null,
-        duration: SnackbarDuration = SnackbarDuration.Short,
-    ): SnackbarResult {
+    private suspend fun show(visuals: NoticeVisuals): SnackbarResult {
         host.currentSnackbarData?.dismiss()
-        return host.showSnackbar(message, actionLabel = action, duration = duration)
+        return host.showSnackbar(visuals)
     }
+}
+
+/** What Material's host queues and times, with the second [line] of an achievement, `null` for any other message. */
+private class NoticeVisuals(
+    override val message: String,
+    override val actionLabel: String? = null,
+    override val duration: SnackbarDuration = SnackbarDuration.Short,
+    val line: String? = null,
+) : SnackbarVisuals {
+    override val withDismissAction = false
 }
 
 /** Provided by [ProvideNotices]; `null` in previews and tests, where nothing is shown. */
 internal val LocalNotices = staticCompositionLocalOf<Notices?> { null }
 
 /**
- * Gives [content] the app's [Notices] and draws their snackbar over it, at the bottom, clear of the system bars and
+ * Gives [content] the app's [Notices] and draws them over it, at the bottom, clear of the system bars and
  * of the reader's bottom bar, which stays on screen in the tafsir mode where most copies are made.
  */
 @Composable
@@ -101,7 +118,15 @@ internal fun ProvideNotices(content: @Composable () -> Unit) {
         SnackbarHost(
             hostState = host,
             modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = AboveBottomBar),
-        )
+        ) { data ->
+            val line = (data.visuals as? NoticeVisuals)?.line
+            val around = Modifier.padding(12.dp)
+            if (line == null) {
+                Notice(data.visuals.message, around, data.visuals.actionLabel, data::performAction)
+            } else {
+                AchievementNotice(data.visuals.message, line, around)
+            }
+        }
     }
 }
 

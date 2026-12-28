@@ -29,8 +29,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,8 +88,7 @@ internal fun DownloadsScreen(
     val tajweed by recitations.tajweed.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var removal by remember { mutableStateOf<Removal?>(null) }
-    val snackbar = remember { SnackbarHostState() }
-    TafsirMessages(tafsirState.message, tafsirs::messageShown, snackbar)
+    TafsirMessages(tafsirState.message, tafsirs::messageShown)
 
     val downloads = Downloads(reciters, tafsirState.items, tafsirBytes, tajweed)
     val actions =
@@ -109,7 +106,7 @@ internal fun DownloadsScreen(
                     remove = { removal = Removal.Tajweed },
                 ),
         )
-    DownloadsScaffold(onBack, snackbar) { modifier, bottom ->
+    DownloadsScaffold(onBack) { modifier, bottom ->
         DownloadsContent(downloads, tab, { tab = it }, actions, bottom, modifier)
     }
 
@@ -129,12 +126,10 @@ internal fun DownloadsScreen(
 @Composable
 private fun DownloadsScaffold(
     onBack: () -> Unit,
-    snackbar: SnackbarHostState,
     content: @Composable (modifier: Modifier, bottom: Dp) -> Unit,
 ) {
     Scaffold(
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
-        snackbarHost = { SnackbarHost(snackbar) },
         topBar = { GroupedTopBar(stringResource(Res.string.downloads_title), onBack) },
     ) { padding ->
         content(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), padding.calculateBottomPadding())
