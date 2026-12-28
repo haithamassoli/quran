@@ -3,7 +3,13 @@
  * and the commands it takes back. Nothing here works anything out: every rule is in the Kotlin.
  */
 
-export type Kind = "khatma" | "reading" | "tafsir";
+export type Kind = "khatma" | "reading" | "tafsir" | "surah";
+/** One of the wirds a reader has: there can be several surahs, each on days of its own. */
+export interface Which {
+  kind: Kind;
+  /** The number of the surah, for a `surah`. */
+  surah: number | null;
+}
 export type Unit = "minutes" | "pages" | "open";
 export type Span = "week" | "month" | "year";
 type State = "none" | "open" | "rest" | "paused" | "done" | "due" | "part" | "missed";
@@ -27,20 +33,22 @@ interface Day {
   pace: number;
   khatma: number;
   asked: number;
+  /** The surahs the reader marked as read elsewhere, as runs: «18,67». */
+  handSurahs: string;
 }
 
 export interface WirdRecord {
   reading: Goal[];
   tafsir: Goal[];
   khatmaDays: Goal[];
+  /** By the number of the surah; an amount other than 0 is a day of it. */
+  surahs: Record<string, Goal[]>;
   khatma: { from: number; first: number; last: number; end: number | null; rate: number } | null;
-  khatmas: { from: number; day: number; pages: number }[];
   days: Day[];
   pauses: { from: number; until: number | null }[];
 }
 
-export interface Stand {
-  kind: Kind;
+export interface Stand extends Which {
   state: State;
   /** Whether [value] and [target] are pages rather than minutes. */
   pages: boolean;
@@ -50,7 +58,7 @@ export interface Stand {
 
 export interface On {
   day: number;
-  /** The khatma first, the tafsir last; the first is the main one. */
+  /** The khatma first, then the reading, the tafsir and the surahs of the day; the first is the main one. */
   stands: Stand[];
   read: Day;
   paused: boolean;
@@ -65,8 +73,7 @@ export interface Bar {
   state: State;
 }
 
-export interface Progress {
-  kind: Kind;
+export interface Progress extends Which {
   first: number;
   last: number;
   pages: boolean;
@@ -92,6 +99,9 @@ export interface KhatmaView {
   expected: number | null;
   end: number | null;
   finished: number | null;
+  /** Its pages in the mushaf, which are not all of it when only a part was planned. */
+  first: number;
+  last: number;
 }
 
 export interface Week {
@@ -107,14 +117,73 @@ export interface KhatmaPlan {
   weekdays?: number[];
 }
 
-export type Command =
-  | { type: "read"; day: number; seconds: number; tafsir: number; pages: number[] }
-  | { type: "add"; day: number; pages?: number; minutes?: number; tafsir?: number }
+/** A wird to begin with one choice. */
+export interface Offer extends Which {
+  template:
+    | "quarter"
+    | "pages"
+    | "open"
+    | "month"
+    | "prayers"
+    | "year"
+    | "ramadan"
+    | "kahf"
+    | "mulk"
+    | "baqarah"
+    | "tafsir";
+  command: PlanCommand;
+  /** The reader has this very wird already. */
+  set: boolean;
+}
+
+/** What a plan comes to, told before the reader begins it. */
+export interface Outlook extends Which {
+  /** The first day it asks for something. */
+  from: number;
+  pages: boolean;
+  /** What a day asks for; 0 for an open wird. */
+  target: number;
+  /** The day a khatma ends when every day is read, and the days until then. */
+  end: number | null;
+  days: number | null;
+  /** Pages after each prayer, when a day has enough of them. */
+  prayer: number | null;
+  /** The page a khatma goes on from, unless it begins at its first. */
+  at: number | null;
+  /** There is a wird already that this changes. */
+  changes: boolean;
+  /** It takes the place of a khatma under way, whose place is lost. */
+  drops: boolean;
+  /** The wirds are paused, and it waits with them. */
+  paused: boolean;
+}
+
+/** The commands that set a wird. */
+export type PlanCommand =
   | { type: "goal"; kind: Kind; unit: Unit; amounts: number[] }
-  | { type: "end"; kind: Kind }
-  | { type: "khatma"; plan: KhatmaPlan; from: number; at?: number }
+  | {
+      type: "khatma";
+      plan: KhatmaPlan;
+      from: number;
+      at?: number;
+      first?: number;
+      last?: number;
+    }
   | { type: "plan"; plan: KhatmaPlan; at?: number | null; from?: number }
+  | { type: "surah"; surah: number; weekdays: number[] };
+
+export type Command =
+  | PlanCommand
+  | { type: "read"; day: number; seconds: number; tafsir: number; pages: number[] }
+  | {
+      type: "add";
+      day: number;
+      pages?: number;
+      minutes?: number;
+      tafsir?: number;
+      /** Surahs marked as read; the negative of one takes its mark back. */
+      surahs?: number[];
+    }
+  | { type: "end"; kind: Kind }
   | { type: "pause"; days?: number | null }
   | { type: "resume" };
-
-export const kinds: readonly Kind[] = ["khatma", "reading", "tafsir"];

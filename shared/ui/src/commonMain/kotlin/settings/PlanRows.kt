@@ -31,10 +31,11 @@ import com.haithamassoli.aywabayan.ui.resources.wird_paused
 import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.resources.wird_week_sum
 import com.haithamassoli.aywabayan.ui.wird.DAYS_IN_WEEK
+import com.haithamassoli.aywabayan.ui.wird.WirdOne
 import com.haithamassoli.aywabayan.ui.wird.WirdShown
 import com.haithamassoli.aywabayan.ui.wird.WirdViewModel
 import com.haithamassoli.aywabayan.ui.wird.asks
-import com.haithamassoli.aywabayan.ui.wird.label
+import com.haithamassoli.aywabayan.ui.wird.name
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -80,14 +81,14 @@ internal fun PlanRows(
  */
 @Composable
 private fun WirdShown.asked(): String? {
-    val names = current.map { stringResource(it.label) }
+    val names = current.map { it.name() }
     val rate = record.khatma?.rate
     val one =
         when (val only = current.singleOrNull()) {
             null -> null
 
             // What it asks of a day: the list of wirds says how far it is.
-            WirdKind.KHATMA -> rate?.let { stringResource(Res.string.wird_a_day, counted(it, PageForms)) }
+            WirdOne(WirdKind.KHATMA) -> rate?.let { stringResource(Res.string.wird_a_day, counted(it, PageForms)) }
 
             else -> asks(only)
         }

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.wird
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdSpan
+import com.haithamassoli.aywabayan.core.wird.khatmasDone
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.ui.designsystem.components.ChoiceChip
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
@@ -89,14 +92,14 @@ internal fun ColumnScope.WirdProgressSection(
     openDay: (Int) -> Unit,
 ) {
     // One that was given up still has its past.
-    val kinds = remember(now) { WirdKind.entries.filter { now.record.has(it) }.ifEmpty { listOf(WirdKind.READING) } }
-    var chosen by rememberSaveable { mutableStateOf(kinds.first()) }
-    val kind = chosen.takeIf { it in kinds } ?: kinds.first()
+    val wirds = remember(now) { now.record.known() }
+    var chosen by rememberSerializable { mutableStateOf(wirds.first()) }
+    val one = chosen.takeIf { it in wirds } ?: wirds.first()
     var span by rememberSaveable { mutableStateOf(WirdSpan.WEEK) }
     var ago by rememberSaveable { mutableIntStateOf(0) }
-    if (kinds.size > 1) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (one in kinds) ChoiceChip(stringResource(one.label), one == kind) { chosen = one }
+    if (wirds.size > 1) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (each in wirds) ChoiceChip(each.name(), each == one) { chosen = each }
         }
     }
     ConnectedChoices(
@@ -111,7 +114,8 @@ internal fun ColumnScope.WirdProgressSection(
             ago = 0
         },
     )
-    val progress = remember(now, kind, span, ago) { wirdProgress(now.record, kind, span, ago, now.today) }
+    val progress =
+        remember(now, one, span, ago) { wirdProgress(now.record, one.kind, span, ago, now.today, one.surah) }
     PeriodBar(progress, span, ago, now.today) { ago = it }
     HifzCard(Modifier.fadesInOn(span to ago)) {
         when (span) {
@@ -125,12 +129,14 @@ internal fun ColumnScope.WirdProgressSection(
     KhatmaCard(now)
 }
 
-private fun WirdRecord.has(kind: WirdKind): Boolean =
-    when (kind) {
-        WirdKind.READING -> reading.isNotEmpty() || (khatmaDays.isEmpty() && tafsir.isEmpty())
-        WirdKind.KHATMA -> khatmaDays.isNotEmpty()
-        WirdKind.TAFSIR -> tafsir.isNotEmpty()
-    }
+/** The wirds the record knows of, now or once; the reading for one that has only days. */
+private fun WirdRecord.known(): List<WirdOne> =
+    buildList {
+        if (khatmaDays.isNotEmpty()) add(WirdOne(WirdKind.KHATMA))
+        if (reading.isNotEmpty()) add(WirdOne(WirdKind.READING))
+        if (tafsir.isNotEmpty()) add(WirdOne(WirdKind.TAFSIR))
+        surahs.keys.sorted().mapTo(this) { WirdOne(WirdKind.SURAH, it) }
+    }.ifEmpty { listOf(WirdOne(WirdKind.READING)) }
 
 /** The period in words between the way back and the way forward. */
 @Composable
@@ -295,7 +301,7 @@ private fun Compared(progress: WirdProgress) {
 @Composable
 private fun KhatmaCard(now: WirdShown) {
     val khatma = now.khatma
-    val finished = now.record.khatmas.size + if (khatma?.finished != null) 1 else 0
+    val finished = now.record.khatmasDone
     if (khatma != null && khatma.finished == null) {
         HifzCard {
             Row(verticalAlignment = Alignment.CenterVertically) {

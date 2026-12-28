@@ -45,6 +45,7 @@ export {
   listeningSky,
   listeningStep,
   nextRamadan,
+  nextWirdSurah,
   normalizeArabic,
   PassageIndex,
   pageStanding,
@@ -83,6 +84,11 @@ export {
   type WirdBook,
   WirdClock,
   weaknessDue,
+  wirdKhatmasDone,
+  wirdOffers,
+  wirdOutlookOf,
+  wirdPrayerPages,
+  wirdSurahPage,
   withoutDiacritics,
 } from "@aywabayan/core";
 export * from "./quran/counts";

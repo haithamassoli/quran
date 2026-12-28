@@ -5,7 +5,7 @@ import { useHifz } from "./hifz/store";
 import { LinkRow } from "./link-row";
 import { wirdsOf } from "./wird/parts";
 import { useWird, type Wird } from "./wird/store";
-import { goalOf, goalSummary, useWirdWords, type WirdWords } from "./wird/words";
+import { goalSummary, useWirdWords, type WirdWords } from "./wird/words";
 
 /** «القراءة: ١٥ دقيقة في اليوم», the names of several, whose amounts would not fit, or that they are paused. */
 function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
@@ -14,9 +14,9 @@ function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
   const [only] = wirds;
   if (!only) return undefined;
   if (on.paused) return t("paused");
-  if (wirds.length > 1) return wirds.map((kind) => t(`kind.${kind}`)).join("، ");
-  const name = t(`kind.${only}`);
-  if (only !== "khatma") return `${name}: ${goalSummary(goalOf(record, only), words)}`;
+  if (wirds.length > 1) return wirds.map(words.name).join("، ");
+  const name = words.name(only);
+  if (only.kind !== "khatma") return `${name}: ${goalSummary(record, only, words)}`;
   // One that is finished asks nothing any more.
   return record.khatma && khatma?.finished === null
     ? `${name}: ${t("aDay", { amount: amount(record.khatma.rate, true) })}`

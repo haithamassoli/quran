@@ -31,7 +31,7 @@ internal fun Rows.rowsOf(hifz: HifzRecord) {
 }
 
 internal fun Rows.rowsOf(wird: WirdRecord) {
-    val goals = WirdGoalsRow(wird.reading, wird.tafsir, wird.khatmaDays, wird.pauses)
+    val goals = WirdGoalsRow(wird.reading, wird.tafsir, wird.khatmaDays, wird.surahs, wird.pauses)
     if (goals != WirdGoalsRow()) put(Kinds.wirdGoals, "", goals)
     wird.khatma?.let { put(Kinds.wirdKhatma, "", it) }
     if (wird.khatmas.isNotEmpty()) put(Kinds.wirdFinished, "", wird.khatmas)

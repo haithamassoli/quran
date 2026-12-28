@@ -160,22 +160,50 @@ button.wird-row:hover {
   transition: border-radius 0.2s var(--spatial);
 }
 
-/* The start */
-.wird-door {
+/* The name of a wird and its ring, which go on reading, beside the button that adds to it. */
+.wird-go {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 0.875rem;
-  min-height: 5rem;
-  padding: 1rem;
-  border-radius: 1.5rem;
-  background: var(--card);
+  min-width: 0;
   text-align: start;
-  transition:
-    border-radius 0.25s var(--spatial),
-    background-color 0.2s;
 }
-.wird-door:hover {
-  background: var(--accent);
+.wird-plus[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* The wirds to begin */
+.wird-gallery {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+  padding-top: 0.5rem;
+}
+@container (width >= 48rem) {
+  .wird-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+}
+.wird-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.625rem;
+}
+.wird-facts > div + div {
+  border-top: 1px solid var(--border);
+}
+.wird-facts dt {
+  color: var(--muted-foreground);
+}
+.wird-facts dd {
+  font-weight: 600;
 }
 .wird-tile {
   display: grid;
@@ -186,6 +214,15 @@ button.wird-row:hover {
   border-radius: 1rem;
   background: var(--primary-container);
   color: var(--on-primary-container);
+}
+.wird-tile.large {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 1.5rem;
+}
+.wird-tile.large svg {
+  width: 2rem;
+  height: 2rem;
 }
 
 /* Amounts */
@@ -205,8 +242,7 @@ button.wird-row:hover {
   transition: border-radius 0.2s var(--spatial);
 }
 .wird-plus:active,
-.wird-step:active,
-.wird-door:active {
+.wird-step:active {
   border-radius: 0.75rem;
 }
 .wird-step.tonal {
@@ -438,7 +474,6 @@ button.wird-row:hover {
   }
   .wird-plus,
   .wird-step,
-  .wird-door,
   .wird-quick,
   .wird .plan-days button,
   .wird-chip-choice,

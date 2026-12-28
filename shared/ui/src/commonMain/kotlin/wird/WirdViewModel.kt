@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.erased
 import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.khatmaView
+import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
@@ -41,13 +42,14 @@ internal class WirdShown(
     val khatma = khatmaView(record, today)
 
     /** The wirds in force, and a khatma that begins on a day to come or has just ended. */
-    val kinds: List<WirdKind> =
-        WirdKind.entries.filter { kind ->
-            if (kind == WirdKind.KHATMA) khatma != null else record.goalOn(kind, today) != null
-        }
+    val wirds: List<WirdOne> =
+        WirdKind.entries
+            .filter { kind ->
+                if (kind == WirdKind.KHATMA) khatma != null else record.goalOn(kind, today) != null
+            }.map { WirdOne(it) } + record.surahsOn(today).map { WirdOne(WirdKind.SURAH, it) }
 
-    /** [kinds] without a khatma that has ended: those that still ask something, now or on a day to come. */
-    val current: List<WirdKind> = kinds.filter { it != WirdKind.KHATMA || khatma?.finished == null }
+    /** [wirds] without a khatma that has ended: those that still ask something, now or on a day to come. */
+    val current: List<WirdOne> = wirds.filter { it.kind != WirdKind.KHATMA || khatma?.finished == null }
 
     /** Nothing was ever set or read. */
     val fresh: Boolean get() = record == record.erased()

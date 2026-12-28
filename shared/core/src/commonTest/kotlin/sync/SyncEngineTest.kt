@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.erased
+import com.haithamassoli.aywabayan.core.wird.wirdOn
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
@@ -236,6 +237,25 @@ class SyncEngineTest {
         val rows = held.keys.drop(1).associateWith { SyncBase(1, fingerprint(held.getValue(it))) }
         val last = SyncState(rows = rows).preparing(held) { "b" }
         assertEquals(listOf("star/1:1"), last.pending?.rows?.map { it.key })
+    }
+
+    @Test
+    fun aSurahReadHalfOnEachDeviceIsWholeAndThoseSetOnEachAreKept() {
+        val everyDay = (0..6).toSet()
+        meet(phone, tablet)
+        phone.wird(WirdCommand.Surah(18, everyDay))
+        tablet.wird(WirdCommand.Surah(67, everyDay))
+        phone.read(100, *(293..298).toList().toIntArray())
+        tablet.read(100, *(299..304).toList().toIntArray())
+        phone.wird(WirdCommand.Add(TODAY, surahs = listOf(67)))
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        assertEquals(setOf(18, 67), tablet.record.wird.surahs.keys)
+        assertTrue(wirdOn(tablet.record.wird, TODAY, TODAY).done)
+        // Taken back on one, it is taken back on both.
+        tablet.wird(WirdCommand.Add(TODAY, surahs = listOf(-67)))
+        meet(phone, tablet)
+        assertTrue(!wirdOn(phone.record.wird, TODAY, TODAY).done)
     }
 
     @Test

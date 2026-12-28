@@ -20,6 +20,8 @@ data class WirdRecord(
     val tafsir: List<WirdGoal> = emptyList(),
     /** The days of the week the khatma is read on: an amount of 0 is a day of rest, any other a day of reading. */
     val khatmaDays: List<WirdGoal> = emptyList(),
+    /** The surahs read on days of the week, by number: as in [khatmaDays] an amount other than 0 is a day of it. */
+    val surahs: Map<Int, List<WirdGoal>> = emptyMap(),
     /** The khatma in progress, or the finished one until another begins. */
     val khatma: WirdKhatma? = null,
     /** The finished ones before [khatma], oldest first. */
@@ -41,6 +43,10 @@ enum class WirdKind {
 
     @SerialName("tafsir")
     TAFSIR,
+
+    /** A surah on days of its own, as «الكهف» on a Friday. There can be several, so each is named by its number too. */
+    @SerialName("surah")
+    SURAH,
 }
 
 @Serializable
@@ -123,6 +129,12 @@ data class WirdDay(
     val hand: Set<Int> = emptySet(),
     /** What the khatma asked of the day. */
     val asked: Int = 0,
+    /** The surahs read whole in the app, kept for the days after, which only know how many pages were read. */
+    @Serializable(PagesSerializer::class)
+    val surahs: Set<Int> = emptySet(),
+    /** Those the reader marked as read elsewhere. A mark and no more: it adds neither pages nor time to the day. */
+    @Serializable(PagesSerializer::class)
+    val handSurahs: Set<Int> = emptySet(),
     /** What the widget counted and this record already has. */
     val taps: WirdTaps = WirdTaps(),
 ) {

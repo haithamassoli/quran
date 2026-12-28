@@ -14,7 +14,8 @@ test("a reading wird begun in one tap, read away from the app, is done and shows
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "وردي", exact: true }).click();
-  await press(page, /^القراءة/);
+  await press(page, /^ربع ساعة/);
+  await press(page, "ابدأ");
   await expect(sheet(page).getByText("أتممت وردك")).toHaveCount(0);
 
   // A quarter of an hour read from a paper mushaf.
@@ -29,4 +30,62 @@ test("a reading wird begun in one tap, read away from the app, is done and shows
   // The reader's bar says so too, and still does after a reload.
   await page.reload();
   await expect(page.getByRole("button", { name: "وردي: أتممته اليوم" })).toBeVisible();
+});
+
+test("a surah and a khatma of one juz are begun, the surah marked as read and the mark taken back", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "وردي", exact: true }).click();
+  await press(page, /^سورة الملك/);
+  await press(page, "ابدأ");
+  // The only wird of the day: its button is the one under the thumb.
+  await press(page, "قرأتها");
+  await expect(sheet(page).getByText("أتممت وردك")).toBeVisible();
+  await press(page, "تراجع");
+  await expect(sheet(page).getByText("أتممت وردك")).toHaveCount(0);
+
+  await press(page, "تعديل الأوراد");
+  await press(page, "أضف وردًا");
+  await press(page, /^ختمة في شهر/);
+  await press(page, "تخصيص");
+  await sheet(page).getByText("أجزاء", { exact: true }).click();
+  await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("582");
+  await press(page, "حفظ");
+  await expect(sheet(page).getByText("من صفحة واحدة")).toBeVisible();
+  // Beside another wird, the surah has a check of its own.
+  const mark = sheet(page).getByRole("button", { name: "قرأت سورة الملك" });
+  await mark.click();
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+
+  // The whole mushaf instead of the juz: its place is lost only once the reader says so.
+  await press(page, "من مصحفي");
+  await press(page, "أضف");
+  await press(page, "تعديل الأوراد");
+  await press(page, /^الختمة/);
+  await sheet(page).getByText("المصحف كله", { exact: true }).click();
+  await press(page, "حفظ");
+  await expect(sheet(page).getByText("يُنسى موضعك في ختمتك الحالية.")).toBeVisible();
+  await press(page, "إلغاء");
+  await press(page, "رجوع");
+  await expect(sheet(page).getByRole("button", { name: /^الختمة/ })).toContainText("٥ من");
+});
+
+test("the only wird, given up while the progress was open, leaves the way to begin another", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "وردي", exact: true }).click();
+  await press(page, /^سورة الملك/);
+  await press(page, "ابدأ");
+  await sheet(page).getByText("تقدّمي", { exact: true }).click();
+  await press(page, "تعديل الأوراد");
+  await press(page, /^سورة الملك/);
+  await press(page, "أوقف هذا الورد");
+  await press(page, "أوقفه");
+  await expect(sheet(page).getByText("ابدأ وردك")).toBeVisible();
 });

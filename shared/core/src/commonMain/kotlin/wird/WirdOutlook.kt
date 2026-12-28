@@ -1,0 +1,137 @@
+package com.haithamassoli.aywabayan.core.wird
+
+import com.haithamassoli.aywabayan.core.util.ceilDiv
+import kotlinx.serialization.Serializable
+
+/** What a plan comes to, told before the reader begins it. */
+@Serializable
+data class WirdOutlook(
+    val kind: WirdKind,
+    val surah: Int? = null,
+    /** The first day it asks for something. */
+    val from: Int,
+    /** What [target] counts: pages or minutes. */
+    val pages: Boolean,
+    /** What a day asks for; 0 for an open wird. */
+    val target: Int,
+    /** The day a khatma ends when every day is read. */
+    val end: Int? = null,
+    /** The days from [from] to [end]. */
+    val days: Int? = null,
+    /** Pages after each prayer, when a day has enough of them to divide. */
+    val prayer: Int? = null,
+    /** The page a khatma goes on from, unless it begins at its first. */
+    val at: Int? = null,
+    /** There is a wird already that this changes. */
+    val changes: Boolean = false,
+    /** It takes the place of a khatma the reader is in the middle of, whose place is lost. */
+    val drops: Boolean = false,
+    /** The wirds are paused, and it asks for nothing before they come back. */
+    val paused: Boolean = false,
+)
+
+/** What [command] would come to; `null` for one that sets no wird. */
+fun wirdOutlook(
+    record: WirdRecord,
+    command: WirdCommand,
+    today: Int,
+): WirdOutlook? {
+    val after = record.after(command, today)
+    return when (command) {
+        is WirdCommand.Goal -> after.goalOutlook(record, command.kind, today)
+        is WirdCommand.Surah -> after.surahOutlook(record, command.surah, today)
+        is WirdCommand.Khatma, is WirdCommand.Plan -> after.khatmaOutlook(record, command is WirdCommand.Khatma, today)
+        else -> null
+    }
+}
+
+private fun WirdRecord.goalOutlook(
+    before: WirdRecord,
+    kind: WirdKind,
+    today: Int,
+): WirdOutlook? =
+    goalOn(kind, today)?.let { goal ->
+        val pages = goal.unit == WirdUnit.PAGES
+        val target = if (goal.unit == WirdUnit.OPEN) 0 else goal.amounts.max()
+        WirdOutlook(
+            kind,
+            from = firstDay(backOn(today)) { target == 0 || goal.on(it) > 0 },
+            pages = pages,
+            target = target,
+            prayer = prayerPages(target).takeIf { pages },
+            changes = before.goalOn(kind, today) != null,
+            paused = pauseOn(today) != null,
+        )
+    }
+
+private fun WirdRecord.surahOutlook(
+    before: WirdRecord,
+    surah: Int,
+    today: Int,
+): WirdOutlook? =
+    surahDays(surah, today).takeIf { it.isNotEmpty() }?.let { days ->
+        WirdOutlook(
+            WirdKind.SURAH,
+            surah,
+            from = firstDay(backOn(today)) { weekdayOf(it) in days },
+            pages = true,
+            target = surahPages(surah).count(),
+            changes = before.surahDays(surah, today).isNotEmpty(),
+            paused = pauseOn(today) != null,
+        )
+    }
+
+private fun WirdRecord.khatmaOutlook(
+    before: WirdRecord,
+    new: Boolean,
+    today: Int,
+): WirdOutlook? {
+    val khatma = khatma ?: return null
+    val from = firstDay(maxOf(khatma.from, backOn(today))) { khatmaDays.asks(it) }
+    val target = khatma.portion(readOn(from), khatmaDays)
+    // What was read of it today is of today's portion, and no more of it than that portion takes.
+    val left = khatma.left + if (from == today) minOf(readOn(today).khatma, target) else 0
+    // A pause can leave fewer days than the pages need: then it ends later than was planned, as it will.
+    val end =
+        khatma.end?.takeIf { last -> (from..last).count { khatmaDays.asks(it) } * target >= left }
+            ?: lastDay(from, ceilDiv(left, target))
+    val current = before.khatma?.takeIf { it.finished == null }
+    return WirdOutlook(
+        WirdKind.KHATMA,
+        from = from,
+        pages = true,
+        target = target,
+        end = end,
+        days = end - from + 1,
+        prayer = prayerPages(target),
+        at = khatma.next.takeIf { it > khatma.first },
+        changes = current != null && !new,
+        drops = current != null && new && current.read.isNotEmpty(),
+        paused = pauseOn(today) != null,
+    )
+}
+
+/** [today], or the day the wirds come back when they are paused until one. */
+private fun WirdRecord.backOn(today: Int): Int = pauseOn(today)?.until ?: today
+
+/** The last of [days] days of reading, the first of them on or after [from]. */
+private fun WirdRecord.lastDay(
+    from: Int,
+    days: Int,
+): Int {
+    var day = from
+    var left = days
+    while (true) {
+        if (khatmaDays.asks(day)) left--
+        if (left <= 0) return day
+        day++
+    }
+}
+
+private inline fun firstDay(
+    from: Int,
+    asks: (Int) -> Boolean,
+): Int = (from until from + DAYS_IN_WEEK).firstOrNull(asks) ?: from
+
+/** [target] pages over the five prayers; `null` for fewer pages than there are prayers. */
+fun prayerPages(target: Int): Int? = if (target < PRAYERS) null else ceilDiv(target, PRAYERS)

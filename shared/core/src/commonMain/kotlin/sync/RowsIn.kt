@@ -49,7 +49,7 @@ internal fun HifzRecord.changed(changes: Map<String, JsonElement?>): HifzRecord 
 }
 
 internal fun WirdRecord.changed(changes: Map<String, JsonElement?>): WirdRecord {
-    val before = WirdGoalsRow(reading, tafsir, khatmaDays, pauses)
+    val before = WirdGoalsRow(reading, tafsir, khatmaDays, surahs, pauses)
     val goals = changes.one(Kinds.wirdGoals, before, WirdGoalsRow())
     val last = days.lastOrNull()?.day
     val taps = days.associate { it.day to it.taps }
@@ -63,6 +63,7 @@ internal fun WirdRecord.changed(changes: Map<String, JsonElement?>): WirdRecord 
         reading = goals.reading,
         tafsir = goals.tafsir,
         khatmaDays = goals.khatmaDays,
+        surahs = goals.surahs,
         khatma = if (Kinds.wirdKhatma.prefix in changes) changes.of(Kinds.wirdKhatma).values.single() else khatma,
         khatmas = changes.one(Kinds.wirdFinished, khatmas, emptyList()),
         days = rows.map { it.read },

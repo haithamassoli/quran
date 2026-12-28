@@ -1,14 +1,20 @@
-import { BookMarked, BookOpen, FileText, Plus, Sparkles, Star } from "lucide-react";
+import { BookOpen, Check, Plus, Sparkles, Star, Undo2 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
+import { wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
 import { Lead, Lines } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
 import type { Kind, Progress, Stand } from "./model";
-import { DayMark, shareOf } from "./parts";
+import { DayMark, icons, keyOf, shareOf } from "./parts";
 import { Ring } from "./ring";
-import { newKhatma, type Wird } from "./store";
+import type { Wird } from "./store";
 import type { WirdWords } from "./words";
 
-const icons = { khatma: BookMarked, reading: BookOpen, tafsir: FileText } as const;
+/** Whether [number] is among [runs], as the record writes a set: «1-20,45». */
+const among = (runs: string, number: number) =>
+  runs.split(",").some((run) => {
+    const [from = 0, to = from] = run.split("-").map(Number);
+    return number >= from && number <= to;
+  });
 
 /** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», done, a day of rest, or what an open one counted. */
 function detail(stand: Stand, words: WirdWords) {
@@ -34,7 +40,7 @@ function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
           : t("of", { amount: amountAfter(stand.target, stand.pages) });
   return (
     <Ring share={shareOf(stand)} size={208} stroke={9} wavy className="wird-hero-ring">
-      <span className="text-sm font-semibold text-primary">{t(`kind.${stand.kind}`)}</span>
+      <span className="text-sm font-semibold text-primary">{words.name(stand)}</span>
       <span className="text-6xl leading-none font-bold tabular-nums">
         {formatNumber(stand.value)}
       </span>
@@ -68,12 +74,29 @@ function HifzRow({ words, open }: { words: WirdWords; open: () => void }) {
   );
 }
 
+/** Marks a surah as read elsewhere, and takes that back. One read here needs no mark. */
+function useSurahMark({ on, today, send }: Wird, words: WirdWords) {
+  const { t } = words;
+  return (stand: Stand) => {
+    const surah = stand.surah ?? 0;
+    const marked = among(on.read.handSurahs, surah);
+    return {
+      marked,
+      read: stand.state === "done" && !marked,
+      label: t(marked ? "surahTakeBack" : "surahRead"),
+      name: t("surahReadOf", { wird: words.name(stand) }),
+      toggle: () => send({ type: "add", day: today, surahs: [marked ? -surah : surah] }),
+    };
+  };
+}
+
 export function Today({
-  wird: { on, khatma, today, send },
+  wird,
   week,
   words,
   add,
   openHifz,
+  again,
   readOn,
   byHand,
 }: {
@@ -84,15 +107,32 @@ export function Today({
   /** Adds by hand to [kind]. */
   add: (kind: Kind) => void;
   openHifz: () => void;
+  /** Another khatma after a finished one. */
+  again: () => void;
   /** «تابع القراءة»: to the page the khatma goes on from while it is the main wird, else to where the reader is. */
   readOn: (page?: number, tafsir?: boolean) => void;
   byHand: () => void;
 }) {
   const { t } = words;
+  const { book, on, khatma, today, send, next } = wird;
+  const markOf = useSurahMark(wird, words);
   const [main, ...others] = on.stands;
   const waiting = khatma && khatma.finished === null && khatma.from > today;
   const finished = khatma?.finished != null && !on.stands.some((s) => s.kind === "khatma");
-  const goOn = main?.kind === "khatma" && khatma?.finished === null ? khatma.next : undefined;
+  /** To the page the wird goes on from, for those that have one. */
+  const goOn = (stand: Stand | undefined) =>
+    readOn(
+      stand?.surah
+        ? wirdSurahPage(book, stand.surah, today)
+        : stand?.kind === "khatma" && khatma?.finished === null
+          ? khatma.next
+          : undefined,
+      stand?.kind === "tafsir",
+    );
+  // «الكهف» is read at once more often than after each prayer.
+  const prayer =
+    main?.state === "due" && main.pages && !main.surah ? wirdPrayerPages(main.target) : null;
+  const mark = main?.surah ? markOf(main) : null;
   return (
     <>
       <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
@@ -114,12 +154,28 @@ export function Today({
               </button>
             </div>
           ) : main ? (
-            <Hero stand={main} words={words} />
+            <div className="flex flex-col items-center gap-3">
+              <Hero stand={main} words={words} />
+              {prayer != null && (
+                <p className="text-center text-sm text-muted-foreground">
+                  {t("perPrayer", { pages: words.amountAfter(prayer, true) })}
+                </p>
+              )}
+            </div>
           ) : waiting ? (
             <div className="py-6 text-center">
               <h3 className="text-2xl font-bold">{t("kind.khatma")}</h3>
               <p className="mt-1 text-muted-foreground">
                 {t("khatmaStarts", { day: words.day(khatma.from) })}
+              </p>
+            </div>
+          ) : next ? (
+            <div className="py-6 text-center">
+              <h3 className="text-2xl font-bold">
+                {words.name({ kind: "surah", surah: next.surah })}
+              </h3>
+              <p className="mt-1 text-muted-foreground">
+                {t("surahNext", { day: words.day(next.day) })}
               </p>
             </div>
           ) : null}
@@ -135,22 +191,39 @@ export function Today({
           {finished && (
             <section className="wird-card flex items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
-              <p className="min-w-0 flex-1 font-semibold">{t("khatmaDone")}</p>
-              <button type="button" className="pill tonal" onClick={() => send(newKhatma(today))}>
+              <p className="min-w-0 flex-1 font-semibold">
+                {t(khatma.first === 1 && khatma.last === 604 ? "khatmaDone" : "khatmaPartDone")}
+              </p>
+              <button type="button" className="pill tonal" onClick={again}>
                 {t("khatmaAgain")}
               </button>
             </section>
           )}
           {others.map((stand) => {
             const Icon = icons[stand.kind];
-            const name = t(`kind.${stand.kind}`);
+            const name = words.name(stand);
+            const surah = stand.surah ? markOf(stand) : null;
             return (
-              <div key={stand.kind} className="wird-row">
-                <Ring share={shareOf(stand)} size={48} stroke={4}>
-                  <Icon aria-hidden className="size-5" />
-                </Ring>
-                <Lines title={name} detail={detail(stand, words)} />
-                {!on.paused && (
+              <div key={keyOf(stand)} className="wird-row">
+                <button type="button" className="wird-go" onClick={() => goOn(stand)}>
+                  <Ring share={shareOf(stand)} size={48} stroke={4}>
+                    <Icon aria-hidden className="size-5" />
+                  </Ring>
+                  <Lines title={name} detail={detail(stand, words)} />
+                </button>
+                {on.paused ? null : surah ? (
+                  <button
+                    type="button"
+                    className="wird-plus"
+                    aria-label={surah.name}
+                    aria-pressed={surah.marked || surah.read}
+                    // Read here, there is no mark to take back.
+                    disabled={surah.read}
+                    onClick={surah.toggle}
+                  >
+                    <Check aria-hidden />
+                  </button>
+                ) : (
                   <button
                     type="button"
                     className="wird-plus"
@@ -167,18 +240,28 @@ export function Today({
         </div>
       </div>
       <div className="plan-foot">
-        <button
-          type="button"
-          className="primary-btn wird-main flex-1"
-          onClick={() => readOn(goOn, main?.kind === "tafsir")}
-        >
+        <button type="button" className="primary-btn wird-main flex-1" onClick={() => goOn(main)}>
           <BookOpen aria-hidden className="size-5" />
           {t("continue")}
         </button>
-        <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
-          <Plus aria-hidden className="size-5" />
-          {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
-        </button>
+        {mark
+          ? !mark.read && (
+              <button type="button" className="pill tonal wird-main flex-1" onClick={mark.toggle}>
+                {mark.marked ? (
+                  <Undo2 aria-hidden className="size-5" />
+                ) : (
+                  <Check aria-hidden className="size-5" />
+                )}
+                {mark.label}
+              </button>
+            )
+          : // A surah has no amount to add to.
+            (main || !next) && (
+              <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
+                <Plus aria-hidden className="size-5" />
+                {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
+              </button>
+            )}
       </div>
     </>
   );

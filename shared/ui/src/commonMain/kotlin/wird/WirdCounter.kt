@@ -15,11 +15,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.wird.WirdClock
 import com.haithamassoli.aywabayan.core.wird.WirdDoing
-import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.after
-import com.haithamassoli.aywabayan.core.wird.goalOn
+import com.haithamassoli.aywabayan.core.wird.follows
 import com.haithamassoli.aywabayan.core.wird.pace
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOn
@@ -119,22 +118,20 @@ internal class WirdCounter(
         logger.attempt("save what was read of the wird") {
             // An edit that changes nothing still has the store read its whole file: without a wird there is none.
             val known = wird.record.first()
-            if (!known.follows(day)) {
+            if (!known.follows(known.today(day))) {
                 clock.paced(known.pace(day))
                 return@attempt
             }
             var done = false
             val record =
                 wird.update { before ->
-                    if (!before.follows(day)) return@update before
+                    if (!before.follows(before.today(day))) return@update before
                     before.after(read, day).also { done = !before.isDone(day) && it.isDone(day) }
                 }
             clock.paced(record.pace(day))
             if (done) mutableFinished.tryEmit(Unit)
         }
     }
-
-    private fun WirdRecord.follows(day: Int) = WirdKind.entries.any { goalOn(it, today(day)) != null }
 
     private fun WirdRecord.isDone(day: Int) = today(day).let { wirdOn(this, it, it).done }
 

@@ -312,9 +312,10 @@ test("the settings and the tools lead to the plans and to the tests", async ({ p
   await expect(wird).toHaveAccessibleDescription("ابدأ وردًا يوميًا");
   await wird.click();
   await page
-    .getByRole("button", { name: /^القراءة/ })
+    .getByRole("button", { name: /^ربع ساعة/ })
     .last()
     .click();
+  await page.getByRole("button", { name: "ابدأ", exact: true }).last().click();
   await page.getByRole("button", { name: "إغلاق" }).last().click();
   await expect(hub(page)).toHaveCount(0);
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
@@ -322,7 +323,7 @@ test("the settings and the tools lead to the plans and to the tests", async ({ p
   await results.getByRole("button", { name: "وردي" }).click();
   await expect(wird).toHaveAccessibleDescription("القراءة: ١٥ دقيقة في اليوم");
   await wird.click();
-  await page.getByRole("button", { name: /^ورد القراءة/ }).click();
+  await page.getByRole("button", { name: /^القراءة/ }).click();
   await page.getByText("مفتوح", { exact: true }).click();
   await page.getByRole("button", { name: "حفظ", exact: true }).click();
   await expect(wird).toHaveAccessibleDescription("القراءة: مفتوح");

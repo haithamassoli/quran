@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.core.wird
 
-import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -25,6 +24,8 @@ sealed interface WirdCommand {
         val pages: Int = 0,
         val minutes: Int = 0,
         val tafsir: Int = 0,
+        /** Surahs marked as read; the negative of one takes its mark back. */
+        val surahs: List<Int> = emptyList(),
     ) : WirdCommand
 
     /** What a widget counted on [day] in all: sent again, it changes nothing. */
@@ -58,6 +59,9 @@ sealed interface WirdCommand {
         val from: Int,
         /** The page the reader is at; those before it are read. */
         val at: Int = 1,
+        /** Of the mushaf from the page [first] to [last]: a juz or a surah alone is one too. */
+        val first: Int = 1,
+        val last: Int = MUSHAF_PAGES,
     ) : WirdCommand
 
     /** Another plan for the khatma there is, from today on. */
@@ -69,6 +73,14 @@ sealed interface WirdCommand {
         val at: Int? = null,
         /** The day it begins on, for one that has not begun yet; `null` leaves the day it has. */
         val from: Int? = null,
+    ) : WirdCommand
+
+    /** [surah] on these days of the week, 0 for Sunday; on none of them, it is given up. */
+    @Serializable
+    @SerialName("surah")
+    data class Surah(
+        val surah: Int,
+        val weekdays: Set<Int>,
     ) : WirdCommand
 
     /** No portions for [days] days, today among them, or until [Resume]. */
@@ -99,8 +111,7 @@ fun WirdRecord.after(
 ): WirdRecord {
     val today = today(local)
 
-    // What names an earlier day, as a notification answered after midnight does, means that day.
-    fun on(day: Int) = if (day >= local) today else day
+    val on = { day: Int -> dayMeant(day, local, today) }
     return when (command) {
         is WirdCommand.Read -> read(command.copy(day = on(command.day)))
         is WirdCommand.Add -> add(command.copy(day = on(command.day)))
@@ -109,32 +120,22 @@ fun WirdRecord.after(
         is WirdCommand.End -> ended(command.kind, today)
         is WirdCommand.Khatma -> begun(command, today)
         is WirdCommand.Plan -> planned(command, today)
+        is WirdCommand.Surah -> withSurah(command, today)
         is WirdCommand.Pause -> paused(today, command.days)
         is WirdCommand.Resume -> resumed(today)
     }.run { days.lastOrNull()?.takeIf { it.day == today }?.let(::with) ?: this }
 }
 
-/**
- * What the reader has yet to add on [day] for the mushaf's wirds to be done: the answer to «قرأت من مصحفي». The pages of
- * the khatma come first, as they take time too, and the tafsir is not read from a mushaf. `null` when nothing is left.
- */
-fun WirdRecord.toComplete(day: Int): WirdCommand.Add? {
-    val stands = wirdOn(this, day, day).stands.filter { it.pending }
-    val khatma = stands.find { it.kind == WirdKind.KHATMA }?.left ?: 0
-    val reading = stands.find { it.kind == WirdKind.READING }
-    val pages = if (reading?.pages == true) maxOf(khatma, reading.left) else khatma
-    val seconds =
-        if (reading == null || reading.pages) {
-            0
-        } else {
-            reading.target * SECONDS_IN_MINUTE - readOn(day).run { readSeconds + pages * handPace(this) }
-        }
-    val minutes = ceilDiv(seconds.coerceAtLeast(0), SECONDS_IN_MINUTE)
-    return WirdCommand.Add(day, pages, minutes).takeIf { pages > 0 || minutes > 0 }
-}
+/** What names an earlier day than [local], as a notification answered after midnight does, means that day. */
+private fun dayMeant(
+    day: Int,
+    local: Int,
+    today: Int,
+) = if (day >= local) today else day
 
 /** What undoes [this]. */
-fun WirdCommand.Add.undone(): WirdCommand.Add = copy(pages = -pages, minutes = -minutes, tafsir = -tafsir)
+fun WirdCommand.Add.undone(): WirdCommand.Add =
+    copy(pages = -pages, minutes = -minutes, tafsir = -tafsir, surahs = surahs.map { -it })
 
 private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     val day = command.day
@@ -157,6 +158,7 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
             handPages = (read.handPages - byHand.size).coerceAtLeast(0),
             hand = read.hand - told,
             khatma = read.khatma + fresh,
+            surahs = read.surahs + surahsWhole(now.seen + told, told),
         )
     return copy(
         khatma = khatma?.closed(lastOfKhatma(day)),
@@ -183,6 +185,8 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
             pace = handPace(read),
             hand = read.hand + (marked - now.seen) - unmarked.toSet(),
             khatma = (read.khatma + marked.size - unmarked.size).coerceAtLeast(0),
+            handSurahs =
+                read.handSurahs + command.surahs.filter { it in 1..SURAHS } - command.surahs.map { -it }.toSet(),
         )
     return copy(
         khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(lastOfKhatma(day)) } ?: khatma,
@@ -204,7 +208,7 @@ private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
 }
 
 /** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
-private fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
+internal fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
 
 /** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
 private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)

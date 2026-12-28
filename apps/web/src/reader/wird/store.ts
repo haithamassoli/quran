@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { emptyWird, readWird, type WirdBook } from "@/lib/quran";
+import { emptyWird, nextWirdSurah, readWird, type WirdBook, wirdOutlookOf } from "@/lib/quran";
 import { useToday } from "../days";
 import { recordStore, useKept } from "../record";
-import type { Command, KhatmaView, On, WirdRecord } from "./model";
+import type { Command, KhatmaView, On, Outlook, PlanCommand, WirdRecord } from "./model";
 import { subscribeWird, wirdKey } from "./present";
 
 /** The record of «وردي» in the browser, kept as the record of memorization is (record.ts). */
@@ -14,16 +14,12 @@ export const wirdBook = store.latest;
 
 export const onDay = (book: WirdBook, day: number, today: number): On =>
   JSON.parse(book.on(day, today));
-export const khatmaOn = (book: WirdBook, today: number): KhatmaView | null =>
+const khatmaOn = (book: WirdBook, today: number): KhatmaView | null =>
   JSON.parse(book.khatma(today) ?? "null");
 
-/** A khatma for a reader who is not asked how: the whole mushaf in thirty days from [today]. */
-export const newKhatma = (today: number): Command => ({
-  type: "khatma",
-  plan: { end: today + 29 },
-  from: today,
-  at: 1,
-});
+/** What [command] would come to, from the record it would make. */
+export const outlookOf = (book: WirdBook, command: PlanCommand, today: number): Outlook | null =>
+  JSON.parse(wirdOutlookOf(book, JSON.stringify(command), today) ?? "null");
 
 /** [book] as the screens use it, worked out once for each change of the record or of the day. */
 export function useWird() {
@@ -38,6 +34,11 @@ export function useWird() {
       record: JSON.parse(book.record()) as WirdRecord,
       on: onDay(book, today, today),
       khatma: khatmaOn(book, today),
+      /** The next day with a surah of its own. */
+      next: JSON.parse(nextWirdSurah(book, today) ?? "null") as {
+        surah: number;
+        day: number;
+      } | null,
     };
   }, [book, local]);
   return { book, send, ...shown };
