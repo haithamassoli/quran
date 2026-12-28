@@ -38,8 +38,8 @@ import com.haithamassoli.aywabayan.ui.hifz.KnownScreen
 import com.haithamassoli.aywabayan.ui.hifz.PlanScreen
 import com.haithamassoli.aywabayan.ui.hifz.SimilarPages
 import com.haithamassoli.aywabayan.ui.hifz.StartScreen
+import com.haithamassoli.aywabayan.ui.hifz.TestBuilder
 import com.haithamassoli.aywabayan.ui.hifz.TestScreen
-import com.haithamassoli.aywabayan.ui.hifz.TestSetupScreen
 import com.haithamassoli.aywabayan.ui.hifz.TimeScreen
 import com.haithamassoli.aywabayan.ui.hifz.questionAfter
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
@@ -250,7 +250,7 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
         )
     }
     entry<HifzTestSetupRoute> { route ->
-        TestSetupScreen(route.kind, doors.back, start = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
+        TestBuilder(route.kind, route.saved, doors.back, start = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
     }
     entry<HifzSimilarRoute> { route -> SimilarPages(route.surah, doors) }
     entry<HifzTestRoute> { route ->

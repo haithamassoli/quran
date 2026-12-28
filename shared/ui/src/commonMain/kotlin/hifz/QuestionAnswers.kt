@@ -12,10 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.hifz.HifzHeard
@@ -44,7 +41,6 @@ import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_order_again
-import com.haithamassoli.aywabayan.ui.resources.hifz_place
 import com.haithamassoli.aywabayan.ui.resources.hifz_question_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_wrong
@@ -52,49 +48,26 @@ import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What is asked about, then, on request or once recited ([heard]), the ayahs of the answer. */
+/** The ayahs of an answer, on request or once recited ([heard]), under what was asked where they do not begin with it. */
 @Composable
 internal fun RecalledAnswer(
-    question: HifzQuestion,
-    rows: List<SearchableAyah>,
-    revealed: Boolean,
-    words: AnswerWords,
+    posed: PosedQuestion,
     heard: HifzHeard?,
 ) {
-    val row = rows[question.ayah]
-    when {
-        question.kind == HifzQuestionKind.FIRST -> {
-            Unit
-        }
-
-        // The answer begins with these words, so the whole of it takes their place.
-        question.opens && revealed -> {
-            Unit
-        }
-
-        question.opens -> {
-            // Many ayahs begin alike, and the reader should not have to guess which is meant.
-            val place = stringResource(Res.string.hifz_place, surahName(row.key.surah), row.page.toArabicIndicDigits())
-            QuranCard(row.text.openingWords(question.kind), title = place, goesOn = true)
-        }
-
-        else -> {
-            QuranCard(row.text)
-        }
-    }
-    if (!revealed) return
-    if (heard != null) HeardLegend(heard, words)
+    val question = posed.question
+    if (question.kind != HifzQuestionKind.FIRST && !question.opens) QuranCard(posed.row.text)
+    if (heard != null) HeardLegend(heard, posed.words)
     Column(Modifier.fadesIn(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (index in question.first..question.last) {
-            val answer = rows[index]
-            val marks = heard?.let { words.marks(index - question.first, it) }
+            val answer = posed.rows[index]
+            val marks = heard?.let { posed.words.marks(index - question.first, it) }
             QuranCard(answer.text, title = recitationPlace(answer.key), marks = marks)
         }
     }
 }
 
 /** Those of [HifzQuestionKind] that show how the ayah begins and ask for the rest of it. */
-private val HifzQuestion.opens: Boolean
+internal val HifzQuestion.opens: Boolean
     get() = kind == HifzQuestionKind.CONTINUE || kind == HifzQuestionKind.COMPLETE
 
 /** The words of the answer, those that stand in the question told apart. */
@@ -146,7 +119,7 @@ internal fun RepeatedAnswer(
  * Never enough words to give the answer away, and always the Quran's own. Two at least where the ayah has them:
  * «فَإِذَا» alone begins too many ayahs to be a question.
  */
-private fun String.openingWords(kind: HifzQuestionKind): String {
+internal fun String.openingWords(kind: HifzQuestionKind): String {
     val words = withoutQuranMarks().split(' ')
     val shown = minOf(if (kind == HifzQuestionKind.COMPLETE) COMPLETE_CUE else CUE_WORDS, (words.size + 1) / 2)
     return words.take(shown).joinToString(" ")
@@ -157,10 +130,10 @@ internal fun OrderAnswer(
     question: HifzQuestion,
     rows: List<SearchableAyah>,
     chosen: Boolean?,
+    order: List<Int>,
+    pick: (List<Int>) -> Unit,
     choose: (Boolean) -> Unit,
 ) {
-    var picked by rememberSaveable { mutableStateOf("") }
-    val order = picked.split(',').mapNotNull { it.toIntOrNull() }
     // Once it is answered the ayahs stand in their right order.
     val shown = if (chosen == null) question.options else question.options.sorted()
     for (index in shown) {
@@ -171,13 +144,13 @@ internal fun OrderAnswer(
             onClick =
                 {
                     val next = order + index
-                    picked = next.joinToString(",")
+                    pick(next)
                     if (next.size == question.options.size) choose(next == next.sorted())
                 }.takeIf { chosen == null && index !in order },
         )
     }
     if (chosen == null && order.isNotEmpty()) {
-        TextButton(onClick = { picked = "" }) { Text(stringResource(Res.string.hifz_order_again)) }
+        TextButton(onClick = { pick(emptyList()) }) { Text(stringResource(Res.string.hifz_order_again)) }
     }
 }
 
@@ -260,6 +233,7 @@ internal fun QuranText(
     modifier: Modifier = Modifier,
     goesOn: Boolean = false,
     marks: WordMarks? = null,
+    size: TextUnit = 24.sp,
 ) {
     val look = HifzStrength.WEAK.look()
     val fault = SpanStyle(look.ink, background = look.fill, textDecoration = TextDecoration.Underline)
@@ -280,8 +254,8 @@ internal fun QuranText(
         },
         modifier,
         fontFamily = rememberQuranFont(),
-        fontSize = 24.sp,
-        lineHeight = 48.sp,
+        fontSize = size,
+        lineHeight = size * 2,
         textAlign = TextAlign.Center,
     )
 }

@@ -154,10 +154,10 @@ private fun Figures(now: HifzNow) {
             stringResource(Res.string.hifz_active_hint),
         )
         if (test != null) {
-            val range = rangeText(test.firstPage, test.lastPage)
+            val title = historyTitle(test)
             Figure(
                 stringResource(Res.string.hifz_score, test.score.toArabicIndicDigits()),
-                stringResource(Res.string.hifz_history_line, stringResource(Res.string.hifz_last_test), range),
+                stringResource(Res.string.hifz_history_line, stringResource(Res.string.hifz_last_test), title),
             )
         }
     }
