@@ -139,7 +139,8 @@ internal fun MushafPager(
             HorizontalPager(
                 state = position.pager,
                 modifier = modifier.unmeasuredWithoutWidth().fillMaxSize(),
-                userScrollEnabled = practice == null,
+                // The memorization keeps its page under the finger, but a passage may go on to the next one.
+                userScrollEnabled = practice == null || practice.listen.browsing,
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->

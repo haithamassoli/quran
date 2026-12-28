@@ -102,7 +102,8 @@ private class InkTrail {
  * Words come and go one after the other, in the order they are recited, so an ayah seems to be written and a whole
  * page opens like a breath. Entering the mode hides the words of the page the reader was looking at the same way,
  * and leaving it brings them back before the reading page takes over again. A page turned to while memorizing starts
- * hidden in its very first frame, and so do the neighbour pages until they are active.
+ * hidden in its very first frame, and so do the neighbour pages until they are active, but for those the reader turns
+ * to for the passage of «استمع وردّد», which hides nothing yet.
  */
 @Composable
 internal fun rememberPracticeInk(
@@ -111,10 +112,12 @@ internal fun rememberPracticeInk(
 ): PracticeInk? {
     val trail = remember(page) { InkTrail() }
     val active = practice != null && practice.page == page?.number
+    val browsed = !active && practice?.listen?.browsing == true
     val ink =
-        remember(trail, practice) {
+        remember(trail, practice, browsed) {
             when {
                 practice == null -> trail.last
+                browsed -> PracticeInk(practice, page.wordRefs().associateWith { false })
                 !active -> PracticeInk(practice, emptyMap())
                 trail.reading -> PracticeInk(practice, page.wordRefs().associateWith { false })
                 else -> PracticeInk(practice, Snapshot.withoutReadObservation { practice.visibleWords() })

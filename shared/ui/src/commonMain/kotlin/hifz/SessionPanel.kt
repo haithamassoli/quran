@@ -187,9 +187,12 @@ private fun ColumnScope.Lesson(
     )
     if (step.twins.isNotEmpty()) LessonTwins(step.twins, actions.compare)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PanelButton(Res.string.hifz_session_ready, Res.drawable.ic_visibility_off, primary = true) {
-            step.session.learned = step.item?.key
-        }
+        PanelButton(
+            Res.string.hifz_session_ready,
+            Res.drawable.ic_visibility_off,
+            primary = true,
+            onClick = step::learned,
+        )
         PanelButton(
             Res.string.hifz_session_listen,
             Res.drawable.ic_headphones,

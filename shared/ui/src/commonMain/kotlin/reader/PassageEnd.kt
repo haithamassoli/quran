@@ -31,9 +31,9 @@ internal fun Passage.moved(
     return if (end == PassageEnd.FROM) copy(from = minOf(number, to)) else copy(to = maxOf(number, from))
 }
 
-/** Which end a tap on [ayah] brings to it: the nearer one, whether the passage grows by it or shrinks. */
+/** Which end a tap on [ayah] brings to it: the nearer one, or the last of two as near. The passage grows or shrinks. */
 internal fun Passage.endNear(ayah: AyahKey): PassageEnd =
-    if (ayah.surah == surah && ayah.ayah - from > to - ayah.ayah) PassageEnd.TO else PassageEnd.FROM
+    if (ayah.surah == surah && ayah.ayah - from >= to - ayah.ayah) PassageEnd.TO else PassageEnd.FROM
 
 /** This passage after a tap on [ayah]: its nearer end comes there. In another surah a new passage begins at the ayah. */
 internal fun Passage.reaching(ayah: AyahKey): Passage =

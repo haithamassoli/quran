@@ -22,6 +22,8 @@ class ListenPracticeTest {
     fun aTapBringsTheNearerEndToTheAyah() {
         assertEquals(Passage(18, 50, 56), cave.reaching(AyahKey(18, 50)))
         assertEquals(Passage(18, 54, 59), cave.reaching(AyahKey(18, 59)))
+        // Between both, the last one moves, as on the web.
+        assertEquals(Passage(18, 54, 55), cave.reaching(AyahKey(18, 55)))
         val long = Passage(18, 50, 60)
         assertEquals(Passage(18, 52, 60), long.reaching(AyahKey(18, 52)))
         assertEquals(Passage(18, 50, 58), long.reaching(AyahKey(18, 58)))
@@ -53,6 +55,35 @@ class ListenPracticeTest {
         listen.options = listen.options.copy(hide = false)
         listen.count(AyahKey(18, 54), 4)
         assertEquals(page, listen.shown(page))
+    }
+
+    /** البقرة 1 is one word after the four of the basmala printed with it, which is no part of what the reader learns. */
+    @Test
+    fun theBasmalaStaysAndDoesNotCount() {
+        val opening = (1..5).map { WordRef(AyahKey(2, 1), it) }
+        val listen = ListenPractice()
+        listen.options = ListenOptions(Passage(2, 1, 1), each = 1, rounds = 3)
+        listen.start()
+        listen.session?.turn(forward = true)
+        assertEquals(opening, listen.shown(opening))
+        assertEquals("الٓمٓ", listen.prompt("الٓمٓ"))
+        listen.session?.turn(forward = true)
+        assertEquals(opening.take(4), listen.shown(opening))
+    }
+
+    @Test
+    fun aScreenReaderIsToldOnlyTheWordsThatShow() {
+        val listen = ListenPractice()
+        listen.options = ListenOptions(Passage(18, 54, 54), each = 1, rounds = 3)
+        listen.start()
+        assertEquals("ا ب ج د", listen.prompt("ا ب ج د"))
+        listen.session?.turn(forward = true)
+        assertEquals("ا ب", listen.prompt("ا ب ج د"))
+        listen.options = ListenOptions(Passage(36, 22, 22), each = 1, rounds = 5)
+        listen.start()
+        repeat(3) { listen.session?.turn(forward = true) }
+        // The page prints «وَمَالِيَ» as two words, of which only the first shows.
+        assertEquals("", listen.prompt("وَمَالِيَ لَآ أَعْبُدُ"))
     }
 
     @Test

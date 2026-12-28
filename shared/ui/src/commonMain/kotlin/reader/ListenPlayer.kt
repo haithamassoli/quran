@@ -1,8 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -29,7 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -87,9 +90,15 @@ internal fun ListenPlayer(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
+            val status = stringResource(session.status())
+            val place = session.step?.let { recitationPlace(AyahKey(session.options.passage.surah, it.ayah)) }
             Text(
-                stringResource(session.status()),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                status,
+                Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    // The page marks the ayah for the eye alone.
+                    if (place != null) contentDescription = "$status، $place"
+                },
                 color = session.statusColor(),
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )
@@ -200,8 +209,8 @@ private fun TurnAyah(
 }
 
 /**
- * Pauses and goes on, from the beginning of the ayah. In the reader's turn it counts the seconds down inside a ring that
- * empties with them, and pauses all the same.
+ * Pauses and goes on, from the beginning of the ayah. The ring around it fills as the ayah is heard. In the reader's
+ * turn it empties with the seconds, which the button counts down, and pauses all the same.
  */
 @Composable
 private fun PlayButton(session: ListenSession) {
@@ -215,10 +224,10 @@ private fun PlayButton(session: ListenSession) {
         }
     val label = stringResource(name)
     Box(Modifier.size(RingSize), contentAlignment = Alignment.Center) {
-        if (session.loading) {
-            CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp).clearAndSetSemantics {})
-        } else {
-            TurnRing(if (turn) session.left else 0, session.options.gap)
+        when {
+            session.loading -> CircularProgressIndicator(Modifier.fillMaxSize().padding(2.dp).clearAndSetSemantics {})
+            turn -> TurnRing(session.left, session.options.gap)
+            else -> HeardRing(session)
         }
         val container = if (turn) scheme.tertiaryContainer else scheme.primary
         Box(
@@ -250,28 +259,46 @@ private fun PlayButton(session: ListenSession) {
     }
 }
 
+/** How much of the ayah has been heard. Read for each frame and seen by the drawing alone: nothing is composed for it. */
+@Composable
+private fun HeardRing(session: ListenSession) {
+    val heard = remember(session) { mutableFloatStateOf(0f) }
+    LaunchedEffect(session, session.paused) {
+        heard.floatValue = 0f
+        while (!session.paused) withFrameNanos { heard.floatValue = session.progress }
+    }
+    Ring(MaterialTheme.colorScheme.primary) { heard.floatValue }
+}
+
 /** What is left of the [seconds] to repeat the ayah: full as the reader's turn begins, empty as the reciter goes on. */
 @Composable
 private fun TurnRing(
     left: Int,
     seconds: Int,
 ) {
-    val color = MaterialTheme.colorScheme.tertiary
+    // Towards the end of the running second, so that the ring moves evenly.
+    val share = remember { Animatable(1f) }
+    LaunchedEffect(left) { share.animateTo((left - 1f) / seconds, tween(SECOND_MILLIS, easing = LinearEasing)) }
+    Ring(MaterialTheme.colorScheme.tertiary) { share.value }
+}
+
+/** @param share how much of it is full, asked as it is drawn. */
+@Composable
+private fun Ring(
+    color: Color,
+    share: () -> Float,
+) {
     val track = AyWaBayanThemeTokens.colors.sliderTrack
-    // Towards the end of the running second: the ring moves evenly, and stands at 1 before the first one.
-    val share by animateFloatAsState(
-        if (left == 0) 1f else (left - 1f) / seconds,
-        if (left == 0) snap() else tween(SECOND_MILLIS, easing = LinearEasing),
-    )
     Canvas(Modifier.fillMaxSize()) {
         val width = RingWidth.toPx()
         val at = Offset(width / 2, width / 2)
         val ring = Size(size.width - width, size.height - width)
         drawArc(track, 0f, FULL_TURN, useCenter = false, at, ring, style = Stroke(width))
-        if (left > 0) {
+        val full = share()
+        if (full > 0) {
             // Against the clock, as the text runs.
             val stroke = Stroke(width, cap = StrokeCap.Round)
-            drawArc(color, TOP, -FULL_TURN * share, useCenter = false, at, ring, style = stroke)
+            drawArc(color, TOP, -FULL_TURN * full, useCenter = false, at, ring, style = stroke)
         }
     }
 }

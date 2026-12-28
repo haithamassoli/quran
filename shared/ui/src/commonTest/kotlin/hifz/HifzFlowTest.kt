@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.hifz
 
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
@@ -17,6 +18,9 @@ import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.ui.reader.Memorization
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
@@ -28,6 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -73,6 +78,21 @@ class HifzFlowTest {
         assertEquals("3:1", listOf(item(1), item(2, done = true), item(3)).keyAfter("2:1"))
         assertEquals("1:1", listOf(item(1), item(2, done = true)).keyAfter("2:1"))
         assertNull(listOf(item(1, done = true)).keyAfter("1:1"))
+    }
+
+    /** «استمع وردّد» may lead away for so long that the page of the lesson has to load again. */
+    @Test
+    fun aLessonWhosePageLoadsAgainKeepsTheWordsRevealed() {
+        fun exercise(words: List<WordRef>) = Memorization(299, words, MemorizationPreferences(), save = {})
+        val words = (1..3).map { WordRef(AyahKey(18, 54), it) }
+        val exercise = exercise(words)
+        val start = ExerciseStart()
+        start.arrange(exercise, lesson = null)
+        exercise.reveal(words.first())
+        start.arrange(exercise(emptyList()), lesson = null)
+        start.arrange(exercise, lesson = null)
+        assertTrue(exercise.visible(words.first()))
+        assertFalse(exercise.visible(words.last()))
     }
 
     @Test

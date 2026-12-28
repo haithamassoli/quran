@@ -1,8 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.SURAH_RECITER
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
+import com.haithamassoli.aywabayan.ui.listening.TestPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.testing.FakeWordAudioPlayer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.TestTimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListenSessionTest {
@@ -91,6 +95,67 @@ class ListenSessionTest {
                 assertFalse(session.failed)
             }
         }
+
+    @Test
+    fun goingOnFromAFailurePlaysTheNextAyahButKeepsAPauseOfTheReader() =
+        runTest {
+            val session = ListenSession(options)
+            session.play(::FakeWordAudioPlayer) { _, _ -> error("Offline") }
+            session.turn(forward = true)
+            assertFalse(session.failed || session.paused)
+            session.paused = true
+            session.turn(forward = true)
+            assertTrue(session.paused)
+        }
+
+    /** The «استمع» shortcut and the buttons of the headphones start the recitation of the reader at any time. */
+    @Test
+    fun theRecitationOfTheReaderNeverSoundsWithIt() =
+        runTest {
+            val recitation =
+                ListeningController(TestLibrary(), backgroundScope, TestTimeSource(), { TestPlayer() }) { it }
+            runCurrent()
+            recitation.playFrom(AyahKey(2, 1))
+            runCurrent()
+            val session = ListenSession(options)
+            val sound = TestSound()
+            val clip = FakeWordAudioPlayer().apply { state.value = PlaybackState.PLAYING }
+            val playing = launch { session.playAlone(recitation, sound, { clip }, library::stream) }
+            runCurrent()
+            assertFalse(recitation.state.value.playing || session.paused)
+            recitation.play()
+            runCurrent()
+            assertTrue(session.paused)
+            playing.cancelAndJoin()
+            assertNull(sound.lost)
+        }
+
+    @Test
+    fun anInterruptionPausesAlsoInTheTurnOfTheReader() =
+        runTest {
+            val recitation =
+                ListeningController(TestLibrary(), backgroundScope, TestTimeSource(), { TestPlayer() }) { it }
+            val session = ListenSession(options)
+            val sound = TestSound()
+            launch { session.playAlone(recitation, sound, ::FakeWordAudioPlayer, library::stream) }
+            runCurrent()
+            assertTrue(session.waiting)
+            sound.lost?.invoke()
+            assertTrue(session.paused)
+        }
+
+    private class TestSound : SoundHold {
+        var lost: (() -> Unit)? = null
+
+        override fun take(lost: () -> Unit): Boolean {
+            this.lost = lost
+            return true
+        }
+
+        override fun release() {
+            lost = null
+        }
+    }
 
     @Test
     fun aReciterWithAFilePerSurahPlaysEachAyahAsItsStretch() =
