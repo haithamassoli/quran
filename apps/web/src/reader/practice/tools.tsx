@@ -20,10 +20,9 @@ import { Retry } from "../pages";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
-import type { Ayah, Catalog, ReaderPage } from "../types";
+import type { Ayah, Catalog } from "../types";
 import { useRead } from "../use-read";
 import { Guided } from "./guided";
-import { Listen } from "./listen";
 import { dueAyahs } from "./progress";
 import { History } from "./results";
 import { usePracticeSettings } from "./settings";
@@ -33,9 +32,10 @@ import { WeakSpots } from "./weak";
  * «أدوات الحفظ», the one door of the mode to everything its bars leave out, as on Android and iOS: «حفظي» in a row,
  * the exercises («تدرّب»), the weak spots over the others as tiles, what was kept for review as a list («راجع»), the
  * step of ＋ and −, and at the foot the settings and the way out. A tool opens in this sheet, with a way back to the
- * list; the marked words, the similar passages and the settings are sheets of their own, which replace it.
+ * list; «استمع وردّد» is a screen of its own, and the marked words, the similar passages and the settings are sheets of
+ * their own, which replace it.
  */
-type Tool = "review" | "listen" | "results" | "tools";
+type Tool = "review" | "results" | "tools";
 
 const doorClass = "bg-card rounded-2xl hover:bg-accent";
 // The name under the icon: side by side, a name in half a narrow phone would break over three lines.
@@ -66,22 +66,20 @@ function Row({
 
 export function Tools({
   catalog,
-  page,
   onClose,
   start,
+  onListen,
   onMarks,
   onSimilar,
   onSettings,
   onExit,
   onHifz,
   onTests,
-  passage,
-  onRecite,
 }: {
   catalog: Catalog;
-  page: ReaderPage;
   onClose: () => void;
   start: Tool;
+  onListen: () => void;
   onMarks: () => void;
   onSimilar: () => void;
   onSettings: () => void;
@@ -89,10 +87,6 @@ export function Tools({
   onHifz: () => void;
   /** «اختبارات» of «حفظي». */
   onTests: () => void;
-  /** Today's lesson, for [start] on «استمع وردّد»; the sheet is then only that. */
-  passage?: MemorizationPassage;
-  /** Recites it on the page instead of over it. */
-  onRecite?: () => void;
 }) {
   const teacher = useId();
   const t = useTranslations();
@@ -103,7 +97,7 @@ export function Tools({
   const { record, view } = useHifz();
   const { done, total } = view.today;
   const marked = Object.keys(settings.marks).length;
-  const lookup = tool === "review" || tool === "listen";
+  const lookup = tool === "review";
   const {
     data: rows,
     failed,
@@ -115,8 +109,7 @@ export function Tools({
         title={t(`Training.${tool}`)}
         onClose={onClose}
         actions={
-          tool !== "tools" &&
-          !passage && (
+          tool !== "tools" && (
             <button
               className="icon-btn"
               type="button"
@@ -156,7 +149,7 @@ export function Tools({
                     <ListChecks className="shrink-0 text-primary" size={20} aria-hidden />
                     {t("Training.review")}
                   </button>
-                  <button type="button" className={tileClass} onClick={() => setTool("listen")}>
+                  <button type="button" className={tileClass} onClick={onListen}>
                     <Headphones className="shrink-0 text-primary" size={20} aria-hidden />
                     {t("Training.listen")}
                   </button>
@@ -243,14 +236,6 @@ export function Tools({
               ) : (
                 <p role="status">{t("Study.loading")}</p>
               )
-            ) : tool === "listen" ? (
-              <Listen
-                page={page}
-                catalog={catalog}
-                rows={rows}
-                passage={passage}
-                recite={onRecite ?? setRange}
-              />
             ) : (
               <WeakSpots
                 catalog={catalog}

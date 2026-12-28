@@ -1,5 +1,16 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { coming, hold, lines, pageOf, reader, savesData, similar } from "./reader";
+import {
+  catalog,
+  coming,
+  hold,
+  lines,
+  mushaf,
+  pageOf,
+  reader,
+  savesData,
+  similar,
+  texts,
+} from "./reader";
 import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -723,8 +734,8 @@ test("listen repeats the selected recording then offers recitation without openi
   const reciters = page.getByRole("combobox", { name: "القارئ" });
   await expect(reciters.locator("option")).toHaveCount(169);
   await reciters.selectOption("minshawi");
-  await page.getByRole("combobox", { name: "تكرار كل آية" }).selectOption("2");
-  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "كل آية: أقل").click();
+  await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();
   expect(requests).toEqual(
@@ -757,8 +768,8 @@ test("listen and repeat plays a downloaded voice from the device", async ({ page
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toHaveCount(0);
-  await page.getByRole("combobox", { name: "تكرار كل آية" }).selectOption("2");
-  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "كل آية: أقل").click();
+  await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();
   expect(requests).toEqual([]);
@@ -784,7 +795,7 @@ test("listen and repeat waits for the device to answer, then plays the downloade
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
   await expect(button(page, "ابدأ الاستماع")).toBeDisabled();
-  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();
   expect(requests).toEqual([]);
@@ -801,6 +812,92 @@ test("listen and repeat still says it needs the network for an interrupted downl
   // The device is asked before the note may go: «ابدأ الاستماع» waits for its answer.
   await expect(button(page, "ابدأ الاستماع")).toBeEnabled();
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toBeVisible();
+});
+
+test("listen and repeat takes its passage from the page, hides its words and steps back out", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    requests.push(route.request().url().slice(-10));
+    return route.fulfill({ contentType: "audio/wav", body: silentClip(32000) });
+  });
+  // Three ayahs of two words, on a line each.
+  const ayahs = [1, 2, 3];
+  await reader(page);
+  await mushaf(page, {
+    ...texts,
+    catalog: () => catalog(3),
+    page: (id) =>
+      pageOf(id, {
+        ayahs: ayahs.map((ayah) => ({
+          surah: 1,
+          ayah,
+          key: 1000 + ayah,
+          page: Number(id),
+          text: "نص تجريبي",
+          section: 1,
+        })),
+        lines: lines(1, 2, 3),
+        words: ayahs.flatMap((ayah) =>
+          [1, 2].map((word) => ({
+            key: (1000 + ayah) * 1000 + word,
+            surah: 1,
+            ayah,
+            word,
+            line: ayah,
+            text: `كلمة${ayah}${word}`,
+            left: word === 1 ? 0.5 : 0.2,
+            right: word === 1 ? 0.8 : 0.5,
+          })),
+        ),
+        rects: ayahs.map((ayah) => ({ key: 1000 + ayah, line: ayah, left: 0, right: 1 })),
+        markers: ayahs.map((ayah) => ({ key: 1000 + ayah, line: ayah, x: 0.1, y: 0.5 })),
+      }),
+  });
+  await enterPractice(page);
+  await openTool(page, "استمع وردّد");
+  const screen = page.getByRole("dialog", { name: "استمع وردّد" });
+  const from = screen.getByRole("slider", { name: "بداية المقطع" });
+  const to = screen.getByRole("slider", { name: "نهاية المقطع" });
+  await expect(to).toHaveAttribute("aria-valuetext", "الآية ٣");
+  // Dragged from the first line to the second, and by the key that goes on in the text, as far as the other end.
+  const start = await from.boundingBox();
+  const line = await screen.locator(".mushaf-row").nth(1).boundingBox();
+  if (!start || !line) throw new Error("The handle stands on the page");
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(line.x + line.width / 2, line.y + line.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(from).toHaveAttribute("aria-valuetext", "الآية ٢");
+  await from.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(from).toHaveAttribute("aria-valuetext", "الآية ٣");
+  await page.keyboard.press("ArrowRight");
+  await button(page, "كل آية: أقل").click();
+  await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
+  await button(page, "ابدأ الاستماع").click();
+  const state = screen.getByRole("status");
+  // The recording that a skip interrupts is no failure.
+  await button(page, "الآية التالية").click();
+  await expect(state).toHaveText("استمع · نموذج: ٣ · المرة ١ من ٢");
+  await expect(screen.getByText("كلمة31 كلمة32")).toBeAttached();
+  await button(page, "الآية السابقة").click();
+  // Its second time, the ayah has left the page and what a screen reader finds on it. The others are not heard.
+  await expect(state).toHaveText("استمع · نموذج: ٢ · المرة ٢ من ٢");
+  await button(page, "إيقاف مؤقت").click();
+  await expect(state).toHaveText("متوقّف · نموذج: ٢ · المرة ٢ من ٢");
+  await expect(screen.locator(".word-ink")).toHaveCount(4);
+  await expect(screen.getByText(/كلمة/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(button(page, "ابدأ الاستماع")).toBeVisible();
+  await expect(from).toHaveAttribute("aria-valuetext", "الآية ٢");
+  await page.keyboard.press("Escape");
+  await expect(screen).toHaveCount(0);
+  await expect(button(page, "أدوات الحفظ")).toBeFocused();
+  expect(requests[0]).toBe("001002.mp3");
+  expect(requests).not.toContain("001001.mp3");
 });
 
 /** The first pages, a surah on each: what some of its ayahs say, by their numbers. */
