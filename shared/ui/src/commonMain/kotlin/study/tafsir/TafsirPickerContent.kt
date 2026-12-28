@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -123,11 +124,12 @@ private fun PickerList(
     val searchable = state.available.size > SEARCH_ABOVE
     val typed = query.text.toString()
     val found = if (searchable && typed.isNotBlank()) searchSources(state.available, typed) else null
+    val side = sideRoom()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding =
-            PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+            PaddingValues(side, padding.calculateTopPadding(), side, padding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (searchable) searchItem(query)

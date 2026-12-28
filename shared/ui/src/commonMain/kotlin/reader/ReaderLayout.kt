@@ -37,9 +37,17 @@ internal fun readerChrome(shape: WindowShape): ReaderChrome =
     when {
         shape.tabletop -> ReaderChrome.TABLETOP
         !shape.sideBars -> ReaderChrome.BARS
-        shape.widthClass == WindowShape.WidthClass.COMPACT -> ReaderChrome.COVER_RAILS
+        shape.widthClass == WindowShape.WidthClass.COMPACT && !tooLowToStack(shape) -> ReaderChrome.COVER_RAILS
         else -> ReaderChrome.RAILS
     }
+
+/**
+ * A narrow window too low for the two rails of a cover screen above each other, where the last button, «استماع», fell
+ * off the end: a small window on a tablet, the outer screen of a flip phone. It has a rail at each side, with the
+ * tools behind ⋯ as on a phone on its side.
+ */
+internal fun tooLowToStack(shape: WindowShape): Boolean =
+    shape.widthClass == WindowShape.WidthClass.COMPACT && shape.size.height < StackedRailsHeight
 
 /**
  * The height a rail is placed in, from [top] to [bottom]. [anchored]: its lower end sits on [bottom]; otherwise it
@@ -119,6 +127,7 @@ internal fun tabletopSplit(shape: WindowShape): TabletopSplit? {
  * so no button crosses the fold or the line the two pages meet at.
  *
  * @param seamStart where the left half ends: the start of the fold, or the spine without one; null for one pane.
+ * @param low the window is [tooLowToStack]: too narrow for the row between its two rails, which end above it instead.
  * @return the row's span from the window's left edge; the row is centred in it, at most [MaxBarWidth] wide.
  */
 internal fun sessionSpan(
@@ -127,9 +136,11 @@ internal fun sessionSpan(
     seamStart: Dp?,
     leftInset: Dp,
     rightInset: Dp,
+    low: Boolean = false,
 ): ClosedRange<Dp> {
-    val left = if (chrome == ReaderChrome.RAILS) railRoom(leftInset) else leftInset + FloatingBarMargin
-    val right = seamStart?.let { it - FloatingBarMargin } ?: (windowWidth - railRoom(rightInset))
+    val left = if (chrome == ReaderChrome.RAILS && !low) railRoom(leftInset) else leftInset + FloatingBarMargin
+    val clear = if (low) rightInset + FloatingBarMargin else railRoom(rightInset)
+    val right = seamStart?.let { it - FloatingBarMargin } ?: (windowWidth - clear)
     return left..maxOf(left, right)
 }
 
@@ -226,3 +237,6 @@ private val RailNeededHeight = 390.dp
 
 /** The rounded corners of a cover screen cut this far into its height. */
 private val CornerClearance = 60.dp
+
+/** Both rails of a cover screen with a slider a finger can aim along, and their clearance from the corners. */
+private val StackedRailsHeight = 580.dp

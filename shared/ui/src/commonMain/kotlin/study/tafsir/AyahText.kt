@@ -23,9 +23,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
+import com.haithamassoli.aywabayan.ui.designsystem.textBase
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import com.haithamassoli.aywabayan.ui.similar.boxesOf
@@ -51,7 +53,7 @@ internal fun AyahText(
     followed: FollowedWord? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val scale = zoom.scale
+    val scale = zoom.scale * textBase(LocalWindowShape.current)
     val reveal = remember { BringIntoViewRequester() }
     // Without tafsir cards between them, the ayahs need less room to stand apart.
     val above = if (large) 12.dp else 20.dp

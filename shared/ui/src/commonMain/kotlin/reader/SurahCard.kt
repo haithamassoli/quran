@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
@@ -212,17 +213,20 @@ internal fun PageNumber(
 internal fun PagePreviewCard(
     page: Int,
     guide: PageGuide?,
+    width: Dp = PreviewWidth,
 ) {
     PageSummary(
         page,
         guide,
         Modifier
-            .width(264.dp)
+            .width(width)
             .heightIn(min = 72.dp)
             .background(AyWaBayanThemeTokens.colors.quranSecondaryBackground, MaterialTheme.shapes.extraLarge)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
+
+internal val PreviewWidth = 264.dp
 
 /**
  * The names of the surahs on [page] over «الصفحة ٥٠ · الجزء ٣». A page holding several surahs names them all

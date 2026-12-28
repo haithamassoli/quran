@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,8 +66,10 @@ import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirMatch
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.BesidePageScrim
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBeside
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -189,6 +192,9 @@ private fun SearchPane(
 ) {
     val edges = WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(sides)
     val background = AyWaBayanThemeTokens.colors.groupedBackground
+    // The bar and the results' background go across the pane; the field and the rows keep to the middle of a wide one.
+    val shape = LocalWindowShape.current
+    val side = sideRoom(searchPaneWidth(shape) ?: shape.size.width)
     val field = rememberTextFieldState(query)
 
     // Touches end here: under the search the page would turn, toggle the bars or open a sheet, and beside a pane
@@ -199,6 +205,7 @@ private fun SearchPane(
             hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
             field = field,
             edges = edges,
+            side = side,
             onQueryChange = onQueryChange,
             onClose = onClose,
             onSubmit = onSubmit,
@@ -229,6 +236,7 @@ private fun SearchPane(
                         current.sections,
                         tafsirs,
                         ResultActions(onOpen, destinations, search = field::setTextAndPlaceCursorAtEnd),
+                        side,
                     )
                 }
             }
@@ -244,13 +252,15 @@ private fun Modifier.paneBackground(
 
 /**
  * The top bar in search mode: back arrow on the right, the field, and a clear button on the left once something
- * is typed. The keyboard opens with it. [edges] are the insets of the screen's sides the bar reaches.
+ * is typed. The keyboard opens with it. [edges] are the insets of the screen's sides the bar reaches, [side] the room
+ * beside a field in the middle of a wide pane.
  */
 @Composable
 private fun SearchField(
     field: TextFieldState,
     hasResults: Boolean,
     edges: WindowInsets,
+    side: Dp,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
@@ -282,9 +292,9 @@ private fun SearchField(
                 .fillMaxWidth()
                 .background(colors.groupedBackground)
                 .edgedBelow()
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))
                 .windowInsetsPadding(edges)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp + side, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics {
                     contentDescription = hint
@@ -327,12 +337,6 @@ private fun ClearButton(onClick: () -> Unit) {
         )
     }
 }
-
-/**
- * Beside the search's pane, on the page the reader keeps in sight: lighter than the idle scrim, so that the page
- * reads through it, and the same as the index drawer's on two panes.
- */
-private val BesidePageScrim = Color.Black.copy(alpha = 0.16f)
 
 /**
  * Ends every touch that lands on the search, after its children had theirs. Being a pointer input is most of it:

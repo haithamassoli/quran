@@ -25,7 +25,8 @@ internal fun rememberRailTools(
     visible: Boolean,
     actions: ReaderActions,
 ): RailTools {
-    val folded = chrome == ReaderChrome.COVER_RAILS || LocalWindowShape.current.sideways
+    val shape = LocalWindowShape.current
+    val folded = chrome == ReaderChrome.COVER_RAILS || shape.sideways || tooLowToStack(shape)
     val open = remember(folded) { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) open.value = false }
     // Folded rails belong to low windows, whose mode menu leaves «وردي» out too: it joins what ⋯ opens.

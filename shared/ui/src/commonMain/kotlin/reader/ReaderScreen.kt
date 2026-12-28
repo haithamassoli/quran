@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -251,7 +252,8 @@ private fun Reader(
                 val page = pageUnderSearch.inRoom(room, onTap.takeIf { practicing })
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
-                Box(page.fadesInOn(mode.takeIf { textPages })) {
+                val keys = !practicing && !overlays.obscured
+                Box(page.fadesInOn(mode.takeIf { textPages }).turnedByKeys(position, mode, barsShown, keys)) {
                     PagesInMode(
                         position,
                         mode,
@@ -333,6 +335,7 @@ private fun Reader(
             mode.takeIf { textPages },
             scroll::end,
             onDismiss = { panels.display = false },
+            place = readerSheetPlace(position, practicing, sizesText = textPages),
         )
     }
     SelectionSheet(
@@ -342,8 +345,9 @@ private fun Reader(
         sessions::listen.takeUnless { practicing },
         onSimilar = panels.similarOpener(),
         mode = mode.linkMode,
+        place = readerSheetPlace(position, practicing, longPressed?.page),
     )
-    ReadingSimilarSheet(panels)
+    ReadingSimilarSheet(panels, readerSheetPlace(position, practicing, panels.similar?.page))
 }
 
 /**
@@ -416,6 +420,7 @@ private fun SelectionSheet(
     onListen: ((AyahKey) -> Unit)?,
     onSimilar: ((ComparisonRequest) -> Unit)?,
     mode: LinkMode,
+    place: SheetPlace,
 ) {
     val page = selection?.page ?: return
     val openSimilar =
@@ -439,6 +444,7 @@ private fun SelectionSheet(
                 onListen = onListen,
                 onSimilar = openSimilar,
                 mode = mode,
+                place = place,
             )
         }
 
@@ -450,6 +456,7 @@ private fun SelectionSheet(
                 onListen = onListen,
                 onSimilar = openSimilar,
                 mode = mode,
+                place = place,
             )
         }
     }

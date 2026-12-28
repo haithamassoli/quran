@@ -32,6 +32,7 @@ The layout follows the window's size and fold, never the device's name.
 | --- | --- | --- |
 | Upright phone | One page, top bar and toolbar | The same |
 | Cover screen of a folding phone | One page, all rails at the right edge | By size alone |
+| A narrow window lower than that | One page, a rail at each side | By size alone |
 | Phone on its side | A wide page that scrolls, or two (below); rails | A wide page that scrolls; rails |
 | At least 600 wide | One page, rails | The same |
 | Landscape, at least 900 × 600 | Two facing pages, rails | The same, once «أفقية» is chosen |
@@ -39,7 +40,8 @@ The layout follows the window's size and fold, never the device's name.
 | Folding phone bent like a laptop | Page above the fold, controls below | By size alone |
 
 - «صفحتان في الوضع الأفقي» (Android and iOS, off at first) gives a phone on its side two pages. Not on tablets.
-- «عمودية» and the memorization show one page in every window.
+- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at
+  the width its image is sharp at, so a tablet on its side shows most of a page, clear of the rails.
 
 ## What a layout change must keep
 
@@ -47,7 +49,7 @@ The layout follows the window's size and fold, never the device's name.
   it.
 - **Nothing crosses the fold**: no line of text, no button. A running session keeps to the left half.
 - **Turning, folding and resizing keep the page, the mode and the recitation.** Of two pages, the one asked for or
-  recited is the one a narrower window shows.
+  recited is the one a narrower window shows. What scrolls keeps the lines it was at.
 - **The page number and its hizb never stand over the lines.** They stay under the last one, also where the page
   scrolls, or beside them on two pages of a phone on its side.
 - The odd page is on the right. The top bar is laid out left to right on purpose ([rtl.md](../internals/rtl.md)).
@@ -73,8 +75,9 @@ The layout follows the window's size and fold, never the device's name.
 ## Sheets
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
-- On the web, in landscape from 900 × 600, a sheet about the page stands at the left edge, or at the right one for an
-  ayah of the left page.
+- In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
+  left page, and the page beside it stays readable. «العرض» stands off the text whose size it sets. The memorization's
+  sheets stand over its panel.
 
 ## The phone while reading
 
@@ -86,16 +89,20 @@ The layout follows the window's size and fold, never the device's name.
   covers the mushaf or the phone locks, and never ends a Do Not Disturb the reader turned on. The app's own reminders
   are silenced too, except those allowed in silent mode. The choice stays on the device, out of the backup.
 
-## Keys, wheel and zoom (web)
+## Keys, wheel and zoom
 
-- The wheel, Space, Page Down and the up and down arrows scroll with «عمودية» and turn pages with «أفقية». The left
-  arrow is always the next page.
-- «تكبير الصفحة» exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
+- The wheel (web), Space, Page Down and the up and down arrows scroll with «عمودية» and turn pages with «أفقية». The
+  left arrow is always the next page.
+- On Android and iOS the keys work on a hardware keyboard, and scroll a page of text before they turn it. They are the
+  page's until Tab moves to a button, and do nothing in the memorization.
+- «تكبير الصفحة» (web) exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
 
 ## Check
 
 - Show and hide the bars on an iPhone without a notch and on an iPad: the page stays still.
 - Fold or turn the phone while an ayah of the left page is recited: the single page is that one.
 - Turn a phone on its side while memorizing: the page does not become 604.
+- On an iPad on its side, open an ayah of each of the two pages: the sheet never covers it.
+- With a hardware keyboard, close a sheet and the search: the arrows turn the page again.
 - On iOS, pull a long sheet down by its content: it follows, and a flick closes it.
 - Take the Do Not Disturb access away: the switch shows off, and turns on again once it is back.

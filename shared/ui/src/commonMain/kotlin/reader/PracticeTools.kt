@@ -5,19 +5,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -64,12 +63,6 @@ internal fun practiceSheetFoot(): PaddingValues =
 
 private val FootRoom = 20.dp
 
-/** A sheet's width and the shift that moves it from the middle of the window to the middle of its pane. */
-internal class SheetPlace(
-    val modifier: Modifier = Modifier,
-    val maxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-)
-
 /**
  * Where the memorization's sheets open: over the panel on two panes ([PracticeLayout.Panes]), as wide as it, so that
  * a sheet neither crosses the fold nor covers the page; elsewhere as every bottom sheet does, centred at the foot of
@@ -82,11 +75,7 @@ internal fun practiceSheetPlace(): SheetPlace {
     val panes =
         (practiceLayout(shape) as? PracticeLayout.Panes)?.takeIf { !it.compact }
             ?: return SheetPlace()
-    val pane = panes.panel(railEdges().left)
-    val window = shape.size.width
-    // A bottom sheet is centred in the window; the shift counts from the left edge, whatever the layout direction.
-    val shift = (pane.start + pane.endInclusive) / 2 - window / 2
-    return SheetPlace(Modifier.absoluteOffset(x = shift), pane.endInclusive - pane.start)
+    return sheetIn(panes.panel(railEdges().left), shape.size.width)
 }
 
 /** [MENU] is the tools sheet itself, which opens the others. */

@@ -3,8 +3,10 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +36,8 @@ internal actual fun SystemBarsVisibilityEffect(visible: Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 internal actual val WindowInsets.Companion.stableStatusBars: WindowInsets
-    @Composable get() = WindowInsets.statusBarsIgnoringVisibility
+    // On a desktop the window's caption bar stands where a tablet has its status bar, and stays while the bars hide.
+    @Composable get() = WindowInsets.statusBarsIgnoringVisibility.union(WindowInsets.captionBar)
 
 @OptIn(ExperimentalLayoutApi::class)
 internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets

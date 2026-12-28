@@ -41,10 +41,12 @@ import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.roomAbove
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
+import com.haithamassoli.aywabayan.ui.designsystem.roundColumn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
@@ -105,20 +107,21 @@ import org.koin.dsl.module
  * @param mode the reader's, which a link shared from here may open too.
  */
 @Composable
-fun AyahActionsSheet(
+internal fun AyahActionsSheet(
     ayah: AyahKey,
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
     mode: LinkMode? = null,
+    place: SheetPlace = SheetPlace(),
 ) {
     val owner = rememberSheetViewModelStoreOwner(ayah)
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shareText = rememberTextSharer()
     var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
-    StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null) {
+    StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null, place = place) {
         if (sharing) {
             AyahSharePage(ayah, owner, mode, shareText, onBack = { sharing = false })
             return@StudySheet
@@ -239,6 +242,7 @@ internal fun StudyPanelSheet(
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
     mode: LinkMode? = null,
+    place: SheetPlace = SheetPlace(),
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
@@ -269,6 +273,7 @@ internal fun StudyPanelSheet(
                 PanelPage.ACTIONS -> ({ shown = PanelPage.STUDY })
                 PanelPage.SHARE -> ({ shown = PanelPage.ACTIONS })
             },
+        place = place,
     ) {
         val panel = rememberSaveableStateHolder()
         when (shown) {
@@ -465,6 +470,7 @@ fun TafsirPickerScreen(
  * @param selectedAyahs the long-pressed ayah, or the ones a link points at, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
  * @param contentPadding room for the reader's bars.
+ * @param width of the pane the text stands in.
  * @param followed the word the reader is reciting, tinted and kept in view (the text mushaf).
  * @param column the vertical text mushaf, which takes the place of the pager's pages.
  * @param textPage told which page and list are on screen, for the reader's automatic scroll (the text mushaf).
@@ -477,6 +483,7 @@ internal fun TafsirReading(
     selectedAyahs: AyahSpan?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
+    width: Dp,
     presses: AyahPresses,
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
@@ -502,6 +509,7 @@ internal fun TafsirReading(
     LaunchedEffect(zoom, initial) { zoom.sync(initial) }
     // `null` until read, when no tip shows: one that came and went at once would only distract.
     val tip = tipsSeen?.let { mode !in it } == true
+    val textPadding = contentPadding.roundColumn(width, zoom)
     val raise = animateDpAsState(tipRaise, MaterialTheme.motionScheme.defaultSpatialSpec())
     val onPinch = { if (tip) viewModel.tipSeen(mode) }
     Box(modifier) {
@@ -513,7 +521,7 @@ internal fun TafsirReading(
                 zoom = zoom,
                 selectedAyahs = selectedAyahs,
                 scrollTo = foundAyah,
-                contentPadding = contentPadding,
+                contentPadding = textPadding,
                 presses = presses,
                 onPinch = onPinch,
                 followed = followed,
@@ -527,7 +535,7 @@ internal fun TafsirReading(
                 zoom = zoom,
                 selectedAyahs = selectedAyahs,
                 foundAyah = foundAyah,
-                contentPadding = contentPadding,
+                contentPadding = textPadding,
                 presses = presses,
                 onOpenPicker = onOpenPicker,
                 onPinch = onPinch,
@@ -542,8 +550,8 @@ internal fun TafsirReading(
                 Modifier
                     .align(Alignment.TopCenter)
                     .absolutePadding(
-                        left = contentPadding.calculateLeftPadding(LayoutDirection.Ltr) + 12.dp,
-                        right = contentPadding.calculateRightPadding(LayoutDirection.Ltr) + 12.dp,
+                        left = textPadding.calculateLeftPadding(LayoutDirection.Ltr) + 12.dp,
+                        right = textPadding.calculateRightPadding(LayoutDirection.Ltr) + 12.dp,
                     ).roomAbove { contentPadding.calculateTopPadding() - raise.value + 8.dp },
         )
     }

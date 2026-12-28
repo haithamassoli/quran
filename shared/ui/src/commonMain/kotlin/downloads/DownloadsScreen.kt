@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.ReadingWidth
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
@@ -294,4 +295,4 @@ private const val HEADER_SHARE = 0.4f
 private val PANE_GAP = 12.dp
 
 /** As Settings' single list: rows wider than this put their buttons too far from their names. */
-private val MAX_WIDTH = 640.dp
+private val MAX_WIDTH = ReadingWidth

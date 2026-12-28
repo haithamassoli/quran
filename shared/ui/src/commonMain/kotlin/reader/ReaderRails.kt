@@ -90,9 +90,11 @@ internal fun ReaderRails(
 ) {
     val direction = LocalLayoutDirection.current
     val edges = railEdges()
-    val height = LocalWindowShape.current.size.height
+    val shape = LocalWindowShape.current
+    val height = shape.size.height
     var previewPage by remember { mutableStateOf<Int?>(null) }
     val tools = rememberRailTools(chrome, visible, actions)
+    val between = shape.size.width - railRoom(edges.left) - railRoom(edges.right)
     val parts =
         RailParts(
             direction = direction,
@@ -116,7 +118,7 @@ internal fun ReaderRails(
             preview = {
                 previewPage?.let { page ->
                     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-                        Box(Modifier.fadesIn()) { PagePreviewCard(page, guide) }
+                        Box(Modifier.fadesIn()) { PagePreviewCard(page, guide, minOf(PreviewWidth, between)) }
                     }
                 }
             },
@@ -131,7 +133,10 @@ internal fun ReaderRails(
             if (chrome == ReaderChrome.COVER_RAILS) {
                 CoverRails(visible, coverBand(height, edges.top, edges.bottom), edges.right, parts)
             } else {
-                val band = railBand(height, edges.top + FloatingBarMargin, height - edges.bottom - FloatingBarMargin)
+                // The row of the session has the foot of such a window to itself ([sessionSpan]).
+                val row = if (running && tooLowToStack(shape)) sessionBarHeight() + RailGap else 0.dp
+                val foot = height - edges.bottom - FloatingBarMargin - row
+                val band = railBand(height, edges.top + FloatingBarMargin, foot)
                 SideRails(visible, band, edges, parts)
             }
         }
@@ -325,7 +330,8 @@ internal fun SessionRow(
     val direction = LocalLayoutDirection.current
     val shape = LocalWindowShape.current
     val edges = railEdges()
-    val span = sessionSpan(chrome, shape.size.width, seamStart(shape), edges.left, edges.right)
+    val span =
+        sessionSpan(chrome, shape.size.width, seamStart(shape), edges.left, edges.right, tooLowToStack(shape))
     // A row that slides away keeps what it showed: nothing disappears under the finger.
     val held = remember { HeldSession() }
     if (session != null) held.session = session

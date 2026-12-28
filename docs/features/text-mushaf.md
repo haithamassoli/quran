@@ -43,6 +43,8 @@ neither crosses the fold, in both directions. A phone on its side has the text a
 
 - 80% to 250%, in steps: by two fingers, or by «حجم النص» in «العرض». The text mushaf and the tafsir mode each keep
   their own size, for the next launch and in the backup.
+- On Android and iOS a tablet's text is a little larger at the same percentage, being read from farther away. Alone in
+  a wide window it keeps to a column that widens with the text, up to the rails, so that larger text keeps its lines.
 - **The line under the fingers stays where it is.** Between two steps the text is only drawn larger, and springs back
   to the step it reached.
 - Two fingers never turn a page, scroll or open a word, also when one is lifted before the other.

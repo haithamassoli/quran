@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -112,7 +113,7 @@ internal fun TafsirContent(
                 Text(
                     text = stringResource(Res.string.study_tafsir_unavailable),
                     color = colors.secondaryText,
-                    modifier = Modifier.padding(padding).padding(24.dp),
+                    modifier = Modifier.padding(padding).padding(horizontal = sideRoom()).padding(24.dp),
                 )
             }
 
@@ -156,6 +157,7 @@ private fun TafsirBody(
     val beforeParts = listOf(state.ayahText != null, hasIssues, true, headed).count { it }
     if (focus != null && focus.entry == entryKey) RevealFocus(focus, annotator, listState, beforeParts)
     val toolbarBottom = padding.calculateBottomPadding() + 24.dp
+    val side = sideRoom()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -168,7 +170,12 @@ private fun TafsirBody(
                     .padding(top = padding.calculateTopPadding())
                     .padding(bottom = annotationToolbarRoom(annotator, toolbarBottom))
                     .detectTapsOutside(annotator::tapInList),
-            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
+            contentPadding =
+                PaddingValues(
+                    start = side,
+                    end = side,
+                    bottom = padding.calculateBottomPadding() + 16.dp,
+                ),
         ) {
             // The 16 dp between items is padding on the items, not the list's spacing, which would also open gaps
             // between the slices of the text's card.

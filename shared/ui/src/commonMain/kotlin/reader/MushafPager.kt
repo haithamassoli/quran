@@ -18,6 +18,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -44,6 +45,7 @@ import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
@@ -149,7 +151,7 @@ internal fun MushafPager(
                 }
             }
         } else {
-            PageList(list, margin, onTap, modifier) { index, covered -> content(index, null, covered) }
+            PageList(list, position, margin, onTap, modifier) { index, covered -> content(index, null, covered) }
         }
     }
 }
@@ -174,6 +176,7 @@ private fun Modifier.unmeasuredWithoutWidth(): Modifier =
 @Composable
 private fun PageList(
     list: LazyListState,
+    position: ReaderPosition,
     margin: Dp,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
@@ -182,17 +185,32 @@ private fun PageList(
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Keep the full page in one list item even in landscape. A shorter viewport would give
         // each page its own vertical scroll and trap the gesture inside that page.
-        val pageHeight = maxOf(maxHeight, maxWidth * PAGE_ASPECT_RATIO)
+        val sides = maxOf(margin, sideRoom(maxWidth, ScrolledPageWidth))
+        val pageHeight = maxOf(maxHeight, minOf(maxWidth, ScrolledPageWidth) * PAGE_ASPECT_RATIO)
+        val height = with(LocalDensity.current) { pageHeight.roundToPx() }
+        // Runs before the list below is measured: the list is composed as its window is.
+        SideEffect {
+            val index = list.firstVisibleItemIndex
+            val offset = position.placeInPage.resized(index, list.firstVisibleItemScrollOffset, height)
+            if (offset != null) list.requestScrollToItem(index, offset)
+        }
         val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
             items(Mushaf.PAGE_COUNT) { index ->
-                SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { page(index, it) }
+                SideMargins(sides, onTap, Modifier.fillMaxWidth().height(pageHeight)) { page(index, it) }
             }
         }
     }
 }
 
 private const val PAGE_ASPECT_RATIO = 1.85f
+
+/**
+ * The widest a page is drawn where it scrolls. As wide as a tablet on its side it would show six of its fifteen lines,
+ * under the rails, from a 1440 pixel image drawn at almost twice its size; here most of the page shows, clear of the
+ * rails, one pixel of the image to one of an iPad's.
+ */
+private val ScrolledPageWidth = 720.dp
 
 /**
  * One page, kept [margin] away from the left and the right edge ([cutoutSide]). The margins belong to the pager's

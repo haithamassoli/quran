@@ -50,10 +50,12 @@ import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
 import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
 import com.haithamassoli.aywabayan.ui.designsystem.KeepUnderPinch
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
+import com.haithamassoli.aywabayan.ui.designsystem.textBase
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -109,8 +111,9 @@ internal fun TafsirReadingPager(
         }
     }
     val haptics = LocalHapticFeedback.current
-    // The pinch's handler lives as long as [zoom]; it calls whatever is current when a pinch ends.
+    // The pinch's handler lives as long as [zoom]; it asks and calls whatever is current.
     val pinched by rememberUpdatedState(onPinch)
+    val turned by rememberUpdatedState(state)
     // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
     // recompose the pager.
     val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
@@ -125,7 +128,7 @@ internal fun TafsirReadingPager(
                     // Before the preview's layer, so that the fingers are measured on the page as laid out.
                     .pinchToZoomText(
                         zoom = zoom,
-                        canStart = { !state.isScrollInProgress },
+                        canStart = { !turned.isScrollInProgress },
                         onStep = { haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) },
                         onPinched = { pinched() },
                     ).textZoomPreview(zoom),
@@ -271,7 +274,7 @@ private fun TafsirRows(
     if (current) CurrentPage(listState, zoom, textPage)
     val following = rememberFollowedWord(listState, loaded.rows, followed, reveal = revealFollowed, contentPadding)
     // Read here, so a step of the size recomposes the items on screen and no others.
-    val scale = zoom.scale
+    val scale = zoom.scale * textBase(LocalWindowShape.current)
     ScrollToFound(listState, loaded.rows, foundAyah)
     // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
     val hafs = rememberPackFont(PackFont.HAFS)

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.ReadingWidth
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -224,7 +225,7 @@ internal fun Hint(
 @Composable
 internal fun Quiet(text: String) = Hint(text, Modifier.padding(horizontal = 4.dp))
 
-internal val HifzWidth = 640.dp
+internal val HifzWidth = ReadingWidth
 
 /** Of two columns beside each other. */
 internal val HifzWideWidth = 1120.dp

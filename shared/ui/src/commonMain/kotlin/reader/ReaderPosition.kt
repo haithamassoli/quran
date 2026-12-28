@@ -56,6 +56,9 @@ internal class ReaderPosition(
             null
         }
 
+    /** Of the vertical mushaf, whose offset means nothing in pages of another height. */
+    val placeInPage = PlaceInPage(initial.height)
+
     /** The vertical text mushaf, in printed page numbers. */
     val column =
         if (vertical && textPages) {
@@ -172,6 +175,7 @@ internal class ReaderPosition(
                     scrolled.firstVisibleItemIndex,
                     scrolled.firstVisibleItemScrollOffset,
                     inText = column != null,
+                    height = placeInPage.height,
                 )
             }
         }
@@ -187,6 +191,8 @@ internal data class ReadingAnchor(
     val first: Int = page,
     val offset: Int = 0,
     val inText: Boolean = false,
+    /** Of the pages [offset] was counted in: the window may have another size when the reader comes back. */
+    val height: Int = 0,
     /** The one on [page] that a jump looked for, which the text mushaf opens at. Not saved: it only has to outlive it. */
     val ayah: AyahKey? = null,
 ) {
@@ -196,8 +202,8 @@ internal data class ReadingAnchor(
 
 private val anchorSaver =
     listSaver<ReadingAnchor, Int>(
-        save = { listOf(it.page, it.first, it.offset, if (it.inText) 1 else 0) },
-        restore = { ReadingAnchor(it[0], it[1], it[2], inText = it[3] == 1) },
+        save = { listOf(it.page, it.first, it.offset, if (it.inText) 1 else 0, it.height) },
+        restore = { ReadingAnchor(it[0], it[1], it[2], inText = it[3] == 1, height = it[4]) },
     )
 
 /**
