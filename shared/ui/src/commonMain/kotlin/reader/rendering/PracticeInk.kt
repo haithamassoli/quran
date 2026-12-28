@@ -80,10 +80,14 @@ internal class WordInk(
     val tint = Animatable(tint)
 }
 
-/** The highlights of the marked words, and the lines under the words that were recited wrong. */
+/**
+ * The highlights of the marked words, and the lines under the words that were recited wrong. [strengths] is how much of
+ * the ink of each ayah shows ([listenStrengths]).
+ */
 internal class PracticeColors(
     val marks: FadingColors<WordRef>,
     val flags: FadingColors<WordRef>,
+    val strengths: AyahStrengths,
 )
 
 /** The exercise the page was last drawn with, or that it was being read. */
@@ -160,7 +164,8 @@ internal fun rememberPracticeColors(
                 .associateWith { colors.redText }
         }
     // One instance: the page's draw modifier captures it, and a new one would draw the page again.
-    return remember(marks, flags) { PracticeColors(marks, flags) }
+    val strengths = rememberAyahStrengths(page) { exercise?.listen?.listenStrengths(page).orEmpty() }
+    return remember(marks, flags, strengths) { PracticeColors(marks, flags, strengths) }
 }
 
 /** Every word the page prints, in reading order; none while it loads. */
@@ -172,6 +177,8 @@ internal fun MushafPage?.wordRefs(): List<WordRef> =
 
 /** The words to draw, and whether each is only a hint. */
 private fun Memorization.visibleWords(): Map<WordRef, Boolean> {
+    // The exercise waits under the listening: what it reveals and hides is not touched, only not drawn.
+    if (listen.open) return listen.shown(words).associateWith { false }
     val current = recitation.current
     return words.filter { it == current || visible(it) }.associateWith { it == current || peeking(it) }
 }

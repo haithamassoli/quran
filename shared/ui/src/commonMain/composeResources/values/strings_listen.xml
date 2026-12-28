@@ -1,20 +1,48 @@
 <resources>
     <string name="listen_title">استمع وردّد</string>
+    <string name="listen_close">إغلاق «استمع وردّد»</string>
     <string name="listen_from">من آية</string>
     <string name="listen_to">إلى آية</string>
     <string name="listen_range">اختر الآيات بالترتيب من ١ إلى %1$s.</string>
     <string name="listen_reader">القارئ</string>
-    <string name="listen_each">تكرار كل آية</string>
-    <string name="listen_rounds">تكرار المقطع</string>
-    <string name="listen_gap">مهلة للترديد بالثواني</string>
+    <!-- «الكهف ٥٤ – ٥٦», and one ayah: «الكهف ٥٤» -->
+    <string name="listen_passage">%1$s %2$s – %3$s</string>
+    <string name="listen_passage_one">%1$s %2$s</string>
+    <string name="listen_choose">اختر المقطع</string>
+    <!-- Under the passage: how many ayahs, then how to change it on the page -->
+    <string name="listen_drag_hint">%1$s · اسحب المقبضين للتغيير</string>
+    <string name="listen_start_of">بداية المقطع</string>
+    <string name="listen_end">نهاية المقطع</string>
+    <string name="listen_handle_at">الآية %1$s</string>
+    <string name="listen_each">كل آية</string>
+    <string name="listen_rounds">المقطع</string>
+    <string name="listen_gap">مهلة الترديد</string>
+    <!-- What the steppers count, as a screen reader says it, and their two buttons: «كل آية: زيادة» -->
+    <string name="listen_each_spoken">تكرار كل آية</string>
+    <string name="listen_rounds_spoken">تكرار المقطع</string>
+    <string name="listen_gap_spoken">مهلة الترديد بالثواني</string>
+    <string name="listen_less">%1$s: إنقاص</string>
+    <string name="listen_more">%1$s: زيادة</string>
+    <string name="listen_seconds">%1$s ث</string>
     <string name="listen_hide">إخفاء الكلمات تدريجيًا</string>
     <string name="listen_start">ابدأ الاستماع</string>
     <string name="listen_network">يحتاج الاستماع إلى اتصال بالإنترنت ما لم تكن تلاوة القارئ منزّلة.</string>
-    <string name="listen_progress">تكرار الآية %1$s من %2$s · المقطع %3$s من %4$s</string>
+    <string name="listen_now">استمع</string>
+    <string name="listen_loading">جارٍ التحميل…</string>
+    <string name="listen_paused">متوقّف مؤقتًا</string>
+    <string name="listen_repetition">المرة %1$s من %2$s</string>
+    <string name="listen_round">المقطع %1$s من %2$s</string>
     <string name="listen_pause">إيقاف مؤقت</string>
     <string name="listen_resume">تابع من بداية الآية</string>
-    <string name="listen_wait">ردّد الآن</string>
+    <string name="listen_wait">دورك: ردّد</string>
     <string name="listen_edit">تعديل المقطع</string>
     <string name="listen_finish">انتهى الاستماع</string>
+    <!-- «سمعت ٣ آيات، كل آية مرتين.»: the counts are objects here, so two is «آيتين» and «مرتين» -->
+    <string name="listen_heard">سمعت %1$s، كل آية %2$s.</string>
+    <string name="listen_heard_rounds">سمعت %1$s، كل آية %2$s، والمقطع %3$s.</string>
+    <string name="listen_heard_two">آيتين</string>
+    <string name="listen_times_two">مرتين</string>
+    <string name="listen_next_step">سمّع المقطع الآن من حفظك.</string>
+    <string name="listen_again">أعد المقطع</string>
     <string name="listen_recite">ابدأ التسميع</string>
 </resources>

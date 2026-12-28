@@ -108,6 +108,24 @@ internal fun MushafPage.markerTapAt(
     }
 }
 
+/**
+ * The ayah a handle dragged to ([x], [y]) stands in, in px relative to the top-left corner of the image area: the one
+ * there, or beside the text (a margin, a surah's title, off the page) the nearest on the nearest line that has one.
+ */
+internal fun MushafPage.ayahNear(
+    geometry: PageGeometry,
+    x: Float,
+    y: Float,
+): AyahKey? =
+    ayahs
+        .flatMap { ayah -> ayah.segments.map { ayah.key to geometry.segmentRect(it) } }
+        .minWithOrNull(
+            compareBy(
+                { (_, row) -> maxOf(row.top - y, y - (row.bottom - 1), 0f) },
+                { (_, row) -> maxOf(row.left - x, x - (row.right - 1), 0f) },
+            ),
+        )?.first
+
 private fun MushafPage.wordAt(
     geometry: PageGeometry,
     x: Float,

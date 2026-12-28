@@ -93,11 +93,16 @@ internal fun BoxScope.PracticeChrome(
     RecitationDialogs(practice.recitation, engine)
     val sheets = rememberPracticeSheets()
     if (sheetRequest != null) SheetRequestEffect(sheetRequest, practice, sheets, sheetRequestDone)
-    PracticeEffects(practice, paused, sheets.open || practice.covered, volumeButtons)
+    val listen = practice.listen
+    PracticeEffects(practice, paused, sheets.open || practice.covered || listen.open, volumeButtons)
     val layout = practiceLayout(LocalWindowShape.current)
     val enter = if (swapped) Modifier.fadesIn() else Modifier
     val rise = if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier
     val openTools = { sheets.tool = PracticeTool.MENU }
+    if (listen.open) {
+        ListenChrome(practice, layout) { practice.recitation.recite(engine, it, follow = true) }
+        return
+    }
     when (layout) {
         PracticeLayout.Rows -> {
             if (portion == null) {
@@ -160,6 +165,7 @@ private fun SheetRequestEffect(
         sheets.tool = request.tool
         practice.comparison = null
         practice.choosingColor = null
+        practice.listen.leave()
         if (!practice.recitation.active) practice.recitation.close()
         // The page of the ayah may still be on its way, and each page is an exercise of its own.
         request.compare?.let { ayah ->
@@ -227,9 +233,12 @@ private fun PracticeSheets(
         }
 
         PracticeTool.LISTEN -> {
-            ListenSheet(practice, lesson, close) {
+            // Not a sheet: it takes the page itself and the place of all the controls ([ListenChrome]). A page that is
+            // still loading has no passage to begin with.
+            LaunchedEffect(practice) {
+                if (practice.words.isEmpty()) return@LaunchedEffect
                 close()
-                recite(it)
+                practice.listen.begin(practice, lesson)
             }
         }
     }
@@ -262,6 +271,35 @@ private fun BoxScope.PracticePanel(
     portion: HifzStep?,
     modifier: Modifier = Modifier,
 ) {
+    PanelBesidePage(span, modifier) {
+        if (portion != null) {
+            val actions = portionActions(portion, practice, engine, sheets)
+            PortionColumn(practice, portion, actions, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+            return@PanelBesidePage
+        }
+        PracticeTopRow(practice, exits)
+        if (withTools) PanelTools(practice, sheets, exits, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+        if (practice.recitation.active) {
+            Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
+        } else {
+            Box(Modifier.fadesIn(BarRise)) { StepChoice(practice) }
+            PracticeDock(
+                practice,
+                { practice.recitation.recite(engine) },
+                { sheets.tool = PracticeTool.MENU },
+                navigate,
+            )
+        }
+    }
+}
+
+/** The panel itself, over the left half of two panes, for the controls of the exercise or of «استمع وردّد». */
+@Composable
+internal fun BoxScope.PanelBesidePage(
+    span: ClosedRange<Dp>,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val edges = railEdges()
     val colors = AyWaBayanThemeTokens.colors
     // On the white background the bars are as white as the cards the panel holds.
@@ -279,26 +317,8 @@ private fun BoxScope.PracticePanel(
             .consumeWindowInsets(WindowInsets.stableStatusBars.union(WindowInsets.stableNavigationBars))
             .padding(PanelPadding),
         verticalArrangement = Arrangement.spacedBy(PanelGap),
-    ) {
-        if (portion != null) {
-            val actions = portionActions(portion, practice, engine, sheets)
-            PortionColumn(practice, portion, actions, Modifier.weight(1f).verticalScroll(rememberScrollState()))
-            return@Column
-        }
-        PracticeTopRow(practice, exits)
-        if (withTools) PanelTools(practice, sheets, exits, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-        if (practice.recitation.active) {
-            Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
-        } else {
-            Box(Modifier.fadesIn(BarRise)) { StepChoice(practice) }
-            PracticeDock(
-                practice,
-                { practice.recitation.recite(engine) },
-                { sheets.tool = PracticeTool.MENU },
-                navigate,
-            )
-        }
-    }
+        content = content,
+    )
 }
 
 /** What the tools sheet opens with on a phone, «حفظي» and «تدرّب», in the panel itself. */
@@ -403,7 +423,7 @@ private fun BoxScope.StepRail(
  * pad for the status bar there: the page above the fold does.
  */
 @Composable
-private fun BoxScope.PracticeBelowFold(
+internal fun BoxScope.PracticeBelowFold(
     layout: PracticeLayout.Tabletop,
     modifier: Modifier = Modifier,
     controls: @Composable ColumnScope.() -> Unit,

@@ -11,9 +11,15 @@ import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.ui.listening.attempt
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.ceil
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,6 +41,9 @@ internal class ListenSession(
     val options: ListenOptions,
 ) {
     private var index by mutableIntStateOf(0)
+
+    /** What the step on now runs in: to go to another ayah cuts it short, and [play] goes on from there. */
+    private var running: Job? = null
     val step get() = with(options) { repeatStep(passage.from, passage.to, each, rounds, index) }
     var paused by mutableStateOf(false)
     var failed by mutableStateOf(false)
@@ -44,33 +53,70 @@ internal class ListenSession(
     var loading by mutableStateOf(false)
         private set
 
+    /** The seconds left to repeat the ayah, while [waiting]. */
+    var left by mutableIntStateOf(0)
+        private set
+
+    /** The reader went on before an ayah was heard as often as chosen. */
+    var skipped by mutableStateOf(false)
+        private set
+
+    /**
+     * To the first repetition of the next ayah, or of the one before. In order: past the last ayah of the passage comes
+     * its next round, and past the last round the end. Before the first ayah there is none, so it starts over.
+     */
+    fun turn(forward: Boolean) {
+        if (step == null) return
+        val ayah = index / options.each + if (forward) 1 else -1
+        index = ayah.coerceAtLeast(0) * options.each
+        if (forward) skipped = true
+        failed = false
+        running?.cancel()
+    }
+
     suspend fun play(
         create: () -> WordAudioPlayer,
         resolve: suspend (String, AyahKey) -> RecitationClip,
     ) {
         failed = false
-        while (!paused) {
-            val current = step ?: return
-            loading = true
-            // Cancelled while the timings load (a pause, the app in the background): loading must not outlive it.
-            val clip =
-                try {
-                    attempt { resolve(options.reciter, AyahKey(options.passage.surah, current.ayah)) }
-                } finally {
-                    loading = false
+        while (!paused && step != null) {
+            coroutineScope {
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    running = coroutineContext.job
+                    hear(create, resolve)
                 }
-            if (clip == null || !stream(create(), clip)) {
-                failed = true
-                paused = true
-                break
             }
-            waiting = true
+        }
+    }
+
+    /** One step: the ayah, then the time to repeat it. */
+    private suspend fun hear(
+        create: () -> WordAudioPlayer,
+        resolve: suspend (String, AyahKey) -> RecitationClip,
+    ) {
+        val current = step ?: return
+        loading = true
+        // Cancelled while the timings load (a pause, the app in the background): loading must not outlive it.
+        val clip =
             try {
-                delay(options.gap.seconds)
-                index++
+                attempt { resolve(options.reciter, AyahKey(options.passage.surah, current.ayah)) }
             } finally {
-                waiting = false
+                loading = false
             }
+        if (clip == null || !stream(create(), clip)) {
+            failed = true
+            paused = true
+            return
+        }
+        waiting = true
+        try {
+            for (second in options.gap downTo 1) {
+                left = second
+                delay(1.seconds)
+            }
+            index++
+        } finally {
+            waiting = false
         }
     }
 
@@ -103,13 +149,10 @@ internal class ListenSession(
 private val LOAD_TIMEOUT = 25.seconds
 private val CLIP_TIMEOUT = 10.minutes
 
-/** Omit hidden words from accessibility text as well. Keep all the original marks on the words that remain. */
-internal fun listeningPrompt(
-    text: String,
+/** How many of the [words] of an ayah show while [fraction] of it does: the first ones, up to all of them. */
+internal fun shownWords(
+    words: Int,
     fraction: Double,
-): String {
-    if (fraction >= 1.0) return text
-    val words = text.trim().split(' ')
-    val visible = kotlin.math.ceil(words.size * fraction).toInt()
-    return words.mapIndexed { index, word -> if (index < visible) word else "ـــ" }.joinToString(" ")
-}
+): Int = ceil(words * fraction).toInt()
+
+internal fun reciterName(id: String): String = Reciters.require(id).name
