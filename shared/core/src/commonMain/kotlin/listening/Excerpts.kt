@@ -1,10 +1,12 @@
 package com.haithamassoli.aywabayan.core.listening
 
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
+
 /**
  * «تلاوات مختارة»: single recitations the listeners of TvQuran (https://www.tvquran.com) return to most, and a few old
  * recordings of reciters who left no whole mushaf. Hardcoded as the reciters are
- * ([com.haithamassoli.aywabayan.core.practice.Reciters]), in the order of how many liked them there, at most five of
- * one person. They are streamed from TvQuran and never copied to a server of ours.
+ * ([com.haithamassoli.aywabayan.core.practice.Reciters]), at most five of one person. They are streamed from TvQuran
+ * and never copied to a server of ours.
  *
  * TvQuran has no ayah timings, so ours were made once: Tilawa's recognition model, which the recitation test uses,
  * followed each file, and the time it first heard a word of an ayah is the mark kept here. Against MP3Quran's own
@@ -13,7 +15,14 @@ package com.haithamassoli.aywabayan.core.listening
  * site's name and end with a line of its own, which stay with the first and the last ayah.
  */
 object Excerpts {
-    val all: List<Excerpt> = catalog
+    /**
+     * By the name of the person and then as in the mushaf, wherever the catalog has them: a listener looks for a
+     * reciter, and finds what there is of one in one place. The lists show this order and the playlist follows it.
+     */
+    val all: List<Excerpt> =
+        catalog.sortedWith(
+            compareBy({ ArabicNormalizer.normalize(it.person) }, { it.surah }, { it.ayahs.first }),
+        )
 
     fun find(id: String): Excerpt? = all.find { it.id == id }
 

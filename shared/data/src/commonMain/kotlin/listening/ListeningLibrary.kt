@@ -31,6 +31,9 @@ data class ListeningPreferences(
     val speed: Int = 100,
     /** The name of a [com.haithamassoli.aywabayan.core.listening.ListeningShuffle], or empty. */
     val shuffle: String = "",
+    /** The ids starred in the lists of the voices, also those this version does not know. */
+    val favoriteReciters: Set<String> = emptySet(),
+    val favoriteExcerpts: Set<String> = emptySet(),
 )
 
 /**

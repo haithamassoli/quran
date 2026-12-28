@@ -27,7 +27,8 @@ import com.haithamassoli.aywabayan.ui.resources.ic_test
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.ic_widgets
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
-import com.haithamassoli.aywabayan.ui.resources.listening_voice
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter
+import com.haithamassoli.aywabayan.ui.resources.listening_speed
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_backup_summary
@@ -141,7 +142,8 @@ internal val SettingsPlace.title: StringResource
     get() =
         when (this) {
             SettingsPlace.TESTS -> Res.string.settings_tests
-            SettingsPlace.RECITER -> Res.string.listening_voice
+            SettingsPlace.RECITER -> Res.string.listening_reciter
+            SettingsPlace.SPEED -> Res.string.listening_speed
             SettingsPlace.TAFSIRS -> Res.string.study_tafsir_manager_title
         }
 
@@ -150,7 +152,7 @@ internal val SettingsPlace.home: StringResource
     get() =
         when (this) {
             SettingsPlace.TESTS -> Res.string.hifz_title
-            SettingsPlace.RECITER -> Res.string.listening_mode
+            SettingsPlace.RECITER, SettingsPlace.SPEED -> Res.string.listening_mode
             SettingsPlace.TAFSIRS -> Res.string.study_tab_tafsir
         }
 
@@ -158,7 +160,7 @@ internal val SettingsPlace.icon: DrawableResource
     get() =
         when (this) {
             SettingsPlace.TESTS -> Res.drawable.ic_test
-            SettingsPlace.RECITER -> Res.drawable.ic_headphones
+            SettingsPlace.RECITER, SettingsPlace.SPEED -> Res.drawable.ic_headphones
             SettingsPlace.TAFSIRS -> Res.drawable.ic_reader_tafsir
         }
 
@@ -167,6 +169,7 @@ internal val SettingsPlace.route: Route
         when (this) {
             SettingsPlace.TESTS -> HifzRoute(tests = true)
             SettingsPlace.RECITER -> ListeningRoute(voice = true)
+            SettingsPlace.SPEED -> ListeningRoute(speed = true)
             SettingsPlace.TAFSIRS -> TafsirManagerRoute
         }
 

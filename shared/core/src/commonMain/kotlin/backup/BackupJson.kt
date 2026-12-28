@@ -292,6 +292,9 @@ private class BackupChecks(
         }
         check(listening.reciter == null || BackupIds.isReciter(listening.reciter), "listening.reciter")
         check(listening.speed in BackupLimits.MIN_SPEED..BackupLimits.MAX_SPEED, "listening.speed")
+        // An id this version does not know may come from a newer one: it is kept, as a book's slug is.
+        val favorites = listOf(listening.favoriteReciters, listening.favoriteExcerpts).map { it.orEmpty() }
+        check(favorites.all { it.all(BackupIds::isReciter) && it.toSet().size == it.size }, "listening.favorites")
     }
 
     private fun display(display: DisplayBackup) {

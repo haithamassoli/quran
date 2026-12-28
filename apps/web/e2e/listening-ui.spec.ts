@@ -68,7 +68,7 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await enterListening(page);
   await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
   await expect(page.getByText("الجزء ١ · مكية · ٧ آيات")).toBeVisible();
-  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
+  await expect(button(page, "القارئ محمود خليل الحصري")).toBeVisible();
   await expect(page.getByRole("radio", { name: "الأولى ١" })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -88,18 +88,18 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await page.route("**/api/recitation/**", (route) => route.abort());
   await button(page, "عشوائي").click();
   await button(page, "قارئ عشوائي").click();
-  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toHaveCount(0);
+  await expect(button(page, "القارئ محمود خليل الحصري")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
   await button(page, "قارئ عشوائي").click();
   await button(page, "بالترتيب").click();
   await expect(button(page, "عشوائي")).toBeVisible();
   await page.getByRole("button", { name: /^القارئ / }).click();
-  const voices = page.getByRole("dialog", { name: "القارئ والسرعة" });
+  const voices = page.getByRole("dialog", { name: "القارئ" });
   // His other recordings show the same name, with a tag after it.
   const husary = page.getByRole("radio", { name: /^محمود خليل الحصري تُبثّ/ });
   await voices.locator("label").filter({ has: husary }).click();
   await voices.getByRole("button", { name: "إغلاق" }).click();
-  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
+  await expect(button(page, "القارئ محمود خليل الحصري")).toBeVisible();
 
   // «قائمة السور»: a number in either digits finds a surah, and choosing it plays it.
   await button(page, "قائمة السور").click();

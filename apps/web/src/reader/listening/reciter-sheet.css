@@ -1,120 +1,7 @@
 /*
- * «القارئ والسرعة» and «التلاوات المحفوظة»: the speed (its number between «أبطأ» and «أسرع», a slider, and the usual
- * paces as connected buttons in one row), the search field and the rows of reciters, joined like the display sheet's
- * (.display-row in reader.css) with the chosen one filled.
+ * «القارئ» (reciter-sheet.tsx) and «التلاوات المحفوظة»: the search field and the rows of voices, the chosen
+ * one filled.
  */
-.speed-readout {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.speed-value {
-  flex: 1;
-  text-align: center;
-  font-size: 2.25rem;
-  font-weight: 600;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-.speed-step {
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  height: 3.5rem;
-  border-radius: 1.75rem;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  transition:
-    border-radius 0.2s var(--spatial),
-    background-color 0.2s;
-}
-.speed-step svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-.speed-step:disabled {
-  opacity: 0.38;
-  cursor: default;
-}
-.speed-step:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-.speed-step:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--primary-container) 88%, currentColor);
-}
-.speed-step:active:not(:disabled) {
-  border-radius: 0.75rem;
-}
-.speed-slider {
-  height: 2.75rem;
-}
-.speed-slider-control {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  cursor: pointer;
-}
-.speed-slider-track {
-  width: 100%;
-  height: 1rem;
-  border-radius: 999px;
-  background: var(--primary-container);
-}
-.speed-slider-fill {
-  border-radius: 999px;
-  background: var(--primary);
-}
-/* Material's expressive handle: a tall bar with a gap of the sheet's colour around it. */
-.speed-slider-thumb {
-  width: 0.25rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  background: var(--primary);
-  box-shadow: 0 0 0 0.375rem var(--sheet);
-}
-/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
-.speed-slider-thumb:has(:focus-visible) {
-  outline: 2px solid var(--ring);
-  outline-offset: 0.375rem;
-}
-.speed-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-}
-.speed-grid button {
-  min-height: 3rem;
-  border-radius: 0.5rem;
-  background: var(--card);
-  font-size: 1rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition:
-    border-radius 0.2s var(--spatial),
-    background-color 0.2s,
-    color 0.2s;
-}
-.speed-grid button:first-child {
-  border-start-start-radius: 1.25rem;
-  border-end-start-radius: 1.25rem;
-}
-.speed-grid button:last-child {
-  border-start-end-radius: 1.25rem;
-  border-end-end-radius: 1.25rem;
-}
-.speed-grid button:hover {
-  background: var(--accent);
-}
-.speed-grid button[aria-pressed="true"] {
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.speed-grid button:active {
-  border-radius: 0.75rem;
-}
 .reciter-search {
   width: 100%;
   padding-inline: 2.75rem 3.25rem;
@@ -127,28 +14,143 @@
   outline: 2px solid var(--ring);
   outline-offset: 1px;
 }
-.reciter-row {
-  cursor: pointer;
+/* As high as the window allows whatever a tab holds: the tabs stay under the finger that goes through them. */
+.reader-sheet:has(.voices) {
+  height: min(90dvh, 56rem);
+}
+.voices {
+  align-content: start;
+}
+/* The search and the tabs stay over the list as it scrolls, and beside it on a phone on its side (reader.css). */
+.voice-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 0.75rem;
+  margin: -1rem -1rem 0;
+  padding: 1rem;
+  background: var(--sheet);
+}
+@media (orientation: landscape) and (max-height: 499.98px) {
+  .reader-sheet:has(.voices) {
+    height: 100dvh;
+  }
+  .voice-head {
+    position: static;
+    margin: 0;
+    padding: 0.125rem;
+  }
+}
+.voice-list {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.voice-row {
+  --note: var(--muted-foreground);
+  --note-offline: var(--primary);
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-height: 4.25rem;
-  padding: 0.6rem 0.9rem;
+  border-radius: var(--row-top) var(--row-top) var(--row-bottom) var(--row-bottom);
   background: var(--card);
   transition:
     background-color 0.2s,
     border-radius 0.2s var(--spatial);
 }
-.reciter-row:hover {
+/* Joined into one piece, of which only the outer corners are round. */
+.voice-rows {
+  display: grid;
+  gap: 0.125rem;
+}
+.voice-rows > .voice-row {
+  --row-top: 0.375rem;
+  --row-bottom: 0.375rem;
+}
+.voice-rows > .voice-row:first-child {
+  --row-top: 1.25rem;
+}
+.voice-rows > .voice-row:last-child {
+  --row-bottom: 1.25rem;
+}
+.voice-row:has(> .voice-choice:hover) {
   background: color-mix(in srgb, var(--card) 70%, var(--accent));
 }
-.reciter-row:has(> input:focus-visible) {
+/* Rounder too, with a mark at its end: the colour is not the only sign of the one that is heard. */
+.voice-row[data-heard] {
+  --note: currentColor;
+  --note-offline: currentColor;
+  border-radius: 1.75rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+/* What chooses the voice: all of the row but its star. A label around its radio, or a button. */
+.voice-choice {
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: 0.6rem 1rem;
+  padding-inline-end: 0.5rem;
+  border-radius: inherit;
+  text-align: start;
+}
+.voice-choice:focus-visible,
+.voice-choice:has(> input:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.reciter-row:has(> input:checked) {
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+.voice-note {
+  display: block;
+  color: var(--note, var(--muted-foreground));
+  font-size: 0.875rem;
+}
+.voice-note[data-source="offline"] {
+  color: var(--note-offline);
+}
+.voice-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.voice-mark > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.voice-star {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  margin-inline-end: 0.375rem;
+  border-radius: 999px;
+  color: var(--note);
+  transition:
+    background-color 0.2s,
+    border-radius 0.2s var(--spatial);
+}
+.voice-star svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.voice-star[data-starred] {
+  color: var(--star, var(--primary));
+}
+.voice-star:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.voice-star:active {
+  border-radius: 0.875rem;
+}
+.voice-star:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 /* «مجوّد», «المصحف المعلّم»: in the colour of the text around it, so it suits a chosen row and every scene. */
 .recording-tag {
@@ -164,32 +166,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.reciter-row [data-source] {
-  color: var(--muted-foreground);
-}
-.reciter-row [data-source="offline"] {
-  color: var(--primary);
-}
-.reciter-row:has(> input:checked) [data-source] {
-  color: var(--on-primary-container);
-}
-.reciter-radio {
-  flex-shrink: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 999px;
-  border: 2px solid var(--muted-foreground);
-}
-.reciter-row:has(> input:checked) .reciter-radio {
-  border-color: var(--primary);
-  background: radial-gradient(circle, var(--primary) 45%, transparent 50%);
-}
-/* «الكل», «القرّاء» and «تلاوات مختارة»: on the colour of the rows below it. */
+/* «القرّاء», «المختارة» and «المفضلة»: on the colour of the rows below them. */
 .voice-filter {
   --choice: var(--card);
-}
-.voice-filter button:last-of-type {
-  flex: 1.4;
 }
 .voice-group {
   display: grid;
@@ -201,9 +180,27 @@
   font-weight: 600;
   font-size: 0.925rem;
 }
-.voice-title span {
-  color: var(--muted-foreground);
-  font-weight: 400;
+/* Nothing starred yet: the star the rows have, large, over how to use it. */
+.voice-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-block: 2.5rem;
+  text-align: center;
+}
+.voice-empty > span {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 1.5rem;
+  background: var(--primary-container);
+  color: var(--star, var(--primary));
+}
+.voice-empty svg {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 .download-row {
   display: grid;
@@ -237,8 +234,8 @@
   background: var(--primary);
 }
 @media (prefers-reduced-motion: reduce) {
-  .speed-grid button,
-  .reciter-row {
+  .voice-row,
+  .voice-star {
     transition: none;
   }
 }

@@ -9,7 +9,6 @@
     <string name="listening_previous">السابق</string>
     <string name="listening_next_ayah">الآية التالية</string>
     <string name="listening_previous_ayah">الآية السابقة</string>
-    <string name="listening_voice">القارئ والسرعة</string>
     <string name="listening_speed">سرعة التلاوة</string>
     <string name="listening_speed_value">%1$s×</string>
     <string name="listening_seek">انتقل إلى آية</string>
@@ -94,13 +93,29 @@
     <string name="listening_reciter">القارئ</string>
     <string name="listening_found_search">ابحث عن قارئ أو سورة</string>
     <string name="listening_found_hint">اسم القارئ أو السورة</string>
-    <string name="listening_found_none">لا يوجد قارئ أو تلاوة بهذا الاسم.</string>
+    <!-- A tab with how many the search found in it: «القرّاء ٣». -->
+    <string name="listening_found_count">%1$s %2$s</string>
+    <!-- Where the tab shown has no match: the way to the tab that has some. -->
+    <string name="listening_found_in_reciters">النتائج في القرّاء</string>
+    <string name="listening_found_in_excerpts">النتائج في التلاوات المختارة</string>
     <string name="listening_excerpts_none">لا توجد تلاوة مختارة بهذا الاسم.</string>
-    <string name="listening_found_elsewhere">ابحث في الكل</string>
-    <string name="listening_found_all">الكل</string>
     <string name="listening_reciters">القرّاء</string>
     <string name="listening_excerpts">تلاوات مختارة</string>
-    <string name="listening_excerpts_all">كل التلاوات المختارة</string>
+    <string name="listening_excerpts_short">المختارة</string>
+    <!-- How many selected recitations a reciter has: «تلاوتان»، «٥ تلاوات». -->
+    <string name="listening_excerpts_one">تلاوة واحدة</string>
+    <string name="listening_excerpts_two">تلاوتان</string>
+    <string name="listening_excerpts_few">%1$s تلاوات</string>
+    <string name="listening_excerpts_many">%1$s تلاوة</string>
+    <string name="listening_favorites">المفضلة</string>
+    <string name="listening_favorites_none">لا يوجد في المفضلة ما يطابق البحث.</string>
+    <string name="listening_favorites_empty">لا شيء في المفضلة بعد</string>
+    <string name="listening_favorites_empty_hint">اضغط النجمة بجانب قارئ أو تلاوة لتجدها هنا.</string>
+    <string name="listening_star">إضافة %1$s إلى المفضلة</string>
+    <string name="listening_unstar">إزالة %1$s من المفضلة</string>
+    <!-- Whether the recitations of a reciter are shown under the name, for a screen reader. -->
+    <string name="listening_group_open">التلاوات ظاهرة</string>
+    <string name="listening_group_closed">التلاوات مخفية</string>
     <string name="listening_excerpts_source">المصدر: تي في قرآن</string>
     <string name="listening_excerpt_detail">تلاوة مختارة · %1$s</string>
     <string name="listening_excerpt_range">الآيات %1$s</string>
@@ -122,8 +137,9 @@
     <string name="listening_reciter_search">ابحث عن قارئ</string>
     <string name="listening_reciter_search_hint">اسم القارئ</string>
     <string name="listening_reciter_none">لا يوجد قارئ بهذا الاسم.</string>
-    <!-- The reciter card is one button; the screen reader says by itself how to activate it. -->
-    <string name="listening_reciter_card">القارئ %1$s، السرعة %2$s</string>
+    <!-- The two buttons of the reciter card; the screen reader says by itself how to activate one. -->
+    <string name="listening_reciter_card">القارئ %1$s</string>
+    <string name="listening_speed_card">سرعة التلاوة %1$s</string>
     <string name="listening_speed_hint">تُسمع فورًا بالطبقة نفسها</string>
     <string name="listening_speed_slower">أبطأ</string>
     <string name="listening_speed_faster">أسرع</string>

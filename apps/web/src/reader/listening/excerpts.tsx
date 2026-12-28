@@ -1,17 +1,17 @@
 /**
- * «تلاوات مختارة»: the selected recitations as they are listed in «القارئ والسرعة» ([ExcerptList]) and as the row of
+ * «تلاوات مختارة»: the selected recitations as they are listed in «القارئ» ([ExcerptGroups]) and as the row of
  * cards that takes the place of the surah dial while one is heard ([ExcerptStrip]). Each plays from its start when
  * pressed; the one being heard goes on as it is.
  */
-import { Play } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { counted, formatNumber } from "@/lib/format";
 import { type CatalogExcerpt, excerptCatalog } from "@/lib/quran";
 import type { Catalog } from "../types";
-import { SurahArtwork } from "./artwork";
-import { Equalizer } from "./equalizer";
+import { type Favorites, isStarred, toggleStar } from "./favorites";
 import type { Player } from "./player";
+import { HeardMark, VoiceRow } from "./reciter-sheet";
 import { useStrip } from "./strip";
 import { VoiceTitle } from "./voice-title";
 import "./excerpts.css";
@@ -41,17 +41,29 @@ export function useExcerptLabels(catalog: Catalog) {
   };
 }
 
-/** The recitations of [excerpts] and where they come from, beside [children]. */
-export function ExcerptList({
-  excerpts,
-  player,
-  labelledBy,
-  children,
-}: {
+/** What the lists of the recitations share. */
+interface ListProps {
   excerpts: readonly CatalogExcerpt[];
   player: Player;
-  labelledBy: string;
-  children?: ReactNode;
+  favorites: Favorites;
+}
+
+/**
+ * The recitations by who recites: a person with several has a row that opens them, and one with a single recitation is
+ * that recitation. They come in the order of the names (shared/core Excerpts.kt). What a search leaves is shown open.
+ */
+export function ExcerptGroups({
+  excerpts,
+  player,
+  favorites,
+  searching,
+  opened,
+  onOpened,
+}: ListProps & {
+  searching: boolean;
+  /** Whose recitations are shown. The sheet keeps them, for this list goes with its tab. */
+  opened: readonly string[];
+  onOpened(people: readonly string[]): void;
 }) {
   const t = useTranslations("Excerpts");
   const { excerpt: heard, phase } = useSyncExternalStore(
@@ -59,75 +71,167 @@ export function ExcerptList({
     player.snapshot,
     player.snapshot,
   );
+  const { passage, minutes } = useExcerptLabels(player.catalog);
+  const groups = new Map<string, CatalogExcerpt[]>();
+  for (const excerpt of excerpts) {
+    const own = groups.get(excerpt.person);
+    if (own) own.push(excerpt);
+    else groups.set(excerpt.person, [excerpt]);
+  }
+  const row = (excerpt: CatalogExcerpt, title: string, note: string) => (
+    <ExcerptRow
+      excerpt={excerpt}
+      player={player}
+      starred={isStarred(favorites, "excerpts", excerpt.id)}
+      phase={heard?.info.id === excerpt.id ? phase : undefined}
+      title={title}
+      note={note}
+    />
+  );
   return (
     <>
-      <ul className="grid gap-0.5" aria-labelledby={labelledBy}>
-        {excerpts.map((excerpt) => (
-          <ExcerptRow
-            key={excerpt.id}
-            excerpt={excerpt}
-            catalog={player.catalog}
-            phase={heard?.info.id === excerpt.id ? phase : undefined}
-            onChoose={() => player.playExcerpt(excerpt)}
-          />
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center gap-3 px-1">
-        {children}
-        <p className="text-muted-foreground text-xs">
-          {t.rich("source", {
-            link: (chunks) => (
-              <a
-                href="https://www.tvquran.com"
-                target="_blank"
-                rel="noreferrer"
-                className="excerpt-source"
+      <ul className="excerpt-groups">
+        {[...groups].map(([person, own]) => {
+          const [first] = own;
+          const here = own.some(({ id }) => id === heard?.info.id);
+          if (first && own.length === 1) {
+            return (
+              <li key={person} data-heard={here || undefined}>
+                {row(first, person, `${passage(first)} · ${minutes(first)}`)}
+              </li>
+            );
+          }
+          const isOpen = searching || opened.includes(person);
+          const surahs = own.map(({ surah }) => player.catalog.surahs[surah - 1]?.name);
+          return (
+            <li
+              key={person}
+              className="excerpt-group"
+              data-heard={here || undefined}
+              data-open={isOpen || undefined}
+            >
+              <button
+                type="button"
+                className="excerpt-person"
+                aria-expanded={isOpen}
+                // An answer has nothing to close: its matches are what was asked for.
+                aria-disabled={searching || undefined}
+                onClick={() => {
+                  if (searching) return;
+                  onOpened(
+                    isOpen ? opened.filter((other) => other !== person) : [...opened, person],
+                  );
+                }}
               >
-                {chunks}
-              </a>
-            ),
-          })}
-        </p>
-      </div>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{person}</span>
+                  <span className="voice-note">{[...new Set(surahs)].join("، ")}</span>
+                </span>
+                {/* Closed, the row speaks for the one being heard inside it. */}
+                {here && !isOpen && <HeardMark phase={phase} />}
+                <span className="voice-note shrink-0">{t("count", counted(own.length))}</span>
+                <ChevronDown className="excerpt-chevron" aria-hidden="true" />
+              </button>
+              {isOpen && (
+                <ul aria-label={person}>
+                  {own.map((excerpt) => (
+                    <li key={excerpt.id}>{row(excerpt, passage(excerpt), minutes(excerpt))}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <ExcerptSource />
     </>
+  );
+}
+
+/** The starred recitations, each by its passage and then who recites it. */
+export function StarredExcerpts({ excerpts, player, favorites }: ListProps) {
+  const { excerpt: heard, phase } = useSyncExternalStore(
+    player.subscribe,
+    player.snapshot,
+    player.snapshot,
+  );
+  const { passage, minutes } = useExcerptLabels(player.catalog);
+  return (
+    <div className="voice-rows">
+      {excerpts.map((excerpt) => (
+        <ExcerptRow
+          key={excerpt.id}
+          excerpt={excerpt}
+          player={player}
+          starred={isStarred(favorites, "excerpts", excerpt.id)}
+          phase={heard?.info.id === excerpt.id ? phase : undefined}
+          title={passage(excerpt)}
+          note={`${excerpt.person} · ${minutes(excerpt)}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** The site whose recordings they are, which it asks to be named. */
+export function ExcerptSource() {
+  const t = useTranslations("Excerpts");
+  return (
+    <p className="px-1 text-muted-foreground text-xs">
+      {t.rich("source", {
+        link: (chunks) => (
+          <a
+            href="https://www.tvquran.com"
+            target="_blank"
+            rel="noreferrer"
+            className="excerpt-source"
+          >
+            {chunks}
+          </a>
+        ),
+      })}
+    </p>
   );
 }
 
 function ExcerptRow({
   excerpt,
-  catalog,
+  player,
+  starred,
   phase,
-  onChoose,
+  title,
+  note,
 }: {
   excerpt: CatalogExcerpt;
-  catalog: Catalog;
+  player: Player;
+  starred: boolean;
   /** Of the recitation when this is the one heard. */
   phase: string | undefined;
-  onChoose: () => void;
+  title: string;
+  note: string;
 }) {
   const a = useTranslations("Audio");
-  const { passage, minutes } = useExcerptLabels(catalog);
-  const active = phase === "playing" || phase === "loading";
+  const { passage } = useExcerptLabels(player.catalog);
   return (
-    <li className="excerpt-item display-row">
+    <VoiceRow
+      name={`${passage(excerpt)}، ${excerpt.person}`}
+      heard={phase}
+      starred={starred}
+      onStar={() => toggleStar("excerpts", excerpt.id)}
+    >
       <button
         type="button"
-        className="excerpt-row"
+        className="voice-choice"
         aria-current={phase !== undefined || undefined}
-        onClick={onChoose}
+        onClick={() => player.playExcerpt(excerpt)}
       >
-        <SurahArtwork catalog={catalog} surah={excerpt.surah} className="excerpt-cover" />
-        <span className="min-w-0 flex-1 text-start">
-          <VoiceTitle voice={excerpt} />
-          <span className="excerpt-note block text-sm">
-            {phase === "error" ? a("audioFailed") : `${passage(excerpt)} · ${minutes(excerpt)}`}
-          </span>
+        <span className="min-w-0 flex-1">
+          <VoiceTitle voice={{ person: title, recording: excerpt.recording }} />
+          <span className="voice-note">{phase === "error" ? a("audioFailed") : note}</span>
         </span>
-        <span className="excerpt-play" aria-hidden="true">
-          {active ? <Equalizer /> : <Play fill="currentColor" />}
-        </span>
+        {phase !== undefined && <HeardMark phase={phase} />}
       </button>
-    </li>
+    </VoiceRow>
   );
 }
 

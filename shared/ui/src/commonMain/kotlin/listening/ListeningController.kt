@@ -141,6 +141,7 @@ internal class ListeningController(
                 background = theme ?: unset.background,
                 speed = saved.speed.takeIf(::isRecitationSpeed) ?: unset.speed,
                 shuffle = ListeningShuffle.entries.find { it.name == saved.shuffle } ?: ListeningShuffle.OFF,
+                favorites = ListeningFavorites(saved.favoriteReciters, saved.favoriteExcerpts),
             )
     }
 
@@ -411,6 +412,15 @@ internal class ListeningController(
         if (keep) save()
     }
 
+    fun toggleFavorite(reciter: Reciter) = keep(current.favorites.toggled(reciter))
+
+    fun toggleFavorite(excerpt: Excerpt) = keep(current.favorites.toggled(excerpt))
+
+    private fun keep(favorites: ListeningFavorites) {
+        current = current.copy(favorites = favorites)
+        save()
+    }
+
     fun refreshSky() {
         val instant = Clock.System.now()
         val zone = TimeZone.currentSystemDefault()
@@ -455,6 +465,8 @@ internal class ListeningController(
                 current.background.name,
                 current.speed,
                 shuffle.name,
+                current.favorites.reciters,
+                current.favorites.excerpts,
             )
         saving = scope.launch { attempt { library.save(saved) } }
     }

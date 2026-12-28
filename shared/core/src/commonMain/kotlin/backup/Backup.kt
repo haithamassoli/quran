@@ -327,6 +327,9 @@ data class ListeningBackup(
     val background: ListeningBackgroundBackup,
     /** What is drawn by lot after a surah; `null` in a file made before the choice, which had none. */
     val shuffle: ListeningShuffleBackup? = null,
+    /** The starred reciters and selected recitations; `null` in a file made before they could be starred. */
+    val favoriteReciters: List<String>? = null,
+    val favoriteExcerpts: List<String>? = null,
 )
 
 @Serializable

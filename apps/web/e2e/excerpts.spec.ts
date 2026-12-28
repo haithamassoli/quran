@@ -7,11 +7,10 @@ import { silence } from "./silent-clip";
 
 const surahs = Array.from({ length: 114 }, (_, i) => ({
   surah: i + 1,
-  name:
-    ({ 1: "الفاتحة", 19: "مريم", 66: "التحريم" } as Record<number, string>)[i + 1] ?? `س${i + 1}`,
+  name: ({ 1: "الفاتحة", 19: "مريم", 20: "طه" } as Record<number, string>)[i + 1] ?? `س${i + 1}`,
   page: i + 1,
   end: i + 1,
-  count: ({ 1: 7, 19: 98, 66: 12 } as Record<number, number>)[i + 1] ?? 5,
+  count: ({ 1: 7, 19: 98, 20: 135 } as Record<number, number>)[i + 1] ?? 5,
   title: 0,
   place: 0,
 }));
@@ -71,23 +70,23 @@ test("one search finds a selected recitation, which plays, gives way to the next
   const before = await saved();
 
   await page.getByRole("button", { name: /^القارئ محمود/ }).click();
-  const sheet = page.getByRole("dialog", { name: "القارئ والسرعة" });
+  const sheet = page.getByRole("dialog", { name: "القارئ" });
   const search = sheet.getByRole("textbox", { name: "ابحث عن قارئ أو سورة" });
-  // A reciter and his recitations are found together, each kind under its heading.
+  // A reciter and his recitations are found together, and each tab says how many it has.
   await search.fill("إسلام");
-  await expect(sheet.getByRole("heading", { name: "القرّاء ١" })).toBeVisible();
-  await expect(sheet.getByRole("heading", { name: "تلاوات مختارة ١" })).toBeVisible();
+  await expect(sheet.getByRole("radio", { name: "القرّاء ١" })).toBeChecked();
+  await expect(sheet.getByRole("radio", { name: "المختارة ١" })).toBeVisible();
   await expect(sheet.getByText("٨٠ سورة")).toBeVisible();
-  // One kind that has nothing offers the search of both.
+  // A tab that has nothing leads to the one that does.
   await search.fill("مريم السالمي");
-  await sheet.getByRole("radio", { name: "القرّاء" }).click();
-  await sheet.getByRole("button", { name: "ابحث في الكل" }).click();
-  await sheet.getByRole("button", { name: /منصور السالمي.*مريم ١٦–٣٦ · ٦ دقائق/ }).click();
+  await sheet.getByRole("button", { name: "النتائج في التلاوات المختارة" }).click();
+  await expect(sheet.getByRole("radio", { name: "المختارة ١" })).toBeFocused();
+  await sheet.getByRole("button", { name: /^منصور السالمي.*مريم ١٦–٣٦ · ٦ دقائق/ }).click();
   await sheet.getByRole("button", { name: "إغلاق" }).click();
 
   await expect(page.getByRole("heading", { name: "سورة مريم" })).toBeVisible();
   await expect(page.getByText("تلاوة مختارة · الآيات ١٦–٣٦")).toBeVisible();
-  await expect(button(page, "القارئ منصور السالمي، السرعة ١×")).toBeVisible();
+  await expect(button(page, "القارئ منصور السالمي")).toBeVisible();
   await expect(page.locator('[data-playing="true"]')).toBeVisible();
   await expect(button(page, "عشوائي")).toHaveCount(0);
   await expect(button(page, "التنزيلات")).toHaveCount(0);
@@ -99,7 +98,7 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await button(page, "الآية التالية").click();
   await expect(slider).toHaveAttribute("aria-valuetext", "الآية ١٧، حتى الآية ٣٦");
 
-  // The card beside it is the next one of the list.
+  // The card beside it is the next one of the same reciter.
   const strip = page.getByRole("radiogroup", { name: "مرّر واضغط على تلاوة مختارة للاستماع" });
   await expect(strip.getByRole("radio", { checked: true })).toHaveText(/مريم ١٦–٣٦/);
   await page.keyboard.press("Tab");
@@ -107,15 +106,61 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("heading", { name: "سورة مريم" })).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "سورة التحريم" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "سورة طه" })).toBeVisible();
   await expect(page.locator('[data-playing="true"]')).toBeVisible();
   expect(new Set(asked)).toEqual(new Set(["media"]));
   expect(await saved()).toEqual(before);
 
-  await page.getByRole("button", { name: /^القارئ سلمان العتيبي/ }).click();
+  await button(page, "القارئ منصور السالمي").click();
+  // His recitations are open under his name, as the list opens on what is heard.
+  await expect(sheet.getByRole("button", { name: /^منصور السالمي/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+  await expect(sheet.getByRole("button", { name: /^طه / })).toBeInViewport();
+  await sheet.getByRole("radio", { name: "القرّاء" }).click();
   await sheet.locator("label").filter({ hasText: "محمود خليل الحصري" }).first().click();
   await sheet.getByRole("button", { name: "إغلاق" }).click();
   await expect(page.getByRole("heading", { name: "سورة الفاتحة" })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "الآية ٢ من ٧");
   await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible();
+});
+
+test("a starred reciter and a starred recitation are found again after a reload", async ({
+  page,
+}) => {
+  await stub(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/surah/1?mode=listening");
+  const sheet = page.getByRole("dialog", { name: "القارئ" });
+  const tab = (name: string) => sheet.getByRole("radio", { name, exact: true });
+  await button(page, "القارئ محمود خليل الحصري").click();
+  await tab("المفضلة").click();
+  await expect(sheet.getByText("لا شيء في المفضلة بعد")).toBeVisible();
+  await tab("القرّاء").click();
+  await sheet.getByRole("button", { name: "إضافة ماهر المعيقلي إلى المفضلة", exact: true }).click();
+  await tab("المختارة").click();
+  // Closed, a reciter names his surahs; his recitations come with a press.
+  const starRecitation = sheet.getByRole("button", { name: /^إضافة مريم ١٦–٣٦/ });
+  await expect(starRecitation).toHaveCount(0);
+  await sheet.getByRole("button", { name: /^منصور السالمي/ }).click();
+  await starRecitation.click();
+  // He is still open after a look at another tab.
+  await tab("المفضلة").click();
+  await tab("المختارة").click();
+  await expect(sheet.getByRole("button", { name: /^إزالة مريم ١٦–٣٦/ })).toBeVisible();
+
+  await page.reload();
+  await button(page, "القارئ محمود خليل الحصري").click();
+  await tab("المفضلة").click();
+  await expect(sheet.getByRole("radio", { name: /^ماهر المعيقلي/ })).toBeVisible();
+  // A star taken by mistake can be given back: its row stays until the tab is left.
+  await sheet.getByRole("button", { name: /^إزالة مريم ١٦–٣٦/ }).click();
+  await expect(starRecitation).toBeVisible();
+  await tab("القرّاء").click();
+  await tab("المفضلة").click();
+  await expect(starRecitation).toHaveCount(0);
+  await sheet.locator("label").filter({ hasText: "ماهر المعيقلي" }).click();
+  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(button(page, "القارئ ماهر المعيقلي")).toBeVisible();
 });

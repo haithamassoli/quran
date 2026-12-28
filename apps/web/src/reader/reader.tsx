@@ -463,8 +463,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     };
   }, []);
   const [docked, dock] = useState(false);
-  // The listening screen was asked for its «القارئ والسرعة», by the search of Settings.
-  const [choosing, setChoosing] = useState(false);
+  // The listening screen was asked for one of its sheets, by the search of Settings.
+  const [choosing, setChoosing] = useState<"reciter" | "speed">();
   const morph = useListenMorph();
   // Whether the bars can be drawn whole.
   const drawsBars = useSplit(chromeParts);
@@ -722,7 +722,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (isSession(value) || value === "tafsir") voice.end();
     change(value);
     setAuto(null);
-    setChoosing(false);
+    setChoosing(undefined);
     enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
@@ -787,7 +787,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       callOff.current();
       whenHere(listeningScreen, () => {
         latest.apply("listening");
-        setChoosing(true);
+        setChoosing(way === "SPEED" ? "speed" : "reciter");
       });
     }
   }

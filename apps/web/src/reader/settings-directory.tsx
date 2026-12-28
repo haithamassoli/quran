@@ -36,6 +36,7 @@ const icons: Record<SectionId | PlaceId, LucideIcon> = {
   HELP: CircleHelp,
   TESTS: ClipboardCheck,
   RECITER: Headphones,
+  SPEED: Headphones,
   TAFSIRS: BookOpenText,
 };
 

@@ -270,6 +270,44 @@ class ListeningExcerptsTest {
         }
 
     @Test
+    fun aStarGivenDuringAnExcerptIsSavedAndLeavesTheReadersPlace() =
+        runTest {
+            val controller = atOwnPlace()
+            val saved = library.restore()
+            controller.playExcerpt(repeated)
+            controller.toggleFavorite(repeated)
+            controller.toggleFavorite(talib)
+            runCurrent()
+            val starred =
+                saved.copy(favoriteReciters = setOf(talib.id), favoriteExcerpts = setOf(repeated.id))
+            assertEquals(starred, library.restore())
+            controller.toggleFavorite(talib)
+            runCurrent()
+            assertEquals(starred.copy(favoriteReciters = emptySet()), library.restore())
+        }
+
+    @Test
+    fun aStarOfANewerVersionIsKept() =
+        runTest {
+            library.save(ListeningPreferences(favoriteReciters = setOf("newer"), favoriteExcerpts = setOf("newer")))
+            controller().toggleFavorite(talib)
+            runCurrent()
+            assertEquals(setOf("newer", talib.id), library.restore().favoriteReciters)
+            assertEquals(setOf("newer"), library.restore().favoriteExcerpts)
+        }
+
+    @Test
+    fun aSearchWithoutAMatchInATabLeadsToTheOneThatHasSome() {
+        val starred = ListeningFavorites(reciters = setOf("shuraym"))
+        val matches = { query: String -> VoiceMatches(searchReciters(query), searchExcerpts(query), starred) }
+        assertEquals(VoiceKind.EXCERPTS, matches("منصور مريم").elsewhere(VoiceKind.RECITERS))
+        assertEquals(VoiceKind.EXCERPTS, matches("منصور مريم").elsewhere(VoiceKind.FAVORITES))
+        assertEquals(VoiceKind.RECITERS, matches("الحصري").elsewhere(VoiceKind.FAVORITES))
+        assertNull(matches("الحصري").elsewhere(VoiceKind.RECITERS))
+        assertNull(matches("لا أحد بهذا").elsewhere(VoiceKind.RECITERS))
+    }
+
+    @Test
     fun oneSearchFindsReciterAndSurah() {
         assertEquals(listOf("islam-sobhi"), searchReciters("اسلام صبحي").map { it.id })
         assertTrue(searchExcerpts("إسلام").isNotEmpty())

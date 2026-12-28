@@ -58,8 +58,8 @@ import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_return
+import com.haithamassoli.aywabayan.ui.resources.listening_speed
 import com.haithamassoli.aywabayan.ui.resources.listening_stop
-import com.haithamassoli.aywabayan.ui.resources.listening_voice
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.flow.drop
@@ -210,7 +210,7 @@ internal fun ListeningBar(
         ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening, morph) { choosing = true }
     }
     ClosedByAppShortcut { choosing = false }
-    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller, dismiss = { choosing = false })
+    if (choosing) ListeningOptions(ListeningSheet.SPEED, state, controller, dismiss = { choosing = false })
 }
 
 @Composable
@@ -269,13 +269,13 @@ private val ExpandHint = 20.dp
 /** «آل عمران: ١٢٣» at the normal text size. */
 private val LongReference = 82.dp
 
-/** The pace of the voice. It opens the choice of both, and stands out while the reciter is not heard as recorded. */
+/** The pace of the voice. It opens the choice of it, and stands out while the reciter is not heard as recorded. */
 @Composable
 private fun SpeedButton(
     speed: Int,
     choose: () -> Unit,
 ) {
-    val label = stringResource(Res.string.listening_voice)
+    val label = stringResource(Res.string.listening_speed)
     val pace = speedLabel(speed)
     val scheme = MaterialTheme.colorScheme
     val colors =

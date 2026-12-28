@@ -30,6 +30,8 @@ import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
 import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
+import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
@@ -50,6 +52,7 @@ import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -99,6 +102,17 @@ class UserDataBackupTest {
             )
             assertEquals(42, tablet.settings.lastPage.first())
             assertEquals(PageMode.TAFSIR, tablet.settings.pageMode.first())
+        }
+
+    @Test
+    fun aFileMadeBeforeTheStarsOfADeviceThatNeverListenedChoosesNoSurah() =
+        runTest {
+            val file = phone.exported()
+            val listening = file.listening.copy(shuffle = null, favoriteReciters = null, favoriteExcerpts = null)
+
+            tablet.backup.restore(file.copy(listening = listening))
+
+            assertNull(tablet.store.data.first()[LISTENING_PREFERENCES])
         }
 
     @Test
@@ -395,6 +409,17 @@ class UserDataBackupTest {
 
         suspend fun exported() = (decodeBackup(backup.export()) as BackupReading.Valid).backup
 
+        private val listened =
+            ListeningPreferences(
+                surah = 2,
+                positions = mapOf(2 to 255),
+                reciter = "husary",
+                background = "INK",
+                shuffle = "OFF",
+                favoriteReciters = setOf("husary", "of-a-newer-version"),
+                favoriteExcerpts = setOf("tvquran-707"),
+            )
+
         suspend fun fill() {
             val (first, second) = bookmarks.bookmarks.first()
             bookmarks.edit(first.id, "ورد الفجر", BookmarkColor.RED)
@@ -443,6 +468,7 @@ class UserDataBackupTest {
             wird.update { it.after(WirdCommand.Read(day = 20_000, seconds = 600, pages = listOf(1, 2)), 20_000) }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false, link = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }
+            store.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(listened) }
         }
 
         fun close() = database.close()

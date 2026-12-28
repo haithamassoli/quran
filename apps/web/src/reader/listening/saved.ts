@@ -13,7 +13,7 @@ import {
 import { listReciters, recitedSurahs, totalAyahs } from "./reciters";
 
 /**
- * The downloads of every reciter, for «التلاوات المحفوظة», «السور» and the notes of «القارئ والسرعة». They live
+ * The downloads of every reciter, for «التلاوات المحفوظة», «السور» and the notes of «القارئ». They live
  * outside any sheet, so closing one or returning to the page does not cancel them.
  *
  * A reciter's download is a queue of surahs that one writer empties, one after the other (native ListeningStore.kt):

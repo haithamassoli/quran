@@ -26,7 +26,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.LocalAyahColors
  * Both the Material colour scheme and the app's own tokens are set again, so the controls the sheets share with the
  * rest of the app (connected buttons, segmented rows, radios, the search field, the timer's ring) follow without a
  * colour of their own. The sheet is opaque: the sky at noon behind it never weakens its text. The palette moves into
- * the next surah's with the recitation, as the scene does. The reciter sheet opened from the reader's recitation row
+ * the next surah's with the recitation, as the scene does. The speed sheet opened from the reader's recitation row
  * keeps the app's theme: it opens over the mushaf, not over the scene.
  */
 @Composable

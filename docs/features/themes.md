@@ -47,7 +47,7 @@ the mushaf's frames and mostly of the whole app. They stay on the device and tra
 
 - **Colours with a meaning** are the same in every theme: bookmarks, favorites and notes, highlights, the tajweed
   rules.
-- **The listening mode** and its sheets wear the surah's colours ([listening.md](listening.md)); «القارئ والسرعة»
+- **The listening mode** and its sheets wear the surah's colours ([listening.md](listening.md)); «سرعة التلاوة»
   opened from the mushaf keeps the theme.
 - **A shared picture** follows «السمة» and a light or dark of its own, never white, cream or black.
 - **The phones** show their notifications and the first frame of a launch in the app's own colours. The web names the

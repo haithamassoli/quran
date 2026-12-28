@@ -206,7 +206,12 @@ private fun EntryProviderScope<NavKey>.listeningEntries(backStack: NavBackStack<
         ListeningScreen(
             onBack = { backStack.pop() },
             onOpenDownloads = { backStack.add(DownloadsRoute()) },
-            first = ListeningSheet.VOICE.takeIf { route.voice },
+            first =
+                when {
+                    route.voice -> ListeningSheet.VOICE
+                    route.speed -> ListeningSheet.SPEED
+                    else -> null
+                },
         )
     }
     entry<DownloadsRoute> { route ->

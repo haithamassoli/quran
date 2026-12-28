@@ -12,6 +12,7 @@ import {
   surahCount,
 } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
+import { favoriteKeys, readFavorites } from "../listening/favorites";
 import type { Shuffle } from "../listening/player";
 import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
 import { defaultOrnaments, type Ornaments, toOrnaments } from "../ornaments";
@@ -311,6 +312,9 @@ export function collect(
       shuffle: (shuffle === "surah" || shuffle === "reciter" || shuffle === "all"
         ? shuffle
         : "off") as Shuffle | null,
+      // `null` in a file made before a voice could be starred.
+      favoriteReciters: readFavorites(get(favoriteKeys.reciters)) as string[] | null,
+      favoriteExcerpts: readFavorites(get(favoriteKeys.excerpts)) as string[] | null,
     },
     display: {
       theme: get("theme") ?? "system",
@@ -391,6 +395,8 @@ export function restore(backup: Backup, undoing = false) {
     "listening-speed": String(listening.speed / 100),
     "listening-scene": listening.background,
     "listening-shuffle": listening.shuffle,
+    [favoriteKeys.reciters]: JSON.stringify(listening.favoriteReciters ?? []),
+    [favoriteKeys.excerpts]: JSON.stringify(listening.favoriteExcerpts ?? []),
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
     "reader-white": display.whiteBackground ? "1" : "0",

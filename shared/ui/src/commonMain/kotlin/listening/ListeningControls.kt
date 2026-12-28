@@ -1,10 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -34,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -64,9 +60,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
 import com.haithamassoli.aywabayan.ui.resources.ic_shuffle
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
-import com.haithamassoli.aywabayan.ui.resources.ic_voice
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listening_background_short
 import com.haithamassoli.aywabayan.ui.resources.listening_download_percent
@@ -74,8 +68,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_downloads_short
 import com.haithamassoli.aywabayan.ui.resources.listening_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_previous_ayah
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter_card
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending
@@ -125,7 +117,7 @@ internal fun ListeningControls(
         }
         // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
         val palette = animatedPalette(state.key.surah)
-        ReciterCard(state) { open(ListeningSheet.VOICE) }
+        ReciterCard(state, open)
         AyahSlider(state, seen && state.heard, palette.accent, controller::seek, covered)
         Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR, seen)
         SceneActions(state, controller, open)
@@ -136,68 +128,6 @@ internal fun ListeningControls(
             } else {
                 ExcerptDial(excerpt, controller::playExcerpt)
             }
-        }
-    }
-}
-
-/** Who recites and how fast, as one button: both choices are in the sheet it opens. */
-@Composable
-private fun ReciterCard(
-    state: ListeningState,
-    choose: () -> Unit,
-) {
-    val name = state.voice
-    val excerpt = state.excerpt?.excerpt
-    val speed = speedLabel(state.speed)
-    val description = stringResource(Res.string.listening_reciter_card, name, speed)
-    Button(
-        onClick = choose,
-        shapes = ButtonDefaults.shapes(),
-        modifier =
-            Modifier
-                .widthIn(max = GroupWidth)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .heightIn(min = CardHeight)
-                .semantics { contentDescription = description },
-        colors = ButtonDefaults.buttonColors(DeepInk.copy(alpha = CARD), Pearl),
-        border = BorderStroke(1.dp, Pearl.copy(alpha = CARD_EDGE)),
-        contentPadding = PaddingValues(start = 6.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
-    ) {
-        // The button says all of it in one sentence; its pieces would be read one by one otherwise.
-        Row(
-            Modifier.fillMaxWidth().clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(48.dp).background(Gold, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(Res.drawable.ic_voice), null, Modifier.size(24.dp), tint = DeepInk)
-            }
-            Column(Modifier.weight(1f)) {
-                // The tag shares the line of the label: beside the name it would cut a long one short.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(Res.string.listening_reciter),
-                        color = Pearl.copy(alpha = SECONDARY),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    (if (excerpt == null) state.reciter.recording else excerpt.recording)?.let { RecordingTag(it) }
-                }
-                Text(
-                    excerpt?.person ?: state.reciter.person,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            SpeedPill(speed, golden = state.speed != NORMAL_SPEED, pane = Pearl.copy(alpha = PANE))
-            Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(20.dp).rotate(DOWN))
         }
     }
 }
@@ -501,13 +431,7 @@ internal fun sceneColors(): IconButtonColors =
 
 private const val PANE = 0.16f
 
-/** The card is a darker pane than the buttons: it can sit on the sun and the bright horizon. */
-private const val CARD = 0.55f
-private const val CARD_EDGE = 0.18f
-private const val SECONDARY = 0.88f
 private const val PLAY_SHARE = 1.7f
-private const val DOWN = 90f
-private val CardHeight = 60.dp
 private val TileHeight = 64.dp
 private val WideTileHeight = 48.dp
 private val TileGap = 8.dp
