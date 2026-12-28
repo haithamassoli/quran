@@ -65,6 +65,7 @@ import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirMatch
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.BesidePageScrim
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBeside
 import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
@@ -335,12 +336,6 @@ private fun ClearButton(onClick: () -> Unit) {
         )
     }
 }
-
-/**
- * Beside the search's pane, on the page the reader keeps in sight: lighter than the idle scrim, so that the page
- * reads through it, and the same as the index drawer's on two panes.
- */
-private val BesidePageScrim = Color.Black.copy(alpha = 0.16f)
 
 /**
  * Ends every touch that lands on the search, after its children had theirs. Being a pointer input is most of it:

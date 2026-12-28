@@ -68,6 +68,44 @@ class ReaderLayoutTest {
     }
 
     @Test
+    fun aSheetOpensInTheHalfThatDoesNotShowItsAyah() {
+        assertEquals(
+            0.dp..590.dp,
+            readerSheetPane(tablet, spread = true, alone = false, page = 49),
+            "the page on the right",
+        )
+        assertEquals(
+            590.dp..1180.dp,
+            readerSheetPane(tablet, spread = true, alone = false, page = 50),
+            "the page on the left",
+        )
+        assertEquals(
+            0.dp..590.dp,
+            readerSheetPane(tablet, spread = false, alone = false, page = 50),
+            "beside its text, or alone",
+        )
+        assertEquals(0.dp..590.dp, readerSheetPane(tablet, spread = true, alone = false, page = null))
+        assertEquals(
+            590.dp..1180.dp,
+            readerSheetPane(tablet, spread = false, alone = false, page = null, sizesText = true),
+            "the size of the text on the left",
+        )
+        // The scrolling page, 230 to 950 dp here, keeps the right half of its lines.
+        assertTrue(readerSheetPane(tablet, spread = false, alone = true, page = 50)!!.endInclusive < 590.dp)
+        listOf(phone, phoneSideways, tabletUpright, cover).forEach {
+            assertNull(readerSheetPane(it, spread = true, alone = false, page = 50), "$it")
+        }
+    }
+
+    @Test
+    fun noSheetLiesOnTheHinge() {
+        val shape = window(960, 700, verticalFold(470, 700, hinge = 20))
+        assertEquals(470.dp, readerSheetPane(shape, spread = true, alone = false, page = 49)?.endInclusive)
+        assertEquals(490.dp, readerSheetPane(shape, spread = true, alone = false, page = 50)?.start)
+        assertEquals(395.dp, readerSheetPane(pixelFold, spread = false, alone = true, page = 50)?.endInclusive)
+    }
+
+    @Test
     fun aScreenOnItsLowerHalfPutsTheToolbarBelowTheFold() {
         assertEquals(ReaderChrome.TABLETOP, readerChrome(duoTabletop))
         assertFalse(ReaderChrome.TABLETOP.rails)

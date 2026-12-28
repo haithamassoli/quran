@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.awaitFullyDrawn
+import com.haithamassoli.aywabayan.ui.designsystem.components.BesidePageScrim
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import kotlinx.coroutines.delay
@@ -171,9 +172,8 @@ internal fun indexDrawerWidth(
  * to say that a tap there closes the drawer.
  */
 internal fun indexDrawerScrim(shape: WindowShape): Color =
-    Color.Black.copy(alpha = if (shape.twoPanes) BESIDE_PAGE_SCRIM_ALPHA else PHONE_SCRIM_ALPHA)
+    if (shape.twoPanes) BesidePageScrim else Color.Black.copy(alpha = PHONE_SCRIM_ALPHA)
 
 private val PhoneDrawerMargin = 32.dp
 private val PhoneDrawerMaxWidth = 500.dp
 private const val PHONE_SCRIM_ALPHA = 0.6f
-private const val BESIDE_PAGE_SCRIM_ALPHA = 0.16f

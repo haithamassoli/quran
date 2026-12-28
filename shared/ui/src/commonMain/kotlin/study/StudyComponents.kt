@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -44,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetHandle
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.cardSliceShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -63,10 +65,14 @@ import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 internal fun StudySheet(
     onDismiss: () -> Unit,
     onBack: (() -> Unit)? = null,
+    place: SheetPlace = SheetPlace(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalSheet(
         onDismiss = onDismiss,
+        modifier = place.modifier,
+        maxWidth = place.maxWidth,
+        scrimColor = place.scrim ?: BottomSheetDefaults.ScrimColor,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
         dragHandle = null,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +33,7 @@ import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -109,6 +111,7 @@ internal fun PracticeSimilarSheet(
 @Composable
 internal fun ReadingSimilarSheet(
     panels: ReaderPanels,
+    place: SheetPlace,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
@@ -117,6 +120,7 @@ internal fun ReadingSimilarSheet(
     SimilarSheet(
         request,
         KeptComparisons(notes, viewModel.comparisons.save),
+        place = place,
         close = { panels.similar = null },
     )
 }
@@ -167,6 +171,7 @@ private fun SimilarSheet(
         onDismiss = close,
         modifier = place.modifier,
         maxWidth = place.maxWidth,
+        scrimColor = place.scrim ?: BottomSheetDefaults.ScrimColor,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
         onBack = back,

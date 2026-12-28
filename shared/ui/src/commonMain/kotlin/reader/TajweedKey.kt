@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.countString
@@ -134,6 +135,7 @@ private fun FocusDot(
 @Composable
 private fun TajweedKeySheet(
     pages: IntRange,
+    place: SheetPlace,
     onDismiss: () -> Unit,
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
@@ -147,7 +149,7 @@ private fun TajweedKeySheet(
         onDismiss()
         viewModel.setTajweedFocus(choice)
     }
-    StudySheet(onDismiss) {
+    StudySheet(onDismiss, place = place) {
         SheetHeader(
             title = {
                 Text(
@@ -189,7 +191,12 @@ internal fun TajweedKeyPanel(
     panels: ReaderPanels,
     position: ReaderPosition,
 ) {
-    if (panels.tajweedKey) TajweedKeySheet(position.pages, onDismiss = { panels.tajweedKey = false })
+    if (!panels.tajweedKey) return
+    TajweedKeySheet(
+        position.pages,
+        readerSheetPlace(position, practicing = false),
+        onDismiss = { panels.tajweedKey = false },
+    )
 }
 
 @Composable

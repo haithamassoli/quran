@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -77,8 +78,9 @@ internal fun DisplaySheet(
     textPages: ReaderMode?,
     endScroll: () -> Unit,
     onDismiss: () -> Unit,
+    place: SheetPlace,
 ) {
-    StudySheet(onDismiss) {
+    StudySheet(onDismiss, place = place) {
         SheetHeader(
             title = {
                 Text(

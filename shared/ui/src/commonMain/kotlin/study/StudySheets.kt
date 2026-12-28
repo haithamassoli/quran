@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.roomAbove
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
@@ -105,20 +106,21 @@ import org.koin.dsl.module
  * @param mode the reader's, which a link shared from here may open too.
  */
 @Composable
-fun AyahActionsSheet(
+internal fun AyahActionsSheet(
     ayah: AyahKey,
     onDismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
     mode: LinkMode? = null,
+    place: SheetPlace = SheetPlace(),
 ) {
     val owner = rememberSheetViewModelStoreOwner(ayah)
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shareText = rememberTextSharer()
     var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
-    StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null) {
+    StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null, place = place) {
         if (sharing) {
             AyahSharePage(ayah, owner, mode, shareText, onBack = { sharing = false })
             return@StudySheet
@@ -239,6 +241,7 @@ internal fun StudyPanelSheet(
     onListen: ((AyahKey) -> Unit)? = null,
     onSimilar: ((AyahKey) -> Unit)? = null,
     mode: LinkMode? = null,
+    place: SheetPlace = SheetPlace(),
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
@@ -269,6 +272,7 @@ internal fun StudyPanelSheet(
                 PanelPage.ACTIONS -> ({ shown = PanelPage.STUDY })
                 PanelPage.SHARE -> ({ shown = PanelPage.ACTIONS })
             },
+        place = place,
     ) {
         val panel = rememberSaveableStateHolder()
         when (shown) {

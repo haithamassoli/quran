@@ -73,8 +73,9 @@ The layout follows the window's size and fold, never the device's name.
 ## Sheets
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
-- On the web, in landscape from 900 × 600, a sheet about the page stands at the left edge, or at the right one for an
-  ayah of the left page.
+- In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
+  left page, and the page beside it stays readable. «العرض» stands off the text whose size it sets. The memorization's
+  sheets stand over its panel.
 
 ## The phone while reading
 
@@ -97,5 +98,7 @@ The layout follows the window's size and fold, never the device's name.
 - Show and hide the bars on an iPhone without a notch and on an iPad: the page stays still.
 - Fold or turn the phone while an ayah of the left page is recited: the single page is that one.
 - Turn a phone on its side while memorizing: the page does not become 604.
+- On an iPad on its side, open an ayah of each of the two pages: the sheet never covers it.
+- With a hardware keyboard, close a sheet and the search: the arrows turn the page again.
 - On iOS, pull a long sheet down by its content: it follows, and a flick closes it.
 - Take the Do Not Disturb access away: the switch shows off, and turns on again once it is back.
