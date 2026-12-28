@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
 import com.haithamassoli.aywabayan.ui.hifz.PortionReminderEffect
+import com.haithamassoli.aywabayan.ui.listening.RepeatedEffect
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
@@ -127,6 +128,7 @@ private fun AppContent(
                         onNewsClose = viewModel::seeNews,
                     )
                     AppUpdateEffect()
+                    RepeatedEffect()
                 }
             }
         }

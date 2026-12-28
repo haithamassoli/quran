@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.RepeatScope
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
@@ -46,14 +47,20 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningOptions
 import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.ListeningState
 import com.haithamassoli.aywabayan.ui.listening.NORMAL_SPEED
+import com.haithamassoli.aywabayan.ui.listening.RepeatBeads
 import com.haithamassoli.aywabayan.ui.listening.SpeedText
 import com.haithamassoli.aywabayan.ui.listening.StepButton
+import com.haithamassoli.aywabayan.ui.listening.beaded
+import com.haithamassoli.aywabayan.ui.listening.beadsWidth
 import com.haithamassoli.aywabayan.ui.listening.playbackToggled
+import com.haithamassoli.aywabayan.ui.listening.repeatSpoken
+import com.haithamassoli.aywabayan.ui.listening.repeatTally
 import com.haithamassoli.aywabayan.ui.listening.speedLabel
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_expand
+import com.haithamassoli.aywabayan.ui.resources.ic_repeat
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.listening_play
@@ -61,6 +68,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_return
 import com.haithamassoli.aywabayan.ui.resources.listening_speed
 import com.haithamassoli.aywabayan.ui.resources.listening_stop
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
+import com.haithamassoli.aywabayan.ui.resources.repeat_and_speed
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -76,11 +84,16 @@ import org.koin.compose.koinInject
 @Stable
 internal class ReaderListening(
     private val controller: ListeningController,
+    private val pages: ReaderPages,
     state: State<ListeningState>,
     following: MutableState<Boolean>,
+    panel: MutableState<Boolean>,
 ) {
     val state by state
     private var following by following
+
+    /** «التكرار» and the speed are open over the bar ([RepeatPanel]). */
+    var panelOpen by panel
     private var stepped = false
 
     /** The page of the recited ayah; null until it is looked up. */
@@ -102,6 +115,19 @@ internal class ReaderListening(
             val number = page ?: return null
             return ayah?.let { PageSelection(number, PageHit.Ayah(it)) }
         }
+
+    /** The ayahs heard again and again, for a tint under them. A whole surah would colour page after page, and says nothing. */
+    val repeated: ClosedRange<AyahKey>? by derivedStateOf {
+        this.state.repeat
+            ?.takeIf { it.scope == RepeatScope.PASSAGE || it.scope == RepeatScope.PAGE }
+            ?.let { it.from..it.to }
+    }
+
+    /** The first and the last ayah of the page being recited; null while it is unknown. */
+    suspend fun pageAyahs(): ClosedRange<AyahKey>? {
+        val ayahs = page?.let { pages.load(it) }?.page?.ayahs
+        return if (ayahs.isNullOrEmpty()) null else ayahs.first().key..ayahs.last().key
+    }
 
     fun listen(from: AyahKey) {
         following = true
@@ -125,7 +151,11 @@ internal class ReaderListening(
             page?.let(navigateToPage)
             Unit
         }
-        return SessionControls(listening = true) { ListeningBar(this, returnToAyah, openListening, it) }
+        return SessionControls(
+            listening = true,
+            opened = { panelOpen },
+            close = { panelOpen = false },
+        ) { ListeningBar(this, returnToAyah, openListening, it) }
     }
 
     fun close() = controller.close()
@@ -167,7 +197,8 @@ internal fun rememberReaderListening(
     val controller = koinInject<ListeningController>()
     val state = controller.state.collectAsStateWithLifecycle()
     val following = rememberSaveable { mutableStateOf(false) }
-    val listening = remember(controller) { ReaderListening(controller, state, following) }
+    val panel = rememberSaveable { mutableStateOf(false) }
+    val listening = remember(controller, pages) { ReaderListening(controller, pages, state, following, panel) }
     val recordJump by rememberUpdatedState(onJump)
     LaunchedEffect(position, follow) {
         snapshotFlow { listening.ayah }.collect { ayah ->
@@ -177,6 +208,12 @@ internal fun rememberReaderListening(
                 // The next ayah waits for the turn to finish. A finger on the page ends the turn, and only the turn.
                 launch { position.follow(page - 1) { recordJump(page) } }.join()
             }
+        }
+    }
+    LaunchedEffect(listening) {
+        // Ended from the lock screen, or gone on to a selected recitation, which has nothing to repeat.
+        snapshotFlow { listening.ayah != null && listening.state.excerpt == null }.collect {
+            if (!it) listening.panelOpen = false
         }
     }
     LaunchedEffect(position) {
@@ -207,9 +244,19 @@ internal fun ListeningBar(
         val room = maxWidth - AllButtons
         val allSteps = room >= needed
         val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
-        ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening, morph) { choosing = true }
+        // The beads stand beside the ayah where both fit, and otherwise a number goes before the reciter.
+        val beads = state.repeat?.takeIf { it.beaded && room >= needed + BeadsGap + it.beadsWidth(BeadSize) }
+        Column {
+            RepeatPanel(listening)
+            ListeningBarRow(listening, allSteps, hint, beads != null, returnToAyah, openListening, morph) {
+                choosing = true
+            }
+        }
     }
-    ClosedByAppShortcut { choosing = false }
+    ClosedByAppShortcut {
+        choosing = false
+        listening.panelOpen = false
+    }
     if (choosing) ListeningOptions(ListeningSheet.SPEED, state, controller, dismiss = { choosing = false })
 }
 
@@ -218,6 +265,7 @@ private fun ListeningBarRow(
     listening: ReaderListening,
     allSteps: Boolean,
     hint: Boolean,
+    beads: Boolean,
     returnToAyah: () -> Unit,
     openListening: () -> Unit,
     morph: ListenMorph?,
@@ -235,10 +283,16 @@ private fun ListeningBarRow(
             openListening,
             Modifier.weight(1f),
             hint = hint,
+            beads = beads,
         )
-        SpeedButton(state.speed, chooseSpeed)
+        if (state.excerpt == null) RepeatButton(listening) else SpeedButton(state.speed, chooseSpeed)
         if (allSteps) {
-            StepButton(previous = true, state.place > 1, { listening.step(forward = false) }, colors.tint)
+            StepButton(
+                previous = true,
+                state.place > state.reach.first,
+                { listening.step(forward = false) },
+                colors.tint,
+            )
         }
         SessionPlayButton(
             state.playing,
@@ -256,8 +310,7 @@ private fun ListeningBarRow(
             modifier = Modifier.morphingPlayButton(morph),
             loading = state.loading,
         )
-        val last = state.place == state.places
-        StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
+        StepButton(previous = false, state.place < state.reach.last, { listening.step(forward = true) }, colors.tint)
     }
 }
 
@@ -268,6 +321,30 @@ private val ExpandHint = 20.dp
 
 /** «آل عمران: ١٢٣» at the normal text size. */
 private val LongReference = 82.dp
+
+private val BeadSize = 7.dp
+private val BeadsGap = 6.dp
+
+/** Opens «التكرار» and the speed over the bar, and stands out while something is repeated. */
+@Composable
+private fun RepeatButton(listening: ReaderListening) {
+    val label = stringResource(Res.string.repeat_and_speed)
+    val repeat = listening.state.repeat
+    val said = listOfNotNull(repeat?.let { repeatSpoken(it) }, speedLabel(listening.state.speed)).joinToString("، ")
+    val scheme = MaterialTheme.colorScheme
+    val colors =
+        if (repeat == null && !listening.panelOpen) {
+            IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint)
+        } else {
+            IconButtonDefaults.iconButtonColors(scheme.primaryContainer, scheme.onPrimaryContainer)
+        }
+    IconButton(
+        onClick = { listening.panelOpen = !listening.panelOpen },
+        modifier = Modifier.semantics { stateDescription = said },
+        colors = colors,
+        shapes = IconButtonDefaults.shapes(),
+    ) { Icon(painterResource(Res.drawable.ic_repeat), label) }
+}
 
 /** The pace of the voice. It opens the choice of it, and stands out while the reciter is not heard as recorded. */
 @Composable
@@ -310,6 +387,7 @@ private fun RecitedAyah(
     openListening: () -> Unit,
     modifier: Modifier = Modifier,
     hint: Boolean = true,
+    beads: Boolean = false,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val action = stringResource(if (away) Res.string.listening_return else Res.string.listening_mode)
@@ -320,7 +398,7 @@ private fun RecitedAyah(
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BeadsGap), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 state.key.arabicReference(),
                 Modifier.weight(1f, fill = false),
@@ -329,9 +407,9 @@ private fun RecitedAyah(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (hint &&
-                !away
-            ) {
+            if (beads) {
+                state.repeat?.let { RepeatBeads(it, colors.tint, size = BeadSize) }
+            } else if (hint && !away) {
                 Icon(painterResource(Res.drawable.ic_expand), null, Modifier.size(14.dp), tint = colors.tint)
             }
         }
@@ -339,6 +417,7 @@ private fun RecitedAyah(
             when {
                 state.failed -> stringResource(Res.string.study_audio_failed)
                 away -> action
+                state.repeat != null && !beads -> "${repeatTally(state.repeat)} · ${state.voice}"
                 else -> state.voice
             },
             // The secondary colour of the dark themes is too faint for a name worth reading.

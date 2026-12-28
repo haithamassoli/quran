@@ -17,11 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -45,8 +43,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
-import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
@@ -59,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
+import com.haithamassoli.aywabayan.ui.resources.ic_repeat
 import com.haithamassoli.aywabayan.ui.resources.ic_shuffle
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
@@ -75,9 +72,12 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_excerpt
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_excerpt_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_running
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_short
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah_spoken
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
+import com.haithamassoli.aywabayan.ui.resources.repeat
+import com.haithamassoli.aywabayan.ui.resources.repeat_short
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
@@ -89,12 +89,16 @@ import kotlin.time.Duration.Companion.seconds
  * From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. A pane of its own
  * has the room for a [large] transport. Out of sight ([seen] false) nothing in them moves, and [covered] by a sheet the
  * wave of the slider is still.
+ *
+ * While a passage to repeat is chosen in the [picker], the ayahs of the surah take the place of the slider, and what
+ * has nothing to do with the choice makes room for it. The ayah stays in view and the voice goes on.
  */
 @Composable
 internal fun ListeningControls(
     state: ListeningState,
     controller: ListeningController,
     open: (ListeningSheet) -> Unit,
+    picker: RepeatPicker,
     modifier: Modifier = Modifier,
     dial: Boolean = true,
     large: Boolean = false,
@@ -117,10 +121,18 @@ internal fun ListeningControls(
         }
         // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
         val palette = animatedPalette(state.key.surah)
+        val size = if (large) TransportSize.LARGE else TransportSize.REGULAR
+        val draft = picker.draft?.takeIf { state.excerpt == null }
+        if (draft != null) {
+            RepeatPassage(draft, state.key) { picker.draft = it }
+            Transport(state, controller, palette, size, seen)
+            RepeatChoices(draft, picker, controller)
+            return@Column
+        }
         ReciterCard(state, open)
         AyahSlider(state, seen && state.heard, palette.accent, controller::seek, covered)
-        Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR, seen)
-        SceneActions(state, controller, open)
+        Transport(state, controller, palette, size, seen)
+        SceneActions(state, controller, open) { picker.draft = RepeatDraft.of(state) }
         if (dial) {
             val excerpt = state.excerpt?.excerpt
             if (excerpt == null) {
@@ -148,7 +160,7 @@ private fun Transport(
     }
     ActionGroup(
         listOf(
-            stepAction(previous = true, enabled = state.place > 1, size) { step(true) },
+            stepAction(previous = true, enabled = state.place > state.reach.first, size) { step(true) },
             GroupAction(
                 label =
                     stringResource(
@@ -180,7 +192,7 @@ private fun Transport(
             },
             stepAction(
                 previous = false,
-                enabled = state.place < state.places,
+                enabled = state.place < state.reach.last,
                 size,
             ) { step(false) },
         ),
@@ -229,7 +241,40 @@ private fun SceneActions(
     state: ListeningState,
     controller: ListeningController,
     open: (ListeningSheet) -> Unit,
+    pickRepeat: () -> Unit,
 ) {
+    val tiles = sceneSettings(state, controller)
+    BoxWithConstraints(Modifier.widthIn(max = GroupWidth).fillMaxWidth().padding(horizontal = 24.dp)) {
+        // Five tiles name themselves in smaller letters where a phone is narrow. With large text a word would break even
+        // so: more rows then, and in pairs each about half as high.
+        val word = LongWord * LocalDensity.current.fontScale
+        val room = { columns: Int -> (maxWidth - TileGap * (columns - 1)) / columns - TilePadding * 2 }
+        val small = room(tiles.size) < word
+        val columns =
+            when {
+                room(tiles.size) >= word * SMALL_LABEL -> tiles.size
+                tiles.size > FEW_TILES && room(FEW_TILES) >= word -> FEW_TILES
+                else -> 2
+            }
+        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            tiles.chunked(columns).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+                    row.forEach {
+                        SceneTile(it, wide = columns == 2, small = small && columns == tiles.size) {
+                            if (it.sheet == null) pickRepeat() else open(it.sheet)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun sceneSettings(
+    state: ListeningState,
+    controller: ListeningController,
+): List<SceneSetting> {
     val downloading =
         state.downloads.values
             .firstOrNull { it.active }
@@ -238,59 +283,58 @@ private fun SceneActions(
     val timer = timerLabels(state, controller)
     // An excerpt is neither drawn by lot nor kept on the device.
     val surah = state.excerpt == null
-    val tiles =
-        listOfNotNull(
-            SceneSetting(
-                Res.drawable.ic_shuffle,
-                stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
-                active = shuffled,
-                sheet = ListeningSheet.SHUFFLE,
-                directional = true,
-            ).takeIf { surah },
-            SceneSetting(
-                Res.drawable.ic_moon,
-                timer.shown,
-                active = state.timer != SleepTimer.OFF,
-                sheet = ListeningSheet.TIMER,
-                description = timer.spoken,
-            ),
-            SceneSetting(
-                Res.drawable.ic_download_recitation,
-                if (downloading == null) {
-                    stringResource(Res.string.listening_downloads_short)
-                } else {
-                    stringResource(Res.string.listening_download_percent, downloading.percent.toArabicIndicDigits())
-                },
-                active = downloading != null,
-                sheet = ListeningSheet.DOWNLOADS,
-            ).takeIf { surah },
-            SceneSetting(
-                Res.drawable.ic_palette,
-                stringResource(Res.string.listening_background_short),
-                active = false,
-                sheet = ListeningSheet.BACKGROUND,
-            ),
-        )
-    BoxWithConstraints(Modifier.widthIn(max = GroupWidth).fillMaxWidth().padding(horizontal = 24.dp)) {
-        // With large text a word would break inside a fourth of the row: two rows then, each about half as high.
-        val inRow = (maxWidth - TileGap * (tiles.size - 1)) / tiles.size - TilePadding * 2
-        val paired = inRow < LongWord * LocalDensity.current.fontScale
-        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
-            tiles.chunked(if (paired) 2 else tiles.size).forEach { row ->
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-                    row.forEach { SceneTile(it, wide = paired) { open(it.sheet) } }
-                }
-            }
-        }
-    }
+    return listOfNotNull(
+        SceneSetting(
+            Res.drawable.ic_repeat,
+            state.repeat?.let { repeatTally(it) } ?: stringResource(Res.string.repeat_short),
+            active = state.repeat != null,
+            sheet = null,
+            description =
+                listOfNotNull(stringResource(Res.string.repeat), state.repeat?.let { repeatSpoken(it) })
+                    .joinToString("، "),
+        ).takeIf { surah },
+        SceneSetting(
+            Res.drawable.ic_shuffle,
+            stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
+            active = shuffled,
+            sheet = ListeningSheet.SHUFFLE,
+            directional = true,
+        ).takeIf { surah },
+        SceneSetting(
+            Res.drawable.ic_moon,
+            timer.shown,
+            active = state.timer != SleepTimer.OFF,
+            sheet = ListeningSheet.TIMER,
+            description = timer.spoken,
+        ),
+        SceneSetting(
+            Res.drawable.ic_download_recitation,
+            if (downloading == null) {
+                stringResource(Res.string.listening_downloads_short)
+            } else {
+                stringResource(Res.string.listening_download_percent, downloading.percent.toArabicIndicDigits())
+            },
+            active = downloading != null,
+            sheet = ListeningSheet.DOWNLOADS,
+        ).takeIf { surah },
+        SceneSetting(
+            Res.drawable.ic_palette,
+            stringResource(Res.string.listening_background_short),
+            active = false,
+            sheet = ListeningSheet.BACKGROUND,
+        ),
+    )
 }
 
-/** One of the tiles: [label] under its icon, and [description] what a screen reader says instead. */
+/**
+ * One of the tiles: [label] under its icon, and [description] what a screen reader says instead. Without a [sheet] it is
+ * chosen in place ([RepeatPicker]).
+ */
 private class SceneSetting(
     val icon: DrawableResource,
     val label: String,
     val active: Boolean,
-    val sheet: ListeningSheet,
+    val sheet: ListeningSheet?,
     val description: String = label,
     val directional: Boolean = false,
 )
@@ -302,7 +346,7 @@ private class TimerLabels(
 )
 
 /**
- * «مؤقّت النوم», or how long the running one has left: «مؤقّت · ٢٤ د», read out as «مؤقّت النوم، يتبقى ٢٤ دقيقة»
+ * «المؤقّت», or how long the running one has left: «مؤقّت · ٢٤ د», read out as «مؤقّت النوم، يتبقى ٢٤ دقيقة»
  * since a screen reader would say the abbreviation as a letter.
  */
 @Composable
@@ -313,7 +357,7 @@ private fun timerLabels(
     val minutes = rememberRemainingMinutes(controller, state.timer)
     return when {
         state.timer == SleepTimer.OFF -> {
-            stringResource(Res.string.listening_timer).let { TimerLabels(it, it) }
+            TimerLabels(stringResource(Res.string.listening_timer_short), stringResource(Res.string.listening_timer))
         }
 
         state.timer == SleepTimer.END_SURAH -> {
@@ -363,6 +407,7 @@ internal fun rememberRemainingMinutes(
 private fun RowScope.SceneTile(
     setting: SceneSetting,
     wide: Boolean,
+    small: Boolean,
     onClick: () -> Unit,
 ) {
     Button(
@@ -374,12 +419,7 @@ private fun RowScope.SceneTile(
                 .fillMaxHeight()
                 .heightIn(min = if (wide) WideTileHeight else TileHeight)
                 .semantics { contentDescription = setting.description },
-        colors =
-            if (setting.active) {
-                ButtonDefaults.buttonColors(Gold, DeepInk)
-            } else {
-                ButtonDefaults.buttonColors(Pearl.copy(alpha = PANE), Pearl)
-            },
+        colors = sceneButtonColors(setting.active),
         contentPadding = PaddingValues(horizontal = TilePadding, vertical = if (wide) 4.dp else 8.dp),
     ) {
         val icon = @Composable {
@@ -389,7 +429,7 @@ private fun RowScope.SceneTile(
         val label = @Composable {
             Text(
                 setting.label,
-                style = MaterialTheme.typography.labelLargeEmphasized,
+                style = MaterialTheme.typography.run { if (small) labelMediumEmphasized else labelLargeEmphasized },
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -419,23 +459,17 @@ private fun RowScope.SceneTile(
     }
 }
 
-/** Buttons over the scene are panes of its own light, not surfaces of the app's theme. */
-@Composable
-internal fun sceneColors(): IconButtonColors =
-    IconButtonDefaults.filledIconButtonColors(
-        Pearl.copy(alpha = PANE),
-        Pearl,
-        Pearl.copy(alpha = PANE / 2),
-        Pearl.copy(alpha = 0.32f),
-    )
-
-private const val PANE = 0.16f
-
 private const val PLAY_SHARE = 1.7f
 private val TileHeight = 64.dp
 private val WideTileHeight = 48.dp
-private val TileGap = 8.dp
-private val TilePadding = 4.dp
+private val TileGap = 6.dp
+private val TilePadding = 3.dp
+
+/** The most tiles in a row of large text. */
+private const val FEW_TILES = 3
+
+/** The small letters of a tile against the usual ones, 12 to 14 sp. */
+private const val SMALL_LABEL = 0.86f
 
 /** The longest word of a tile, «عشوائية», at the usual text size. */
 private val LongWord = 56.dp

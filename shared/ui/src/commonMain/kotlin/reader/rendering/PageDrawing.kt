@@ -307,7 +307,8 @@ internal fun DrawScope.drawImageArea(
 
 /**
  * Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading. A favorite or a note,
- * which Ayah does not have, comes after the bookmark: the reader picked the bookmark's colour.
+ * which Ayah does not have, comes after the bookmark: the reader picked the bookmark's colour. What a recitation
+ * repeats comes after both, for the same reason.
  */
 internal fun ayahHighlights(
     page: ReaderPage?,
@@ -315,20 +316,25 @@ internal fun ayahHighlights(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selectedAyahs: AyahSpan?,
+    tinted: TintedAyahs,
 ): Map<AyahKey, Color> =
     buildMap {
+        val repeatTint = colors.quranSelection.copy(alpha = REPEAT_TINT)
         for (ayah in page?.page?.ayahs.orEmpty()) {
             val bookmark = bookmarkColors[ayah.key]
             val saved = savedMarks[ayah.key]
             when {
-                selectedAyahs != null && ayah.key in selectedAyahs -> put(ayah.key, colors.quranSelection)
+                tinted.selected?.contains(ayah.key) == true -> put(ayah.key, colors.quranSelection)
                 bookmark != null -> put(ayah.key, colors.bookmark(bookmark).selection)
                 saved != null -> put(ayah.key, colors.saved(saved).selection)
+                tinted.repeated?.contains(ayah.key) == true -> put(ayah.key, repeatTint)
                 showSections && ayah.isShadedSection -> put(ayah.key, colors.quranSection)
             }
         }
     }
+
+/** Light enough for the ayah being heard to stand out of it. */
+private const val REPEAT_TINT = 0.45f
 
 /**
  * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with

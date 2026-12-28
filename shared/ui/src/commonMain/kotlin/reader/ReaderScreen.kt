@@ -260,6 +260,7 @@ private fun Reader(
                         practice,
                         longPressed,
                         recited = { sessions.recited },
+                        repeated = { sessions.repeated },
                         followed = voice.following,
                         moving = sessions.moving,
                         barsVisible = barsShown,

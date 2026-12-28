@@ -1,11 +1,13 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.mutableStateOf
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningState
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
 import com.haithamassoli.aywabayan.ui.listening.TestPlayer
+import com.haithamassoli.aywabayan.ui.testing.FakeReaderMushafRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -21,7 +23,8 @@ class ReaderListeningTest {
     private fun TestScope.session(): Pair<ReaderListening, ListeningController> {
         val controller = ListeningController(TestLibrary(), backgroundScope, createPlayer = { TestPlayer() }) { it }
         runCurrent()
-        val listening = ReaderListening(controller, state, mutableStateOf(false))
+        val pages = ReaderPages(FakeReaderMushafRepository(), Logger.withTag("test"))
+        val listening = ReaderListening(controller, pages, state, mutableStateOf(false), mutableStateOf(false))
         listening.listen(AyahKey(2, 60))
         state.value = controller.state.value
         assertTrue(listening.locate(9, shown = true, follow = true))

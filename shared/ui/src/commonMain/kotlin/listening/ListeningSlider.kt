@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.WavySliderTrack
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -58,19 +60,23 @@ internal fun AyahSlider(
 ) {
     val haptics = LocalHapticFeedback.current
     val excerpt = state.excerpt?.excerpt
-    val count = state.places
+    // The whole surah, or the passage that is repeated.
+    val reach = state.reach
+    val count = reach.last - reach.first + 1
     // An excerpt of a single ayah has nowhere to move to, and a range needs two ends.
-    val end = count.coerceAtLeast(2).toFloat()
-    val slider = remember(state.key.surah, excerpt) { SliderState(state.place.toFloat(), 0, 1f..end) }
-    var dragging by remember(state.key.surah, excerpt) { mutableStateOf(false) }
+    val end = reach.last.coerceAtLeast(reach.first + 1).toFloat()
+    val slider =
+        remember(state.key.surah, excerpt, reach) { SliderState(state.place.toFloat(), 0, reach.first.toFloat()..end) }
+    var dragging by remember(state.key.surah, excerpt, reach) { mutableStateOf(false) }
     LaunchedEffect(state.place) { if (!dragging) slider.value = state.place.toFloat() }
     val label = stringResource(Res.string.listening_seek)
-    val place = if (dragging) slider.value.roundToInt().coerceAtMost(count) else state.place
+    val place = if (dragging) slider.value.roundToInt().coerceAtMost(reach.last) else state.place
     val ayah = state.ayahAt(place).toArabicIndicDigits()
-    val last = (excerpt?.ayahs?.last ?: count).toArabicIndicDigits()
+    val last = (excerpt?.ayahs?.last ?: reach.last).toArabicIndicDigits()
+    val whole = excerpt == null && count == state.places
     val progress =
         stringResource(
-            if (excerpt == null) Res.string.listening_progress else Res.string.listening_excerpt_progress,
+            if (whole) Res.string.listening_progress else Res.string.listening_excerpt_progress,
             ayah,
             last,
         )
@@ -80,7 +86,7 @@ internal fun AyahSlider(
             enabled = count > 1,
             onValueChange = { value: Float ->
                 // Al-Baqarah has 286 ayahs under one thumb: feel at most this many steps across the track.
-                val detent = { at: Float -> ((at - 1) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
+                val detent = { at: Float -> ((at - reach.first) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
                 if (detent(value) != detent(slider.value)) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                 }
@@ -88,7 +94,7 @@ internal fun AyahSlider(
                 slider.value = value
             },
             onValueChangeFinished = {
-                if (dragging) seek(slider.value.roundToInt().coerceAtMost(count))
+                if (dragging) seek(slider.value.roundToInt().coerceAtMost(reach.last))
                 dragging = false
             },
             modifier =
@@ -99,16 +105,18 @@ internal fun AyahSlider(
             colors = SliderDefaults.colors(thumbColor = Pearl),
             track = { WavySliderTrack(it, heard, Unheard, waving = playing && !dragging, covered) },
         )
-        // The slider says both numbers already.
+        // The slider says both numbers already, and the tile which time it is.
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics {},
             horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             NumberPill(
                 stringResource(Res.string.listening_ayah, ayah),
                 heard.copy(alpha = 0.2f),
             )
-            val end = if (excerpt == null) Res.string.listening_of else Res.string.listening_excerpt_until
+            state.repeat?.let { RepeatProgress(it, Gold, size = 9.dp) }
+            val end = if (whole) Res.string.listening_of else Res.string.listening_excerpt_until
             NumberPill(stringResource(end, last), Pearl.copy(alpha = 0.1f))
         }
     }

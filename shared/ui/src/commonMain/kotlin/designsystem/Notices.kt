@@ -12,8 +12,11 @@ import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +43,9 @@ internal class Notices(
     private val host: SnackbarHostState,
     val scope: CoroutineScope,
 ) {
+    /** How much higher than usual the messages stand: the reader's bars at the foot of the page may be two rows. */
+    var raised by mutableStateOf(0.dp)
+
     /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
     fun say(message: String) {
         scope.launch { show(NoticeVisuals(message)) }
@@ -117,7 +123,11 @@ internal fun ProvideNotices(content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalNotices provides notices, content = content)
         SnackbarHost(
             hostState = host,
-            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = AboveBottomBar),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .safeDrawingPadding()
+                    .padding(bottom = AboveBottomBar + notices.raised),
         ) { data ->
             val line = (data.visuals as? NoticeVisuals)?.line
             val around = Modifier.padding(12.dp)

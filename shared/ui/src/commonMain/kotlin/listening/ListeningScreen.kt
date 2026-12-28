@@ -101,10 +101,11 @@ internal fun ListeningScreen(
     val controller = koinInject<ListeningController>()
     val state by controller.state.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf(first) }
+    val picker = rememberRepeatPicker()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
     if (resumed) InSight(controller)
-    val rest = rememberSceneRest(state, alone = resumed && sheet == null)
+    val rest = rememberSceneRest(state, alone = resumed && listOf(sheet, picker.draft).all { it == null })
     val veil = rememberVeil(rest)
     val verses = rememberVerses(state.key)
     val place = remember { AyahPlace() }
@@ -127,6 +128,7 @@ internal fun ListeningScreen(
                 ListeningScene(
                     state,
                     controller,
+                    picker,
                     onBack,
                     open = { sheet = it },
                     close = { sheet = null },
@@ -184,6 +186,7 @@ private fun contentOrigin(): DpOffset {
 private class ListeningScene(
     val state: ListeningState,
     val controller: ListeningController,
+    val picker: RepeatPicker,
     val back: () -> Unit,
     val open: (ListeningSheet) -> Unit,
     val close: () -> Unit,
@@ -211,6 +214,7 @@ private fun SingleColumn(
             state,
             controller,
             open,
+            picker,
             veil.modifier,
             dial = arrangement.dial,
             seen = veil.seen,
@@ -232,6 +236,7 @@ private fun SidewaysRow(scene: ListeningScene) =
                 state,
                 controller,
                 open,
+                picker,
                 veil.modifier.weight(1f).verticalScroll(rememberScrollState()),
                 dial = false,
                 seen = veil.seen,
@@ -279,6 +284,7 @@ private fun BoxScope.TwoPanes(
                 state,
                 controller,
                 open,
+                picker,
                 veil.modifier,
                 dial = arrangement.dial,
                 large = true,
@@ -313,6 +319,7 @@ private fun BoxScope.AboveAndBelowFold(
             state,
             controller,
             open,
+            picker,
             veil.modifier.verticalScroll(rememberScrollState()),
             dial = arrangement.dial,
             seen = veil.seen,

@@ -128,6 +128,7 @@ internal class PagesInModeTest : MainDispatcherTest() {
                     practice,
                     longPressed = null,
                     recited = { voice.selection },
+                    repeated = { null },
                     followed = voice.following,
                     moving = moving,
                     barsVisible = { bars },

@@ -126,6 +126,9 @@ internal class ReaderSessions(
     /** The recited ayah: the voice's while it is followed, not the paused recitation's. */
     val recited get() = if (voice.running) voice.selection else listening.selection
 
+    /** What the recitation repeats, tinted under the ayah being heard. */
+    val repeated get() = if (voice.running) null else listening.repeated
+
     fun controls(
         autoScroll: AutoScroll?,
         navigateToPage: (Int) -> Unit,
@@ -184,12 +187,15 @@ internal class ReaderSessions(
  * The row of what runs over the page, for the foot of the reader.
  *
  * @param listening the recitation's: the toolbar's play button gives way to it, and moves into its play button.
+ * @param opened whether it opened something over its row, which a tap elsewhere, Back or the toolbar [close]s.
  * @param content the row. The recitation's makes its play button the one the toolbar's moves into, with the
  *   [ListenMorph] the toolbar gives it ([ToolbarRow]); the rails, which have no such button, give none.
  */
 @Immutable
 internal class SessionControls(
     val listening: Boolean,
+    val opened: () -> Boolean = { false },
+    val close: () -> Unit = {},
     val content: @Composable (morph: ListenMorph?) -> Unit,
 )
 

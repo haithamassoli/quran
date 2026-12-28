@@ -16,6 +16,13 @@ internal data class AyahSpan(
     operator fun contains(ayah: AyahKey): Boolean = ayah.surah == first.surah && ayah.ayah in first.ayah..last
 }
 
+/** What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. */
+@Immutable
+internal data class TintedAyahs(
+    val selected: AyahSpan?,
+    val repeated: ClosedRange<AyahKey>?,
+)
+
 /** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */
 @Immutable
 internal sealed interface PageHit {
