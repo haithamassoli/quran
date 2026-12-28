@@ -109,4 +109,6 @@ The record is in the backup and [synced](../internals/sync.md): what two devices
 - Pause, and look at the ring in the bars, the widget and the row of «حفظي».
 - A khatma that starts later, a finished one, a day of rest, and a wird of tafsir alone (no «من مصحفي»).
 - Leave a page open without touching it: the count stops after some minutes. Open a sheet over it: at once.
+- A phone on its side: the ring, the week and the button are seen without scrolling, down to the 310 points Chrome
+  leaves on Android. Turn the phone with a form open, or a question over it: what was chosen stays.
 - Answer the reminder with the app killed, then take the answer back.
