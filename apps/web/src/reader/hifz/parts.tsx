@@ -19,10 +19,31 @@ export const Lines = ({ title, detail }: { title: ReactNode; detail: ReactNode }
   </span>
 );
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  /** At the other end of the title. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const heading = (
+    <h3 className={`px-1 text-sm font-medium text-muted-foreground ${action ? "" : "mb-1.5"}`}>
+      {title}
+    </h3>
+  );
   return (
     <section>
-      <h3 className="mb-1.5 px-1 text-sm font-medium text-muted-foreground">{title}</h3>
+      {action ? (
+        <div className="flex items-center justify-between gap-2">
+          {heading}
+          {action}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
     </section>
   );
@@ -115,12 +136,15 @@ export function GradeChoice({
   label,
   name,
   value,
+  best = "strong",
   onChange,
   hideLabel,
 }: {
   label: string;
   name: (grade: Grade) => string;
   value?: Grade;
+  /** The best there is to choose, after a hint. */
+  best?: Grade;
   onChange: (grade: Grade) => void;
   hideLabel?: boolean;
 }) {
@@ -129,10 +153,43 @@ export function GradeChoice({
       className="grades"
       label={label}
       hideLabel={hideLabel}
-      choices={grades.map((grade) => ({ value: grade, label: name(grade) }))}
+      choices={grades
+        .slice(grades.indexOf(best))
+        .map((grade) => ({ value: grade, label: name(grade) }))}
       value={value}
       onChange={onChange}
     />
+  );
+}
+
+/** Choices that stand apart, one or several of them [chosen]: a tick says so besides the colour. */
+export function Picks<T extends string | number>({
+  label,
+  choices,
+  chosen,
+  onPick,
+}: {
+  label: string;
+  choices: readonly { value: T; label: string }[];
+  chosen: (value: T) => boolean;
+  onPick: (value: T) => void;
+}) {
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="sr-only">{label}</legend>
+      {choices.map(({ value, label }) => (
+        <button
+          key={value}
+          type="button"
+          className="hifz-pick"
+          aria-pressed={chosen(value)}
+          onClick={() => onPick(value)}
+        >
+          {chosen(value) && <Check aria-hidden />}
+          {label}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 

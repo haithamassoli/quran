@@ -97,7 +97,7 @@ export function Progress({
                 {test ? t("percent", { score: formatNumber(test.score) }) : "—"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {test ? t("lastTest", { scope: words.scope(test) }) : t("noTest")}
+                {test ? t("lastTest", { scope: words.test(test) }) : t("noTest")}
               </p>
             </div>
           </div>

@@ -1,15 +1,10 @@
-import { ArrowLeft, Check, Eye, Mic, Minus, Plus, RotateCcw, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Check, Eye, Lightbulb, MapPin, Mic, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { ayahCount, hifzPlacement, readsLike, repeatsOf } from "@/lib/quran";
-import { readData } from "../data";
-import { Retry } from "../pages";
+import { alsoBegins, hifzHintedGrade, hifzLines, readsLike, repeatsOf } from "@/lib/quran";
 import { Excerpt, placeName, Rules, Source } from "../similar/card";
-import { pack } from "../similar/ids";
-import { loadTable, type SimilarCard, type SimilarTable, tableOf } from "../similar/table";
-import type { Ayah, Catalog, GoTo } from "../types";
-import { useRead } from "../use-read";
+import type { SimilarCard, SimilarTable } from "../similar/table";
+import type { Ayah, Catalog } from "../types";
 import {
   AnswerIntro,
   HeardGrade,
@@ -21,70 +16,10 @@ import {
   useAnswer,
 } from "./answer";
 import { AnswerWords } from "./answer-take";
-import type { Answer, Grade, Heard, Question, Request, Test } from "./model";
-import { grades } from "./model";
-import { testPairs } from "./pairs";
-import { GradeChoice, Row, Rows, Section, StrengthIcon } from "./parts";
-import {
-  type Hifz,
-  juzs,
-  pageOfAyah,
-  pagesOfJuz,
-  scoreTest,
-  unitsOfPages,
-  useKeepTest,
-} from "./store";
-import type { Examiner, Setup } from "./tests";
+import { ExamMarks } from "./marks";
+import type { Answer, Examiner, Grade, Heard, Question, QuestionKind } from "./model";
+import { GradeChoice, StrengthIcon } from "./parts";
 import { useWords } from "./words";
-
-/**
- * The ayahs of the whole Quran, which every question is picked from; the rest of «حفظي» does without them. With them
- * comes the table of similar passages when the questions are [similar] ones: they are asked without it too.
- */
-async function readAyahs(similar: boolean, signal: AbortSignal) {
-  const [rows, book] = await Promise.all([
-    readData<Ayah[]>("texts/ayahs", signal),
-    similar ? loadTable().catch(() => undefined) : undefined,
-  ]);
-  return { rows, table: book && tableOf(book, rows) };
-}
-
-/** [children] once the ayahs are here, or why there are none. */
-export function WithAyahs({
-  similar = false,
-  children,
-}: {
-  similar?: boolean;
-  children: (rows: Ayah[], table?: SimilarTable) => ReactNode;
-}) {
-  const { data, failed, retry } = useRead((signal) => readAyahs(similar, signal));
-  const t = useTranslations("Hifz");
-  if (failed)
-    return (
-      <div className="py-8 text-center">
-        <p className="mb-2">{t("noText")}</p>
-        <Retry retry={retry} />
-      </div>
-    );
-  if (!data)
-    return (
-      <p role="status" className="p-4">
-        {t("loading")}
-      </p>
-    );
-  return children(data.rows, data.table);
-}
-
-function deckOf({ book }: Hifz, request: Request, rows: Ayah[], table?: SimilarTable): Question[] {
-  if (rows.length !== ayahCount) return [];
-  return JSON.parse(
-    book.deck(
-      JSON.stringify(request),
-      rows.map((row) => row.text),
-      table?.book,
-    ),
-  );
-}
 
 /** Those that show how the ayah begins and ask for the rest of it. */
 const opens = (kind: Question["kind"]) => kind === "continue" || kind === "complete";
@@ -97,46 +32,23 @@ function opening(text: string, kind: Question["kind"]) {
   return words.slice(0, Math.min(kind === "complete" ? 3 : 5, Math.floor((words.length + 1) / 2)));
 }
 
-/** The answer was not known, or was told: what to go over again, as `HifzAnswer.missed` of shared/core has it. */
-const missed = ({ grade, openings = 0 }: Answer) => grades.indexOf(grade) >= 2 || openings > 0;
+/** Where the ayah is can be asked without telling the answer. */
+const placed: QuestionKind[] = ["continue", "complete", "previous", "join"];
+/** The answer is words to recall, which can be given one by one. */
+const worded: QuestionKind[] = [...placed, "surahs", "first"];
 
-/** As on the phones. */
-const mostFaults = 20;
-
-function Counter({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const t = useTranslations("Hifz");
+/** The most bars that stand for an answer: beyond them it is long, and that is all there is to see. */
+const MOST_BARS = 5;
+/** A bar for each of the [lines] still hidden: the reader sees how much is asked. */
+function Bars({ lines }: { lines: number }) {
+  const bars = Math.min(MOST_BARS, Math.ceil(lines));
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span>{label}</span>
-      <span className="flex items-center gap-1">
-        <button
-          type="button"
-          className="icon-btn tonal"
-          aria-label={t("less", { label })}
-          disabled={!value}
-          onClick={() => onChange(value - 1)}
-        >
-          <Minus aria-hidden />
-        </button>
-        <output className="w-8 text-center font-semibold">{formatNumber(value)}</output>
-        <button
-          type="button"
-          className="icon-btn tonal"
-          aria-label={t("more", { label })}
-          disabled={value >= mostFaults}
-          onClick={() => onChange(value + 1)}
-        >
-          <Plus aria-hidden />
-        </button>
-      </span>
+    <div className="hifz-bars" aria-hidden>
+      {Array.from({ length: bars }, (_, i) => {
+        const part = i === bars - 1 ? Math.min(1, Math.max(0.3, lines - i)) : 1;
+        // biome-ignore lint/suspicious/noArrayIndexKey: the bars are their places, and never move
+        return <i key={i} style={{ width: `${part * 100}%` }} />;
+      })}
     </div>
   );
 }
@@ -146,62 +58,6 @@ function cardOf(table: SimilarTable | undefined, first: number, second: number) 
   const card = table?.pair(first, second);
   const [a, b] = card?.places.map(({ words }) => words.map(({ text }) => text).join(" ")) ?? [];
   return a !== undefined && b !== undefined && !readsLike(a, b) ? card : undefined;
-}
-
-/**
- * An examiner's sheet: how often the reader was stopped, and how often told the words. The one who listens fills it, or
- * the microphone did ([heard]) and the reader can put it right. Of an answer it heard too little of, it says so instead.
- */
-function ExamMarks({
-  heard,
-  last,
-  finish,
-}: {
-  heard?: Heard;
-  last?: boolean;
-  finish: (grade: Grade, prompts: number, openings: number) => void;
-}) {
-  const t = useTranslations("Hifz");
-  const [prompts, setPrompts] = useState(heard?.prompts ?? 0);
-  const [openings, setOpenings] = useState(heard?.openings ?? 0);
-  const [counting, setCounting] = useState(heard?.grade !== "lost");
-  if (!counting)
-    return (
-      <>
-        <HeardGrade grade="lost" change={() => setCounting(true)} />
-        <button
-          type="button"
-          className="primary-btn hifz-main w-full"
-          onClick={() => finish("lost", prompts, openings)}
-        >
-          {t(last ? "lastQuestion" : "nextQuestion")}
-        </button>
-      </>
-    );
-  return (
-    <>
-      <div className="hifz-paper w-full space-y-1">
-        <Counter label={t("prompts")} value={prompts} onChange={setPrompts} />
-        <Counter label={t("openings")} value={openings} onChange={setOpenings} />
-      </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="primary-btn hifz-main flex-1"
-          onClick={() => finish(prompts || openings ? "fair" : "strong", prompts, openings)}
-        >
-          {t(last ? "lastQuestion" : "nextQuestion")}
-        </button>
-        <button
-          type="button"
-          className="pill tonal hifz-main"
-          onClick={() => finish("lost", prompts, openings)}
-        >
-          {t("gaveUp")}
-        </button>
-      </div>
-    </>
-  );
 }
 
 const toldClass = "flex items-center justify-center gap-2 [&>svg]:size-5";
@@ -218,7 +74,7 @@ function Told({ catalog, card }: { catalog: Catalog; card: SimilarCard }) {
 }
 
 /** One question, from what it asks to the answer the reader gives of it. */
-function Ask({
+export function Ask({
   catalog,
   question,
   rows,
@@ -248,6 +104,10 @@ function Ask({
   /** The reader says otherwise than the microphone. */
   const [changing, setChanging] = useState(false);
   const [picked, pick] = useState<number[]>([]);
+  /** The reader asked where the ayah is. */
+  const [located, locate] = useState(false);
+  /** Words of the answer the reader asked for. */
+  const [hints, setHints] = useState(0);
   const [pair] = useState(() => (Math.random() < 0.5 ? [first, ayah] : [ayah, first]));
   const row = rows[ayah];
   const start = rows[first];
@@ -282,13 +142,30 @@ function Ask({
       ),
     [rows, first, last, kind, row],
   );
+  // Another ayah begins with the words on the screen. The reader cannot know which is meant, so its place is told from
+  // the start and is no help.
+  const common = useMemo(
+    () =>
+      placed.includes(kind) &&
+      !!row &&
+      alsoBegins(
+        ayah,
+        opens(kind) ? opening(row.text, kind).join(" ") : row.text,
+        rows.map(({ text }) => text),
+      ),
+    [kind, rows, ayah, row],
+  );
+  /** The lines of the mushaf the whole answer fills. */
+  const all = useMemo(() => hifzLines(JSON.stringify(question)), [question]);
+  // A word that was told is not recalled, whatever became of the rest.
+  const capped = (grade: Grade) => hifzHintedGrade(grade, hints) as Grade;
   const take = useAnswer({
     question,
     words: said,
     lines,
     exam: examiner === "app",
     onHeard: (heard) => {
-      setHeard(heard);
+      setHeard({ ...heard, grade: heard.grade && capped(heard.grade) });
       reveal(true);
     },
   });
@@ -340,6 +217,18 @@ function Ask({
             : same
               ? t(repeats.length > 1 ? "ask.sameAll" : "ask.same")
               : t(`ask.${kind}`);
+  // The words of the question and those told go on into each other where the answer begins with the question.
+  const told = Array.from({ length: hints }, (_, i) => said.text(said.given + i));
+  const left = said.keys.length - said.given - hints;
+  const hiding = !revealed && !choosing && !same;
+  // The last ayah of a passage can go on after the lines asked for.
+  const asked = kind === "continue" ? Math.min(all, lines) : all;
+  const hidden = hiding && (
+    <>
+      {told.length > 0 && !opens(kind) && <p className="hifz-ayah">{told.join(" ")} …</p>}
+      <Bars lines={(asked * left) / said.keys.length} />
+    </>
+  );
   let shown: ReactNode;
   if (cue)
     shown = (!revealed || before) && (
@@ -359,22 +248,81 @@ function Ask({
         {before && <p className="hifz-ayah">{before.text}</p>}
       </>
     );
-  // The answer begins with the words of the question, and takes their place.
-  else if (kind !== "order" && kind !== "first" && !(opens(kind) && revealed))
+  else if (opens(kind))
+    // The answer begins with the words of the question, and takes their place.
+    shown = !revealed && (
+      <p className="hifz-ayah hifz-opening">{[...opening(row.text, kind), ...told].join(" ")} …</p>
+    );
+  else if (kind !== "order" && kind !== "first")
     shown = (
       <>
-        {kind !== "place" && <p className="hifz-where">{where(row)}</p>}
-        <p className="hifz-ayah">
-          {opens(kind) ? `${opening(row.text, kind).join(" ")} …` : row.text}
-        </p>
+        {revealed && kind !== "place" && <p className="hifz-where">{where(row)}</p>}
+        {same && !revealed && <p className="hifz-where">{where(row)}</p>}
+        <p className="hifz-ayah">{row.text}</p>
       </>
     );
+  const locates = !revealed && placed.includes(kind);
+  const hinting = !revealed && !examiner && worded.includes(kind);
 
   return (
-    <>
-      <div className="flex-1 space-y-3">
-        <h3 className="text-2xl leading-snug font-bold">{title}</h3>
-        {shown && <div className="hifz-paper">{shown}</div>}
+    <div className="hifz-question">
+      <h3 className="text-2xl leading-snug font-bold">{title}</h3>
+      <div className="hifz-question-main">
+        {(shown || hidden) && (
+          <div
+            className="hifz-paper hifz-asked"
+            data-hiding={hiding && !take.running ? "" : undefined}
+          >
+            {locates && (
+              <p role="status" className="hifz-where empty:hidden">
+                {(located || common) &&
+                  t("whereAyah", { surah: words.surah(row.surah), ayah: formatNumber(row.ayah) })}
+              </p>
+            )}
+            {/* What comes before the ayah is hidden before it. */}
+            {kind === "previous" && hidden}
+            {shown}
+            {kind !== "previous" && hidden}
+            {hinting && (
+              <p role="status" className="text-sm text-muted-foreground empty:hidden">
+                {hints > 0 && (
+                  <>
+                    {/* The word is up in the ayah, and the button that told it keeps the focus. */}
+                    <span className="sr-only">{told.at(-1)}. </span>
+                    {t("wordCounts")}
+                  </>
+                )}
+              </p>
+            )}
+            {((locates && !common) || hinting) && !take.running && (
+              <div className="hifz-tools">
+                {locates && !common && (
+                  <button
+                    type="button"
+                    className="hifz-quiet"
+                    aria-pressed={located}
+                    onClick={() => locate(!located)}
+                  >
+                    <MapPin aria-hidden />
+                    {t("whereIs")}
+                  </button>
+                )}
+                {hinting && (
+                  <button
+                    type="button"
+                    className="hifz-quiet ms-auto"
+                    aria-label={t("nextWord")}
+                    disabled={!left}
+                    onClick={() => setHints(hints + 1)}
+                  >
+                    <Lightbulb aria-hidden />
+                    {t("word")}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {kind === "order" && (
           <div className="space-y-2">
             {options.map((index) => {
@@ -403,20 +351,6 @@ function Ask({
             })}
           </div>
         )}
-        {kind === "place" && (
-          <div className="grid grid-cols-2 gap-2">
-            {options.map((surah) => (
-              <button
-                key={surah}
-                type="button"
-                className="hifz-option justify-center font-semibold"
-                {...option(surah, row.surah)}
-              >
-                {words.surah(surah)}
-              </button>
-            ))}
-          </div>
-        )}
         {kind === "similar" && choosing && (
           <div className="space-y-2">
             {pair.map((index) => {
@@ -441,7 +375,6 @@ function Ask({
           </div>
         )}
         {revealed && cue && card && <Told catalog={catalog} card={card} />}
-        {heard && <HeardLegend heard={heard} words={said} />}
         {revealed && !choosing && !cue && (
           <div className="hifz-paper settles">
             <p className="hifz-where">
@@ -470,6 +403,23 @@ function Ask({
             </p>
           </div>
         )}
+      </div>
+      <div className="hifz-question-side">
+        {kind === "place" && (
+          <div className="grid grid-cols-2 gap-2">
+            {options.map((surah) => (
+              <button
+                key={surah}
+                type="button"
+                className="hifz-option justify-center font-semibold"
+                {...option(surah, row.surah)}
+              >
+                {words.surah(surah)}
+              </button>
+            ))}
+          </div>
+        )}
+        {heard && <HeardLegend heard={heard} words={said} />}
         {revealed && choosing && (
           <p role="status" className="flex items-center gap-2 px-1 font-semibold">
             {right ? <Check aria-hidden /> : <X aria-hidden />}
@@ -494,411 +444,108 @@ function Ask({
           ) : (
             !recited && <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
           ))}
-      </div>
-      <div className="plan-foot flex-col">
-        {choosing ? (
-          kind === "order" && !revealed ? (
-            <button
-              type="button"
-              className="primary-btn hifz-main w-full"
-              disabled={picked.length < options.length}
-              onClick={() => reveal(true)}
-            >
-              {t("check")}
-            </button>
-          ) : (
-            revealed && (
+        <div className="plan-foot flex-col">
+          {choosing ? (
+            kind === "order" && !revealed ? (
               <button
                 type="button"
                 className="primary-btn hifz-main w-full"
-                onClick={() => finish(right ? "strong" : "lost")}
+                disabled={picked.length < options.length}
+                onClick={() => reveal(true)}
               >
-                {t(final ? "lastQuestion" : "nextQuestion")}
+                {t("check")}
               </button>
+            ) : (
+              revealed && (
+                <button
+                  type="button"
+                  className="primary-btn hifz-main w-full"
+                  onClick={() => finish(right ? "strong" : "lost")}
+                >
+                  {t(final ? "lastQuestion" : "nextQuestion")}
+                </button>
+              )
             )
-          )
-        ) : take.running ? (
-          <ListeningFoot take={take} />
-        ) : !revealed ? (
-          recited ? (
-            <>
-              <button type="button" className="primary-btn hifz-main w-full" onClick={take.ask}>
-                <Mic aria-hidden />
-                {t(take.unheard || take.error ? "answer.again" : "answer.say")}
-              </button>
-              <button type="button" className="hifz-quiet" onClick={() => reveal(true)}>
+          ) : take.running ? (
+            <ListeningFoot take={take} />
+          ) : !revealed ? (
+            recited ? (
+              <>
+                <button type="button" className="primary-btn hifz-main w-full" onClick={take.ask}>
+                  <Mic aria-hidden />
+                  {t(take.unheard || take.error ? "answer.again" : "answer.say")}
+                </button>
+                <button
+                  type="button"
+                  className="pill tonal hifz-main w-full"
+                  onClick={() => reveal(true)}
+                >
+                  <Eye aria-hidden />
+                  {t("reveal")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="primary-btn hifz-main w-full"
+                onClick={() => reveal(true)}
+              >
                 <Eye aria-hidden />
                 {t("reveal")}
               </button>
+            )
+          ) : examiner ? (
+            <ExamMarks
+              heard={heard}
+              last={final}
+              finish={(grade, prompts, openings) =>
+                answer({ question, grade, prompts, openings, ayahs: heard?.ayahs })
+              }
+            />
+          ) : heard?.grade && !changing ? (
+            <>
+              <HeardGrade grade={heard.grade} change={() => setChanging(true)} />
+              <button
+                type="button"
+                className="primary-btn hifz-main w-full"
+                onClick={() => heard.grade && finish(heard.grade)}
+              >
+                {t(final ? "lastQuestion" : "nextQuestion")}
+              </button>
             </>
+          ) : cue ? (
+            <fieldset className="hifz-choices grades">
+              <legend className="sr-only">{t("howWasIt")}</legend>
+              <button
+                type="button"
+                className={toldClass}
+                data-strength="strong"
+                onClick={() => finish("strong")}
+              >
+                <StrengthIcon strength="strong" />
+                {t("toldApart")}
+              </button>
+              <button
+                type="button"
+                className={toldClass}
+                data-strength="fair"
+                onClick={() => finish("weak")}
+              >
+                <StrengthIcon strength="fair" />
+                {t("mixedThem")}
+              </button>
+            </fieldset>
           ) : (
-            <button
-              type="button"
-              className="primary-btn hifz-main w-full"
-              onClick={() => reveal(true)}
-            >
-              <Eye aria-hidden />
-              {t("reveal")}
-            </button>
-          )
-        ) : examiner ? (
-          <ExamMarks
-            heard={heard}
-            last={final}
-            finish={(grade, prompts, openings) =>
-              answer({ question, grade, prompts, openings, ayahs: heard?.ayahs })
-            }
-          />
-        ) : heard?.grade && !changing ? (
-          <>
-            <HeardGrade grade={heard.grade} change={() => setChanging(true)} />
-            <button
-              type="button"
-              className="primary-btn hifz-main w-full"
-              onClick={() => heard.grade && finish(heard.grade)}
-            >
-              {t(final ? "lastQuestion" : "nextQuestion")}
-            </button>
-          </>
-        ) : cue ? (
-          <fieldset className="hifz-choices grades">
-            <legend className="sr-only">{t("howWasIt")}</legend>
-            <button
-              type="button"
-              className={toldClass}
-              data-strength="strong"
-              onClick={() => finish("strong")}
-            >
-              <StrengthIcon strength="strong" />
-              {t("toldApart")}
-            </button>
-            <button
-              type="button"
-              className={toldClass}
-              data-strength="fair"
-              onClick={() => finish("weak")}
-            >
-              <StrengthIcon strength="fair" />
-              {t("mixedThem")}
-            </button>
-          </fieldset>
-        ) : (
-          <GradeChoice
-            label={t("howWasIt")}
-            name={(grade) => t(grade === "lost" ? "gaveUp" : `grade.${grade}`)}
-            onChange={finish}
-          />
-        )}
+            <GradeChoice
+              label={t("howWasIt")}
+              name={(grade) => t(grade === "lost" ? "gaveUp" : `grade.${grade}`)}
+              best={capped("strong")}
+              onChange={finish}
+            />
+          )}
+        </div>
       </div>
       {take.phase === "intro" && <AnswerIntro take={take} />}
-    </>
-  );
-}
-
-/** Which question this is, drawn and in words, after the [name] of what it is about where there is one. */
-function Steps({ at, total, name }: { at: number; total: number; name?: string }) {
-  const t = useTranslations("Hifz");
-  const label = t("questionOf", { at: formatNumber(at), total: formatNumber(total) });
-  return (
-    <>
-      <div
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={at}
-        className="hifz-steps"
-      >
-        {Array.from({ length: total }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: the steps are their places, and never move
-          <i key={i} data-done={i < at ? "" : undefined} />
-        ))}
-      </div>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {name && `${name} · `}
-        {label}
-      </p>
-    </>
-  );
-}
-
-/** What came of a test, just taken or an old one. */
-export function Result({
-  catalog,
-  test,
-  before,
-  quiet,
-  open,
-  foot,
-  children,
-}: {
-  catalog: Catalog;
-  test: Test;
-  /** The one before it that asked about the same thing. */
-  before?: Test;
-  quiet: boolean;
-  open: GoTo;
-  /** What to do next, above the way out. */
-  foot?: ReactNode;
-  children?: ReactNode;
-}) {
-  const { t } = useWords(catalog);
-  return (
-    <>
-      <section className="hifz-hero settles text-center">
-        {quiet ? (
-          <h3 className="py-4 text-2xl font-bold">{t("testDone")}</h3>
-        ) : (
-          <>
-            <p className="text-5xl leading-tight font-bold">{formatNumber(test.score)}</p>
-            <h3 className="text-lg">
-              {t("rightOf", { right: formatNumber(test.right), asked: formatNumber(test.asked) })}
-            </h3>
-            {before && <p>{t("before", { score: formatNumber(before.score) })}</p>}
-          </>
-        )}
-      </section>
-      <div className="flex-1">
-        {test.missed.length ? (
-          <Section title={t("missed")}>
-            <Rows>
-              {test.missed.map((id) => {
-                const key = pack(id);
-                const page = pageOfAyah(key);
-                return (
-                  <Row
-                    key={id}
-                    title={placeName(catalog, key)}
-                    detail={t("page", { number: formatNumber(page) })}
-                    end={
-                      <ArrowLeft
-                        className="size-5 shrink-0 text-muted-foreground ltr:rotate-180"
-                        aria-hidden
-                      />
-                    }
-                    onClick={() => open(page, key)}
-                  />
-                );
-              })}
-            </Rows>
-          </Section>
-        ) : (
-          <p className="text-center text-muted-foreground">{t("noneMissed")}</p>
-        )}
-      </div>
-      {children && (
-        <div className="plan-foot flex-col">
-          {foot}
-          {children}
-        </div>
-      )}
-    </>
-  );
-}
-
-/**
- * A test from its first question to its result, which the record keeps. «أعد ما فاتك» asks the questions missed in it
- * once more: that is practice, and the record keeps nothing of it.
- */
-export function TestRun({
-  catalog,
-  rows,
-  table,
-  setup: { kind, request, marking, examiner },
-  hifz,
-  open,
-  close,
-}: {
-  catalog: Catalog;
-  rows: Ayah[];
-  table?: SimilarTable;
-  setup: Setup;
-  hifz: Hifz;
-  open: GoTo;
-  close: () => void;
-}) {
-  const { t } = useWords(catalog);
-  const keepTest = useKeepTest();
-  const [deck, setDeck] = useState(() => deckOf(hifz, request, rows, table));
-  /** How often the missed ones were asked again. */
-  const [round, setRound] = useState(0);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [done, setDone] = useState<{ test: Test; before?: Test }>();
-  const question = deck[answers.length];
-  if (done) {
-    const again = answers.filter(missed).map(({ question }) => question);
-    return (
-      <Result
-        catalog={catalog}
-        test={done.test}
-        before={done.before}
-        quiet={hifz.record.plan.quiet}
-        open={open}
-        foot={
-          again.length > 0 && (
-            <button
-              type="button"
-              className="primary-btn hifz-main w-full"
-              onClick={() => {
-                setDeck(again);
-                setRound(round + 1);
-                setAnswers([]);
-                setDone(undefined);
-              }}
-            >
-              <RotateCcw aria-hidden />
-              {t("retryMissed")}
-            </button>
-          )
-        }
-      >
-        <button
-          type="button"
-          className={again.length ? "hifz-quiet" : "primary-btn hifz-main w-full"}
-          onClick={close}
-        >
-          {t("finish")}
-        </button>
-      </Result>
-    );
-  }
-  if (!question)
-    return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
-  return (
-    <>
-      <Steps
-        at={answers.length + 1}
-        total={deck.length}
-        name={round ? t("retryMissed") : undefined}
-      />
-      <Ask
-        key={`${round}-${answers.length}`}
-        catalog={catalog}
-        question={question}
-        rows={rows}
-        table={table}
-        lines={request.lines ?? 3}
-        examiner={round ? undefined : examiner}
-        last={answers.length + 1 === deck.length}
-        answer={(answer) => {
-          const next = [...answers, answer];
-          setAnswers(next);
-          if (next.length < deck.length) return;
-          const test = scoreTest(kind, request, next, round ? undefined : marking);
-          if (round) return setDone({ test });
-          setDone({ test, before: hifz.testBefore(test) });
-          keepTest(test, ...testPairs(test.at, next));
-        }}
-      />
-    </>
-  );
-}
-
-/** «لا أدري» made sure of: a few questions about each juz, as many as it takes to tell (`hifzPlacement`). */
-export function Placement({
-  catalog,
-  rows,
-  hifz,
-  close,
-}: {
-  catalog: Catalog;
-  rows: Ayah[];
-  hifz: Hifz;
-  close: () => void;
-}) {
-  const words = useWords(catalog);
-  const { t } = words;
-  const keepTest = useKeepTest();
-  const untested = (juz: number) => {
-    const pages = unitsOfPages(...pagesOfJuz(juz));
-    return hifz.record.units
-      .filter(
-        ({ id, base, results }) =>
-          !results.length && base.strength === "untested" && pages.some((unit) => unit.id === id),
-      )
-      .map(({ id }) => id);
-  };
-  const [queue] = useState(() => juzs.filter((juz) => untested(juz).length));
-  const [at, setAt] = useState(0);
-  const [found, setFound] = useState<Grade | "unsure">();
-  const juz = queue[at];
-  const request = (juz: number): Request => {
-    const [firstPage, lastPage] = pagesOfJuz(juz);
-    return { firstPage, lastPage, kinds: ["continue"], count: 10, leaning: false };
-  };
-  const deckFor = (juz?: number) => {
-    const deck = juz ? deckOf(hifz, request(juz), rows) : [];
-    // Two rounds, each spread over the whole juz: the second is asked only when the first does not settle it.
-    return [...deck.filter((_, i) => i % 2 === 0), ...deck.filter((_, i) => i % 2)];
-  };
-  const [deck, setDeck] = useState(() => deckFor(juz));
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const question = deck[answers.length];
-  if (!juz) return <p className="px-1 py-4">{t("allTested")}</p>;
-  const name = t("juz", { number: formatNumber(juz) });
-  if (found) {
-    const next = queue[at + 1];
-    return (
-      <>
-        <section className="hifz-hero settles flex-1 content-center text-center">
-          <p>{name}</p>
-          <h3 className="text-3xl font-bold">
-            {found === "unsure" ? t("unsure") : words.strength(found)}
-          </h3>
-          <p className="mt-1">{t(found === "unsure" ? "unsureHint" : `found.${found}`)}</p>
-        </section>
-        <div className="plan-foot flex-col">
-          {next && (
-            <button
-              type="button"
-              className="primary-btn hifz-main w-full"
-              onClick={() => {
-                setAt(at + 1);
-                setDeck(deckFor(next));
-                setAnswers([]);
-                setFound(undefined);
-              }}
-            >
-              {t("testNext", { juz: formatNumber(next) })}
-            </button>
-          )}
-          <button
-            type="button"
-            className={`${next ? "pill tonal" : "primary-btn"} hifz-main w-full`}
-            onClick={close}
-          >
-            {t(next ? "enough" : "finish")}
-          </button>
-        </div>
-      </>
-    );
-  }
-  if (!question)
-    return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
-  // The second round shows as steps of its own only once it is needed.
-  const round = answers.length < 5 ? Math.min(5, deck.length) : deck.length;
-  return (
-    <>
-      <Steps at={answers.length + 1} total={round} name={name} />
-      <Ask
-        key={`${juz}-${answers.length}`}
-        catalog={catalog}
-        question={question}
-        rows={rows}
-        lines={3}
-        answer={(answer) => {
-          const next = [...answers, answer];
-          const right = next.filter(({ grade }) => grades.indexOf(grade) < 2).length;
-          const grade = hifzPlacement(right, next.length) as Grade | null | undefined;
-          setAnswers(next);
-          if (!grade && next.length < deck.length) return;
-          const test = scoreTest("placement", request(juz), next);
-          // The juz first, then what was missed in it: placing it says nothing of a single ayah.
-          if (grade) keepTest(test, { type: "place", units: untested(juz), grade });
-          else keepTest(test);
-          setFound(grade ?? "unsure");
-        }}
-      />
-    </>
+    </div>
   );
 }

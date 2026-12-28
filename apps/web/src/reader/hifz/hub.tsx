@@ -13,18 +13,21 @@ import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
 import type { Catalog, GoTo, ReaderPage } from "../types";
+import { Builder } from "./builder";
 import { changes, type Draft, draftOf, everything, KnownPicker, pagesIn } from "./known";
-import type { Goal, Path, Plan, Request, Run, Test } from "./model";
+import type { Goal, Path, Plan, Request, Run, SavedTest, Test } from "./model";
 import { pairsRequest } from "./pairs";
 import { Lead, Row, Rows } from "./parts";
 import { GoalForm, PlanFields } from "./plan";
 import { type Step, stepsOf } from "./portion";
 import { JuzPages, Progress } from "./progress";
-import { Placement, Result, TestRun, WithAyahs } from "./question";
+import { Result } from "./result";
+import { Placement, TestRun, WithAyahs } from "./run";
+import { juzTest, type Setup } from "./setup";
 import { MySimilar } from "./similar";
 import { Start } from "./start";
 import { allUnits, pageOfAyah, useHifz } from "./store";
-import { juzTest, type Setup, type SetupKind, TestPick, TestSetup, Tests } from "./tests";
+import { Tests } from "./tests";
 import { offerPlacement, Today } from "./today";
 import { useWords } from "./words";
 import "./hifz.css";
@@ -42,10 +45,11 @@ type Screen =
   | { at: "goal" }
   | { at: "restart" }
   | { at: "juz"; juz: number }
-  | { at: "setup"; kind: SetupKind }
+  /** The builder, for an exam or any other test, or to change one that is kept. */
+  | { at: "build"; exam: boolean; test?: SavedTest }
   | { at: "similar"; surah?: number }
-  /** [from]: where it was started, and leads back to. */
-  | { at: "test"; setup: Setup; from?: Screen }
+  /** [from]: where it was started, and leads back to; [over]: its result is shown. */
+  | { at: "test"; setup: Setup; from?: Screen; over?: boolean }
   | { at: "result"; test: Test }
   | { at: "weak" }
   | { at: "place" };
@@ -110,6 +114,8 @@ export function Hifz({
 }) {
   const hifz = useHifz();
   const { record, view, today, send } = hifz;
+  /** The end of the sheet's head, which a test fills. */
+  const [head, setHead] = useState<HTMLDivElement | null>(null);
   const words = useWords(catalog);
   const { t, n } = words;
   const back = useTranslations("Navigation")("back");
@@ -132,7 +138,7 @@ export function Hifz({
   }>();
   // Each section and each screen begins at its top, in the one body they share.
   const body = useRef<HTMLDivElement>(null);
-  const place = `${screen.at}-${tab}-${screen.at === "similar" ? screen.surah : ""}`;
+  const place = `${screen.at}-${tab}-${screen.at === "similar" ? screen.surah : screen.at === "test" ? screen.over : ""}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the place is what changed, not what is read.
   useEffect(() => {
     body.current?.scrollTo(0, 0);
@@ -194,11 +200,11 @@ export function Hifz({
         ? t("test.weak")
         : screen.at === "juz"
           ? t("juz", { number: formatNumber(screen.juz) })
-          : screen.at === "setup"
-            ? t(screen.kind === "juz" ? "whichTest" : `test.${screen.kind}`)
+          : screen.at === "build"
+            ? t(screen.test ? "screen.edit" : screen.exam ? "test.exam" : "screen.build")
             : screen.at === "test"
-              ? screen.setup.request.kinds.every((kind) => kind === "similar")
-                ? t("kind.similar")
+              ? screen.over
+                ? t("screen.result")
                 : screen.setup.title
               : screen.at === "similar" && screen.surah
                 ? words.surah(screen.surah)
@@ -213,15 +219,19 @@ export function Hifz({
         onClose={onClose}
         back={leave && { label: back, onBack: leave }}
         actions={
-          screen.at === "home" && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t("screen.plan")}
-              onClick={() => go({ at: "plan" })}
-            >
-              <SlidersHorizontal aria-hidden />
-            </button>
+          screen.at === "test" || screen.at === "place" ? (
+            <div ref={setHead} className="hifz-head" />
+          ) : (
+            screen.at === "home" && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("screen.plan")}
+                onClick={() => go({ at: "plan" })}
+              >
+                <SlidersHorizontal aria-hidden />
+              </button>
+            )
           )
         }
       >
@@ -257,11 +267,11 @@ export function Hifz({
               ) : (
                 <Tests
                   catalog={catalog}
-                  record={record}
-                  today={today}
+                  hifz={hifz}
                   weak={due.size}
                   start={(setup) => go({ at: "test", setup })}
-                  setup={(kind) => go({ at: "setup", kind })}
+                  build={(exam = false) => go({ at: "build", exam })}
+                  edit={(test) => go({ at: "build", exam: !!test.marking, test })}
                   review={() => go({ at: "weak" })}
                   add={openKnown}
                   similar={hifz.book.nothingMemorized ? undefined : () => go({ at: "similar" })}
@@ -413,26 +423,18 @@ export function Hifz({
               />
             </div>
           )}
-          {screen.at === "setup" && (
-            <div className="hifz-form">
-              {screen.kind === "juz" ? (
-                <TestPick
-                  catalog={catalog}
-                  record={record}
-                  start={(setup) => go({ at: "test", setup })}
-                />
-              ) : (
-                <TestSetup
-                  catalog={catalog}
-                  kind={screen.kind}
-                  record={record}
-                  start={(setup) => go({ at: "test", setup })}
-                />
-              )}
-            </div>
+          {screen.at === "build" && (
+            <Builder
+              catalog={catalog}
+              hifz={hifz}
+              exam={screen.exam}
+              test={screen.test}
+              start={(setup) => go({ at: "test", setup })}
+              close={home}
+            />
           )}
           {(screen.at === "test" || screen.at === "place" || screen.at === "weak") && (
-            <div className="hifz-form flex-1">
+            <div className={`hifz-form flex-1 ${screen.at === "weak" ? "" : "hifz-wide"}`}>
               <WithAyahs
                 similar={screen.at === "test" && screen.setup.request.kinds.includes("similar")}
               >
@@ -444,11 +446,13 @@ export function Hifz({
                       table={table}
                       setup={screen.setup}
                       hifz={hifz}
+                      head={head}
+                      ended={(over) => go({ ...screen, over })}
                       open={onRead}
                       close={() => go(up ?? { at: "home" })}
                     />
                   ) : screen.at === "place" ? (
-                    <Placement catalog={catalog} rows={rows} hifz={hifz} close={home} />
+                    <Placement catalog={catalog} rows={rows} hifz={hifz} head={head} close={home} />
                   ) : (
                     <WeakSpots
                       catalog={catalog}
@@ -463,7 +467,7 @@ export function Hifz({
             </div>
           )}
           {screen.at === "result" && (
-            <div className="hifz-form">
+            <div className="hifz-form hifz-wide">
               <Result
                 catalog={catalog}
                 test={screen.test}

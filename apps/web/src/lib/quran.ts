@@ -12,6 +12,7 @@
 
 export {
   AyahWords,
+  alsoBegins,
   answeredPairs,
   backupFileName,
   backupSourceOfBook,
@@ -32,10 +33,12 @@ export {
   heldRecord,
   hifzGrade,
   hifzHeard,
+  hifzHintedGrade,
   hifzJuzRequest,
+  hifzLines,
   hifzPlacement,
   hifzQuickRequest,
-  hifzSurahRequest,
+  hifzScopeRequest,
   hifzTest,
   hifzUnits,
   isMemorizationNote,
