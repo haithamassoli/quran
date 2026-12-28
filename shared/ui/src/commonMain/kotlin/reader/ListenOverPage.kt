@@ -83,7 +83,8 @@ internal fun ListenOverPage(
     }
     Box(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
         PassageEnd.entries.forEach { end ->
-            page.handleRow(geometry, listen.passage, end)?.let { Handle(listen, end, it, geometry) }
+            val here = page.ayahs.any { it.key == listen.passage.at(end) }
+            page.handleRow(geometry, listen.passage, end)?.let { Handle(listen, end, it, geometry, here) }
         }
     }
 }
@@ -93,7 +94,9 @@ internal fun ListenOverPage(
  * handle is held, only the line of the handle: the page must not run from under the finger.
  */
 private fun MushafPage.focusLines(listen: ListenPractice): IntRange? {
-    val lines = ayahs.firstOrNull { it.key == listen.destination }?.segments?.map { it.line } ?: return null
+    val lines = ayahs.firstOrNull { it.key == listen.destination }?.segments?.map { it.line }
+    // A page the reader turned to begins at its top.
+    if (lines == null) return (1..1).takeIf { listen.browsing }
     val first = lines.min()
     val last = lines.max()
     return when {
@@ -151,13 +154,17 @@ private fun HeardAyah(
     }
 }
 
-/** A bar as high as the line and a knob at its outer end: over the beginning, under the end. */
+/**
+ * A bar as high as the line and a knob at its outer end: over the beginning, under the end. The knob is hollow where
+ * the passage goes on past the page: the end is not [here].
+ */
 @Composable
 private fun Handle(
     listen: ListenPractice,
     end: PassageEnd,
     row: IntRect,
     geometry: PageGeometry,
+    here: Boolean,
 ) {
     val density = LocalDensity.current
     val color = AyWaBayanThemeTokens.colors.tint
@@ -184,6 +191,7 @@ private fun Handle(
                 // A ring of the page around it, so that it stands out from the letters it covers.
                 drawCircle(ground, radius + KnobRing.toPx(), knob)
                 drawCircle(color, radius, knob)
+                if (!here) drawCircle(ground, radius - KnobRing.toPx(), knob)
             },
     )
 }

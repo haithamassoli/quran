@@ -158,6 +158,8 @@ internal class ReaderShortcutTarget(
         viewModel: ReaderViewModel,
     ) {
         clearPage(link)
+        // It leads elsewhere: «استمع وردّد» would hold the page, and keep it out of the reading history.
+        viewModel.practiceSessions.listen.leave()
         when (link) {
             AppShortcut.SEARCH -> {
                 closePracticeSheets()

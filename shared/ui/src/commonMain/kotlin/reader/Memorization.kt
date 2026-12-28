@@ -192,10 +192,11 @@ private const val PEEK_MILLIS = 2000L
  */
 internal class PracticeSessions(
     private val options: () -> MemorizationPreferences,
+    stayed: () -> Unit = {},
     private val save: (MemorizationPreferences) -> Unit,
 ) {
     private var current: Memorization? = null
-    val listen = ListenPractice()
+    val listen = ListenPractice(stayed)
 
     fun of(
         page: Int,

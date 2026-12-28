@@ -20,7 +20,10 @@ import com.haithamassoli.aywabayan.core.mushaf.printedWord
  * over. It lives as long as the [PracticeSessions], so nothing of it is lost when the phone is turned or folded.
  */
 @Stable
-internal class ListenPractice {
+internal class ListenPractice(
+    /** It ended on the page it led to, and the reader stays there. */
+    private val stayed: () -> Unit = {},
+) {
     /** What the reader chose. Kept for the next passage while the reader is open, except the passage itself. */
     var options by mutableStateOf(ListenOptions(Passage(1, 1, 1)))
     val passage get() = options.passage
@@ -47,6 +50,12 @@ internal class ListenPractice {
 
     /** The page of [origin], to go back to from where the passage led. */
     var returning by mutableStateOf<Int?>(null)
+
+    /** The pages that turn now turn for the listening, also on the way back from it: the reader did not go there. */
+    val visiting get() = open || returning != null
+
+    /** The passage is being chosen, which can lead to the pages around this one. */
+    val browsing get() = open && session == null
 
     private var counted by mutableStateOf<Pair<AyahKey, Int>?>(null)
 
@@ -109,11 +118,11 @@ internal class ListenPractice {
     /** To the exercise as it was, on its own page. */
     fun close(practice: Memorization) {
         val home = origin
-        leave()
-        if (home != null && home !== practice) {
-            origin = home
-            returning = home.page
-        }
+        if (home == null || home === practice) return leave()
+        session = null
+        held = null
+        open = false
+        returning = home.page
     }
 
     /** Ends it where the reader is: a take or a link leads on from here. */
@@ -123,6 +132,7 @@ internal class ListenPractice {
         open = false
         origin = null
         returning = null
+        stayed()
     }
 
     /** The exercise the listening left behind on [page], once: a page the reader turns to later starts hidden. */
@@ -189,7 +199,8 @@ internal fun ListenTurnsEffect(
     val heard = listen.heard
     val home = listen.returning
     val turnNow by rememberUpdatedState(turn)
-    LaunchedEffect(listen, ayah) {
+    // The session too: it starts from the first ayah, which moved last, while the reader may have turned the page.
+    LaunchedEffect(listen, ayah, listen.session) {
         if (ayah == null || practice.words.any { it.ayah == ayah }) return@LaunchedEffect
         val target = pages.pageOf(ayah) ?: return@LaunchedEffect
         if (target != practice.page) turnNow(target)

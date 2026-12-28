@@ -27,11 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
@@ -47,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.listen_edit
 import com.haithamassoli.aywabayan.ui.resources.listen_passage
 import com.haithamassoli.aywabayan.ui.resources.listen_passage_one
 import com.haithamassoli.aywabayan.ui.resources.listen_title
+import com.haithamassoli.aywabayan.ui.resources.practice_page
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -61,13 +64,14 @@ import org.jetbrains.compose.resources.stringResource
 internal fun BoxScope.ListenChrome(
     practice: Memorization,
     layout: PracticeLayout,
+    navigate: (Int) -> Unit,
     recite: (Passage) -> Unit,
 ) {
     val listen = practice.listen
     var sheet by rememberSaveable { mutableStateOf<ListenSheet?>(null) }
     SystemBack { if (listen.session == null) listen.close(practice) else listen.change() }
     listen.session?.let { ListenSound(it) }
-    val top: @Composable (Modifier) -> Unit = { ListenTopRow(practice, it) }
+    val top: @Composable (Modifier) -> Unit = { ListenTopRow(practice, navigate, it) }
     val dock: @Composable (Modifier) -> Unit = { modifier ->
         key(listen.stage) {
             ListenDock(listen, { sheet = it }, modifier.fadesIn(BarRise), recite)
@@ -159,10 +163,14 @@ private fun BoxScope.ListenRows(
     }
 }
 
-/** ✕ closes the listening at any time. The other button goes back to the passage, whose name is then the title. */
+/**
+ * ✕ closes the listening at any time. While the passage is chosen the two arrows turn the page, as a swipe does, for a
+ * passage that goes on to the next one. Later the other button goes back to the passage, whose name is then the title.
+ */
 @Composable
 private fun ListenTopRow(
     practice: Memorization,
+    navigate: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listen = practice.listen
@@ -183,9 +191,16 @@ private fun ListenTopRow(
             { listen.close(practice) },
             tint,
         )
+        if (choosing) TurnPage(next = false, enabled = practice.page > 1) { navigate(practice.page - 1) }
+        val title = if (choosing) stringResource(Res.string.listen_title) else passageName(listen.passage)
+        // The page prints its number, which a screen reader cannot read off it.
+        val page = stringResource(Res.string.practice_page, practice.page.toArabicIndicDigits())
         Text(
-            if (choosing) stringResource(Res.string.listen_title) else passageName(listen.passage),
-            Modifier.weight(1f).semantics { heading() },
+            title,
+            Modifier.weight(1f).semantics {
+                heading()
+                if (choosing) contentDescription = "$title، $page"
+            },
             color = AyWaBayanThemeTokens.colors.text,
             style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
             textAlign = TextAlign.Center,
@@ -193,7 +208,9 @@ private fun ListenTopRow(
             overflow = TextOverflow.Ellipsis,
         )
         if (choosing) {
-            Spacer(Modifier.size(48.dp))
+            TurnPage(next = true, enabled = practice.page < Mushaf.PAGE_COUNT) { navigate(practice.page + 1) }
+            // As wide as ✕, so that the title stands in the middle; in large text the title needs the room.
+            if (!largeText()) Spacer(Modifier.size(48.dp))
         } else {
             val edit = stringResource(Res.string.listen_edit)
             DockIcon(Res.drawable.ic_tune, edit, listen::change, tint)

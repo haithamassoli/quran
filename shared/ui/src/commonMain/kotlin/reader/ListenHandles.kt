@@ -87,15 +87,16 @@ private fun MushafPage.handleAt(
 
 /**
  * The row an [end] of [passage] stands in, on the page's image: its right edge is where the passage begins, its left
- * edge where it ends. `null` when the ayah is on another page. An ayah that runs on from the page before has its
- * handle at the first of its lines here, or the reader could not take it.
+ * edge where it ends. A passage that goes on past this page has its handle at the edge of what is here, and so has an
+ * ayah that runs on from the page before. `null` when nothing of the passage is here.
  */
 internal fun MushafPage.handleRow(
     geometry: PageGeometry,
     passage: Passage,
     end: PassageEnd,
 ): IntRect? {
-    val segments = ayahs.firstOrNull { it.key == passage.at(end) }?.segments ?: return null
+    val here = ayahs.filter { it.key in passage }
+    val segments = (if (end == PassageEnd.FROM) here.firstOrNull() else here.lastOrNull())?.segments ?: return null
     val segment =
         if (end == PassageEnd.FROM) {
             segments.minWithOrNull(compareBy({ it.line }, { -it.right }))

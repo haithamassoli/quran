@@ -100,7 +100,7 @@ internal fun BoxScope.PracticeChrome(
     val rise = if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier
     val openTools = { sheets.tool = PracticeTool.MENU }
     if (listen.open) {
-        ListenChrome(practice, layout) { heard ->
+        ListenChrome(practice, layout, navigate) { heard ->
             val lesson = portion?.passage
             if (lesson == null) {
                 listen.leave()

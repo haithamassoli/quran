@@ -150,6 +150,37 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             assertEquals(listOf(502 to 502, 272 to 273), history.all.map { it.startPage to it.page })
         }
 
+    /** The passage of «استمع وردّد» turns pages by itself, and the reader comes back to where they were. */
+    @Test
+    fun aPageVisitedForTheListeningIsNoPlaceUnlessTheReaderStays() =
+        runTest {
+            val viewModel = viewModel()
+
+            suspend fun rest(page: Int) {
+                viewModel.onPageSettled(page)
+                advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            }
+            rest(272)
+            val sessions = viewModel.practiceSessions
+            val exercise = sessions.of(272, words)
+            sessions.listen.begin(exercise, lesson = Passage(2, 1, 1))
+            viewModel.onJump(2)
+            rest(2)
+            assertEquals(272, settings.lastPageState.value)
+            sessions.listen.close(sessions.of(2, emptyList()))
+            rest(272)
+            sessions.listen.returning = null
+            rest(273)
+            assertEquals(listOf(272 to 273), history.all.map { it.startPage to it.page })
+
+            sessions.listen.begin(sessions.of(273, words), lesson = Passage(2, 1, 1))
+            rest(2)
+            sessions.listen.leave()
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            assertEquals(2, settings.lastPageState.value)
+            assertEquals(listOf(2 to 2, 272 to 273), history.all.map { it.startPage to it.page })
+        }
+
     @Test
     fun aHistoryThatCannotBeWrittenDoesNotStopTheLastPage() =
         runTest {
