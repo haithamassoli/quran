@@ -92,12 +92,14 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
   await press(page, /^اختبرني/);
-  // Every ayah ends in its number, which only the answer shows.
+  // Every ayah ends in its number, which only the answer shows: until then it is under a bar, and never read aloud.
   const texts = hub(page).locator(".hifz-paper");
+  const hidden = texts.locator(".hifz-veil[aria-hidden]");
   for (const at of ["١", "٢", "٣"]) {
     await expect(step(page, `السؤال ${at} من ٣`)).toBeVisible();
-    await expect(texts).not.toContainText("رقم");
+    await expect(hidden).toContainText("رقم");
     await press(page, "أظهر الجواب");
+    await expect(hidden).toHaveCount(0);
     await expect(texts).toContainText("رقم");
     await press(page, at === "٢" ? "لم أستحضره" : "بلا خطأ");
   }
@@ -115,6 +117,27 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
   await expect(hub(page).getByRole("button", { name: /اليوم، / })).toHaveCount(1);
   await press(page, /اليوم، ٣ أسئلة$/);
   await expect(hub(page).getByText("ما فاتك")).toBeVisible();
+});
+
+test("a question put off comes back at the end of the test, once", async ({ page }) => {
+  await begin(page);
+  await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, /^اختبرني/);
+  const later = hub(page).getByRole("button", { name: "أجّل السؤال" });
+  const first = await hub(page).locator(".hifz-asked").textContent();
+  await later.click();
+  await expect(hub(page).locator(".hifz-asked")).not.toHaveText(first ?? "");
+  await press(page, "تراجع");
+  await expect(hub(page).locator(".hifz-asked")).toHaveText(first ?? "");
+  await later.click();
+  for (const at of ["١", "٢", "٣"]) {
+    await expect(step(page, `السؤال ${at} من ٣`)).toBeVisible();
+    await expect(hub(page).getByText("سؤال أجّلته")).toHaveCount(at === "٣" ? 1 : 0);
+    if (at === "٣") await expect(later).toHaveCount(0);
+    await press(page, "أظهر الجواب");
+    await press(page, "بلا خطأ");
+  }
+  await expect(hub(page).getByText("أصبت ٣ من ٣")).toBeVisible();
 });
 
 test("a test of two parts is kept by its name, and started from there", async ({ page }) => {

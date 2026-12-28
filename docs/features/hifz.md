@@ -70,16 +70,23 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 What holds in every test:
 
 - Every ayah shown is the Quran's own: a wrong choice is a real ayah from elsewhere.
-- «سمّع الجواب» listens to an answer said from memory. It marks what went wrong and proposes a grade; going on accepts
-  it, «تعديل» gives another. Nothing heard is another attempt, never a mistake. «أظهر الجواب» needs no microphone, and
-  the reader grades themselves.
+- «سمّع الجواب» listens to an answer said from memory. The words come out of their bars as they are heard, and one that
+  was passed over stays covered without a word about it. The take ends by itself once the end of what was asked was
+  read and the voice is silent. Only then is what went wrong marked and a grade proposed; going on accepts it, «تعديل»
+  gives another. Nothing heard is another attempt, never a mistake. «أظهر الجواب» needs no microphone, and the reader
+  grades themselves.
+- The card follows the voice until the reader scrolls away; «عُد إلى موضعي» goes back. A screen reader is never told a
+  covered word.
 - A question whose text stands in several places, or that goes on from what two ayahs share, offers no microphone.
 - In an answer of several ayahs the mistake is kept for the ayah it was in, not for the one the answer begins with.
 - A result stands beside the last one that asked the same kinds about the same parts, whatever its name. A quick test
   stands beside none.
 - «أعد ما فاتك» asks the questions missed once more. It is practice: the record keeps nothing of it.
-- In «محاكاة اختبار رسمي» either «التطبيق» listens, stops the reader at a mistake as «وضع المعلّم» does and counts, or
-  «شخص معي» holds the device, sees the answer from the start and counts. The counts can be corrected either way.
+- «أجّل السؤال», or a swipe of the card to the right, asks a question again after the others, once. It is no
+  answer: the record hears nothing of it, and the result only says how many were not come back to. An exam, «تحديد
+  المستوى» and a question a word was given in do not have it.
+- In «محاكاة اختبار رسمي» either «التطبيق» listens, stops the reader at a mistake as «وضع المعلّم» does and counts, and
+  colours the bars without showing a word, or «شخص معي» holds the device, sees the answer from the start and counts. The counts can be corrected either way.
 - One right answer never makes a page firmer. A wrong one can lower it, and adds the ayah to «راجع أخطائي», the same
   drill as «راجع مواضع ضعفي» of the memorization tools.
 - «تحديد المستوى» changes only pages that were never recited.
@@ -106,6 +113,7 @@ What holds in every test:
 - Memorize nothing and choose no new lesson: «اليوم» says what to do next.
 - Turn the phone in the middle of a question, after a word was shown and while an exam is counted: nothing is lost.
 - Leave a timed test for another app and come back: the clock stood still. Let it run out during an answer.
-- Answer a test with the microphone: rightly, leaving an ayah out, and in silence. In an exam leave a word out, then
-  press «افتح عليّ».
+- Answer a test with the microphone: rightly, leaving an ayah out, and in silence. Scroll away during a long answer and
+  come back. In an exam leave a word out, then press «افتح عليّ».
+- Put a question off, take it back, put it off again and answer it at the end.
 - End the app in the middle of the first questions, of a portion and of a test.

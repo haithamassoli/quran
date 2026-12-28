@@ -2,10 +2,9 @@ package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,43 +17,30 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.reader.FailureDialog
 import com.haithamassoli.aywabayan.ui.reader.KeepScreenAwake
-import com.haithamassoli.aywabayan.ui.reader.MicrophoneTile
 import com.haithamassoli.aywabayan.ui.reader.RecitationDialog
 import com.haithamassoli.aywabayan.ui.reader.rememberReciter
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_privacy
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_retry
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_change
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_done
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_follows
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_heard
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_intro
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_listens
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_marked
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_say
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_stop
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_stop_first
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_tell
-import com.haithamassoli.aywabayan.ui.resources.hifz_answer_told
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_unheard
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_unheard_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_unmarked
-import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
-import com.haithamassoli.aywabayan.ui.resources.recite_cancel
-import com.haithamassoli.aywabayan.ui.resources.recite_finishing
-import com.haithamassoli.aywabayan.ui.resources.recite_loading
-import com.haithamassoli.aywabayan.ui.resources.recite_preparing
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The engine of a test, from its first recited answer until the test is left: read again for each question it would
@@ -81,6 +67,13 @@ internal fun AnswerTakeHost(
     LaunchedEffect(take, take.phase, voice.engine) { voice.engine?.let(take::start) }
     // Minutes can pass without a touch.
     if (take.running) KeepScreenAwake()
+    // The words heard and not the events: the tracker says the last one again while nobody speaks.
+    if (take.through) {
+        LaunchedEffect(take, take.at, take.read.size) {
+            delay(END_SILENCE)
+            take.finish()
+        }
+    }
     when (take.phase) {
         AnswerTake.Phase.INTRO -> {
             RecitationDialog(
@@ -98,7 +91,7 @@ internal fun AnswerTakeHost(
                 take.failure,
                 Res.string.follow_voice_retry,
                 take::cancel,
-                take::request,
+                { take.request() },
             )
         }
 
@@ -106,100 +99,6 @@ internal fun AnswerTakeHost(
             Unit
         }
     }
-}
-
-/** While the microphone listens: one large sign that it does, what it is doing, and in an exam where it stopped. */
-@Composable
-internal fun ListeningAnswer(
-    take: AnswerTake,
-    words: AnswerWords,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier.fadesIn().fillMaxWidth().padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        MicrophoneTile(
-            take.phase == AnswerTake.Phase.LISTENING,
-            ListeningTile,
-            scheme.primaryContainer,
-            scheme.onPrimaryContainer,
-        )
-        Text(
-            listeningStatus(take),
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            textAlign = TextAlign.Center,
-        )
-    }
-    val stopped = take.stopped
-    val told = take.told?.let(words::placeOf)
-    when {
-        stopped != null -> {
-            ExamStop(stopped, words, take::tell)
-        }
-
-        told != null -> {
-            Quiet(stringResource(Res.string.hifz_answer_told))
-            QuranCard(words.text(told))
-        }
-    }
-}
-
-@Composable
-private fun listeningStatus(take: AnswerTake): String {
-    val percent = (take.progress * PERCENT).toInt()
-    return when (take.phase) {
-        AnswerTake.Phase.LISTENING -> {
-            stringResource(if (take.recognized) Res.string.hifz_answer_follows else Res.string.hifz_answer_listens)
-        }
-
-        AnswerTake.Phase.FINISHING -> {
-            stringResource(Res.string.recite_finishing)
-        }
-
-        else -> {
-            if (percent in 1 until PERCENT) {
-                stringResource(Res.string.recite_loading, percent.toArabicIndicDigits())
-            } else {
-                stringResource(Res.string.recite_preparing)
-            }
-        }
-    }
-}
-
-/** The exam waits: the words before the mistake say where to go back to, and never what comes after them. */
-@Composable
-private fun ExamStop(
-    place: Int,
-    words: AnswerWords,
-    tell: () -> Unit,
-) {
-    val look = HifzStrength.WEAK.look()
-    HifzCard(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = look.fill) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(if (place == 0) Res.string.hifz_answer_stop_first else Res.string.hifz_answer_stop),
-                Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-            TextButton(onClick = tell) { Text(stringResource(Res.string.hifz_answer_tell)) }
-        }
-        if (place > 0) QuranText(words.before(place), Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-internal fun ColumnScope.ListeningFoot(take: AnswerTake) {
-    PrimaryButton(
-        stringResource(Res.string.hifz_answer_done),
-        take::finish,
-        enabled = take.phase == AnswerTake.Phase.LISTENING,
-        large = true,
-        icon = Res.drawable.ic_study_stop,
-    )
-    QuietButton(stringResource(Res.string.recite_cancel), take::cancel)
 }
 
 /** Nothing of the answer was heard: another attempt, and no mistake. */
@@ -264,5 +163,5 @@ private fun HeardLine(
     }
 }
 
-private val ListeningTile = 148.dp
-private const val PERCENT = 100
+/** Longer than a breath between two ayahs, and short enough that nobody looks for the button. */
+private val END_SILENCE = 2500.milliseconds

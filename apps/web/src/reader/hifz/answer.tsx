@@ -2,7 +2,7 @@
  * An answer recited to the microphone, in the question itself: what listens (`useAnswer`), and what the reader sees
  * while it does and after. What is made of it is in answer-take.ts.
  */
-import { Mic, Square } from "lucide-react";
+import { ArrowDown, Mic, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -11,13 +11,26 @@ import { type Failure, type Sdk, startTake } from "../practice/reciter";
 import { usePracticeSettings } from "../practice/settings";
 import { Sheet } from "../sheet";
 import { AnswerTake, type AnswerWords } from "./answer-take";
+import type { Follow } from "./answer-text";
 import type { Grade, Heard, Question } from "./model";
 import { StrengthIcon } from "./parts";
 
 type Phase = "idle" | "intro" | "preparing" | "listening" | "finishing";
 /** What of a running take is on the screen. */
-type Shown = Pick<AnswerTake, "recognized" | "stopped" | "told">;
-const nothing: Shown = { recognized: false, stopped: undefined, told: undefined };
+type Shown = Pick<AnswerTake, "recognized" | "stopped" | "told" | "at" | "read"> & {
+  /** The end of what was asked is behind the reader. */
+  through: boolean;
+};
+const nothing: Shown = {
+  recognized: false,
+  stopped: undefined,
+  told: undefined,
+  at: undefined,
+  read: [],
+  through: false,
+};
+/** Longer than a breath between two ayahs, and short enough that nobody looks for the button. */
+const END_SILENCE = 2500;
 
 /** The reader has read what listening does, on this visit. */
 let introduced = false;
@@ -27,12 +40,15 @@ let loaded: Sdk | undefined;
 export function useAnswer({
   question,
   words,
+  given,
   lines,
   exam,
   onHeard,
 }: {
   question: Question;
   words: AnswerWords;
+  /** How many of the first words are on the screen, those the reader asked for included. */
+  given: number;
   lines: number;
   /** The app stops the reader at a mistake, as an examiner does. */
   exam: boolean;
@@ -95,14 +111,6 @@ export function useAnswer({
   function start(sdk: Sdk) {
     const answer = new AnswerTake(words, exam, () => chime.stop(vibration));
     log.current = answer;
-    const show = () => {
-      const { recognized, stopped, told } = answer;
-      setShown((was) =>
-        was.recognized === recognized && was.stopped === stopped && was.told === told
-          ? was
-          : { recognized, stopped, told },
-      );
-    };
     take.current = startTake(
       sdk,
       { passage: words.passage },
@@ -111,7 +119,7 @@ export function useAnswer({
         listening: () => setPhase("listening"),
         event: (event) => {
           answer.receive(event);
-          show();
+          show(answer);
         },
         review: () => {
           const heard = answer.heard(question, lines);
@@ -123,6 +131,33 @@ export function useAnswer({
       },
     );
   }
+  function show(answer: AnswerTake) {
+    const { recognized, stopped, told, at, read } = answer;
+    const now = {
+      recognized,
+      stopped,
+      told,
+      at,
+      read,
+      through: answer.through(question, given, lines),
+    };
+    // The engine says the same again many times a second.
+    setShown((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
+  }
+  /** «انتهيت»: the last decisions still come. */
+  function finish() {
+    log.current?.finish();
+    setPhase("finishing");
+    void take.current?.stop();
+  }
+  // Each word heard is another [shown], and begins the silence anew.
+  const over = phase === "listening" && shown.through ? shown : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `finish` has only refs and setters
+  useEffect(() => {
+    if (!over) return;
+    const timer = setTimeout(finish, END_SILENCE);
+    return () => clearTimeout(timer);
+  }, [over]);
   function begin() {
     drop();
     const id = attempt.current;
@@ -168,22 +203,13 @@ export function useAnswer({
       introduced = true;
       begin();
     },
-    /** «انتهيت»: the last decisions still come. */
-    finish: () => {
-      log.current?.finish();
-      setPhase("finishing");
-      void take.current?.stop();
-    },
+    finish,
     /** «افتح عليّ». */
     tell: () => {
       const answer = log.current;
       if (!answer || phase !== "listening") return;
       answer.tell();
-      setShown({
-        recognized: answer.recognized,
-        stopped: answer.stopped,
-        told: answer.told,
-      });
+      show(answer);
     },
   };
 }
@@ -217,37 +243,25 @@ export function AnswerIntro({ take: { accept, cancel } }: { take: Listening }) {
   );
 }
 
-/** While the microphone listens: one large sign that it does, what it is doing, and in an exam where it stopped. */
-export function ListeningAnswer({ take, words }: { take: Listening; words: AnswerWords }) {
+/**
+ * While the microphone listens: where an exam stopped the reader, the way to end the answer, and what the microphone is
+ * doing. The place of the voice is on the card; once the reader has scrolled away from it, the way back is here.
+ */
+export function ListeningFoot({
+  take: { phase, progress, recognized, stopped, told, tell, finish, cancel },
+  words,
+  follow,
+}: {
+  take: Listening;
+  words: AnswerWords;
+  follow: Follow;
+}) {
   const t = useTranslations("Hifz");
   const practice = useTranslations("Practice");
-  const { phase, progress, recognized, stopped, told, tell } = take;
   return (
     <>
-      <div className="flex flex-col items-center gap-4 py-6 text-center">
-        <span
-          aria-hidden
-          className="take-tile hifz-listening"
-          data-listening={phase === "listening" ? "" : undefined}
-        >
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-        <p role="status" className="text-xl font-semibold">
-          {phase === "listening"
-            ? t(recognized ? "answer.follows" : "answer.listens")
-            : phase === "finishing"
-              ? practice("finishing")
-              : progress > 0 && progress < 100
-                ? practice("loading", { percent: formatNumber(progress) })
-                : practice("preparing")}
-        </p>
-      </div>
       {stopped !== undefined ? (
-        <div role="alert" className="hifz-heard" data-strength="weak">
+        <div role="alert" className="hifz-heard w-full" data-strength="weak">
           <div className="flex items-center gap-3">
             <p className="min-w-0 flex-1 font-semibold">
               {t(stopped ? "answer.stop" : "answer.stopFirst")}
@@ -261,21 +275,12 @@ export function ListeningAnswer({ take, words }: { take: Listening; words: Answe
         </div>
       ) : (
         told !== undefined && (
-          <div role="status" className="hifz-paper settles text-center">
+          <div role="status" className="hifz-paper settles flex w-full items-center gap-3">
             <p className="hifz-where">{t("answer.told")}</p>
-            <p className="hifz-ayah">{words.text(told)}</p>
+            <p className="hifz-ayah min-w-0 flex-1 text-center">{words.text(told)}</p>
           </div>
         )
       )}
-    </>
-  );
-}
-
-export function ListeningFoot({ take: { phase, finish, cancel } }: { take: Listening }) {
-  const t = useTranslations("Hifz");
-  const practice = useTranslations("Practice");
-  return (
-    <>
       <button
         type="button"
         className="primary-btn hifz-main w-full"
@@ -285,9 +290,36 @@ export function ListeningFoot({ take: { phase, finish, cancel } }: { take: Liste
         <Square aria-hidden />
         {t("answer.done")}
       </button>
-      <button type="button" className="hifz-quiet" onClick={cancel}>
-        {practice("cancel")}
-      </button>
+      <div className="hifz-foot-row">
+        {follow.astray ? (
+          <button type="button" className="pill tonal" onClick={follow.comeBack}>
+            <ArrowDown aria-hidden />
+            {t("answer.back")}
+          </button>
+        ) : (
+          <p role="status" className="hifz-status">
+            {phase === "listening" && (
+              <span aria-hidden className="take-tile hifz-wave" data-listening="">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+            {phase === "listening"
+              ? t(recognized ? "answer.follows" : "answer.listens")
+              : phase === "finishing"
+                ? practice("finishing")
+                : progress > 0 && progress < 100
+                  ? practice("loading", { percent: formatNumber(progress) })
+                  : practice("preparing")}
+          </p>
+        )}
+        <button type="button" className="hifz-quiet" onClick={cancel}>
+          {practice("cancel")}
+        </button>
+      </div>
     </>
   );
 }
@@ -352,24 +384,4 @@ export function HeardLegend({ heard, words }: { heard: Heard; words: AnswerWords
       </p>
     )
   );
-}
-
-/** The text of one ayah of an answer; [from] is the place of its first word in the whole of it. */
-export function MarkedText({ text, from, heard }: { text: string; from: number; heard: Heard }) {
-  return text.split(" ").map((word, at) => {
-    const place = from + at;
-    return (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the words of an ayah are their places, and never move
-      <span key={at}>
-        {at > 0 && " "}
-        {heard.faults.includes(place) ? (
-          <mark className="hifz-fault">{word}</mark>
-        ) : heard.unheard.includes(place) ? (
-          <span className="hifz-unheard">{word}</span>
-        ) : (
-          word
-        )}
-      </span>
-    );
-  });
 }

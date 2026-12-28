@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_after
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_similar_go_on
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_surahs
 import com.haithamassoli.aywabayan.ui.resources.hifz_end
+import com.haithamassoli.aywabayan.ui.resources.hifz_postponed_tag
 import com.haithamassoli.aywabayan.ui.resources.hifz_question
 import com.haithamassoli.aywabayan.ui.resources.hifz_question_number
 import com.haithamassoli.aywabayan.ui.resources.hifz_question_of
@@ -72,7 +74,8 @@ internal fun QuestionPage(
     back: () -> Unit,
 ) {
     val examined = spec.examiner == HifzExaminer.PERSON
-    val at = remember { test.run?.answers?.size ?: 0 }
+    // The one this page shows: a second press comes when the next is already asked.
+    val run = remember { test.run } ?: return
     // The one who listens holds the phone, and follows the answer from the start.
     val state = rememberQuestionState(revealed = examined)
     val posed = remember(question, rows, test.similar) { PosedQuestion(question, rows, test.similar) }
@@ -83,31 +86,61 @@ internal fun QuestionPage(
             }
         }.takeIf { posed.recited && !examined }
     if (take != null) AnswerTakeHost(take, voice)
+    val scroll = rememberScrollState()
+    val follow = remember(scroll) { AnswerFollow(scroll) }
+    val untouched = state.done.untouched && take?.running != true
+    val postpone = { test.postpone(run) }.takeIf { untouched && test.postponable }
+    val undo = { test.undoPostpone(run) }.takeIf { untouched && run.justPostponed && take?.unheard != true }
     val wide = LocalWindowShape.current.wide
-    val ask =
-        @Composable {
-            if (test.left == Duration.ZERO) TimeUp()
-            Text(
-                when {
-                    posed.cue != null -> instruction(posed.cue)
-                    examined -> stringResource(Res.string.hifz_ask_examiner, counted(spec.request.lines, LineForms))
-                    else -> instruction(posed, spec)
-                },
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMediumEmphasized,
-            )
-        }
+    val ask = @Composable { Asked(posed, spec, over = test.left == Duration.ZERO, run.returned) }
     HifzPanes(
         testTitle(spec),
         back,
         actions = { Standing(spec, test) },
         header = test.run?.takeUnless { spec.open }?.let { run -> { Segments(run, spec.kind) } },
-        foot = { QuestionFoot(posed, spec.marking != null, state, take) { test.answer(at, it) } },
+        foot = {
+            if (undo != null) Postponed(undo)
+            QuestionFoot(posed, spec.marking != null, state, take, follow, postpone) {
+                test.answer(run.answers.size, it)
+            }
+        },
         first = {
             if (!wide) ask()
-            if (posed.chosen) Choices(posed, state) else Recalled(posed, spec, state, take)
+            PostponeSwipe(postpone) {
+                if (posed.chosen) Choices(posed, state) else Recalled(posed, spec, state, take, follow)
+            }
         },
         second = { if (wide) ask() },
+        scroll = scroll,
+    )
+}
+
+/** What the question asks, and what is to be known of it: that the time is [over], or that it was put off before. */
+@Composable
+private fun Asked(
+    posed: PosedQuestion,
+    spec: HifzTestSpec,
+    over: Boolean,
+    returned: Boolean,
+) {
+    if (over) TimeUp()
+    if (returned) Hint(stringResource(Res.string.hifz_postponed_tag))
+    Text(
+        when {
+            posed.cue != null -> {
+                instruction(posed.cue)
+            }
+
+            spec.examiner == HifzExaminer.PERSON -> {
+                stringResource(Res.string.hifz_ask_examiner, counted(spec.request.lines, LineForms))
+            }
+
+            else -> {
+                instruction(posed, spec)
+            }
+        },
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.headlineMediumEmphasized,
     )
 }
 
@@ -215,6 +248,7 @@ private fun ColumnScope.Recalled(
     spec: HifzTestSpec,
     state: QuestionState,
     take: AnswerTake?,
+    follow: AnswerFollow,
 ) {
     val done = state.done
     when {
@@ -226,19 +260,10 @@ private fun ColumnScope.Recalled(
             RepeatedAnswer(posed.row, posed.repeats, done.revealed)
         }
 
-        done.answered -> {
-            RecalledAnswer(posed, done.heard)
-        }
-
         else -> {
-            val running = take?.running == true
-            // An examiner tells the words and counts it: in an exam no button does.
-            HiddenAnswer(posed, state, spec.request.lines, helped = spec.marking == null, waiting = !running)
-            when {
-                take == null -> Unit
-                running -> ListeningAnswer(take, posed.words)
-                take.unheard -> UnheardAnswer()
-            }
+            AnswerCard(posed, state, take, follow, spec.request.lines, exam = spec.marking != null)
+            done.heard?.let { HeardLegend(it, posed.words) }
+            if (take?.unheard == true && !done.answered) UnheardAnswer()
         }
     }
 }

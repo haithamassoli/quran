@@ -81,7 +81,7 @@ private fun Asking(
         HifzScaffold(testTitle(spec), back) { CircularProgressIndicator() }
         return
     }
-    key(run.answers.size) { QuestionPage(spec, test, question, texts, voice, back) }
+    key(run.answers.size, run.postponed) { QuestionPage(spec, test, question, texts, voice, back) }
 }
 
 /** `null` until the reader's choices have been read. */

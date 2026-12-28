@@ -41,6 +41,12 @@ internal data class QuestionDone(
     /** The answer is on the screen: asked for, or recited. */
     val answered get() = revealed || heard != null
 
+    /**
+     * The reader did nothing with it yet, and it can be left for another. Not once a word was shown: asked again it
+     * would come without the word, which would then have cost nothing.
+     */
+    val untouched get() = !answered && chosen == null && hints == 0
+
     /** The best a reader who was shown words can say of the answer, and the microphone too. */
     val grades: List<HifzStrength> get() = Grades.filter { it <= hintedGrade(HifzStrength.STRONG, hints) }
 }

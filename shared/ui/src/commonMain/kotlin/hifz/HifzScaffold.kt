@@ -93,12 +93,13 @@ internal fun HifzPanes(
     actions: @Composable RowScope.() -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     footFirst: Boolean = false,
+    /** Of the whole column, or of [first] where the parts are beside each other. */
+    scroll: ScrollState = rememberScrollState(),
 ) {
     val currentFirst by rememberUpdatedState(first)
     val currentSecond by rememberUpdatedState(second)
     val firstPart = remember { movableContentWithReceiverOf<ColumnScope> { currentFirst() } }
     val secondPart = remember { movableContentWithReceiverOf<ColumnScope> { currentSecond() } }
-    val scroll = rememberScrollState()
     val wide = LocalWindowShape.current.wide
     HifzFrame(title, onBack, actions, header, foot.takeUnless { wide }) { padding ->
         // One composition for both layouts: a part cannot be moved into one that is only made when it is measured.
@@ -282,12 +283,13 @@ internal fun PrimaryButton(
 internal fun QuietButton(
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     icon: DrawableResource? = null,
 ) {
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         if (icon != null) {
             Icon(painterResource(icon), null, Modifier.size(20.dp))

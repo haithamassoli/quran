@@ -155,12 +155,13 @@ internal fun Warning.place(): String =
 internal fun MicrophoneTile(
     listening: Boolean,
     size: Dp = TileSize,
-    color: Color = MaterialTheme.colorScheme.errorContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
 ) {
+    val contentColor = MaterialTheme.colorScheme.onErrorContainer
     val name = stringResource(Res.string.recite_mic_listening)
     Box(
-        Modifier.size(size).background(color, RoundedCornerShape(size * TILE_CORNER)),
+        Modifier
+            .size(size)
+            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(size * TILE_CORNER)),
         contentAlignment = Alignment.Center,
     ) {
         if (listening) {
@@ -182,7 +183,7 @@ internal fun MicrophoneTile(
 }
 
 @Composable
-private fun ListeningBars(
+internal fun ListeningBars(
     color: Color,
     modifier: Modifier = Modifier,
 ) {

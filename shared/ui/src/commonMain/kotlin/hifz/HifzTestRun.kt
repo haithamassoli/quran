@@ -48,8 +48,39 @@ internal data class HifzTestRun(
     val answers: List<HifzAnswer> = emptyList(),
     /** The reader ended it, or its time was over at the last answer: what is left of the questions is not asked. */
     val ended: Boolean = false,
+    /** How many of the last [questions] were put off until the others are through, those come to since included. */
+    val postponed: Int = 0,
+    /** The one before this question was put off a moment ago, and can be taken back. */
+    val justPostponed: Boolean = false,
 ) {
     val question: HifzQuestion? get() = questions.getOrNull(answers.size)
+
+    /** The questions put off that have no answer yet. */
+    val waiting: Int get() = minOf(postponed, questions.size - answers.size)
+
+    /** The question now is one that was put off before. A second time would be a way around it. */
+    val returned: Boolean get() = question != null && waiting == questions.size - answers.size
+    val postponable: Boolean get() = !returned && questions.size - answers.size > 1
+
+    /** The question now is asked after all the others. */
+    fun postpone(): HifzTestRun {
+        if (!postponable) return this
+        val now = questions[answers.size]
+        val others = questions.filterIndexed { index, _ -> index != answers.size }
+        return copy(questions = others + now, postponed = waiting + 1, justPostponed = true)
+    }
+
+    /** The one put off last is asked now. */
+    fun undone(): HifzTestRun {
+        if (!justPostponed) return this
+        val before = questions.take(answers.size)
+        val left = questions.drop(answers.size)
+        return copy(
+            questions = before + left.last() + left.dropLast(1),
+            postponed = waiting - 1,
+            justPostponed = false,
+        )
+    }
 
     /** How firm the juz of a placement is, once its answers say so; a few pages of it may have too few questions. */
     fun placed(): HifzStrength? {
@@ -72,10 +103,16 @@ internal data class HifzTestRun(
         answer: HifzAnswer,
         spec: HifzTestSpec,
         spent: Duration,
-    ): HifzTestRun = copy(answers = answers + answer, ended = ended || spec.left(spent) == Duration.ZERO)
+    ): HifzTestRun =
+        copy(
+            answers = answers + answer,
+            ended = ended || spec.left(spent) == Duration.ZERO,
+            justPostponed = false,
+        )
 
     /** With the questions of the next deck; none at all end it. */
-    fun goingOn(more: List<HifzQuestion>): HifzTestRun = copy(questions = questions + more, ended = more.isEmpty())
+    fun goingOn(more: List<HifzQuestion>): HifzTestRun =
+        copy(questions = questions + more, ended = more.isEmpty(), postponed = 0)
 }
 
 /** It ends by the clock or by the reader. The questions missed in one, asked again, are counted. */
@@ -118,6 +155,21 @@ internal class TestProgress(
     ) {
         val now = run?.takeIf { it.answers.size == at && !finished } ?: return
         keep(now.answered(answer, spec, spentMillis.value.milliseconds))
+    }
+
+    /** An exam gives its questions in their order, and a placement needs each answer to choose the next. */
+    val postponable: Boolean
+        get() =
+            run?.postponable == true && spec.marking == null && spec.examiner == null &&
+                spec.kind != HifzTestKind.PLACEMENT && left != Duration.ZERO
+
+    /** Puts off the question of [shown]: the swipe and the button at once put off one. */
+    fun postpone(shown: HifzTestRun) {
+        if (run == shown && postponable) keep(shown.postpone())
+    }
+
+    fun undoPostpone(shown: HifzTestRun) {
+        if (run == shown) keep(shown.undone())
     }
 
     /** «إنهاء», after at least one answer. */

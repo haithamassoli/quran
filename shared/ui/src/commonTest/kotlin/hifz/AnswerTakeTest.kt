@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.ui.reader.FakeReciter
 import com.haithamassoli.aywabayan.ui.reader.Passage
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent
+import com.haithamassoli.aywabayan.ui.reader.RecitationLocation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -78,6 +79,47 @@ class AnswerTakeTest {
         misses(4, 9, confirmed = false)
         take.ended()
         assertEquals(HifzHeard(HifzStrength.FAIR, listOf(13), prompts = 1, ayahs = listOf(ayahIndex(2, 4))), heard)
+    }
+
+    /** What comes out from under the bars, and when a silence is the end of the answer and not a pause. */
+    @Test
+    fun theWordsHeardComeOutAndTheLastOfThemEndsTheTake() {
+        val take = take().listening()
+        reads(3, 8, first = 4)
+        assertEquals((3..7).toSet(), take.read)
+        assertEquals(7, take.at)
+        reciter.emit(RecitationEvent.Withdrawn(listOf(RecitationLocation(2, 3, 8))))
+        assertEquals((3..6).toSet(), take.read)
+        // The tracker jumped to the end: what was left out is not done.
+        reads(4, 12, first = 12)
+        assertEquals(false, take.through)
+        reads(4, 11)
+        assertTrue(take.through)
+        take.ended()
+        assertEquals(false, take.through)
+        take.listening()
+        assertEquals(emptySet(), take.read)
+        // The words the reader had shown to them need not be said.
+        take.cancel()
+        take.request(hints = 5)
+        take.start(reciter)
+        reciter.emit(RecitationEvent.Listening)
+        reads(4, 12)
+        assertTrue(take.through)
+    }
+
+    /** One bar for the words of a line: a bar for each would tell how long they are. */
+    @Test
+    fun theWordsStillToSayAreUnderOneBarAndAreNotReadAloud() {
+        val line = AnswerLine(AnswerWords(rows, given = 3), until = 20)
+        assertTrue(line.text.endsWith("كلمة\u00A0٤") && "كلمة\u00A0٣ كلمة" in line.text)
+        val look = { place: Int -> if (place < 3 || place == 10) WordLook.SHOWN else WordLook.HIDDEN }
+        assertEquals(
+            listOf(line.range(3).first..line.range(9).last, line.range(11).first..line.range(19).last),
+            line.bars(look).map { it.first },
+        )
+        assertEquals(List(4) { "كلمة" }.joinToString(" "), line.spoken(look))
+        assertEquals(2, line.bars { if (it < 5) WordLook.SAID else WordLook.HIDDEN }.size)
     }
 
     @Test
