@@ -1,36 +1,34 @@
-import { BookMarked, BookOpen, FileText, Pause, Plus, SlidersHorizontal, Star } from "lucide-react";
+import { Pause, Plus, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Lead, Lines, Rows } from "../hifz/parts";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
-import { GoalEdit, KhatmaEdit } from "./edit";
+import { Custom } from "./custom";
+import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
+import { Gallery, Preview } from "./gallery";
 import { ByHand } from "./hand";
-import type { Command, Kind, Progress as Period } from "./model";
-import { wirdsOf } from "./parts";
+import type { Command, Offer, Progress as Period, PlanCommand, Which } from "./model";
+import { icons, keyOf, pastWirdsOf, wirdsOf } from "./parts";
 import { Progress } from "./progress";
-import { Ring } from "./ring";
-import { newKhatma, useWird } from "./store";
+import { useWird } from "./store";
 import { Today } from "./today";
-import { goalOf, goalSummary, useWirdWords } from "./words";
+import { goalSummary, useWirdWords } from "./words";
 import "../plan.css";
 import "./wird.css";
 
 type Tab = "today" | "progress";
 type Screen =
   | { at: "home" }
-  | { at: "start" }
+  /** The wirds to begin, for a reader who has one already: without any, they are the home itself. */
+  | { at: "gallery" }
+  | { at: "preview"; offer: Offer }
+  /** A wird made by hand, from what an offer has. */
+  | { at: "custom"; start?: PlanCommand }
   | { at: "hand"; tafsir: boolean; pages: boolean }
   | { at: "pause" }
   | { at: "wirds" }
-  | { at: "edit"; kind: Kind };
-
-const choices = [
-  { kind: "reading", icon: BookOpen },
-  { kind: "khatma", icon: BookMarked },
-  { kind: "tafsir", icon: FileText },
-  { kind: "hifz", icon: Star },
-] as const;
+  | { at: "edit"; which: Which };
 
 /**
  * «وردي»: the reader's daily portions of reading, of the khatma and of tafsir, how today stands and how they went, in
@@ -51,53 +49,45 @@ export function WirdSheet({
   onBack?: () => void;
 }) {
   const wird = useWird();
-  const { record, on, khatma, today, book, send } = wird;
+  const { record, on, khatma, today, book, send, next } = wird;
   const words = useWirdWords();
   const { t } = words;
   const back = useTranslations("Navigation")("back");
   const wirds = wirdsOf(record);
   const [tab, setTab] = useState<Tab>("today");
-  const [screen, go] = useState<Screen>({
-    at: !wirds.length ? "start" : onBack ? "wirds" : "home",
-  });
+  /** The screens on the way to the one shown, which is the last. */
+  const [way, setWay] = useState<Screen[]>([
+    { at: onBack && wirds.length ? "wirds" : "home" } as Screen,
+  ]);
+  const screen = way.at(-1) ?? { at: "home" };
+  const go = (to: Screen) => setWay([...way, to]);
   // Until «وردي» itself was shown, a wird begun from Settings for one: from then on it is the hub as always.
   const [editing, setEditing] = useState(onBack !== undefined);
   const home = () => {
     setEditing(false);
-    go({ at: "home" });
+    setWay([{ at: "home" }]);
   };
   const body = useRef<HTMLDivElement>(null);
-  const place = `${screen.at}-${tab}`;
+  // With nothing to look back at there are no tabs, and the way out of «تقدّمي» would be gone.
+  const shown = pastWirdsOf(record).length > 0 ? tab : "today";
+  const place = `${way.length}-${screen.at}-${shown}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the place is what changed, not what is read.
   useEffect(() => {
     body.current?.scrollTo(0, 0);
   }, [place]);
   const main = on.stands[0];
-  const week = main ? (JSON.parse(book.progress(main.kind, "week", 0, today)) as Period) : null;
-  const begin = (kind: (typeof choices)[number]["kind"]) => {
-    if (kind === "hifz") return onHifz();
-    const command: Command =
-      kind === "khatma"
-        ? newKhatma(today)
-        : {
-            type: "goal",
-            kind,
-            unit: "minutes",
-            amounts: Array(7).fill(kind === "tafsir" ? 10 : 15),
-          };
-    if (send(command)) {
-      setTab("today");
-      home();
-    }
+  // On a day that asks for nothing, the week of the surah that comes next.
+  const lead: Which | null = main ?? (next && { kind: "surah", surah: next.surah });
+  const week = lead
+    ? (JSON.parse(book.progress(lead.kind, "week", 0, today, lead.surah)) as Period)
+    : null;
+  const begin = (command: Command) => {
+    if (!send(command)) return;
+    setTab("today");
+    home();
   };
   const pagesFirst = main?.pages === true;
-  const up =
-    screen.at === "home" || (screen.at === "start" && !wirds.length)
-      ? undefined
-      : screen.at === "edit" || (editing && screen.at === "start")
-        ? { at: "wirds" as const }
-        : { at: "home" as const };
-  const leave = editing && (screen.at === "wirds" || !up) ? onBack : up && (() => go(up));
+  const leave = way.length > 1 ? () => setWay(way.slice(0, -1)) : editing ? onBack : undefined;
   const saved = editing && onBack ? onBack : home;
   const title =
     screen.at === "hand"
@@ -106,10 +96,26 @@ export function WirdSheet({
         ? t("pause")
         : screen.at === "wirds"
           ? t("edit")
-          : screen.at === "edit"
-            ? t(`editKind.${screen.kind}`)
-            : t("title");
-  const missing = choices.filter(({ kind }) => kind === "hifz" || !wirds.includes(kind));
+          : screen.at === "gallery" || screen.at === "preview"
+            ? t("add")
+            : screen.at === "custom"
+              ? t("custom")
+              : screen.at === "edit"
+                ? screen.which.kind === "surah"
+                  ? words.name(screen.which)
+                  : t(`editKind.${screen.which.kind}`)
+                : t("title");
+  const gallery = (
+    <Gallery
+      wird={wird}
+      words={words}
+      pick={(offer) => go({ at: "preview", offer })}
+      edit={(which) => go({ at: "edit", which })}
+      openHifz={onHifz}
+      custom={() => go({ at: "custom" })}
+    />
+  );
+  const edited = screen.at === "edit" ? screen.which : null;
   return (
     <Sheet
       title={title}
@@ -118,7 +124,8 @@ export function WirdSheet({
       onClose={onClose}
       back={leave && { label: back, onBack: leave }}
       actions={
-        screen.at === "home" && (
+        screen.at === "home" &&
+        wirds.length > 0 && (
           <>
             <button
               type="button"
@@ -143,17 +150,27 @@ export function WirdSheet({
       <div className="wird @container" data-screen={screen.at}>
         {screen.at === "home" && (
           <>
-            <Segmented
-              label={t("title")}
-              className="plan-tabs"
-              value={tab}
-              choices={(["today", "progress"] as const).map((value) => ({
-                value,
-                label: t(`tab.${value}`),
-              }))}
-              onChange={setTab}
-            />
-            {tab === "today" ? (
+            {pastWirdsOf(record).length > 0 && (
+              <Segmented
+                label={t("title")}
+                className="plan-tabs"
+                value={tab}
+                choices={(["today", "progress"] as const).map((value) => ({
+                  value,
+                  label: t(`tab.${value}`),
+                }))}
+                onChange={setTab}
+              />
+            )}
+            {shown === "today" && !wirds.length ? (
+              <>
+                <div className="mt-2 text-center">
+                  <h3 className="text-3xl leading-tight font-bold">{t("startTitle")}</h3>
+                  <p className="mt-1 text-muted-foreground">{t("startHint")}</p>
+                </div>
+                {gallery}
+              </>
+            ) : shown === "today" ? (
               <Today
                 wird={wird}
                 week={week}
@@ -166,38 +183,29 @@ export function WirdSheet({
                   })
                 }
                 openHifz={onHifz}
+                again={() => go({ at: "custom" })}
                 readOn={onRead}
                 byHand={() =>
                   go({ at: "hand", tafsir: main?.kind === "tafsir", pages: pagesFirst })
                 }
               />
             ) : (
-              <Progress wird={wird} main={main?.kind} words={words} />
+              <Progress wird={wird} main={lead ?? undefined} words={words} />
             )}
           </>
         )}
-        {screen.at === "start" && (
-          <div className="wird-form pb-4">
-            {!wirds.length && (
-              <>
-                <Ring share={0.8} size={112} stroke={10} wavy className="mx-auto mt-2" />
-                <h3 className="text-center text-3xl leading-tight font-bold">{t("startTitle")}</h3>
-                <p className="mb-3 text-center text-muted-foreground">{t("startHint")}</p>
-              </>
-            )}
-            <div className="flex flex-col gap-2">
-              {missing.map(({ kind, icon: Icon }) => (
-                <button key={kind} type="button" className="wird-door" onClick={() => begin(kind)}>
-                  <span className="wird-tile">
-                    <Icon aria-hidden />
-                  </span>
-                  <Lines title={t(`kind.${kind}`)} detail={t(`startChoice.${kind}`)} />
-                  <Lead />
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-center text-sm text-muted-foreground">{t("startLater")}</p>
-          </div>
+        {screen.at === "gallery" && gallery}
+        {screen.at === "preview" && (
+          <Preview
+            offer={screen.offer}
+            wird={wird}
+            words={words}
+            begin={() => begin(screen.offer.command)}
+            customize={() => go({ at: "custom", start: screen.offer.command })}
+          />
+        )}
+        {screen.at === "custom" && (
+          <Custom wird={wird} words={words} start={screen.start} done={home} />
         )}
         {screen.at === "hand" && (
           <ByHand
@@ -260,44 +268,53 @@ export function WirdSheet({
         {screen.at === "wirds" && (
           <div className="wird-form">
             <Rows>
-              {wirds.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className="wird-row"
-                  onClick={() => go({ at: "edit", kind })}
-                >
-                  <Lines
-                    title={t(`editKind.${kind}`)}
-                    detail={
-                      kind === "khatma"
-                        ? khatma &&
-                          words.progress({ value: khatma.read, target: khatma.pages, pages: true })
-                        : goalSummary(goalOf(record, kind), words)
-                    }
-                  />
-                  <Lead />
-                </button>
-              ))}
+              {wirds.map((which) => {
+                const Icon = icons[which.kind];
+                return (
+                  <button
+                    key={keyOf(which)}
+                    type="button"
+                    className="wird-row"
+                    onClick={() => go({ at: "edit", which })}
+                  >
+                    <span className="wird-tile">
+                      <Icon aria-hidden />
+                    </span>
+                    <Lines
+                      title={words.name(which)}
+                      detail={
+                        which.kind === "khatma"
+                          ? khatma &&
+                            words.progress({
+                              value: khatma.read,
+                              target: khatma.pages,
+                              pages: true,
+                            })
+                          : goalSummary(record, which, words)
+                      }
+                    />
+                    <Lead />
+                  </button>
+                );
+              })}
             </Rows>
-            {missing.length > 1 && (
-              <button
-                type="button"
-                className="pill tonal wird-main"
-                onClick={() => go({ at: "start" })}
-              >
-                <Plus aria-hidden className="size-5" />
-                {t("addMore")}
-              </button>
-            )}
+            <button
+              type="button"
+              className="pill tonal wird-main"
+              onClick={() => go({ at: "gallery" })}
+            >
+              <Plus aria-hidden className="size-5" />
+              {t("add")}
+            </button>
           </div>
         )}
-        {screen.at === "edit" &&
-          (screen.kind === "khatma" ? (
-            <KhatmaEdit wird={wird} words={words} done={saved} />
-          ) : (
-            <GoalEdit kind={screen.kind} wird={wird} words={words} done={saved} />
-          ))}
+        {edited?.kind === "khatma" ? (
+          <KhatmaEdit wird={wird} words={words} done={saved} />
+        ) : edited?.kind === "surah" ? (
+          <SurahEdit surah={edited.surah ?? undefined} wird={wird} words={words} done={saved} />
+        ) : (
+          edited && <GoalEdit kind={edited.kind} wird={wird} words={words} done={saved} />
+        )}
       </div>
     </Sheet>
   );

@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { wirdKhatmasDone } from "@/lib/quran";
 import { weekOrder } from "../plan-days";
 import { Segmented } from "../segmented";
-import type { KhatmaView, Kind, Progress as Period, Span } from "./model";
-import { Figure, pastWirdsOf } from "./parts";
+import type { KhatmaView, Progress as Period, Span, Which } from "./model";
+import { Figure, keyOf, pastWirdsOf } from "./parts";
 import { onDay, type Wird } from "./store";
 import { type WirdWords, weekdayOf } from "./words";
 
@@ -97,7 +98,7 @@ function Calendar({ period, today, words, pick, picked }: Days) {
 }
 
 /** A year as a bar for each month. */
-function YearBars({ period, kind, words }: { period: Period; kind: Kind; words: WirdWords }) {
+function YearBars({ period, words }: { period: Period; words: WirdWords }) {
   const { t } = words;
   const top = Math.max(1, ...period.bars.map(({ value }) => value));
   return (
@@ -114,7 +115,9 @@ function YearBars({ period, kind, words }: { period: Period; kind: Kind; words: 
         ))}
       </ol>
       <p className="mt-2 text-center text-sm text-muted-foreground">
-        {t(`yearCaption.${period.pages && kind === "reading" ? "pages" : kind}`)}
+        {t(
+          `yearCaption.${period.pages ? "pages" : period.kind === "tafsir" ? "tafsir" : "reading"}`,
+        )}
       </p>
     </>
   );
@@ -139,8 +142,8 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
       {read.length ? (
         <ul className="mt-1 text-sm">
           {read.map((stand) => (
-            <li key={stand.kind}>
-              {`${t(`kind.${stand.kind}`)}: ${
+            <li key={keyOf(stand)}>
+              {`${words.name(stand)}: ${
                 stand.target ? words.progress(stand) : amount(stand.value, stand.pages)
               }`}
             </li>
@@ -172,17 +175,18 @@ export function Progress({
 }: {
   wird: Wird;
   /** The wird to show first. */
-  main: Kind | undefined;
+  main: Which | undefined;
   words: WirdWords;
 }) {
   const { book, record, khatma, today } = wird;
   const { t, amountAfter } = words;
   const past = pastWirdsOf(record);
-  const [kind, setKind] = useState<Kind>(main ?? past[0] ?? "reading");
+  const [which, setWhich] = useState<Which>(main ?? past[0] ?? { kind: "reading", surah: null });
+  const { kind, surah } = which;
   const [span, setSpan] = useState<Span>("week");
   const [ago, setAgo] = useState(0);
   const [picked, setPicked] = useState<number>();
-  const period = JSON.parse(book.progress(kind, span, ago, today)) as Period;
+  const period = JSON.parse(book.progress(kind, span, ago, today, surah)) as Period;
   const look = (change: () => void) => {
     change();
     setPicked(undefined);
@@ -211,7 +215,7 @@ export function Progress({
         : undefined;
   const measure = (value: number) => (period.pages ? amountAfter(value, true) : words.time(value));
   const difference = period.before === null ? null : period.total - period.before;
-  const finished = record.khatmas.length + (khatma?.finished != null ? 1 : 0);
+  const finished = wirdKhatmasDone(book);
   const days = { period, today, words, pick: setPicked, picked };
   return (
     <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
@@ -233,13 +237,13 @@ export function Progress({
             <legend className="sr-only">{t("title")}</legend>
             {past.map((value) => (
               <button
-                key={value}
+                key={keyOf(value)}
                 type="button"
                 className="wird-chip-choice"
-                aria-pressed={kind === value}
-                onClick={() => look(() => setKind(value))}
+                aria-pressed={keyOf(which) === keyOf(value)}
+                onClick={() => look(() => setWhich(value))}
               >
-                {t(`kind.${value}`)}
+                {words.name(value)}
               </button>
             ))}
           </fieldset>
@@ -274,7 +278,7 @@ export function Progress({
           ) : span === "month" ? (
             <Calendar {...days} />
           ) : (
-            <YearBars period={period} kind={kind} words={words} />
+            <YearBars period={period} words={words} />
           )}
         </section>
         {picked !== undefined && <DayDetail wird={wird} day={picked} words={words} />}

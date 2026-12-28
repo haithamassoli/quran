@@ -23,7 +23,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { hasAccount, server } from "@/account/present";
-import { formatNumber } from "@/lib/format";
+import { counted, formatNumber } from "@/lib/format";
 import { OrnamentsChoice } from "./ornaments/choice";
 import type { Preferences } from "./settings";
 import { dots, letters } from "./share/logo";
@@ -32,7 +32,6 @@ import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
 import { useCoarsePointer } from "./tip";
 import { Ring } from "./wird/ring";
-import { useWirdWords } from "./wird/words";
 import "./wird/wird.css";
 
 const pages = ["welcome", "read", "study", "wird", "memorize", "listen", "setup"] as const;
@@ -426,7 +425,8 @@ function Study() {
 
 /** «وردي» as its sheet draws it: the ring of the day, the week from Saturday, and pages read in a mushaf at home. */
 function Wird() {
-  const { t, amountAfter } = useWirdWords();
+  // Not the words of its sheet (wird/words.ts), which bring the names of the surahs and the Kotlin with them.
+  const t = useTranslations("Wird");
   // Three days done and one read in part; today is the fifth, and two are to come.
   const week = [1, 1, 0.4, 1, 10 / 15, 0, 0];
   return (
@@ -436,7 +436,7 @@ function Wird() {
           <span className="text-xs font-semibold text-primary">{t("kind.reading")}</span>
           <span className="text-4xl leading-none font-bold">{formatNumber(10)}</span>
           <span className="text-xs text-muted-foreground">
-            {t("of", { amount: amountAfter(15, false) })}
+            {t("of", { amount: t("minutesCount", counted(15)) })}
           </span>
         </Ring>
         <div className="flex w-full justify-between">

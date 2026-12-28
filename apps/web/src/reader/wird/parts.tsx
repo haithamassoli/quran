@@ -1,24 +1,33 @@
-import { Check, Minus, Pause, Plus } from "lucide-react";
+import { BookMarked, Bookmark, BookOpen, Check, FileText, Minus, Pause, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
-import type { Bar, Kind, Stand, WirdRecord } from "./model";
-import { kinds } from "./model";
+import type { Bar, Stand, Which, WirdRecord } from "./model";
 import { Ring } from "./ring";
 import type { WirdWords } from "./words";
-import { weekdayOf } from "./words";
+import { goalOf, goalsOf, weekdayOf } from "./words";
 
-const goalsOf = (record: WirdRecord, kind: Kind) => record[kind === "khatma" ? "khatmaDays" : kind];
+export const icons = {
+  khatma: BookMarked,
+  reading: BookOpen,
+  tafsir: FileText,
+  surah: Bookmark,
+} as const;
 
-/** The wirds the reader has now, the khatma first: the last version of each is not one they gave up. */
+/** The wirds the reader ever had, to look back at: the khatma first, the surahs last. */
+export const pastWirdsOf = (record: WirdRecord): Which[] =>
+  [
+    ...(["khatma", "reading", "tafsir"] as const).map((kind) => ({ kind, surah: null })),
+    ...Object.keys(record.surahs).map((surah) => ({
+      kind: "surah" as const,
+      surah: Number(surah),
+    })),
+  ].filter((which) => goalsOf(record, which).length > 0);
+
+/** Those of them the reader has now: the last version of each is not one they gave up. */
 export const wirdsOf = (record: WirdRecord) =>
-  kinds.filter((kind) => {
-    const last = goalsOf(record, kind).at(-1);
-    return last !== undefined && !last.ended;
-  });
+  pastWirdsOf(record).filter((which) => goalOf(record, which) !== undefined);
 
-/** The wirds the reader ever had, to look back at. */
-export const pastWirdsOf = (record: WirdRecord) =>
-  kinds.filter((kind) => goalsOf(record, kind).length > 0);
+export const keyOf = ({ kind, surah }: Which) => `${kind}-${surah}`;
 
 /** How much of a stand is read, for its ring: an open wird has no end to fill towards. */
 export const shareOf = ({ state, value, target }: Pick<Stand, "state" | "value" | "target">) =>

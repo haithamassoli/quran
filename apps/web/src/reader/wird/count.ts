@@ -31,7 +31,8 @@ const covered = () =>
 
 /** Whether a wird is in force: without one the app keeps no record of a reading nobody asked it to follow. */
 function follows(record: WirdRecord, today: number) {
-  return [record.khatmaDays, record.reading, record.tafsir].some((goals) => {
+  const { khatmaDays, reading, tafsir, surahs } = record;
+  return [khatmaDays, reading, tafsir, ...Object.values(surahs)].some((goals) => {
     const goal = goals.findLast(({ from }) => from <= today);
     return goal !== undefined && !goal.ended;
   });

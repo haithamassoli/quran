@@ -1,7 +1,10 @@
 import { useTranslations } from "next-intl";
 import { counted, formatNumber } from "@/lib/format";
-import { dayDate, weekdayName } from "../plan-days";
-import type { Goal, Stand, WirdRecord } from "./model";
+import { listSurahs } from "@/lib/quran";
+import { dayDate, weekdayName, weekOrder } from "../plan-days";
+import type { Goal, Stand, Which, WirdRecord } from "./model";
+
+const surahs = listSurahs();
 
 /** What the screens of «وردي» say, so that an amount, a time or a day has one form everywhere. */
 export function useWirdWords() {
@@ -20,9 +23,21 @@ export function useWirdWords() {
   /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
   const amountAfter = (value: number, pages: boolean) =>
     value === 2 ? t(pages ? "twoPages" : "twoMinutes") : amount(value, pages);
+  const surah = (number: number) =>
+    t("surahName", { name: surahs[number - 1]?.nameArabic ?? formatNumber(number) });
   return {
     t,
     n: counted,
+    /** «الختمة», «سورة الكهف». */
+    name: ({ kind, surah: number }: Which) => (number ? surah(number) : t(`kind.${kind}`)),
+    /** «كل يوم», «الجمعة», «السبت، الاثنين»: 0 for Sunday. */
+    days: (weekdays: number[]) =>
+      weekdays.length === 7
+        ? t("everyDay")
+        : weekOrder
+            .filter((day) => weekdays.includes(day))
+            .map(weekdayName)
+            .join("، "),
     amount,
     amountAfter,
     /** «١٠ من ٢٠ صفحة». */
@@ -53,13 +68,27 @@ export function useWirdWords() {
 }
 export type WirdWords = ReturnType<typeof useWirdWords>;
 
+/** Every version of what a wird asks. */
+export const goalsOf = (record: WirdRecord, { kind, surah }: Which): Goal[] =>
+  kind === "surah"
+    ? (record.surahs[String(surah)] ?? [])
+    : record[kind === "khatma" ? "khatmaDays" : kind];
+
 /** The goal in force: the last version, as each change takes the place of the ones of the same day and later. */
-export const goalOf = (record: WirdRecord, kind: "reading" | "tafsir"): Goal | undefined =>
-  record[kind].at(-1);
+export function goalOf(record: WirdRecord, which: Which): Goal | undefined {
+  const last = goalsOf(record, which).at(-1);
+  return last?.ended ? undefined : last;
+}
+
+/** The days of the week [goal] asks for something on, 0 for Sunday. */
+export const daysOf = (goal: Goal | undefined) =>
+  (goal?.amounts ?? []).flatMap((value, day) => (value > 0 ? [day] : []));
 
 /** What a wird asks, under its name in the list of wirds: «١٥ دقيقة في اليوم», or its week when the days differ. */
-export function goalSummary(goal: Goal | undefined, words: WirdWords) {
+export function goalSummary(record: WirdRecord, which: Which, words: WirdWords) {
   const { t, amount } = words;
+  const goal = goalOf(record, which);
+  if (which.surah) return words.days(daysOf(goal));
   if (!goal || goal.unit === "open") return t("unit.open");
   const pages = goal.unit === "pages";
   const [first = 0] = goal.amounts;
