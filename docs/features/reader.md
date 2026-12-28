@@ -32,6 +32,7 @@ The layout follows the window's size and fold, never the device's name.
 | --- | --- | --- |
 | Upright phone | One page, top bar and toolbar | The same |
 | Cover screen of a folding phone | One page, all rails at the right edge | By size alone |
+| A narrow window lower than that | One page, a rail at each side | By size alone |
 | Phone on its side | A wide page that scrolls, or two (below); rails | A wide page that scrolls; rails |
 | At least 600 wide | One page, rails | The same |
 | Landscape, at least 900 × 600 | Two facing pages, rails | The same, once «أفقية» is chosen |

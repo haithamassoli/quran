@@ -68,6 +68,15 @@ class ReaderLayoutTest {
     }
 
     @Test
+    fun aNarrowWindowTooLowToStackTheRailsHasOneAtEachSide() {
+        listOf(window(500, 400), window(400, 440), window(560, 500)).forEach {
+            assertEquals(ReaderChrome.RAILS, readerChrome(it), "$it")
+            assertTrue(tooLowToStack(it), "$it")
+        }
+        listOf(cover, phoneSideways, tablet).forEach { assertFalse(tooLowToStack(it), "$it") }
+    }
+
+    @Test
     fun aSheetOpensInTheHalfThatDoesNotShowItsAyah() {
         assertEquals(
             0.dp..590.dp,
@@ -280,6 +289,13 @@ class ReaderLayoutTest {
         val span = sessionSpan(ReaderChrome.COVER_RAILS, 466.dp, seamStart(cover), 0.dp, 0.dp)
         assertEquals(FloatingBarMargin, span.start)
         assertEquals(466.dp - railRoom(0.dp), span.endInclusive)
+    }
+
+    @Test
+    fun theSessionRowOfALowNarrowWindowRunsBelowItsRails() {
+        val span = sessionSpan(ReaderChrome.RAILS, 360.dp, seamStart = null, 0.dp, 0.dp, low = true)
+        assertEquals(FloatingBarMargin, span.start)
+        assertEquals(360.dp - FloatingBarMargin, span.endInclusive)
     }
 
     private fun ClosedRange<Dp>.width() = endInclusive - start
