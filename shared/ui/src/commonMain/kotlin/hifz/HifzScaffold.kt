@@ -104,12 +104,15 @@ internal fun HifzPanes(
         // One composition for both layouts: a part cannot be moved into one that is only made when it is measured.
         if (wide) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                val columns = hifzColumns()
                 Row(
-                    Modifier.widthIn(max = HifzWideWidth).fillMaxSize().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(PaneGap),
+                    Modifier.widthIn(max = columns.width).fillMaxSize().padding(horizontal = ColumnEdge),
+                    horizontalArrangement = Arrangement.spacedBy(columns.gap),
                 ) {
-                    Pane(foot.takeIf { footFirst }, scroll, Modifier.weight(1f)) { firstPart() }
-                    Pane(foot.takeUnless { footFirst }, rememberScrollState(), Modifier.weight(1f)) { secondPart() }
+                    Pane(foot.takeIf { footFirst }, scroll, Modifier.weight(columns.first)) { firstPart() }
+                    Pane(foot.takeUnless { footFirst }, rememberScrollState(), Modifier.weight(columns.second)) {
+                        secondPart()
+                    }
                 }
             }
         } else {
@@ -133,7 +136,7 @@ private fun ScrollingColumn(
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            Modifier.widthIn(max = width).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            Modifier.widthIn(max = width).fillMaxWidth().padding(start = ColumnEdge, end = ColumnEdge, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
@@ -312,6 +315,5 @@ internal fun SecondaryButton(
     }
 }
 
-private val PaneGap = 20.dp
 private const val FOOT_SHARE = 0.75f
 private val BarHeaderWidth = 360.dp

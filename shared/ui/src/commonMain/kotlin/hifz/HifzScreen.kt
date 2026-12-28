@@ -90,7 +90,7 @@ private fun Hub(
             )
         },
         foot = todayFoot(now, changes, doors).takeIf { section == HifzSection.TODAY },
-        width = if (section == HifzSection.TESTS && LocalWindowShape.current.wide) HifzWideWidth else HifzWidth,
+        width = if (section == HifzSection.TESTS && LocalWindowShape.current.wide) hifzColumns().width else HifzWidth,
     ) {
         Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (section) {

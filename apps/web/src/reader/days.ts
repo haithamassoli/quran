@@ -9,8 +9,14 @@ export function dayNumber(date = new Date()) {
 export function useToday() {
   const [today, setToday] = useState(dayNumber);
   useEffect(() => {
-    const id = window.setInterval(() => setToday(dayNumber()), 30000);
-    return () => clearInterval(id);
+    const follow = () => setToday(dayNumber());
+    const id = window.setInterval(follow, 30000);
+    // A tab in the background may not have run the timer for hours.
+    document.addEventListener("visibilitychange", follow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", follow);
+    };
   }, []);
   return today;
 }

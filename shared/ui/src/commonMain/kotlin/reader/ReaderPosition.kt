@@ -200,10 +200,13 @@ internal data class ReadingAnchor(
     fun settledAt(stopped: ReadingAnchor) = stopped.copy(ayah = ayah.takeIf { page == stopped.page && !stopped.inText })
 }
 
-private val anchorSaver =
+internal val anchorSaver =
     listSaver<ReadingAnchor, Int>(
         save = { listOf(it.page, it.first, it.offset, if (it.inText) 1 else 0, it.height) },
-        restore = { ReadingAnchor(it[0], it[1], it[2], inText = it[3] == 1, height = it[4]) },
+        // Android can bring back a reader saved before an update: 1.4.0 kept the first three only, 1.5.0 the first four.
+        restore = {
+            ReadingAnchor(it[0], it[1], it[2], inText = it.getOrNull(3) == 1, height = it.getOrElse(4) { 0 })
+        },
     )
 
 /**

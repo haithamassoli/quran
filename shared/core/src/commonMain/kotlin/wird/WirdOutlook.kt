@@ -93,16 +93,14 @@ private fun WirdRecord.khatmaOutlook(
     val left = khatma.left + if (from == today) minOf(readOn(today).khatma, target) else 0
     // Every day after the first asks for a page at least: fewer pages than days end before the day that was planned.
     val most = 1 + left - target
-    val planned = khatma.end?.takeIf { it >= from }
-    val days = planned?.let { last -> (from..last).count { khatmaDays.asks(it) } } ?: 0
+    val days = khatma.end?.let { last -> (from..last).count { khatmaDays.asks(it) } } ?: 0
     val end =
-        when {
-            days > most -> lastDay(from, most)
-
-            planned != null && days * target >= left -> planned
-
+        if (days * target >= left) {
+            // Not the day that was planned itself, which can be one without reading.
+            lastDay(from, minOf(days, most))
+        } else {
             // A pause can leave fewer days than the pages need: it goes on after them, as much a day as was planned.
-            else -> lastDay(from, days + ceilDiv(left - days * target, khatma.rate))
+            lastDay(from, days + ceilDiv(left - days * target, khatma.rate))
         }
     val current = before.khatma?.takeIf { it.finished == null }
     return WirdOutlook(

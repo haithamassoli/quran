@@ -65,6 +65,12 @@ class ReaderPositionTest {
     }
 
     @Test
+    fun aPlaceSavedBeforeAnUpdateOpensAfterIt() {
+        assertEquals(stopped, anchorSaver.restore(listOf(322, 321, 600)), "1.4.0")
+        assertEquals(stopped.copy(inText = true), anchorSaver.restore(listOf(322, 321, 600, 1)), "1.5.0")
+    }
+
+    @Test
     fun aModeThatChangesWithAJumpOpensWhereTheJumpLeads() =
         runTest {
             // The text column has not read its rows yet, as on a cold start from a link.

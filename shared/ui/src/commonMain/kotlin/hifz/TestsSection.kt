@@ -126,9 +126,10 @@ internal fun TestsSection(
             history()
         }
     if (LocalWindowShape.current.wide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { start() }
-            Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { rest() }
+        val columns = hifzColumns()
+        Row(horizontalArrangement = Arrangement.spacedBy(columns.gap)) {
+            Column(Modifier.weight(columns.first), Arrangement.spacedBy(8.dp)) { start() }
+            Column(Modifier.weight(columns.second), Arrangement.spacedBy(8.dp)) { rest() }
         }
     } else {
         start()

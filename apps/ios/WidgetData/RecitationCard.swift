@@ -35,20 +35,33 @@ struct RecitationCard: Codable, Equatable, Sendable {
 }
 
 extension RecitationCard {
-    /// A card an earlier version wrote leaves the later values out; the widget shows it until the app writes again.
+    /// Versions up to 1.5.0 kept neither the progress nor the steps, and told them from the rest and this.
+    private enum EarlierKeys: CodingKey {
+        case shuffled
+    }
+
+    private static let surahs = 114
+
+    /// The widget shows a card an earlier version wrote until the app writes again.
     init(from decoder: any Decoder) throws {
         let card = try decoder.container(keyedBy: CodingKeys.self)
+        let earlier = try decoder.container(keyedBy: EarlierKeys.self)
+        let shuffled = try earlier.decodeIfPresent(Bool.self, forKey: .shuffled) ?? false
+        let surah = try card.decode(Int.self, forKey: .surah)
+        let ayah = try card.decode(Int.self, forKey: .ayah)
+        let count = try card.decode(Int.self, forKey: .ayahCount)
         self.init(
-            surah: try card.decode(Int.self, forKey: .surah),
-            ayah: try card.decode(Int.self, forKey: .ayah),
-            ayahCount: try card.decode(Int.self, forKey: .ayahCount),
-            progress: try card.decodeIfPresent(Double.self, forKey: .progress) ?? 0,
+            surah: surah,
+            ayah: ayah,
+            ayahCount: count,
+            progress: try card.decodeIfPresent(Double.self, forKey: .progress)
+                ?? (count <= 1 ? 1 : Double(ayah - 1) / Double(count - 1)),
             surahName: try card.decode(String.self, forKey: .surahName),
             reciter: try card.decode(String.self, forKey: .reciter),
             playing: try card.decode(Bool.self, forKey: .playing),
             failed: try card.decode(Bool.self, forKey: .failed),
-            hasPrevious: try card.decodeIfPresent(Bool.self, forKey: .hasPrevious) ?? true,
-            hasNext: try card.decodeIfPresent(Bool.self, forKey: .hasNext) ?? true,
+            hasPrevious: try card.decodeIfPresent(Bool.self, forKey: .hasPrevious) ?? (shuffled || surah > 1),
+            hasNext: try card.decodeIfPresent(Bool.self, forKey: .hasNext) ?? (shuffled || surah < Self.surahs),
             written: try card.decode(Date.self, forKey: .written)
         )
     }

@@ -126,6 +126,35 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible();
 });
 
+test("the search stays in reach of a long list in a low window, over it or beside it", async ({
+  page,
+}) => {
+  await stub(page);
+  for (const [width, height] of [
+    [844, 490],
+    [844, 390],
+    [560, 390],
+    [520, 490],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/surah/1?mode=listening");
+    await page.getByRole("button", { name: /^القارئ محمود/ }).click();
+    const sheet = page.getByRole("dialog", { name: "القارئ" });
+    // The voice that is heard leads the list, and the sheet opens with nothing over it: after the frame it waits for.
+    const uncovered = await sheet.locator(".voice-row[data-heard]").evaluate(async (row) => {
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      const { left, top, width } = row.getBoundingClientRect();
+      return row.contains(document.elementFromPoint(left + width / 2, top + 4));
+    });
+    expect(uncovered).toBe(true);
+    const last = sheet.locator(".voice-row").last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(sheet.getByRole("textbox", { name: "ابحث عن قارئ أو سورة" })).toBeInViewport();
+    await expect(sheet.getByRole("radio", { name: "القرّاء" })).toBeInViewport();
+  }
+});
+
 test("a starred reciter and a starred recitation are found again after a reload", async ({
   page,
 }) => {
