@@ -1439,6 +1439,11 @@ test("the notes are filtered and ordered, and a filter goes with its last note",
   await button(page, "ترتيب الملاحظات: الأحدث أولًا").click();
   await page.getByRole("menuitemradio", { name: "ترتيب المصحف" }).click();
   await expect(notes).toHaveText(["على التفسير", "على الآية الأولى", "على الآية الثانية"]);
+  // The other list and back: the order is still the chosen one.
+  await button(page, "التظليلات").click();
+  await expect(notes.first()).toBeHidden();
+  await button(page, "الملاحظات").click();
+  await expect(button(page, "ترتيب الملاحظات: ترتيب المصحف")).toBeVisible();
   await button(page, "التفاسير").click();
   await expect(notes).toHaveText(["على التفسير"]);
   await button(page, "تعديل الملاحظة").click();
