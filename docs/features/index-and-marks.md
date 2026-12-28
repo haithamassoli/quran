@@ -4,7 +4,7 @@ paths:
   - "shared/ui/src/commonMain/kotlin/reader/{IndexDrawerHost,ReadingSessionTracker}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/rendering/SavedMarks.kt"
   - "shared/data/src/commonMain/kotlin/{bookmarks,saved,history}/*.kt"
-  - "apps/web/src/reader/navigation/{index,library,marks,bookmarks,saved,notes,note-groups,highlights}*"
+  - "apps/web/src/reader/navigation/{index,library,marks,bookmarks,saved,notes,note-groups,mark-groups,mark-order,highlights}*"
 ---
 
 # The index, bookmarks, favorites and notes
@@ -41,9 +41,10 @@ button for it and no swipe. The marks themselves are made in the [sheet of an ay
 - «الملاحظات» can be narrowed to «الآيات» or «التفاسير», and these to one book. A note on a passage counts as one on its
   tafsir. A filter that has nothing to tell apart is not shown, and a choice falls away with the last note it fits, so
   the list never stands empty while there are notes.
-- The notes come newest first, in the order of the mushaf or by colour. The colour is that of the highlight a note
-  belongs to, so only notes on passages have one, and «حسب اللون» is offered only once a note does.
-- The days of both lists go by the local day of the last change, not the day a note was written.
+- «الملاحظات» and «التظليلات» come newest first, in the order of the mushaf or by colour, each in its own order. The
+  colour of a note is that of the highlight it belongs to, so only notes on passages have one, and a list offers
+  «حسب اللون» only once something in it has a colour.
+- The days of the lists go by the local day of the last change, not the day a note was written.
 
 ## On the page
 
