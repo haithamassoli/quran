@@ -53,7 +53,9 @@ import org.jetbrains.compose.resources.stringResource
  * «استمع وردّد» in the place of all the controls of the memorization, for the shape of the window: a row over the page
  * and a dock under it on a phone held upright, both in the panel beside the page of two panes, both below the fold in
  * the tabletop pose. What it is about lives in [ListenPractice], so turning or folding the device only moves it, and the
- * ayah that plays goes on.
+ * ayah that plays goes on. The sheets are above the three shapes for the same reason.
+ *
+ * @param recite what the end leads to: it closes the listening too.
  */
 @Composable
 internal fun BoxScope.ListenChrome(
@@ -68,10 +70,7 @@ internal fun BoxScope.ListenChrome(
     val top: @Composable (Modifier) -> Unit = { ListenTopRow(practice, it) }
     val dock: @Composable (Modifier) -> Unit = { modifier ->
         key(listen.stage) {
-            ListenDock(listen, { sheet = it }, modifier.fadesIn(BarRise)) {
-                listen.leave()
-                recite(it)
-            }
+            ListenDock(listen, { sheet = it }, modifier.fadesIn(BarRise), recite)
         }
     }
     when (layout) {

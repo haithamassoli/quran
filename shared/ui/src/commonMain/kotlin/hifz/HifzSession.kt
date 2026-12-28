@@ -195,6 +195,11 @@ internal class HifzStep(
     /** A lesson shows its text until the reader hides it. */
     val learning: Boolean get() = session.teaches(item)
 
+    /** «حفظته»: the lesson is hidden, to be recited. */
+    fun learned() {
+        session.learned = item?.key
+    }
+
     val passage: Passage?
         get() = item?.let { Passage(MushafUnits.all[it.unit].surah, it.from, it.to) }
 }
