@@ -62,7 +62,6 @@ import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
 import kotlinx.coroutines.flow.combine
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -146,8 +145,7 @@ private fun FilteredNotes(
     val view = remember(notes, chosen) { chosen.within(notes) }
     // Given up for good: a filter that came back with the next note it fits would hide the others unasked.
     SideEffect { chosen = view }
-    val zone = remember { TimeZone.currentSystemDefault() }
-    val today = rememberToday(zone)
+    val (zone, today) = rememberLocalDay()
     val groups = remember(notes, view, zone) { noteGroups(notes, view, zone) }
     NoteControls(notes, titles, view) { chosen = it }
     val arriving = Modifier.fadesInOn(view)

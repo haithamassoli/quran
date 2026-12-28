@@ -87,7 +87,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.study.rememberPassage
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -130,7 +129,7 @@ private fun ColumnScope.FilteredAnnotations(
         ColorFilters(color, { filter = it?.id }, Modifier.weight(1f))
         MarkOrderMenu(stringResource(Res.string.annotations_order), order, colored) { chosen = it }
     }
-    val zone = remember { TimeZone.currentSystemDefault() }
+    val (zone, today) = rememberLocalDay()
     val groups =
         remember(all, color, order, zone) {
             val shown = if (color == null) all else all.filter { it.color == color }
@@ -141,7 +140,7 @@ private fun ColumnScope.FilteredAnnotations(
             IndexMessage(stringResource(Res.string.annotations_empty_filtered))
         } else {
             // The top of the list again for another filter or another order.
-            key(color, order) { AnnotationRows(groups, all, rememberToday(zone), onOpenTafsir, remove) }
+            key(color, order) { AnnotationRows(groups, all, today, onOpenTafsir, remove) }
         }
     }
 }
@@ -199,7 +198,8 @@ private fun AnnotationRows(
                     MarkGroupHeading(heading, today, Modifier.animateItem().padding(horizontal = 16.dp))
                 }
             }
-            items(group.rows, key = { it.id }, contentType = { "annotation" }) { annotation ->
+            // The prefix keeps an id from a backup, which can be any text, from being the key of a heading.
+            items(group.rows, key = { "annotation:${it.id}" }, contentType = { "annotation" }) { annotation ->
                 // Looked up for the rows on screen only, as they come into view.
                 val siblings = byEntry[EntryKey(annotation.key, annotation.source)] ?: listOf(annotation)
                 val status = rememberAnnotationStatus(reader, annotation, siblings)

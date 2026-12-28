@@ -148,22 +148,28 @@ private fun dayName(
         else -> formatDate(date)
     }
 
+/** The zone the rows get their days by, and its [today]. */
+internal data class LocalDay(
+    val zone: TimeZone = TimeZone.currentSystemDefault(),
+    val today: LocalDate = Clock.System.todayIn(zone),
+)
+
 /**
- * The local day, also after midnight: the drawer stays composed while it is closed, and the headings would go on
- * calling yesterday's rows «اليوم».
+ * The local day, also after midnight and in another time zone: the drawer stays composed while it is closed, and the
+ * headings would go on calling yesterday's rows «اليوم».
  */
 @Composable
-internal fun rememberToday(zone: TimeZone): LocalDate {
-    var today by remember(zone) { mutableStateOf(Clock.System.todayIn(zone)) }
-    LifecycleStartEffect(zone) {
+internal fun rememberLocalDay(): LocalDay {
+    var day by remember { mutableStateOf(LocalDay()) }
+    LifecycleStartEffect(Unit) {
         val midnight =
             lifecycleScope.launch {
                 while (true) {
-                    today = Clock.System.todayIn(zone)
+                    val (zone, today) = LocalDay().also { day = it }
                     delay(today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone) - Clock.System.now())
                 }
             }
         onStopOrDispose { midnight.cancel() }
     }
-    return today
+    return day
 }
