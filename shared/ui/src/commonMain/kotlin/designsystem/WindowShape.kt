@@ -3,8 +3,8 @@ package com.haithamassoli.aywabayan.ui.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -143,8 +143,12 @@ data class WindowShape(
     }
 }
 
-/** The shape of the app's window. [ProvideWindowShape] sets it at the root; previews and tests see a phone. */
-val LocalWindowShape = staticCompositionLocalOf { WindowShape(DpSize(400.dp, 860.dp)) }
+/**
+ * The shape of the app's window. [ProvideWindowShape] sets it at the root; previews and tests see a phone. Not a static
+ * local: a window resized with a finger has a new shape on every frame, and a static one composes the whole app again
+ * for each, what never asks for the shape included.
+ */
+val LocalWindowShape = compositionLocalOf { WindowShape(DpSize(400.dp, 860.dp)) }
 
 /**
  * Measures the window and asks the platform for its fold ([rememberFold]), for every layout below. Recomposes
