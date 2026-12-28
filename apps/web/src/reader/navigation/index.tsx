@@ -10,7 +10,8 @@ import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry, useQuarterTexts } from "./common";
 import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
-import { Favorites, Notes } from "./saved";
+import { Notes } from "./notes";
+import { Favorites } from "./saved";
 import "./index.css";
 
 export { AyahSheet } from "./actions";

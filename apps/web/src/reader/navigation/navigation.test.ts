@@ -15,6 +15,7 @@ import {
   upsertAyah,
   validSaved,
 } from "./library";
+import { noteGroups, viewWithin } from "./note-groups";
 
 describe("reading history", () => {
   it("turns within a session, starts another on a jump and resumes the old one", () => {
@@ -168,4 +169,59 @@ it("lists the notes on tafsir passages, coloured or not, among the others by dat
   );
   expect(notes.map((row) => row.passage?.id ?? row.key)).toEqual(["new", 1001, "old"]);
   expect(notes[0]).toMatchObject({ page: 2, key: 2001, book: 1, note: "على الجملة", at: 30 });
+});
+
+describe("the notes' filters and orders", () => {
+  const passage = (book: number, color: Annotation["color"]) => ({ book, color }) as Annotation;
+  const ayah = { key: 18010, page: 294, at: 50, note: "على الآية" };
+  const whole = { key: 2186, page: 28, at: 40, note: "على التفسير", book: 0 };
+  const review = {
+    key: 13028,
+    page: 252,
+    at: 30,
+    note: "",
+    book: 1,
+    passage: passage(1, "review"),
+  };
+  const plain = { key: 7001, page: 151, at: 20, note: "", book: 1, passage: passage(1, null) };
+  const benefit = {
+    key: 2186,
+    page: 28,
+    at: 10,
+    note: "",
+    book: 0,
+    passage: passage(0, "benefit"),
+  };
+  const notes = [ayah, whole, review, plain, benefit];
+  const day = (at: number) => (at > 25 ? "اليوم" : "أمس");
+
+  it("counts a note on a passage as its tafsir's, «إعراب الآية» (0) included", () => {
+    const shown = (view: Parameters<typeof noteGroups>[1]) =>
+      noteGroups(notes, view, day).flatMap((group) => group.notes);
+    expect(shown({ scope: "ayahs", order: "newest" })).toEqual([ayah]);
+    expect(shown({ scope: "tafsirs", order: "newest" })).toEqual([whole, review, plain, benefit]);
+    expect(shown({ scope: "tafsirs", book: 0, order: "newest" })).toEqual([whole, benefit]);
+  });
+
+  it("heads the newest by their day, and the colours by theirs, those without one last", () => {
+    expect(noteGroups(notes, { scope: "all", order: "newest" }, day)).toEqual([
+      { day: "اليوم", notes: [ayah, whole, review] },
+      { day: "أمس", notes: [plain, benefit] },
+    ]);
+    expect(noteGroups(notes, { scope: "all", order: "color" }, day)).toEqual([
+      { color: "benefit", notes: [benefit] },
+      { color: "review", notes: [review] },
+      { color: null, notes: [ayah, whole, plain] },
+    ]);
+    expect(noteGroups(notes, { scope: "all", order: "mushaf" }, day)).toEqual([
+      { notes: [whole, benefit, plain, review, ayah] },
+    ]);
+  });
+
+  it("drops a choice the notes no longer offer", () => {
+    const view = { scope: "tafsirs", book: 0, order: "color" } as const;
+    expect(viewWithin(view, notes)).toEqual(view);
+    expect(viewWithin(view, [ayah, plain])).toEqual({ scope: "tafsirs", order: "newest" });
+    expect(viewWithin(view, [ayah])).toEqual({ scope: "all", order: "newest" });
+  });
 });
