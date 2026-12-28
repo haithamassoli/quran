@@ -487,6 +487,24 @@ class WirdTest {
     }
 
     @Test
+    fun aKhatmaOfFewerPagesThanDaysEndsWithItsPages() {
+        fun end(first: Int) =
+            wirdOutlook(
+                WirdRecord(),
+                WirdCommand.Khatma(WirdKhatmaPlan(end = SATURDAY + 29), SATURDAY, first, first, 604),
+                SATURDAY,
+            )?.end
+        assertEquals(SATURDAY, end(604))
+        assertEquals(SATURDAY + 28, end(576))
+        // A page more than the days: two on the first of them, and the day that was planned stands.
+        assertEquals(SATURDAY + 29, end(574))
+        // What was read today can make its portion larger than those to come, which are still a page each.
+        val read = khatma(at = 575).pages(SATURDAY, 575..594)
+        val outlook = wirdOutlook(read, WirdCommand.Plan(WirdKhatmaPlan(end = SATURDAY + 14)), SATURDAY)
+        assertEquals(SATURDAY + 10, outlook?.end)
+    }
+
+    @Test
     fun aTemplateIsKnownForWhatItSaysAndNoLongerForAnotherDay() {
         fun WirdRecord.has(
             template: WirdTemplate,
@@ -548,6 +566,11 @@ class WirdTest {
         // The day to finish by is over before the pause: it ends as soon as the pages can be read after it.
         val late = assertNotNull(wirdOutlook(paused, WirdCommand.Plan(WirdKhatmaPlan(end = SATURDAY + 1)), SATURDAY))
         assertTrue(assertNotNull(late.end) >= late.from && assertNotNull(late.days) > 0)
+        // A week is left of it: twice the 8 pages a day in it, and 8 again after it, for 269 pages.
+        val plan = WirdKhatmaPlan(end = SATURDAY + 35)
+        val long = WirdRecord().after(WirdCommand.Khatma(plan, SATURDAY, 336, 336, 604), SATURDAY)
+        val short = long.after(WirdCommand.Pause(29), SATURDAY)
+        assertEquals(SATURDAY + 55, wirdOutlook(short, WirdCommand.Plan(plan), SATURDAY)?.end)
     }
 
     @Test

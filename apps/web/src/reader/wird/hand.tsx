@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
 import type { Command } from "./model";
-import { Stepper } from "./parts";
+import { Halves, Stepper } from "./parts";
 import type { Wird } from "./store";
 import type { WirdWords } from "./words";
 
@@ -49,90 +49,101 @@ export function ByHand({
     if (send(...commands)) done();
   };
   return (
-    <div className="wird-form">
-      <p className="px-1 text-muted-foreground">{t("handHint")}</p>
-      {!tafsir && (
-        <Segmented
-          label={t("handTitle")}
-          className="plan-tabs"
-          value={unit}
-          choices={[
-            { value: "pages", label: t("pages") },
-            { value: "minutes", label: t("minutes") },
-          ]}
-          onChange={(next) => {
-            setUnit(next);
-            setValue(first[next]);
-          }}
-        />
-      )}
-      <div className="wird-card">
-        <Stepper
-          value={value}
-          unit={words.unit(value, pages)}
-          label={t(unit)}
-          step={pages ? 1 : 5}
-          onChange={setValue}
-        />
-      </div>
-      <div className="grid grid-cols-4 gap-2">
-        {quick[unit].map((more) => (
+    <Halves
+      form
+      first={
+        <>
+          <p className="px-1 text-muted-foreground">{t("handHint")}</p>
+          {!tafsir && (
+            <Segmented
+              label={t("handTitle")}
+              className="plan-tabs"
+              value={unit}
+              choices={[
+                { value: "pages", label: t("pages") },
+                { value: "minutes", label: t("minutes") },
+              ]}
+              onChange={(next) => {
+                setUnit(next);
+                setValue(first[next]);
+              }}
+            />
+          )}
+        </>
+      }
+      second={
+        <>
+          <div className="wird-card">
+            <Stepper
+              value={value}
+              unit={words.unit(value, pages)}
+              label={t(unit)}
+              step={pages ? 1 : 5}
+              onChange={setValue}
+            />
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {quick[unit].map((more) => (
+              <button
+                key={more}
+                type="button"
+                className="wird-quick"
+                onClick={() => setValue((now) => Math.min(600, now + more))}
+              >
+                {pages && more === 20 ? t("handJuz") : `+${formatNumber(more)}`}
+              </button>
+            ))}
+          </div>
+          {added && (
+            <div className="wird-card flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-sm">{t("handAlready", { amount: added })}</p>
+              <button
+                type="button"
+                className="pill text-destructive"
+                onClick={() =>
+                  sendAndClose({
+                    type: "add",
+                    day: today,
+                    pages: tafsir ? 0 : -handPages,
+                    minutes: tafsir ? 0 : -handMinutes,
+                    tafsir: tafsir ? -handTafsir : 0,
+                  })
+                }
+              >
+                {t("handRemove")}
+              </button>
+            </div>
+          )}
+        </>
+      }
+      foot={
+        <div className="plan-foot">
           <button
-            key={more}
             type="button"
-            className="wird-quick"
-            onClick={() => setValue((now) => Math.min(600, now + more))}
-          >
-            {pages && more === 20 ? t("handJuz") : `+${formatNumber(more)}`}
-          </button>
-        ))}
-      </div>
-      {added && (
-        <div className="wird-card flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm">{t("handAlready", { amount: added })}</p>
-          <button
-            type="button"
-            className="pill text-destructive"
+            className="primary-btn wird-main flex-1"
+            disabled={value <= 0}
             onClick={() =>
               sendAndClose({
                 type: "add",
                 day: today,
-                pages: tafsir ? 0 : -handPages,
-                minutes: tafsir ? 0 : -handMinutes,
-                tafsir: tafsir ? -handTafsir : 0,
+                ...(tafsir ? { tafsir: value } : pages ? { pages: value } : { minutes: value }),
               })
             }
           >
-            {t("handRemove")}
+            {t("handAdd")}
           </button>
+          {complete && (
+            <button
+              type="button"
+              className="pill tonal wird-main flex-1"
+              onClick={() => sendAndClose(JSON.parse(complete) as Command)}
+            >
+              <Check aria-hidden className="size-5" />
+              {t("handComplete")}
+            </button>
+          )}
         </div>
-      )}
-      <div className="plan-foot">
-        <button
-          type="button"
-          className="primary-btn wird-main flex-1"
-          disabled={value <= 0}
-          onClick={() =>
-            sendAndClose({
-              type: "add",
-              day: today,
-              ...(tafsir ? { tafsir: value } : pages ? { pages: value } : { minutes: value }),
-            })
-          }
-        >
-          {t("handAdd")}
-        </button>
-        {complete && (
-          <button
-            type="button"
-            className="pill tonal wird-main flex-1"
-            onClick={() => sendAndClose(JSON.parse(complete) as Command)}
-          >
-            <Check aria-hidden className="size-5" />
-            {t("handComplete")}
-          </button>
-        )}
-      </div>
-    </div>
+      }
+    />
   );
 }

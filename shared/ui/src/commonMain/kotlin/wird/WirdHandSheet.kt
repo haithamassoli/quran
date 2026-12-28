@@ -88,14 +88,16 @@ internal fun HandSheet(
             stringResource(Res.string.wird_hand_hint_day, dateText(day, now.today))
         },
         close,
+        lead = {
+            if (!tafsir) {
+                ConnectedChoices(
+                    listOf(stringResource(Res.string.wird_pages), stringResource(Res.string.wird_minutes)),
+                    if (pages) 0 else 1,
+                    { pages = it == 0 },
+                )
+            }
+        },
     ) {
-        if (!tafsir) {
-            ConnectedChoices(
-                listOf(stringResource(Res.string.wird_pages), stringResource(Res.string.wird_minutes)),
-                if (pages) 0 else 1,
-                { pages = it == 0 },
-            )
-        }
         val most = if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES
         WirdStepper(
             amount,

@@ -1,5 +1,9 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -11,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -19,11 +25,13 @@ import com.haithamassoli.aywabayan.core.wird.WirdOutlook
 import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOutlook
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.hifz.ConfirmDialog
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
+import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
@@ -72,36 +80,100 @@ internal fun WirdCustomScreen(
     val command = draft.command(now)
     val outlook = remember(now, command) { wirdOutlook(now.record, command, now.today) }
     val then = if (one == null) doors.made else doors.back
-    HifzScaffold(
+    // Out here, as the foot is another one when the phone is turned.
+    var asking by rememberSaveable { mutableStateOf(false) }
+    HifzPanes(
         title,
         doors.back,
+        header =
+            if (one == null) {
+                {
+                    ConnectedChoices(
+                        CustomKinds.map { stringResource(it.label) },
+                        CustomKinds.indexOf(draft.kind),
+                        { draft = draft.copy(kind = CustomKinds[it]) },
+                    )
+                }
+            } else {
+                null
+            },
         foot = {
-            outlook?.let { Comes(now, draft, it, changed = one == null) }
-            SaveWird(outlook?.drops == true, draft.complete) { viewModel.send(command, then) }
+            CustomFoot(
+                outlook?.let { { Comes(now, draft, it, changed = one == null) } },
+                draft.complete,
+            ) { if (outlook?.drops == true) asking = true else viewModel.send(command, then) }
         },
-    ) {
-        if (one == null) {
-            ConnectedChoices(
-                CustomKinds.map { stringResource(it.label) },
-                CustomKinds.indexOf(draft.kind),
-                { draft = draft.copy(kind = CustomKinds[it]) },
-            )
-        }
-        when (draft.kind) {
-            WirdKind.KHATMA -> KhatmaForm(now, draft.khatma) { draft = draft.copy(khatma = it) }
-            WirdKind.SURAH -> SurahForm(now, draft.surah, one == null) { draft = draft.copy(surah = it) }
-            WirdKind.READING -> GoalForm(draft.kind, draft.reading) { draft = draft.copy(reading = it) }
-            WirdKind.TAFSIR -> GoalForm(draft.kind, draft.tafsir) { draft = draft.copy(tafsir = it) }
-        }
-        if (one != null && one in now.current) {
-            EndWird(one.kind) {
-                val surah = one.surah
-                val end = if (surah == null) WirdCommand.End(one.kind) else WirdCommand.Surah(surah, emptySet())
-                viewModel.send(end, doors.back)
+        first = { DraftPart(now, draft, one, second = false) { draft = it } },
+        second = {
+            DraftPart(now, draft, one, second = true) { draft = it }
+            if (one != null && one in now.current) {
+                EndWird(one.kind) {
+                    val surah = one.surah
+                    val end = if (surah == null) WirdCommand.End(one.kind) else WirdCommand.Surah(surah, emptySet())
+                    viewModel.send(end, doors.back)
+                }
             }
+        },
+    )
+    if (asking) AskToDrop({ asking = false }) { viewModel.send(command, then) }
+}
+
+/** What the wird comes to over the button that saves it, or beside it on a phone on its side, which has no height. */
+@Composable
+private fun ColumnScope.CustomFoot(
+    comes: (@Composable () -> Unit)?,
+    enabled: Boolean,
+    save: () -> Unit,
+) {
+    val button =
+        @Composable { PrimaryButton(stringResource(Res.string.wird_save), save, enabled = enabled) }
+    if (comes != null && LocalWindowShape.current.sideways) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { comes() }
+            Box(Modifier.weight(1f)) { button() }
+        }
+    } else {
+        comes?.invoke()
+        button()
+    }
+}
+
+/** The form of the kind that is chosen: how much, then of what and when, which is the [second] part. */
+@Composable
+private fun DraftPart(
+    now: WirdShown,
+    draft: WirdDraft,
+    one: WirdOne?,
+    second: Boolean,
+    change: (WirdDraft) -> Unit,
+) {
+    when (draft.kind) {
+        WirdKind.KHATMA -> {
+            val khatma = { form: KhatmaDraft -> change(draft.copy(khatma = form)) }
+            if (second) KhatmaPart(now, draft.khatma, khatma) else KhatmaAmount(now, draft.khatma, khatma)
+        }
+
+        WirdKind.SURAH -> {
+            SurahForm(now, draft.surah, one == null, second) { change(draft.copy(surah = it)) }
+        }
+
+        WirdKind.READING -> {
+            GoalPart(draft.kind, draft.reading, second) { change(draft.copy(reading = it)) }
+        }
+
+        WirdKind.TAFSIR -> {
+            GoalPart(draft.kind, draft.tafsir, second) { change(draft.copy(tafsir = it)) }
         }
     }
 }
+
+@Composable
+private fun GoalPart(
+    kind: WirdKind,
+    draft: GoalDraft,
+    second: Boolean,
+    change: (GoalDraft) -> Unit,
+) = if (second) GoalDays(draft, change) else GoalAmount(kind, draft, change)
 
 @Composable
 private fun WirdOne.title(): String =
@@ -114,27 +186,20 @@ private fun WirdOne.title(): String =
 
 /** Another part of the mushaf is another khatma: that the place in this one goes is asked before it does. */
 @Composable
-private fun SaveWird(
-    drops: Boolean,
-    enabled: Boolean,
+private fun AskToDrop(
+    close: () -> Unit,
     save: () -> Unit,
-) {
-    var asking by rememberSaveable { mutableStateOf(false) }
-    PrimaryButton(stringResource(Res.string.wird_save), { if (drops) asking = true else save() }, enabled = enabled)
-    if (asking) {
-        ConfirmDialog(
-            stringResource(Res.string.wird_khatma_again),
-            stringResource(Res.string.wird_note_drops),
-            stringResource(Res.string.wird_begin),
-            stringResource(Res.string.saved_cancel),
-            { asking = false },
-            {
-                asking = false
-                save()
-            },
-        )
-    }
-}
+) = ConfirmDialog(
+    stringResource(Res.string.wird_khatma_again),
+    stringResource(Res.string.wird_note_drops),
+    stringResource(Res.string.wird_begin),
+    stringResource(Res.string.saved_cancel),
+    close,
+    {
+        close()
+        save()
+    },
+)
 
 /** What the draft comes to, in a line or two: [changed] says too when it takes the place of a wird there is. */
 @Composable
@@ -187,21 +252,26 @@ private fun Comes(
     if (lines.isNotEmpty()) Quiet(lines.joinToString("\n"))
 }
 
-/** Which surah, where it can still be chosen, and its days. */
+/** Which surah, where it can still be chosen, and its days: under it, or beside it where the window is wide. */
 @Composable
 private fun SurahForm(
     now: WirdShown,
     draft: SurahDraft,
     chosen: Boolean,
+    second: Boolean,
     change: (SurahDraft) -> Unit,
 ) {
+    val apart = chosen && LocalWindowShape.current.wide
+    if (second && !apart) return
     HifzGroup {
-        if (chosen) {
+        if (chosen && !second) {
             ChoiceRow(Res.string.wird_surah, draft.surah, 1..TOTAL_SURAHS, { surahName(it) }) {
                 change(draft.of(it, now))
             }
         }
-        DaysRow(Res.string.wird_surah_days, draft.weekdays) { change(draft.copy(weekdays = it)) }
+        if (second == apart) {
+            DaysRow(Res.string.wird_surah_days, draft.weekdays) { change(draft.copy(weekdays = it)) }
+        }
     }
 }
 

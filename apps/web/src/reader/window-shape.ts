@@ -4,6 +4,8 @@ export const railsQuery = "(min-width: 600px), (orientation: landscape) and (max
 const lowQuery = "(max-height: 499.98px)";
 export const spreadQuery =
   "(orientation: landscape) and (min-width: 900px) and (min-height: 600px)";
+/** A phone on its side, or any window as short: a sheet lays its content out in two halves (reader.css, wird.css). */
+export const sidewaysQuery = "(max-height: 479.98px) and (min-width: 560.02px)";
 
 export function useMedia(query: string) {
   return useSyncExternalStore(

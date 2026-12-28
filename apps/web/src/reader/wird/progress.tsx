@@ -5,7 +5,7 @@ import { wirdKhatmasDone } from "@/lib/quran";
 import { weekOrder } from "../plan-days";
 import { Segmented } from "../segmented";
 import type { KhatmaView, Progress as Period, Span, Which } from "./model";
-import { Figure, keyOf, pastWirdsOf } from "./parts";
+import { Figure, Halves, keyOf, pastWirdsOf } from "./parts";
 import { onDay, type Wird } from "./store";
 import { type WirdWords, weekdayOf } from "./words";
 
@@ -172,11 +172,14 @@ export function Progress({
   wird,
   main,
   words,
+  sideways,
 }: {
   wird: Wird;
   /** The wird to show first. */
   main: Which | undefined;
   words: WirdWords;
+  /** A low window: the chart is beside what is chosen and the figures. */
+  sideways: boolean;
 }) {
   const { book, record, khatma, today } = wird;
   const { t, amountAfter } = words;
@@ -217,151 +220,163 @@ export function Progress({
   const difference = period.before === null ? null : period.total - period.before;
   const finished = wirdKhatmasDone(book);
   const days = { period, today, words, pick: setPicked, picked };
-  return (
-    <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
-      <div className="flex flex-col gap-3">
-        <Segmented
-          label={t("tab.progress")}
-          className="plan-tabs"
-          value={span}
-          choices={spans.map((value) => ({ value, label: t(`span.${value}`) }))}
-          onChange={(value) =>
-            look(() => {
-              setSpan(value);
-              setAgo(0);
-            })
+  const chart = (
+    <>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className="icon-btn plain"
+          aria-label={t("earlier")}
+          disabled={!period.earlier}
+          onClick={() => look(() => setAgo(ago + 1))}
+        >
+          <ChevronLeft aria-hidden className="rtl:rotate-180" />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <h3 className="font-bold">{title}</h3>
+          {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        <button
+          type="button"
+          className="icon-btn plain"
+          aria-label={t("later")}
+          disabled={ago === 0}
+          onClick={() => look(() => setAgo(ago - 1))}
+        >
+          <ChevronRight aria-hidden className="rtl:rotate-180" />
+        </button>
+      </div>
+      <section className="wird-card">
+        {span === "week" ? (
+          <WeekBars {...days} />
+        ) : span === "month" ? (
+          <Calendar {...days} />
+        ) : (
+          <YearBars period={period} words={words} />
+        )}
+      </section>
+    </>
+  );
+  const figures = (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <Figure
+          value={
+            period.commitment !== null
+              ? t("percent", { value: formatNumber(period.commitment) })
+              : period.asked
+                ? t("progressOf", {
+                    value: formatNumber(period.done),
+                    target: formatNumber(period.asked),
+                  })
+                : "—"
+          }
+          label={
+            period.asked
+              ? t("commitmentDays", {
+                  done: formatNumber(period.done),
+                  // «من يوم» and «من يومين» would hide the number the reader compares with.
+                  asked:
+                    period.asked > 2
+                      ? t("daysCount", words.n(period.asked))
+                      : formatNumber(period.asked),
+                })
+              : t("noDays")
           }
         />
-        {past.length > 1 && (
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="sr-only">{t("title")}</legend>
-            {past.map((value) => (
-              <button
-                key={keyOf(value)}
-                type="button"
-                className="wird-chip-choice"
-                aria-pressed={keyOf(which) === keyOf(value)}
-                onClick={() => look(() => setWhich(value))}
-              >
-                {words.name(value)}
-              </button>
-            ))}
-          </fieldset>
-        )}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            className="icon-btn plain"
-            aria-label={t("earlier")}
-            disabled={!period.earlier}
-            onClick={() => look(() => setAgo(ago + 1))}
-          >
-            <ChevronLeft aria-hidden className="rtl:rotate-180" />
-          </button>
-          <div className="min-w-0 flex-1 text-center">
-            <h3 className="font-bold">{title}</h3>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-          </div>
-          <button
-            type="button"
-            className="icon-btn plain"
-            aria-label={t("later")}
-            disabled={ago === 0}
-            onClick={() => look(() => setAgo(ago - 1))}
-          >
-            <ChevronRight aria-hidden className="rtl:rotate-180" />
-          </button>
-        </div>
+        <Figure
+          value={words.time(period.minutes)}
+          label={
+            kind === "tafsir"
+              ? t("timeTafsir")
+              : t("pagesRead", { pages: amountAfter(period.read, true) })
+          }
+        />
+      </div>
+      {period.share !== null && (
+        <p className="wird-card text-sm">
+          {t("share", { percent: t("percent", { value: formatNumber(period.share) }) })}
+        </p>
+      )}
+      {difference !== null && (
+        <p className="wird-card text-sm">
+          {difference > 0
+            ? t("moreThan", { amount: measure(difference) })
+            : difference < 0
+              ? t("lessThan", { amount: measure(-difference) })
+              : t("sameAs")}
+        </p>
+      )}
+      {kind === "khatma" && khatma && (
         <section className="wird-card">
-          {span === "week" ? (
-            <WeekBars {...days} />
-          ) : span === "month" ? (
-            <Calendar {...days} />
-          ) : (
-            <YearBars period={period} words={words} />
-          )}
+          <div className="flex items-baseline justify-between gap-2">
+            <h4 className="font-semibold">{t("kind.khatma")}</h4>
+            <span className="text-sm font-semibold text-primary">
+              {t("percent", { value: formatNumber(khatma.percent) })}
+            </span>
+          </div>
+          <div
+            className="wird-line"
+            role="progressbar"
+            aria-valuenow={khatma.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t("kind.khatma")}
+          >
+            <i style={{ width: `${khatma.percent}%` }} />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {khatma.finished === null && khatmaLine(khatma, words)}
+          </p>
         </section>
-        {picked !== undefined && <DayDetail wird={wird} day={picked} words={words} />}
-      </div>
-      <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-2">
-          <Figure
-            value={
-              period.commitment !== null
-                ? t("percent", { value: formatNumber(period.commitment) })
-                : period.asked
-                  ? t("progressOf", {
-                      value: formatNumber(period.done),
-                      target: formatNumber(period.asked),
-                    })
-                  : "—"
-            }
-            label={
-              period.asked
-                ? t("commitmentDays", {
-                    done: formatNumber(period.done),
-                    // «من يوم» and «من يومين» would hide the number the reader compares with.
-                    asked:
-                      period.asked > 2
-                        ? t("daysCount", words.n(period.asked))
-                        : formatNumber(period.asked),
-                  })
-                : t("noDays")
+      )}
+      {/* Apart from the khatma under way: they stay once it is given up. */}
+      {kind === "khatma" && finished > 0 && (
+        <p className="wird-card text-sm">
+          {t("khatmasDone", { count: t("khatmasCount", words.n(finished)) })}
+        </p>
+      )}
+    </>
+  );
+  return (
+    <Halves
+      first={
+        <>
+          <Segmented
+            label={t("tab.progress")}
+            className="plan-tabs"
+            value={span}
+            choices={spans.map((value) => ({ value, label: t(`span.${value}`) }))}
+            onChange={(value) =>
+              look(() => {
+                setSpan(value);
+                setAgo(0);
+              })
             }
           />
-          <Figure
-            value={words.time(period.minutes)}
-            label={
-              kind === "tafsir"
-                ? t("timeTafsir")
-                : t("pagesRead", { pages: amountAfter(period.read, true) })
-            }
-          />
-        </div>
-        {period.share !== null && (
-          <p className="wird-card text-sm">
-            {t("share", { percent: t("percent", { value: formatNumber(period.share) }) })}
-          </p>
-        )}
-        {difference !== null && (
-          <p className="wird-card text-sm">
-            {difference > 0
-              ? t("moreThan", { amount: measure(difference) })
-              : difference < 0
-                ? t("lessThan", { amount: measure(-difference) })
-                : t("sameAs")}
-          </p>
-        )}
-        {kind === "khatma" && khatma && (
-          <section className="wird-card">
-            <div className="flex items-baseline justify-between gap-2">
-              <h4 className="font-semibold">{t("kind.khatma")}</h4>
-              <span className="text-sm font-semibold text-primary">
-                {t("percent", { value: formatNumber(khatma.percent) })}
-              </span>
-            </div>
-            <div
-              className="wird-line"
-              role="progressbar"
-              aria-valuenow={khatma.percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={t("kind.khatma")}
-            >
-              <i style={{ width: `${khatma.percent}%` }} />
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {khatma.finished === null && khatmaLine(khatma, words)}
-            </p>
-          </section>
-        )}
-        {/* Apart from the khatma under way: they stay once it is given up. */}
-        {kind === "khatma" && finished > 0 && (
-          <p className="wird-card text-sm">
-            {t("khatmasDone", { count: t("khatmasCount", words.n(finished)) })}
-          </p>
-        )}
-      </div>
-    </div>
+          {past.length > 1 && (
+            <fieldset className="flex flex-wrap gap-2">
+              <legend className="sr-only">{t("title")}</legend>
+              {past.map((value) => (
+                <button
+                  key={keyOf(value)}
+                  type="button"
+                  className="wird-chip-choice"
+                  aria-pressed={keyOf(which) === keyOf(value)}
+                  onClick={() => look(() => setWhich(value))}
+                >
+                  {words.name(value)}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {!sideways && chart}
+          {picked !== undefined && <DayDetail wird={wird} day={picked} words={words} />}
+          {sideways && figures}
+        </>
+      }
+      // In one column the chart is between what is chosen and the figures; beside them it is seen whole in a low window.
+      second={sideways ? chart : figures}
+    />
   );
 }

@@ -3,9 +3,7 @@ package com.haithamassoli.aywabayan.ui.wird
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.wird.nextRamadan
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
@@ -37,14 +35,13 @@ import com.haithamassoli.aywabayan.ui.resources.wird_scope_to
 import com.haithamassoli.aywabayan.ui.resources.wird_scope_whole
 import org.jetbrains.compose.resources.stringResource
 
-/** A day to finish by, or so many pages a day, of the mushaf or a part of it. */
+/** A day to finish the khatma by, or so many pages a day. */
 @Composable
-internal fun KhatmaForm(
+internal fun KhatmaAmount(
     now: WirdShown,
     draft: KhatmaDraft,
     change: (KhatmaDraft) -> Unit,
 ) {
-    val khatma = now.record.khatma
     HifzGroup {
         SettingsChoicesRow(
             stringResource(Res.string.wird_khatma_plan),
@@ -65,6 +62,16 @@ internal fun KhatmaForm(
             coarse = false,
         ) { change(draft.copy(rate = it)) }
     }
+}
+
+/** What it is of, the mushaf or a part of it, on which days, and the page it goes on from. */
+@Composable
+internal fun KhatmaPart(
+    now: WirdShown,
+    draft: KhatmaDraft,
+    change: (KhatmaDraft) -> Unit,
+) {
+    val khatma = now.record.khatma
     HifzGroup {
         SettingsChoicesRow(
             stringResource(Res.string.wird_scope),

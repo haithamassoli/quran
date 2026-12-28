@@ -1,5 +1,6 @@
 import { BookMarked, Bookmark, BookOpen, Check, FileText, Minus, Pause, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { formatNumber } from "@/lib/format";
 import type { Bar, Stand, Which, WirdRecord } from "./model";
 import { Ring } from "./ring";
@@ -117,4 +118,39 @@ export function Figure({ value, label }: { value: string; label: string }) {
       <p className="text-sm text-muted-foreground">{label}</p>
     </div>
   );
+}
+
+/**
+ * A screen in two parts over its [foot]: one under the other, or, on a phone on its side, beside each other, each
+ * scrolling by itself with the foot in the second column, or in the first with [footFirst] (wird.css).
+ *
+ * @param form a column to be read down, however wide the window; else the parts are beside each other in a wide one too.
+ */
+export function Halves({
+  first,
+  second,
+  foot,
+  footFirst,
+  form,
+}: {
+  first: ReactNode;
+  second: ReactNode;
+  foot?: ReactNode;
+  footFirst?: boolean;
+  form?: boolean;
+}) {
+  return (
+    <div className="wird-split" data-form={form} data-foot-first={footFirst}>
+      <div className="wird-halves">
+        <div className="wird-half">{first}</div>
+        <div className="wird-half">{second}</div>
+      </div>
+      {foot}
+    </div>
+  );
+}
+
+/** The tabs of a screen, in the [bar] of the sheet when that has a place for them, which a low window has no row for. */
+export function Tabs({ bar, children }: { bar: HTMLElement | null; children: ReactNode }) {
+  return bar ? createPortal(children, bar) : children;
 }

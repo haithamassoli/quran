@@ -1,8 +1,8 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,8 +35,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentWithReceiverOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import org.jetbrains.compose.resources.DrawableResource
@@ -66,83 +72,107 @@ internal fun HifzScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     HifzFrame(title, onBack, actions, header, foot) { padding ->
-        Box(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                Modifier.widthIn(max = width).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
-            )
-        }
+        ScrollingColumn(padding, width, rememberScrollState(), content)
     }
 }
 
 /**
  * A screen of two parts: one above the other, or beside each other where the window is wide ([WindowShape.wide]), each
- * scrolling by itself. There the foot is under [second], or under [first] with [footFirst]. What a part remembers is
- * kept outside of it, or turning the phone would lose it.
+ * scrolling by itself. There the foot is under [second], or under [first] with [footFirst].
+ *
+ * Turning the phone moves the parts without recreating them, as in [SheetColumns]: a question that is open over one
+ * stays open. The [foot] goes from one place to another, and what it remembers is kept outside of it.
  */
 @Composable
 internal fun HifzPanes(
     title: String,
     onBack: () -> Unit,
-    foot: @Composable ColumnScope.() -> Unit,
+    foot: (@Composable ColumnScope.() -> Unit)?,
     first: @Composable ColumnScope.() -> Unit,
     second: @Composable ColumnScope.() -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     footFirst: Boolean = false,
 ) {
-    if (!LocalWindowShape.current.wide) {
-        HifzScaffold(title, onBack, actions, header, foot) {
-            first()
-            second()
-        }
-        return
-    }
-    HifzFrame(title, onBack, actions, header) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Row(
-                Modifier.widthIn(max = HifzWideWidth).fillMaxSize().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(PaneGap),
-            ) {
-                Pane(foot.takeIf { footFirst }, Modifier.weight(1f), first)
-                Pane(foot.takeUnless { footFirst }, Modifier.weight(1f), second)
+    val currentFirst by rememberUpdatedState(first)
+    val currentSecond by rememberUpdatedState(second)
+    val firstPart = remember { movableContentWithReceiverOf<ColumnScope> { currentFirst() } }
+    val secondPart = remember { movableContentWithReceiverOf<ColumnScope> { currentSecond() } }
+    val scroll = rememberScrollState()
+    val wide = LocalWindowShape.current.wide
+    HifzFrame(title, onBack, actions, header, foot.takeUnless { wide }) { padding ->
+        // One composition for both layouts: a part cannot be moved into one that is only made when it is measured.
+        if (wide) {
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                Row(
+                    Modifier.widthIn(max = HifzWideWidth).fillMaxSize().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(PaneGap),
+                ) {
+                    Pane(foot.takeIf { footFirst }, scroll, Modifier.weight(1f)) { firstPart() }
+                    Pane(foot.takeUnless { footFirst }, rememberScrollState(), Modifier.weight(1f)) { secondPart() }
+                }
+            }
+        } else {
+            ScrollingColumn(padding, HifzWidth, scroll) {
+                firstPart()
+                secondPart()
             }
         }
     }
 }
 
 @Composable
+private fun ScrollingColumn(
+    padding: PaddingValues,
+    width: Dp,
+    scroll: ScrollState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize().padding(padding).verticalScroll(scroll),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            Modifier.widthIn(max = width).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
 private fun Pane(
     foot: (@Composable ColumnScope.() -> Unit)?,
+    scroll: ScrollState,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxHeight()) {
-        val height = maxHeight
-        Column {
+    Column(modifier.fillMaxHeight()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+        if (foot != null) {
+            // Large text on a low screen: an examiner's counts would push their own button out of it.
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                Modifier
+                    .atMostOfHeight(FOOT_SHARE)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 8.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
+                content = foot,
             )
-            if (foot != null) {
-                // Large text on a low screen: an examiner's counts would push their own button out of it.
-                Column(
-                    Modifier
-                        .heightIn(max = height * FOOT_SHARE)
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 8.dp, bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = foot,
-                )
-            }
         }
     }
 }
+
+/** No higher than [share] of the height there is, and as low as its content. */
+private fun Modifier.atMostOfHeight(share: Float) =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(maxHeight = (constraints.maxHeight * share).toInt()))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /** [HifzScaffold] for a content that scrolls by itself. */
 @Composable

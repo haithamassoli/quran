@@ -3,17 +3,12 @@ package com.haithamassoli.aywabayan.ui.wird
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.heading
@@ -31,27 +25,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdOffer
-import com.haithamassoli.aywabayan.core.wird.WirdOutlook
 import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.core.wird.nextRamadan
 import com.haithamassoli.aywabayan.core.wird.offers
-import com.haithamassoli.aywabayan.core.wird.wirdOutlook
-import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.DayForms
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
+import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
 import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.WeekFromSaturday
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
-import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.joinedShape
-import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.WirdCustomRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
@@ -65,18 +50,9 @@ import com.haithamassoli.aywabayan.ui.resources.ic_refresh
 import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_dawn
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_noon
-import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_add_more
-import com.haithamassoli.aywabayan.ui.resources.wird_begin
 import com.haithamassoli.aywabayan.ui.resources.wird_custom
-import com.haithamassoli.aywabayan.ui.resources.wird_customize
 import com.haithamassoli.aywabayan.ui.resources.wird_every_day
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_amount
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_days
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_end
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_from
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_length
-import com.haithamassoli.aywabayan.ui.resources.wird_fact_prayer
 import com.haithamassoli.aywabayan.ui.resources.wird_from_to
 import com.haithamassoli.aywabayan.ui.resources.wird_group_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_group_more
@@ -104,7 +80,6 @@ import com.haithamassoli.aywabayan.ui.resources.wird_start_hifz
 import com.haithamassoli.aywabayan.ui.resources.wird_start_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_start_title
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -117,18 +92,40 @@ internal fun WirdAddScreen(
     viewModel: WirdViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
-    HifzScaffold(stringResource(Res.string.wird_add_more), doors.back, foot = { CustomWird(doors) }) {
-        if (now != null) WirdGallery(now, { viewModel.send(it, doors.made) }, doors)
+    val title = stringResource(Res.string.wird_add_more)
+    if (now == null) {
+        HifzScaffold(title, doors.back) {}
+    } else {
+        WirdGalleryScreen(title, now, { viewModel.send(it, doors.made) }, doors)
     }
+}
+
+/** The ready wirds as a screen of their own, under [lead]. */
+@Composable
+internal fun WirdGalleryScreen(
+    title: String,
+    now: WirdShown,
+    send: (WirdCommand) -> Unit,
+    doors: WirdDoors,
+    lead: @Composable () -> Unit = {},
+) {
+    var chosen by rememberSerializable { mutableStateOf<WirdTemplate?>(null) }
+    HifzPanes(
+        title,
+        doors.back,
+        foot = { CustomWird(doors) },
+        first = {
+            lead()
+            WirdGallery(now, doors, second = false) { chosen = it }
+        },
+        second = { WirdGallery(now, doors, second = true) { chosen = it } },
+    )
+    ChosenWird(now, chosen, send, doors) { chosen = null }
 }
 
 /** What a reader without a wird sees of «وردي». */
 @Composable
-internal fun ColumnScope.WirdStart(
-    now: WirdShown,
-    send: (WirdCommand) -> Unit,
-    doors: WirdDoors,
-) {
+internal fun WirdStart() {
     Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(Res.string.wird_start_title),
@@ -141,7 +138,6 @@ internal fun ColumnScope.WirdStart(
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-    WirdGallery(now, send, doors)
 }
 
 /** The foot under a gallery. */
@@ -155,18 +151,19 @@ internal fun CustomWird(doors: WirdDoors) {
 }
 
 /**
- * The ready wirds by what they are read for. One tap shows what a wird comes to and a second begins it; one the reader
- * has already opens where it is changed. «الحفظ» stands among them while it has no plan.
+ * The ready wirds by what they are read for, in two parts: the [second] is under the first, or beside it. One tap shows
+ * what a wird comes to ([choose]) and a second begins it; one the reader has already opens where it is changed. «الحفظ»
+ * stands among them while it has no plan.
  */
 @Composable
 internal fun ColumnScope.WirdGallery(
     now: WirdShown,
-    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
+    second: Boolean,
+    choose: (WirdTemplate) -> Unit,
 ) {
     val offers = remember(now) { now.record.offers(now.today) }
-    var chosen by rememberSerializable { mutableStateOf<WirdTemplate?>(null) }
-    for ((title, kind) in Groups) {
+    for ((title, kind) in if (second) Groups.drop(GROUPS_FIRST) else Groups.take(GROUPS_FIRST)) {
         val group = offers.filter { it.kind == kind }
         val hifz = kind == WirdKind.TAFSIR && now.hifz == null
         SectionTitle(title)
@@ -177,7 +174,7 @@ internal fun ColumnScope.WirdGallery(
                     if (offer.set) {
                         doors.open(WirdEditRoute(offer.kind, offer.surah))
                     } else {
-                        chosen = offer.template
+                        choose(offer.template)
                     }
                 }
             }
@@ -191,23 +188,6 @@ internal fun ColumnScope.WirdGallery(
                 )
             }
         }
-    }
-    val close = { chosen = null }
-    ClosedByAppShortcut(close)
-    offers.find { it.template == chosen }?.let { offer ->
-        WirdPreview(
-            now,
-            offer,
-            begin = {
-                close()
-                send(offer.command)
-            },
-            customize = {
-                close()
-                doors.open(WirdCustomRoute(offer.template))
-            },
-            close,
-        )
     }
 }
 
@@ -235,59 +215,6 @@ private fun OfferRow(
     )
 }
 
-/** What the wird comes to, before it is begun: nothing here has to be filled in. */
-@Composable
-private fun WirdPreview(
-    now: WirdShown,
-    offer: WirdOffer,
-    begin: () -> Unit,
-    customize: () -> Unit,
-    close: () -> Unit,
-) {
-    val outlook = remember(now, offer) { wirdOutlook(now.record, offer.command, now.today) } ?: return
-    WirdSheetFrame(offer.template.title(), offer.template.line(now.today), close) {
-        val facts = outlook.facts(offer.command, now.today)
-        if (facts.isNotEmpty()) {
-            HifzGroup {
-                for ((label, value) in facts) {
-                    SegmentedListItem(
-                        shapes = ListItemDefaults.shapes(),
-                        colors = settingsItemColors(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        trailingContent = { Text(value, style = MaterialTheme.typography.titleMediumEmphasized) },
-                    ) { Text(stringResource(label)) }
-                }
-            }
-        }
-        outlook.note()?.let { Quiet(it) }
-        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PrimaryButton(stringResource(Res.string.wird_begin), begin, Modifier.weight(1f).fillMaxHeight())
-            SecondaryButton(stringResource(Res.string.wird_customize), customize, Modifier.fillMaxHeight())
-        }
-    }
-}
-
-/** What it asks for, and from when until when; nothing that the first day being today already says. */
-@Composable
-private fun WirdOutlook.facts(
-    command: WirdCommand,
-    today: Int,
-): List<Pair<StringResource, String>> =
-    buildList {
-        if (target > 0) {
-            val amount = counted(target, formsOf(pages))
-            val said = if (kind == WirdKind.SURAH) amount else stringResource(Res.string.wird_a_day, amount)
-            add(Res.string.wird_fact_amount to said)
-        }
-        if (command is WirdCommand.Surah) add(Res.string.wird_fact_days to daysText(command.weekdays))
-        prayer?.let { add(Res.string.wird_fact_prayer to counted(it, PageForms)) }
-        // «يوم الجمعة» says when the first of them is.
-        val named = command is WirdCommand.Surah && command.weekdays.size == 1
-        if (from > today && !named) add(Res.string.wird_fact_from to dayLabel(from, today))
-        end?.let { add(Res.string.wird_fact_end to dateText(it, today)) }
-        days?.let { add(Res.string.wird_fact_length to counted(it, DayForms)) }
-    }
-
 /** «كل يوم», «يوم الجمعة», «السبت، الاثنين». */
 @Composable
 internal fun daysText(weekdays: Set<Int>): String =
@@ -298,7 +225,7 @@ internal fun daysText(weekdays: Set<Int>): String =
     }
 
 @Composable
-private fun WirdTemplate.title(): String {
+internal fun WirdTemplate.title(): String {
     val surah = surah
     return if (surah != null) {
         surahTitle(surah)
@@ -319,7 +246,7 @@ private fun WirdTemplate.title(): String {
 }
 
 @Composable
-private fun WirdTemplate.line(today: Int): String =
+internal fun WirdTemplate.line(today: Int): String =
     when (this) {
         WirdTemplate.QUARTER, WirdTemplate.PAGES, WirdTemplate.TAFSIR -> {
             stringResource(Res.string.wird_every_day)
@@ -379,3 +306,6 @@ private val Groups =
         Res.string.wird_group_surahs to WirdKind.SURAH,
         Res.string.wird_group_more to WirdKind.TAFSIR,
     )
+
+/** Of [Groups], those of the first part: about half of the rows. */
+private const val GROUPS_FIRST = 2

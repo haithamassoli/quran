@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -35,6 +36,7 @@ import com.haithamassoli.aywabayan.core.wird.prayerPages
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.Hint
@@ -57,13 +59,15 @@ import com.haithamassoli.aywabayan.ui.resources.wird_rest
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The first wird of today, large, over its week. */
+/** The first wird of today, large, over its week, which stands beside it where the window is wide. */
 @Composable
 internal fun WirdHero(
     now: WirdShown,
     main: WirdStand,
     open: (WirdSheet) -> Unit,
 ) {
+    val shape = LocalWindowShape.current
+    val ring = if (shape.sideways) LowHeroRing else HeroRing
     HifzCard {
         Column(
             Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -71,25 +75,28 @@ internal fun WirdHero(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                WirdRing(main.share, Modifier.size(HeroRing))
-                HeroText(main)
+                WirdRing(main.share, Modifier.size(ring))
+                HeroText(main, ring)
             }
             // A guide and nothing more: the day asks for the whole of it, whenever it is read.
             prayerPages(main.target)?.takeIf { main.pending && main.pages && main.kind != WirdKind.SURAH }?.let {
                 Hint(stringResource(Res.string.wird_by_prayer, counted(it, formsAfter(pages = true))))
             }
-            Week(now, main.one, open)
+            if (!shape.wide) WirdWeek(now, main.one, open)
         }
     }
 }
 
 /** The ring does not grow with the text of the system, so what is inside it grows only as far as there is room. */
 @Composable
-private fun HeroText(main: WirdStand) {
+private fun HeroText(
+    main: WirdStand,
+    ring: Dp,
+) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, MOST_SCALE))) {
         Column(
-            Modifier.width(HeroRing * HERO_TEXT).semantics(mergeDescendants = true) {},
+            Modifier.width(ring * HERO_TEXT).semantics(mergeDescendants = true) {},
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -138,7 +145,7 @@ internal fun WirdStand.detail(): String =
 
 /** From Saturday to Friday. A day that has come opens what was read on it. */
 @Composable
-private fun Week(
+internal fun WirdWeek(
     now: WirdShown,
     one: WirdOne,
     open: (WirdSheet) -> Unit,
@@ -192,5 +199,8 @@ internal fun spoken(
 ): String = if (said == null) name else "$name، $said"
 
 private val HeroRing = 220.dp
+
+/** A phone on its side shows the whole of it without scrolling. */
+private val LowHeroRing = 188.dp
 private const val HERO_TEXT = 0.62f
 private const val MOST_SCALE = 1.15f

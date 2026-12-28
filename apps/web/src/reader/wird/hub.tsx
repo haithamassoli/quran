@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Lead, Lines, Rows } from "../hifz/parts";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
+import { sidewaysQuery, useMedia } from "../window-shape";
 import { Custom } from "./custom";
 import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
 import { Gallery, Preview } from "./gallery";
 import { ByHand } from "./hand";
 import type { Command, Offer, Progress as Period, PlanCommand, Which } from "./model";
-import { icons, keyOf, pastWirdsOf, wirdsOf } from "./parts";
+import { Halves, icons, keyOf, pastWirdsOf, Tabs, wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { useWird } from "./store";
 import { Today } from "./today";
@@ -68,6 +69,8 @@ export function WirdSheet({
     setWay([{ at: "home" }]);
   };
   const body = useRef<HTMLDivElement>(null);
+  const sideways = useMedia(sidewaysQuery);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   // With nothing to look back at there are no tabs, and the way out of «تقدّمي» would be gone.
   const shown = pastWirdsOf(record).length > 0 ? tab : "today";
   const place = `${way.length}-${screen.at}-${shown}`;
@@ -124,47 +127,51 @@ export function WirdSheet({
       onClose={onClose}
       back={leave && { label: back, onBack: leave }}
       actions={
-        screen.at === "home" &&
-        wirds.length > 0 && (
-          <>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t("pause")}
-              onClick={() => go({ at: "pause" })}
-            >
-              <Pause aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t("edit")}
-              onClick={() => go({ at: "wirds" })}
-            >
-              <SlidersHorizontal aria-hidden />
-            </button>
-          </>
-        )
+        <>
+          {sideways && <div ref={setBar} className="wird-bar-tabs" />}
+          {screen.at === "home" && wirds.length > 0 && (
+            <>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("pause")}
+                onClick={() => go({ at: "pause" })}
+              >
+                <Pause aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("edit")}
+                onClick={() => go({ at: "wirds" })}
+              >
+                <SlidersHorizontal aria-hidden />
+              </button>
+            </>
+          )}
+        </>
       }
     >
       <div className="wird @container" data-screen={screen.at}>
         {screen.at === "home" && (
           <>
             {pastWirdsOf(record).length > 0 && (
-              <Segmented
-                label={t("title")}
-                className="plan-tabs"
-                value={tab}
-                choices={(["today", "progress"] as const).map((value) => ({
-                  value,
-                  label: t(`tab.${value}`),
-                }))}
-                onChange={setTab}
-              />
+              <Tabs bar={bar}>
+                <Segmented
+                  label={t("title")}
+                  className="plan-tabs"
+                  value={tab}
+                  choices={(["today", "progress"] as const).map((value) => ({
+                    value,
+                    label: t(`tab.${value}`),
+                  }))}
+                  onChange={setTab}
+                />
+              </Tabs>
             )}
             {shown === "today" && !wirds.length ? (
               <>
-                <div className="mt-2 text-center">
+                <div className="wird-welcome mt-2 text-center">
                   <h3 className="text-3xl leading-tight font-bold">{t("startTitle")}</h3>
                   <p className="mt-1 text-muted-foreground">{t("startHint")}</p>
                 </div>
@@ -173,6 +180,7 @@ export function WirdSheet({
             ) : shown === "today" ? (
               <Today
                 wird={wird}
+                sideways={sideways}
                 week={week}
                 words={words}
                 add={(kind) =>
@@ -190,7 +198,7 @@ export function WirdSheet({
                 }
               />
             ) : (
-              <Progress wird={wird} main={lead ?? undefined} words={words} />
+              <Progress wird={wird} main={lead ?? undefined} words={words} sideways={sideways} />
             )}
           </>
         )}
@@ -205,7 +213,7 @@ export function WirdSheet({
           />
         )}
         {screen.at === "custom" && (
-          <Custom wird={wird} words={words} start={screen.start} done={home} />
+          <Custom wird={wird} words={words} start={screen.start} done={home} bar={bar} />
         )}
         {screen.at === "hand" && (
           <ByHand
@@ -217,53 +225,58 @@ export function WirdSheet({
           />
         )}
         {screen.at === "pause" && (
-          <div className="wird-form">
-            <p className="px-1 text-muted-foreground">{t("pauseHint")}</p>
-            <Rows>
-              {(
-                [
-                  ["today", 1],
-                  ["three", 3],
-                  ["week", 7],
-                  ["open", null],
-                ] as const
-              ).map(([name, days]) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="wird-row"
-                  onClick={() => {
-                    if (!send({ type: "pause", days })) return;
-                    setTab("today");
-                    home();
-                  }}
-                >
-                  <Lines
-                    title={t(`pauseFor.${name}`)}
-                    detail={
-                      days === null
-                        ? t("backAny")
-                        : days === 1
-                          ? t("backTomorrow")
-                          : t("backOn", { day: words.day(today + days) })
-                    }
-                  />
-                  <Lead />
-                </button>
-              ))}
-            </Rows>
-            {on.paused && (
-              <button
-                type="button"
-                className="primary-btn wird-main"
-                onClick={() => {
-                  if (send({ type: "resume" })) home();
-                }}
-              >
-                {t("resume")}
-              </button>
-            )}
-          </div>
+          <Halves
+            form
+            first={<p className="px-1 text-muted-foreground">{t("pauseHint")}</p>}
+            second={
+              <>
+                <Rows>
+                  {(
+                    [
+                      ["today", 1],
+                      ["three", 3],
+                      ["week", 7],
+                      ["open", null],
+                    ] as const
+                  ).map(([name, days]) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="wird-row"
+                      onClick={() => {
+                        if (!send({ type: "pause", days })) return;
+                        setTab("today");
+                        home();
+                      }}
+                    >
+                      <Lines
+                        title={t(`pauseFor.${name}`)}
+                        detail={
+                          days === null
+                            ? t("backAny")
+                            : days === 1
+                              ? t("backTomorrow")
+                              : t("backOn", { day: words.day(today + days) })
+                        }
+                      />
+                      <Lead />
+                    </button>
+                  ))}
+                </Rows>
+                {on.paused && (
+                  <button
+                    type="button"
+                    className="primary-btn wird-main"
+                    onClick={() => {
+                      if (send({ type: "resume" })) home();
+                    }}
+                  >
+                    {t("resume")}
+                  </button>
+                )}
+              </>
+            }
+          />
         )}
         {screen.at === "wirds" && (
           <div className="wird-form">

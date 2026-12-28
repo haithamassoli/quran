@@ -19,6 +19,7 @@ import { nextRamadan, wirdOffers } from "@/lib/quran";
 import { Lead, Lines, Rows, Section } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
 import type { Kind, Offer, Which } from "./model";
+import { Halves } from "./parts";
 import { outlookOf, type Wird } from "./store";
 import type { WirdWords } from "./words";
 
@@ -64,66 +65,68 @@ export function Gallery({
   const { view } = useHifz();
   const offers = JSON.parse(wirdOffers(book, today)) as Offer[];
   const [first, last] = nextRamadan(today) as [number, number];
+  const sections = groups.map((group) => (
+    <Section key={group} title={t(`group.${group}`)}>
+      <Rows>
+        {offers
+          .filter(({ kind }) => kind === group)
+          .map((offer) => {
+            const { template, kind, surah, set } = offer;
+            const Icon = icons[template];
+            return (
+              <button
+                key={template}
+                type="button"
+                className="wird-row"
+                onClick={() => (set ? edit({ kind, surah }) : pick(offer))}
+              >
+                <Tile>
+                  <Icon aria-hidden />
+                </Tile>
+                <Lines
+                  title={t(`offer.${template}`)}
+                  detail={
+                    template === "ramadan"
+                      ? t("offerLine.ramadan", {
+                          first: words.dayMonth(first),
+                          last: words.dayMonth(last),
+                        })
+                      : t(`offerLine.${template}`)
+                  }
+                />
+                {set ? (
+                  <Check role="img" aria-label={t("isSet")} className="size-5 text-primary" />
+                ) : (
+                  <Plus aria-hidden className="size-5 text-primary" />
+                )}
+              </button>
+            );
+          })}
+        {group === "tafsir" && !view.started && (
+          <button type="button" className="wird-row" onClick={openHifz}>
+            <Tile>
+              <Star aria-hidden />
+            </Tile>
+            <Lines title={t("kind.hifz")} detail={t("offerLine.hifz")} />
+            <Lead />
+          </button>
+        )}
+      </Rows>
+    </Section>
+  ));
   return (
-    <>
-      <div className="wird-gallery">
-        {groups.map((group) => (
-          <Section key={group} title={t(`group.${group}`)}>
-            <Rows>
-              {offers
-                .filter(({ kind }) => kind === group)
-                .map((offer) => {
-                  const { template, kind, surah, set } = offer;
-                  const Icon = icons[template];
-                  return (
-                    <button
-                      key={template}
-                      type="button"
-                      className="wird-row"
-                      onClick={() => (set ? edit({ kind, surah }) : pick(offer))}
-                    >
-                      <Tile>
-                        <Icon aria-hidden />
-                      </Tile>
-                      <Lines
-                        title={t(`offer.${template}`)}
-                        detail={
-                          template === "ramadan"
-                            ? t("offerLine.ramadan", {
-                                first: words.dayMonth(first),
-                                last: words.dayMonth(last),
-                              })
-                            : t(`offerLine.${template}`)
-                        }
-                      />
-                      {set ? (
-                        <Check role="img" aria-label={t("isSet")} className="size-5 text-primary" />
-                      ) : (
-                        <Plus aria-hidden className="size-5 text-primary" />
-                      )}
-                    </button>
-                  );
-                })}
-              {group === "tafsir" && !view.started && (
-                <button type="button" className="wird-row" onClick={openHifz}>
-                  <Tile>
-                    <Star aria-hidden />
-                  </Tile>
-                  <Lines title={t("kind.hifz")} detail={t("offerLine.hifz")} />
-                  <Lead />
-                </button>
-              )}
-            </Rows>
-          </Section>
-        ))}
-      </div>
-      <div className="plan-foot">
-        <button type="button" className="pill tonal wird-main flex-1" onClick={custom}>
-          <Plus aria-hidden className="size-5" />
-          {t("custom")}
-        </button>
-      </div>
-    </>
+    <Halves
+      first={<div className="wird-gallery">{sections.slice(0, 2)}</div>}
+      second={<div className="wird-gallery">{sections.slice(2)}</div>}
+      foot={
+        <div className="plan-foot">
+          <button type="button" className="pill tonal wird-main flex-1" onClick={custom}>
+            <Plus aria-hidden className="size-5" />
+            {t("custom")}
+          </button>
+        </div>
+      }
+    />
   );
 }
 
@@ -171,31 +174,41 @@ export function Preview({
         ? t("replaces")
         : t("keepsPage", { page: formatNumber(at) });
   return (
-    <div className="wird-form">
-      <div className="flex flex-col items-center gap-3 py-4 text-center">
-        <span className="wird-tile large">
-          <Icon aria-hidden />
-        </span>
-        <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
-      </div>
-      <dl className="wird-card wird-facts">
-        {facts.map(([name, value]) => (
-          <div key={name}>
-            <dt>{factName(name)}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {note && <p className="px-1 text-center text-muted-foreground">{note}</p>}
-      {paused && <p className="px-1 text-center text-muted-foreground">{t("whilePaused")}</p>}
-      <div className="plan-foot">
-        <button type="button" className="primary-btn wird-main flex-1" onClick={begin}>
-          {t("begin")}
-        </button>
-        <button type="button" className="pill tonal wird-main flex-1" onClick={customize}>
-          {t("customize")}
-        </button>
-      </div>
-    </div>
+    <Halves
+      form
+      footFirst
+      first={
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <span className="wird-tile large">
+            <Icon aria-hidden />
+          </span>
+          <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
+        </div>
+      }
+      second={
+        <>
+          <dl className="wird-card wird-facts">
+            {facts.map(([name, value]) => (
+              <div key={name}>
+                <dt>{factName(name)}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {note && <p className="px-1 text-center text-muted-foreground">{note}</p>}
+          {paused && <p className="px-1 text-center text-muted-foreground">{t("whilePaused")}</p>}
+        </>
+      }
+      foot={
+        <div className="plan-foot">
+          <button type="button" className="primary-btn wird-main flex-1" onClick={begin}>
+            {t("begin")}
+          </button>
+          <button type="button" className="pill tonal wird-main flex-1" onClick={customize}>
+            {t("customize")}
+          </button>
+        </div>
+      }
+    />
   );
 }

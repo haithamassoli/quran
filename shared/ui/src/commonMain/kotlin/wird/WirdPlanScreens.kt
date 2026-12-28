@@ -20,6 +20,7 @@ import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.surahDays
 import com.haithamassoli.aywabayan.ui.hifz.ConfirmDialog
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
+import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
 import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.IconTile
@@ -52,8 +53,12 @@ internal fun WirdPlansScreen(
     viewModel: WirdViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
-    HifzScaffold(stringResource(Res.string.wird_edit), doors.back) {
-        if (now == null) return@HifzScaffold
+    val title = stringResource(Res.string.wird_edit)
+    if (now == null) {
+        HifzScaffold(title, doors.back) {}
+        return
+    }
+    HifzPanes(title, doors.back, foot = null, first = {
         JoinedRows(now.current) { one, shape ->
             HifzRow(
                 one.name(),
@@ -68,9 +73,10 @@ internal fun WirdPlansScreen(
             { doors.open(WirdAddRoute) },
             Modifier.fillMaxWidth(),
         )
+    }, second = {
         SectionTitle(Res.string.wird_reminder_title)
         HifzGroup { WirdReminderRows() }
-    }
+    })
 }
 
 /** What a wird asks of a week, in a line: «١٥ دقيقة في اليوم», «٣ س و١٥ د في الأسبوع». */

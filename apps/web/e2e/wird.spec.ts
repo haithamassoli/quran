@@ -89,3 +89,39 @@ test("the only wird, given up while the progress was open, leaves the way to beg
   await press(page, "أوقفه");
   await expect(sheet(page).getByText("ابدأ وردك")).toBeVisible();
 });
+
+test("on a phone on its side the day, its button and the week are seen without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 780, height: 330 });
+  await reader(page);
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await page.goto("/");
+  await page.getByRole("button", { name: "الأدوات", exact: true }).click();
+  await page.getByRole("button", { name: "وردي", exact: true }).click();
+  await press(page, /^صفحتان كل يوم/);
+  await expect(sheet(page).getByRole("button", { name: "ابدأ", exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await press(page, "ابدأ");
+  await expect(sheet(page).locator(".wird-hero")).toBeInViewport({ ratio: 1 });
+  await expect(sheet(page).getByRole("button", { name: "تابع القراءة" })).toBeInViewport({
+    ratio: 1,
+  });
+  await sheet(page).getByText("تقدّمي", { exact: true }).click();
+  await expect(sheet(page).locator(".wird-bars")).toBeInViewport({ ratio: 1 });
+
+  // A form begun on its side goes on upright, and back.
+  await press(page, "تعديل الأوراد");
+  await press(page, /^القراءة/);
+  await press(page, "صفحات: ٣");
+  const save = sheet(page).getByRole("button", { name: "حفظ", exact: true });
+  for (const [width, height] of [
+    [390, 780],
+    [780, 330],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(sheet(page).getByText("٣", { exact: true })).toBeVisible();
+    await expect(save).toBeInViewport({ ratio: 1 });
+  }
+});
