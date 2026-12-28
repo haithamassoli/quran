@@ -93,7 +93,7 @@ private fun ClosedRange<AyahKey>.recitedBy(state: ListeningState): ClosedRange<A
 }
 
 /** Where a recitation stands, as far as a repeat that ended there can be offered again. */
-private val ListeningState.standing get() = listOf(key, reciter, excerpt, active, playing)
+private val ListeningState.standing get() = listOf(key, reciter, excerpt, active, playing, repeat)
 
 /** «مرتين»، «٣ مرات», for a number with an end. */
 @Composable

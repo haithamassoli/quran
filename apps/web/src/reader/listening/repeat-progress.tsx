@@ -39,8 +39,8 @@ export function RepeatProgress({ repeat }: { repeat: RepeatInfo }) {
 }
 
 /** Where a recitation stands, as far as a repeat that ended there can be offered again. */
-const standing = ({ surah, ayah, reader, excerpt, phase }: RecitationState) =>
-  [surah, ayah, reader, excerpt?.info.id, phase].join();
+const standing = ({ surah, ayah, reader, excerpt, phase, repeat }: RecitationState) =>
+  [surah, ayah, reader, excerpt?.info.id, phase, Boolean(repeat)].join();
 
 /**
  * Says that a repeat is complete, once the reader can see it: the voice may have stopped behind another tab, on the

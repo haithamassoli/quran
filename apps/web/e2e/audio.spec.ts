@@ -166,6 +166,12 @@ test("a repeated ayah stops the voice after its last time, and a passage picked 
   await again.click();
   await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
   await expect(again).toBeVisible();
+  // Another repeat, chosen while the voice waits, takes the place of the one that is offered.
+  await button(page, "التكرار والسرعة").click();
+  await button(page, "الآية").click();
+  await expect(again).toHaveCount(0, { timeout: 1000 });
+  await button(page, "إيقاف التكرار").click();
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: /، وضع الاستماع$/ }).click();
   await button(page, "تكرار").click();
