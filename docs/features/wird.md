@@ -15,10 +15,22 @@ paths:
 
 # «وردي», the daily reading
 
-A daily portion of reading, of a khatma or of tafsir, counted while the reader reads. On the phones it opens from the
-menu of the modes (⋯ on a phone on its side), on the web from «الأدوات» or the rail. Once there is a wird, a small
-ring in the reader's bars opens it too. «الحفظ» among the first choices leads to [«حفظي»](hifz.md), which has a
-portion of its own.
+A daily portion of reading, of a khatma or of tafsir, or a surah on days of its own, counted while the reader reads.
+On the phones it opens from the menu of the modes (⋯ on a phone on its side), on the web from «الأدوات» or the rail.
+Once there is a wird, a small ring in the reader's bars opens it too.
+
+## Beginning one
+
+- The first screen is a list of ready wirds, and «أضف وردًا» in «تعديل الأوراد» opens the same list later. Each shows
+  what it comes to before it begins, and what it changes of the wirds there are. «ورد مخصص» makes one by hand, on the
+  page that also changes it afterwards.
+- There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
+  reader has takes the place of its amount; a khatma under way keeps its page.
+- What a wird comes to a prayer is a hint. A day has one portion and one reminder, not five.
+- «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
+  of another khatma: it would throw away their place.
+- «الحفظ» in the list leads to [«حفظي»](hifz.md), which has a portion of its own.
+- The ready wirds are in the shared code (`WirdTemplates.kt`) and only set what a reader could set by hand.
 
 ## What counts
 
@@ -42,10 +54,23 @@ portion of its own.
 - Ramadan is calculated and can be a day off. A new khatma waits for it; one under way goes on until the end of
   Ramadan.
 - Giving a khatma up forgets its place, not what was read.
+- It can be a part of the mushaf, some juz or some surahs. Another part is another khatma, so changing it asks first
+  when a place would be lost. The old one asks for nothing more that day, unless its portion was read.
+- Only khatmas of the whole mushaf are counted as such, or called one when they end.
+
+## A surah on its days
+
+- Only the days it is asked for show it. On a day that asks for nothing, the screen names the next one.
+- It is done once all its pages were read in the app that day, in any order. A page or two of a long surah turned too
+  fast are forgiven once its last page was read.
+- Its check mark says it was read elsewhere: it adds no pages and no minutes. «أتممت الورد» and the answer of the
+  reminder mark the surahs of the day too.
+- Which of its pages were read is only known of the latest day, so an earlier one is done or missed, never a part.
 
 ## How a day is judged
 
-- The first wird there is leads: khatma, then reading, then tafsir. Its ring is the one in the bars and on the widget.
+- The first wird there is leads: khatma, then reading, then tafsir, then the surahs of the day, one still to read
+  before one that is done. Its ring is the one in the bars and on the widget.
 - A changed amount holds from today; the days before are judged by the old one.
 - A day of rest, a pause and an open wird are never missed. Neither is the day a wird began, and today counts only
   once it is done.
@@ -63,21 +88,23 @@ portion of its own.
   mushaf's wirds still lack, and is missing when only tafsir is left. «إيقاف مؤقت» is for three days, and the reply
   can make it a week. «تراجع» takes the answer back and removes the notification.
 - After midnight «قرأت من مصحفي» still counts for the day of the reminder, and «إيقاف مؤقت» starts on the new day.
-- The + of the [widget](widgets.md) adds a page or five minutes with the app closed, also after the day is done.
-  Android writes to the record at once. iOS counts apart, and the app takes in the last seven days when it opens or
-  refreshes in the background. A day completed there drops that day's reminder.
+- The + of the [widget](widgets.md) adds a page or five minutes with the app closed, also after the day is done. It is
+  missing while a surah leads, of which a page more says nothing. Android writes to the record at once. iOS counts
+  apart, and the app takes in the last seven days when it opens or refreshes in the background. A day completed there
+  drops that day's reminder.
 - The widget and the reminder know 40 days ahead. After that they wait for the app.
 
 ## Where the web differs
 
 - It has no reminder and no widget, and hides the ring in a very narrow window.
 - Reading by hand is added to today only; on the phones a tap on an earlier day adds to that one too.
-- «ابدأ ختمة جديدة» begins one of thirty days at once; on the phones it opens the plan.
 
 The record is in the backup and [synced](../internals/sync.md): what two devices read on one day adds up.
 
 ## Check
 
+- A ready wird over one there is: the note in its preview, and the page a khatma goes on from.
+- «الكهف» alone: on a Friday, on another day, marked and taken back, and what the widget and the reminder say.
 - Complete the day by reading, then by hand, then from the widget with the app closed: ring, week and reminder agree.
 - Pause, and look at the ring in the bars, the widget and the row of «حفظي».
 - A khatma that starts later, a finished one, a day of rest, and a wird of tafsir alone (no «من مصحفي»).
