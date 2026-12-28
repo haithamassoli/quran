@@ -1,7 +1,7 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { Bookmark, Highlighter, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Activity, useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
@@ -10,7 +10,8 @@ import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry, useQuarterTexts } from "./common";
 import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
-import { Favorites, Notes } from "./saved";
+import { Notes } from "./notes";
+import { Favorites } from "./saved";
 import "./index.css";
 
 export { AyahSheet } from "./actions";
@@ -71,8 +72,13 @@ export function IndexDrawer(props: NavigationProps) {
             {tab === "surahs" && <IndexLists {...props} />}
             {tab === "bookmarks" && <Bookmarks {...props} />}
             {tab === "favorites" && <Favorites {...props} />}
-            {tab === "notes" && <Notes {...props} />}
-            {tab === "highlights" && <HighlightList {...props} />}
+            {/* Kept, so that the filter and the order of a list last while the reader looks at the other one. */}
+            <Activity mode={tab === "notes" ? "visible" : "hidden"}>
+              <Notes {...props} />
+            </Activity>
+            <Activity mode={tab === "highlights" ? "visible" : "hidden"}>
+              <HighlightList {...props} />
+            </Activity>
           </div>
         </div>
       </div>

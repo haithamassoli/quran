@@ -58,11 +58,11 @@ internal fun allNotes(
         .sortedByDescending { it.updatedAt }
 
 /** Bucket by local calendar day, not a rolling 24 hours. [entries] come newest first, and stay so within each day. */
-internal fun savedGroups(
-    entries: List<SavedEntry>,
+internal fun <T : SavedEntry> savedGroups(
+    entries: List<T>,
     pages: Boolean,
     zone: TimeZone,
-): Map<Int, List<SavedEntry>> =
+): Map<Int, List<T>> =
     if (pages) {
         entries.sortedBy { it.key }.groupBy { it.page }
     } else {

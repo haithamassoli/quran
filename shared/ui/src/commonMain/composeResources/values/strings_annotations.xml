@@ -27,6 +27,7 @@
     <string name="annotations_title">التظليلات</string>
     <string name="annotations_all">الكل</string>
     <string name="annotations_filter">تصفية حسب اللون</string>
+    <string name="annotations_order">ترتيب التظليلات</string>
     <string name="annotations_changed">تغيّر النص</string>
     <string name="annotations_delete">حذف التظليل</string>
     <string name="annotations_empty_title">لا تظليلات بعد</string>

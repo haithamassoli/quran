@@ -34,3 +34,40 @@ internal fun ChoiceChip(
             ),
     )
 }
+
+/**
+ * A chip on the accent's light tint while [selected], for filters that stand above a list of coloured cards: the
+ * colours of the highlights, the kinds of notes. [ChoiceChip]'s solid accent would outweigh them. [role] is a radio
+ * button where one of the chips is always chosen, a checkbox where a second tap clears it.
+ */
+@Composable
+internal fun FilterMark(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    role: Role = Role.RadioButton,
+    leadingIcon: (@Composable () -> Unit)? = null,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = leadingIcon,
+        shapes = FilterChipDefaults.shapes(),
+        modifier = Modifier.semantics { this.role = role },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = colors.groupedBackground,
+                labelColor = colors.text,
+                selectedContainerColor = colors.tintHighlight,
+                selectedLabelColor = colors.tint,
+            ),
+        border =
+            FilterChipDefaults.filterChipBorder(
+                enabled = true,
+                selected = selected,
+                borderColor = colors.groupedAccessory,
+            ),
+    )
+}

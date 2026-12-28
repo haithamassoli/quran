@@ -18,10 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -135,20 +135,24 @@ private fun TabLists(
     modifier: Modifier = Modifier,
 ) {
     val openMark: (Int, AyahKey, String) -> Unit = { page, ayah, source -> onOpenTafsir(page, ayah, source, null) }
+    // The filter and the order of a list last while the reader looks at the other one.
+    val kept = rememberSaveableStateHolder()
     Box(modifier.fadesInOn(tab)) {
         when (tab) {
             IndexTab.SURAHS -> {
                 IndexTabContent(state, quranFont, onNavigateToPage)
             }
 
-            IndexTab.FAVORITES, IndexTab.NOTES -> {
-                key(tab) {
-                    SavedList(tab, onNavigateToPage, onOpenTafsir)
-                }
+            IndexTab.FAVORITES -> {
+                FavoritesList(onNavigateToPage, onOpenTafsir)
+            }
+
+            IndexTab.NOTES -> {
+                kept.SaveableStateProvider(tab.name) { NotesList(onNavigateToPage, onOpenTafsir) }
             }
 
             IndexTab.ANNOTATIONS -> {
-                AnnotationsList(onOpenTafsir)
+                kept.SaveableStateProvider(tab.name) { AnnotationsList(onOpenTafsir) }
             }
 
             IndexTab.BOOKMARKS -> {

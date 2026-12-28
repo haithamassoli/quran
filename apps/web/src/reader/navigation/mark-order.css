@@ -1,0 +1,25 @@
+/* What «الملاحظات» and «التظليلات» share (mark-order.tsx): their groups and the button of the order. */
+.mark-group {
+  display: grid;
+  gap: 0.625rem;
+  padding-block-end: 1rem;
+}
+.mark-group > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.mark-order {
+  flex: none;
+  background: var(--card);
+}
+.mark-order[data-changed] {
+  background: var(--mark-tonal);
+  color: var(--mark-tonal-ink);
+}
+.mark-order:not([data-changed]):hover {
+  background: color-mix(in oklab, var(--foreground) 6%, var(--card));
+}

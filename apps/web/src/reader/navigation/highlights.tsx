@@ -11,16 +11,20 @@ import {
 } from "../annotations/store";
 import { PassageText } from "../annotations/text";
 import { ChoiceGroup } from "../choice-group";
+import { useToday } from "../days";
 import { useBookName } from "../study/choices";
 import { reference, StorageError } from "./common";
 import type { NavigationProps } from "./library";
+import { type MarkOrder, markGroups, orderWithin } from "./mark-groups";
+import { MarkHeading, MarkOrderMenu } from "./mark-order";
+import { date } from "./saved";
 import "../annotations/annotations.css";
 
 /**
  * «التظليلات» (native index `TafsirAnnotationsList`): every highlight and note the reader put on a tafsir passage,
- * newest first, filtered by colour. A row opens the study sheet on that tafsir at its ayah, which scrolls to the
- * passage and flashes it. A passage the tafsir no longer reads the same («تغيّر النص») keeps its row, its quotation
- * and its note, and only such a row can be deleted here; the others are changed in the text itself.
+ * filtered by colour and in the order the reader chose. A row opens the study sheet on that tafsir at its ayah, which
+ * scrolls to the passage and flashes it. A passage the tafsir no longer reads the same («تغيّر النص») keeps its row,
+ * its quotation and its note, and only such a row can be deleted here; the others are changed in the text itself.
  */
 export function HighlightList({ catalog, openTafsir }: NavigationProps) {
   const t = useTranslations("Annotations");
@@ -28,8 +32,14 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
   const { all, failed, loaded, store } = useAnnotations();
   const [filter, setFilter] = useState<AnnotationColor | "">("");
   const bookName = useBookName(catalog);
+  const [chosen, setChosen] = useState<MarkOrder>("newest");
   const list = useRef<HTMLDivElement>(null);
+  const today = useToday();
   if (!loaded) return null;
+  const colored = all.some((row) => row.color);
+  const order = orderWithin(chosen, colored);
+  // Given up for good, as in «الملاحظات», and with the last highlight too.
+  if (order !== chosen) setChosen(order);
   if (!all.length)
     return (
       <div className="settles grid min-h-0 flex-1 content-start justify-items-center gap-4 overflow-y-auto p-6 text-center">
@@ -50,46 +60,65 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
       </div>
     );
   const shown = filter ? all.filter((row) => row.color === filter) : all;
+  const groups = markGroups(shown, order, date.format, ({ key, updatedAt, color }) => ({
+    key,
+    at: updatedAt,
+    color,
+  }));
   return (
     <>
       {failed && <StorageError />}
-      <ChoiceGroup
-        className="flex shrink-0 gap-2 overflow-x-auto px-4 py-2"
-        aria-label={t("filter")}
-        value={filter}
-        onChange={(value) => setFilter(value as AnnotationColor | "")}
-      >
-        {(["", ...annotationColors] as const).map((color) => (
-          <Toggle
-            key={color || "all"}
-            value={color}
-            data-color={color || undefined}
-            className="annotation-chip"
-          >
-            {color && (
-              <span aria-hidden="true" className="size-3 rounded-full bg-[var(--mark-ink)]" />
-            )}
-            {color ? t(color) : n("all")}
-          </Toggle>
-        ))}
-      </ChoiceGroup>
+      <div className="flex shrink-0 items-center gap-2 py-2 pe-4">
+        <ChoiceGroup
+          className="flex min-w-0 gap-2 overflow-x-auto ps-4"
+          aria-label={t("filter")}
+          value={filter}
+          onChange={(value) => setFilter(value as AnnotationColor | "")}
+        >
+          {(["", ...annotationColors] as const).map((color) => (
+            <Toggle
+              key={color || "all"}
+              value={color}
+              data-color={color || undefined}
+              className="annotation-chip"
+            >
+              {color && (
+                <span aria-hidden="true" className="size-3 rounded-full bg-[var(--mark-ink)]" />
+              )}
+              {color ? t(color) : n("all")}
+            </Toggle>
+          ))}
+        </ChoiceGroup>
+        <MarkOrderMenu
+          label={n("highlightsOrder")}
+          order={order}
+          colored={colored}
+          onChange={setChosen}
+        />
+      </div>
       <div
         ref={list}
-        className="settles grid min-h-0 flex-1 content-start gap-2 overflow-y-auto px-4 pb-4"
-        key={filter}
+        className="settles min-h-0 flex-1 overflow-y-auto px-4 pb-4"
+        // The top of the list again for another filter or another order.
+        key={`${filter}-${order}`}
       >
         {shown.length ? (
-          shown.map((row) => (
-            <Row
-              key={row.id}
-              row={row}
-              entry={store.entry(row.key, row.book)}
-              root={list}
-              name={bookName(row.book)}
-              place={reference(catalog, row.key)}
-              onOpen={() => openTafsir(row.page, row.key, row.book, { annotation: row.id })}
-              onDelete={() => void store.remove(row.id)}
-            />
+          groups.map((group) => (
+            <section key={group.day ?? group.color ?? "none"} className="mark-group">
+              <MarkHeading group={group} today={today} />
+              {group.rows.map((row) => (
+                <Row
+                  key={row.id}
+                  row={row}
+                  entry={store.entry(row.key, row.book)}
+                  root={list}
+                  name={bookName(row.book)}
+                  place={reference(catalog, row.key)}
+                  onOpen={() => openTafsir(row.page, row.key, row.book, { annotation: row.id })}
+                  onDelete={() => void store.remove(row.id)}
+                />
+              ))}
+            </section>
           ))
         ) : (
           <p className="p-5 text-center text-muted-foreground">{t("emptyFilter")}</p>

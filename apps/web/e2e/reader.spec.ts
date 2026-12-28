@@ -1416,3 +1416,39 @@ test("a word's recording played while the player loads keeps the recitation from
   expect(recitations).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
 });
+
+/** The filter and the order reach the list, and a filter goes with its last note instead of leaving an empty list. */
+test("the notes are filtered and ordered, and a filter goes with its last note", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => {
+    if (localStorage.getItem("aywabayan.saved")) return;
+    const saved = [
+      { page: 2, key: 1002, at: 3, note: "على الآية الثانية" },
+      { page: 1, key: 1001, at: 2, book: 1, note: "على التفسير" },
+      { page: 1, key: 1001, at: 1, note: "على الآية الأولى" },
+    ];
+    localStorage.setItem("aywabayan.saved", JSON.stringify(saved));
+  });
+  await page.goto("/#page-1");
+  await button(page, "الفهرس").click();
+  await button(page, "الملاحظات").click();
+  const notes = page.locator(".note-text");
+  await expect(notes).toHaveText(["على الآية الثانية", "على التفسير", "على الآية الأولى"]);
+  await button(page, "ترتيب الملاحظات: الأحدث أولًا").click();
+  await page.getByRole("menuitemradio", { name: "ترتيب المصحف" }).click();
+  await expect(notes).toHaveText(["على التفسير", "على الآية الأولى", "على الآية الثانية"]);
+  // The other list and back: the order is still the chosen one.
+  await button(page, "التظليلات").click();
+  await expect(notes.first()).toBeHidden();
+  await button(page, "الملاحظات").click();
+  await expect(button(page, "ترتيب الملاحظات: ترتيب المصحف")).toBeVisible();
+  await button(page, "التفاسير").click();
+  await expect(notes).toHaveText(["على التفسير"]);
+  await button(page, "تعديل الملاحظة").click();
+  await button(page, "حذف الملاحظة").click();
+  await button(page, "حذف الملاحظة").click();
+  await expect(notes).toHaveText(["على الآية الأولى", "على الآية الثانية"]);
+  await expect(button(page, "التفاسير")).toHaveCount(0);
+});

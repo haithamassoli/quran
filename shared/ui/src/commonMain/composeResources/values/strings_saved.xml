@@ -17,4 +17,16 @@
     <string name="saved_all_pages">كل الصفحات</string>
     <string name="saved_empty_notes">المس رقم آية، أو جملة في التفسير، لإضافة ملاحظة.</string>
     <string name="saved_empty_favorites">المس رقم آية لإضافتها إلى المفضلة.</string>
+    <string name="notes_filter">تصفية الملاحظات</string>
+    <string name="notes_ayahs">الآيات</string>
+    <string name="notes_tafsirs">التفاسير</string>
+    <string name="notes_books">تصفية حسب الكتاب</string>
+    <string name="notes_order">ترتيب الملاحظات</string>
+    <string name="marks_newest">الأحدث أولًا</string>
+    <string name="marks_mushaf">ترتيب المصحف</string>
+    <string name="marks_by_color">حسب اللون</string>
+    <string name="notes_on_ayah">ملاحظة على الآية</string>
+    <string name="marks_today">اليوم</string>
+    <string name="marks_yesterday">أمس</string>
+    <string name="marks_no_color">بلا لون</string>
 </resources>

@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
-class SavedListTest {
+class SavedEntryTest {
     private val amman = TimeZone.of("Asia/Amman")
     private val first = SavedEntry.Mark(SavedAyah(AyahKey(1, 1), 1, Instant.parse("2026-12-12T20:59:59Z"), null))
     private val next = SavedEntry.Mark(SavedAyah(AyahKey(2, 1), 2, Instant.parse("2026-12-12T21:00:00Z"), null))

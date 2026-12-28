@@ -156,7 +156,20 @@
     "yourNote": "ملاحظتك",
     "notInstalled": "{name} ليس على هذا الجهاز.",
     "download": "تحميل",
-    "highlights": "التظليلات"
+    "highlights": "التظليلات",
+    "tafsirs": "التفاسير",
+    "notesFilter": "تصفية الملاحظات",
+    "notesBooks": "تصفية حسب الكتاب",
+    "notesOrder": "ترتيب الملاحظات",
+    "highlightsOrder": "ترتيب التظليلات",
+    "orderNewest": "الأحدث أولًا",
+    "orderMushaf": "ترتيب المصحف",
+    "orderColor": "حسب اللون",
+    "noteOnAyah": "ملاحظة على الآية",
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "noColor": "بلا لون",
+    "pageShort": "ص {page}"
   },
   "TafsirSearch": {
     "topics": "الموضوعات",
