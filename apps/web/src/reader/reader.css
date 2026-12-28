@@ -95,7 +95,7 @@
     min-height: 2.75rem;
     flex-shrink: 0;
     transition:
-      background-color 0.18s,
+      background-color var(--colour-fade, 0.18s),
       border-radius 0.15s,
       transform 0.18s;
   }
@@ -1804,7 +1804,7 @@ body:has(.reader) > footer {
   font-size: 0.925rem;
   transition:
     border-radius 0.2s var(--spatial),
-    background-color 0.2s;
+    background-color var(--colour-fade, 0.2s);
 }
 .segmented button:first-of-type {
   border-start-start-radius: 999px;
