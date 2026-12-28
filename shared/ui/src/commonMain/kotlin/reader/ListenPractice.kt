@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.mushaf.printedWord
 
 /**
  * «استمع وردّد» on the page of the memorization itself. The reader sets the passage between two handles, hears it with
@@ -134,7 +135,7 @@ internal class ListenPractice {
         return left
     }
 
-    /** Told how many words [ayah] has in all, also those on the page after this one. */
+    /** Told how many words [ayah] has in all, the basmala printed with it aside, also those on the page after this one. */
     fun count(
         ayah: AyahKey,
         words: Int,
@@ -144,15 +145,34 @@ internal class ListenPractice {
 
     /** The words of the page that show: all of them, but for the ones the heard ayah hides more of each time. */
     fun shown(words: List<WordRef>): List<WordRef> {
-        val step = session?.step?.takeIf { options.hide } ?: return words
-        val ayah = AyahKey(passage.surah, step.ayah)
+        val ayah = heard?.takeIf { options.hide } ?: return words
         // Until the ayah is counted, up to the last word this page has of it: only the next page can have more.
-        val here = words.lastOrNull { it.ayah == ayah }?.word ?: 0
+        val here = words.lastOrNull { it.ayah == ayah }?.place ?: 0
         val all = maxOf(here, counted?.takeIf { it.first == ayah }?.second ?: 0)
-        val visible = shownWords(all, step.visibleFraction)
-        return words.filter { it.ayah != ayah || it.word <= visible }
+        val visible = visible(all)
+        return words.filter { it.ayah != ayah || it.place <= visible }
     }
 }
+
+/** How many of the [words] of the heard ayah show now. */
+private fun ListenPractice.visible(words: Int): Int {
+    val fraction = session?.step?.visibleFraction
+    return if (options.hide && fraction != null) shownWords(words, fraction) else words
+}
+
+/** What shows of [text], that of the heard ayah, for a screen reader: the page is drawn, and tells it no words. */
+internal fun ListenPractice.prompt(text: String): String {
+    val ayah = heard ?: return ""
+    val words = text.split(' ')
+
+    // Printed in two pieces, a word shows once the last of them does.
+    fun lastPlace(word: Int) = ayah.printedWord(word + 1).place - 1
+    val visible = visible(lastPlace(words.size))
+    return words.filterIndexed { index, _ -> lastPlace(index + 1) <= visible }.joinToString(" ")
+}
+
+/** Which of the printed words of its ayah it is, from 1. The basmala printed with البقرة 1 comes before them. */
+private val WordRef.place: Int get() = word - ayah.printedWord(1).word + 1
 
 /**
  * Turns to the page of what is heard or was moved, unless the page on screen prints some of it already, and after the
@@ -184,13 +204,13 @@ internal fun ListenTurnsEffect(
     }
 }
 
-/** How many words [ayah] has in print, on the page it begins on and those it runs on to; 0 without the pack. */
+/** How many words of its own [ayah] has in print, on its first page and those it runs on to; 0 without the pack. */
 private suspend fun ReaderPages.wordCount(ayah: AyahKey): Int {
     var number = pageOf(ayah) ?: return 0
     var words = 0
     do {
         val page = load(number++)?.page
-        words += page?.lines?.sumOf { line -> line.words.count { it.word.ayah == ayah } } ?: 0
+        words += page?.lines?.sumOf { line -> line.words.count { it.word.ayah == ayah && it.word.place > 0 } } ?: 0
         // Its number stands at its end.
     } while (page != null && number <= Mushaf.PAGE_COUNT && page.markers.none { it.ayah == ayah })
     return words

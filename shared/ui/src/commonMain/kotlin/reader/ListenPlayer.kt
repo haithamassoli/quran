@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -89,9 +90,15 @@ internal fun ListenPlayer(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
+            val status = stringResource(session.status())
+            val place = session.step?.let { recitationPlace(AyahKey(session.options.passage.surah, it.ayah)) }
             Text(
-                stringResource(session.status()),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                status,
+                Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    // The page marks the ayah for the eye alone.
+                    if (place != null) contentDescription = "$status، $place"
+                },
                 color = session.statusColor(),
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )

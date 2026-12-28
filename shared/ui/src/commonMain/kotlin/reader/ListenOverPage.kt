@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -25,13 +26,17 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -42,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_previous_ayah
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 /**
@@ -67,6 +73,7 @@ internal fun ListenOverPage(
         listen.view.text = text
         listen.view.focus = focus
     }
+    if (listen.stage == ListenPractice.Stage.PLAYING) HeardAyah(page, geometry, listen, modifier)
     if (listen.stage != ListenPractice.Stage.CHOOSING) return
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(listen, haptics) {
@@ -101,6 +108,48 @@ private fun PageGeometry.linesOf(
     lines: IntRange,
     room: Float,
 ) = Stretch(imageTop + rowTop(lines.first) - room, imageTop + rowTop(lines.last) + rowPitch + room)
+
+/**
+ * The words that show of the heard ayah, for a screen reader, which finds them where the page draws them. Whose they
+ * are the status of the player says ([ListenPlayer]).
+ */
+@Composable
+private fun HeardAyah(
+    page: MushafPage,
+    geometry: PageGeometry,
+    listen: ListenPractice,
+    modifier: Modifier = Modifier,
+) {
+    val ayah = listen.heard ?: return
+    val lines =
+        page.ayahs
+            .firstOrNull { it.key == ayah }
+            ?.segments
+            ?.map { it.line } ?: return
+    val study = koinInject<StudyRepository>()
+    val logger = koinInject<Logger>()
+    val text by produceState<String?>(null, ayah) {
+        value = null
+        value =
+            logger
+                .loadOrNull("the text of $ayah") { study.ayahTexts(ayah.surah, ayah.ayah..ayah.ayah) }
+                ?.firstOrNull()
+                ?.uthmani
+    }
+    val prompt = text?.let(listen::prompt)
+    // The last time none of its words show.
+    if (prompt.isNullOrEmpty()) return
+    val place = geometry.linesOf(lines.min()..lines.max(), room = 0f)
+    val size = with(LocalDensity.current) { DpSize(geometry.imageWidth.toDp(), (place.bottom - place.top).toDp()) }
+    Box(modifier, contentAlignment = AbsoluteAlignment.TopLeft) {
+        Box(
+            Modifier
+                .absoluteOffset { IntOffset(geometry.imageLeft, place.top.roundToInt()) }
+                .size(size)
+                .semantics { contentDescription = prompt },
+        )
+    }
+}
 
 /** A bar as high as the line and a knob at its outer end: over the beginning, under the end. */
 @Composable
