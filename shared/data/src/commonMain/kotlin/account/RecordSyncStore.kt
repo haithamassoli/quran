@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.sync.SyncPosition
 import com.haithamassoli.aywabayan.core.sync.SyncPractice
@@ -23,6 +24,11 @@ import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.hifz.HIFZ_UNREADABLE
 import com.haithamassoli.aywabayan.data.hifz.dropUnreadable
 import com.haithamassoli.aywabayan.data.hifz.hifzOf
+import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
+import com.haithamassoli.aywabayan.data.listening.LISTENING_UNREADABLE
+import com.haithamassoli.aywabayan.data.listening.dropUnreadableListening
+import com.haithamassoli.aywabayan.data.listening.favoritesOf
+import com.haithamassoli.aywabayan.data.listening.setFavorites
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE_AT
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
@@ -44,7 +50,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 
-/** What is memorized, the daily portions, the practice and the place in the mushaf: entries of the settings file. */
+/** What is memorized, the daily portions, the practice, the place in the mushaf and the starred voices: the settings file. */
 internal class RecordSyncStore(
     private val settings: DataStore<Preferences>,
 ) : SyncStore {
@@ -53,7 +59,7 @@ internal class RecordSyncStore(
     override val changes: Flow<Unit> =
         settings
             .readPreferences()
-            .distinctUntilChanged { old, new -> SYNCED.all { old[it] == new[it] } }
+            .distinctUntilChanged { old, new -> SYNCED.all { old[it] == new[it] } && old.starsAs(new) }
             .drop(1)
             .map { }
 
@@ -69,6 +75,7 @@ internal class RecordSyncStore(
             it.dropUnreadable()
             it.dropUnreadableWird()
             it.dropUnreadablePractice()
+            it.dropUnreadableListening()
             result = Result.success(Transaction(it, account).block())
         }
         return result!!.getOrThrow()
@@ -112,6 +119,7 @@ internal class RecordSyncStore(
                 preferences[LAST_PAGE] = it.page
                 preferences[LAST_PAGE_AT] = it.at
             }
+            if (next.favorites != record.favorites) preferences.setFavorites(next.favorites)
             record = preferences.record()
         }
 
@@ -122,6 +130,9 @@ internal class RecordSyncStore(
 private fun MutablePreferences.erase() {
     forget()
     val left = wirdOf(this).erased()
+    // How the reader listens stays, as the settings do.
+    if (favoritesOf(this) != ListeningFavorites()) setFavorites(ListeningFavorites())
+    dropUnreadableListening()
     for (key in ERASED) remove(key)
     if (left != WirdRecord()) this[WIRD] = encodeWird(left)
     // The options of an exercise stay: they are of this device.
@@ -141,9 +152,23 @@ private fun Preferences.record() =
         practice = decodePractice(this[MEMORIZATION]).toSyncPractice(),
         // A page kept before its time was: any other device's place is the later one.
         position = this[LAST_PAGE]?.takeIf(Mushaf::isValidPage)?.let { SyncPosition(it, this[LAST_PAGE_AT] ?: 0) },
+        favorites = favoritesOf(this),
     )
+
+/** Whether the voices starred are those of [other]. The text they are in changes with every ayah that is heard. */
+private fun Preferences.starsAs(other: Preferences) =
+    this[LISTENING_PREFERENCES] == other[LISTENING_PREFERENCES] || favoritesOf(this) == favoritesOf(other)
 
 /** The copies of what could not be read are the same reader's data. */
 private val ERASED: List<Preferences.Key<*>> =
-    listOf(HIFZ, WIRD, LAST_PAGE, LAST_PAGE_AT, HIFZ_UNREADABLE, WIRD_UNREADABLE, MEMORIZATION_UNREADABLE)
+    listOf(
+        HIFZ,
+        WIRD,
+        LAST_PAGE,
+        LAST_PAGE_AT,
+        HIFZ_UNREADABLE,
+        WIRD_UNREADABLE,
+        MEMORIZATION_UNREADABLE,
+        LISTENING_UNREADABLE,
+    )
 private val SYNCED: List<Preferences.Key<*>> = listOf(HIFZ, WIRD, MEMORIZATION, LAST_PAGE_AT)

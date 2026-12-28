@@ -121,6 +121,10 @@ internal object Kinds {
     val report = SyncKind("report/", ReportBackup.serializer()) { local }
     val review = SyncKind("review/", ReviewRow.serializer()) { mergedReview() }
 
+    // A row for each star: one given on a device and one taken on another both stand.
+    val favoriteReciter = SyncKind("favorite/reciter/", Boolean.serializer()) { local }
+    val favoriteExcerpt = SyncKind("favorite/excerpt/", Boolean.serializer()) { local }
+
     private val all: List<SyncKind<*>> =
         listOf(
             bookmark,
@@ -144,6 +148,8 @@ internal object Kinds {
             page,
             report,
             review,
+            favoriteReciter,
+            favoriteExcerpt,
         )
 
     fun of(key: String): SyncKind<*>? =

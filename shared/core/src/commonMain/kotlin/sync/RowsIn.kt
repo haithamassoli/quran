@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.core.sync
 import com.haithamassoli.aywabayan.core.backup.MAX_REPORTS
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.repaired
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdNow
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
@@ -95,3 +96,12 @@ internal fun SyncPractice.changed(changes: Map<String, JsonElement?>): SyncPract
             },
     )
 }
+
+internal fun ListeningFavorites.changed(changes: Map<String, JsonElement?>): ListeningFavorites =
+    ListeningFavorites(
+        reciters = reciters.with(changes.of(Kinds.favoriteReciter)),
+        excerpts = excerpts.with(changes.of(Kinds.favoriteExcerpt)),
+    )
+
+private fun Set<String>.with(changes: Map<String, Boolean?>): Set<String> =
+    this - changes.keys + changes.filterValues { it != null }.keys

@@ -31,7 +31,7 @@ enum class SyncSpace {
     @SerialName("passages")
     PASSAGES,
 
-    /** What is memorized, the daily portions, the practice, and where the reader stopped. */
+    /** What is memorized, the daily portions, the practice, where the reader stopped, and the starred voices. */
     @SerialName("record")
     RECORD,
 }
@@ -135,7 +135,7 @@ data class SyncReceived(
  * account. An older app is then told to update rather than handed rows it would write back without what it does not know:
  * raise it with **every** field or kind of row added to what is synced.
  */
-const val SYNC_VERSION = 4
+const val SYNC_VERSION = 5
 
 /** The most rows sent at once. */
 const val SYNC_BATCH = 200

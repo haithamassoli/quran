@@ -19,7 +19,7 @@ class ReaderListeningTest {
     private val state = mutableStateOf(ListeningState())
 
     private fun TestScope.session(): Pair<ReaderListening, ListeningController> {
-        val controller = ListeningController(TestLibrary(), this, createPlayer = { TestPlayer() }) { it }
+        val controller = ListeningController(TestLibrary(), backgroundScope, createPlayer = { TestPlayer() }) { it }
         runCurrent()
         val listening = ReaderListening(controller, state, mutableStateOf(false))
         listening.listen(AyahKey(2, 60))

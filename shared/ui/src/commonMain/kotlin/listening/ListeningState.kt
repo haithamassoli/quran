@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.listening.Excerpt
 import com.haithamassoli.aywabayan.core.listening.Excerpts
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
@@ -123,26 +124,6 @@ internal data class ExcerptPlace(
 ) {
     val key: AyahKey get() = excerpt.key(mark)
 }
-
-/** The starred voices, by their ids: a choice of a newer version stays saved though it has no row here. */
-internal data class ListeningFavorites(
-    val reciters: Set<String> = emptySet(),
-    val excerpts: Set<String> = emptySet(),
-) {
-    operator fun contains(reciter: Reciter): Boolean = reciter.id in reciters
-
-    operator fun contains(excerpt: Excerpt): Boolean = excerpt.id in excerpts
-
-    fun toggled(reciter: Reciter) = copy(reciters = reciters.toggled(reciter.id))
-
-    fun toggled(excerpt: Excerpt) = copy(excerpts = excerpts.toggled(excerpt.id))
-
-    /** What is starred in either. */
-    operator fun plus(other: ListeningFavorites) =
-        ListeningFavorites(reciters + other.reciters, excerpts + other.excerpts)
-}
-
-private fun Set<String>.toggled(id: String) = if (id in this) this - id else this + id
 
 internal data class ListeningState(
     val ready: Boolean = false,

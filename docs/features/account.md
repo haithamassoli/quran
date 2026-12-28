@@ -9,8 +9,8 @@ paths:
 
 # The account
 
-A reader may sign in with Apple or Google, and their devices then keep the same marks, notes, highlights,
-memorization, daily portions and place in the mushaf. It is optional: without it the app is whole and sends none of
+A reader may sign in with Apple or Google, and their devices then keep the same marks, notes, highlights, memorization,
+daily portions, place in the mushaf and favourite voices. It is optional: without it the app is whole and sends none of
 this anywhere. How the devices agree is in [sync.md](../internals/sync.md); this page is what the reader sees.
 
 «الحساب والمزامنة» is the first section of the settings; on the web `/?account=open` leads there too. A build that
@@ -34,8 +34,8 @@ let the question be dismissed; on the web closing it means not signing in.
 
 ## While signed in
 
-- Marks, notes and highlights leave within seconds, reading and memorization within minutes or on leaving the app. The
-  app asks for changes when it opens. «المزامنة الآن» does both at once.
+- Marks, notes and highlights leave within seconds; reading, memorization and favourite voices within minutes or on
+  leaving the app. The app asks for changes when it opens. «المزامنة الآن» does both at once.
 - Settings, downloads, the location and the reading history stay on the device.
 - Without a connection everything works and is sent later. That and a failure show in the section only, never over the
   page, and are tried again by themselves.

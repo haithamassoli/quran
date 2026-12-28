@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.core.sync
 
+import com.haithamassoli.aywabayan.core.backup.BackupIds
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
@@ -52,3 +54,13 @@ internal fun Rows.rowsOf(practice: SyncPractice) {
     for (report in practice.reports) put(Kinds.report, report.timestamp, report)
     for ((ayah, review) in practice.review.byAyah()) put(Kinds.review, ayah, review)
 }
+
+internal fun Rows.rowsOf(favorites: ListeningFavorites) {
+    for (id in favorites.reciters) if (Kinds.favoriteReciter.takes(id)) put(Kinds.favoriteReciter, id, true)
+    for (id in favorites.excerpts) if (Kinds.favoriteExcerpt.takes(id)) put(Kinds.favoriteExcerpt, id, true)
+}
+
+/** The server refuses a key of over 200 characters, and the whole push with it. An imported file may hold such an id. */
+private fun SyncKind<*>.takes(id: String) = prefix.length + id.length <= LONGEST_KEY && BackupIds.isReciter(id)
+
+private const val LONGEST_KEY = 200

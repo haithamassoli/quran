@@ -395,8 +395,6 @@ export function restore(backup: Backup, undoing = false) {
     "listening-speed": String(listening.speed / 100),
     "listening-scene": listening.background,
     "listening-shuffle": listening.shuffle,
-    [favoriteKeys.reciters]: JSON.stringify(listening.favoriteReciters ?? []),
-    [favoriteKeys.excerpts]: JSON.stringify(listening.favoriteExcerpts ?? []),
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
     "reader-white": display.whiteBackground ? "1" : "0",
@@ -421,6 +419,12 @@ export function restore(backup: Backup, undoing = false) {
   if (reading.wird && Object.keys(reading.wird).length > 0)
     local[wirdKey] = JSON.stringify(reading.wird);
   else if (reading.wird && undoing) local[wirdKey] = null;
+  // Neither does a file made before a voice could be starred: emptied here, the lists would go from the account too.
+  for (const [kind, ids] of [
+    ["reciters", listening.favoriteReciters],
+    ["excerpts", listening.favoriteExcerpts],
+  ] as const)
+    if (ids) local[favoriteKeys[kind]] = JSON.stringify(ids);
   for (const s of surahs) local[`listening-ayah-${s}`] = listening.positions[s]?.toString() ?? null;
   return { local, annotations, skipped };
 }

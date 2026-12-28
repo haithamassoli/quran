@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.scopeRequest
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaPlan
 import com.haithamassoli.aywabayan.core.wird.WirdKind
@@ -437,6 +438,31 @@ class SyncEngineTest {
             phone.record.hifz.units
                 .map { it.id },
         )
+    }
+
+    @Test
+    fun starsGivenAndTakenOnTwoDevicesAllCount() {
+        phone.record = phone.record.copy(favorites = ListeningFavorites(setOf("husary", "newer"), setOf("tvquran-707")))
+        tablet.record = tablet.record.copy(favorites = ListeningFavorites(setOf("alafasy"), setOf("husary")))
+        meet(phone, tablet)
+        val all = ListeningFavorites(setOf("husary", "newer", "alafasy"), setOf("tvquran-707", "husary"))
+        assertEquals(all, phone.record.favorites)
+        phone.record = phone.record.copy(favorites = all.copy(reciters = all.reciters - "husary"))
+        tablet.record = tablet.record.copy(favorites = all.copy(excerpts = all.excerpts + "abkar-20-37"))
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        assertEquals(setOf("newer", "alafasy"), tablet.record.favorites.reciters)
+        assertEquals(all.excerpts + "abkar-20-37", phone.record.favorites.excerpts)
+    }
+
+    @Test
+    fun anIdTooLongForTheServerStaysOnTheDevice() {
+        val longest = "x".repeat(200 - "favorite/reciter/".length)
+        val stars = setOf(longest, longest + "x")
+        phone.record = phone.record.copy(favorites = ListeningFavorites(reciters = stars))
+        meet(phone, tablet)
+        assertEquals(setOf("favorite/reciter/$longest"), server.values.keys)
+        assertEquals(stars, phone.record.favorites.reciters)
     }
 
     /** Three devices doing anything in any order, with answers lost on the way: all end the same, and no minute is lost. */

@@ -5,6 +5,7 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.backup.AnnotationBackup
 import com.haithamassoli.aywabayan.core.backup.BookmarkBackup
 import com.haithamassoli.aywabayan.core.backup.SavedBackup
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.sync.SYNC_VERSION
 import com.haithamassoli.aywabayan.core.sync.SyncAnswer
 import com.haithamassoli.aywabayan.core.sync.SyncItem
@@ -61,18 +62,23 @@ fun heldLibrary(library: String): SyncHeld = SyncHeld(json.decodeFromString(Sync
 fun heldPassages(passages: String): SyncHeld =
     SyncHeld(passageRows(json.decodeFromString(ListSerializer(AnnotationBackup.serializer()), passages)))
 
-/** The space `record`; [practice] is a `SyncPractice`, and [page] the one the reader was on [at] that time. */
+/**
+ * The space `record`; [practice] is a `SyncPractice`, [favorites] a `ListeningFavorites`, and [page] the one the reader
+ * was on [at] that time.
+ */
 @JsExport
 fun heldRecord(
     hifz: HifzBook,
     wird: WirdBook,
     practice: String,
+    favorites: String,
     page: Int?,
     at: Double,
 ): SyncHeld {
     val position = page?.let { SyncPosition(it, at.toLong()) }
     val exercises = json.decodeFromString(SyncPractice.serializer(), practice)
-    val record = SyncRecord(hifz.record, wird.record, exercises, position)
+    val voices = json.decodeFromString(ListeningFavorites.serializer(), favorites)
+    val record = SyncRecord(hifz.record, wird.record, exercises, position, voices)
     return SyncHeld(record.rows(), record)
 }
 
@@ -170,6 +176,12 @@ class SyncResult internal constructor(
                 ?.practice
                 ?.takeIf { it != before?.practice }
                 ?.let { json.encodeToString(SyncPractice.serializer(), it) }
+    val favorites: String?
+        get() =
+            after
+                ?.favorites
+                ?.takeIf { it != before?.favorites }
+                ?.let { json.encodeToString(ListeningFavorites.serializer(), it) }
     val page: Int? get() = moved?.page
     val at: Double? get() = moved?.at?.toDouble()
     private val moved get() = after?.position?.takeIf { it != before?.position }

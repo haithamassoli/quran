@@ -42,9 +42,8 @@ One search goes through all three, and a list without a match points to the one 
   alone. When he takes over in a surah he does not have, he starts at the next one he has, and the row says which.
 - The mushaf never leaves the reader without a voice: a surah asked for there that the reciter did not record is heard
   in a whole recitation, his own if there is one, which stays the voice until another is chosen. A recitation that runs on by itself in the mushaf stops at the gap.
-- **Favourites** are reciters and selected recitations with a star. They are kept on the device and in the backup, not
-  synced: the released apps would refuse what they do not know. One that loses its star stays in the list until
-  the reader leaves it, so a slip of the finger can be undone.
+- **Favourites** are reciters and selected recitations with a star. They are in the backup and synced with the account.
+  One that loses its star stays in the list until the reader leaves it, so a slip of the finger can be undone.
 - **A selected recitation** is one file, often part of a surah. Its ayahs are followed as elsewhere, also where the
   reciter goes back and repeats some: a step or the slider goes to a place in the recording, not to an ayah.
 - They are listed under their reciter, in the order of the mushaf, and play one after the other in that order. They

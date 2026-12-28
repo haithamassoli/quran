@@ -29,7 +29,7 @@ class ListeningWidgetsTest {
     private val player = TestPlayer()
     private val sink = TestSink()
 
-    private fun TestScope.controller() = ListeningController(library, this, createPlayer = { player }) { it }
+    private fun TestScope.controller() = ListeningController(library, backgroundScope, createPlayer = { player }) { it }
 
     @Test
     fun aWidgetShowsNothingUntilTheControllerRestoredWhereTheReaderLeftOff() =
@@ -79,7 +79,7 @@ class ListeningWidgetsTest {
         runTest {
             library.save(ListeningPreferences(surah = 2, positions = mapOf(2 to 255)))
             val slow = SlowLibrary(library)
-            val controller = ListeningController(slow, this, createPlayer = { player }) { it }
+            val controller = ListeningController(slow, backgroundScope, createPlayer = { player }) { it }
             launch { controller.performWhenReady(RecitationCommand.PLAY) }
             runCurrent()
             assertEquals("", player.path)

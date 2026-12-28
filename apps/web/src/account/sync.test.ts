@@ -3,6 +3,7 @@ import type { Annotation, SyncStep } from "@/reader/annotations/store";
 import { stateKey } from "@/reader/aside";
 import type { HifzRecord } from "@/reader/hifz/model";
 import { hifzKey, hifzRecord, sendHifz } from "@/reader/hifz/store";
+import { favoriteKeys, readFavorites } from "@/reader/listening/favorites";
 import { type Saved, type Slot, savedKey, slotsKey } from "@/reader/navigation/library";
 import { pageKey, pageTimeKey } from "@/reader/place";
 import type { WirdRecord } from "@/reader/wird/model";
@@ -339,6 +340,32 @@ it("leaves what it cannot show in the account", async () => {
   expect(device.annotations()).toEqual([]);
   await device.sync(strange);
   expect(account.live("passages")).toHaveLength(1);
+});
+
+it("keeps the stars of the voices given in two browsers, and brings back those it cannot read", async () => {
+  const account = fakeServer();
+  const [first, second] = [browser(), browser()];
+  const { reciters, excerpts } = favoriteKeys;
+  const stars = ({ local }: typeof first) =>
+    [reciters, excerpts].map((key) => readFavorites(local.get(key) ?? null).toSorted());
+  first.local.set(reciters, '["husary","of-a-newer-version"]').set(excerpts, '["tvquran-707"]');
+  second.local.set(reciters, '["alafasy"]');
+  await first.sync(account.answer);
+  await second.sync(account.answer);
+  await first.sync(account.answer);
+  const all = [["alafasy", "husary", "of-a-newer-version"], ["tvquran-707"]];
+  expect([stars(first), stars(second)]).toEqual([all, all]);
+
+  second.local.set(reciters, '["alafasy","of-a-newer-version"]').set(excerpts, "[");
+  await second.sync(account.answer);
+  await first.sync(account.answer);
+  expect(stars(second)).toEqual(all);
+  expect(stars(first)).toEqual(all);
+
+  second.local.set(reciters, '["alafasy"]');
+  await second.sync(account.answer);
+  await first.sync(account.answer);
+  expect(stars(first)).toEqual([["alafasy"], ["tvquran-707"]]);
 });
 
 it("asks nothing when nothing waits", async () => {
