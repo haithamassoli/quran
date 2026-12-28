@@ -48,6 +48,8 @@ The layout follows the window's size and fold, never the device's name.
 - **Nothing crosses the fold**: no line of text, no button. A running session keeps to the left half.
 - **Turning, folding and resizing keep the page, the mode and the recitation.** Of two pages, the one asked for or
   recited is the one a narrower window shows.
+- **The page number and its hizb never stand over the lines.** They stay under the last one, also where the page
+  scrolls, or beside them on two pages of a phone on its side.
 - The odd page is on the right. The top bar is laid out left to right on purpose ([rtl.md](../internals/rtl.md)).
 
 ## Marks and presses

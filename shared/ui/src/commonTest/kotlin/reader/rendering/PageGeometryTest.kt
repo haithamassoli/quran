@@ -130,7 +130,7 @@ internal class PageGeometryTest {
     }
 
     @Test
-    fun landscapeScrollsWithAFixedFooter() {
+    fun landscapeScrollsDownToItsFooter() {
         val landscape = PageGeometry.of(width = 2340, height = 1080, density = 2.625f)
         assertTrue(landscape.scrolls)
         assertEquals(2270, landscape.imageWidth)
@@ -139,7 +139,8 @@ internal class PageGeometryTest {
         assertEquals(2148, landscape.headerFooterWidth)
         assertEquals(45, landscape.headerTop)
         assertEquals(135, landscape.imageTop)
-        assertEquals(945, landscape.footerTop)
+        // Under the last line, not over the lines on screen.
+        assertEquals(135 + 3996, landscape.footerTop)
         assertEquals(4266, landscape.contentHeight)
     }
 
@@ -202,7 +203,7 @@ internal class PageGeometryTest {
 
     @Test
     fun landscapeWidthIsCappedAt1080Dp() {
-        val wide = PageGeometry.landscape(width = 4000, height = 1500, density = 2f)
+        val wide = PageGeometry.landscape(width = 4000, density = 2f)
         assertEquals(2160, wide.imageWidth)
     }
 }
