@@ -39,7 +39,8 @@ The layout follows the window's size and fold, never the device's name.
 | Folding phone bent like a laptop | Page above the fold, controls below | By size alone |
 
 - «صفحتان في الوضع الأفقي» (Android and iOS, off at first) gives a phone on its side two pages. Not on tablets.
-- «عمودية» and the memorization show one page in every window.
+- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at
+  the width its image is sharp at, so a tablet on its side shows most of a page, clear of the rails.
 
 ## What a layout change must keep
 
@@ -47,7 +48,7 @@ The layout follows the window's size and fold, never the device's name.
   it.
 - **Nothing crosses the fold**: no line of text, no button. A running session keeps to the left half.
 - **Turning, folding and resizing keep the page, the mode and the recitation.** Of two pages, the one asked for or
-  recited is the one a narrower window shows.
+  recited is the one a narrower window shows. What scrolls keeps the lines it was at.
 - **The page number and its hizb never stand over the lines.** They stay under the last one, also where the page
   scrolls, or beside them on two pages of a phone on its side.
 - The odd page is on the right. The top bar is laid out left to right on purpose ([rtl.md](../internals/rtl.md)).
