@@ -242,6 +242,18 @@ test("a voice far down the list keeps the sheet in place", async ({ page }) => {
     await expect(sheet.getByRole("textbox")).toBeInViewport();
     await expect(sheet.getByRole("button", { name: "إغلاق" })).toBeInViewport();
     expect(await sheet.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight)).toBe(0);
+    // On the way back up none is left behind the search, which stays over the list.
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("ArrowUp");
+      const row = sheet.locator(".voice-choice", { has: page.locator("input:focus") });
+      await expect(row.locator("input")).toBeChecked();
+      const covered = await row.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const middle = document.elementFromPoint(left + width / 2, top + height / 2);
+        return !element.contains(middle);
+      });
+      expect(covered).toBe(false);
+    }
   }
 });
 
