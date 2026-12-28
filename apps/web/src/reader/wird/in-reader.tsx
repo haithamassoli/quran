@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
-import { notify } from "../notice";
+import { celebrate } from "../notice";
 import { type Shown, useWirdCount } from "./count";
 import { shareOf } from "./parts";
 import { Ring } from "./ring";
@@ -17,7 +17,7 @@ import "./wird.css";
 /** Counts while the reader reads (count.ts), and says once a day when the day's wird is done. */
 export function WirdCount(props: Shown) {
   const t = useTranslations("Wird");
-  useWirdCount({ ...props, onDone: () => notify(t("doneThanks")) });
+  useWirdCount({ ...props, onDone: () => celebrate(t("doneToday"), t("doneThanks")) });
   return null;
 }
 
