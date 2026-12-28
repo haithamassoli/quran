@@ -25,6 +25,9 @@ export interface PageTextProps {
   /** Told of the selected ayah's row as it is drawn or selected. */
   onSelected?: (row: HTMLElement | null) => void;
   playing?: number;
+  /** The first and the last ayah of the passage the recitation repeats. */
+  repeatFrom?: number;
+  repeatTo?: number;
   voice?: VoiceMark;
   /** The words with a line under them, as on the drawn page (mushaf.tsx `marks`). */
   marks?: (key: number) => number[];
@@ -43,6 +46,8 @@ export const PageText = memo(function PageText({
   last,
   onSelected,
   playing,
+  repeatFrom,
+  repeatTo,
   voice,
   marks,
   article,
@@ -89,6 +94,7 @@ export const PageText = memo(function PageText({
               ref={selected === ayah.key ? onSelected : undefined}
               aria-current={tinted(ayah.key, selected, last) ? "location" : undefined}
               data-playing={playing === ayah.key ? "" : undefined}
+              data-repeating={tinted(ayah.key, repeatFrom, repeatTo) ? "" : undefined}
             >
               {printedWords(ayah.key, ayah.text).map((word, i, all) => (
                 <Fragment key={word.key}>

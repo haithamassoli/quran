@@ -259,15 +259,18 @@ export type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
  */
 export function onPage(
   page: Pick<ReaderPage, "ayahs" | "words">,
-  { selected, last, playing, voice }: Partial<PageProps>,
+  { selected, last, playing, repeatFrom, repeatTo, voice }: Partial<PageProps>,
 ) {
   const has = (from?: number, to = from) =>
     page.ayahs.some(({ key }) => from && to && from <= key && key <= to);
   const tinted = has(selected, last);
+  const repeats = has(repeatFrom, repeatTo);
   return {
     selected: tinted ? selected : undefined,
     last: tinted ? last : undefined,
     playing: has(playing) ? playing : undefined,
+    repeatFrom: repeats ? repeatFrom : undefined,
+    repeatTo: repeats ? repeatTo : undefined,
     voice: voice && page.words.some(({ key }) => key === voice.key) ? voice : undefined,
   };
 }

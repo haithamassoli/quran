@@ -92,6 +92,9 @@
 .text-panes .text-ayah {
   scroll-margin-block-start: 0.5rem;
 }
+.text-ayah[data-repeating] {
+  background: var(--repeating);
+}
 .text-ayah[data-playing] {
   background: var(--playing);
 }

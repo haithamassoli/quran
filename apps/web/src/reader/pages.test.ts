@@ -30,7 +30,14 @@ describe("a page among others", () => {
 
   it("is not told what the others show, which would have it built again", () => {
     const voice = { key: 2008001, locked: true };
-    const told = onPage(page, { selected: 2001, last: 2005, playing: 2008, voice });
+    const told = onPage(page, {
+      selected: 2001,
+      last: 2005,
+      playing: 2008,
+      repeatFrom: 2008,
+      repeatTo: 2009,
+      voice,
+    });
     expect(Object.values(told).filter(Boolean)).toEqual([]);
   });
 });

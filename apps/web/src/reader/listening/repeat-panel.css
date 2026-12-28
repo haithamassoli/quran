@@ -1,0 +1,175 @@
+/*
+ * «التكرار» over the row of the dock (repeat-panel.tsx), on the dock's own surface: rows of choices as pills that turn
+ * round and filled once chosen. Where the dock is wide they stand side by side, so that the panel stays low.
+ */
+.repeat-panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem 0.625rem 0.625rem;
+}
+.repeat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+  padding-inline: 0.375rem;
+}
+.repeat-head h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.repeat-head button {
+  min-height: 2.75rem;
+  margin-block: -0.375rem;
+  padding-inline: 0.625rem;
+  border-radius: 999px;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.repeat-head button:where(:hover) {
+  background: var(--accent);
+}
+.repeat-choices {
+  display: flex;
+  gap: 3px;
+}
+.repeat-choices button {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.625rem;
+  background: var(--chip);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s,
+    color 0.2s;
+}
+.repeat-choices button:where(:first-child) {
+  border-start-start-radius: 1.375rem;
+  border-end-start-radius: 1.375rem;
+}
+.repeat-choices button:where(:last-child) {
+  border-start-end-radius: 1.375rem;
+  border-end-end-radius: 1.375rem;
+}
+.repeat-choices button:where(:disabled) {
+  opacity: 0.38;
+}
+.repeat-choices button:where(:enabled:hover) {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--chip));
+}
+.repeat-choices button:where([aria-pressed="true"]) {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.repeat-choices button:where(:active) {
+  border-radius: 0.75rem;
+}
+.repeat-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.repeat-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.repeat-end .icon-btn:disabled {
+  opacity: 0.38;
+}
+.repeat-end output {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.repeat-end span,
+.repeat-says {
+  color: color-mix(in srgb, var(--foreground) 76%, transparent);
+  font-weight: 500;
+}
+.repeat-says {
+  padding-inline: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.repeat-pace {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 0.75rem;
+  padding-inline: 0.375rem;
+  margin-bottom: -0.25rem;
+  border-block: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+.repeat-pace > span {
+  flex: 1;
+  font-weight: 700;
+}
+.repeat-pace button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 2.75rem;
+  border-radius: 1.375rem;
+  background: var(--chip);
+  color: var(--primary);
+}
+.repeat-pace svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+.repeat-pace button:where(:enabled:hover) {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--chip));
+}
+.repeat-pace button:where(:disabled) {
+  opacity: 0.38;
+}
+.repeat-pace .repeat-pace-value {
+  width: 4rem;
+  background: transparent;
+  color: var(--foreground);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.repeat-panel :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+@container (width >= 34rem) {
+  .repeat-panel {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: 1rem;
+  }
+  .repeat-head,
+  .repeat-says,
+  .repeat-pace {
+    grid-column: 1 / -1;
+  }
+  /* The ends under both rows of choices, which stay beside each other as the panel grows. */
+  .repeat-ends {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+  .repeat-says {
+    order: 2;
+  }
+  .repeat-pace {
+    order: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .repeat-choices button {
+    transition: none;
+  }
+}

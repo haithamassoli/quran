@@ -5,21 +5,9 @@
  */
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  type PointerEvent,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
-
-/** A pause long enough for an ordinary click to step once, then the pace of a hold. */
-const repeatAfter = 400;
-const repeatEvery = 70;
+import { RepeatingStep } from "../repeating-step";
 
 interface Props {
   label: string;
@@ -75,74 +63,5 @@ export function AyahStepper({ label, value, count, change }: Props) {
         <Plus aria-hidden="true" />
       </RepeatingStep>
     </div>
-  );
-}
-
-function RepeatingStep({
-  ref,
-  label,
-  enabled,
-  step,
-  children,
-}: {
-  ref: Ref<HTMLButtonElement>;
-  label: string;
-  enabled: boolean;
-  step: () => void;
-  children: ReactNode;
-}) {
-  // The latest step, so that a hold steps from the value it reached rather than the one it started on.
-  const current = useRef(step);
-  const live = useRef(enabled);
-  useEffect(() => {
-    current.current = step;
-    live.current = enabled;
-  });
-  const timer = useRef(0);
-  const repeated = useRef(false);
-  const stop = () => {
-    clearTimeout(timer.current);
-    clearInterval(timer.current);
-  };
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      clearInterval(timer.current);
-    },
-    [],
-  );
-  function hold(e: PointerEvent) {
-    if (e.button !== 0) return;
-    repeated.current = false;
-    stop();
-    timer.current = window.setTimeout(() => {
-      timer.current = window.setInterval(() => {
-        if (!live.current) return stop();
-        repeated.current = true;
-        current.current();
-      }, repeatEvery);
-    }, repeatAfter);
-  }
-  return (
-    <button
-      ref={ref}
-      type="button"
-      className="icon-btn tonal"
-      aria-label={label}
-      title={label}
-      disabled={!enabled}
-      onPointerDown={hold}
-      onPointerUp={stop}
-      onPointerLeave={stop}
-      onPointerCancel={stop}
-      onContextMenu={(e) => e.preventDefault()}
-      onClick={() => {
-        // The release that ends a hold is not one more step.
-        if (!repeated.current) current.current();
-        repeated.current = false;
-      }}
-    >
-      {children}
-    </button>
   );
 }

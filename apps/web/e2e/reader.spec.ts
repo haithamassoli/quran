@@ -1358,6 +1358,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
     .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
     .first()
     .click({ position: { x: 5, y: 60 } });
+  await button(page, "التكرار والسرعة").click();
   await page.getByRole("button", { name: /^سرعة التلاوة/ }).click();
   online = true;
   // Asked for again by themselves (split.ts), a few seconds apart.

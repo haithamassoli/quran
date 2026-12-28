@@ -33,6 +33,18 @@ added](../internals/books-and-reciters.md) and the [player widgets](widgets.md).
 - In the system's controls, on headphones and in the car, previous and next skip whole surahs.
 - A recitation of Warsh is moved to the ayah count of the mushaf, so two ayahs may be heard as one.
 
+## «التكرار»
+
+An ayah, a passage, the page or the surah, a number of times or until it is stopped: from the row in the mushaf, beside
+the speed, or with «تكرار» in the listening mode, which picks a passage of one surah.
+
+- Turning it on goes on from the same word, as the first time. A passage chosen elsewhere is heard from its start.
+- After the last time the voice stops at the start of the passage instead of going on. A message offers
+  «كرّر مجددًا», and waits for a reader who was away.
+- The steps and the slider stay within it, but a single ayah goes along with a step and is counted anew.
+- Another reciter who has its surahs keeps it. Another place, a new draw, a selected recitation and a restart end it.
+- «مؤقّت النوم» goes before it: the repeat then waits, and goes on with the voice.
+
 ## Voices and «تلاوات مختارة»
 
 «القارئ» holds the reciters, single recitations known for their beauty or their rarity, and the reader's favourites.
@@ -102,6 +114,7 @@ one begun on the phone goes on in the car.
 - A reciter with a file per surah, such as ماهر المعيقلي: starts on the chosen ayah, runs into the next without a gap,
   and steps and the slider land on the exact ayah, at 3× too.
 - 2:282: clear of the controls, and whole at rest.
+- Repeat the last ayah of a surah twice with the phone locked: it is heard twice, and the next surah does not start.
 - Let a surah end in the listening mode, then in the mushaf: the next one starts where it was left, then at ayah 1.
 - Shuffle, press next twice, then previous twice: what was heard comes back.
 - محمد رفعت (three surahs) after al-Baqara, and a selected recitation in which ayahs return, such as الحاقة

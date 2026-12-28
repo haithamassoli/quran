@@ -1,0 +1,35 @@
+/* How far a repeat is (repeat-progress.tsx), in the colour the place gives it: --bead, and --bead-left for what is left. */
+.repeat-progress {
+  --bead: var(--primary);
+  --bead-left: color-mix(in srgb, currentColor 45%, transparent);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.1875rem;
+  color: var(--bead);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.repeat-progress [data-bead] {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border: 1.5px solid var(--bead);
+  border-radius: 999px;
+  background: var(--bead);
+  transition:
+    width 0.3s var(--gentle),
+    background-color 0.3s;
+}
+.repeat-progress [data-bead="now"] {
+  width: 0.6875rem;
+}
+.repeat-progress [data-bead="left"] {
+  border-color: var(--bead-left);
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .repeat-progress [data-bead] {
+    transition: none;
+  }
+}

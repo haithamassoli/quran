@@ -6,20 +6,49 @@
 .recitation-dock {
   container-type: inline-size;
 }
+/* The panel of «التكرار» above the row: the dock grows upwards by it, as one surface. */
+.dock-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.35s var(--gentle),
+    visibility 0.35s;
+}
+.dock-panel[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  /* At once: what is still hidden cannot take the focus. */
+  transition: grid-template-rows 0.35s var(--gentle);
+}
+.dock-panel-room {
+  min-width: 0;
+  min-height: 0;
+  /* Under the top of a low window, above the row and the toolbar. */
+  max-height: calc(100dvh - 2 * var(--toolbar) - 3 * var(--float-margin) - 2rem);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.reader[data-rails] .dock-panel-room {
+  max-height: calc(100dvh - var(--toolbar) - 2 * var(--float-margin) - 1rem);
+}
 .dock-row {
   display: flex;
   align-items: center;
   gap: 2px;
   padding-inline: 0.25rem;
 }
+/* The ayah and what stands beside it, over the reciter. */
 .dock-ayah {
-  display: flex;
+  display: grid;
   flex: 1;
+  grid-template: "ayah aside" auto "note note" auto / fit-content(100%) 1fr;
+  align-content: center;
+  align-items: center;
+  column-gap: 0.375rem;
   min-width: 0;
   min-height: 3rem;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
   padding-inline: 0.5rem;
   border-radius: 1rem;
   text-align: start;
@@ -30,10 +59,15 @@
   background: var(--accent);
 }
 .dock-reference {
+  grid-area: ayah;
   display: flex;
   min-width: 0;
   font-weight: 600;
   white-space: pre;
+}
+.dock-hint,
+.dock-ayah > .repeat-progress {
+  grid-area: aside;
 }
 .dock-hint {
   width: 0.875rem;
@@ -42,6 +76,7 @@
   color: var(--primary);
 }
 .dock-note {
+  grid-area: note;
   /* Room for the dots of a final ي, given back outside the box, as `truncate` does (globals.css). */
   padding-block: 0.25rem;
   margin-block: -0.25rem;
@@ -72,5 +107,27 @@
 @container (18.125rem <= width < 20rem) {
   .dock-hint {
     display: inline;
+  }
+}
+/* Closer, so that most names are whole beside it on a phone. */
+.dock-ayah:has(> .repeat-progress) {
+  column-gap: 0.3125rem;
+  padding-inline: 0.125rem;
+}
+.dock-ayah:has(> .repeat-progress) .dock-reference {
+  font-size: 0.875rem;
+}
+/* Not beside the ayah where that would cost its number: before the reciter, whose name gives way. */
+@container (width < 21.25rem) {
+  .dock-ayah:has(> .repeat-progress) {
+    grid-template: "ayah ayah" auto "aside note" auto / auto 1fr;
+  }
+}
+/* The room as well: globals.css gives everything a short transition, and a room still hidden cannot take the focus. */
+@media (prefers-reduced-motion: reduce) {
+  .dock-panel,
+  .dock-panel[data-open],
+  .dock-panel-room {
+    transition: none;
   }
 }

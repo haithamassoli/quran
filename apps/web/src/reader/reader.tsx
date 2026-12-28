@@ -576,6 +576,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   });
   const playing =
     docked && recitation && !voice.bar ? recitation.surah * 1000 + recitation.ayah : undefined;
+  const repeat = playing === undefined ? undefined : recitation?.repeat;
+  const repeating = {
+    repeatFrom: repeat && repeat.fromSurah * 1000 + repeat.fromAyah,
+    repeatTo: repeat && repeat.toSurah * 1000 + repeat.toAyah,
+  };
   // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
   const following = useFollowRecitation({
     recitation,
@@ -1098,6 +1103,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     selected: studied ?? selected,
     last: studied ? undefined : last,
     playing,
+    ...repeating,
     voice: voice.mark,
     tajweed: mode === "tajweed",
     highlight: library.highlight,
@@ -1114,13 +1120,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   }
   if (mode === "listening" && player) {
     return (
-      <Listening
-        catalog={catalog}
-        page={page}
-        player={player}
-        choosing={choosing}
-        onExit={leaveListening}
-      />
+      <>
+        <Listening
+          catalog={catalog}
+          page={page}
+          player={player}
+          choosing={choosing}
+          onExit={leaveListening}
+        />
+        <Notices />
+      </>
     );
   }
   const actions: ReaderActions = {
@@ -1322,6 +1331,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               last={last}
               studied={studied}
               playing={playing}
+              {...repeating}
               scale={prefs.tafsirScale}
               onScale={(next) => setValue("tafsirScale", next)}
               page={page}
@@ -1339,6 +1349,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               last={last}
               studied={studied}
               playing={playing}
+              {...repeating}
               auto={scrolling}
               voice={voice.mark}
               hideTip={!!voice.bar || !!auto}
