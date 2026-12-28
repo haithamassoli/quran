@@ -1,14 +1,7 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { ArrowDownUp, BookOpen, Highlighter, NotebookPen, Pencil } from "lucide-react";
+import { BookOpen, Highlighter, NotebookPen, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import {
-  AppMenuContent,
-  AppMenuRadioItem,
-  Menu,
-  MenuRadioGroup,
-  MenuTrigger,
-} from "@/components/menu";
 import { formatNumber } from "@/lib/format";
 import { type Annotation, useAnnotations } from "../annotations/store";
 import { PassageText } from "../annotations/text";
@@ -18,26 +11,13 @@ import { useBookName } from "../study/choices";
 import { reference, StorageError } from "./common";
 import { ChangedBadge, RemoveChanged, useStatus } from "./highlights";
 import { allNotes, type NavigationProps, type Note, type Saved } from "./library";
-import {
-  isIn,
-  type NoteGroup,
-  type NoteOrder,
-  type NoteScope,
-  type NoteView,
-  noteGroups,
-  viewWithin,
-} from "./note-groups";
+import { MarkHeading, MarkOrderMenu } from "./mark-order";
+import { isIn, type NoteScope, type NoteView, noteGroups, viewWithin } from "./note-groups";
 import { date, NoteEditor } from "./saved";
 import "../annotations/annotations.css";
 import "./notes.css";
 
 const NONE: readonly Annotation[] = [];
-
-const orders = [
-  ["newest", "notesNewest"],
-  ["mushaf", "notesMushaf"],
-  ["color", "notesColor"],
-] as const;
 
 /**
  * «الملاحظات» (native `index/NotesList.kt`): the notes on ayahs, on their tafsirs and on passages of these, which come
@@ -72,9 +52,9 @@ export function Notes({ library, catalog, goTo, openTafsir }: NavigationProps) {
             key={`${view.scope}-${view.book}-${view.order}`}
           >
             {noteGroups(notes, view, date.format).map((group) => (
-              <section key={group.day ?? group.color ?? "none"} className="note-group">
-                <GroupHeading group={group} today={today} />
-                {group.notes.map((note) => (
+              <section key={group.day ?? group.color ?? "none"} className="mark-group">
+                <MarkHeading group={group} today={today} />
+                {group.rows.map((note) => (
                   <NoteCard
                     key={note.passage?.id ?? `${note.key}:${note.book ?? ""}`}
                     note={note}
@@ -147,11 +127,6 @@ function NoteFilters({
     .map((book) => [book, bookName(book)] as const)
     .filter(([, name]) => name)
     .toSorted(([, a], [, b]) => a.localeCompare(b, "ar"));
-  // Without a colour that order would change nothing.
-  const offered = orders.filter(
-    ([order]) => order !== "color" || notes.some((note) => note.passage?.color),
-  );
-  const order = orders.find(([name]) => name === view.order) ?? orders[0];
   // Notes of one kind have nothing to be told apart by, and leave the place beside the order to the books.
   const mixed = onAyahs && onTafsirs;
   // A tafsir the app has no name for counts too: its notes are among those that the chip of another one hides.
@@ -202,60 +177,15 @@ function NoteFilters({
         ) : (
           bookChips
         )}
-        <Menu>
-          <MenuTrigger
-            className="icon-btn note-order ms-auto"
-            aria-label={`${t("notesOrder")}: ${t(order[1])}`}
-            title={t("notesOrder")}
-            data-changed={view.order === "newest" ? undefined : ""}
-          >
-            <ArrowDownUp aria-hidden="true" />
-          </MenuTrigger>
-          <AppMenuContent side="bottom" align="end" className="w-52 rounded-2xl p-1.5">
-            <MenuRadioGroup
-              value={view.order}
-              onValueChange={(value) => onChange({ ...view, order: value as NoteOrder })}
-            >
-              {offered.map(([name, label]) => (
-                <AppMenuRadioItem key={name} value={name} closeOnSelect className="min-h-11 ps-3">
-                  {t(label)}
-                </AppMenuRadioItem>
-              ))}
-            </MenuRadioGroup>
-          </AppMenuContent>
-        </Menu>
+        <MarkOrderMenu
+          label={t("notesOrder")}
+          order={view.order}
+          colored={notes.some((note) => note.passage?.color)}
+          onChange={(order) => onChange({ ...view, order })}
+        />
       </div>
       {mixed && view.scope === "tafsirs" && bookChips}
     </div>
-  );
-}
-
-/** The name of a local day, given by its number (days.ts), as `noteGroups` heads the notes of that day. */
-function dayName(day: number) {
-  const utc = new Date(day * 86400000);
-  return date.format(new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()));
-}
-
-function GroupHeading({ group, today }: { group: NoteGroup; today: number }) {
-  const t = useTranslations("Navigation");
-  const a = useTranslations("Annotations");
-  if (group.day !== undefined) {
-    const name =
-      group.day === dayName(today)
-        ? t("today")
-        : group.day === dayName(today - 1)
-          ? t("yesterday")
-          : group.day;
-    return <h3>{name}</h3>;
-  }
-  if (group.color === undefined) return null;
-  return (
-    <h3 data-color={group.color ?? undefined}>
-      {group.color && (
-        <span aria-hidden="true" className="size-3 rounded-full bg-[var(--mark-ink)]" />
-      )}
-      {group.color ? a(group.color) : t("noColor")}
-    </h3>
   );
 }
 

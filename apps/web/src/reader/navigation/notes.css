@@ -1,26 +1,4 @@
 /* «الملاحظات» (notes.tsx): the cards of the notes, under the chips of annotations.css. */
-.note-group {
-  display: grid;
-  gap: 0.625rem;
-  padding-block-end: 1rem;
-}
-.note-group > h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-inline: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-.note-order {
-  flex: none;
-  background: var(--card);
-}
-.note-order[data-changed] {
-  background: var(--mark-tonal);
-  color: var(--mark-tonal-ink);
-}
-
 /* Its kind's colours; a highlight's own come from annotations.css, by its data-color. */
 .note-card[data-on="ayah"] {
   --mark: var(--mark-note);
@@ -44,8 +22,7 @@
   transition: background-color 0.18s;
 }
 /* Not --accent: that is the colour of a tafsir's strip, which would run into the card. */
-.note-card-open:hover,
-.note-order:not([data-changed]):hover {
+.note-card-open:hover {
   background: color-mix(in oklab, var(--foreground) 6%, var(--card));
 }
 /* The button's own corner, over the note's last line, which leaves it the room (.note-text). */

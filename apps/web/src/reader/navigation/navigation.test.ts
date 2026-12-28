@@ -15,6 +15,7 @@ import {
   upsertAyah,
   validSaved,
 } from "./library";
+import { markGroups } from "./mark-groups";
 import { noteGroups, viewWithin } from "./note-groups";
 
 describe("reading history", () => {
@@ -197,7 +198,7 @@ describe("the notes' filters and orders", () => {
 
   it("counts a note on a passage as its tafsir's, «إعراب الآية» (0) included", () => {
     const shown = (view: Parameters<typeof noteGroups>[1]) =>
-      noteGroups(notes, view, day).flatMap((group) => group.notes);
+      noteGroups(notes, view, day).flatMap((group) => group.rows);
     expect(shown({ scope: "ayahs", order: "newest" })).toEqual([ayah]);
     expect(shown({ scope: "tafsirs", order: "newest" })).toEqual([whole, review, plain, benefit]);
     expect(shown({ scope: "tafsirs", book: 0, order: "newest" })).toEqual([whole, benefit]);
@@ -205,16 +206,27 @@ describe("the notes' filters and orders", () => {
 
   it("heads the newest by their day, and the colours by theirs, those without one last", () => {
     expect(noteGroups(notes, { scope: "all", order: "newest" }, day)).toEqual([
-      { day: "اليوم", notes: [ayah, whole, review] },
-      { day: "أمس", notes: [plain, benefit] },
+      { day: "اليوم", rows: [ayah, whole, review] },
+      { day: "أمس", rows: [plain, benefit] },
     ]);
     expect(noteGroups(notes, { scope: "all", order: "color" }, day)).toEqual([
-      { color: "benefit", notes: [benefit] },
-      { color: "review", notes: [review] },
-      { color: null, notes: [ayah, whole, plain] },
+      { color: "benefit", rows: [benefit] },
+      { color: "review", rows: [review] },
+      { color: null, rows: [ayah, whole, plain] },
     ]);
     expect(noteGroups(notes, { scope: "all", order: "mushaf" }, day)).toEqual([
-      { notes: [whole, benefit, plain, review, ayah] },
+      { rows: [whole, benefit, plain, review, ayah] },
+    ]);
+  });
+
+  it("puts a highlight changed today above those made after it", () => {
+    const rows = [
+      { key: 2, at: 10 },
+      { key: 1, at: 30 },
+    ];
+    expect(markGroups(rows, "newest", day, (row) => row)).toEqual([
+      { day: "اليوم", rows: [rows[1]] },
+      { day: "أمس", rows: [rows[0]] },
     ]);
   });
 
