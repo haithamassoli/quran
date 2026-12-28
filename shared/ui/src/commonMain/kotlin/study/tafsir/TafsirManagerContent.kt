@@ -20,8 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +41,7 @@ import com.haithamassoli.aywabayan.core.study.TafsirCategory
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -70,7 +68,9 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_redownload
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search_hint
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,21 +78,20 @@ import org.jetbrains.compose.resources.stringResource
  * The tafsir management screen: the downloadable tafsirs under their categories, each with its name, author, size and
  * its action: download, the download's progress, or delete. A category's chip shows its books alone; the search looks
  * in all of them and lists the best match first. Deleting asks first, as a deleted book has to be downloaded again; a
- * failed action is reported in a snackbar.
+ * failed action is reported in a notice.
  */
 @Composable
 internal fun TafsirManagerContent(
-    state: TafsirManagerUiState,
+    tafsirs: List<ManagedTafsir>,
+    messages: Flow<TafsirManagerMessage>,
     onDownload: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onMessageDismiss: () -> Unit,
     onBack: () -> Unit,
     onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val snackbarHostState = remember { SnackbarHostState() }
-    TafsirMessages(state.message, onMessageDismiss, snackbarHostState)
+    TafsirMessages(messages)
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val query = rememberTextFieldState()
     var category by rememberSaveable { mutableStateOf<TafsirCategory?>(null) }
@@ -101,7 +100,6 @@ internal fun TafsirManagerContent(
     Scaffold(
         modifier = modifier,
         containerColor = colors.groupedBackground,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { TafsirTopBar(stringResource(Res.string.study_tafsir_manager_title), onBack) },
     ) { padding ->
         LazyColumn(
@@ -121,7 +119,7 @@ internal fun TafsirManagerContent(
                 TafsirRow(tafsir, downloadState, found != null, onDownload, onDelete = { pendingDelete = it })
             }
             if (found != null) {
-                results(found, state.items, row)
+                results(found, tafsirs, row)
             } else {
                 item(key = "categories") { CategoryChips(category, { category = it }, Modifier.padding(top = 8.dp)) }
                 // The recitations and the space both kinds take are managed together, in «إدارة التنزيلات».
@@ -130,11 +128,11 @@ internal fun TafsirManagerContent(
                         Box(Modifier.padding(top = 8.dp)) { DownloadsLink(onOpenDownloads) }
                     }
                 }
-                shelves(state.items, category, row)
+                shelves(tafsirs, category, row)
             }
         }
     }
-    val deleting = pendingDelete?.let { slug -> state.items.firstOrNull { it.first.slug == slug }?.first }
+    val deleting = pendingDelete?.let { slug -> tafsirs.firstOrNull { it.first.slug == slug }?.first }
     if (deleting != null) {
         DeleteDialog(
             tafsir = deleting,
@@ -147,20 +145,12 @@ internal fun TafsirManagerContent(
     }
 }
 
-/** Why a tafsir could not be downloaded or deleted, once, in the screen's snackbar. */
+/** Why a tafsir could not be downloaded or deleted, in the app's notice. */
 @Composable
-internal fun TafsirMessages(
-    message: TafsirManagerMessage?,
-    onConsume: () -> Unit,
-    snackbar: SnackbarHostState,
-) {
-    val text = message?.let { stringResource(it.text) }
-    val consume by rememberUpdatedState(onConsume)
-    LaunchedEffect(text) {
-        if (text == null) return@LaunchedEffect
-        // Cleared once the snackbar is gone: clearing it first would restart this effect and dismiss it.
-        snackbar.showSnackbar(text)
-        consume()
+internal fun TafsirMessages(from: Flow<TafsirManagerMessage>) {
+    val notices = LocalNotices.current
+    LaunchedEffect(from, notices) {
+        from.collect { notices?.say(getString(it.text)) }
     }
 }
 

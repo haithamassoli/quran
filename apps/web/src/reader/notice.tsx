@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
+import { cookie } from "./cookie";
+import "./notice.css";
 
 /**
  * A short message at the bottom of the reader, above its bar, the snackbar of the native app
@@ -11,9 +13,27 @@ import { useFirstTranslations } from "@/i18n/use-first";
 const noticeEvent = "aywabayan-notice";
 const SHOWN_MS = 2600;
 
-export function notify(message: string) {
-  window.dispatchEvent(new CustomEvent<string>(noticeEvent, { detail: message }));
+interface Notice {
+  text: string;
+  /** The second line of something the reader completed, which gives the message the look kept for that. */
+  line?: string;
 }
+
+function send(detail: Notice) {
+  window.dispatchEvent(new CustomEvent<Notice>(noticeEvent, { detail }));
+}
+
+export function notify(text: string) {
+  send({ text });
+}
+
+/** Says that the reader completed something they worked for, as the wird of the day: [text] over [line]. */
+export function celebrate(text: string, line: string) {
+  send({ text, line });
+}
+
+/** The shape a clean recitation has in its review, around the check. */
+const achieved = cookie(46, 3.5);
 
 /** Has the open sheet, the one on top, read [text] out, and no other. Answers its region; nothing without a sheet. */
 export function readInSheet(text: string) {
@@ -27,16 +47,16 @@ export function readInSheet(text: string) {
 
 export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Notice>();
   const [inSheet, setInSheet] = useState(false);
   useEffect(() => {
     let timer = 0;
     function show(event: Event) {
       const popover = ref.current;
       if (!popover) return;
-      const text = (event as CustomEvent<string>).detail;
-      setInSheet(!!readInSheet(text));
-      setMessage(text);
+      const notice = (event as CustomEvent<Notice>).detail;
+      setInSheet(!!readInSheet([notice.text, notice.line].filter(Boolean).join("، ")));
+      setMessage(notice);
       clearTimeout(timer);
       // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
       if (popover.showPopover) {
@@ -46,7 +66,7 @@ export function Notices() {
       }
       timer = window.setTimeout(() => {
         popover.hidePopover?.();
-        setMessage("");
+        setMessage(undefined);
         readInSheet("");
       }, SHOWN_MS);
     }
@@ -62,9 +82,22 @@ export function Notices() {
       popover="manual"
       role={inSheet ? undefined : "status"}
       aria-hidden={inSheet || undefined}
-      className="fixed not-supports-[selector(:popover-open)]:empty:hidden inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
+      className="notice"
+      data-achievement={message?.line ? "" : undefined}
     >
-      {message}
+      {message?.line ? (
+        <div className="notice-achievement">
+          <svg viewBox="0 0 100 100" className="notice-check" aria-hidden="true">
+            <path d={achieved} />
+            <path d="M32 51l13 13 24-26" />
+          </svg>
+          <p>
+            <strong>{message.text}</strong> {message.line}
+          </p>
+        </div>
+      ) : (
+        message?.text
+      )}
     </div>
   );
 }

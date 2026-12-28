@@ -1,0 +1,87 @@
+/*
+ * The short messages (notice.tsx), as the native ones (designsystem/components/Notice.kt): a pill as wide as its text
+ * in the theme's own ink, and «أتممت وردك اليوم» in the accent's container beside its check.
+ */
+.notice {
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 calc(6rem + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(90vw, 30rem);
+  padding: 0.875rem 1.5rem;
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.25);
+}
+.notice[data-achievement] {
+  padding: 0.625rem 0.75rem;
+  padding-inline-end: 1.75rem;
+  border-radius: 2rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+/* Safari 16 has no popovers: there the message is a box of the page, which an empty one must not leave behind. */
+@supports not selector(:popover-open) {
+  .notice:empty {
+    display: none;
+  }
+}
+.notice-achievement {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.notice-achievement strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.notice-check {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.notice-check path:first-child {
+  fill: var(--primary);
+}
+.notice-check path:last-child {
+  fill: none;
+  stroke: var(--primary-foreground);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice:not(:empty) {
+    animation: notice-in 0.3s var(--spatial);
+  }
+  .notice-check {
+    animation: notice-check-in 0.6s var(--spatial);
+  }
+  /* By two of its nine lobes, under a check that stays upright. */
+  .notice-check path:first-child {
+    transform-origin: center;
+    animation: notice-cookie-in 0.6s var(--spatial);
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes notice-check-in {
+  from {
+    scale: 0.4;
+  }
+}
+@keyframes notice-cookie-in {
+  from {
+    rotate: -80deg;
+  }
+}

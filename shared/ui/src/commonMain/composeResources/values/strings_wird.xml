@@ -69,7 +69,8 @@
     <string name="wird_open_minutes">دقائق اليوم</string>
     <string name="wird_open_pages">صفحات اليوم</string>
     <string name="wird_done">أتممت وردك</string>
-    <string name="wird_done_thanks">أتممت وردك اليوم، تقبّل الله</string>
+    <string name="wird_done_today">أتممت وردك اليوم</string>
+    <string name="wird_done_thanks">تقبّل الله</string>
     <string name="wird_rest">يوم راحة</string>
     <!-- An amount of none, in the narrow row of a weekday -->
     <string name="wird_rest_short">راحة</string>

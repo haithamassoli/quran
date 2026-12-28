@@ -79,7 +79,7 @@ internal fun AnnotationSheets(annotator: TafsirAnnotator) {
 
 /**
  * The reader's own note on a passage: the passage in its colour above a field, «حفظ» and «إلغاء», and «حذف» for a
- * note there is already. A deletion says so in a snackbar that can bring the note back.
+ * note there is already. A deletion says so in a notice that can bring the note back.
  */
 @Composable
 private fun NoteSheet(

@@ -43,7 +43,7 @@ internal object ReviewPrompt {
     /** How long the reader reads undisturbed before the next rest may ask: never on opening the app. */
     val QUIET_READING = 2.minutes
 
-    /** Longer than «أتممت وردك اليوم، تقبّل الله» stays: the prompt must not cover it. */
+    /** Longer than «أتممت وردك اليوم» stays: the prompt must not cover it. */
     val AFTER_NOTICE = 5.seconds
 
     /** How long a rest lasts before it asks: passing through is not one. */

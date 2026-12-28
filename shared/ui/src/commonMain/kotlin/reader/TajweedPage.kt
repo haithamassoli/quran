@@ -3,14 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +28,7 @@ import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.Notice
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.hintNativeMemoryReleased
@@ -42,14 +36,11 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.TajweedPicture
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_study_close
-import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
 import com.haithamassoli.aywabayan.ui.resources.tajweed_failed
 import com.haithamassoli.aywabayan.ui.resources.tajweed_retry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -246,24 +237,13 @@ internal fun BoxScope.rememberTajweedPicture(
         if (picture == null && loaded?.look != look) {
             LinearProgressIndicator(overlay)
         } else if (picture == null && !dismissed) {
-            Snackbar(
-                modifier = overlay.padding(horizontal = 12.dp),
-                dismissAction = {
-                    IconButton(onClick = { dismissed = true }) {
-                        Icon(
-                            painterResource(Res.drawable.ic_study_close),
-                            stringResource(Res.string.settings_dialog_close),
-                        )
-                    }
-                },
-                action = {
-                    // The snackbar is in the inverse colours, on which the button's own primary cannot be read.
-                    TextButton(
-                        onClick = { retry++ },
-                        colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionContentColor),
-                    ) { Text(stringResource(Res.string.tajweed_retry)) }
-                },
-            ) { Text(stringResource(Res.string.tajweed_failed)) }
+            Notice(
+                stringResource(Res.string.tajweed_failed),
+                overlay.padding(horizontal = 12.dp),
+                action = stringResource(Res.string.tajweed_retry),
+                onAction = { retry++ },
+                onDismiss = { dismissed = true },
+            )
         }
         picture
     }

@@ -312,7 +312,7 @@ internal data class AnnotationLabels(
     val noteMarker: String = "",
 )
 
-/** A [TafsirAnnotator] for one screen, which says in a snackbar when a change could not be saved. */
+/** A [TafsirAnnotator] for one screen, which says in a notice when a change could not be saved. */
 @Composable
 internal fun rememberTafsirAnnotator(): TafsirAnnotator {
     val repository = koinInject<TafsirAnnotationRepository>()
