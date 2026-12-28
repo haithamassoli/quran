@@ -56,6 +56,17 @@ class ExcerptsTest {
     }
 
     @Test
+    fun theRecitationsOfAPersonStandTogetherInTheOrderOfTheMushaf() {
+        // The lists make one group of neighbours, and the playlist goes from one of them to the next.
+        val persons = Excerpts.all.map { it.person }
+        assertEquals(persons.distinct().size, 1 + persons.zipWithNext().count { (one, next) -> one != next })
+        for ((person, own) in Excerpts.all.groupBy { it.person }) {
+            val places = own.map { AyahKey(it.surah, it.ayahs.first) }
+            assertEquals(places.sorted(), places, person)
+        }
+    }
+
+    @Test
     fun aPersonIsSpelledAsAmongTheReciters() {
         // Otherwise one search would find only a part of what the person has here.
         val plain = { name: String -> ArabicNormalizer.normalize(name).replace(" ", "") }
