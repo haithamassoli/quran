@@ -8,92 +8,100 @@ import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
 import type { Command, KhatmaPlan, Kind, Outlook, PlanCommand, Unit, Week } from "./model";
-import { Stepper } from "./parts";
+import { Halves, Stepper } from "./parts";
 import { pagesOf, RangeField, rangeOf } from "./range";
 import { outlookOf, type Wird } from "./store";
 import { daysOf, goalOf, type WirdWords } from "./words";
 
-/** One amount a day, or one for each day of the week, Saturday first. */
-function Amounts({
+interface Amounts {
+  unit: Exclude<Unit, "open">;
+  /** Of each day of the week, Sunday first. */
+  amounts: number[];
+  onChange: (amounts: number[]) => void;
+  words: WirdWords;
+}
+
+const stepOf = (unit: Unit) => (unit === "pages" ? 1 : 5);
+
+/** One amount for every day. */
+function Daily({ unit, amounts, onChange, words: { t, unit: name } }: Amounts) {
+  const step = stepOf(unit);
+  const daily = Math.max(...amounts);
+  return (
+    <div className="wird-card">
+      <Stepper
+        value={daily}
+        unit={t("aDay", { amount: name(daily, unit === "pages") })}
+        label={t(`unit.${unit}`)}
+        step={step}
+        min={step}
+        onChange={(value) => onChange(Array(7).fill(value))}
+      />
+    </div>
+  );
+}
+
+/** An amount for each day of the week, Saturday first, when the reader wants it so ([byDay]). */
+function ByDay({
   unit,
   amounts,
   onChange,
   words,
-}: {
-  unit: Exclude<Unit, "open">;
-  amounts: number[];
-  onChange: (amounts: number[]) => void;
-  words: WirdWords;
-}) {
+  byDay,
+  setByDay,
+}: Amounts & { byDay: boolean; setByDay: (on: boolean) => void }) {
   const { t } = words;
   const pages = unit === "pages";
-  const step = pages ? 1 : 5;
-  const [first = 0] = amounts;
-  const [byDay, setByDay] = useState(() => amounts.some((value) => value !== first));
-  const daily = Math.max(...amounts);
+  const step = stepOf(unit);
   return (
-    <>
-      {!byDay && (
-        <div className="wird-card">
-          <Stepper
-            value={daily}
-            unit={t("aDay", { amount: words.unit(daily, pages) })}
-            label={t(`unit.${unit}`)}
-            step={step}
-            min={step}
-            onChange={(value) => onChange(Array(7).fill(value))}
-          />
-        </div>
+    <div className="wird-card flex flex-col gap-1">
+      <label className="flex cursor-pointer items-center gap-3 py-1">
+        <Lines title={t("byWeekday")} detail={t("byWeekdayHint")} />
+        <ReaderSwitch
+          checked={byDay}
+          onChange={(on) => {
+            setByDay(on);
+            if (!on) onChange(Array(7).fill(Math.max(...amounts) || step));
+          }}
+        />
+      </label>
+      {byDay && (
+        <ul className="divide-y divide-border">
+          {weekOrder.map((weekday) => {
+            const value = amounts[weekday] ?? 0;
+            const name = words.weekday(weekday);
+            const set = (next: number) =>
+              onChange(amounts.map((old, i) => (i === weekday ? next : old)));
+            return (
+              <li key={weekday} className="flex items-center gap-2 py-1.5">
+                <span className="min-w-0 flex-1">{name}</span>
+                <button
+                  type="button"
+                  className="icon-btn plain"
+                  aria-label={t("less1", { what: name })}
+                  disabled={value <= 0}
+                  onClick={() => set(Math.max(0, value - step))}
+                >
+                  <Minus aria-hidden />
+                </button>
+                <span className="w-14 text-center font-semibold tabular-nums">
+                  {value ? words.short(value, pages) : t("rest")}
+                </span>
+                <button
+                  type="button"
+                  className="icon-btn plain text-primary"
+                  aria-label={t("more1", { what: name })}
+                  disabled={value >= 600}
+                  onClick={() => set(Math.min(600, value + step))}
+                >
+                  <Plus aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      <div className="wird-card flex flex-col gap-1">
-        <label className="flex cursor-pointer items-center gap-3 py-1">
-          <Lines title={t("byWeekday")} detail={t("byWeekdayHint")} />
-          <ReaderSwitch
-            checked={byDay}
-            onChange={(on) => {
-              setByDay(on);
-              if (!on) onChange(Array(7).fill(daily || step));
-            }}
-          />
-        </label>
-        {byDay && (
-          <ul className="divide-y divide-border">
-            {weekOrder.map((weekday) => {
-              const value = amounts[weekday] ?? 0;
-              const name = words.weekday(weekday);
-              const set = (next: number) =>
-                onChange(amounts.map((old, i) => (i === weekday ? next : old)));
-              return (
-                <li key={weekday} className="flex items-center gap-2 py-1.5">
-                  <span className="min-w-0 flex-1">{name}</span>
-                  <button
-                    type="button"
-                    className="icon-btn plain"
-                    aria-label={t("less1", { what: name })}
-                    disabled={value <= 0}
-                    onClick={() => set(Math.max(0, value - step))}
-                  >
-                    <Minus aria-hidden />
-                  </button>
-                  <span className="w-14 text-center font-semibold tabular-nums">
-                    {value ? words.short(value, pages) : t("rest")}
-                  </span>
-                  <button
-                    type="button"
-                    className="icon-btn plain text-primary"
-                    aria-label={t("more1", { what: name })}
-                    disabled={value >= 600}
-                    onClick={() => set(Math.min(600, value + step))}
-                  >
-                    <Plus aria-hidden />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </>
+    </div>
   );
 }
 
@@ -194,6 +202,7 @@ export function GoalEdit({
   const [amounts, setAmounts] = useState<number[]>(
     from?.amounts.some((value) => value > 0) ? from.amounts : Array(7).fill(usual),
   );
+  const [byDay, setByDay] = useState(() => amounts.some((value) => value !== amounts[0]));
   const units: Unit[] = kind === "tafsir" ? ["minutes", "open"] : ["minutes", "pages", "open"];
   const week = unit === "open" ? null : (JSON.parse(book.week(unit, amounts, today)) as Week);
   const command: PlanCommand = {
@@ -205,47 +214,61 @@ export function GoalEdit({
   const save = (command: Command) => {
     if (send(command)) done();
   };
+  const asked = { amounts, onChange: setAmounts, words };
   return (
-    <div className="wird-form">
-      <Segmented
-        label={t(`editKind.${kind}`)}
-        className="plan-tabs"
-        value={unit}
-        choices={units.map((value) => ({ value, label: t(`unit.${value}`) }))}
-        onChange={(next) => {
-          // Minutes and pages are different amounts: a quarter of an hour is not fifteen pages.
-          if (next !== "open" && next !== counted) {
-            setAmounts(Array(7).fill(next === "pages" ? 5 : usual));
-            setCounted(next);
-          }
-          setUnit(next);
-        }}
-      />
-      {unit === "open" ? (
-        <p className="wird-card text-muted-foreground">
-          {t(kind === "tafsir" ? "openHintTafsir" : "openHint")}
-        </p>
-      ) : (
-        <Amounts key={unit} unit={unit} amounts={amounts} onChange={setAmounts} words={words} />
-      )}
-      {goal && !fresh && (
-        <End words={words} hint={t("endHint")} end={() => save({ type: "end", kind })} />
-      )}
-      <Foot
-        outcome={week && weekLine(week, unit, kind, words)}
-        outlook={outlookOf(book, command, today)}
-        words={words}
-      >
-        <button
-          type="button"
-          className="primary-btn wird-main flex-1"
-          disabled={unit !== "open" && amounts.every((value) => value === 0)}
-          onClick={() => save(command)}
+    <Halves
+      form
+      first={
+        <>
+          <Segmented
+            label={t(`editKind.${kind}`)}
+            className="plan-tabs"
+            value={unit}
+            choices={units.map((value) => ({ value, label: t(`unit.${value}`) }))}
+            onChange={(next) => {
+              // Minutes and pages are different amounts: a quarter of an hour is not fifteen pages.
+              if (next !== "open" && next !== counted) {
+                setAmounts(Array(7).fill(next === "pages" ? 5 : usual));
+                setCounted(next);
+                setByDay(false);
+              }
+              setUnit(next);
+            }}
+          />
+          {unit === "open" ? (
+            <p className="wird-card text-muted-foreground">
+              {t(kind === "tafsir" ? "openHintTafsir" : "openHint")}
+            </p>
+          ) : (
+            !byDay && <Daily unit={unit} {...asked} />
+          )}
+        </>
+      }
+      second={
+        <>
+          {unit !== "open" && <ByDay unit={unit} {...asked} byDay={byDay} setByDay={setByDay} />}
+          {goal && !fresh && (
+            <End words={words} hint={t("endHint")} end={() => save({ type: "end", kind })} />
+          )}
+        </>
+      }
+      foot={
+        <Foot
+          outcome={week && weekLine(week, unit, kind, words)}
+          outlook={outlookOf(book, command, today)}
+          words={words}
         >
-          {t("save")}
-        </button>
-      </Foot>
-    </div>
+          <button
+            type="button"
+            className="primary-btn wird-main flex-1"
+            disabled={unit !== "open" && amounts.every((value) => value === 0)}
+            onClick={() => save(command)}
+          >
+            {t("save")}
+          </button>
+        </Foot>
+      }
+    />
   );
 }
 
@@ -276,78 +299,91 @@ export function SurahEdit({
   const save = (command: Command) => {
     if (send(command)) done();
   };
-  return (
-    <div className="wird-form">
-      {only === undefined && (
-        <div className="wird-card">
-          <label htmlFor={id} className="flex min-w-0 items-center justify-between gap-2">
-            <span className="font-semibold">{t("kind.surah")}</span>
-            <select
-              id={id}
-              className="pill bg-muted"
-              value={surah}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                const now = daysNow(next);
-                setSurah(next);
-                // One the reader has already is shown on the days it is on.
-                if (now.length) setWeekdays(now);
-              }}
-            >
-              {listSurahs().map(({ number, nameArabic }) => (
-                <option key={number} value={number}>
-                  {`${formatNumber(number)}. ${nameArabic}`}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      <fieldset className="wird-card flex flex-col gap-3">
-        <legend className="sr-only">{t("khatmaDays")}</legend>
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold" aria-hidden>
-            {t("khatmaDays")}
-          </p>
-          <button
-            type="button"
-            className="pill bg-muted"
-            disabled={weekdays.length === 7}
-            onClick={() => setWeekdays(everyDay)}
-          >
-            {t("everyDay")}
-          </button>
-        </div>
-        <Weekdays days={weekdays} initial={words.initial} onChange={setWeekdays} />
-      </fieldset>
-      {only !== undefined && (
-        <End
-          words={words}
-          hint={t("endHint")}
-          end={() => save({ type: "surah", surah, weekdays: [] })}
-        />
-      )}
-      <Foot
-        outcome={
-          outlook &&
-          t("surahEach", {
-            pages: amount(outlook.target, true),
-            day: outlook.from === today ? t("surahToday") : words.day(outlook.from),
-          })
-        }
-        // A surah is read in one sitting more often than after each prayer.
-        outlook={outlook && { ...outlook, prayer: null }}
-        words={words}
-      >
+  const days = (
+    <fieldset className="wird-card flex flex-col gap-3">
+      <legend className="sr-only">{t("khatmaDays")}</legend>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-semibold" aria-hidden>
+          {t("khatmaDays")}
+        </p>
         <button
           type="button"
-          className="primary-btn wird-main flex-1"
-          onClick={() => save(command)}
+          className="pill bg-muted"
+          disabled={weekdays.length === 7}
+          onClick={() => setWeekdays(everyDay)}
         >
-          {t("save")}
+          {t("everyDay")}
         </button>
-      </Foot>
-    </div>
+      </div>
+      <Weekdays days={weekdays} initial={words.initial} onChange={setWeekdays} />
+    </fieldset>
+  );
+  return (
+    <Halves
+      form
+      first={
+        only === undefined ? (
+          <div className="wird-card">
+            <label htmlFor={id} className="flex min-w-0 items-center justify-between gap-2">
+              <span className="font-semibold">{t("kind.surah")}</span>
+              <select
+                id={id}
+                className="pill bg-muted"
+                value={surah}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  const now = daysNow(next);
+                  setSurah(next);
+                  // One the reader has already is shown on the days it is on.
+                  if (now.length) setWeekdays(now);
+                }}
+              >
+                {listSurahs().map(({ number, nameArabic }) => (
+                  <option key={number} value={number}>
+                    {`${formatNumber(number)}. ${nameArabic}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : (
+          days
+        )
+      }
+      second={
+        only === undefined ? (
+          days
+        ) : (
+          <End
+            words={words}
+            hint={t("endHint")}
+            end={() => save({ type: "surah", surah, weekdays: [] })}
+          />
+        )
+      }
+      foot={
+        <Foot
+          outcome={
+            outlook &&
+            t("surahEach", {
+              pages: amount(outlook.target, true),
+              day: outlook.from === today ? t("surahToday") : words.day(outlook.from),
+            })
+          }
+          // A surah is read in one sitting more often than after each prayer.
+          outlook={outlook && { ...outlook, prayer: null }}
+          words={words}
+        >
+          <button
+            type="button"
+            className="primary-btn wird-main flex-1"
+            onClick={() => save(command)}
+          >
+            {t("save")}
+          </button>
+        </Foot>
+      }
+    />
   );
 }
 
@@ -418,128 +454,142 @@ export function KhatmaEdit({
     if (value === "twoMonths") setEnd(today + 59);
   };
   return (
-    <div className="wird-form">
-      <Segmented
-        label={t("editKind.khatma")}
-        className="plan-tabs"
-        value={by}
-        choices={[
-          { value: "date", label: t("khatmaByDate") },
-          { value: "rate", label: t("khatmaByRate") },
-        ]}
-        onChange={setBy}
-      />
-      {by === "date" ? (
-        <div className="wird-card flex flex-col gap-3">
-          <p className="font-semibold">{t("khatmaIn")}</p>
+    <Halves
+      form
+      first={
+        <>
           <Segmented
-            label={t("khatmaIn")}
-            value={within === "date" ? undefined : within}
-            choices={(["month", "twoMonths", "ramadan"] as const).map((value) => ({
-              value,
-              label: t(`khatmaWithin.${value}`),
-            }))}
-            onChange={choose}
+            label={t("editKind.khatma")}
+            className="plan-tabs"
+            value={by}
+            choices={[
+              { value: "date", label: t("khatmaByDate") },
+              { value: "rate", label: t("khatmaByRate") },
+            ]}
+            onChange={setBy}
           />
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor={id} className="text-sm text-muted-foreground">
-              {words.day(ramadan ? last : end)}
-            </label>
-            <DayInput
-              id={id}
-              day={ramadan ? last : end}
-              from={today}
-              onChange={(day) => {
-                setWithin("date");
-                setEnd(day);
-              }}
+          {by === "date" ? (
+            <div className="wird-card flex flex-col gap-3">
+              <p className="font-semibold">{t("khatmaIn")}</p>
+              <Segmented
+                label={t("khatmaIn")}
+                value={within === "date" ? undefined : within}
+                choices={(["month", "twoMonths", "ramadan"] as const).map((value) => ({
+                  value,
+                  label: t(`khatmaWithin.${value}`),
+                }))}
+                onChange={choose}
+              />
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={id} className="text-sm text-muted-foreground">
+                  {words.day(ramadan ? last : end)}
+                </label>
+                <DayInput
+                  id={id}
+                  day={ramadan ? last : end}
+                  from={today}
+                  onChange={(day) => {
+                    setWithin("date");
+                    setEnd(day);
+                  }}
+                />
+              </div>
+              {ramadan && !begun && (
+                <p className="text-sm text-muted-foreground">
+                  {t("khatmaRamadanHint", {
+                    first: words.dayMonth(first),
+                    last: words.dayMonth(last),
+                  })}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="wird-card flex flex-col gap-2">
+              <Stepper
+                value={Math.min(rate, most)}
+                unit={t("aDay", { amount: words.unit(Math.min(rate, most), true) })}
+                label={t("unit.pages")}
+                min={1}
+                max={most}
+                onChange={setRate}
+              />
+            </div>
+          )}
+        </>
+      }
+      second={
+        <>
+          <RangeField
+            range={range}
+            onChange={(next) => {
+              setRange(next);
+              setSaid(null);
+              setAsking(false);
+            }}
+            words={words}
+          />
+          <fieldset className="wird-card flex flex-col gap-2">
+            <legend className="sr-only">{t("khatmaDays")}</legend>
+            <p className="font-semibold" aria-hidden>
+              {t("khatmaDays")}
+            </p>
+            <Weekdays days={weekdays} initial={words.initial} onChange={setWeekdays} />
+          </fieldset>
+          <div className="wird-card">
+            <NumberField
+              label={t("khatmaAt")}
+              min={firstPage}
+              max={lastPage}
+              value={at}
+              onChange={setSaid}
             />
           </div>
-          {ramadan && !begun && (
-            <p className="text-sm text-muted-foreground">
-              {t("khatmaRamadanHint", { first: words.dayMonth(first), last: words.dayMonth(last) })}
-            </p>
+          {going && !fresh && (
+            <End
+              words={words}
+              hint={t("endKhatmaHint")}
+              end={() => save({ type: "end", kind: "khatma" })}
+            />
           )}
-        </div>
-      ) : (
-        <div className="wird-card flex flex-col gap-2">
-          <Stepper
-            value={Math.min(rate, most)}
-            unit={t("aDay", { amount: words.unit(Math.min(rate, most), true) })}
-            label={t("unit.pages")}
-            min={1}
-            max={most}
-            onChange={setRate}
-          />
-        </div>
-      )}
-      <RangeField
-        range={range}
-        onChange={(next) => {
-          setRange(next);
-          setSaid(null);
-          setAsking(false);
-        }}
-        words={words}
-      />
-      <fieldset className="wird-card flex flex-col gap-2">
-        <legend className="sr-only">{t("khatmaDays")}</legend>
-        <p className="font-semibold" aria-hidden>
-          {t("khatmaDays")}
-        </p>
-        <Weekdays days={weekdays} initial={words.initial} onChange={setWeekdays} />
-      </fieldset>
-      <div className="wird-card">
-        <NumberField
-          label={t("khatmaAt")}
-          min={firstPage}
-          max={lastPage}
-          value={at}
-          onChange={setSaid}
-        />
-      </div>
-      {going && !fresh && (
-        <End
+        </>
+      }
+      foot={
+        <Foot
+          outcome={
+            asking
+              ? t("dropsPlace")
+              : outlook?.end != null
+                ? t("khatmaBy", {
+                    day: words.day(outlook.end),
+                    pages: words.amountAfter(outlook.target, true),
+                  })
+                : null
+          }
+          outlook={asking ? null : outlook}
           words={words}
-          hint={t("endKhatmaHint")}
-          end={() => save({ type: "end", kind: "khatma" })}
-        />
-      )}
-      <Foot
-        outcome={
-          asking
-            ? t("dropsPlace")
-            : outlook?.end != null
-              ? t("khatmaBy", {
-                  day: words.day(outlook.end),
-                  pages: words.amountAfter(outlook.target, true),
-                })
-              : null
-        }
-        outlook={asking ? null : outlook}
-        words={words}
-      >
-        <button
-          type="button"
-          className="primary-btn wird-main flex-1"
-          onClick={(event) => {
-            if (outlook?.drops && !asking) setAsking(true);
-            // The question comes where «حفظ» was: the second click of a double one is no answer to it.
-            else if (!asking || event.detail < 2) save(command);
-          }}
         >
-          {t(asking ? "khatmaAgain" : "save")}
-        </button>
-        {asking && (
           <button
             type="button"
-            className="pill tonal wird-main flex-1"
-            onClick={() => setAsking(false)}
+            className="primary-btn wird-main flex-1"
+            onClick={(event) => {
+              if (outlook?.drops && !asking) setAsking(true);
+              // The question comes where «حفظ» was: the second click of a double one is no answer to it.
+              else if (!asking || event.detail < 2) save(command);
+            }}
           >
-            {t("cancel")}
+            {t(asking ? "khatmaAgain" : "save")}
           </button>
-        )}
-      </Foot>
-    </div>
+          {asking && (
+            <button
+              type="button"
+              className="pill tonal wird-main flex-1"
+              onClick={() => setAsking(false)}
+            >
+              {t("cancel")}
+            </button>
+          )}
+        </Foot>
+      }
+    />
   );
 }

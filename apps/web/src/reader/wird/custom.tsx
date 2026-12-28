@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Segmented } from "../segmented";
 import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
 import type { Kind, PlanCommand } from "./model";
+import { Tabs } from "./parts";
 import type { Wird } from "./store";
 import type { WirdWords } from "./words";
 
@@ -16,11 +17,14 @@ export function Custom({
   words,
   start,
   done,
+  bar,
 }: {
   wird: Wird;
   words: WirdWords;
   start?: PlanCommand;
   done: () => void;
+  /** Where the kinds go instead of over the form, in a low window. */
+  bar: HTMLElement | null;
 }) {
   const { t } = words;
   const [kind, setKind] = useState<Kind>(() => kindOf(start));
@@ -29,18 +33,20 @@ export function Custom({
   const form = { wird, words, start, done, fresh: true };
   return (
     <>
-      <div className="mx-auto w-full max-w-[38rem]">
-        <Segmented
-          label={t("custom")}
-          className="plan-tabs"
-          value={kind}
-          choices={kinds.map((value) => ({ value, label: t(`kind.${value}`) }))}
-          onChange={(next) => {
-            setKind(next);
-            setSeen((before) => (before.includes(next) ? before : [...before, next]));
-          }}
-        />
-      </div>
+      <Tabs bar={bar}>
+        <div className="mx-auto w-full max-w-[38rem]">
+          <Segmented
+            label={t("custom")}
+            className="plan-tabs"
+            value={kind}
+            choices={kinds.map((value) => ({ value, label: t(`kind.${value}`) }))}
+            onChange={(next) => {
+              setKind(next);
+              setSeen((before) => (before.includes(next) ? before : [...before, next]));
+            }}
+          />
+        </div>
+      </Tabs>
       {seen.map((one) => (
         <div key={one} className={one === kind ? "contents" : "hidden"}>
           {one === "khatma" ? (

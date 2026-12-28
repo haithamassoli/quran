@@ -4,7 +4,7 @@ import { wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
 import { Lead, Lines } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
 import type { Kind, Progress, Stand } from "./model";
-import { DayMark, icons, keyOf, shareOf } from "./parts";
+import { DayMark, Halves, icons, keyOf, shareOf } from "./parts";
 import { Ring } from "./ring";
 import type { Wird } from "./store";
 import type { WirdWords } from "./words";
@@ -92,6 +92,7 @@ function useSurahMark({ on, today, send }: Wird, words: WirdWords) {
 
 export function Today({
   wird,
+  sideways,
   week,
   words,
   add,
@@ -101,6 +102,8 @@ export function Today({
   byHand,
 }: {
   wird: Wird;
+  /** A low window: the week goes beside the ring, which then fits the height. */
+  sideways: boolean;
   /** The main wird over this week. */
   week: Progress | null;
   words: WirdWords;
@@ -133,9 +136,16 @@ export function Today({
   const prayer =
     main?.state === "due" && main.pages && !main.surah ? wirdPrayerPages(main.target) : null;
   const mark = main?.surah ? markOf(main) : null;
+  const days = week && !on.paused && (
+    <ol className="wird-week">
+      {week.bars.map((bar) => (
+        <DayMark key={bar.day} bar={bar} today={today} words={words} />
+      ))}
+    </ol>
+  );
   return (
-    <>
-      <div className="grid items-start gap-3 @3xl:grid-cols-2 @3xl:gap-4">
+    <Halves
+      first={
         <section className="wird-hero">
           {on.paused ? (
             <div className="py-6 text-center">
@@ -179,15 +189,12 @@ export function Today({
               </p>
             </div>
           ) : null}
-          {week && !on.paused && (
-            <ol className="wird-week">
-              {week.bars.map((bar) => (
-                <DayMark key={bar.day} bar={bar} today={today} words={words} />
-              ))}
-            </ol>
-          )}
+          {!sideways && days}
         </section>
+      }
+      second={
         <div className="flex flex-col gap-2">
+          {sideways && days && <div className="wird-card">{days}</div>}
           {finished && (
             <section className="wird-card flex items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
@@ -238,31 +245,33 @@ export function Today({
           })}
           <HifzRow words={words} open={openHifz} />
         </div>
-      </div>
-      <div className="plan-foot">
-        <button type="button" className="primary-btn wird-main flex-1" onClick={() => goOn(main)}>
-          <BookOpen aria-hidden className="size-5" />
-          {t("continue")}
-        </button>
-        {mark
-          ? !mark.read && (
-              <button type="button" className="pill tonal wird-main flex-1" onClick={mark.toggle}>
-                {mark.marked ? (
-                  <Undo2 aria-hidden className="size-5" />
-                ) : (
-                  <Check aria-hidden className="size-5" />
-                )}
-                {mark.label}
-              </button>
-            )
-          : // A surah has no amount to add to.
-            (main || !next) && (
-              <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
-                <Plus aria-hidden className="size-5" />
-                {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
-              </button>
-            )}
-      </div>
-    </>
+      }
+      foot={
+        <div className="plan-foot">
+          <button type="button" className="primary-btn wird-main flex-1" onClick={() => goOn(main)}>
+            <BookOpen aria-hidden className="size-5" />
+            {t("continue")}
+          </button>
+          {mark
+            ? !mark.read && (
+                <button type="button" className="pill tonal wird-main flex-1" onClick={mark.toggle}>
+                  {mark.marked ? (
+                    <Undo2 aria-hidden className="size-5" />
+                  ) : (
+                    <Check aria-hidden className="size-5" />
+                  )}
+                  {mark.label}
+                </button>
+              )
+            : // A surah has no amount to add to.
+              (main || !next) && (
+                <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
+                  <Plus aria-hidden className="size-5" />
+                  {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
+                </button>
+              )}
+        </div>
+      }
+    />
   );
 }
