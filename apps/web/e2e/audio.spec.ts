@@ -122,6 +122,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await button(page, "نموذج: ٢، عُد إلى موضع التلاوة").click();
   await expect(page).toHaveURL(/\/page\/1(\?|$)/);
 
+  await button(page, "التكرار والسرعة").click();
   await button(page, "سرعة التلاوة، ١×").click();
   const sheet = page.getByRole("dialog", { name: "سرعة التلاوة" });
   await sheet.getByRole("button", { name: "١٫٥×" }).click();
@@ -144,6 +145,46 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect(button(page, "استماع")).toBeVisible();
   // An ended recitation leaves the system's media controls, which could otherwise start it again unseen.
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe("none");
+});
+
+test("a repeated ayah stops the voice after its last time, and a passage picked in the listening screen keeps to it", async ({
+  page,
+}) => {
+  await surahFile(page, [0, 800, 1600]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  // The real media element: the voice goes back in the same file at the end of the ayah, twice, and then stops.
+  await button(page, "استماع").click();
+  await button(page, "التكرار والسرعة").click();
+  await button(page, "الآية").click();
+  await button(page, "مرتان").click();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "التكرار والسرعة")).toBeFocused();
+  const again = button(page, "كرّر مجددًا");
+  await expect(again).toBeVisible();
+  await expect(button(page, "متابعة التلاوة")).toBeVisible();
+  await again.click();
+  await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
+  await expect(again).toBeVisible();
+
+  await page.getByRole("button", { name: /، وضع الاستماع$/ }).click();
+  await button(page, "تكرار").click();
+  const start = page.getByRole("slider", { name: "بداية المقطع" });
+  const end = page.getByRole("slider", { name: "نهاية المقطع" });
+  await expect(start).toBeFocused();
+  // Escape gives the picker up, and not the screen.
+  await page.keyboard.press("Escape");
+  await expect(start).toHaveCount(0);
+  await expect(button(page, "تكرار")).toBeFocused();
+  await button(page, "تكرار").click();
+  await start.press("Home");
+  await end.press("End");
+  await end.press("ArrowRight");
+  await button(page, "تم").click();
+  // Of the three ayahs of the surah the slider holds the two that are repeated.
+  const slider = page.getByRole("slider");
+  await expect(slider).toHaveAttribute("min", "1");
+  await expect(slider).toHaveAttribute("max", "2");
 });
 
 test("the page the recitation turns to keeps an open note and its draft", async ({ page }) => {
