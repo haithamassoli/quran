@@ -310,7 +310,10 @@ export function Listen({
   page: ReaderPage;
   /** What to repeat, when it is not the first passage of the page: today's lesson. */
   passage?: MemorizationPassage;
-  /** Recites today's lesson on the page of its portion. Without it, or with another passage chosen, the passage is recited in a sheet over this one. */
+  /**
+   * Recites today's lesson on the page of its portion, wherever the passage was led meanwhile, as on the phones. Without
+   * it the passage is recited in a sheet over this one.
+   */
   onRecite?: () => void;
   onClose: () => void;
 }) {
@@ -330,14 +333,6 @@ export function Listen({
   const [progressive, setProgressive] = useState(true);
   const [choosing, setChoosing] = useState(false);
   const [reciting, setReciting] = useState(false);
-  // Another passage than the lesson's is recited as it was heard, and does not count as the lesson.
-  const lesson =
-    passage &&
-    passage.surah === range.surah &&
-    passage.fromAyah === range.fromAyah &&
-    passage.toAyah === range.toAyah
-      ? onRecite
-      : undefined;
   const repeat = useRepeat({ catalog, passage: range, reader, each, rounds, gap });
   const { phase, item, device } = repeat;
   const { surah, fromAyah, toAyah } = range;
@@ -347,7 +342,7 @@ export function Listen({
   const running = !setup && !done;
   const yours = phase === "gap";
   // For the recitation in a sheet, which may take more pages than this one: asked for ahead, it is a large file.
-  const rows = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), !lesson);
+  const rows = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), !onRecite);
 
   const { number, shown, failed, turnTo, retry } = useShownPage(page);
   const asked = useRef(0);
@@ -778,7 +773,7 @@ export function Listen({
                 <button
                   type="button"
                   className="primary-btn recall-main"
-                  onClick={lesson ?? (() => setReciting(true))}
+                  onClick={onRecite ?? (() => setReciting(true))}
                 >
                   {t("recite")}
                 </button>
