@@ -54,6 +54,17 @@ internal interface PlatformPlayer {
         onEnded: () -> Unit,
     ): Boolean
 
+    /**
+     * Call from an [onEnded]: when [clip] is in the file being heard, the voice goes back to its start without loading
+     * the file again, and this returns true; [play]'s `onStarted` is called once it is heard. Otherwise nothing changes
+     * and the caller plays [clip] itself.
+     */
+    fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean
+
     fun pause()
 
     fun resume()

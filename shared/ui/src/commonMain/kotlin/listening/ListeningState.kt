@@ -6,7 +6,9 @@ import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.listening.Excerpt
 import com.haithamassoli.aywabayan.core.listening.Excerpts
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
+import com.haithamassoli.aywabayan.core.listening.ListeningRepeat
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
+import com.haithamassoli.aywabayan.core.listening.RepeatScope
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 
@@ -145,6 +147,10 @@ internal data class ListeningState(
     val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
     val shuffle: ListeningShuffle = ListeningShuffle.OFF,
+    /** What is heard again and again; the voice stops after it. */
+    val repeat: ListeningRepeat? = null,
+    /** The repeat that was completed and stopped the voice, until the reader is told or goes on. */
+    val repeated: ListeningRepeat? = null,
     val background: ListeningBackground = ListeningBackground.SURAH,
     val sky: Float = 0f,
     val downloads: Map<Reciter, DownloadState> = emptyMap(),
@@ -161,6 +167,10 @@ internal data class ListeningState(
     /** How far the voice is, from 1 to [places]: in ayahs of the surah, or in the marks of the excerpt. */
     val place: Int get() = excerpt?.let { it.mark + 1 } ?: key.ayah
     val places: Int get() = excerpt?.excerpt?.marks?.size ?: key.surahInfo.ayahCount
+
+    /** The places the steps and the slider reach: a passage that is repeated keeps them in it, a single ayah does not. */
+    val reach: IntRange
+        get() = repeat?.takeIf { it.scope != RepeatScope.AYAH }?.within(key.surah) ?: 1..places
 
     /** The ayahs still to come. One an excerpt goes back to is still one. */
     val ayahsLeft: Int

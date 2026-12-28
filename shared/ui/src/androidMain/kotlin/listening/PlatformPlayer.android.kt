@@ -222,6 +222,27 @@ private class AndroidPlayer(
         return true
     }
 
+    override fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val player = this.clip
+        if (player == null || clip.source != stretch?.source) return false
+        buffering.acquire(BUFFER_TIMEOUT_MILLIS)
+        try {
+            if (player.isPlaying) player.pause()
+            // Its listener, set in play(), starts the voice there.
+            player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
+        } catch (_: IllegalStateException) {
+            return false
+        }
+        stretch = clip
+        ended = onEnded
+        session?.retitle(title, player, speed)
+        return true
+    }
+
     override fun pause() {
         forgetInterruption()
         main.removeCallbacks(watch)

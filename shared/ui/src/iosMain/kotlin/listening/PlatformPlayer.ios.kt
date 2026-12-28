@@ -186,6 +186,20 @@ private class IosPlayer(
         return true
     }
 
+    override fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val current = stretch
+        if (current == null || clip.source != current.clip.source) return false
+        loading.begin()
+        current.goBackTo(clip, onEnded)
+        this.title = title
+        publish()
+        return true
+    }
+
     override fun pause() {
         interrupted = false
         stretch?.audio?.pause()
@@ -295,6 +309,9 @@ private class IosPlayer(
         var stage = Stage.LOADING
             private set
         var continued = false
+
+        /** The item is no longer at its beginning. */
+        private var moved = false
         private var ticks = 0
         private val observers = mutableListOf<NSObjectProtocol>()
         private val ticker = NSTimer.timerWithTimeInterval(TICK_SECONDS, repeats = true) { _ -> tick() }
@@ -344,12 +361,26 @@ private class IosPlayer(
             }
         }
 
+        /** Another stretch of the same item, from its start: it is sought and started as the first one was. */
+        fun goBackTo(
+            clip: RecitationClip,
+            onEnded: () -> Unit,
+        ) {
+            audio.pause()
+            this.clip = clip
+            callbacks = callbacks.copy(onEnded = onEnded)
+            stage = Stage.LOADING
+            moved = true
+            ticks = 0
+            wake()
+        }
+
         /** Seeks to the stretch once the item can. */
         private fun load() {
             if (++ticks > LOADING_TIMEOUT_TICKS) return fail()
             if (item.status != AVPlayerItemStatusReadyToPlay) return
             stage = Stage.SEEKING
-            if (clip.start <= 0) {
+            if (clip.start <= 0 && !moved) {
                 begin()
             } else {
                 audio.seekToTime(CMTimeMake(clip.start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
