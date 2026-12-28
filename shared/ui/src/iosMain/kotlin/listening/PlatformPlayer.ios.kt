@@ -323,7 +323,8 @@ private class IosPlayer(
             val center = NSNotificationCenter.defaultCenter
             observers +=
                 center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                    if (stretch === this@Stretch) reachEnd()
+                    // One that was on its way as the voice went back belongs to the time before.
+                    if (stretch === this@Stretch && stage != Stage.LOADING && stage != Stage.SEEKING) reachEnd()
                 }
             observers +=
                 center.addObserverForName(

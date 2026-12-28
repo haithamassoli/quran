@@ -37,7 +37,9 @@ import com.haithamassoli.aywabayan.ui.resources.repeat_times
 import com.haithamassoli.aywabayan.ui.resources.repeat_twice
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -53,8 +55,8 @@ internal val AyahKey.surahEnd: AyahKey get() = AyahKey(surah, surahInfo.ayahCoun
 /**
  * [scope] around the ayah being heard, or null for a [page] that is not known yet.
  *
- * @param page the first and the last ayah of the page the voice is on. Where the reciter has not recorded a surah of it,
- *   the part in the surah being heard is repeated.
+ * @param page the first and the last ayah of the page the voice is on. Of its surahs, those that the reciter recorded
+ *   without a gap around the one being heard are repeated.
  */
 internal fun ListeningState.repeatOf(
     scope: RepeatScope,
@@ -64,23 +66,34 @@ internal fun ListeningState.repeatOf(
     val whole = AyahKey(key.surah, 1)..key.surahEnd
     val range =
         when (scope) {
-            RepeatScope.AYAH -> key..key
-            RepeatScope.PASSAGE -> key..key.copy(ayah = (key.ayah + USUAL_PASSAGE - 1)).coerceAtMost(whole.endInclusive)
-            RepeatScope.PAGE -> page?.takeIf { key in it }?.recitedBy(this, whole) ?: return null
-            RepeatScope.SURAH -> whole
+            RepeatScope.AYAH -> {
+                key..key
+            }
+
+            RepeatScope.PASSAGE -> {
+                key..key.copy(ayah = (key.ayah + USUAL_PASSAGE - 1).coerceAtMost(whole.endInclusive.ayah))
+            }
+
+            RepeatScope.PAGE -> {
+                page?.takeIf { key in it }?.recitedBy(this) ?: return null
+            }
+
+            RepeatScope.SURAH -> {
+                whole
+            }
         }
     return ListeningRepeat(scope, range.start, range.endInclusive, times)
 }
 
-private fun ClosedRange<AyahKey>.recitedBy(
-    state: ListeningState,
-    whole: ClosedRange<AyahKey>,
-): ClosedRange<AyahKey> =
-    if ((start.surah..endInclusive.surah).all(state.reciter::recites)) {
-        this
-    } else {
-        maxOf(start, whole.start)..minOf(endInclusive, whole.endInclusive)
-    }
+private fun ClosedRange<AyahKey>.recitedBy(state: ListeningState): ClosedRange<AyahKey> {
+    val heard = state.key.surah
+    val first = (heard downTo start.surah).takeWhile(state.reciter::recites).lastOrNull() ?: heard
+    val last = (heard..endInclusive.surah).takeWhile(state.reciter::recites).lastOrNull() ?: heard
+    return maxOf(start, AyahKey(first, 1))..minOf(endInclusive, AyahKey(last, 1).surahEnd)
+}
+
+/** Where a recitation stands, as far as a repeat that ended there can be offered again. */
+private val ListeningState.standing get() = listOf(key, reciter, excerpt, active, playing)
 
 /** «مرتين»، «٣ مرات», for a number with an end. */
 @Composable
@@ -172,7 +185,8 @@ internal fun RepeatProgress(
 
 /**
  * Tells the reader that a repeat is complete and why the voice stopped, wherever in the app they are. One that ended
- * behind the lock screen or another app is told when they are back.
+ * behind the lock screen or another app is told when they are back. The offer to repeat goes as soon as the recitation
+ * is no longer where it stopped: heard again, moved, closed or in another voice.
  */
 @Composable
 internal fun RepeatedEffect() {
@@ -184,8 +198,15 @@ internal fun RepeatedEffect() {
     LaunchedEffect(controller, notices, owner, done, again) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             controller.state.map { it.repeated }.distinctUntilChanged().filterNotNull().collect { repeated ->
-                notices.say(done, again) { controller.repeatAgain(repeated) }
                 controller.repeatedTold()
+                val stopped = controller.state.value.standing
+                val offer = notices.say(done, again) { controller.repeatAgain(repeated) }
+                val leaving =
+                    notices.scope.launch {
+                        controller.state.first { it.standing != stopped }
+                        offer.cancel()
+                    }
+                offer.invokeOnCompletion { leaving.cancel() }
             }
         }
     }

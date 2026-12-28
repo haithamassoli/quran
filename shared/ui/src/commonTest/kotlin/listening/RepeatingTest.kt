@@ -90,6 +90,28 @@ class RepeatingTest {
         }
 
     @Test
+    fun aPassageChosenNearTheEndOfItsSurahEndsWithIt() =
+        runTest {
+            val controller = controller()
+            controller.playFrom(AyahKey(112, 3))
+            runCurrent()
+            assertEquals(3..4, RepeatDraft.of(controller.state.value).run { from..to })
+        }
+
+    @Test
+    fun aNewCountInThePickerKeepsAPageThatIsRepeated() =
+        runTest {
+            val controller = controller()
+            controller.playFrom(AyahKey(113, 1))
+            controller.setRepeat(repeatOf(RepeatScope.PAGE, AyahKey(112, 1), AyahKey(114, 6)))
+            runCurrent()
+            val state = controller.state.value
+            val draft = RepeatDraft.of(state)
+            assertEquals(state.repeat?.copy(times = 5), draft.copy(times = 5).repeat(state))
+            assertEquals(AyahKey(113, 2), draft.startingAt(2).repeat(state).from)
+        }
+
+    @Test
     fun aRepeatEndsWhereTheReaderLeavesIt() =
         runTest {
             val controller = controller()
@@ -107,7 +129,11 @@ class RepeatingTest {
             runCurrent()
             assertEquals("husary/18:60", player.path)
             assertEquals(60..62, controller.state.value.reach)
-            // Another surah ends it, on the same page too.
+            // Another surah ends it, on the same page too, however it is asked for.
+            controller.playFrom(AyahKey(112, 1))
+            controller.setRepeat(repeatOf(RepeatScope.PAGE, AyahKey(112, 1), AyahKey(114, 6)))
+            controller.playFrom(AyahKey(114, 1))
+            assertEquals(null, controller.state.value.repeat)
             controller.playFrom(AyahKey(112, 1))
             controller.setRepeat(repeatOf(RepeatScope.PAGE, AyahKey(112, 1), AyahKey(114, 6)))
             controller.nextSurah()

@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.copy_failed
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,18 +56,18 @@ internal class Notices(
      * Shows [message] with a button named [action], which calls [onAction] while the message is on screen. It goes
      * after a while like the others: a message with a button would otherwise stay until tapped, over the controls
      * under it. [onAction] runs in this app-long scope, so it can finish after the screen that sent the message is
-     * gone: an «تراجع» tapped after the reader turned the page still undoes.
+     * gone: an «تراجع» tapped after the reader turned the page still undoes. Cancelling what is returned takes the
+     * message away.
      */
     fun say(
         message: String,
         action: String,
         onAction: suspend () -> Unit,
-    ) {
+    ): Job =
         scope.launch {
             val result = show(NoticeVisuals(message, action, SnackbarDuration.Long))
             if (result == SnackbarResult.ActionPerformed) onAction()
         }
-    }
 
     /** Says that the reader completed something, [title] over [line], in the look kept for that ([AchievementNotice]). */
     fun celebrate(

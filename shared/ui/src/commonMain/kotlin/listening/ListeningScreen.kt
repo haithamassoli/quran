@@ -129,8 +129,8 @@ internal fun ListeningScreen(
                     state,
                     controller,
                     picker,
-                    onBack,
-                    open = { sheet = it },
+                    back = { picker.back(onBack) },
+                    show = { sheet = it },
                     close = { sheet = null },
                     onOpenDownloads,
                     veil,
@@ -188,7 +188,7 @@ private class ListeningScene(
     val controller: ListeningController,
     val picker: RepeatPicker,
     val back: () -> Unit,
-    val open: (ListeningSheet) -> Unit,
+    show: (ListeningSheet) -> Unit,
     val close: () -> Unit,
     /** «التلاوات المحفوظة» leads to «إدارة التنزيلات», and back to the sheet it was opened from. */
     val openDownloads: () -> Unit,
@@ -196,7 +196,13 @@ private class ListeningScene(
     val veil: Veil,
     val verses: Map<AyahKey, String?>,
     val place: AyahPlace,
-)
+) {
+    /** Ends the choice of a passage: a sheet may lead to another surah than it is in. */
+    val open: (ListeningSheet) -> Unit = {
+        picker.draft = null
+        show(it)
+    }
+}
 
 /** Half of a split screen keeps the height for the ayah: the dial gives way, the surah list stays. */
 @Composable

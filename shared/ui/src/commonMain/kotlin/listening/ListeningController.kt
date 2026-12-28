@@ -187,7 +187,7 @@ internal class ListeningController(
         val own = ownPlace()
         rest(own.key, own.reciter)
         continuous = false
-        current = current.copy(active = false, repeat = null)
+        current = current.copy(active = false, repeat = null, repeated = null)
         setTimer(SleepTimer.OFF)
     }
 
@@ -299,8 +299,13 @@ internal class ListeningController(
         if (number !in 1..TOTAL_SURAHS) return
         continuous = false
         drawnFrom.clear()
-        if (number != current.key.surah) current = current.copy(repeat = null)
+        leaveSurahFor(number)
         switch(position(number), start = true, Reciters.forSurah(number, current.reciter))
+    }
+
+    /** Another surah the reader asks for ends the repeat, even one on the page that is repeated. */
+    private fun leaveSurahFor(surah: Int) {
+        if (surah != current.key.surah) current = current.copy(repeat = null)
     }
 
     /**
@@ -328,6 +333,7 @@ internal class ListeningController(
         continuous = true
         // The mushaf is recited in its own order.
         current = current.copy(shuffle = ListeningShuffle.OFF)
+        leaveSurahFor(key.surah)
         drawnFrom.clear()
         switch(key, start = true, Reciters.forSurah(key.surah, current.reciter))
     }
@@ -345,7 +351,7 @@ internal class ListeningController(
         kept = kept ?: own
         continuous = true
         drawnFrom.clear()
-        current = current.copy(shuffle = ListeningShuffle.OFF)
+        current = current.copy(shuffle = ListeningShuffle.OFF, repeat = null)
         move(key, start = false, Reciters.forSurah(key.surah, voice ?: current.reciter))
         if (current.active) player.stop()
     }

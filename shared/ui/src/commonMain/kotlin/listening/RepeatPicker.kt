@@ -99,13 +99,17 @@ internal data class RepeatDraft(
     fun reaching(ayah: Int) = if (ayah - from < to - ayah) startingAt(ayah) else endingAt(ayah)
 
     /** One ayah alone goes along with the reader's steps, as in the reader's bar; a passage holds them. */
-    fun repeat() =
+    private fun repeat() =
         ListeningRepeat(
             if (from == to) RepeatScope.AYAH else RepeatScope.PASSAGE,
             AyahKey(surah, from),
             AyahKey(surah, to),
             times,
         )
+
+    /** What confirming it repeats in [state]: what is repeated already, a whole page too, keeps all but how often. */
+    fun repeat(state: ListeningState): ListeningRepeat =
+        state.repeat?.takeIf { it.within(surah) == from..to }?.copy(times = times) ?: repeat()
 
     companion object {
         /** What is repeated already, as far as it lies in the surah being heard, or the ayahs from the one heard on. */
@@ -125,6 +129,9 @@ internal class RepeatPicker(
     draft: RepeatDraft?,
 ) {
     var draft by mutableStateOf(draft)
+
+    /** The screen's own Back, as the system's: out of the choice first, and [leave] the screen from there. */
+    fun back(leave: () -> Unit) = if (draft == null) leave() else draft = null
 
     companion object {
         val Saver =
@@ -161,12 +168,15 @@ internal fun RepeatPassage(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val from = draft.from.toArabicIndicDigits()
-            Text(
+            val range =
                 if (draft.from == draft.to) {
                     stringResource(Res.string.listening_ayah, from)
                 } else {
                     stringResource(Res.string.repeat_range, from, draft.to.toArabicIndicDigits())
-                },
+                }
+            Text(
+                // The voice may have gone on to the next surah while the passage was chosen, and the header with it.
+                if (heard.surah == draft.surah) range else "${AyahKey(draft.surah, 1).surahInfo.nameArabic} · $range",
                 Modifier.weight(1f).semantics { heading() },
                 color = Pearl,
                 style = MaterialTheme.typography.titleLargeEmphasized,
@@ -415,7 +425,7 @@ internal fun RepeatChoices(
             }
             val confirm = {
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                controller.setRepeat(draft.repeat())
+                controller.setRepeat(draft.repeat(controller.state.value))
                 picker.draft = null
             }
             SceneChoice(stringResource(Res.string.repeat_none), chosen = false, stop, Modifier.weight(1f))
