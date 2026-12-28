@@ -22,6 +22,8 @@ import {
   findRow,
   fontMetrics,
   hideColour,
+  inkReader,
+  type RunInk,
   sha256,
   type TajweedRow,
 } from "./tajweed/layout";
@@ -35,11 +37,11 @@ const wholeIndexUrl = "/api/tajweed";
 // boot.tsx looks for the opening page's font under this name too.
 export const cacheName = "aywabayan-tajweed-v1";
 
-/** A page's registered font and what the layout needs from it, the widths in em of its runs per line. */
+/** A page's registered font and what the layout needs from it, the ink of its runs per line. */
 export interface QcfPage {
   row: TajweedRow;
   family: string;
-  widths: number[][];
+  inks: RunInk[][];
   /** The font's ascent and its ascent plus descent, in em: the baseline sits `ascent` below a box this high. */
   ascent: number;
   height: number;
@@ -195,29 +197,21 @@ function verifiedFont(row: TajweedRow, signal: AbortSignal, priority: RequestPri
   });
 }
 
-/** The em widths a browser lays the runs out at, and the font's vertical metrics, from the registered face. */
+/** The ink of the runs, and the vertical metrics a browser lays the registered face out with. */
 function measure(row: TajweedRow, family: string, bytes: Uint8Array) {
+  const inkOf = inkReader(bytes);
+  const inks = row.lines.map((runs) => runs.map(inkOf));
   const context = document.createElement("canvas").getContext("2d");
   if (!context) throw new Error("No canvas to measure the QCF font");
   const size = 100;
   context.font = `${size}px "${family}"`;
   if (!document.fonts.check(context.font)) throw new Error(`${family} is not ready`);
-  context.direction = "rtl";
-  // Glyph by glyph, the sum of their advances: the width a run takes with the fonts' kerning off (`.qcf-run` in
-  // reader.css says why), in every browser, even one whose canvas has no `fontKerning` to turn it off. The fonts
-  // have no GSUB and no other GPOS lookup, so nothing else changes an advance within a run.
-  const widths = row.lines.map((runs) =>
-    runs.map(
-      (glyphs) =>
-        Array.from(glyphs).reduce((sum, glyph) => sum + context.measureText(glyph).width, 0) / size,
-    ),
-  );
   const box = context.measureText(String.fromCharCode(FIRST_GLYPH));
   const ascent = box.fontBoundingBoxAscent / size;
   const height = (box.fontBoundingBoxAscent + box.fontBoundingBoxDescent) / size;
   return Number.isFinite(ascent) && Number.isFinite(height) && height > 0
-    ? { widths, ascent, height }
-    : { widths, ...fontMetrics(bytes) };
+    ? { inks, ascent, height }
+    : { inks, ...fontMetrics(bytes) };
 }
 
 interface Entry {

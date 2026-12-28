@@ -13,8 +13,9 @@ internal expect class PageFont(
      *
      * Every page font kerns its first glyph, U+FC41 (the page's first word), against the glyphs after it by up to a
      * third of an em, which drew the page's first two words over each other. Each glyph is a whole word with its
-     * spacing built in, so the glyphs of a run stand side by side by their widths alone, without kerning, and the run
-     * is then stretched to reach from its left to its right.
+     * spacing built in, so the glyphs of a run stand side by side by their widths alone, without kerning. The run
+     * is then stretched for its ink to reach from its left to its right, as the boxes of the words are their ink: a
+     * letter may reach outside its own width, and the top of a kaf stood over the number of the ayah before it.
      */
     fun write(
         canvas: Canvas,

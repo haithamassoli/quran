@@ -21,7 +21,8 @@ have searches of their own.
 - **A number**: the page, the surah, the juz and the hizb of that number, as far as each exists. The keyboard's search
   key, or Enter, opens the page at once.
 - **A reference** such as `2:255`: that ayah alone.
-- **Latin letters**: surahs only, by their transliterated name or its English meaning.
+- **Latin letters**: surahs only, by their transliterated name or its English meaning. The results still name them in
+  Arabic alone.
 - **Arabic words**: surahs, the ayahs with the text anywhere, also inside a word, then «الموضوعات» and «في التفاسير».
   Tashkeel and the variants of alef, yeh and teh marbuta do not matter.
 - Digits may be Arabic or Western. A page number never waits for the text of the mushaf or for the tafsirs.

@@ -39,7 +39,7 @@ function page(image?: string): ReaderPage {
 const font = (runs = ["\ufc41", "\ufc42"]): QcfPage => ({
   row: { page: 2, digest: "", palette: 0, lines: [[], runs, ...Array(13).fill([])] },
   family: "qcf4-2-plain",
-  widths: [],
+  inks: [],
   ascent: 1,
   height: 2,
 });

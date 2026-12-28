@@ -10,11 +10,12 @@ import {
   findRow,
   fontMetrics,
   hideColour,
+  inkReader,
   layoutRuns,
   parseRow,
+  placeRun,
   rules,
   sha256,
-  stretch,
 } from "./layout";
 import { tajweedPart } from "./parts";
 
@@ -228,10 +229,57 @@ describe("hideColour", () => {
   });
 });
 
-it("stretches a run to its words' width", () => {
+describe("inkReader", () => {
+  /**
+   * Three boxes and a blank, with the tables laid out as in the page fonts (a long loca, and glyphs the cmap lists one by one):
+   * U+FC41 is 1 em wide and U+FC42 half as wide. U+FC43 is as wide as the second, but its ink runs from 0.1 em to
+   * 0.7 em, past its right edge, as the kaf that opens an ayah. U+FC44 draws nothing.
+   */
+  const font = new Uint8Array(
+    Buffer.from(
+      "AAEAAAAKAIAAAwAgT1MvMj04vbgAAAEoAAAAYGNtYXD8VvyjAAABnAAAADxnbHlmXkXETAAAAfAAAABiaGVhZGL+" +
+        "RGUAAACsAAAANmhoZWEHbwLBAAAA5AAAACRobXR4CWAAAAAAAYgAAAASbG9jYQAAAToAAAHYAAAAGG1heHAABwAG" +
+        "AAABCAAAACBuYW1lAAYAAAAAAlQAAAAGcG9zdAADAAAAAAJcAAAAIAABAAAAAQAAjjMN7V8PPPUAAwPoAAAAAAAA" +
+        "AAAAAAAAAAAAAAAAAAAD6AOEAAAAAwACAAEAAAAAAAEAAAOE/5wAAAPoAAD/OAPoAAEAAAAAAAAAAAAAAAAAAAAE" +
+        "AAEAAAAFAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwIwAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+        "AAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAPz8/PwAA/EH8RAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAABLAAA" +
+        "AfQAAAPoAAAB9AAAAGQAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAKAAAAAQABAABAAD8RP//AAD8Qf//AAAAAQAE" +
+        "AAAAAgABAAQAAwAAAAAAAAAYAAAAMAAAAEgAAABIAAAAYgABAAAAAAEsA4QAAwAAMREhEQEsA4T8fAABAAAAAAH0" +
+        "AZAAAwAAMREhEQH0AZD+cAABAAAAAAPoAyAAAwAAMREhEQPoAyD84AABAGQAAAK8AZAAAwAAMxEhEWQCWAGQ/nAA" +
+        "AAAAAAAAAAYAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "base64",
+    ),
+  );
+
+  it.each([
+    ["reaches past the start of its run", "\ufc43\ufc42", { left: 0, width: 1.2 }],
+    ["starts inside the end of its run", "\ufc42\ufc43", { left: 0.1, width: 0.9 }],
+    ["stands under the letters after it", "\ufc42\ufc43\ufc41", { left: 0, width: 2 }],
+    ["draws nothing", "\ufc44\ufc42", { left: 0, width: 0.5 }],
+  ])("tells the ink of a letter that %s", (_, glyphs, ink) => {
+    expect(inkReader(font)(glyphs)).toEqual({
+      left: expect.closeTo(ink.left),
+      width: expect.closeTo(ink.width),
+    });
+  });
+
+  it("refuses a run with a glyph the font does not have", () => {
+    expect(() => inkReader(font)("\ufc41\ufc45")).toThrow();
+  });
+});
+
+it("fills an ayah's words with the ink of its run", () => {
   // A run of 16.25 em fills the text measure, 94.6 % of the line.
-  expect(stretch({ left: 0.027, right: 0.973 }, 16.25)).toBeCloseTo(1);
-  expect(stretch({ left: 0.5, right: 0.973 }, 16.25)).toBeCloseTo(0.5);
+  const full = { left: 0.027, right: 0.973 };
+  expect(placeRun(full, { left: 0, width: 16.25 })).toEqual({
+    left: expect.closeTo(0.027),
+    stretch: expect.closeTo(1),
+  });
+  // Ink that starts 1 em inside the run and is half as wide: stretched twice, it starts 2 em left of the words.
+  expect(placeRun(full, { left: 1, width: 8.125 })).toEqual({
+    left: expect.closeTo(0.027 - (2 / 16.25) * 0.946),
+    stretch: expect.closeTo(2),
+  });
 });
 
 describe("the index in parts", () => {

@@ -25,6 +25,7 @@ internal actual class PageFont actual constructor(
         Data.makeFromBytes(bytes).use { data ->
             checkNotNull(FontMgr.default.makeFromData(data)) { "Cannot open the font of a page" }
         }
+    private val inks = GlyphInks(bytes)
 
     actual fun write(
         canvas: Canvas,
@@ -33,22 +34,22 @@ internal actual class PageFont actual constructor(
     ) = Font(typeface, size).use { glyphs ->
         // As Compose draws its texts.
         glyphs.isSubpixel = true
-        canvas.nativeCanvas.write(runs, glyphs)
+        canvas.nativeCanvas.write(runs, glyphs, inks)
     }
 }
 
 private fun SkiaCanvas.write(
     runs: List<TajweedRun>,
     glyphs: Font,
+    inks: GlyphInks,
 ) = Paint().use { paint ->
     for (run in runs) {
+        val (left, right) = inks.of(run.glyphs)
         save()
         translate(run.left, run.baseline)
-        // Not `measureTextWidth`: on iOS it takes the text for UTF-16, which it gets in UTF-8.
-        val width = glyphs.getWidths(glyphs.getStringGlyphs(run.glyphs)).sum().coerceAtLeast(1f)
-        scale((run.right - run.left) / width, 1f)
+        scale((run.right - run.left) / ((right - left) * glyphs.size), 1f)
         // Skia sets one glyph after the other from the left, without kerning. A run is read from the right.
-        drawString(run.glyphs.reversed(), 0f, 0f, glyphs, paint)
+        drawString(run.glyphs.reversed(), -left * glyphs.size, 0f, glyphs, paint)
         restore()
     }
 }

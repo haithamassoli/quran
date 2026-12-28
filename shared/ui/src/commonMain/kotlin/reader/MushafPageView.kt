@@ -26,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -230,6 +229,11 @@ internal fun MushafPageView(
                                     drawHeader(texts)
                                 }
                             }
+                            if (page != null && footerTexts != null) {
+                                translate(geometry.headerFooterLeft.toFloat(), geometry.footerTop.toFloat()) {
+                                    drawFooter(page, footerTexts, ornaments, geometry)
+                                }
+                            }
                         }
                     },
             )
@@ -244,17 +248,6 @@ internal fun MushafPageView(
         }
 
         WordActionsCard(page?.page, geometry, practice)
-
-        // The footer stays put while the content scrolls in landscape.
-        Spacer(
-            Modifier.fillMaxSize().glidesTo(place).drawBehind {
-                if (page != null && footerTexts != null) {
-                    translate(geometry.headerFooterLeft.toFloat(), geometry.footerTop.toFloat()) {
-                        drawFooter(page, footerTexts, ornaments, geometry)
-                    }
-                }
-            },
-        )
     }
 }
 

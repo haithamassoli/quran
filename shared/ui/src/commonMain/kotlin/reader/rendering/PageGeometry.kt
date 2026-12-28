@@ -18,9 +18,8 @@ import kotlin.math.roundToInt
  * (`ayahapp-re/specs/01-mushaf-page.md` §1–§5) so the page lands on the same pixels as in that app.
  *
  * Three areas are stacked vertically: the header row (juz and surah names), the image area (the 15 line
- * images and the accessories under them) and the footer row (page-number frame). Positions of the header and
- * image area are in *content* coordinates; the content scrolls in landscape ([scrolls]) while the footer stays
- * fixed at [footerTop] of the viewport. In portrait content and viewport coincide.
+ * images and the accessories under them) and the footer row (page-number frame). Positions are in *content*
+ * coordinates; the content scrolls in landscape ([scrolls]). In portrait content and viewport coincide.
  *
  * A facing page of a phone on its side ([facing]) has no rows above and below the image area: the 15 lines fill the
  * height, and the header and footer stand in the outer margin beside them ([labelsBeside]), as in a printed mushaf.
@@ -40,9 +39,8 @@ internal data class PageGeometry(
     val headerFooterWidth: Int,
     val headerTop: Int,
     val imageTop: Int,
-    /** Top of the footer row, in viewport coordinates. */
     val footerTop: Int,
-    /** Height of the content that holds the header and image area. */
+    /** Height of the content that holds the three areas. */
     val contentHeight: Int,
     /** The content is taller than the viewport and scrolls vertically (landscape). */
     val scrolls: Boolean,
@@ -219,7 +217,7 @@ internal data class PageGeometry(
             width: Int,
             height: Int,
             density: Float,
-        ): PageGeometry = if (width > height) landscape(width, height, density) else portrait(width, height)
+        ): PageGeometry = if (width > height) landscape(width, density) else portrait(width, height)
 
         /**
          * Portrait (`H8/e.java`): the page fills the width (capped so that the page is at most 1.6 times as tall
@@ -255,12 +253,12 @@ internal data class PageGeometry(
         }
 
         /**
-         * Landscape (`QuranPageViewGroup`, `D/C0061d.java`): the page is nearly as wide as the screen, so header
-         * and image area scroll vertically; the footer stays at the bottom of the viewport.
+         * Landscape (`QuranPageViewGroup`, `D/C0061d.java`): the page is nearly as wide as the screen, so it scrolls
+         * vertically. Unlike in Ayah, whose footer stays at the bottom of the screen over the lines, the footer stands
+         * under the last line, as on an upright page.
          */
         fun landscape(
             width: Int,
-            height: Int,
             density: Float,
         ): PageGeometry {
             val imageWidth = minOf((LINE_WIDTH * density).toInt(), round(width * 0.97f).toInt())
@@ -277,7 +275,7 @@ internal data class PageGeometry(
                 headerFooterWidth = headerFooterWidth(imageWidth),
                 headerTop = headerTop,
                 imageTop = imageTop,
-                footerTop = height - (1.5f * headerHeight).toInt(),
+                footerTop = imageTop + imageHeight,
                 contentHeight = imageTop + imageHeight + bottomMargin,
                 scrolls = true,
             )

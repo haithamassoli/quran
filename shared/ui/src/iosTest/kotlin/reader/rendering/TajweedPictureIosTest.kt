@@ -10,10 +10,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
+import com.haithamassoli.aywabayan.ui.testing.boxFont
 import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
-import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -33,6 +33,21 @@ internal class TajweedPictureIosTest {
         assertEquals(95..244, ink(y = 30), "the first word, which is the higher one")
     }
 
+    /** As the kaf that opens an ayah, whose top would stand over the number before it. */
+    @Test
+    fun aLetterThatReachesOutOfItsRunStaysWithinTheWords() {
+        val runs =
+            listOf("\uFC43\uFC42" to 90f, "\uFC42\uFC43" to 40f).map { (glyphs, baseline) ->
+                TajweedRun(glyphs, left = 20f, right = 245f, baseline)
+            }
+        val words = keepWords(IntSize(300, 100)) { font().write(it, size = 50f, runs) }
+        val pixels = drawn(IntSize(300, 100)) { words.draw(this) }
+
+        fun ink(y: Int) = (0 until pixels.width).filter { pixels[it, y].alpha > 0.5f }.let { it.first()..it.last() }
+        assertEquals(20..244, ink(y = 85), "at the right end")
+        assertEquals(20..244, ink(y = 35), "at the left end")
+    }
+
     /** As on a phone that was just turned: whole letters at their places, until there are words made for that size. */
     @Test
     fun wordsMadeForAnotherSizeLookAsThoseOfTheNewOneWill() {
@@ -47,7 +62,7 @@ internal class TajweedPictureIosTest {
         assertContentEquals(made, moved)
     }
 
-    private fun font() = PageFont(Base64.decode(FONT))
+    private fun font() = PageFont(boxFont())
 
     private fun drawn(
         size: IntSize,
@@ -59,19 +74,5 @@ internal class TajweedPictureIosTest {
         val canvas = Canvas(image).asComposeCanvas()
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Rtl, canvas, size.toSize(), draw)
         return image.asComposeImageBitmap().toPixelMap()
-    }
-
-    private companion object {
-        /** A font of two boxes: U+FC41 is 1 em wide and 0.8 high, U+FC42 half as wide and as high. */
-        const val FONT =
-            "AAEAAAAKAIAAAwAgT1MvMkEgwWIAAAEoAAAAYGNtYXAADPyVAAABlAAAADRnbHlmc6GZGAAAAdAAAABIaGVhZGL+RGQAAACsAAAA" +
-                "NmhoZWEHbgOIAAAA5AAAACRobXR4BwgAAAAAAYgAAAAMbG9jYQAYADAAAAHIAAAACG1heHAABQAGAAABCAAAACBuYW1lAHcIcgAA" +
-                "AhgAAAAicG9zdAADAAAAAAI8AAAAIAABAAAAAQAAV+NNcV8PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAD6AOEAAAAAwACAAAA" +
-                "AAAAAAEAAAOE/5wAAAPoAAAAAAPoAAEAAAAAAAAAAAAAAAAAAAADAAEAAAADAAQAAQAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwJY" +
-                "AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAPz8/PwAA/EH8QgOEAAAAAAOEAGQA" +
-                "AAAAAAAAAAAAAAAAAAAgAAABLAAAA+gAAAH0AAAAAAACAAAAAwAAABQAAwABAAAAFAAEACAAAAAEAAQAAQAA/EL//wAA/EH//wPA" +
-                "AAEAAAAAAAAADAAYACQAAQAAAAABLAOEAAMAADERIREBLAOE/HwAAQAAAAAD6AMgAAMAADERIRED6AMg/OAAAQAAAAAB9AGQAAMA" +
-                "ADERIREB9AGQ/nAAAAACAB4AAwABBAkAAQACAAAAAwABBAkAAgACAAIAVABSAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
-                "AAAAAA=="
     }
 }
