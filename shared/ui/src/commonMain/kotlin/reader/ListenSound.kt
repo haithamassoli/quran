@@ -19,22 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
-/** The device's sound for as long as a session plays, through the silences between its ayahs too. */
-internal interface SoundHold {
-    /**
-     * @param lost another sound took it (a call, an alarm, another app), or the headphones went: the voice must not
-     *   move to the speaker.
-     * @return false when it is not to be had now, as during a call.
-     */
-    fun take(lost: () -> Unit): Boolean
-
-    /** Safe to call when nothing is held. */
-    fun release()
-}
-
-@Composable
-internal expect fun rememberSoundHold(): SoundHold
-
 /**
  * Plays [session] while the app is on screen: leaving the app or the reader pauses it, and closing it ends it. So does
  * whatever else sounds, and it goes on only when the reader says so. The recitation of the reader and this one never

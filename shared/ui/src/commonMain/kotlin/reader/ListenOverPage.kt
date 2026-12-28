@@ -123,12 +123,13 @@ private fun HeardAyah(
     listen: ListenPractice,
     modifier: Modifier = Modifier,
 ) {
-    val ayah = listen.heard ?: return
+    val ayah = listen.heard
     val lines =
         page.ayahs
             .firstOrNull { it.key == ayah }
             ?.segments
-            ?.map { it.line } ?: return
+            ?.map { it.line }
+    if (ayah == null || lines == null) return
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
     val text by produceState<String?>(null, ayah) {

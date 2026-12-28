@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.mushaf.printedWord
+import com.haithamassoli.aywabayan.ui.hifz.HifzStep
 
 /**
  * «استمع وردّد» on the page of the memorization itself. The reader sets the passage between two handles, hears it with
@@ -183,6 +184,25 @@ internal fun ListenPractice.prompt(text: String): String {
 
 /** Which of the printed words of its ayah it is, from 1. The basmala printed with البقرة 1 comes before them. */
 private val WordRef.place: Int get() = word - ayah.printedWord(1).word + 1
+
+/**
+ * «سمّع» after listening to [heard]. Heard for the lesson of today, [portion], it goes back to that lesson, now hidden,
+ * wherever the passage led; else it recites the passage where the reader is.
+ */
+internal fun Memorization.reciteHeard(
+    heard: Passage,
+    portion: HifzStep?,
+    engine: Reciter,
+) {
+    val lesson = portion?.passage
+    if (lesson == null) {
+        listen.leave()
+    } else {
+        portion.learned()
+        listen.close(this)
+    }
+    recitation.recite(engine, lesson ?: heard, follow = true)
+}
 
 /**
  * Turns to the page of what is heard or was moved, unless the page on screen prints some of it already, and after the
