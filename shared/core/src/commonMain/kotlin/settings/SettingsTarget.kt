@@ -210,8 +210,11 @@ enum class SettingsPlace(
     /** «اختبارات», in «حفظي». */
     TESTS("اختبار", "اختبارات", "امتحان", "فحص", "اختبر نفسي", "اختبار الحفظ", "test"),
 
-    /** The reciter and the speed, in the listening mode. */
-    RECITER("شيخ", "قراء", "صوت", "تلاوة", "سرعة الصوت", "تسريع", "reciter", "speed"),
+    /** The reciters, the selected recitations and the starred ones of both, in the listening mode. */
+    RECITER("شيخ", "قراء", "صوت", "تلاوة", "تلاوات مختارة", "reciter"),
+
+    /** The speed of the recitation, in the listening mode. */
+    SPEED("سرعة الصوت", "تسريع", "إبطاء", "speed"),
 
     /** The tafsirs to read, and what is downloaded of them. */
     TAFSIRS("تفسير", "كتب التفسير", "ابن كثير", "السعدي", "tafsir"),

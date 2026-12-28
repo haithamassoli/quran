@@ -3,19 +3,15 @@ package com.haithamassoli.aywabayan.ui.listening
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -28,9 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.listening.Excerpt
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
-import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
@@ -43,6 +37,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_downloads
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
 import com.haithamassoli.aywabayan.ui.resources.listening_pattern
 import com.haithamassoli.aywabayan.ui.resources.listening_pick_surahs
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all_note
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_detail
@@ -54,10 +49,10 @@ import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_surah
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_surah_note
 import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_title
 import com.haithamassoli.aywabayan.ui.resources.listening_sky
+import com.haithamassoli.aywabayan.ui.resources.listening_speed
 import com.haithamassoli.aywabayan.ui.resources.listening_surah_colors
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs_title
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
-import com.haithamassoli.aywabayan.ui.resources.listening_voice
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,7 +61,8 @@ internal enum class ListeningSheet(
 ) {
     SHUFFLE(Res.string.listening_shuffle_title),
     TIMER(Res.string.listening_timer),
-    VOICE(Res.string.listening_voice),
+    VOICE(Res.string.listening_reciter),
+    SPEED(Res.string.listening_speed),
     BACKGROUND(Res.string.listening_background),
     DOWNLOADS(Res.string.listening_downloads),
     SURAHS(Res.string.listening_surahs_title),
@@ -107,7 +103,7 @@ private val ListeningBackground.label: StringResource
 /**
  * The choices in a sheet over the screen that opened it. The listening screen wraps it in [ListeningSheetTheme], and
  * the reader's recitation row leaves it in the app's theme: its colours, the content's and the scrim's come from the
- * theme around it. Only [ListeningSheet.DOWNLOADS] leads on with [openDownloads]: the row, which opens the voices
+ * theme around it. Only [ListeningSheet.DOWNLOADS] leads on with [openDownloads]: the row, which opens the speed
  * alone, leaves it out.
  */
 @Composable
@@ -193,6 +189,15 @@ internal fun OptionsContent(
                     Voices(state, controller, title, dismiss)
                 }
 
+                ListeningSheet.SPEED -> {
+                    SpeedChoices(
+                        state.speed,
+                        controller::setSpeed,
+                        Modifier.verticalScroll(rememberScrollState()),
+                        compact = LocalWindowShape.current.sideways,
+                    )
+                }
+
                 ListeningSheet.BACKGROUND -> {
                     Backgrounds(state) {
                         controller.setBackground(it)
@@ -211,54 +216,6 @@ internal fun OptionsContent(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * The speed and the reciters. What is typed in the search and the place in the list are kept when the phone turns.
- */
-@Composable
-private fun Voices(
-    state: ListeningState,
-    controller: ListeningController,
-    title: @Composable () -> Unit,
-    dismiss: () -> Unit,
-) {
-    val choices = rememberVoiceChoices(state.reciter, state.excerpt?.excerpt)
-    val list = rememberLazyListState()
-    val choose = { reciter: Reciter ->
-        controller.selectReciter(reciter)
-        dismiss()
-    }
-    val play = { excerpt: Excerpt ->
-        controller.playExcerpt(excerpt)
-        dismiss()
-    }
-    val sideways = LocalWindowShape.current.sideways
-    val place = remember(choices.field, list) { SearchedPlace(choices.field, list) }
-    MatchesInSight(place, sideways)
-    SearchedList(
-        head = {
-            title()
-            if (sideways) {
-                VoiceSearch(choices)
-                Spacer(Modifier.height(16.dp))
-                SpeedChoices(state.speed, controller::setSpeed, compact = true)
-            }
-        },
-    ) {
-        LazyColumn(Modifier.selectableGroup(), list) {
-            if (!sideways) {
-                item(key = "speed") {
-                    Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        SpeedChoices(state.speed, controller::setSpeed)
-                        HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
-                    }
-                }
-                item(key = "search") { VoiceSearch(choices, Modifier.padding(bottom = 8.dp)) }
-            }
-            voices(choices, state, choose, play)
         }
     }
 }

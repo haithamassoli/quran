@@ -124,6 +124,26 @@ internal data class ExcerptPlace(
     val key: AyahKey get() = excerpt.key(mark)
 }
 
+/** The starred voices, by their ids: a choice of a newer version stays saved though it has no row here. */
+internal data class ListeningFavorites(
+    val reciters: Set<String> = emptySet(),
+    val excerpts: Set<String> = emptySet(),
+) {
+    operator fun contains(reciter: Reciter): Boolean = reciter.id in reciters
+
+    operator fun contains(excerpt: Excerpt): Boolean = excerpt.id in excerpts
+
+    fun toggled(reciter: Reciter) = copy(reciters = reciters.toggled(reciter.id))
+
+    fun toggled(excerpt: Excerpt) = copy(excerpts = excerpts.toggled(excerpt.id))
+
+    /** What is starred in either. */
+    operator fun plus(other: ListeningFavorites) =
+        ListeningFavorites(reciters + other.reciters, excerpts + other.excerpts)
+}
+
+private fun Set<String>.toggled(id: String) = if (id in this) this - id else this + id
+
 internal data class ListeningState(
     val ready: Boolean = false,
     /** A recitation was started and not closed yet, even while paused: the reader shows its controls. */
@@ -147,6 +167,7 @@ internal data class ListeningState(
     val background: ListeningBackground = ListeningBackground.SURAH,
     val sky: Float = 0f,
     val downloads: Map<Reciter, DownloadState> = emptyMap(),
+    val favorites: ListeningFavorites = ListeningFavorites(),
 ) {
     /** The voice is heard now, not only asked for: [playing] is already true while its recording loads. */
     val heard: Boolean get() = playing && !loading

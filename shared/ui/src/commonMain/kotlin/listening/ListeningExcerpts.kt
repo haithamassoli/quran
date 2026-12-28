@@ -9,20 +9,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +39,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_range
 import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_whole
@@ -54,43 +47,9 @@ import com.haithamassoli.aywabayan.ui.resources.listening_minutes_many
 import com.haithamassoli.aywabayan.ui.resources.listening_minutes_one
 import com.haithamassoli.aywabayan.ui.resources.listening_minutes_two
 import com.haithamassoli.aywabayan.ui.resources.report_ayahs_from_to
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-// «تلاوات مختارة»: the rows of the list, and the cards that take the place of the surah dial while one is heard.
-
-/** One selected recitation to a row; the one being heard says so with its moving bars, as a surah in its list. */
-internal fun LazyListScope.excerpts(
-    found: List<Excerpt>,
-    state: ListeningState,
-    play: (Excerpt) -> Unit,
-) {
-    itemsIndexed(found, key = { _, excerpt -> excerpt.id }) { index, excerpt ->
-        val selected = excerpt == state.excerpt?.excerpt
-        SegmentedListItem(
-            selected = selected,
-            onClick = { play(excerpt) },
-            shapes = ListItemDefaults.segmentedShapes(index, found.size),
-            modifier = Modifier.padding(bottom = ListItemDefaults.SegmentedGap),
-            leadingContent = {
-                SurahArtwork(excerpt.surah, Modifier.size(CoverSize).clip(MaterialTheme.shapes.medium))
-            },
-            trailingContent = {
-                if (selected && state.playing) {
-                    Equalizer(MaterialTheme.colorScheme.onPrimaryContainer)
-                } else {
-                    Icon(painterResource(Res.drawable.ic_study_play), null, Modifier.size(20.dp))
-                }
-            },
-            supportingContent = {
-                Text("${excerpt.passage()} · ${minutes(excerpt)}", color = noteColor(selected))
-            },
-            colors = optionColors(),
-        ) {
-            VoiceTitle(excerpt.person, excerpt.recording)
-        }
-    }
-}
+// «تلاوات مختارة»: how one is named, and the cards that take the place of the surah dial while one is heard.
 
 /** «هود ٢٩–٤٩», «البقرة ٢٥٥», and the surah's name alone for the whole of it. */
 @Composable
@@ -116,7 +75,7 @@ internal fun Excerpt.part(): String =
     }
 
 @Composable
-private fun minutes(excerpt: Excerpt): String {
+internal fun minutes(excerpt: Excerpt): String {
     val minutes = ((excerpt.duration + MINUTE / 2) / MINUTE).toInt().coerceAtLeast(1)
     return countString(minutes, minuteWords, minutes.toArabicIndicDigits())
 }
@@ -202,7 +161,7 @@ private const val MINUTE = 60_000L
 private const val CARD = 0.55f
 private const val CARD_EDGE = 0.18f
 private const val NOTE = 0.88f
-private val CoverSize = 48.dp
+
 private val CardWidth = 172.dp
 private val CardHeight = 64.dp
 private val CardGap = 10.dp

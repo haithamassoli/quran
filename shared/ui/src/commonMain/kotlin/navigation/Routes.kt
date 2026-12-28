@@ -45,10 +45,11 @@ internal data object TafsirManagerRoute : Route
 @Serializable
 internal data object TafsirPickerRoute : Route
 
-/** The listening mode, with «القارئ والسرعة» open over it when the search of Settings led to the [voice]. */
+/** The listening mode, with «القارئ» or «سرعة التلاوة» open over it when the search of Settings led to one. */
 @Serializable
 internal data class ListeningRoute(
     val voice: Boolean = false,
+    val speed: Boolean = false,
 ) : Route
 
 /**
