@@ -49,6 +49,11 @@ fun WirdRecord.repaired(): WirdRecord =
         reading = reading.repaired(),
         tafsir = tafsir.repaired(),
         khatmaDays = khatmaDays.repaired(),
+        surahs =
+            surahs
+                .filter { (surah, goals) ->
+                    surah in 1..SURAHS && goals.isNotEmpty()
+                }.mapValues { it.value.repaired() },
         khatma =
             khatma?.takeIf { it.first in 1..it.last && it.last <= MUSHAF_PAGES }?.run {
                 copy(rate = rate.coerceIn(1, pages), read = read.filterTo(mutableSetOf()) { it in first..last })

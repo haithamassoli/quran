@@ -15,8 +15,13 @@ internal fun WirdRecord.withGoal(
     val goals = goals(kind).filter { it.from < goal.from } + goal
     return when (kind) {
         WirdKind.KHATMA -> copy(khatmaDays = goals)
+
         WirdKind.READING -> copy(reading = goals)
+
         WirdKind.TAFSIR -> copy(tafsir = goals)
+
+        // Which of them, only [withSurah] is told.
+        WirdKind.SURAH -> this
     }
 }
 
@@ -36,10 +41,14 @@ internal fun WirdRecord.begun(
 ): WirdRecord {
     val free = freeFrom(today)
     val from = maxOf(command.from, free)
-    // From this day until it begins nothing is asked for. The day the one before was finished on stays done.
-    val gap = khatma?.finished?.let { maxOf(it + 1, khatma.from) } ?: free
+    // From this day until it begins nothing is asked for. A day the one before has its portion of stays done; else what
+    // is left of it could no longer be read, as the pages of the new one only count from its first day.
+    val stays = stand(WirdKind.KHATMA, readOn(today), today).state == WirdState.DONE
+    val gap = khatma?.finished?.let { maxOf(it + 1, khatma.from) } ?: if (stays) free else today
     // A page read earlier today is not of the new one, until it is read again.
-    val khatma = WirdKhatma(from, read = (1 until command.at.coerceIn(1, MUSHAF_PAGES)).toSet())
+    val last = command.last.coerceIn(1, MUSHAF_PAGES)
+    val first = command.first.coerceIn(1, last)
+    val khatma = WirdKhatma(from, first, last, read = (first until command.at.coerceIn(first, last)).toSet())
     return archived()
         .run { if (gap < from) withGoal(WirdKind.KHATMA, WirdGoal(gap, ended = true)) else this }
         .copy(khatma = khatma, now = now.copy(ahead = emptySet()))
@@ -58,14 +67,15 @@ internal fun WirdRecord.planned(
         command.at?.coerceIn(khatma.first, khatma.last)?.takeIf { it != khatma.next }?.let { at ->
             khatma.copy(read = (khatma.first until at).toSet(), finished = null)
         } ?: khatma
-    val placed = if (moved === khatma) this else copy(khatma = moved).without(khatma.read - moved.read, today)
     return if (khatma.from <= today) {
+        val placed = if (moved === khatma) this else copy(khatma = moved).without(khatma.read - moved.read, today)
         placed.scheduled(command.plan, today)
     } else {
-        // Not begun: the day it would have begun on asks for nothing when it begins later.
+        // Not begun: the day it would have begun on asks for nothing when it begins later. What today read was of the one
+        // before it, whichever page this one begins at.
         val free = freeFrom(today)
         val from = maxOf(command.from ?: khatma.from, free)
-        placed
+        this
             .withGoal(WirdKind.KHATMA, WirdGoal(free, ended = true))
             .copy(khatma = moved.copy(from = from))
             .scheduled(command.plan, from)
@@ -95,7 +105,9 @@ private fun WirdRecord.scheduled(
     val amounts = List(DAYS_IN_WEEK) { if (it in plan.weekdays || plan.weekdays.isEmpty()) 1 else 0 }
     val next = withGoal(WirdKind.KHATMA, WirdGoal(from, WirdUnit.PAGES, amounts))
     val khatma = next.khatma ?: return next
-    val end = plan.end?.coerceAtLeast(from)
+    // A day to finish by comes no sooner than the first day it is read on.
+    val first = (from until from + DAYS_IN_WEEK).first { next.khatmaDays.asks(it) }
+    val end = plan.end?.coerceAtLeast(first)
     val days = end?.let { last -> (from..last).count { next.khatmaDays.asks(it) }.coerceAtLeast(1) }
     val rate = if (days == null) plan.rate else ceilDiv(khatma.left.coerceAtLeast(1), days)
     return next.copy(khatma = khatma.copy(end = end, rate = rate.coerceIn(1, khatma.pages)))

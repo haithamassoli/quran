@@ -45,6 +45,7 @@ internal data class WirdGoalsRow(
     val reading: List<WirdGoal> = emptyList(),
     val tafsir: List<WirdGoal> = emptyList(),
     val khatmaDays: List<WirdGoal> = emptyList(),
+    val surahs: Map<Int, List<WirdGoal>> = emptyMap(),
     val pauses: List<WirdPause> = emptyList(),
 )
 

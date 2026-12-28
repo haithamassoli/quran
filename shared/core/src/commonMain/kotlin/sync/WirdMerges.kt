@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdFinished
 import com.haithamassoli.aywabayan.core.wird.WirdGoal
 import com.haithamassoli.aywabayan.core.wird.WirdKhatma
 import com.haithamassoli.aywabayan.core.wird.WirdNow
+import com.haithamassoli.aywabayan.core.wird.surahsWhole
 
 // What is left of the daily portions when two devices changed them (SyncMerges.kt has the rule).
 
@@ -32,6 +33,11 @@ internal fun SyncKind.Both<WirdGoalsRow>.mergedGoals(): WirdGoalsRow {
         reading = later({ it.reading }, goalDay),
         tafsir = later({ it.tafsir }, goalDay),
         khatmaDays = later({ it.khatmaDays }, goalDay),
+        // Each on its own: «الكهف» set on the phone and «الملك» on the tablet are both kept.
+        surahs =
+            (local.surahs.keys + remote.surahs.keys)
+                .associateWith { surah -> later({ it.surahs[surah].orEmpty() }, goalDay) }
+                .filterValues { it.isNotEmpty() },
         pauses = later({ it.pauses }) { it.from },
     )
 }
@@ -132,6 +138,9 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
             khatma = pages(twice + confirmed) { it.khatma },
             hand = hand - seen,
             asked = maxOf(mine.asked, theirs.asked),
+            // Half of one read on each device is all of it.
+            surahs = mine.surahs + theirs.surahs + surahsWhole(seen, seen),
+            handSurahs = threeWay(before.handSurahs, mine.handSurahs, theirs.handSurahs),
         )
     val ahead = local.now?.ahead.orEmpty() + remote.now?.ahead.orEmpty()
     return WirdDayRow(read, WirdNow(seen, ahead).takeUnless { local.now == null && remote.now == null })

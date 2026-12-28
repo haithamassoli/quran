@@ -23,6 +23,20 @@ internal fun WirdKhatma.portion(
 
 internal fun List<WirdGoal>.asks(day: Int): Boolean = (inForce(day)?.on(day) ?: 0) > 0
 
+/** What the khatma asked of a day of reading: kept with the day, and for one that was missed as on the day before it. */
+internal fun WirdRecord.askedOn(
+    read: WirdDay,
+    today: Int,
+): Int =
+    if (khatma == null || read.day < maxOf(today, khatma.from)) {
+        read.asked.takeIf { it > 0 }
+            ?: days.lastOrNull { it.day < read.day && it.asked > 0 }?.asked
+            ?: khatma?.rate
+            ?: 1
+    } else {
+        khatma.portion(read, khatmaDays)
+    }
+
 /**
  * Takes the [pages] the khatma was waiting for: those from where it is up to a juz further than it has come. A reader on
  * page 100 who reads «الكهف» on a Friday has not reached it, and a khatma with holes in it would ask for fewer pages
@@ -81,7 +95,19 @@ data class WirdKhatmaView(
     val expected: Int?,
     val end: Int?,
     val finished: Int?,
-)
+    /** Its pages in the mushaf, which are not all of it when only a juz or a surah was planned. */
+    val first: Int,
+    val last: Int,
+) {
+    /** «ختمت المصحف» is said of no other. */
+    val whole: Boolean get() = first == 1 && last == MUSHAF_PAGES
+}
+
+/** The khatmas of the whole mushaf the reader finished, the last one too. */
+val WirdRecord.khatmasDone: Int
+    get() =
+        khatmas.count { it.pages == MUSHAF_PAGES } +
+            if (khatma?.finished != null && khatma.pages == MUSHAF_PAGES) 1 else 0
 
 fun khatmaView(
     record: WirdRecord,
@@ -98,6 +124,8 @@ fun khatmaView(
         expected = record.expected(khatma, today),
         end = khatma.end,
         finished = khatma.finished,
+        first = khatma.first,
+        last = khatma.last,
     )
 }
 
@@ -127,7 +155,7 @@ private fun WirdRecord.khatmaPace(
 }
 
 private const val MOST_CATCHING_UP = 2
-private const val TURNED_SOON = 2
+internal const val TURNED_SOON = 2
 private const val GOES_ON = 2
 private const val WHOLE = 100
 private const val DAYS_OF_PACE = 14

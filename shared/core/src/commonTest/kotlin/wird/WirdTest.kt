@@ -384,4 +384,191 @@ class WirdTest {
         assertNull(khatma.pages(SUNDAY, 583..604).khatmaPage(SUNDAY))
         assertNull(khatma.after(WirdCommand.End(WirdKind.KHATMA), SUNDAY).khatmaPage(SUNDAY))
     }
+
+    @Test
+    fun aSurahIsAskedForOnItsDaysAndIsDoneWhenItsPagesAreRead() {
+        val before = WirdRecord().after(WirdCommand.Surah(KAHF, setOf(5)), SATURDAY)
+        assertTrue(wirdOn(before, SATURDAY, SATURDAY).stands.isEmpty())
+        assertEquals(WirdNext(KAHF, FRIDAY), before.nextSurah(SATURDAY))
+        val half = before.pages(FRIDAY, 293..300)
+        assertEquals(8, half.stand(WirdKind.SURAH, FRIDAY).value)
+        assertEquals(301, half.surahPage(KAHF, FRIDAY))
+        assertEquals(WirdState.MISSED, half.stand(WirdKind.SURAH, FRIDAY, FRIDAY + 1).state)
+        // A page turned too soon is not asked for again.
+        val whole = half.pages(FRIDAY, 302..304)
+        assertTrue(wirdOn(whole, FRIDAY, FRIDAY).done)
+        // The pages of a day are forgotten with the next one, and the surah is not.
+        assertEquals(WirdState.DONE, whole.pages(FRIDAY + 1, 1..1).stand(WirdKind.SURAH, FRIDAY, FRIDAY + 1).state)
+        assertEquals(1, wirdProgress(whole, WirdKind.SURAH, WirdSpan.WEEK, 0, FRIDAY, KAHF).done)
+        assertNull(whole.after(WirdCommand.Surah(KAHF, emptySet()), FRIDAY + 1).nextSurah(FRIDAY + 1))
+    }
+
+    @Test
+    fun aSurahMarkedByHandAddsNoPagesAndCanBeUndone() {
+        val before =
+            reading(
+                unit = WirdUnit.PAGES,
+                amounts = List(7) { 2 },
+            ).after(WirdCommand.Surah(MULK, (0..6).toSet()), SATURDAY)
+        val rest = assertNotNull(before.toComplete(SATURDAY))
+        assertEquals(WirdCommand.Add(SATURDAY, pages = 2, surahs = listOf(MULK)), rest)
+        val done = before.after(rest, SATURDAY)
+        assertTrue(wirdOn(done, SATURDAY, SATURDAY).done)
+        assertEquals(2, done.days.single().allPages)
+        assertEquals(WirdState.DUE, done.after(rest.undone(), SATURDAY).stand(WirdKind.SURAH, SATURDAY).state)
+    }
+
+    @Test
+    fun aSurahBegunAndGivenUpTheSameDayLeavesNothing() {
+        val record = WirdRecord().after(WirdCommand.Surah(MULK, setOf(1)), SATURDAY)
+        assertEquals(record, record.after(WirdCommand.Surah(200, setOf(1)), SATURDAY))
+        assertEquals(WirdRecord(), record.after(WirdCommand.Surah(MULK, emptySet()), SATURDAY))
+        assertEquals(record, decodeWird(encodeWird(record)))
+    }
+
+    @Test
+    fun aKhatmaOfAPartOfTheMushafIsFinishedWithItsLastPageAndIsNoKhatmaOfIt() {
+        // Juz Amma: twenty-three pages in a week.
+        val plan = WirdKhatmaPlan(end = SATURDAY + 6)
+        val record = WirdRecord().after(WirdCommand.Khatma(plan, SATURDAY, 1, 582, 604), SATURDAY)
+        assertEquals(4, record.stand(WirdKind.KHATMA, SATURDAY).target)
+        assertEquals(582, record.khatmaPage(SATURDAY))
+        val done = record.pages(SATURDAY, 1..4).pages(SATURDAY, 582..604)
+        assertEquals(SATURDAY, done.khatma?.finished)
+        assertEquals(23, done.days.single().khatma)
+        assertEquals(0, done.khatmasDone)
+        // One page is a plan too, and what is outside of the mushaf is none.
+        val page = WirdRecord().after(WirdCommand.Khatma(plan, SATURDAY, 9, 700, 900), SATURDAY).khatma
+        assertEquals(604..604, page?.run { first..last })
+    }
+
+    @Test
+    fun everyTemplateBeginsWhatItSaysAndIsThenKnown() {
+        for (offer in WirdRecord().offers(SATURDAY)) {
+            val outlook = assertNotNull(wirdOutlook(WirdRecord(), offer.command, SATURDAY))
+            val after = WirdRecord().after(offer.command, SATURDAY)
+            val stands = wirdOn(after, outlook.from, SATURDAY).stands
+            assertEquals(outlook.target, stands.single().target, offer.template.name)
+            assertEquals(offer.kind, stands.single().kind)
+            assertTrue(after.offers(SATURDAY).first { it.template == offer.template }.set, offer.template.name)
+        }
+    }
+
+    @Test
+    fun aKhatmaPutInPlaceOfOneReadTodayLeavesNothingOfItToRead() {
+        val juz = WirdCommand.Khatma(WirdKhatmaPlan(rate = 1), SUNDAY, 582, 582, 604)
+        val part = khatma().pages(SATURDAY, 1..20).pages(SUNDAY, 21..25).after(juz, SUNDAY)
+        assertNull(part.toComplete(SUNDAY))
+        assertEquals(SUNDAY + 1, part.khatma?.from)
+        // Another first page for the one to come takes nothing from today, and today has no part in its days.
+        val moved = part.after(WirdCommand.Plan(WirdKhatmaPlan(rate = 1), at = 583), SUNDAY)
+        assertEquals(5, moved.days.last().khatma)
+        assertEquals(SUNDAY + 23, wirdOutlook(part, WirdCommand.Plan(WirdKhatmaPlan(rate = 1)), SUNDAY)?.end)
+        // A portion that was read stays read.
+        val whole = khatma().pages(SATURDAY, 1..20).pages(SUNDAY, 21..40).after(juz, SUNDAY)
+        assertTrue(wirdOn(whole, SUNDAY, SUNDAY).done)
+        // So does the day a khatma was finished on, when it was ended before the new one was begun.
+        val ended = khatma(at = 604).pages(SATURDAY, 604..604).after(WirdCommand.End(WirdKind.KHATMA), SATURDAY)
+        assertTrue(wirdOn(ended.after(juz.copy(from = SATURDAY), SATURDAY), SATURDAY, SATURDAY).done)
+    }
+
+    @Test
+    fun aKhatmaWithADayToFinishByIsReadOnADayOfReading() {
+        val outlook =
+            assertNotNull(
+                wirdOutlook(
+                    WirdRecord(),
+                    WirdCommand.Khatma(WirdKhatmaPlan(end = SATURDAY, weekdays = setOf(5)), SATURDAY),
+                    SATURDAY,
+                ),
+            )
+        assertEquals(FRIDAY to FRIDAY, outlook.from to outlook.end)
+        assertEquals(1, outlook.days)
+    }
+
+    @Test
+    fun aTemplateIsKnownForWhatItSaysAndNoLongerForAnotherDay() {
+        fun WirdRecord.has(
+            template: WirdTemplate,
+            day: Int,
+        ) = offers(day).any { it.template == template && it.set }
+        val month =
+            WirdRecord().run {
+                after(
+                    offers(SATURDAY).first { it.template == WirdTemplate.MONTH }.command,
+                    SATURDAY,
+                )
+            }
+        assertTrue(month.has(WirdTemplate.MONTH, SATURDAY + 9))
+        val again = khatma().run { after(offers(SUNDAY).first { it.template == WirdTemplate.MONTH }.command, SUNDAY) }
+        assertTrue(again.has(WirdTemplate.MONTH, SUNDAY + 1))
+        assertTrue(!WirdRecord().after(WirdCommand.Surah(KAHF, setOf(1)), SATURDAY).has(WirdTemplate.KAHF, SATURDAY))
+        assertTrue(!khatma(WirdKhatmaPlan(rate = 2, weekdays = setOf(5))).has(WirdTemplate.YEAR, SATURDAY))
+    }
+
+    @Test
+    fun ramadanIsOfferedWhileThereIsTimeForItAndToWhoIsInNoKhatma() {
+        val days = nextRamadan(SATURDAY)
+
+        fun WirdRecord.offered(day: Int) = offers(day).any { it.template == WirdTemplate.RAMADAN }
+        assertEquals(
+            listOf(false, true, true, false),
+            listOf(days.first - 61, days.first - 60, days.first + 5, days.last - 3).map { WirdRecord().offered(it) },
+        )
+        assertTrue(!khatma(from = days.first - 30).offered(days.first + 1))
+        // Who finished one today begins the next tomorrow, when too few days are left.
+        assertTrue(WirdRecord().offered(days.last - 9))
+        assertTrue(!khatma(from = days.last - 9, at = 604).pages(days.last - 9, 604..604).offered(days.last - 9))
+        val its =
+            WirdRecord().run {
+                after(offers(days.first).first { it.template == WirdTemplate.RAMADAN }.command, days.first)
+            }
+        assertTrue(its.offers(days.last).first { it.template == WirdTemplate.RAMADAN }.set)
+    }
+
+    @Test
+    fun theFirstSurahOfTheDayIsOneStillToRead() {
+        val both =
+            setOf(
+                KAHF,
+                MULK,
+            ).fold(WirdRecord()) { all, surah -> all.after(WirdCommand.Surah(surah, setOf(5)), SATURDAY) }
+        val read = both.after(WirdCommand.Add(FRIDAY, surahs = listOf(KAHF)), FRIDAY)
+        assertEquals(MULK, wirdOn(read, FRIDAY, FRIDAY).main?.surah)
+    }
+
+    @Test
+    fun anOutlookCountsWhatWasReadTodayOnceAndWaitsForTheEndOfAPause() {
+        val record = khatma(WirdKhatmaPlan(rate = 10)).pages(SATURDAY, 1..21).pages(SATURDAY, 22..40)
+        val same = WirdCommand.Plan(WirdKhatmaPlan(rate = 10))
+        // 564 pages from tomorrow on.
+        assertEquals(SATURDAY + 57, wirdOutlook(record, same, SATURDAY)?.end)
+        val paused = record.after(WirdCommand.Pause(3), SATURDAY)
+        assertEquals(SATURDAY + 3, wirdOutlook(paused, same, SATURDAY)?.from)
+        // The day to finish by is over before the pause: it ends as soon as the pages can be read after it.
+        val late = assertNotNull(wirdOutlook(paused, WirdCommand.Plan(WirdKhatmaPlan(end = SATURDAY + 1)), SATURDAY))
+        assertTrue(assertNotNull(late.end) >= late.from && assertNotNull(late.days) > 0)
+    }
+
+    @Test
+    fun aTemplateKeepsThePlaceOfTheKhatmaUnderWay() {
+        val record = khatma().pages(SATURDAY, 1..20)
+        val offers = record.offers(SUNDAY)
+        val command = offers.first { it.template == WirdTemplate.PRAYERS }.command
+        val outlook = assertNotNull(wirdOutlook(record, command, SUNDAY))
+        assertEquals(21, outlook.at)
+        assertEquals(SUNDAY + 58, outlook.end)
+        assertEquals(2, outlook.prayer)
+        assertTrue(outlook.changes && !outlook.drops)
+        // Another part of the mushaf is another khatma, and the place in this one goes.
+        val juz = record.khatmaCommand(WirdKhatmaPlan(rate = 1), SUNDAY, 582, 604)
+        assertTrue(assertNotNull(wirdOutlook(record, juz, SUNDAY)).drops)
+        // Also of one read further on, whose first pages are still to come.
+        val ahead = khatma().pages(SATURDAY, 5..10)
+        assertTrue(assertNotNull(wirdOutlook(ahead, juz, SUNDAY)).drops)
+    }
 }
+
+private const val KAHF = 18
+private const val MULK = 67
+private const val FRIDAY = SATURDAY + 6

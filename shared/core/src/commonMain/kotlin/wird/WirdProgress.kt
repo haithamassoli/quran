@@ -52,21 +52,28 @@ data class WirdProgress(
     val before: Int?,
     /** Whether there is an earlier period to look at. */
     val earlier: Boolean,
+    /** The number of the surah, for a [WirdKind.SURAH]. */
+    val surah: Int? = null,
 )
 
-/** The [span] that is [ago] of them before the one [today] is in. */
+/** The [span] that is [ago] of them before the one [today] is in. Of the wirds of [WirdKind.SURAH], that of [surah]. */
 fun wirdProgress(
     record: WirdRecord,
     kind: WirdKind,
     span: WirdSpan,
     ago: Int,
     today: Int,
+    surah: Int? = null,
 ): WirdProgress {
     val period = periodOf(span, ago, today)
-    val pages = kind == WirdKind.KHATMA || record.goals(kind).lastOrNull { !it.ended }?.unit == WirdUnit.PAGES
+    val goals = if (surah == null) record.goals(kind) else record.surahs[surah].orEmpty()
+    val pages =
+        surah != null || kind == WirdKind.KHATMA || goals.lastOrNull { !it.ended }?.unit == WirdUnit.PAGES
     val read = period.map(record::readOn)
-    val stands = read.map { record.stand(kind, it, today) }
-    val values = read.map { valueOf(kind, it, pages) }
+    val stands = read.map { if (surah == null) record.stand(kind, it, today) else record.stand(surah, it, today) }
+
+    fun valueOn(day: WirdDay) = if (surah == null) valueOf(kind, day, pages) else record.stand(surah, day, today).value
+    val values = read.map(::valueOn)
     val judged = stands.filter { it.judged }
     val done = judged.count { it.state == WirdState.DONE }
     val seconds = read.sumOf { if (kind == WirdKind.TAFSIR) it.tafsirSeconds else it.readSeconds }
@@ -101,26 +108,26 @@ fun wirdProgress(
                 ?.let { days ->
                     (days.sumOf { minOf(1.0, it.value / it.target.toDouble()) } * PERCENT / days.size).roundToInt()
                 },
-        before = before(record, kind, span, ago, today, pages),
+        before = before(goals, span, ago, today) { valueOn(record.readOn(it)) },
         earlier = firstDay != null && firstDay < period.first,
+        surah = surah,
     )
 }
 
 private fun before(
-    record: WirdRecord,
-    kind: WirdKind,
+    goals: List<WirdGoal>,
     span: WirdSpan,
     ago: Int,
     today: Int,
-    pages: Boolean,
+    valueOn: (Int) -> Int,
 ): Int? {
     val period = periodOf(span, ago, today)
     val previous = periodOf(span, ago + 1, today)
     // More than in a month without this wird says nothing.
-    val began = record.goals(kind).firstOrNull()?.from
+    val began = goals.firstOrNull()?.from
     if (began == null || began > previous.first) return null
     val same = if (today in period) previous.first + (today - period.first) else previous.last
-    return (previous.first..minOf(same, previous.last)).sumOf { valueOf(kind, record.readOn(it), pages) }
+    return (previous.first..minOf(same, previous.last)).sumOf(valueOn)
 }
 
 private fun periodOf(
@@ -146,7 +153,10 @@ private fun periodOf(
 
 /** The first day the record knows of: a reading, or a goal. */
 private fun WirdRecord.firstDay(): Int? =
-    (listOfNotNull(days.firstOrNull()?.day) + WirdKind.entries.mapNotNull { goals(it).firstOrNull()?.from }).minOrNull()
+    (WirdKind.entries.map(::goals) + surahs.values)
+        .mapNotNull { it.firstOrNull()?.from }
+        .plus(listOfNotNull(days.firstOrNull()?.day))
+        .minOrNull()
 
 /** Seconds the reader takes for a page of the mushaf, from the last month of reading. */
 fun WirdRecord.pace(today: Int): Int {

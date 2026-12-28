@@ -6,7 +6,10 @@ import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
 import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdNext
+import com.haithamassoli.aywabayan.core.wird.WirdOffer
 import com.haithamassoli.aywabayan.core.wird.WirdOn
+import com.haithamassoli.aywabayan.core.wird.WirdOutlook
 import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdSpan
@@ -16,12 +19,19 @@ import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
 import com.haithamassoli.aywabayan.core.wird.khatmaView
+import com.haithamassoli.aywabayan.core.wird.khatmasDone
+import com.haithamassoli.aywabayan.core.wird.nextSurah
+import com.haithamassoli.aywabayan.core.wird.offers
 import com.haithamassoli.aywabayan.core.wird.pace
+import com.haithamassoli.aywabayan.core.wird.prayerPages
+import com.haithamassoli.aywabayan.core.wird.surahPage
 import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.core.wird.wirdOutlook
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.core.wird.wirdWeek
+import kotlinx.serialization.builtins.ListSerializer
 import com.haithamassoli.aywabayan.core.wird.WirdClock as Clock
 import com.haithamassoli.aywabayan.core.wird.nextRamadan as ramadan
 
@@ -48,15 +58,16 @@ class WirdBook internal constructor(
         today: Int,
     ): String = json.encodeToString(WirdOn.serializer(), wirdOn(record, day, today))
 
-    /** A `WirdProgress`; [kind] is a `WirdKind` and [span] a `WirdSpan`. */
+    /** A `WirdProgress`; [kind] is a `WirdKind`, [span] a `WirdSpan` and [surah] the number of one for `surah`. */
     fun progress(
         kind: String,
         span: String,
         ago: Int,
         today: Int,
+        surah: Int?,
     ): String {
-        val progress =
-            wirdProgress(record, WirdKind.valueOf(kind.uppercase()), WirdSpan.valueOf(span.uppercase()), ago, today)
+        val of = WirdKind.valueOf(kind.uppercase())
+        val progress = wirdProgress(record, of, WirdSpan.valueOf(span.uppercase()), ago, today, surah)
         return json.encodeToString(WirdProgress.serializer(), progress)
     }
 
@@ -95,6 +106,46 @@ fun emptyWird(): WirdBook = WirdBook(WirdRecord())
 /** The first and the twenty-ninth day of the next Ramadan, or of this one. */
 @JsExport
 fun nextRamadan(today: Int): Array<Int> = ramadan(today).let { arrayOf(it.first, it.last) }
+
+/** The `WirdOffer`s of the day: the wirds to begin with one choice. */
+@JsExport
+fun wirdOffers(
+    book: WirdBook,
+    today: Int,
+): String = json.encodeToString(ListSerializer(WirdOffer.serializer()), book.record.offers(today))
+
+/** What a `WirdCommand` would come to: a `WirdOutlook`, or `null` when it sets no wird. */
+@JsExport
+fun wirdOutlookOf(
+    book: WirdBook,
+    command: String,
+    today: Int,
+): String? =
+    wirdOutlook(book.record, json.decodeFromString(WirdCommand.serializer(), command), today)
+        ?.let { json.encodeToString(WirdOutlook.serializer(), it) }
+
+/** The next day with a surah of its own: a `WirdNext`, or `null` without one. */
+@JsExport
+fun nextWirdSurah(
+    book: WirdBook,
+    today: Int,
+): String? = book.record.nextSurah(today)?.let { json.encodeToString(WirdNext.serializer(), it) }
+
+/** The page to go on with [surah] from. */
+@JsExport
+fun wirdSurahPage(
+    book: WirdBook,
+    surah: Int,
+    today: Int,
+): Int = book.record.surahPage(surah, today)
+
+/** How many khatmas of the whole mushaf were finished. */
+@JsExport
+fun wirdKhatmasDone(book: WirdBook): Int = book.record.khatmasDone
+
+/** So many pages of a day over the five prayers, or `null` when there are fewer pages than prayers. */
+@JsExport
+fun wirdPrayerPages(target: Int): Int? = prayerPages(target)
 
 /** Counts the time and the pages of a reading. Times are milliseconds of a clock that only runs forwards. */
 @JsExport
