@@ -11,20 +11,37 @@ import "./notice.css";
  * region (sheet.tsx `data-notice`) and the popover only shows it.
  */
 const noticeEvent = "aywabayan-notice";
+const withdrawal = "aywabayan-notice-withdrawn";
 const SHOWN_MS = 2600;
+/** With something to press, long enough to read it and get there. */
+const ASKING_MS = 8000;
+
+interface NoticeAction {
+  label: string;
+  act: () => void;
+}
 
 interface Notice {
   text: string;
   /** The second line of something the reader completed, which gives the message the look kept for that. */
   line?: string;
+  action?: NoticeAction;
 }
 
 function send(detail: Notice) {
   window.dispatchEvent(new CustomEvent<Notice>(noticeEvent, { detail }));
 }
 
-export function notify(text: string) {
-  send({ text });
+/**
+ * Shows [text], with a button for [action], which a message under an open sheet does not have: the sheet would keep the
+ * press from it. Returns what takes the message away again, while it is still the one shown.
+ */
+export function notify(text: string, action?: NoticeAction) {
+  const notice = { text, action };
+  send(notice);
+  return () => {
+    window.dispatchEvent(new CustomEvent<Notice>(withdrawal, { detail: notice }));
+  };
 }
 
 /** Says that the reader completed something they worked for, as the wird of the day: [text] over [line]. */
@@ -49,14 +66,27 @@ export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<Notice>();
   const [inSheet, setInSheet] = useState(false);
+  const hide = useRef(() => {});
   useEffect(() => {
     let timer = 0;
+    let shown: Notice | undefined;
+    hide.current = () => {
+      clearTimeout(timer);
+      shown = undefined;
+      ref.current?.hidePopover?.();
+      setMessage(undefined);
+      readInSheet("");
+    };
+    const withdraw = (event: Event) => {
+      if ((event as CustomEvent<Notice>).detail === shown) hide.current();
+    };
     function show(event: Event) {
       const popover = ref.current;
       if (!popover) return;
       const notice = (event as CustomEvent<Notice>).detail;
       setInSheet(!!readInSheet([notice.text, notice.line].filter(Boolean).join("، ")));
       setMessage(notice);
+      shown = notice;
       clearTimeout(timer);
       // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
       if (popover.showPopover) {
@@ -64,18 +94,17 @@ export function Notices() {
         if (popover.matches(":popover-open")) popover.hidePopover();
         popover.showPopover();
       }
-      timer = window.setTimeout(() => {
-        popover.hidePopover?.();
-        setMessage(undefined);
-        readInSheet("");
-      }, SHOWN_MS);
+      timer = window.setTimeout(hide.current, notice.action ? ASKING_MS : SHOWN_MS);
     }
     window.addEventListener(noticeEvent, show);
+    window.addEventListener(withdrawal, withdraw);
     return () => {
       clearTimeout(timer);
       window.removeEventListener(noticeEvent, show);
+      window.removeEventListener(withdrawal, withdraw);
     };
   }, []);
+  const action = inSheet ? undefined : message?.action;
   return (
     <div
       ref={ref}
@@ -84,6 +113,7 @@ export function Notices() {
       aria-hidden={inSheet || undefined}
       className="notice"
       data-achievement={message?.line ? "" : undefined}
+      data-action={action ? "" : undefined}
     >
       {message?.line ? (
         <div className="notice-achievement">
@@ -97,6 +127,18 @@ export function Notices() {
         </div>
       ) : (
         message?.text
+      )}
+      {action && (
+        <button
+          type="button"
+          className="notice-action"
+          onClick={() => {
+            hide.current();
+            action.act();
+          }}
+        >
+          {action.label}
+        </button>
       )}
     </div>
   );
