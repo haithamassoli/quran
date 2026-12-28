@@ -1,7 +1,14 @@
-import { Check, Eye, Lightbulb, MapPin, Mic, X } from "lucide-react";
+import { Check, Eye, History, Lightbulb, MapPin, Mic, X } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { alsoBegins, hifzHintedGrade, hifzLines, readsLike, repeatsOf } from "@/lib/quran";
+import {
+  alsoBegins,
+  hifzAsked,
+  hifzHintedGrade,
+  hifzLines,
+  readsLike,
+  repeatsOf,
+} from "@/lib/quran";
 import { Excerpt, placeName, Rules, Source } from "../similar/card";
 import type { SimilarCard, SimilarTable } from "../similar/table";
 import type { Ayah, Catalog } from "../types";
@@ -9,16 +16,16 @@ import {
   AnswerIntro,
   HeardGrade,
   HeardLegend,
-  ListeningAnswer,
   ListeningFoot,
-  MarkedText,
   UnheardAnswer,
   useAnswer,
 } from "./answer";
 import { AnswerWords } from "./answer-take";
+import { AnswerText, useFollow, type WordLook } from "./answer-text";
 import { ExamMarks } from "./marks";
 import type { Answer, Examiner, Grade, Heard, Question, QuestionKind } from "./model";
 import { GradeChoice, StrengthIcon } from "./parts";
+import { PostponeSwipe } from "./postpone";
 import { useWords } from "./words";
 
 /** Those that show how the ayah begins and ask for the rest of it. */
@@ -39,7 +46,9 @@ const worded: QuestionKind[] = [...placed, "surahs", "first"];
 
 /** The most bars that stand for an answer: beyond them it is long, and that is all there is to see. */
 const MOST_BARS = 5;
-/** A bar for each of the [lines] still hidden: the reader sees how much is asked. */
+/** As many words shown as fill three lines or so: the answer of who asked for more is read, and not only begun. */
+const FEW_WORDS = 15;
+/** A bar for each of the [lines] of an answer without a card of its own: the reader sees how much is asked. */
 function Bars({ lines }: { lines: number }) {
   const bars = Math.min(MOST_BARS, Math.ceil(lines));
   return (
@@ -82,6 +91,9 @@ export function Ask({
   lines,
   examiner,
   last: final,
+  returned,
+  postpone,
+  undo,
   answer,
 }: {
   catalog: Catalog;
@@ -93,6 +105,12 @@ export function Ask({
   examiner?: Examiner;
   /** The one after which there is only the result. */
   last?: boolean;
+  /** It was put off before. */
+  returned?: boolean;
+  /** Asks it after the others; none where it cannot be put off. */
+  postpone?: () => void;
+  /** Takes back the question put off before this one. */
+  undo?: () => void;
   answer: (answer: Answer) => void;
 }) {
   const words = useWords(catalog);
@@ -162,6 +180,7 @@ export function Ask({
   const take = useAnswer({
     question,
     words: said,
+    given: said.given + hints,
     lines,
     exam: examiner === "app",
     onHeard: (heard) => {
@@ -169,6 +188,31 @@ export function Ask({
       reveal(true);
     },
   });
+  /** Recalled from memory: the answer is on the card, under bars until it is said or shown. */
+  const recalled = worded.includes(kind);
+  const given = said.given + hints;
+  const read = new Set(take.running ? take.read : []);
+  const asked = useMemo(
+    () => hifzAsked(JSON.stringify(question), said.keys.length, said.given, lines),
+    [question, said, lines],
+  );
+  // Who goes on past what was asked sees that they are followed there too.
+  const until = revealed ? said.keys.length : Math.max(asked, given, Math.max(-1, ...read) + 1);
+  const looks = Array.from({ length: until }, (_, place): WordLook => {
+    if (revealed)
+      return heard?.faults.includes(place)
+        ? "fault"
+        : heard?.unheard.includes(place)
+          ? "unheard"
+          : "shown";
+    if (place < given) return "shown";
+    if (!read.has(place)) return "hidden";
+    return examiner ? "said" : "shown";
+  });
+  const at = take.running ? take.at : undefined;
+  const faults = heard?.faults ?? [];
+  const spot = at ?? (faults.length ? Math.min(...faults) : undefined);
+  const follow = useFollow(spot, take.running);
   if (!row || !start || !end) return null;
   const where = ({ key }: Ayah) => placeName(catalog, key);
   const choosing = kind === "order" || kind === "place" || (kind === "similar" && !cue && !same);
@@ -217,24 +261,22 @@ export function Ask({
             : same
               ? t(repeats.length > 1 ? "ask.sameAll" : "ask.same")
               : t(`ask.${kind}`);
-  // The words of the question and those told go on into each other where the answer begins with the question.
-  const told = Array.from({ length: hints }, (_, i) => said.text(said.given + i));
-  const left = said.keys.length - said.given - hints;
-  const hiding = !revealed && !choosing && !same;
-  // The last ayah of a passage can go on after the lines asked for.
-  const asked = kind === "continue" ? Math.min(all, lines) : all;
-  const hidden = hiding && (
-    <>
-      {told.length > 0 && !opens(kind) && <p className="hifz-ayah">{told.join(" ")} …</p>}
-      <Bars lines={(asked * left) / said.keys.length} />
-    </>
+  const left = said.keys.length - given;
+  /** What the card of a recalled answer is asked by, where that is another ayah. */
+  const askedBy = recalled && !opens(kind) && kind !== "first" && (
+    <p className="hifz-ayah hifz-answer">{row.text}</p>
   );
   let shown: ReactNode;
   if (cue)
     shown = (!revealed || before) && (
       <>
         {before && <p className="hifz-ayah mb-2 text-xl! text-muted-foreground">{before.text}</p>}
-        {!revealed && <p className="hifz-ayah">{cue.text} …</p>}
+        {!revealed && (
+          <>
+            <p className="hifz-ayah">{cue.text} …</p>
+            <Bars lines={all} />
+          </>
+        )}
       </>
     );
   else if (kind === "similar" && !same)
@@ -248,31 +290,40 @@ export function Ask({
         {before && <p className="hifz-ayah">{before.text}</p>}
       </>
     );
-  else if (opens(kind))
-    // The answer begins with the words of the question, and takes their place.
-    shown = !revealed && (
-      <p className="hifz-ayah hifz-opening">{[...opening(row.text, kind), ...told].join(" ")} …</p>
-    );
-  else if (kind !== "order" && kind !== "first")
+  else if (kind === "place" || same)
     shown = (
       <>
-        {revealed && kind !== "place" && <p className="hifz-where">{where(row)}</p>}
-        {same && !revealed && <p className="hifz-where">{where(row)}</p>}
+        {same && <p className="hifz-where">{where(row)}</p>}
         <p className="hifz-ayah">{row.text}</p>
       </>
     );
+  const passage = first === last ? where(start) : `${where(start)}–${formatNumber(end.ayah)}`;
+  // With a word shown it would come back without it: asked for again, the word would cost nothing.
+  const untouched = !revealed && !take.running && !hints;
+  const later = untouched ? postpone : undefined;
   const locates = !revealed && placed.includes(kind);
   const hinting = !revealed && !examiner && worded.includes(kind);
 
+  const laterButton = later && (
+    <button type="button" className="hifz-quiet" onClick={later}>
+      <History aria-hidden />
+      {t("postpone")}
+    </button>
+  );
+
   return (
     <div className="hifz-question">
-      <h3 className="text-2xl leading-snug font-bold">{title}</h3>
-      <div className="hifz-question-main">
-        {(shown || hidden) && (
+      <div>
+        {returned && <p className="hifz-where">{t("postponedTag")}</p>}
+        <h3 className="text-2xl leading-snug font-bold">{title}</h3>
+      </div>
+      <PostponeSwipe postpone={later}>
+        {(shown || recalled) && (
           <div
             className="hifz-paper hifz-asked"
-            data-hiding={hiding && !take.running ? "" : undefined}
+            data-tall={recalled || (cue && !revealed) ? "" : undefined}
           >
+            {recalled && revealed && <p className="hifz-where">{passage}</p>}
             {locates && (
               <p role="status" className="hifz-where empty:hidden">
                 {(located || common) &&
@@ -280,15 +331,24 @@ export function Ask({
               </p>
             )}
             {/* What comes before the ayah is hidden before it. */}
-            {kind === "previous" && hidden}
+            {kind !== "previous" && askedBy}
             {shown}
-            {kind !== "previous" && hidden}
+            {recalled && (
+              <AnswerText
+                words={said}
+                looks={looks}
+                at={at}
+                spot={{ place: spot, ref: follow.ref }}
+                short={!revealed && !take.running && given <= FEW_WORDS}
+              />
+            )}
+            {kind === "previous" && askedBy}
             {hinting && (
               <p role="status" className="text-sm text-muted-foreground empty:hidden">
                 {hints > 0 && (
                   <>
                     {/* The word is up in the ayah, and the button that told it keeps the focus. */}
-                    <span className="sr-only">{told.at(-1)}. </span>
+                    <span className="sr-only">{said.text(given - 1)}. </span>
                     {t("wordCounts")}
                   </>
                 )}
@@ -375,35 +435,18 @@ export function Ask({
           </div>
         )}
         {revealed && cue && card && <Told catalog={catalog} card={card} />}
-        {revealed && !choosing && !cue && (
+        {revealed && same && (
           <div className="hifz-paper settles">
-            <p className="hifz-where">
-              {same
-                ? repeats.map(where).join("، ")
-                : first === last
-                  ? where(start)
-                  : `${where(start)}–${formatNumber(end.ayah)}`}
-            </p>
+            <p className="hifz-where">{repeats.map(where).join("، ")}</p>
             <p className="hifz-ayah">
-              {rows.slice(first, last + 1).map((item) => (
-                <span key={item.key}>
-                  {heard ? (
-                    <MarkedText text={item.text} from={said.start(item.key)} heard={heard} />
-                  ) : (
-                    item.text
-                  )}
-                  {!same && (
-                    <>
-                      {"\u00a0"}
-                      <bdi className="hifz-number">({formatNumber(item.ayah)})</bdi>{" "}
-                    </>
-                  )}
-                </span>
-              ))}
+              {rows
+                .slice(first, last + 1)
+                .map(({ text }) => text)
+                .join(" ")}
             </p>
           </div>
         )}
-      </div>
+      </PostponeSwipe>
       <div className="hifz-question-side">
         {kind === "place" && (
           <div className="grid grid-cols-2 gap-2">
@@ -437,14 +480,20 @@ export function Ask({
         )}
         {!revealed &&
           !choosing &&
-          (take.running ? (
-            <ListeningAnswer take={take} words={said} />
-          ) : take.error || take.unheard ? (
+          (take.error || take.unheard ? (
             <UnheardAnswer take={take} />
           ) : (
             !recited && <p className="text-center text-muted-foreground">{t("reciteThen")}</p>
           ))}
         <div className="plan-foot flex-col">
+          {undo && untouched && !take.unheard && !take.error && (
+            <div role="status" className="hifz-postponed settles">
+              <span className="min-w-0 flex-1">{t("postponed")}</span>
+              <button type="button" className="hifz-undo" onClick={undo}>
+                {t("postponeUndo")}
+              </button>
+            </div>
+          )}
           {choosing ? (
             kind === "order" && !revealed ? (
               <button
@@ -467,7 +516,7 @@ export function Ask({
               )
             )
           ) : take.running ? (
-            <ListeningFoot take={take} />
+            <ListeningFoot take={take} words={said} follow={follow} />
           ) : !revealed ? (
             recited ? (
               <>
@@ -475,14 +524,13 @@ export function Ask({
                   <Mic aria-hidden />
                   {t(take.unheard || take.error ? "answer.again" : "answer.say")}
                 </button>
-                <button
-                  type="button"
-                  className="pill tonal hifz-main w-full"
-                  onClick={() => reveal(true)}
-                >
-                  <Eye aria-hidden />
-                  {t("reveal")}
-                </button>
+                <div className="hifz-foot-row">
+                  <button type="button" className="hifz-quiet" onClick={() => reveal(true)}>
+                    <Eye aria-hidden />
+                    {t("reveal")}
+                  </button>
+                  {laterButton}
+                </div>
               </>
             ) : (
               <button
@@ -543,6 +591,7 @@ export function Ask({
               onChange={finish}
             />
           )}
+          {!recited && laterButton}
         </div>
       </div>
       {take.phase === "intro" && <AnswerIntro take={take} />}

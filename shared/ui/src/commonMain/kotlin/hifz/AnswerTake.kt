@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.heard
+import com.haithamassoli.aywabayan.core.hifz.recitedThrough
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.mushaf.printedWord
 import com.haithamassoli.aywabayan.core.mushaf.textWord
@@ -37,6 +38,7 @@ internal class AnswerWords(
     val given: Int,
 ) {
     private val texts = rows.map { it.text.withoutQuranMarks().split(' ') }
+    private val flat = texts.flatten()
     private val starts = texts.runningFold(0) { sum, words -> sum + words.size }
 
     /** How many words each ayah has. */
@@ -61,21 +63,16 @@ internal class AnswerWords(
 
     val count: Int get() = starts.last()
 
-    fun text(place: Int): String = texts.flatten()[place]
+    fun text(place: Int): String = flat[place]
 
     /** The first [count] words. */
-    fun first(count: Int): String = texts.flatten().take(count).joinToString(" ")
+    fun first(count: Int): String = flat.take(count).joinToString(" ")
+
+    /** The number of the ayah that ends with the word at [place]; `null` within one. */
+    fun endOf(place: Int): Int? = rows.getOrNull(starts.indexOf(place + 1) - 1)?.key?.ayah
 
     /** The words the reader said last before [place], to go back to. */
-    fun before(place: Int): String =
-        texts.flatten().subList((place - LEAD_WORDS).coerceAtLeast(0), place).joinToString(" ")
-
-    /** Which of [places] are in ayah number [ayah] of the answer, counted within it. */
-    fun within(
-        ayah: Int,
-        places: List<Int>,
-    ): Set<Int> =
-        places.filter { it in starts[ayah] until starts[ayah + 1] }.mapTo(mutableSetOf()) { it - starts[ayah] }
+    fun before(place: Int): String = flat.subList((place - LEAD_WORDS).coerceAtLeast(0), place).joinToString(" ")
 }
 
 /** What the takes of one test share: the model, loaded once, and whether the reader knows what listening does. */
@@ -99,9 +96,10 @@ internal class TestVoice(
 }
 
 /**
- * The answer of one question, said to the microphone. No word is shown and nothing is noted while the reader recites,
- * or the test would help them; the marks come with the answer. An exam ([examined]) is the exception: as an examiner
- * would, it stops the reader at a mistake ([Teacher]), and gives the word when asked.
+ * The answer of one question, said to the microphone. While the reader recites, the words they have said come out from
+ * under the bars ([read]) and nothing is noted, or the test would help them; the marks come with the answer. An exam
+ * ([examined]) shows no word at all, and as an examiner would, it stops the reader at a mistake ([Teacher]), and gives
+ * the word when asked.
  *
  * It keeps no recording. A take cut short by leaving the app or the question says nothing of the answer.
  *
@@ -131,6 +129,23 @@ internal class AnswerTake(
     var recognized by mutableStateOf(false)
         private set
 
+    /** The places of the words heard so far. One the tracker takes back is covered again. */
+    var read by mutableStateOf(emptySet<Int>())
+        private set
+
+    /** The place of the word heard last. */
+    var at by mutableStateOf<Int?>(null)
+        private set
+
+    /**
+     * The reader has come to the end of what was asked: once they are silent too, the take is over. Not while they go
+     * back to a word that was told, after the voice was at the end before.
+     */
+    val through: Boolean
+        get() =
+            phase == Phase.LISTENING && stopped == null && (told == null || told?.let(words::placeOf) == at) &&
+                question.recitedThrough(words.count, words.given + hints, read, lines)
+
     /** The take before this one ended without an answer in it. */
     var unheard by mutableStateOf(false)
         private set
@@ -145,14 +160,18 @@ internal class AnswerTake(
     private val examiner = examined
     private var teacher by mutableStateOf<Teacher?>(null)
     private val given = mutableSetOf<WordRef>()
+
+    /** The words the reader had shown to them before the take, which they need not say. */
+    private var hints = 0
     private var warnings = emptyMap<String, Warning>()
     private var metrics = TakeMetrics()
     private var engine: Reciter? = null
     private var take = 0
 
     /** «سمّع الجواب», and another attempt. */
-    fun request() {
+    fun request(hints: Int = this.hints) {
         if (running) return
+        this.hints = hints
         reset()
         voice.wanted = true
         phase = if (voice.introduced) Phase.LOADING else Phase.INTRO
@@ -208,6 +227,8 @@ internal class AnswerTake(
         failure = null
         recognized = false
         unheard = false
+        read = emptySet()
+        at = null
     }
 
     private fun receive(event: RecitationEvent) {
@@ -231,6 +252,7 @@ internal class AnswerTake(
 
             is RecitationEvent.Withdrawn -> {
                 metrics.withdraw(event.words.flatMapTo(mutableSetOf(), ::withdrawnWords))
+                read = words.places(metrics.evidence::read)
             }
 
             is RecitationEvent.Check -> {
@@ -265,6 +287,8 @@ internal class AnswerTake(
         val first = asked(event.startSurah, event.startAyah, event.startWord)?.takeUnless { it.after(word) } ?: word
         recognized = true
         metrics.observe(first, word)
+        read = words.places(metrics.evidence::read)
+        words.placeOf(word)?.let { at = it }
         obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
         if (told?.let(word::after) == true) told = null
     }
@@ -298,7 +322,6 @@ internal class AnswerTake(
             warnings.values
                 .filter { !it.provisional && it.kind != ADDED_WORD && isMemorizationNote(it.kind) }
         val (changed, left) = (wrong + teacher?.missed?.values.orEmpty()).partition { it.kind == WRONG_WORD }
-        val read = words.places(metrics.evidence::read)
         val heard =
             question.heard(
                 words.sizes,

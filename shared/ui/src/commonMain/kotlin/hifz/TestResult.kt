@@ -44,6 +44,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_result_count
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_dry
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_more
+import com.haithamassoli.aywabayan.ui.resources.hifz_result_postponed
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_questions
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_right
 import com.haithamassoli.aywabayan.ui.resources.hifz_retry_missed
@@ -148,6 +149,12 @@ private fun Outcome(
         Text(details(spec, test, placed, quiet), style = MaterialTheme.typography.titleMedium)
         val last = if (before) previousScore(now.record.tests, test) else null
         if (last != null) Text(last, style = MaterialTheme.typography.bodyLarge)
+        if (run.waiting > 0) {
+            Text(
+                stringResource(Res.string.hifz_result_postponed, run.waiting.toArabicIndicDigits()),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
         if (!spec.recorded && spec.again.isEmpty()) {
             Text(stringResource(Res.string.hifz_result_dry), style = MaterialTheme.typography.bodyLarge)
         }

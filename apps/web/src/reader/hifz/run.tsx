@@ -13,6 +13,7 @@ import { clockText, useTimeLeft } from "./clock";
 import type { Answer, Grade, Question, Request, Test } from "./model";
 import { grades } from "./model";
 import { testPairs } from "./pairs";
+import { type Deck, postponable, postpone, returned, takeBack, waiting } from "./postpone";
 import { Ask } from "./question";
 import { missed, Result } from "./result";
 import type { Setup } from "./setup";
@@ -190,21 +191,28 @@ function Questions({
   /** These once more, instead of questions of their own. */
   again?: Question[];
   head: Element | null;
-  done: (answers: Answer[]) => void;
+  /** Of the questions put off, [left] had no answer when it ended. */
+  done: (answers: Answer[], left: number) => void;
   /** Ended before there was an answer. */
   leave: () => void;
 }) {
   const { t } = useWords(catalog);
   const open = !again && (request.endless || !!request.minutes);
-  const [deck, setDeck] = useState(() => again ?? deckOf(hifz, request, rows, table));
+  const [deck, setDeck] = useState<Deck>(() => ({
+    questions: again ?? deckOf(hifz, request, rows, table),
+    postponed: 0,
+  }));
   const [answers, setAnswers] = useState<Answer[]>([]);
   const left = useTimeLeft((open && request.minutes) || 0);
-  const question = deck[answers.length];
+  const { questions } = deck;
+  const question = questions[answers.length];
   if (!question)
     return <p className="px-1 py-4">{t(rows.length === ayahCount ? "noQuestions" : "noText")}</p>;
   const at = answers.length + 1;
   // The question on the screen when the time ends is still answered: nobody is cut off in the middle of an ayah.
-  const last = open ? left === 0 : at === deck.length;
+  const last = open ? left === 0 : at === questions.length;
+  // An exam gives its questions in their order.
+  const later = (again || !examiner) && left !== 0 && postponable(deck, answers.length);
   return (
     <>
       {open ? (
@@ -212,13 +220,13 @@ function Questions({
           head={head}
           at={at}
           left={left}
-          end={() => (answers.length ? done(answers) : leave())}
+          end={() => (answers.length ? done(answers, waiting(deck, answers.length)) : leave())}
         />
       ) : (
         <Steps
           head={head}
           at={at}
-          total={deck.length}
+          total={questions.length}
           name={again ? t("retryMissed") : undefined}
         />
       )}
@@ -228,7 +236,7 @@ function Questions({
         </p>
       )}
       <Ask
-        key={at}
+        key={`${at}-${deck.postponed}`}
         catalog={catalog}
         question={question}
         rows={rows}
@@ -236,13 +244,17 @@ function Questions({
         lines={request.lines ?? 3}
         examiner={again ? undefined : examiner}
         last={last}
+        returned={returned(deck, answers.length)}
+        postpone={later ? () => setDeck(postpone(deck, answers.length)) : undefined}
+        undo={deck.fresh ? () => setDeck(takeBack(deck, answers.length)) : undefined}
         answer={(answer) => {
           const next = [...answers, answer];
-          if (last) return done(next);
-          if (next.length === deck.length) {
-            const more = deckOf(hifz, request, rows, table, deck);
-            if (!more.length) return done(next);
-            setDeck([...deck, ...more]);
+          if (last) return done(next, waiting(deck, next.length));
+          if (next.length < questions.length) setDeck({ ...deck, fresh: false });
+          else {
+            const more = deckOf(hifz, request, rows, table, questions);
+            if (!more.length) return done(next, 0);
+            setDeck({ questions: [...questions, ...more], postponed: 0 });
           }
           setAnswers(next);
         }}
@@ -283,7 +295,12 @@ export function TestRun({
   const keepTest = useKeepTest();
   /** Counts the runs, each with its own questions or those missed [again]. */
   const [run, setRun] = useState<{ at: number; again?: Question[] }>({ at: 0 });
-  const [done, setDone] = useState<{ test: Test; answers: Answer[]; before?: Test }>();
+  const [done, setDone] = useState<{
+    test: Test;
+    answers: Answer[];
+    left: number;
+    before?: Test;
+  }>();
   if (!done)
     return (
       <Questions
@@ -296,16 +313,16 @@ export function TestRun({
         again={run.again}
         head={head}
         leave={close}
-        done={(answers) => {
+        done={(answers, left) => {
           ended(true);
           const test = scoreTest(kind, request, answers, run.again ? undefined : marking, name);
-          if (run.again || trial) return setDone({ test, answers });
-          setDone({ test, answers, before: hifz.testBefore(test) });
+          if (run.again || trial) return setDone({ test, answers, left });
+          setDone({ test, answers, left, before: hifz.testBefore(test) });
           keepTest(test, ...testPairs(test.at, answers));
         }}
       />
     );
-  const { test, answers, before } = done;
+  const { test, answers, left, before } = done;
   const start = (again?: Question[]) => {
     ended(false);
     setRun({ at: run.at + 1, again });
@@ -324,6 +341,7 @@ export function TestRun({
         return key ? { key, answer } : [];
       })}
       trial={trial}
+      left={left}
       before={before}
       quiet={hifz.record.plan.quiet}
       open={open}

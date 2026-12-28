@@ -1,13 +1,23 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.hintedGrade
+import com.haithamassoli.aywabayan.ui.designsystem.components.Notice
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_again
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_say
@@ -15,7 +25,11 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_how_answer
 import com.haithamassoli.aywabayan.ui.resources.hifz_next
 import com.haithamassoli.aywabayan.ui.resources.hifz_pair_mixed
 import com.haithamassoli.aywabayan.ui.resources.hifz_pair_right
+import com.haithamassoli.aywabayan.ui.resources.hifz_postpone
+import com.haithamassoli.aywabayan.ui.resources.hifz_postpone_undo
+import com.haithamassoli.aywabayan.ui.resources.hifz_postponed
 import com.haithamassoli.aywabayan.ui.resources.hifz_reveal
+import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility
 import org.jetbrains.compose.resources.stringResource
@@ -27,6 +41,8 @@ internal fun ColumnScope.QuestionFoot(
     exam: Boolean,
     state: QuestionState,
     take: AnswerTake?,
+    follow: AnswerFollow,
+    postpone: (() -> Unit)?,
     answer: (HifzAnswer) -> Unit,
 ) {
     val question = posed.question
@@ -34,22 +50,26 @@ internal fun ColumnScope.QuestionFoot(
     val done = state.done
     when {
         pair && done.revealed -> PairGrades { answer(HifzAnswer(question, it)) }
-        posed.chosen -> Chosen(question, done.chosen, answer)
-        take?.running == true -> ListeningFoot(take)
-        !done.answered -> Asking(take) { state.change { copy(revealed = true) } }
+        posed.chosen -> Chosen(question, done.chosen, postpone, answer)
+        take?.running == true -> ListeningFoot(take, posed.words, follow)
+        !done.answered -> Asking(take, done.hints, postpone) { state.change { copy(revealed = true) } }
         exam -> ExamMarks(question, state, answer)
         else -> Grading(question, state, answer)
     }
 }
 
-/** Whether the choice was right, and the way on. Nothing before there is one. */
+/** Whether the choice was right, and the way on. Before there is one, only the way past the question. */
 @Composable
 private fun ColumnScope.Chosen(
     question: HifzQuestion,
     right: Boolean?,
+    postpone: (() -> Unit)?,
     answer: (HifzAnswer) -> Unit,
 ) {
-    if (right == null) return
+    if (right == null) {
+        if (postpone != null) PostponeButton(postpone)
+        return
+    }
     Verdict(right)
     PrimaryButton(stringResource(Res.string.hifz_next), {
         answer(HifzAnswer(question, if (right) HifzStrength.STRONG else HifzStrength.WEAK))
@@ -60,19 +80,46 @@ private fun ColumnScope.Chosen(
 @Composable
 private fun ColumnScope.Asking(
     take: AnswerTake?,
+    hints: Int,
+    postpone: (() -> Unit)?,
     reveal: () -> Unit,
 ) {
     if (take == null) {
         PrimaryButton(stringResource(Res.string.hifz_reveal), reveal, icon = Res.drawable.ic_visibility)
+        if (postpone != null) PostponeButton(postpone)
     } else {
         PrimaryButton(
             stringResource(if (take.unheard) Res.string.hifz_answer_again else Res.string.hifz_answer_say),
-            take::request,
+            { take.request(hints) },
             icon = Res.drawable.ic_recite,
             large = true,
         )
-        QuietButton(stringResource(Res.string.hifz_reveal), reveal, Res.drawable.ic_visibility)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val part = Modifier.weight(1f)
+            QuietButton(stringResource(Res.string.hifz_reveal), reveal, part, Res.drawable.ic_visibility)
+            if (postpone != null) PostponeButton(postpone, part)
+        }
     }
+}
+
+@Composable
+private fun PostponeButton(
+    postpone: () -> Unit,
+    modifier: Modifier = Modifier,
+) = QuietButton(stringResource(Res.string.hifz_postpone), postpone, modifier, Res.drawable.ic_history)
+
+/** The question before this one was put off. Over the buttons, until the reader does something with the one now. */
+@Composable
+internal fun ColumnScope.Postponed(undo: () -> Unit) {
+    Notice(
+        stringResource(Res.string.hifz_postponed),
+        Modifier
+            .align(Alignment.CenterHorizontally)
+            .fadesIn()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        action = stringResource(Res.string.hifz_postpone_undo),
+        onAction = undo,
+    )
 }
 
 /** The reader's own word for how it went, unless they go on with what the microphone made of it. */

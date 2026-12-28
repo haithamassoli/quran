@@ -1,12 +1,13 @@
 /**
- * What a test makes of an answer said to the microphone, from the events of the engine. Nothing is noted while the
- * reader recites, or the test would help them: the marks come with the answer. An exam is the exception: as an
- * examiner would, it stops the reader at a mistake (`Teacher`), and gives the word when asked.
+ * What a test makes of an answer said to the microphone, from the events of the engine. While the reader recites, the
+ * words they have said come out (`read`) and nothing is noted, or the test would help them: the marks come with the
+ * answer. An exam shows no word at all, and as an examiner would, it stops the reader at a mistake (`Teacher`), and
+ * gives the word when asked.
  *
  * The apps have the same rules in `AnswerTake.kt` (shared/ui); change both.
  */
 import type { CheckerEvent, EngineEvent, ErrorClass, MemorizationPassage } from "@tilawa/core";
-import { hifzHeard, isMemorizationNote } from "@/lib/quran";
+import { hifzHeard, hifzRecitedThrough, isMemorizationNote } from "@/lib/quran";
 import { inPassage, observedKeys, printedKey } from "../practice/exercise";
 import { TakeMetrics } from "../practice/metrics";
 import { keepNote } from "../practice/suspicions";
@@ -49,9 +50,12 @@ export class AnswerWords {
   places(keys: Iterable<number>) {
     return Array.from(keys, (key) => this.place(key)).filter((place) => place >= 0);
   }
-  /** Where the words of [ayah] begin in the line. */
-  start(ayah: number) {
-    return this.keys.findIndex((key) => Math.floor(key / 1000) === ayah);
+  /** The number of the ayah that ends with the word at [place]; none within one. */
+  endOf(place: number) {
+    const [ayah, next] = [this.keys[place], this.keys[place + 1]].map((key = 0) =>
+      Math.floor(key / 1000),
+    );
+    return ayah === next ? undefined : (ayah ?? 0) % 1000;
   }
   text(place: number) {
     return this.texts[place] ?? "";
@@ -73,6 +77,8 @@ export class AnswerTake {
   recognized = false;
   /** The word the reader asked to be given, by its place, until the voice has gone past it. */
   told?: number;
+  /** The place of the word heard last. */
+  at?: number;
   private readonly metrics = new TakeMetrics();
   private readonly notes = new Map<string, Note>();
   private readonly given = new Set<number>();
@@ -93,6 +99,23 @@ export class AnswerTake {
     return stop && this.words.place(stop.word);
   }
 
+  /** The places of the words heard so far. One the tracker takes back is covered again. */
+  get read() {
+    return this.words.places(this.metrics.reached([]));
+  }
+
+  /**
+   * The reader has come to the end of what was asked, after the [given] words they need not say: once they are silent
+   * too, the take is over. Not while they go back to a word that was told, after the voice was at the end before.
+   */
+  through(question: Question, given: number, lines: number) {
+    return (
+      this.stopped === undefined &&
+      (this.told === undefined || this.told === this.at) &&
+      hifzRecitedThrough(JSON.stringify(question), this.words.keys.length, given, this.read, lines)
+    );
+  }
+
   receive(event: EngineEvent) {
     if (event.type === "position") {
       const best = event.state === "locked" ? event.observed[0] : undefined;
@@ -103,6 +126,7 @@ export class AnswerTake {
       // A held lock repeats where the last one was.
       if (!first || !last || event.hold === "start") return;
       this.recognized = true;
+      this.at = this.words.place(last);
       this.obey(this.teacher?.heard(first, last));
       if (this.told !== undefined && this.words.place(last) > this.told) this.told = undefined;
     }
@@ -157,7 +181,7 @@ export class AnswerTake {
         JSON.stringify(question),
         words.sizes,
         words.given,
-        words.places(this.metrics.reached([])),
+        this.read,
         left,
         changed,
         words.places(this.given),

@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.core.hifz
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -60,6 +61,28 @@ class HifzHeardTest {
         assertEquals(HifzStrength.LOST, heard(listOf(3, 4, 18, 19), listOf(5)).grade)
         // Nor is what follows the last word a phrase left out.
         assertEquals(listOf(13), heard(3 until 13, listOf(13)).faults)
+    }
+
+    /** The end of the take: neither a jump of the tracker to the last word nor a pause before it is one. */
+    @Test
+    fun anAnswerIsOverAtTheEndOfWhatWasAskedAndNotBefore() {
+        fun over(
+            read: Iterable<Int>,
+            question: HifzQuestion = answer,
+            lines: Int = 3,
+        ) = question.recitedThrough(words = 20, given = 3, read.toSet(), lines)
+        assertTrue(over(3 until 20))
+        assertTrue(over((3 until 20) - (7..8)))
+        // Two of ten are as many as a whole answer may lack.
+        assertTrue(answer.recitedThrough(words = 13, given = 3, (3 until 13).toSet() - setOf(5, 6), lines = 3))
+        assertFalse(over(3 until 19))
+        assertFalse(over(listOf(3, 4, 19)))
+        assertTrue(answer.recitedThrough(words = 8, given = 4, setOf(4, 5, 7), lines = 3))
+        // Of an ayah longer than the lines asked for, their end is enough.
+        val long = HifzQuestion(HifzQuestionKind.CONTINUE, 288, 288, 288)
+        val asked = long.askedWords(words = 20, given = 3, lines = 3)
+        assertTrue(asked.last < 19 && over(asked, long))
+        assertEquals(3..19, answer.askedWords(words = 20, given = 3, lines = 3))
     }
 
     /** The examiner's sheet: put right is a prompt, given is an opening, and so is an end never reached. */

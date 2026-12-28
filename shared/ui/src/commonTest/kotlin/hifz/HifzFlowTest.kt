@@ -1,12 +1,15 @@
 package com.haithamassoli.aywabayan.ui.hifz
 
+import androidx.compose.runtime.mutableStateOf
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzExaminer
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzMarking
 import com.haithamassoli.aywabayan.core.hifz.HifzPart
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
@@ -35,6 +38,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /** What the screens of «حفظي» work out themselves, between the reader and the record. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -112,6 +117,52 @@ class HifzFlowTest {
         // A juz with two pages known ends without a verdict: so few answers do not tell.
         assertTrue(run(2, right, right).finished(juz))
         assertNull(run(2, right, right).placed())
+    }
+
+    /** A question put off comes once more, after the others, and cannot be put off again. */
+    @Test
+    fun aQuestionPutOffIsAskedAtTheEnd() {
+        val questions = List(3) { HifzQuestion(HifzQuestionKind.COMPLETE, it, it, it) }
+
+        fun HifzTestRun.answered() = answered(HifzAnswer(question!!, HifzStrength.STRONG), quickTest, Duration.ZERO)
+        val start = HifzTestRun(questions).answered()
+        val off = start.postpone()
+        assertEquals(listOf(0, 2, 1), off.questions.map { it.ayah })
+        assertEquals(false, off.returned)
+        assertEquals(questions, off.undone().questions)
+        assertEquals(0, off.undone().waiting)
+        // The last of the others can be put off too; it comes back after the first.
+        val both = off.postpone()
+        assertEquals(1, both.question?.ayah)
+        assertTrue(both.returned && !both.postponable)
+        assertEquals(both, both.postpone())
+        assertEquals(2, both.undone().question?.ayah)
+        val back = off.answered()
+        assertTrue(back.returned && !back.justPostponed)
+        assertEquals(back, back.undone())
+        assertEquals(1, back.waiting)
+        assertEquals(0, back.answered().waiting)
+        // The questions an endless test goes on with are new ones.
+        assertTrue(back.answered().goingOn(questions).postponable)
+    }
+
+    @Test
+    fun anExamAPlacementAndATimeThatIsOverKeepTheirQuestions() {
+        val run = HifzTestRun(List(3) { HifzQuestion(HifzQuestionKind.COMPLETE, it, it, it) })
+
+        fun off(
+            spec: HifzTestSpec,
+            spent: Duration = Duration.ZERO,
+        ) = TestProgress(spec, mutableStateOf(null), mutableStateOf(spent.inWholeMilliseconds)).run {
+            keep(run)
+            postpone(run)
+            this.run != run
+        }
+        val timed = quickTest.copy(request = quickTest.request.copy(minutes = 5))
+        assertTrue(off(quickTest) && off(timed))
+        assertEquals(false, off(timed, spent = 5.minutes))
+        assertEquals(false, off(quickTest.copy(marking = HifzMarking(), examiner = HifzExaminer.APP)))
+        assertEquals(false, off(quickTest.copy(kind = HifzTestKind.PLACEMENT)))
     }
 
     @Test

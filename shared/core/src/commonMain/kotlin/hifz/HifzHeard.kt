@@ -41,7 +41,7 @@ fun HifzQuestion.heard(
 ): HifzHeard {
     val size = words.sum()
     val answer = given until size
-    val asked = given until due(size, lines).coerceAtLeast(minOf(given + 1, size))
+    val asked = askedWords(size, given, lines)
     if (answer.count { it in read } < minOf(FEWEST_WORDS, asked.count())) return HifzHeard(null)
     // From the whole answer: a reader who went on past what was asked can slip there too.
     // A gap can begin in the words on the screen and go on past them.
@@ -77,6 +77,29 @@ fun HifzQuestion.heard(
         openings = openings + if (whole) 0 else 1,
         ayahs = stumbles.map { place -> first + ends.indexOfFirst { place < it } }.distinct().sorted(),
     )
+}
+
+/** The words to recite, of an answer of [words] whose first [given] stand in the question: [lines] can end within an ayah. */
+fun HifzQuestion.askedWords(
+    words: Int,
+    given: Int,
+    lines: Int,
+): IntRange = given until due(words, lines).coerceAtLeast(minOf(given + 1, words))
+
+/**
+ * Whether a reader of whose answer [read] was heard has come to the end of what was asked, so that a silence now is the
+ * end and not a pause to think. The last word alone does not say so: the tracker can jump there from the middle. One word
+ * is let go of in any answer, or a slip in a short one would leave its reader waiting.
+ */
+fun HifzQuestion.recitedThrough(
+    words: Int,
+    given: Int,
+    read: Set<Int>,
+    lines: Int,
+): Boolean {
+    val asked = askedWords(words, given, lines)
+    val said = asked.count { it in read }
+    return !asked.isEmpty() && asked.last in read && (said >= asked.count() - 1 || said >= asked.count() * WHOLE)
 }
 
 /**

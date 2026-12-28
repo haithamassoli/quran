@@ -81,3 +81,14 @@ test("an exam stops at a missed word but not at one on the screen, and gives it 
   take.finish();
   expect(take.heard(question, 3)).toMatchObject({ faults: [4], prompts: 0, openings: 1 });
 });
+
+test("the words come out as they are read, a gap stays hidden, and the end of what was asked ends the take", () => {
+  const take = new AnswerTake(words, false);
+  take.receive(heard([2, 1], [2, 4]));
+  take.receive(heard([3, 2], [3, 3]));
+  expect([take.read, take.at]).toEqual([[0, 1, 2, 3, 5, 6], 6]);
+  expect(take.through(question, 2, 3)).toBe(false);
+  take.receive(heard([4, 1], [4, 3]));
+  expect(take.through(question, 2, 3)).toBe(true);
+  expect([3, 4, 9].map((place) => words.endOf(place))).toEqual([2, undefined, 4]);
+});

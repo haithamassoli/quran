@@ -364,14 +364,21 @@
     <string name="hifz_word_counts">الكلمات المكشوفة تُحسب عليك.</string>
     <string name="hifz_question_hint">سمّع غيبًا، ثم أظهر الجواب وقيّم نفسك.</string>
     <string name="hifz_reveal">أظهر الجواب</string>
+    <!-- The question is asked again after the others -->
+    <string name="hifz_postpone">أجّل السؤال</string>
+    <string name="hifz_postponed">أُجّل السؤال، وسيعود إليك لاحقًا</string>
+    <string name="hifz_postpone_undo">تراجع</string>
+    <string name="hifz_postponed_tag">سؤال أجّلته</string>
     <!-- An answer recited to the microphone -->
     <string name="hifz_ask_examiner">اقرأ له البداية، ودعه يكمل %1$s</string>
     <string name="hifz_answer_say">سمّع الجواب</string>
     <string name="hifz_answer_again">سمّع مرة أخرى</string>
-    <string name="hifz_answer_intro">سمّع الجواب غيبًا بصوت واضح، ثم المس «انتهيت». نعرض لك الآيات ونعلّم ما أخطأت فيه، ويبقى التقييم لك.</string>
+    <string name="hifz_answer_intro">سمّع الجواب غيبًا بصوت واضح. يتوقف الاستماع وحده حين تبلغ آخر الجواب، أو المس «انتهيت» متى شئت. نعلّم لك ما أخطأت فيه، ويبقى التقييم لك.</string>
     <string name="hifz_answer_listens">أستمع إليك</string>
     <string name="hifz_answer_follows">أتابع تلاوتك</string>
     <string name="hifz_answer_done">انتهيت</string>
+    <!-- The reader scrolled away from the line they are reciting -->
+    <string name="hifz_answer_back">عُد إلى موضعي</string>
     <string name="hifz_answer_heard">سمعت منك</string>
     <string name="hifz_answer_change">تعديل</string>
     <string name="hifz_answer_marked">ما تحته خط فيه خطأ.</string>
@@ -397,6 +404,8 @@
     <string name="hifz_result_before">المرة السابقة: %1$s</string>
     <string name="hifz_result_questions">أسئلتك</string>
     <string name="hifz_missed_one">إجابة غير صحيحة</string>
+    <!-- The time was over, or the reader ended the test, before they came to these; a number follows -->
+    <string name="hifz_result_postponed">أسئلة أجّلتها ولم تعد إليها: %1$s</string>
     <string name="hifz_result_dry">لم تُسجَّل هذه التجربة.</string>
     <string name="hifz_result_more">أسئلة أخرى</string>
     <string name="hifz_retry_missed">أعد ما فاتك</string>

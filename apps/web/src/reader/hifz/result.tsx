@@ -42,6 +42,7 @@ export function Result({
   test,
   asked,
   trial,
+  left = 0,
   before,
   quiet,
   open,
@@ -52,6 +53,8 @@ export function Result({
   asked?: Asked[];
   /** The record has nothing of it. */
   trial?: boolean;
+  /** Questions put off that the reader did not come back to: the time was over, or they ended the test. */
+  left?: number;
   /** The one before it that asked about the same thing. */
   before?: Test;
   quiet: boolean;
@@ -62,12 +65,14 @@ export function Result({
   const words = useWords(catalog);
   const { t } = words;
   const score = (value: number) => t("percent", { score: formatNumber(value) });
+  const leftOver = left > 0 && <p>{t("postponedLeft", { count: formatNumber(left) })}</p>;
   return (
     <div className="hifz-result">
       <section className="hifz-hero settles">
         {quiet ? (
           <div>
             <h3 className="text-2xl font-bold">{t("testDone")}</h3>
+            {leftOver}
             {trial && <p>{t("notRecorded")}</p>}
           </div>
         ) : (
@@ -77,6 +82,7 @@ export function Result({
               <h3 className="text-lg font-semibold">
                 {t("rightOf", { right: formatNumber(test.right), asked: formatNumber(test.asked) })}
               </h3>
+              {leftOver}
               {trial ? (
                 <p>{t("notRecorded")}</p>
               ) : (
