@@ -76,8 +76,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
   once it is done.
 - The commitment is a count of days until seven can be judged, then a percentage.
 - «إيقاف مؤقت» stops every wird and silences the reminder of «حفظي» too. The ring leaves the bars.
-- «أتممت وردك اليوم» comes when reading in the app completes the day, not when an amount added by hand
-  does.
+- «أتممت وردك اليوم» comes when reading in the app completes the day, not an amount added by hand.
 
 ## Reminder and widget (phones only)
 

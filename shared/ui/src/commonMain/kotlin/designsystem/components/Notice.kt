@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -53,11 +54,12 @@ internal fun Notice(
     onDismiss: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val button: @Composable () -> Unit = {
+    val button: @Composable (Modifier) -> Unit = {
         if (action != null) {
             // On the inverse colours the button's own primary cannot be read.
             TextButton(
                 onClick = onAction,
+                modifier = it,
                 shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.textButtonColors(contentColor = scheme.inversePrimary),
             ) { Text(action, style = MaterialTheme.typography.labelLargeEmphasized) }
@@ -79,9 +81,9 @@ internal fun Notice(
             // Beside large text a button would leave the message a column of single words.
             Column(Modifier.weight(1f, fill = false)) {
                 Text(message, Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.bodyMedium)
-                if (largeText) button()
+                if (largeText) button(Modifier.align(Alignment.End))
             }
-            if (!largeText) button()
+            if (!largeText) button(Modifier)
             if (onDismiss != null) {
                 IconButton(onClick = onDismiss) {
                     Icon(painterResource(Res.drawable.ic_study_close), stringResource(Res.string.settings_dialog_close))
@@ -116,7 +118,8 @@ internal fun AchievementNotice(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ArrivingCheck()
-            Column(Modifier.weight(1f, fill = false)) {
+            // One stop for a screen reader.
+            Column(Modifier.weight(1f, fill = false).semantics(mergeDescendants = true) {}) {
                 Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(line, style = MaterialTheme.typography.bodyMedium)
             }

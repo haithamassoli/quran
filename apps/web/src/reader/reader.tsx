@@ -537,7 +537,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       const message = receipt.skipped
         ? `${success} ${backup("skipped", counted(receipt.skipped))}`
         : success;
-      // A modal download offer would hide a snackbar beneath it.
+      // A modal download offer would hide a notice beneath it.
       if (receipt.books.length || receipt.reciters.length) setOffer({ ...receipt, message });
       else notify(message);
     } catch {
