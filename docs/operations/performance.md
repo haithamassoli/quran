@@ -26,7 +26,9 @@ and scenario, and a release build, not a debug one. The commands and what each n
 
 Android compiles ahead of time what `apps/android/src/release/generated/baselineProfiles` lists.
 `BaselineProfileGenerator` in `apps/benchmark` writes it by walking through the main screens. Make it again after a
-change to one of those paths, on Android 13 or newer and with the data pack, and commit the result:
+change to one of those paths, on Android 13 or newer and with the data pack, and commit the result. What the `.perf`
+app holds decides which screens it meets: once a wird or a memorization was begun there, the profile has today's
+portions and lacks the screens a new reader begins on. Those need a `.perf` app without either.
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \

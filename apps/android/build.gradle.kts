@@ -121,11 +121,11 @@ android {
 }
 
 // The baseline profile (src/release/generated/baselineProfiles, which beta uses too) lists the classes and
-// methods that startup, page turning, the index, the search and the tafsir mode run, so that they are compiled ahead
-// of time when the app is installed instead of interpreted at first. apps/benchmark generates it
-// (docs/operations/performance.md). The plugin adds two build types made from release, both signed with the local debug
-// key and never published: `nonMinifiedRelease`, which the generator drives, and `benchmarkRelease` (profileable rather
-// than debuggable), which the benchmarks measure.
+// methods that startup, reading and the main screens around the page run, so that the hot ones, and on newer Android
+// those of the startup, are compiled when the app is installed instead of interpreted at first. apps/benchmark
+// generates it (docs/operations/performance.md). The plugin adds two build types made from release, both signed with
+// the local debug key and never published: `nonMinifiedRelease`, which the generator drives, and `benchmarkRelease`
+// (profileable rather than debuggable), which the benchmarks measure.
 baselineProfile {
     // Generating needs a device and the data pack: only on request, never as part of a build.
     automaticGenerationDuringBuild = false
