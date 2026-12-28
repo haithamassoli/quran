@@ -20,6 +20,7 @@ const placed = [
 ] as const;
 
 let pageOf: typeof import("./page-of").pageOf;
+let ayahsOfPage: typeof import("./page-of").ayahsOfPage;
 beforeEach(async () => {
   // The index is kept by the module: each test starts without it.
   vi.resetModules();
@@ -27,9 +28,19 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", async () => {
     throw new TypeError("Failed to fetch");
   });
-  ({ pageOf } = await import("./page-of"));
+  ({ pageOf, ayahsOfPage } = await import("./page-of"));
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it("the ayahs of a page are counted by surah, where one ends on it and another begins", () => {
+  expect(ayahsOfPage(catalog, 1)).toEqual([{ surah: 1, first: 1, last: 4 }]);
+  expect(ayahsOfPage(catalog, 2)).toEqual([
+    { surah: 1, first: 5, last: 7 },
+    { surah: 2, first: 1, last: 1 },
+  ]);
+  expect(ayahsOfPage(catalog, 4)).toEqual([{ surah: 2, first: 5, last: 5 }]);
+  expect(ayahsOfPage(older, 1)).toBeUndefined();
+});
 
 describe("the page of an ayah", () => {
   it("is counted from the catalog, at once", () => {
