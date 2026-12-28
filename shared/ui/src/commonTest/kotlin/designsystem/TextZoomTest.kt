@@ -115,4 +115,16 @@ internal class TextZoomTest {
 
         assertEquals(1.1f, zoom.scale)
     }
+
+    @Test
+    fun aParagraphInAColumnThatWidensWithItsTextIsExpectedToGrowLess() {
+        val growths = mutableListOf<Float>()
+        val zoom = zoom().apply { beforeStep = { _, growth -> growths += growth } }
+        zoom.begin(Offset.Zero)
+        zoom.pinch(1.1f, Offset.Zero)
+        assertEquals(1.21f, growths.last(), absoluteTolerance = 0.001f)
+        zoom.widthAt = { 640 * it }
+        zoom.pinch(1.25f / 1.1f, Offset.Zero)
+        assertEquals(1.25f / 1.1f, growths.last(), absoluteTolerance = 0.001f)
+    }
 }

@@ -75,8 +75,11 @@ internal class TextZoom(
     var pivot by mutableStateOf(Offset.Unspecified)
         private set
 
-    /** Called before each step of a pinch with the pivot's y and the step's ratio, by the list on screen. */
-    internal var beforeStep: ((pivotY: Float, ratio: Float) -> Unit)? = null
+    /** Called before each step of a pinch with the pivot's y and how much taller a paragraph gets, by the list on screen. */
+    internal var beforeStep: ((pivotY: Float, growth: Float) -> Unit)? = null
+
+    /** How wide the lines are at a scale, in any unit: a column that widens with its text gets fewer new lines. */
+    internal var widthAt: (scale: Float) -> Float = { 1f }
 
     // The size the fingers ask for, between the steps; kept within half a step past the smallest and largest.
     private var target = 1f
@@ -135,7 +138,9 @@ internal class TextZoom(
         val step = steppedFrom(scale, target)
         val moved = step != scale
         if (moved) {
-            beforeStep?.invoke(at.y, step / scale)
+            // The text grows in width and in line height, over lines that may be wider too.
+            val ratio = step / scale
+            beforeStep?.invoke(at.y, ratio * ratio * widthAt(scale) / widthAt(step))
             scale = step
         }
         preview = target / step
@@ -309,9 +314,9 @@ internal fun KeepUnderPinch(
     // The anchor of the last step, and the layout it was taken in.
     var pending by remember(listState) { mutableStateOf<Pair<ListAnchor, LazyListLayoutInfo>?>(null) }
     DisposableEffect(zoom, listState) {
-        val hook: (Float, Float) -> Unit = { y, ratio ->
+        val hook: (Float, Float) -> Unit = { y, growth ->
             val before = listState.layoutInfo
-            pending = listState.anchorUnder(y, ratio)?.let { it to before }
+            pending = listState.anchorUnder(y, growth)?.let { it to before }
         }
         zoom.beforeStep = hook
         onDispose {
@@ -350,21 +355,20 @@ internal fun textZoomActions(zoom: TextZoom): List<CustomAccessibilityAction> {
 }
 
 /**
- * Where the line under the fingers is in this list, to put it back there once the text has grown by `ratio`: the
- * item under them and how far down that item they are. The item is scrolled to at once, at the place its new size is
- * expected to give it (a paragraph grows in width and in line height, so by the square of the ratio); [settleAnchor]
- * then corrects for the size it really took.
+ * Where the line under the fingers is in this list, to put it back there once the item under them is [growth] times as
+ * tall: that item and how far down it they are. The item is scrolled to at once, at the place its new size is expected
+ * to give it; [settleAnchor] then corrects for the size it really took.
  */
 private fun LazyListState.anchorUnder(
     pivotY: Float,
-    ratio: Float,
+    growth: Float,
 ): ListAnchor? {
     val info = layoutInfo
     // Item offsets count from the end of the content padding; the pivot from the top of the list.
     val y = pivotY + info.viewportStartOffset
     val item = info.visibleItemsInfo.firstOrNull { y >= it.offset && y < it.offset + it.size } ?: return null
     val fraction = (y - item.offset) / item.size.coerceAtLeast(1)
-    val expected = item.size * ratio * ratio
+    val expected = item.size * growth
     requestScrollToItem(item.index, (fraction * expected - y).toInt())
     return ListAnchor(item.index, fraction, y)
 }

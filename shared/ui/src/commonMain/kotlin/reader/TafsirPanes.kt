@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -74,54 +75,46 @@ internal fun TafsirMode(
 ) {
     val textPage = position.textPage
     val column = position.column
-    if (beside == null) {
-        val chrome = readerChrome(LocalWindowShape.current)
-        TafsirReading(
-            pagerState = position.pager,
-            quranText = quranText,
-            selectedAyahs = selectedAyahs,
-            // The column goes to it with the jump to its page ([TextColumn.jump]).
-            foundAyah = foundAyah.takeIf { column == null },
-            contentPadding = tafsirListPadding(),
-            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible()) BarHeight else 0.dp,
-            presses = presses,
-            onOpenPicker = onOpenPicker,
-            column = column,
-            followed = followed,
-            textPage = textPage,
-            tipWaits = tipWaits,
-        )
-        return
-    }
-    val tafsirPager = if (column == null) rememberPagerInStep(position.pager) else position.pager
-    if (column != null) PagerInStep(position.pager, position)
+    val tafsirPager = if (beside != null && column == null) rememberPagerInStep(position.pager) else position.pager
+    if (beside != null && column != null) PagerInStep(position.pager, position)
     // The ayah the tafsir scrolls to: the one long-pressed on the page, else the one a search opened. Selecting an
     // ayah clears the search's, so the press is kept apart from it rather than in state keyed on it; a new search
     // takes the scroll back, and so does another [position]: a new column opens where the reader is.
-    var pressed by remember(position) { mutableStateOf<AyahKey?>(null) }
+    var pressed by remember(position, beside == null) { mutableStateOf<AyahKey?>(null) }
     LaunchedEffect(foundAyah) { if (foundAyah != null) pressed = null }
-    val scrollTo = pressed ?: foundAyah.takeIf { column == null }
     val room = listRoom()
-    // Placed from the window's left edge, where [tafsirBesidePage] counts; each keeps the app's direction inside.
+    val shape = LocalWindowShape.current
+    val barsHide = readerChrome(shape) == ReaderChrome.BARS && !barsVisible()
+    val textPane =
+        if (beside == null) {
+            Modifier.fillMaxWidth()
+        } else {
+            Modifier.absoluteOffset(x = beside.tafsirLeft).width(beside.tafsirRight - beside.tafsirLeft)
+        }
+    // One text for both arrangements, in the same place in the composition: turning a tablet on its side then keeps
+    // the ayah the reader was at. Placed from the window's left edge, where [tafsirBesidePage] counts; each keeps the
+    // app's direction inside.
     Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         TafsirReading(
             pagerState = tafsirPager,
             quranText = quranText,
             selectedAyahs = selectedAyahs,
-            foundAyah = scrollTo,
-            contentPadding = PaddingValues(top = room.top, bottom = room.bottom),
+            // The column goes to a found one with the jump to its page ([TextColumn.jump]).
+            foundAyah = pressed ?: foundAyah.takeIf { column == null },
+            contentPadding =
+                if (beside == null) tafsirListPadding() else PaddingValues(top = room.top, bottom = room.bottom),
+            width = if (beside == null) shape.size.width else beside.tafsirRight - beside.tafsirLeft,
+            tipRaise = if (beside == null && barsHide) BarHeight else 0.dp,
             presses = presses,
             onOpenPicker = onOpenPicker,
-            modifier =
-                Modifier
-                    .absoluteOffset(x = beside.tafsirLeft)
-                    .width(beside.tafsirRight - beside.tafsirLeft)
-                    .fillMaxHeight(),
+            modifier = textPane.fillMaxHeight(),
             column = column,
             followed = followed,
             textPage = textPage,
             tipWaits = tipWaits,
         )
+        BehindStatusBar(barsVisible, textPane)
+        if (beside == null) return@Box
         page(Modifier.absoluteOffset(x = beside.pageLeft).width(beside.pageWidth).fillMaxHeight()) { target ->
             pressed = target.hit.ayah
             onLongPressPage(target)
@@ -161,8 +154,9 @@ private fun tafsirListPadding(): PaddingValues {
     return PaddingValues(start = side, top = room.top, end = side, bottom = room.bottom)
 }
 
+/** What stands over the first and the last lines of the pages while the bars show. */
 @Composable
-private fun listRoom(): TafsirListRoom {
+internal fun listRoom(): TafsirListRoom {
     val edges = railEdges()
     return tafsirListRoom(readerChrome(LocalWindowShape.current), edges.top, edges.bottom)
 }

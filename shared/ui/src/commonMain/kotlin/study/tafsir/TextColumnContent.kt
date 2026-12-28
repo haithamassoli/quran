@@ -21,9 +21,11 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.KeepUnderPinch
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
+import com.haithamassoli.aywabayan.ui.designsystem.textBase
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -114,7 +116,7 @@ private fun ColumnList(
     }
     val following = rememberFollowedInColumn(column, rows, list, followed, contentPadding)
     // Read here, so a step of the size recomposes the items on screen and no others.
-    val scale = zoom.scale
+    val scale = zoom.scale * textBase(LocalWindowShape.current)
     val hafs = rememberPackFont(PackFont.HAFS)
     LazyColumn(
         state = list,
