@@ -145,21 +145,28 @@ export function useRepeat({
     setIndex(i);
     setPhase("playing");
     const fail = () => {
-      if (audio.current === element && turn.current === own) {
+      if (current()) {
         stop();
         setPhase("error");
       }
     };
     // Paused by something else, as a call or the headphones: the reader goes on when they are back. Listened for once it
     // sounds, when the pause of the ayah before it has passed.
+    const current = () => audio.current === element && turn.current === own;
+    const interrupted = () => {
+      if (element.ended || !current()) return;
+      stop();
+      setPhase("paused");
+    };
     const sound = async () => {
-      await element.play();
-      if (audio.current !== element || turn.current !== own) return;
-      element.onpause = () => {
-        if (element.ended || turn.current !== own) return;
-        stop();
-        setPhase("paused");
-      };
+      try {
+        await element.play();
+        if (current()) element.onpause = interrupted;
+      } catch (error) {
+        // Paused before it sounded.
+        if (error instanceof DOMException && error.name === "AbortError") interrupted();
+        else throw error;
+      }
     };
     const finished = () => {
       element.onended = element.ontimeupdate = element.onpause = null;

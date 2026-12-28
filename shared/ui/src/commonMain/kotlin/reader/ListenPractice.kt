@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -41,6 +42,10 @@ internal class ListenPractice(
 
     /** The end moved last, which the page keeps in sight. */
     var lastEnd by mutableStateOf(PassageEnd.FROM)
+        private set
+
+    /** How often the passage was taken from its fields: one that begins as before still turns the page to its beginning. */
+    var chosen by mutableIntStateOf(0)
         private set
 
     /** Where the page stands under the controls. */
@@ -90,6 +95,7 @@ internal class ListenPractice(
     fun choose(passage: Passage) {
         options = options.copy(passage = passage)
         lastEnd = PassageEnd.FROM
+        chosen++
     }
 
     fun move(
@@ -220,7 +226,7 @@ internal fun ListenTurnsEffect(
     val home = listen.returning
     val turnNow by rememberUpdatedState(turn)
     // The session too: it starts from the first ayah, which moved last, while the reader may have turned the page.
-    LaunchedEffect(listen, ayah, listen.session) {
+    LaunchedEffect(listen, ayah, listen.session, listen.chosen) {
         if (ayah == null || practice.words.any { it.ayah == ayah }) return@LaunchedEffect
         val target = pages.pageOf(ayah) ?: return@LaunchedEffect
         if (target != practice.page) turnNow(target)
