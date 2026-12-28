@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.reader.rendering.FollowedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.HighlightOutlines
+import com.haithamassoli.aywabayan.ui.reader.rendering.ListenColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
@@ -64,6 +65,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.followedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
+import com.haithamassoli.aywabayan.ui.reader.rendering.listenHighlights
 import com.haithamassoli.aywabayan.ui.reader.rendering.markerTapAt
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
@@ -135,8 +137,10 @@ internal fun MushafPageView(
     val scope = rememberCoroutineScope()
     val ink = rememberPracticeInk(practice, page?.page)
     val practiceColors = rememberPracticeColors(practice, page?.page)
+    val listenColors = ListenColors(colors.tintHighlight, MaterialTheme.colorScheme.tertiaryContainer)
     val highlights =
         rememberFadingColors(page) {
+            practice?.listen?.listenHighlights(page?.page, listenColors)?.let { return@rememberFadingColors it }
             val secret = page?.let { practice?.secretAyahs(it.page) }.orEmpty()
             ayahHighlights(
                 page,
@@ -190,7 +194,7 @@ internal fun MushafPageView(
                 Modifier
                     .fillMaxWidth()
                     .height(contentHeight)
-                    .pointerInput(page, geometry, practice) {
+                    .pointerInput(page, geometry, practice, practice?.listen?.open) {
                         val gestures =
                             PageGestures(
                                 { currentOnTap() },
@@ -246,6 +250,7 @@ internal fun MushafPageView(
                 onStudy = { currentOnLongPress(PageHit.Word(WordRef(it, 1))) },
                 modifier = Modifier.fillMaxWidth().height(contentHeight),
             )
+            ListenOverPage(page?.page, geometry, practice, Modifier.fillMaxWidth().height(contentHeight))
         }
 
         WordActionsCard(page?.page, geometry, practice)
@@ -346,6 +351,7 @@ private suspend fun PointerInputScope.practiceGestures(
     gestures: PageGestures,
 ) {
     if (page == null || page.page.number != practice.page) return
+    if (practice.listen.open) return listenTaps(page.page, geometry, practice.listen)
 
     fun hit(position: Offset): PageHit? {
         val at = position.onImage(geometry)
@@ -375,7 +381,7 @@ private suspend fun PointerInputScope.practiceGestures(
 }
 
 /** Where a touch of the page is on its image, which the hit tests measure from. */
-private fun Offset.onImage(geometry: PageGeometry) =
+internal fun Offset.onImage(geometry: PageGeometry) =
     this - Offset(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat())
 
 private fun Modifier.practiceInput(
@@ -385,7 +391,13 @@ private fun Modifier.practiceInput(
     scope: CoroutineScope,
 ): Modifier =
     if (practice != null && page != null && page.page.number == practice.page) {
-        pointerInput(page, geometry, practice) { practiceStrokes(page.page, geometry, practice, scope) }
+        pointerInput(page, geometry, practice, practice.listen.open) {
+            if (practice.listen.open) {
+                listenDrags(page.page, geometry, practice.listen)
+            } else {
+                practiceStrokes(page.page, geometry, practice, scope)
+            }
+        }
     } else {
         this
     }

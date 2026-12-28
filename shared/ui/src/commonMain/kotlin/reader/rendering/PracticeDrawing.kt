@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader.rendering
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,14 +47,21 @@ internal fun DrawScope.drawPractice(
         val offset = IntOffset(0, geometry.lineTop(line.number))
         val words = line.words
         if (words.isEmpty()) {
-            drawLineMask(masks, line.number, offset, size, tint)
+            drawLineMask(masks, line.number, offset, size, tint, highlights.strengths.titles)
         } else {
             val baseline = geometry.rowTop(line.number) + geometry.rowPitch * UNDERLINE
             val guide = colors.quranText.copy(alpha = GUIDE_ALPHA)
-            drawWords(words, size.width.toFloat(), ink, guided = { guides && highlights.marks[it] == null }) { run ->
+            drawWords(
+                words,
+                size.width.toFloat(),
+                ink,
+                highlights.strengths,
+                guided = { guides && highlights.marks[it] == null },
+            ) { run ->
                 if (run.hidden) {
                     val start = Offset(run.left, baseline)
-                    drawLine(guide, start, Offset(run.right, baseline), 1.dp.toPx(), StrokeCap.Round, alpha = run.alpha)
+                    val alpha = run.alpha * run.strength
+                    drawLine(guide, start, Offset(run.right, baseline), 1.dp.toPx(), StrokeCap.Round, alpha = alpha)
                 } else {
                     val filter =
                         when (run.tint) {
@@ -62,7 +71,7 @@ internal fun DrawScope.drawPractice(
                         }
                     translate(top = (1f - run.alpha) * geometry.rowPitch * RISE) {
                         clipRect(left = run.left, right = run.right) {
-                            drawLineMask(masks, line.number, offset, size, filter, run.alpha)
+                            drawLineMask(masks, line.number, offset, size, filter, run.alpha * run.strength)
                         }
                     }
                 }
@@ -102,7 +111,7 @@ private fun DrawScope.drawMarks(
             }
             if (mark != null) {
                 drawRoundRect(
-                    mark,
+                    mark.copy(alpha = mark.alpha * highlights.strengths[box.word.ayah]),
                     topLeft = Offset(start, top),
                     size = Size(end - start, geometry.rowPitch - 2 * inset),
                     cornerRadius = radius,
@@ -112,13 +121,17 @@ private fun DrawScope.drawMarks(
     }
 }
 
-/** A stretch of a line drawn in one go: letters in their [tint], or the guide of a [hidden] word. */
+/**
+ * A stretch of a line drawn in one go: letters in their [tint], or the guide of a [hidden] word. [alpha] is how far a
+ * word has come or gone, [strength] how much of its ayah's ink shows.
+ */
 private class WordRun(
     val left: Float,
     val right: Float,
     val alpha: Float = 1f,
     val tint: Float = 0f,
     val hidden: Boolean = false,
+    val strength: Float = 1f,
 )
 
 /** The word's own box, a pixel inside so that neighbouring guides and highlights stay apart. */
@@ -130,38 +143,46 @@ internal fun WordBox.inked(
     return left * width + gap to right * width - gap
 }
 
+/** A spring may go past both ends. */
+private fun Animatable<Float, AnimationVector1D>?.share() = this?.value?.coerceIn(0f, 1f) ?: 0f
+
 /**
  * Calls [draw] with each run of revealed words, each word that is tinted or fading, and the guide of each word that is
  * hidden and [guided]. The run of revealed words shares the boundaries between tap boxes, so a fully revealed ayah
- * is drawn without seams.
+ * is drawn without seams. It ends where the [strengths] of two ayahs differ.
  */
 private inline fun DrawScope.drawWords(
     words: List<WordBox>,
     width: Float,
     ink: PracticeInk,
+    strengths: AyahStrengths,
     guided: (WordRef) -> Boolean,
     draw: (WordRun) -> Unit,
 ) {
     var runRight = -1f
+    var runStrength = 1f
     for ((index, box) in words.withIndex()) {
         val left = words.boundary(index + 1) * width
         val right = words.boundary(index) * width
         val paint = ink.words[box.word]
-        val alpha = paint?.opacity?.value?.coerceIn(0f, 1f) ?: 0f
-        val tint = paint?.tint?.value?.coerceIn(0f, 1f) ?: 0f
-        if (tint == 0f && alpha == 1f) {
-            if (runRight < 0f) runRight = right
-            if (index == words.lastIndex) draw(WordRun(left, runRight))
-            continue
-        }
-        if (runRight >= 0f) {
-            draw(WordRun(right, runRight))
+        val alpha = paint?.opacity.share()
+        val tint = paint?.tint.share()
+        val strength = strengths[box.word.ayah]
+        val whole = tint == 0f && alpha == 1f
+        if (runRight >= 0f && !(whole && strength == runStrength)) {
+            draw(WordRun(right, runRight, strength = runStrength))
             runRight = -1f
         }
-        if (alpha > 0f) draw(WordRun(left, right, alpha, tint))
+        if (whole) {
+            if (runRight < 0f) runRight = right
+            runStrength = strength
+            if (index == words.lastIndex) draw(WordRun(left, runRight, strength = strength))
+            continue
+        }
+        if (alpha > 0f) draw(WordRun(left, right, alpha, tint, strength = strength))
         if (alpha < 1f && guided(box.word)) {
             val (start, end) = box.inked(width, this)
-            draw(WordRun(maxOf(left, start), minOf(right, end), 1f - alpha, hidden = true))
+            draw(WordRun(maxOf(left, start), minOf(right, end), 1f - alpha, hidden = true, strength = strength))
         }
     }
 }

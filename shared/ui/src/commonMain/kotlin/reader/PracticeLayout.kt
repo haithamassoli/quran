@@ -68,10 +68,10 @@ internal fun practiceLayout(shape: WindowShape): PracticeLayout {
 
 /**
  * Whether a tap off the text shows and hides the controls: where they float over the page, and only while no take
- * listens, which leaves nothing on screen but its own bar.
+ * listens, which leaves nothing on screen but its own bar, nor «استمع وردّد» stands in their place.
  */
 internal fun Memorization.hidesControls(shape: WindowShape): Boolean =
-    practiceLayout(shape) == PracticeLayout.Rows && !recitation.active
+    practiceLayout(shape) == PracticeLayout.Rows && !recitation.active && !listen.open
 
 /** The panel's span: from its margin at the left edge, inside [leftInset], to [PracticeLayout.Panes.panelEnd]. */
 internal fun PracticeLayout.Panes.panel(leftInset: Dp): ClosedRange<Dp> {

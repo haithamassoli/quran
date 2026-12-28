@@ -238,9 +238,13 @@ internal fun rememberHifzStep(
             twins = rememberTwins(record, item.takeIf(session::teaches)),
         )
     val learning = step.learning
+    // «استمع وردّد» may lead to another page and back: the exercise of this one is then as the reader left it.
+    val arranged = remember(item?.key, learning) { arrayOfNulls<Memorization>(1) }
     LaunchedEffect(item?.key, learning, practice) {
         val passage = step.passage ?: return@LaunchedEffect
         if (practice.page != item?.let { MushafUnits.all[it.unit].page }) return@LaunchedEffect
+        if (arranged[0] === practice) return@LaunchedEffect
+        arranged[0] = practice
         practice.setPageVisible(false)
         if (learning) practice.setPageVisible(true, practice.words.filter(passage::contains))
     }

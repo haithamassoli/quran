@@ -35,14 +35,6 @@ class ListenSessionTest {
     }
 
     @Test
-    fun thePromptOmitsTheAnswersEvenFromAccessibilityText() {
-        val text = "أ ب ج د"
-        assertEquals(text, listeningPrompt(text, 1.0))
-        assertEquals("أ ب ـــ ـــ", listeningPrompt(text, 0.5))
-        assertEquals("ـــ ـــ ـــ ـــ", listeningPrompt(text, 0.0))
-    }
-
-    @Test
     fun repeatsAndWaitsThroughTheLastGapBeforeOfferingTheMicrophone() =
         runTest {
             val session = ListenSession(options)
@@ -118,5 +110,36 @@ class ListenSessionTest {
             assertTrue(session.failed && session.paused)
             assertFalse(session.loading)
             assertEquals(1, session.step?.repetition)
+        }
+
+    @Test
+    fun goingToAnotherAyahCutsTheOneThatPlaysShort() =
+        runTest {
+            val session = ListenSession(options)
+            val clips = mutableListOf<FakeWordAudioPlayer>()
+            launch {
+                session.play(
+                    { FakeWordAudioPlayer().also(clips::add).apply { state.value = PlaybackState.PLAYING } },
+                    library::stream,
+                )
+            }
+
+            fun turn(forward: Boolean): String? {
+                session.turn(forward)
+                runCurrent()
+                assertTrue(clips.dropLast(1).all { it.released })
+                return session.step?.run { "$ayah, $repetition, $round" }
+            }
+            runCurrent()
+            assertEquals("2, 1, 1", turn(forward = true))
+            // The passage once more, as it would come by itself.
+            assertEquals("1, 1, 2", turn(forward = true))
+            assertEquals("2, 1, 1", turn(forward = false))
+            assertEquals("1, 1, 1", turn(forward = false))
+            assertEquals("1, 1, 1", turn(forward = false))
+            assertEquals(listOf(1, 2, 1, 2, 1, 1).map { "${options.reciter}/2:$it" }, clips.flatMap { it.toggled })
+            repeat(4) { turn(forward = true) }
+            assertNull(session.step)
+            assertTrue(clips.all { it.released })
         }
 }

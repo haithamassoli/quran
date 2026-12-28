@@ -291,9 +291,26 @@ internal fun DrawScope.drawImageArea(
     if (page != null) {
         outlines?.run { draw(highlights) }
         drawWordMarks(words, geometry, colors)
-        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols, practice)
+        drawMarkers(
+            page,
+            texts,
+            ornaments,
+            geometry,
+            colors,
+            bookmarkColors,
+            savedMarks,
+            savedSymbols,
+            practice,
+            practiceColors.strengths,
+        )
         ornaments?.chapterHeader?.let { frame ->
-            page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
+            page.page.surahHeaders.forEach {
+                drawBitmap(
+                    frame,
+                    geometry.chapterFrameRect(it),
+                    practiceColors.strengths.titles,
+                )
+            }
         }
     }
     if (masks != null) {
@@ -353,11 +370,12 @@ private fun DrawScope.drawMarkers(
     savedMarks: Map<AyahKey, SavedMark>,
     savedSymbols: SavedSymbols?,
     practice: PracticeInk?,
+    strengths: AyahStrengths,
 ) {
     val badgeFrame = ornaments?.badgeFrame
     val opacity = practice?.markerOpacity(page.page).orEmpty()
     page.page.markers.forEachIndexed { index, marker ->
-        val alpha = opacity[marker.ayah] ?: 1f
+        val alpha = (opacity[marker.ayah] ?: 1f) * strengths[marker.ayah]
         if (alpha == 0f) return@forEachIndexed
         val rect = geometry.markerRect(marker)
         val bookmark = bookmarkColors[marker.ayah]
