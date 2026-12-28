@@ -21,8 +21,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -41,10 +39,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.label
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatusReader
+import com.haithamassoli.aywabayan.ui.designsystem.components.FilterMark
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -147,46 +144,17 @@ private fun ColorFilters(
     ) {
         item(
             key = "all",
-        ) { Filter(stringResource(Res.string.annotations_all), null, selected == null) { onSelect(null) } }
+        ) { FilterMark(stringResource(Res.string.annotations_all), selected == null, { onSelect(null) }) }
         items(AnnotationColor.entries, key = { it.id }) { color ->
-            Filter(stringResource(color.label), color, selected == color) { onSelect(color) }
+            FilterMark(stringResource(color.label), selected == color, { onSelect(color) }) {
+                Dot(AyWaBayanThemeTokens.colors.highlight(color).icon, 12.dp)
+            }
         }
     }
 }
 
 @Composable
-private fun Filter(
-    label: String,
-    color: AnnotationColor?,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = color?.let { { Dot(colors.highlight(it).icon, 12.dp) } },
-        shapes = FilterChipDefaults.shapes(),
-        modifier = Modifier.semantics { role = Role.RadioButton },
-        colors =
-            FilterChipDefaults.filterChipColors(
-                containerColor = colors.groupedBackground,
-                labelColor = colors.text,
-                selectedContainerColor = colors.tintHighlight,
-                selectedLabelColor = colors.tint,
-            ),
-        border =
-            FilterChipDefaults.filterChipBorder(
-                enabled = true,
-                selected = selected,
-                borderColor = colors.groupedAccessory,
-            ),
-    )
-}
-
-@Composable
-private fun Dot(
+internal fun Dot(
     color: Color,
     size: Dp,
 ) {
@@ -419,4 +387,4 @@ private val AnnotationColor.meaning: StringResource
             AnnotationColor.Review -> Res.string.annotation_review_meaning
         }
 
-private val RowShape = RoundedCornerShape(16.dp)
+internal val RowShape = RoundedCornerShape(16.dp)

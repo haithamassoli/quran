@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -141,10 +140,12 @@ private fun TabLists(
                 IndexTabContent(state, quranFont, onNavigateToPage)
             }
 
-            IndexTab.FAVORITES, IndexTab.NOTES -> {
-                key(tab) {
-                    SavedList(tab, onNavigateToPage, onOpenTafsir)
-                }
+            IndexTab.FAVORITES -> {
+                FavoritesList(onNavigateToPage, onOpenTafsir)
+            }
+
+            IndexTab.NOTES -> {
+                NotesList(onNavigateToPage, onOpenTafsir)
             }
 
             IndexTab.ANNOTATIONS -> {
