@@ -80,10 +80,14 @@ internal class WordInk(
     val tint = Animatable(tint)
 }
 
-/** The highlights of the marked words, and the lines under the words that were recited wrong. */
+/**
+ * The highlights of the marked words, and the lines under the words that were recited wrong. [strengths] is how much of
+ * the ink of each ayah shows ([listenStrengths]).
+ */
 internal class PracticeColors(
     val marks: FadingColors<WordRef>,
     val flags: FadingColors<WordRef>,
+    val strengths: AyahStrengths,
 )
 
 /** The exercise the page was last drawn with, or that it was being read. */
@@ -98,7 +102,8 @@ private class InkTrail {
  * Words come and go one after the other, in the order they are recited, so an ayah seems to be written and a whole
  * page opens like a breath. Entering the mode hides the words of the page the reader was looking at the same way,
  * and leaving it brings them back before the reading page takes over again. A page turned to while memorizing starts
- * hidden in its very first frame, and so do the neighbour pages until they are active.
+ * hidden in its very first frame, and so do the neighbour pages until they are active, but for those the reader turns
+ * to for the passage of «استمع وردّد», which hides nothing yet.
  */
 @Composable
 internal fun rememberPracticeInk(
@@ -107,10 +112,12 @@ internal fun rememberPracticeInk(
 ): PracticeInk? {
     val trail = remember(page) { InkTrail() }
     val active = practice != null && practice.page == page?.number
+    val browsed = !active && practice?.listen?.browsing == true
     val ink =
-        remember(trail, practice) {
+        remember(trail, practice, browsed) {
             when {
                 practice == null -> trail.last
+                browsed -> PracticeInk(practice, page.wordRefs().associateWith { false })
                 !active -> PracticeInk(practice, emptyMap())
                 trail.reading -> PracticeInk(practice, page.wordRefs().associateWith { false })
                 else -> PracticeInk(practice, Snapshot.withoutReadObservation { practice.visibleWords() })
@@ -160,7 +167,8 @@ internal fun rememberPracticeColors(
                 .associateWith { colors.redText }
         }
     // One instance: the page's draw modifier captures it, and a new one would draw the page again.
-    return remember(marks, flags) { PracticeColors(marks, flags) }
+    val strengths = rememberAyahStrengths(page) { exercise?.listen?.listenStrengths(page).orEmpty() }
+    return remember(marks, flags, strengths) { PracticeColors(marks, flags, strengths) }
 }
 
 /** Every word the page prints, in reading order; none while it loads. */
@@ -172,6 +180,8 @@ internal fun MushafPage?.wordRefs(): List<WordRef> =
 
 /** The words to draw, and whether each is only a hint. */
 private fun Memorization.visibleWords(): Map<WordRef, Boolean> {
+    // The exercise waits under the listening: what it reveals and hides is not touched, only not drawn.
+    if (listen.open) return listen.shown(words).associateWith { false }
     val current = recitation.current
     return words.filter { it == current || visible(it) }.associateWith { it == current || peeking(it) }
 }

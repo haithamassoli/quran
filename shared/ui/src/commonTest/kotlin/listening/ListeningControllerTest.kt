@@ -728,6 +728,8 @@ internal class TestPlayer : PlatformPlayer {
     var error: (PlaybackFailure?) -> Unit = {}
     var resumes = 0
     var continued = 0
+    var returns = 0
+    private var started: () -> Unit = {}
     var stretch: RecitationClip? = null
     override var speed = 1f
 
@@ -751,6 +753,7 @@ internal class TestPlayer : PlatformPlayer {
         speeds += speed
         end = onEnded
         error = onError
+        started = onStarted
         onStarted()
     }
 
@@ -764,6 +767,19 @@ internal class TestPlayer : PlatformPlayer {
         stretch = clip
         end = onEnded
         continued++
+        return true
+    }
+
+    override fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        if (clip.source != stretch?.source) return false
+        stretch = clip
+        end = onEnded
+        returns++
+        started()
         return true
     }
 

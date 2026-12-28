@@ -74,6 +74,9 @@ interface Props {
   last?: number;
   /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
   playing?: number;
+  /** The first and the last ayah of the passage the recitation repeats, drawn in `--repeating` under the one recited. */
+  repeatFrom?: number;
+  repeatTo?: number;
   voice?: VoiceMark;
   /** The tajweed mushaf: the page in its tajweed colours. */
   tajweed?: boolean;
@@ -93,6 +96,8 @@ interface Props {
     tint?: string;
     /** Dashed while Tilawa may still take it back. */
     mistake?: "solid" | "dashed";
+    /** How strongly the number of its ayah shows, below 1 in one that is not the reader's now («استمع وردّد»). */
+    number?: number;
   };
   /** Memorization without the faint line under each hidden word. */
   hideGuides?: boolean;
@@ -180,6 +185,8 @@ function MushafPage({
   selected,
   last,
   playing,
+  repeatFrom,
+  repeatTo,
   voice,
   highlight,
   onAyah,
@@ -248,6 +255,9 @@ function MushafPage({
                         : recited === rect.key
                           ? "var(--playing)"
                           : (highlight?.(rect.key) ??
+                            (repeatFrom && rect.key >= repeatFrom && rect.key <= (repeatTo ?? 0)
+                              ? "var(--repeating)"
+                              : undefined) ??
                             (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
                     return (
                       <button
@@ -378,10 +388,10 @@ function MushafPage({
                 const color = !practice && highlight?.(m.key);
                 // The number waits for its ayah: it comes with the last of its words to show, and goes with
                 // the first that leaves.
-                const own =
-                  practice && hideNumbers
-                    ? page.words.filter((w) => Math.floor(w.key / 1000) === m.key)
-                    : [];
+                const its = practice
+                  ? page.words.filter((w) => Math.floor(w.key / 1000) === m.key)
+                  : [];
+                const own = hideNumbers ? its : [];
                 const secret = own.some((w) => practice?.(w).hidden);
                 // Not the ayah's last word: a stroke may have shown that one before the others.
                 const wait = secret ? 0 : Math.max(0, ...own.map((w) => waits.get(w.key) ?? 0));
@@ -399,6 +409,7 @@ function MushafPage({
                         insetInlineEnd: `${m.x * 100}%`,
                         top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
                         "--wait": `${wait}ms`,
+                        opacity: secret || !its[0] ? undefined : practice?.(its[0]).number,
                       } as CSSProperties
                     }
                     onClick={() => onAyah?.(ayah, page)}

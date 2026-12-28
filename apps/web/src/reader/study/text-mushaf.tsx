@@ -29,9 +29,9 @@ export interface TextMushafProps extends TextPageProps {
  * of the rails: one page, or a column of them all.
  */
 export function TextMushaf(props: TextMushafProps) {
-  const { page, catalog, voice, column } = props;
+  const { page, catalog, voice, column, repeatFrom, repeatTo } = props;
   const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
-  const text = { page, catalog, playing, voice, marks: props.marks };
+  const text = { page, catalog, playing, repeatFrom, repeatTo, voice, marks: props.marks };
   return (
     <TextPage mode="text" stays={column} {...props}>
       {(selected, panes, last) => (

@@ -117,7 +117,7 @@ private fun Reader(
         snapshotFlow { panels.practicing }.collect { open ->
             viewModel.openPractice.session.onChange(open)
             // Its controls greet the reader and stay until they go on recalling, whatever the bars did before.
-            if (open) viewModel.setBarsVisible(true)
+            if (open) viewModel.setBarsVisible(true) else viewModel.practiceSessions.listen.leave()
         }
     }
     val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
@@ -253,13 +253,19 @@ private fun Reader(
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
                 val keys = !practicing && !overlays.obscured
-                Box(page.fadesInOn(mode.takeIf { textPages }).turnedByKeys(position, mode, barsShown, keys)) {
+                Box(
+                    page
+                        .slidesUnder(practice)
+                        .fadesInOn(mode.takeIf { textPages })
+                        .turnedByKeys(position, mode, barsShown, keys),
+                ) {
                     PagesInMode(
                         position,
                         mode,
                         practice,
                         longPressed,
                         recited = { sessions.recited },
+                        repeated = { sessions.repeated },
                         followed = voice.following,
                         moving = sessions.moving,
                         barsVisible = barsShown,

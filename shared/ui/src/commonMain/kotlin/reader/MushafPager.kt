@@ -49,12 +49,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.sideRoom
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
-import com.haithamassoli.aywabayan.ui.reader.rendering.AyahSpan
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import com.haithamassoli.aywabayan.ui.reader.rendering.TintedAyahs
 import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import kotlin.math.abs
 
@@ -82,7 +82,7 @@ internal fun MushafPager(
     tajweed: TajweedFocus?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selection: PageSelection?,
+    tinted: (page: Int) -> TintedAyahs,
     practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageSelection) -> Unit,
@@ -115,7 +115,7 @@ internal fun MushafPager(
                     tajweed = tajweed,
                     bookmarkColors = bookmarkColors,
                     savedMarks = savedMarks,
-                    selectedAyahs = selection?.takeIf { it.page == number }?.hit?.span,
+                    tinted = tinted(number),
                     reportsFirstDraw = number == firstPage,
                     isCurrent = { position.shows(index) },
                     practice = practice,
@@ -139,7 +139,8 @@ internal fun MushafPager(
             HorizontalPager(
                 state = position.pager,
                 modifier = modifier.unmeasuredWithoutWidth().fillMaxSize(),
-                userScrollEnabled = practice == null,
+                // The memorization keeps its page under the finger, but a passage may go on to the next one.
+                userScrollEnabled = practice == null || practice.listen.browsing,
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->
@@ -310,7 +311,7 @@ private fun PageContent(
     tajweed: TajweedFocus?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
-    selectedAyahs: AyahSpan?,
+    tinted: TintedAyahs,
     reportsFirstDraw: Boolean,
     isCurrent: () -> Boolean,
     practice: Memorization?,
@@ -363,7 +364,7 @@ private fun PageContent(
         showSections = showSections,
         bookmarkColors = bookmarksHere,
         savedMarks = savedHere,
-        selectedAyahs = selectedAyahs,
+        tinted = tinted,
         practice = practice,
         onTap = onTap,
         onLongPress = onLongPress,

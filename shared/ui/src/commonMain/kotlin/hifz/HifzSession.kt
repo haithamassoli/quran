@@ -195,6 +195,11 @@ internal class HifzStep(
     /** A lesson shows its text until the reader hides it. */
     val learning: Boolean get() = session.teaches(item)
 
+    /** «حفظته»: the lesson is hidden, to be recited. */
+    fun learned() {
+        session.learned = item?.key
+    }
+
     val passage: Passage?
         get() = item?.let { Passage(MushafUnits.all[it.unit].surah, it.from, it.to) }
 }
@@ -238,13 +243,31 @@ internal fun rememberHifzStep(
             twins = rememberTwins(record, item.takeIf(session::teaches)),
         )
     val learning = step.learning
+    // «استمع وردّد» may lead to another page and back: the exercise of this one is then as the reader left it.
+    val start = remember(item?.key, learning) { ExerciseStart() }
     LaunchedEffect(item?.key, learning, practice) {
         val passage = step.passage ?: return@LaunchedEffect
         if (practice.page != item?.let { MushafUnits.all[it.unit].page }) return@LaunchedEffect
-        practice.setPageVisible(false)
-        if (learning) practice.setPageVisible(true, practice.words.filter(passage::contains))
+        start.arrange(practice, lesson = passage.takeIf { learning })
     }
     return step
+}
+
+/** Hides the page of an item once, and not again when the reader comes back to it. */
+internal class ExerciseStart {
+    private var arranged: Memorization? = null
+
+    /** @param lesson what stays visible, to be learned first. */
+    fun arrange(
+        practice: Memorization,
+        lesson: Passage?,
+    ) {
+        // A page that has to load again stands in with an exercise of no words, before its own comes back.
+        if (practice === arranged || practice.words.isEmpty()) return
+        arranged = practice
+        practice.setPageVisible(false)
+        if (lesson != null) practice.setPageVisible(true, practice.words.filter(lesson::contains))
+    }
 }
 
 /** The [LessonTwin]s of [lesson], none without one. */

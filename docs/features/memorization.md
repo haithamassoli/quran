@@ -1,12 +1,12 @@
 ---
 paths:
   - "shared/ui/src/commonMain/kotlin/reader/{Memorization,Practice*,ToolsSheet,WordCard,Drill,QuestionSheet}.kt"
-  - "shared/ui/src/commonMain/kotlin/reader/{ReviewBook,ListenSession,ListenSheet}.kt"
-  - "shared/ui/src/commonMain/kotlin/reader/rendering/Practice*.kt"
+  - "shared/ui/src/commonMain/kotlin/reader/{ReviewBook,Listen*,PassageEnd}.kt"
+  - "shared/ui/src/commonMain/kotlin/reader/rendering/{Practice*,ListenLook}.kt"
   - "shared/ui/src/commonMain/kotlin/settings/MemorizationSettings.kt"
   - "shared/core/src/commonMain/kotlin/practice/{Review,RepeatStep}.kt"
   - "shared/data/src/commonMain/kotlin/settings/{MemorizationPreferences,PracticeReport}.kt"
-  - "apps/web/src/reader/practice/{index,gestures,exercise,marks,tools,weak,listen,settings,progress}.{ts,tsx}"
+  - "apps/web/src/reader/practice/{index,gestures,exercise,marks,tools,weak,listen,repeat,passage,settings,progress}.{ts,tsx}"
   - "apps/web/src/reader/{settings-memorization,ink}.tsx"
 ---
 
@@ -53,9 +53,17 @@ it, and the record of what is memorized, with what to review today, is [«حفظ
 ## «استمع وردّد»
 
 - It repeats each ayah of a passage, then the passage, with a pause to repeat after the reciter, and hides more words
-  each time.
-- After a pause, a call or a lost connection it takes the ayah from its beginning, so that none is skipped. Closing
-  the sheet ends it. Leaving the app, or the tab on the web, pauses it.
+  each time. A screen reader does not find the hidden ones either.
+- The passage is chosen on the page itself, by its two handles or a tap on an ayah, and the page can be turned
+  meanwhile. A handle waits at the edge when its end is on another page. The name opens the choice of any surah and
+  ayahs.
+- It takes the whole screen and turns its own pages. On the phones the page slides under the controls, so that every
+  ayah can be reached without the page changing its size. Closing it leaves the reader on the page they came from, and
+  no page seen in it counts as read.
+- «حفظي» opens it on the portion of the day. «سمّع» at its end then goes back to that portion, now hidden, wherever
+  the passage was led; otherwise it recites what was heard.
+- Leaving the app, or the tab on the web, or another sound pauses it. It goes on only when asked, from the beginning of
+  the ayah, so that none is skipped. Back returns to the choice of the passage, and from there closes it.
 
 ## What is kept
 

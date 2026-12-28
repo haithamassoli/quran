@@ -28,6 +28,9 @@ internal enum class PlaybackState {
 internal interface WordAudioPlayer {
     val state: StateFlow<PlaybackState>
 
+    /** How much of what [play] was given has been heard, from 0 to 1; 0 until it sounds. Asked, not told of. */
+    val progress: Float
+
     /** Plays [url], or stops when [url] is already loading or playing. */
     fun toggle(url: String)
 
@@ -44,6 +47,13 @@ internal interface WordAudioPlayer {
     /** Stops playback and frees the native player. The instance must not be used afterwards. */
     fun release()
 }
+
+/** The share of the stretch from [start] to [end] heard at [position], in milliseconds. An unknown end is 0 or less. */
+internal fun heardShare(
+    position: Long,
+    start: Long,
+    end: Long,
+): Float = if (end <= start) 0f else ((position - start).toFloat() / (end - start)).coerceIn(0f, 1f)
 
 /** The platform's streaming player: `MediaPlayer` on Android, `AVPlayer` on iOS. */
 internal expect fun createWordAudioPlayer(): WordAudioPlayer

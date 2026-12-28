@@ -5,8 +5,8 @@ import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.listening.Excerpt
 import com.haithamassoli.aywabayan.core.listening.Excerpts
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
+import com.haithamassoli.aywabayan.core.listening.ListeningRepeat
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
-import com.haithamassoli.aywabayan.core.listening.ListeningStep
 import com.haithamassoli.aywabayan.core.listening.SurahInVoice
 import com.haithamassoli.aywabayan.core.listening.after
 import com.haithamassoli.aywabayan.core.listening.listeningSky
@@ -37,7 +37,8 @@ import kotlin.time.TimeSource
 
 // App-scoped because a screen lifecycle ends on lock. System callbacks and UI commands run on main.
 // Keep the system transport and the screen commands on one cursor with a single owner of the player.
-@Suppress("TooManyFunctions")
+// LargeClass for the same reason: what is heard next, with a repeat, a timer or a draw, is decided on that cursor.
+@Suppress("TooManyFunctions", "LargeClass")
 internal class ListeningController(
     private val library: ListeningLibrary,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
@@ -186,8 +187,43 @@ internal class ListeningController(
         val own = ownPlace()
         rest(own.key, own.reciter)
         continuous = false
-        current = current.copy(active = false)
+        current = current.copy(active = false, repeat = null, repeated = null)
         setTimer(SleepTimer.OFF)
+    }
+
+    /**
+     * Repeats from the ayah being heard on, without starting it over, or from the start of the passage when the voice is
+     * outside it. Null ends the repeat, and the voice goes on past it. A passage that only changes how often keeps the
+     * rounds already heard.
+     */
+    fun setRepeat(repeat: ListeningRepeat?) {
+        if (current.excerpt != null) return
+        val before = current.repeat
+        val same = before != null && repeat != null && before.from == repeat.from && before.to == repeat.to
+        val round =
+            when {
+                !same -> 1
+                repeat.endless -> before.round
+                else -> before.round.coerceAtMost(repeat.times)
+            }
+        current = current.copy(repeat = repeat?.copy(round = round), repeated = null)
+        if (repeat != null && current.key !in repeat) {
+            switch(repeat.from, current.playing)
+        } else if (resumable) {
+            // What was fetched ahead may be outside it.
+            fetchUpcoming()
+        }
+    }
+
+    /** «كرّر مجددًا»: the repeat that was just completed, from its start and heard at once. */
+    fun repeatAgain(repeat: ListeningRepeat) {
+        current = current.copy(repeat = repeat.copy(round = 1), repeated = null)
+        switch(repeat.from, start = true)
+    }
+
+    /** The reader was told that the repeat is complete. */
+    fun repeatedTold() {
+        current = current.copy(repeated = null)
     }
 
     override val hasNext get() = current.hasNext
@@ -201,6 +237,8 @@ internal class ListeningController(
             Excerpts.after(excerpt)?.let { hear(ExcerptPlace(it), start = true) }
             return
         }
+        // Even to a surah on the page that is repeated, or the same one in the voice that is drawn.
+        current = current.copy(repeat = null)
         if (!shuffled) {
             current.reciter.surahAfter(current.key.surah)?.let(::skipTo)
             return
@@ -217,6 +255,7 @@ internal class ListeningController(
             Excerpts.before(excerpt)?.let { hear(ExcerptPlace(it), start = true) }
             return
         }
+        current = current.copy(repeat = null)
         if (!shuffled) {
             current.reciter.surahBefore(current.key.surah)?.let(::skipTo)
             return
@@ -260,7 +299,13 @@ internal class ListeningController(
         if (number !in 1..TOTAL_SURAHS) return
         continuous = false
         drawnFrom.clear()
+        leaveSurahFor(number)
         switch(position(number), start = true, Reciters.forSurah(number, current.reciter))
+    }
+
+    /** Another surah the reader asks for ends the repeat, even one on the page that is repeated. */
+    private fun leaveSurahFor(surah: Int) {
+        if (surah != current.key.surah) current = current.copy(repeat = null)
     }
 
     /**
@@ -288,6 +333,7 @@ internal class ListeningController(
         continuous = true
         // The mushaf is recited in its own order.
         current = current.copy(shuffle = ListeningShuffle.OFF)
+        leaveSurahFor(key.surah)
         drawnFrom.clear()
         switch(key, start = true, Reciters.forSurah(key.surah, current.reciter))
     }
@@ -305,7 +351,7 @@ internal class ListeningController(
         kept = kept ?: own
         continuous = true
         drawnFrom.clear()
-        current = current.copy(shuffle = ListeningShuffle.OFF)
+        current = current.copy(shuffle = ListeningShuffle.OFF, repeat = null)
         move(key, start = false, Reciters.forSurah(key.surah, voice ?: current.reciter))
         if (current.active) player.stop()
     }
@@ -502,6 +548,9 @@ internal class ListeningController(
                 playing = start,
                 loading = start,
                 failure = null,
+                // The voice left what was repeated or has not recorded all of it, or never repeats an excerpt.
+                repeat = current.repeat?.movedTo(key)?.takeIf { excerpt == null && voice.recites(it) },
+                repeated = null,
             )
         return token
     }
@@ -572,16 +621,31 @@ internal class ListeningController(
             }
     }
 
-    private fun step(key: AyahKey): ListeningStep {
+    /**
+     * What is heard after [key]. A repeat goes before the order of the surahs and a draw, and a timer before the
+     * repeat, which then waits with the voice.
+     */
+    private fun step(
+        key: AyahKey,
+        repeat: ListeningRepeat? = current.repeat,
+    ): Next {
+        val expired = deadline?.hasPassedNow() == true
+        val move = repeat?.after(key)
+        if (move != null) {
+            val timed = expired || (key.endsSurah && current.timer == SleepTimer.END_SURAH)
+            return Next(move.key, timed || move.repeat == null, move.repeat, move.again)
+        }
         val next = following().surah
-        return listeningStep(
-            key,
-            // The same surah in another voice starts over: its place is the ayah just heard.
-            if (continuous || next == key.surah) 1 else positions[next] ?: 1,
-            current.timer == SleepTimer.END_SURAH,
-            deadline?.hasPassedNow() == true,
-            next,
-        )
+        val step =
+            listeningStep(
+                key,
+                // The same surah in another voice starts over: its place is the ayah just heard.
+                if (continuous || next == key.surah) 1 else positions[next] ?: 1,
+                current.timer == SleepTimer.END_SURAH,
+                expired,
+                next,
+            )
+        return Next(step.key, step.stop)
     }
 
     private fun following(): SurahInVoice =
@@ -594,7 +658,8 @@ internal class ListeningController(
             }.also { following = it }
 
     /** Who recites what comes after [key]: a draw may change the voice, and only between surahs. */
-    private fun voiceAfter(key: AyahKey) = if (key.endsSurah) following().reciter else current.reciter
+    private fun voiceAfter(key: AyahKey) =
+        if (key.endsSurah && current.repeat == null) following().reciter else current.reciter
 
     private fun started() {
         resumable = true
@@ -613,14 +678,17 @@ internal class ListeningController(
             scope.launch {
                 val found = mutableListOf<Pair<AyahKey, RecitationClip>>()
                 var key = from
+                var repeat = current.repeat
                 var sharing = true
                 // Ayahs that share the stretch being heard are passed with it, however many: no more than the surah has.
                 while (sharing && found.size < from.surahInfo.ayahCount) {
-                    val next = step(key)
+                    val next = step(key, repeat)
                     val clip = if (next.stop) null else attempt { library.clip(voiceAfter(key).id, next.key) }
                     if (clip != null) found += next.key to clip
-                    sharing = clip != null && clip == shared
+                    // Back at the start of a repeat the stretch is heard again, not shared.
+                    sharing = clip != null && clip == shared && !next.again
                     key = next.key
+                    repeat = next.repeat
                 }
                 if (token == generation) upcoming = found
             }
@@ -662,31 +730,77 @@ internal class ListeningController(
 
     private fun ayahEnded(token: Int) {
         val key = current.key
+        val repeating = current.repeat
         val next = step(key)
-        if (key.endsSurah) positions.remove(key.surah)
-        if (next.stop) {
-            setTimer(SleepTimer.OFF)
-            return switch(next.key, start = false)
-        }
+        // Repeated, the surah is not over: it is heard again.
+        if (key.endsSurah && repeating == null) positions.remove(key.surah)
+        if (next.stop) stopAt(next, repeating) else goOn(key, next, token)
+    }
+
+    /** From [key], heard to its end, to what comes [next], without a gap wherever the file goes on. */
+    private fun goOn(
+        key: AyahKey,
+        next: Next,
+        token: Int,
+    ) {
+        // A move below keeps the repeat it is given as long as the voice stays in it.
+        current = current.copy(repeat = next.repeat)
         val clip = upcoming.firstOrNull()?.takeIf { it.first == next.key }?.second
-        if (clip != null && clip == heard) {
+        val onEnded = { if (generation == token) ended(token) }
+        when {
+            next.again && clip != null && goBack(next.key, clip, onEnded) -> {}
+
             // An ayah with no time of its own in the surah file was just heard within the one before it.
-            current = current.copy(key = next.key)
-            upcoming = upcoming.drop(1)
-            save()
-            return ayahEnded(token)
+            !next.again && clip != null && clip == heard -> {
+                current = current.copy(key = next.key)
+                upcoming = upcoming.drop(1)
+                save()
+                ayahEnded(token)
+            }
+
+            !next.again && clip != null && player.continueTo(clip, title(next.key), onEnded) -> {
+                heard = clip
+                current = current.copy(key = next.key)
+                save()
+                fetchUpcoming()
+            }
+
+            else -> {
+                leap(key, next)
+            }
         }
-        val continued =
-            clip != null && player.continueTo(clip, title(next.key)) { if (generation == token) ended(token) }
-        if (continued) {
-            heard = clip
-            current = current.copy(key = next.key)
-            save()
-            fetchUpcoming()
-        } else {
-            if (shuffled && key.endsSurah) drawnFrom += current.surahInVoice
-            switch(next.key, start = true, voiceAfter(key))
-        }
+    }
+
+    /** To what is in another file, or was not fetched in time. */
+    private fun leap(
+        key: AyahKey,
+        next: Next,
+    ) {
+        if (shuffled && key.endsSurah && next.repeat == null) drawnFrom += current.surahInVoice
+        switch(next.key, start = true, voiceAfter(key))
+    }
+
+    /** To the start of what is repeated in the same file. It takes the player a moment, after which it calls [started]. */
+    private fun goBack(
+        key: AyahKey,
+        clip: RecitationClip,
+        onEnded: () -> Unit,
+    ): Boolean {
+        heard = clip
+        current = current.copy(key = key, loading = true)
+        save()
+        return player.goBackTo(clip, title(key), onEnded)
+    }
+
+    /** The voice stops by itself at [next]: a timer is over, or [repeating] is complete, which the reader is told. */
+    private fun stopAt(
+        next: Next,
+        repeating: ListeningRepeat?,
+    ) {
+        setTimer(SleepTimer.OFF)
+        current = current.copy(repeat = next.repeat)
+        switch(next.key, start = false)
+        if (repeating != null && next.repeat == null) current = current.copy(repeated = repeating)
     }
 
     private fun title(key: AyahKey) = "${key.surahInfo.nameArabic} · ${key.ayah.toArabicIndicDigits()}"
@@ -708,6 +822,20 @@ private fun RecitationClip.failure() =
 
 private fun ExcerptPlace.clip() = RecitationClip(excerpt.url, excerpt.marks[mark].start, excerpt.end(mark))
 
+/**
+ * What is heard after an ayah.
+ *
+ * @property stop the voice waits there instead.
+ * @property repeat what is left of the repeat, once there.
+ * @property again back at the start of what is repeated, see [ListeningRepeat.after].
+ */
+private data class Next(
+    val key: AyahKey,
+    val stop: Boolean,
+    val repeat: ListeningRepeat? = null,
+    val again: Boolean = false,
+)
+
 /** @property continuous it follows the printed mushaf, see [ListeningController.playFrom]. */
 private data class Place(
     val key: AyahKey,
@@ -715,6 +843,8 @@ private data class Place(
     val shuffle: ListeningShuffle,
     val continuous: Boolean,
 )
+
+internal fun Reciter.recites(repeat: ListeningRepeat) = (repeat.from.surah..repeat.to.surah).all(::recites)
 
 private val ListeningState.surahInVoice get() = SurahInVoice(key.surah, reciter)
 

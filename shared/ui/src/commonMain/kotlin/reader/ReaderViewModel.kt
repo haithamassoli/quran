@@ -161,6 +161,9 @@ internal class ReaderViewModel(
 
     private val settledPage = MutableStateFlow<Int?>(null)
 
+    /** The page on screen while «استمع وردّد» leads there and back, which is not the place of the reader. */
+    private var visited: Int? = null
+
     /** Kept in memory so page turns see the latest mark even while its write is pending. */
     private var practiceOptions = MemorizationPreferences()
 
@@ -226,7 +229,7 @@ internal class ReaderViewModel(
         }
 
     /** The exercise on screen, which outlives a visit to the settings. */
-    val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
+    val practiceSessions = PracticeSessions({ practiceOptions }, ::stayOnVisited, ::savePractice)
 
     /** Records what a finished take covered in «حفظي». */
     internal val takeResults = TakeResults(mushaf, hifz, similar::load, viewModelScope, logger)
@@ -277,7 +280,8 @@ internal class ReaderViewModel(
     /** The pager came to rest on [page]. */
     fun onPageSettled(page: Int) {
         if (!Mushaf.isValidPage(page)) return
-        settledPage.value = page
+        visited = page.takeIf { practiceSessions.listen.visiting }
+        if (visited == null) settledPage.value = page
         if (mutableFoundAyah.value?.page != page) mutableFoundAyah.value = null
     }
 
@@ -286,7 +290,15 @@ internal class ReaderViewModel(
      * to it: the reading history starts a new session there.
      */
     fun onJump(page: Int) {
-        if (Mushaf.isValidPage(page)) sessions.onJump(page)
+        if (Mushaf.isValidPage(page) && !practiceSessions.listen.visiting) sessions.onJump(page)
+    }
+
+    /** The listening ended on the page it led to: the reader goes on from there, as after a jump. */
+    private fun stayOnVisited() {
+        val page = visited ?: return
+        visited = null
+        onJump(page)
+        settledPage.value = page
     }
 
     /** The mode the reader chose, while the one on screen came with a link ([lendPageMode]). */

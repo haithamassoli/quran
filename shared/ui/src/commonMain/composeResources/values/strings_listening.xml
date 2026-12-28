@@ -15,6 +15,8 @@
     <string name="listening_progress">الآية %1$s من %2$s</string>
     <string name="listening_unavailable">تعذّر عرض الآية</string>
     <string name="listening_timer">مؤقّت النوم</string>
+    <!-- Its tile, among five in a row. -->
+    <string name="listening_timer_short">المؤقّت</string>
     <string name="listening_timer_detail">عند انتهاء الوقت تكتمل الآية قبل أن تتوقّف التلاوة.</string>
     <string name="listening_timer_off">بدون مؤقّت</string>
     <string name="listening_timer_end">نهاية السورة</string>
@@ -164,6 +166,41 @@
     <string name="listening_timer_end_excerpt_detail">تتوقّف عند نهاية التلاوة</string>
     <string name="listening_downloads_short">التنزيلات</string>
     <string name="listening_background_short">الخلفية</string>
+    <!-- «التكرار»: a panel that grows out of the reader's bar, and a tile of the listening mode. -->
+    <string name="repeat">التكرار</string>
+    <string name="repeat_short">تكرار</string>
+    <string name="repeat_and_speed">التكرار والسرعة</string>
+    <string name="repeat_stop">إيقاف التكرار</string>
+    <string name="repeat_none">بدون تكرار</string>
+    <string name="repeat_scope_ayah">الآية</string>
+    <string name="repeat_scope_passage">مقطع</string>
+    <string name="repeat_scope_page">الصفحة</string>
+    <string name="repeat_scope_surah">السورة</string>
+    <string name="repeat_from">من</string>
+    <string name="repeat_to">إلى</string>
+    <string name="repeat_range">من %1$s إلى %2$s</string>
+    <string name="repeat_passage_start">بداية المقطع</string>
+    <string name="repeat_passage_end">نهاية المقطع</string>
+    <string name="repeat_count">عدد المرات</string>
+    <string name="repeat_endless">حتى توقف التكرار</string>
+    <!-- After «تُعاد الآية»: «مرتين»، «٣ مرات»، «١٠ مرات». -->
+    <string name="repeat_twice">مرتين</string>
+    <string name="repeat_times">%1$s مرات</string>
+    <string name="repeat_ayah_heard">تُعاد الآية</string>
+    <string name="repeat_passage_heard">يُعاد المقطع</string>
+    <string name="repeat_page_heard">تُعاد الصفحة</string>
+    <string name="repeat_surah_heard">تُعاد السورة</string>
+    <!-- What was chosen, in words: «تُعاد الآية ٣ مرات ثم تتوقّف التلاوة.» -->
+    <string name="repeat_says">%1$s %2$s ثم تتوقّف التلاوة.</string>
+    <string name="repeat_says_endless">%1$s حتى توقف التكرار.</string>
+    <string name="repeat_says_off">اختر ما يُعاد أو عدد المرات ليبدأ التكرار.</string>
+    <!-- Which time is heard: «٢ من ٣», and without an end «المرة ٤». -->
+    <string name="repeat_tally">%1$s من %2$s</string>
+    <string name="repeat_tally_endless">المرة %1$s</string>
+    <string name="repeat_tally_spoken">المرة %1$s من %2$s</string>
+    <string name="repeat_done">اكتمل التكرار</string>
+    <string name="repeat_again">كرّر مجددًا</string>
+    <string name="repeat_speed">السرعة</string>
     <!-- The lists of Android Auto and CarPlay: short, as a car's screen cuts long titles. Apple allows no
          words on CarPlay that send the driver to the phone. -->
     <string name="car_reciters">القرّاء</string>

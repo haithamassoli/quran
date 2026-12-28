@@ -80,7 +80,10 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
  * An interruption (a call, Siri, an alarm, another app's video) pauses the recitation as a music player does, and
  * when it ends with the system's word that playback may resume, the recitation goes on by itself, unless the reader
  * pressed play or pause meanwhile.
+ *
+ * TooManyFunctions is suppressed: as on Android, one player's lifecycle and the system's say in it share their state.
  */
+@Suppress("TooManyFunctions")
 @OptIn(ExperimentalForeignApi::class)
 private class IosPlayer(
     private val remote: RemoteControls,
@@ -181,6 +184,20 @@ private class IosPlayer(
         current.clip = clip.copy(start = current.clip.end!!)
         current.callbacks = current.callbacks.copy(onEnded = onEnded)
         current.continued = true
+        this.title = title
+        publish()
+        return true
+    }
+
+    override fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val current = stretch
+        if (current == null || clip.source != current.clip.source) return false
+        loading.begin()
+        current.goBackTo(clip, onEnded)
         this.title = title
         publish()
         return true
@@ -295,6 +312,9 @@ private class IosPlayer(
         var stage = Stage.LOADING
             private set
         var continued = false
+
+        /** The item is no longer at its beginning. */
+        private var moved = false
         private var ticks = 0
         private val observers = mutableListOf<NSObjectProtocol>()
         private val ticker = NSTimer.timerWithTimeInterval(TICK_SECONDS, repeats = true) { _ -> tick() }
@@ -303,7 +323,8 @@ private class IosPlayer(
             val center = NSNotificationCenter.defaultCenter
             observers +=
                 center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
-                    if (stretch === this@Stretch) reachEnd()
+                    // One that was on its way as the voice went back belongs to the time before.
+                    if (stretch === this@Stretch && stage != Stage.LOADING && stage != Stage.SEEKING) reachEnd()
                 }
             observers +=
                 center.addObserverForName(
@@ -344,12 +365,26 @@ private class IosPlayer(
             }
         }
 
+        /** Another stretch of the same item, from its start: it is sought and started as the first one was. */
+        fun goBackTo(
+            clip: RecitationClip,
+            onEnded: () -> Unit,
+        ) {
+            audio.pause()
+            this.clip = clip
+            callbacks = callbacks.copy(onEnded = onEnded)
+            stage = Stage.LOADING
+            moved = true
+            ticks = 0
+            wake()
+        }
+
         /** Seeks to the stretch once the item can. */
         private fun load() {
             if (++ticks > LOADING_TIMEOUT_TICKS) return fail()
             if (item.status != AVPlayerItemStatusReadyToPlay) return
             stage = Stage.SEEKING
-            if (clip.start <= 0) {
+            if (clip.start <= 0 && !moved) {
                 begin()
             } else {
                 audio.seekToTime(CMTimeMake(clip.start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
@@ -385,26 +420,34 @@ private class IosPlayer(
             // loading stages do. A paused player has a rate of zero and is not waiting.
             val waiting = audio.rate != 0f && audio.timeControlStatus != AVPlayerTimeControlStatusPlaying
             ticks = if (waiting) ticks + 1 else 0
-            val end = clip.end
             val position = CMTimeGetSeconds(audio.currentTime()) * MILLIS
-            if (ticks > LOADING_TIMEOUT_TICKS) {
-                fail()
-            } else if (end != null && position >= end && paused) {
+            val end = clip.end?.toDouble() ?: Double.POSITIVE_INFINITY
+            val fileEnd = fileEnd()
+            when {
+                // AVPlayer now and then halts a stream it has whole a tenth of a second before its end, to wait for
+                // more of it: nothing is left to arrive, and the end is never notified. A connection that is only slow
+                // has a moment to bring the rest.
+                ticks > END_STALL_TICKS && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
+
+                ticks > LOADING_TIMEOUT_TICKS -> fail()
+
                 // Paused (by an interruption, say) right at the end: going on to the next ayah now would play it.
                 // [wake] on resume brings this tick back.
-                rest(null)
-            } else if (end != null && position >= end) {
-                reachEnd()
-            } else if (!waiting) {
-                rest(end?.let { (it - position) / MILLIS })
+                position >= end -> if (paused) rest(null) else reachEnd()
+
+                !waiting -> rest((minOf(end, fileEnd) - position) / MILLIS)
             }
         }
 
+        /** Where the file ends, in milliseconds, or never as long as it is not known. */
+        private fun fileEnd() =
+            CMTimeGetSeconds(item.duration).takeIf { it.isFinite() }?.let { it * MILLIS } ?: Double.POSITIVE_INFINITY
+
         /**
          * Sleeps until the next tick worth taking. Paused by the reader: until [wake]. Otherwise most of the way to
-         * the end, [left] seconds of audio away, or [REST_SECONDS] while there is no end to watch for (the item's own
-         * end arrives as a notification) or the system holds the voice: then only a stall needs noticing, and one
-         * that starts during a rest is counted from the tick that sees it.
+         * the end, [left] seconds of audio away, or [REST_SECONDS] while the end is not known or the system holds the
+         * voice: then only a stall needs noticing, and one that starts during a rest is counted from the tick that
+         * sees it.
          */
         private fun rest(left: Double?) {
             val rate = audio.rate
@@ -443,6 +486,12 @@ private class IosPlayer(
         /** The longest rest, which bounds how late a pace or position the plan missed is seen. */
         const val REST_SECONDS = 1.0
         const val MILLIS = 1000
+
+        /** How near the end of its file a voice that waits for more of it is taken to be over. */
+        const val END_STALL_MILLIS = 250
+
+        /** Half a second. */
+        const val END_STALL_TICKS = 16
 
         /** 30 s: a surah streamed on a slow connection, then the seek into it, or a stream that stalls. */
         const val LOADING_TIMEOUT_TICKS = 1000

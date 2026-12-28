@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Records what the view model asked for; tests drive [state] by hand. */
 internal class FakeWordAudioPlayer : WordAudioPlayer {
     override val state = MutableStateFlow(PlaybackState.IDLE)
+    override var progress = 0f
     val toggled = mutableListOf<String>()
 
     /** Where each stretch played from [play] starts and ends. */

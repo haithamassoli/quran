@@ -337,6 +337,7 @@ internal fun SessionRow(
     if (session != null) held.session = session
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
+            if (session?.opened() == true) ClosedByTapOrBack(session.close)
             BarVisibility(
                 visible = session != null,
                 modifier =

@@ -71,6 +71,7 @@ internal fun rememberPractice(
             position.jump(target - 1)
         }
     }
+    ListenTurnsEffect(practice, viewModel.pages) { target -> position.jump(target - 1) }
     LaunchedEffect(take.review) { viewModel.takeResults.save(take) }
     // The settings screen can change the default colour or the stepping while a page is open.
     LaunchedEffect(practice) { viewModel.practiceChanges.collect(practice::adopt) }
@@ -145,7 +146,7 @@ private fun rowsPadding(
 
 /** The top row's height: 56dp, or its title and padding when the text size makes them taller. */
 @Composable
-private fun practiceTopHeight(): Dp = maxOf(PracticeTopHeight, titleLine() + PracticeTopPadding * 2)
+internal fun practiceTopHeight(): Dp = maxOf(PracticeTopHeight, titleLine() + PracticeTopPadding * 2)
 
 /**
  * The row at the top of the memorization's controls: ✕ on the right leaves the mode, the mode's name in the middle of
@@ -284,7 +285,7 @@ internal fun PracticeBar(
 /** How far the controls travel when they take each other's place. */
 internal val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
-private val PracticeTopPadding = 4.dp
+internal val PracticeTopPadding = 4.dp
 private val PracticeTopGap = 2.dp
 
 /** As wide as a [DockIcon], which the buttons of the top row are. */

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -99,6 +102,11 @@ internal fun BoxScope.ReaderBottomBar(
     // A bar that hides takes what it opened with it: it comes back closed.
     LaunchedEffect(visible) { if (!visible) open = BarMenu.NONE }
     if (open != BarMenu.NONE) ClosedByTapOrBack { open = BarMenu.NONE }
+    // One thing open at a time over the bars.
+    val sessionOpened = session?.opened() == true
+    LaunchedEffect(sessionOpened) { if (sessionOpened) open = BarMenu.NONE }
+    if (sessionOpened) ClosedByTapOrBack { session.close() }
+    NoticesAbove(if (visible && session != null) sessionBarHeight() + BarGap else 0.dp)
     BarVisibility(showing, modifier) {
         SharedTransitionLayout {
             Column(
@@ -129,7 +137,10 @@ internal fun BoxScope.ReaderBottomBar(
                             guide = guide,
                             tools = tools,
                             open = open,
-                            onOpen = { open = if (open == it) BarMenu.NONE else it },
+                            onOpen = {
+                                session?.close()
+                                open = if (open == it) BarMenu.NONE else it
+                            },
                             wird = actions.wird,
                             listen = actions.listen,
                         )
@@ -137,6 +148,16 @@ internal fun BoxScope.ReaderBottomBar(
                 }
             }
         }
+    }
+}
+
+/** A message keeps clear of a session's row over the toolbar, whose buttons it would cover. */
+@Composable
+private fun NoticesAbove(row: Dp) {
+    val notices = LocalNotices.current ?: return
+    DisposableEffect(notices, row) {
+        notices.raised = row
+        onDispose { notices.raised = 0.dp }
     }
 }
 

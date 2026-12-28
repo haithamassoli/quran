@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.TajweedFocus
@@ -23,6 +24,7 @@ import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.reader.rendering.TintedAyahs
 import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import com.haithamassoli.aywabayan.ui.similar.rememberSimilarMarks
 import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
@@ -37,6 +39,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * here are remembered.
  *
  * @param recited the recited ayah, asked here: nothing around the pages shows it.
+ * @param repeated the ayahs the recitation repeats, tinted on the mushaf page.
  * @param followed the word the reader is reciting ([VoiceFollow.following]): on the mushaf page, which asks as it
  *   draws, and in the text mushaf, where the text of its ayah does.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
@@ -54,6 +57,7 @@ internal fun PagesInMode(
     practice: Memorization?,
     longPressed: PageSelection?,
     recited: () -> PageSelection?,
+    repeated: () -> ClosedRange<AyahKey>?,
     followed: (() -> WordRef?)?,
     moving: Boolean,
     barsVisible: () -> Boolean,
@@ -98,7 +102,7 @@ internal fun PagesInMode(
             practice = practice,
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
-            selection = selection,
+            tinted = { page -> TintedAyahs(selection?.takeIf { it.page == page }?.hit?.span, repeated()) },
             onTap = onTap,
             onLongPress = onLongPress,
             logger = logger,

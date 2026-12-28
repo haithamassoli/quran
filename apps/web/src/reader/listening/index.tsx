@@ -2,11 +2,13 @@
  * «وضع الاستماع», ported from the native screen (`listening/ListeningScreen.kt` and its siblings). From the top:
  * «رجوع», the surah's artwork in a cookie shape, «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» and «قائمة
  * السور»; the ayah on its stage; the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
- * play and next; «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
+ * play and next; «تكرار», «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
  *
  * While a selected recitation is heard the header says so («تلاوة مختارة · الآيات ١٦–٣٦»), the slider and the steps go
  * by its marks, its neighbours take the place of the dial (excerpts.tsx), and «عشوائي» and «التنزيلات», which it does
- * not have, are gone.
+ * not have, are gone, and so is «تكرار».
+ *
+ * «تكرار» opens no sheet: the slider's place becomes the picker of the passage (repeat-picker.tsx), under the ayah.
  *
  * The window's shape only moves the pieces (listening.css, as native `ListeningArrangement.kt`): one column on a
  * phone, the ayah beside the controls on a phone on its side (without the dial), and on a tablet on its side or a
@@ -31,12 +33,20 @@ import {
   Palette,
   Pause,
   Play,
+  Repeat,
   Shuffle,
   SkipBack,
   SkipForward,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState, useSyncExternalStore } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import { afterRelease, primaryPress } from "../pointers";
@@ -53,6 +63,9 @@ import { paletteStyle } from "./palettes";
 import { heardVoice, type Player, progressOf, type RecitationState as State } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { recitedSurahs } from "./reciters";
+import { reachOf } from "./repeat";
+import { RepeatPicker, useRangeLabel } from "./repeat-picker";
+import { RepeatProgress, useRepeatNotice, useRound } from "./repeat-progress";
 import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
@@ -112,13 +125,16 @@ function AyahSlider({ state, player }: { state: State; player: Player }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const e = useTranslations("Excerpts");
+  const range = useRangeLabel();
   const { at, count } = progressOf(state, player.catalog);
+  // While a passage is repeated the slider is that passage.
+  const [from, to] = reachOf(state, player.catalog);
   const excerpt = state.excerpt?.info;
   const last = excerpt && formatNumber(excerpt.last);
   const ayahAt = (place: number) => formatNumber(excerpt?.ayahs[place - 1] ?? place);
   const [preview, seek] = useState<number>();
   const value = preview ?? at;
-  const fraction = count > 1 ? (value - 1) / (count - 1) : 0;
+  const fraction = to > from ? (value - from) / (to - from) : 0;
   const go = (target: number) => {
     if (target !== at) player.skip(target - at);
     seek(undefined);
@@ -129,8 +145,8 @@ function AyahSlider({ state, player }: { state: State; player: Player }) {
         fraction={fraction}
         waving={state.phase === "playing" && preview === undefined}
         label={l("seek")}
-        min={1}
-        max={count}
+        min={from}
+        max={to}
         value={value}
         format={(place) =>
           last
@@ -155,7 +171,14 @@ function AyahSlider({ state, player }: { state: State; player: Player }) {
       {/* The slider says both numbers already. */}
       <div className="listen-pills" aria-hidden="true">
         <span className="heard">{t("ayah", { ayah: ayahAt(value) })}</span>
-        <span>{last ? e("until", { last }) : t("of", { count: formatNumber(count) })}</span>
+        {state.repeat && <RepeatProgress repeat={state.repeat} />}
+        <span>
+          {last
+            ? e("until", { last })
+            : to - from + 1 < count
+              ? range(from, to)
+              : t("of", { count: formatNumber(count) })}
+        </span>
       </div>
     </div>
   );
@@ -166,7 +189,8 @@ function Transport({ state, player }: { state: State; player: Player }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const { phase } = state;
-  const { at, count } = progressOf(state, player.catalog);
+  const { at } = progressOf(state, player.catalog);
+  const [first, last] = reachOf(state, player.catalog);
   const active = phase === "playing" || phase === "loading";
   const playLabel = active ? l("pause") : phase === "error" ? t("retry") : l("play");
   return (
@@ -174,7 +198,7 @@ function Transport({ state, player }: { state: State; player: Player }) {
       <button
         type="button"
         className="listen-step"
-        disabled={at <= 1}
+        disabled={at <= first}
         aria-label={l("previous")}
         title={l("previous")}
         onClick={() => player.skip(-1)}
@@ -195,7 +219,7 @@ function Transport({ state, player }: { state: State; player: Player }) {
       <button
         type="button"
         className="listen-step"
-        disabled={at >= count}
+        disabled={at >= last}
         aria-label={l("next")}
         title={l("next")}
         onClick={() => player.skip(1)}
@@ -210,11 +234,36 @@ function Transport({ state, player }: { state: State; player: Player }) {
  * What the recitation is set to, each named under its icon. A tile turns golden while its setting is at work, and
  * its words change with it, so the colour is never the only sign.
  */
-function SceneActions({ state, open }: { state: State; open: (panel: Panel) => void }) {
+function SceneActions({
+  state,
+  open,
+  onRepeat,
+  repeatTile,
+}: {
+  state: State;
+  open: (panel: Panel) => void;
+  onRepeat: () => void;
+  repeatTile: RefObject<HTMLButtonElement | null>;
+}) {
   const t = useTranslations("ListeningUi");
+  const r = useTranslations("Repeat");
   const timer = useTimerLabel(state);
+  const said = useRound();
+  const round = state.repeat && said(state.repeat);
   return (
     <div className="listen-tiles">
+      {!state.excerpt && (
+        <button
+          ref={repeatTile}
+          type="button"
+          data-active={round ? true : undefined}
+          aria-label={round ? r("tileSpoken", { round: round.spoken }) : r("tile")}
+          onClick={onRepeat}
+        >
+          <Repeat aria-hidden="true" />
+          <span aria-hidden="true">{round?.shown ?? r("tile")}</span>
+        </button>
+      )}
       {!state.excerpt && (
         <button
           type="button"
@@ -318,7 +367,32 @@ export function Listening({
   const phase = useSky();
   const screen = useRef<HTMLDivElement>(null);
   const heard = state.phase === "playing" || state.phase === "loading";
-  const resting = useRest(heard && !panel, screen);
+  const [picking, setPicking] = useState(false);
+  const resting = useRest(heard && !panel && !picking, screen);
+  useRepeatNotice(player);
+  const repeatTile = useRef<HTMLButtonElement>(null);
+  const picked = useRef(false);
+  const endPicking = () => {
+    picked.current = true;
+    setPicking(false);
+  };
+  // The focus goes back to the tile, which is not there before the controls are.
+  useEffect(() => {
+    if (picking || !picked.current) return;
+    picked.current = false;
+    repeatTile.current?.focus({ preventScroll: true });
+  }, [picking]);
+  // Before the reader's own Escape, which leaves the screen (reader.tsx).
+  const onEscape = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || panel) return;
+    e.preventDefault();
+    endPicking();
+  });
+  useEffect(() => {
+    if (!picking) return;
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [picking]);
   const { surah, ayah } = state;
   const excerpt = state.excerpt?.info;
   const { detail } = useExcerptLabels(catalog);
@@ -344,7 +418,7 @@ export function Listening({
           className="listen-round"
           aria-label={t("back")}
           title={t("back")}
-          onClick={onExit}
+          onClick={picking ? endPicking : onExit}
         >
           <ArrowLeft className="rtl:rotate-180" />
         </button>
@@ -358,7 +432,11 @@ export function Listening({
           className="listen-round"
           aria-label={t("surahs")}
           title={t("surahs")}
-          onClick={() => show("surahs")}
+          onClick={() => {
+            // It may lead to another surah than the passage is in.
+            setPicking(false);
+            show("surahs");
+          }}
         >
           <IndexIcon />
         </button>
@@ -378,18 +456,31 @@ export function Listening({
             </button>
           </div>
         )}
-        <ReciterCard state={state} open={show} />
-        <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} />
-        <Transport state={state} player={player} />
-        <SceneActions state={state} open={show} />
-        {excerpt ? (
-          <ExcerptStrip player={player} current={excerpt} />
+        {picking && !excerpt ? (
+          <RepeatPicker player={player} state={state} onClose={endPicking}>
+            <Transport state={state} player={player} />
+          </RepeatPicker>
         ) : (
-          <Dial
-            surahs={recitedSurahs(state.reader, catalog)}
-            current={surah}
-            tune={(n) => player.tune(n)}
-          />
+          <>
+            <ReciterCard state={state} open={show} />
+            <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} />
+            <Transport state={state} player={player} />
+            <SceneActions
+              state={state}
+              open={show}
+              onRepeat={() => setPicking(true)}
+              repeatTile={repeatTile}
+            />
+            {excerpt ? (
+              <ExcerptStrip player={player} current={excerpt} />
+            ) : (
+              <Dial
+                surahs={recitedSurahs(state.reader, catalog)}
+                current={surah}
+                tune={(n) => player.tune(n)}
+              />
+            )}
+          </>
         )}
       </div>
       {/* The sheets wear the scene's colours, as the native ListeningSheetTheme.kt. */}

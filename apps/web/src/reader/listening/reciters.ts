@@ -34,6 +34,15 @@ export function recites(id: string, surah: number) {
   return findReciter(id)?.surahs.includes(surah) ?? true;
 }
 
+/** Whether the voice of an id has every surah that a repeat has ayahs of. */
+export function recitesRepeat(
+  id: string,
+  { fromSurah, toSurah }: { fromSurah: number; toSurah: number },
+) {
+  for (let surah = fromSurah; surah <= toSurah; surah++) if (!recites(id, surah)) return false;
+  return true;
+}
+
 /** The surahs of [catalog] that the voice of an id has, in the order of the mushaf. */
 export function recitedSurahs(id: string, catalog: Catalog) {
   return catalog.surahs.filter(({ surah }) => recites(id, surah));

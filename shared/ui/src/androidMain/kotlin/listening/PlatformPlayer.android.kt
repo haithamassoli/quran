@@ -86,6 +86,9 @@ private class AndroidPlayer(
     private var ended: (() -> Unit)? = null
     private var continued = false
 
+    /** On the way back to the start of a stretch: an end reported until then belongs to the time before. */
+    private var goingBack = false
+
     /** Another sound has the speaker for a while: until AUDIOFOCUS_GAIN, nothing starts. */
     private var interrupted = false
 
@@ -177,6 +180,7 @@ private class AndroidPlayer(
         ended = onEnded
         val player = MediaPlayer()
         this.clip = player
+        goingBack = false
         streaming.hold(clip.source)
         player.setAudioAttributes(attributes)
         player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
@@ -185,9 +189,10 @@ private class AndroidPlayer(
             true
         }
         player.setOnCompletionListener {
-            if (it === this.clip) reachEnd(it)
+            if (it === this.clip && !goingBack) reachEnd(it)
         }
         player.setOnSeekCompleteListener {
+            if (it === this.clip) goingBack = false
             if (it === this.clip && !it.isPlaying) start(it, onStarted)
         }
         player.setOnPreparedListener {
@@ -220,6 +225,32 @@ private class AndroidPlayer(
         continued = true
         session?.retitle(title, player, speed)
         return true
+    }
+
+    override fun goBackTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val player = this.clip?.takeIf { clip.source == stretch?.source } ?: return false
+        buffering.acquire(BUFFER_TIMEOUT_MILLIS)
+        val sought =
+            try {
+                if (player.isPlaying) player.pause()
+                // Its listener, set in play(), starts the voice there.
+                player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
+                true
+            } catch (_: IllegalStateException) {
+                false
+            }
+        if (sought) {
+            goingBack = true
+            main.removeCallbacks(watch)
+            stretch = clip
+            ended = onEnded
+            session?.retitle(title, player, speed)
+        }
+        return sought
     }
 
     override fun pause() {

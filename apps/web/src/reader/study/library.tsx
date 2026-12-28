@@ -260,12 +260,23 @@ export function TafsirPage({
   last,
   studied,
   playing,
+  repeatFrom,
+  repeatTo,
   scale,
   onScale,
   library,
 }: Pick<
   TextPageProps,
-  "page" | "catalog" | "selected" | "last" | "studied" | "playing" | "scale" | "onScale"
+  | "page"
+  | "catalog"
+  | "selected"
+  | "last"
+  | "studied"
+  | "playing"
+  | "repeatFrom"
+  | "repeatTo"
+  | "scale"
+  | "onScale"
 > & {
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
   library: ReturnType<typeof useLibrary>;
@@ -283,6 +294,8 @@ export function TafsirPage({
     last,
     studied,
     playing,
+    repeatFrom,
+    repeatTo,
     scale,
     onScale,
     onAyah,
@@ -325,7 +338,8 @@ export function TafsirPage({
                 ref={target === ayah.key ? revealRow : undefined}
                 aria-current={tinted(ayah.key, target, until) ? "location" : undefined}
                 data-playing={playing === ayah.key ? "" : undefined}
-                className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
+                data-repeating={tinted(ayah.key, repeatFrom, repeatTo) ? "" : undefined}
+                className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted data-repeating:bg-[var(--repeating)] aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
                 onClick={() => onAyah(ayah)}
               >
                 <span className="mb-2 block text-[0.875em] font-medium text-primary">

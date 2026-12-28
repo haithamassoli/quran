@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { excerptCatalog, listSurahs } from "@/lib/quran";
+import { type AyahSpan, excerptCatalog, listeningRepeat, listSurahs } from "@/lib/quran";
 import type { Catalog } from "../types";
 
 // The player reads its preferences, the page index and the recordings through these; the tests keep them in memory.
@@ -15,10 +15,16 @@ vi.mock("./audio", async () => ({
   // A draw may fall on a reciter of either kind.
   reciterKind: (await vi.importActual<typeof import("./audio")>("./audio")).reciterKind,
   savedSurahFile: async () => undefined,
-  seekTo: async () => {},
-  surahTiming: async (_reader: string, _surah: number, count: number) =>
-    Array.from({ length: count }, (_, i) => ({ start: i * 1000, end: (i + 1) * 1000 })),
+  seekTo: async (audio: FakeAudio, seconds: number) => {
+    audio.currentTime = seconds;
+  },
+  surahTiming: (_reader: string, _surah: number, count: number) => timing(count),
 }));
+
+const evenly = async (count: number): Promise<AyahSpan[]> =>
+  Array.from({ length: count }, (_, i) => ({ start: i * 1000, end: (i + 1) * 1000 }));
+/** The timings of any surah file. */
+let timing = evenly;
 
 /** Just enough of an audio element: it plays at once and ends when a test says so. */
 class FakeAudio {
@@ -85,6 +91,7 @@ beforeEach(async () => {
   vi.resetModules();
   ({ Player } = await import("./player"));
   stored.clear();
+  timing = evenly;
   FakeAudio.made = [];
   lookup.mockReset();
   lookup.mockResolvedValue([
@@ -352,6 +359,114 @@ describe("a selected recitation", () => {
     await settle();
     expect(player.snapshot()).toMatchObject({ phase: "playing", excerpt: { mark: 1 } });
     expect(audio().src).toBe(excerpt.url);
+  });
+});
+
+describe("a repeat", () => {
+  // One file per surah, one second an ayah.
+  const surahFiles = "maher-muaiqly";
+
+  it("goes back in the same file, past an ayah that shares its stretch, and then stops and says so", async () => {
+    // Ayah 3 has no time of its own, and the stretch it shares with ayah 2 is short.
+    timing = async (count) => {
+      const spans = await evenly(count);
+      const shared = { start: 1000, end: 1400 };
+      return spans.with(1, shared).with(2, shared);
+    };
+    stored.set("listening-reader", surahFiles);
+    const player = new Player(whole, 1);
+    player.playFrom(1, 2);
+    await settle();
+    audio().src = "still loaded";
+    const passage = listeningRepeat("passage", 1, 2, 1, 3, 2);
+    player.setRepeat(passage);
+    // Asked for within it, the voice is not moved.
+    reach(1200);
+    expect(player.snapshot()).toMatchObject({ ayah: 2, repeat: { round: 1 }, phase: "playing" });
+    reach(1390);
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 2, repeat: { round: 2 }, phase: "playing" });
+    expect(audio()).toMatchObject({ currentTime: 1, src: "still loaded", paused: false });
+    player.setTimer("end");
+    reach(1390);
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      ayah: 2,
+      phase: "paused",
+      timer: "off",
+      repeat: undefined,
+      repeated: { fromAyah: 2, toAyah: 3 },
+    });
+    expect(audio().paused).toBe(true);
+
+    const { repeated } = player.snapshot();
+    if (repeated) player.repeatAgain(repeated);
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      ayah: 2,
+      phase: "playing",
+      repeat: { round: 1, times: 2 },
+      repeated: undefined,
+    });
+  });
+
+  it("goes before the order of the surahs and a draw, and leaves the surah where it is", async () => {
+    stored.set("listening-shuffle", "all");
+    const player = new Player(whole, 112);
+    player.tune(112);
+    player.skip(3);
+    await settle();
+    player.setRepeat(listeningRepeat("surah", 112, 1, 112, 4, 0));
+    const { reader } = player.snapshot();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ surah: 112, ayah: 1, reader, phase: "playing" });
+    expect(player.snapshot().repeat?.round).toBe(2);
+  });
+
+  it("waits with the voice when a timer stops it, and is not called complete", async () => {
+    const player = new Player(whole, 1);
+    player.playFrom(1, 1);
+    await settle();
+    player.setRepeat(listeningRepeat("ayah", 1, 1, 1, 1, 3));
+    player.setTimer(Date.now() - 1);
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ phase: "paused", timer: "off", ayah: 1 });
+    expect(player.snapshot().repeat?.round).toBe(2);
+    expect(player.snapshot().repeated).toBeUndefined();
+  });
+
+  it("goes along with a step, keeps the steps in a passage, and ends where the reader leaves it", async () => {
+    const player = new Player(whole, 18);
+    player.playFrom(18, 54);
+    player.setRepeat(listeningRepeat("ayah", 18, 54, 18, 54, 3));
+    player.skip(1);
+    expect(player.snapshot().repeat).toMatchObject({ fromAyah: 55, toAyah: 55 });
+    // From outside, the voice goes to the passage.
+    player.setRepeat(listeningRepeat("passage", 18, 60, 18, 62, 3));
+    expect(player.snapshot()).toMatchObject({ ayah: 60, phase: "loading" });
+    player.skip(-1);
+    expect(player.snapshot().ayah).toBe(60);
+    player.setReader("alafasy");
+    expect(player.snapshot().repeat).toMatchObject({ fromAyah: 60, toAyah: 62 });
+    player.skipSurah(1);
+    expect(player.snapshot()).toMatchObject({ surah: 19, repeat: undefined });
+
+    // Another surah asked for ends it, on the page that is repeated too.
+    const page = listeningRepeat("page", 112, 1, 114, 6, 2);
+    for (const leave of [() => player.tune(113), () => player.playFrom(113, 1)]) {
+      player.playFrom(112, 1);
+      player.setRepeat(page);
+      leave();
+      expect(player.snapshot()).toMatchObject({ surah: 113, repeat: undefined });
+    }
+    player.playFrom(19, 1);
+
+    // An end of the recitation is an end of the repeat.
+    player.setRepeat(listeningRepeat("surah", 19, 1, 19, 98, 2));
+    player.end();
+    expect(player.snapshot().repeat).toBeUndefined();
   });
 });
 

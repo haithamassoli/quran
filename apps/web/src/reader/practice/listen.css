@@ -1,0 +1,466 @@
+/*
+ * «استمع وردّد» (listen.tsx): the whole window, with the page of the mushaf under a bar and over a dock. The dock is the
+ * last thing in the scroller and sticks to its foot: it covers the lower lines, and at the end of the scroll every line
+ * of the page is above it, whatever its height. In a wide window it stands beside the page.
+ *
+ * The names begin with `recall`: those with `listen` are the listening mode's (listening.css), whose file is loaded ahead.
+ */
+.recall-screen {
+  --recall-top: calc(3.5rem + env(safe-area-inset-top));
+  /* The time to repeat, apart from what is heard. */
+  --turn: var(--tertiary);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  animation: appear 0.2s ease-out;
+}
+.recall-screen[open] {
+  display: flex;
+  flex-direction: column;
+}
+.recall-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  height: var(--recall-top);
+  padding: env(safe-area-inset-top) 0.5rem 0;
+  background: var(--bars);
+  box-shadow: 0 1px var(--edge);
+}
+.recall-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  /* The start is the right side: every page is laid out right to left. */
+  padding-inline: env(safe-area-inset-right) env(safe-area-inset-left);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+.recall-stage {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 0.5rem;
+  /* The outer half of a handle at the edge of the window is no width to scroll to. */
+  overflow-x: clip;
+}
+.recall-page.practice-stage {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 43rem;
+  user-select: none;
+  /* The browser scrolls up and down; across, the finger turns the page. */
+  touch-action: pan-y pinch-zoom;
+}
+.recall-page .mushaf {
+  width: 100%;
+  animation: page 0.28s ease-out;
+}
+/* What is printed around the text steps back with the text around the passage. */
+.recall-page :is(.mushaf > header, .mushaf > footer, .chapter, .ink:not(.word-ink)) {
+  opacity: 0.5;
+}
+/* A line of the page, whose places reader.css gives in the same unit: under its header, one of fifteen. */
+.recall-span,
+.recall-handle {
+  --row: 10.2067cqw;
+  position: absolute;
+  top: calc(8.45cqw + var(--line) * var(--row));
+  height: var(--row);
+}
+.recall-span {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  transition: background-color 0.3s;
+}
+.recall-page[data-done] .recall-span {
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
+}
+.recall-page[data-yours] .recall-span {
+  background: color-mix(in srgb, var(--turn) 20%, transparent);
+}
+.recall-span[data-first] {
+  border-start-start-radius: 0.625rem;
+  border-start-end-radius: 0.625rem;
+}
+.recall-span[data-last] {
+  border-end-start-radius: 0.625rem;
+  border-end-end-radius: 0.625rem;
+}
+/* 44 px across for a finger, and higher than its line; what is seen of it is a bar with a ball at its outer end. */
+.recall-handle {
+  z-index: 4;
+  inset-inline-end: calc(clamp(9px, var(--x) * 100%, 100% - 9px) - 22px);
+  width: 44px;
+  height: calc(var(--row) + 28px);
+  translate: 0 -14px;
+  border-radius: 1rem;
+  cursor: grab;
+  touch-action: none;
+}
+.recall-handle:active {
+  cursor: grabbing;
+}
+.recall-handle::before,
+.recall-handle::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: 50%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.recall-handle::before {
+  inset-block: 12px;
+  width: 3px;
+}
+.recall-handle::after {
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 0 2px var(--background);
+}
+.recall-handle[data-end="from"]::after {
+  top: 2px;
+}
+.recall-handle[data-end="to"]::after {
+  bottom: 2px;
+}
+/* That end is on another page: a ring in place of the ball. */
+.recall-handle[data-outside]::after {
+  background: var(--background);
+  box-shadow: inset 0 0 0 3px var(--primary);
+}
+.recall-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.recall-foot {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: 0 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.recall-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: 100%;
+  max-width: 30rem;
+  /* With very large text the dock scrolls by itself, and leaves some lines of the page over it. */
+  max-height: calc(100dvh - var(--recall-top) - 8rem);
+  padding: 0.875rem;
+  overflow-y: auto;
+  border-radius: 1.875rem;
+  background: var(--bars);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 4px 20px #0000002e;
+  pointer-events: auto;
+}
+.recall-stepper svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.recall-skip svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+.recall-title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  /* Whole before the voice, whose name is cut first: the passage is what is being chosen. */
+  flex: none;
+  max-width: 65%;
+  min-height: 2.75rem;
+  padding-inline: 0.375rem;
+  border-radius: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.recall-title svg,
+.recall-voice svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--muted-foreground);
+  rotate: var(--turned, 0deg);
+  transition: rotate 0.2s;
+}
+.recall-title[aria-expanded="true"] {
+  --turned: 180deg;
+}
+.recall-hint {
+  margin-top: -0.625rem;
+  padding-inline: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.recall-hint ~ .recall-hint {
+  margin-top: 0;
+}
+/* The browser's own list of voices, under a pill that shows the chosen one. */
+.recall-voice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 12rem;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--chip);
+}
+.recall-voice svg {
+  position: absolute;
+  pointer-events: none;
+}
+.recall-voice svg:first-child {
+  inset-inline-start: 0.75rem;
+  color: var(--primary);
+}
+.recall-voice svg:last-child {
+  inset-inline-end: 0.625rem;
+}
+.recall-voice select {
+  width: 100%;
+  height: 2.75rem;
+  padding-inline: 2.25rem 1.875rem;
+  border-radius: inherit;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.recall-voice option {
+  background: var(--popover);
+}
+.recall-stepper {
+  min-width: 0;
+  padding: 0.5rem 0.125rem 0.125rem;
+  border-radius: 1.25rem;
+  background: var(--chip);
+  text-align: center;
+}
+.recall-stepper > span {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.recall-stepper > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.recall-stepper button {
+  display: grid;
+  place-items: center;
+  flex: 0 1 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--primary);
+  touch-action: manipulation;
+}
+.recall-stepper button[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+.recall-stepper output {
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.recall-switch,
+.recall-fields {
+  border-radius: 1.25rem;
+  background: var(--chip);
+}
+.recall-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.25rem;
+  padding-inline: 1rem;
+  cursor: pointer;
+}
+.recall-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+.recall-main {
+  min-height: 3.25rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.recall-chip {
+  background: var(--chip);
+  color: var(--foreground);
+  padding-inline: 0.5rem;
+}
+.recall-state {
+  padding-inline: 0.125rem;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  outline: none;
+}
+.recall-state[data-yours] {
+  color: var(--on-tertiary-container);
+}
+.recall-bead {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid color-mix(in srgb, var(--foreground) 40%, transparent);
+  border-radius: 999px;
+}
+.recall-bead[data-bead="now"] {
+  border-color: var(--primary);
+}
+.recall-bead[data-bead="full"] {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.recall-skip,
+.recall-pause {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 999px;
+  touch-action: manipulation;
+}
+.recall-skip {
+  width: 3.75rem;
+  height: 3.75rem;
+  background: var(--chip);
+}
+.recall-pause {
+  position: relative;
+  width: 6.5rem;
+  height: 6.5rem;
+  color: var(--primary-foreground);
+}
+.recall-pause::before {
+  content: "";
+  position: absolute;
+  inset: 0.75rem;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: background-color 0.3s;
+}
+.recall-pause[data-yours] {
+  color: var(--on-tertiary-container);
+}
+.recall-pause[data-yours]::before {
+  background: var(--tertiary-container);
+}
+.recall-pause > svg:not(.recall-ring) {
+  position: relative;
+  width: 2.125rem;
+  height: 2.125rem;
+  fill: currentColor;
+}
+.recall-count {
+  position: relative;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+/* From the top and to the left, as the page is read. */
+.recall-ring {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+  scale: 1 -1;
+  fill: none;
+  stroke-width: 5;
+}
+.recall-ring circle {
+  stroke: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+.recall-ring circle + circle {
+  stroke: var(--primary);
+  stroke-linecap: round;
+}
+.recall-pause[data-yours] .recall-ring circle + circle {
+  stroke: var(--turn);
+}
+
+/* A small phone keeps some more lines of its page. */
+@media (width < 22.5rem) or (height < 42rem) {
+  .recall-dock {
+    gap: 0.5rem;
+    padding: 0.625rem;
+  }
+  .recall-switch,
+  .recall-main {
+    min-height: 2.75rem;
+  }
+  .recall-stepper {
+    padding-top: 0.25rem;
+  }
+  .recall-pause {
+    width: 5.25rem;
+    height: 5.25rem;
+  }
+  .recall-pause::before {
+    inset: 0.625rem;
+  }
+}
+/* A page alone in a large window is as large as in the exercise. */
+@media (width >= 600px) and (height >= 500px) {
+  .recall-page.practice-stage {
+    width: min(100%, (100dvh - var(--recall-top) - 4.5rem) * 0.587);
+  }
+}
+/* Beside the page where there is room for both, as the portion of the day has its panel (hifz.css). */
+@media (min-width: 60rem), (orientation: landscape) and (min-width: 40rem) {
+  .recall-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  }
+  .recall-foot {
+    top: 0;
+    align-items: center;
+    height: calc(100dvh - var(--recall-top));
+    margin-top: 0;
+    padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .recall-dock {
+    max-height: 100%;
+  }
+  /* The column is narrower than a phone, and has the height for the whole name of the voice. */
+  @media (height >= 500px) {
+    .recall-who {
+      flex-wrap: wrap;
+    }
+    .recall-voice {
+      flex-grow: 1;
+    }
+  }
+}

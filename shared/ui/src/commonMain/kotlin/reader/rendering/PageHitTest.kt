@@ -16,6 +16,13 @@ internal data class AyahSpan(
     operator fun contains(ayah: AyahKey): Boolean = ayah.surah == first.surah && ayah.ayah in first.ayah..last
 }
 
+/** What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. */
+@Immutable
+internal data class TintedAyahs(
+    val selected: AyahSpan?,
+    val repeated: ClosedRange<AyahKey>?,
+)
+
 /** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */
 @Immutable
 internal sealed interface PageHit {
@@ -107,6 +114,24 @@ internal fun MushafPage.markerTapAt(
         }
     }
 }
+
+/**
+ * The ayah a handle dragged to ([x], [y]) stands in, in px relative to the top-left corner of the image area: the one
+ * there, or beside the text (a margin, a surah's title, off the page) the nearest on the nearest line that has one.
+ */
+internal fun MushafPage.ayahNear(
+    geometry: PageGeometry,
+    x: Float,
+    y: Float,
+): AyahKey? =
+    ayahs
+        .flatMap { ayah -> ayah.segments.map { ayah.key to geometry.segmentRect(it) } }
+        .minWithOrNull(
+            compareBy(
+                { (_, row) -> maxOf(row.top - y, y - (row.bottom - 1), 0f) },
+                { (_, row) -> maxOf(row.left - x, x - (row.right - 1), 0f) },
+            ),
+        )?.first
 
 private fun MushafPage.wordAt(
     geometry: PageGeometry,

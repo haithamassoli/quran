@@ -28,6 +28,7 @@ internal class Memorization(
     val words: List<WordRef>,
     initial: MemorizationPreferences,
     ongoing: Recitation? = null,
+    val listen: ListenPractice = ListenPractice(),
     private val save: (MemorizationPreferences) -> Unit,
 ) {
     var options by mutableStateOf(initial)
@@ -191,21 +192,23 @@ private const val PEEK_MILLIS = 2000L
  */
 internal class PracticeSessions(
     private val options: () -> MemorizationPreferences,
+    stayed: () -> Unit = {},
     private val save: (MemorizationPreferences) -> Unit,
 ) {
     private var current: Memorization? = null
+    val listen = ListenPractice(stayed)
 
     fun of(
         page: Int,
         words: List<WordRef>,
     ): Memorization {
         val latest = options()
-        val kept = current?.takeIf { it.page == page && it.words == words }
+        val kept = current?.takeIf { it.page == page && it.words == words } ?: listen.exerciseOn(page, words)
         kept?.adopt(latest)
         // Changing pages replaces the manual exercise, but a voice take owns its microphone until stopped.
         val ongoing = current?.recitation
-        return kept ?: Memorization(page, words, latest, ongoing, save).also {
-            ongoing?.attach(it)
+        return (kept ?: Memorization(page, words, latest, ongoing, listen, save)).also {
+            if (it !== current) ongoing?.attach(it)
             current = it
         }
     }

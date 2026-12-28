@@ -20,6 +20,9 @@ export interface TextPageProps {
   studied?: number;
   /** The ayah being recited, `surah * 1000 + ayah`. */
   playing?: number;
+  /** The first and the last ayah of the passage the recitation repeats. */
+  repeatFrom?: number;
+  repeatTo?: number;
   voice?: VoiceMark;
   hideTip?: boolean;
   /** The text size, a factor of the default (0.8 to 2.5). */
@@ -61,6 +64,8 @@ export function TextPage({
   last,
   studied,
   playing,
+  repeatFrom,
+  repeatTo,
   voice,
   hideTip,
   scale,
@@ -143,6 +148,8 @@ export function TextPage({
             selected={studied ?? shown}
             last={studied ? undefined : until}
             playing={playing}
+            repeatFrom={repeatFrom}
+            repeatTo={repeatTo}
             voice={voice}
             highlight={highlight}
             onAyah={onAyah}

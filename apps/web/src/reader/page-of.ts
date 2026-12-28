@@ -12,6 +12,24 @@ function counted({ surahs }: Catalog, pages: number[], surah: number, ayah: numb
   }
 }
 
+/** The stretch of each surah on [page]; nothing with a catalog that does not count the ayahs of its pages. */
+export function ayahsOfPage({ surahs, pages }: Catalog, page: number) {
+  const count = pages?.[page - 1];
+  if (!pages || !count) return undefined;
+  // The ayahs of the mushaf before the page, and with it.
+  const before = pages.slice(0, page - 1).reduce((sum, ayahs) => sum + ayahs, 0);
+  const until = before + count;
+  const found: { surah: number; first: number; last: number }[] = [];
+  let start = 0;
+  for (const info of surahs) {
+    const first = Math.max(1, before - start + 1);
+    const last = Math.min(info.count, until - start);
+    if (first <= last) found.push({ surah: info.surah, first, last });
+    start += info.count;
+  }
+  return found;
+}
+
 // For a catalog without the counts of its pages, of a mushaf downloaded before they were added or still in the
 // browser's cache: the page of every ayah from the texts of them all, which that download has. Loaded once, when a page
 // is first needed that such a catalog does not give, and read at once after that.
