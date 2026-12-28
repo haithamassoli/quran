@@ -7,8 +7,8 @@ import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzRequest
 import com.haithamassoli.aywabayan.core.hifz.heard
 import com.haithamassoli.aywabayan.core.hifz.juzRequest
+import com.haithamassoli.aywabayan.core.hifz.lines
 import com.haithamassoli.aywabayan.core.hifz.quickRequest
-import com.haithamassoli.aywabayan.core.hifz.surahRequest
 
 /** The `HifzRequest` of «اختبار سريع», the same as on the phones. */
 @JsExport
@@ -17,8 +17,9 @@ fun hifzQuickRequest(): String = json.encodeToString(HifzRequest.serializer(), q
 @JsExport
 fun hifzJuzRequest(juz: Int): String = json.encodeToString(HifzRequest.serializer(), juzRequest(juz))
 
+/** The lines of the mushaf that the answer to a `HifzQuestion` fills. */
 @JsExport
-fun hifzSurahRequest(surah: Int): String = json.encodeToString(HifzRequest.serializer(), surahRequest(surah))
+fun hifzLines(question: String): Int = json.decodeFromString(HifzQuestion.serializer(), question).lines
 
 /**
  * What the microphone made of an answer, a `HifzHeard`: its `grade` is `null` when it heard too little. [question] is a

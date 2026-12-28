@@ -10,9 +10,13 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPairResult
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
+import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzRequest
+import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzSimilar
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.HifzSuggestion
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.HifzView
@@ -25,12 +29,15 @@ import com.haithamassoli.aywabayan.core.hifz.duePairs
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.hifzSimilar
+import com.haithamassoli.aywabayan.core.hifz.hifzSuggestions
+import com.haithamassoli.aywabayan.core.hifz.hintedGrade
 import com.haithamassoli.aywabayan.core.hifz.index
 import com.haithamassoli.aywabayan.core.hifz.lessonTwins
 import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.pairsToAsk
 import com.haithamassoli.aywabayan.core.hifz.previous
+import com.haithamassoli.aywabayan.core.hifz.scopeRequest
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
 import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
@@ -83,16 +90,31 @@ class HifzBook internal constructor(
     /** The `HifzPlan` with half as much to memorize, or `null` when that would be no lesson. */
     fun halvedPlan(): String? = record.plan.halved?.let { json.encodeToString(HifzPlan.serializer(), it) }
 
-    /** `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs, [similar] the table when it is at hand. */
+    /**
+     * `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs, [similar] the table when it is at hand, and
+     * [before] the `HifzQuestion[]` a test without a number of questions asked so far: `null` at its start.
+     */
     fun deck(
         request: String,
         texts: Array<String>,
         similar: SimilarBook?,
+        before: String?,
     ): String {
         val asked = json.decodeFromString(HifzRequest.serializer(), request)
-        val questions = deck(record, asked, texts.toList(), similar = similar?.table)
-        return json.encodeToString(ListSerializer(HifzQuestion.serializer()), questions)
+        val list = ListSerializer(HifzQuestion.serializer())
+        val past = before?.let { json.decodeFromString(list, it) }.orEmpty()
+        return json.encodeToString(list, deck(record, asked, texts.toList(), similar = similar?.table, before = past))
     }
+
+    /** `HifzSuggestion[]`: the tests worth taking today; [kept] are the ids of the comparisons the reader saved. */
+    fun suggestions(
+        today: Int,
+        kept: Array<String>,
+    ): String =
+        json.encodeToString(
+            ListSerializer(HifzSuggestion.serializer()),
+            hifzSuggestions(record, today, kept.toSet()),
+        )
 
     /** The `HifzTest` before this one that asked about the same thing, or `null`. */
     fun previousTest(test: String): String? =
@@ -196,7 +218,13 @@ fun hifzGrade(
     lines: Int,
 ): String = grade(faults, lines).name.lowercase()
 
-/** A `HifzTest` from `HifzAnswer[]`; [marking] is a `HifzMarking`, or `null` outside an exam. */
+/**
+ * A `HifzTest` from `HifzAnswer[]`; [marking] is a `HifzMarking`, or `null` outside an exam, and [name] what the test is
+ * called when it has a name.
+ *
+ * LongParameterList is suppressed: only plain values cross, so they come one by one.
+ */
+@Suppress("LongParameterList")
 @JsExport
 fun hifzTest(
     kind: String,
@@ -205,6 +233,7 @@ fun hifzTest(
     at: Double,
     today: Int,
     marking: String?,
+    name: String?,
 ): String =
     json.encodeToString(
         HifzTest.serializer(),
@@ -215,8 +244,29 @@ fun hifzTest(
             at.toLong(),
             today,
             marking?.let { json.decodeFromString(HifzMarking.serializer(), it) },
+            name,
         ),
     )
+
+/** The grade of an answer some words of which were told: see `hintedGrade` in `HifzTests.kt`. */
+@JsExport
+fun hifzHintedGrade(
+    grade: String,
+    hints: Int,
+): String = hintedGrade(HifzStrength.valueOf(grade.uppercase()), hints).name.lowercase()
+
+/** The `HifzRequest` about a `HifzScope`, with its `HifzQuestionKind[]`. */
+@JsExport
+fun hifzScopeRequest(
+    scope: String,
+    kinds: String,
+    count: Int,
+    lines: Int,
+): String {
+    val parts = json.decodeFromString(HifzScope.serializer(), scope)
+    val asked = json.decodeFromString(ListSerializer(HifzQuestionKind.serializer()), kinds)
+    return json.encodeToString(HifzRequest.serializer(), scopeRequest(parts, asked, count, lines))
+}
 
 /** What a placement test found, or `null` while it must go on. */
 @JsExport

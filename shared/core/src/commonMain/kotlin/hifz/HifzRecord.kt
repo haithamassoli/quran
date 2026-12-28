@@ -27,6 +27,8 @@ data class HifzRecord(
     val started: Boolean = false,
     /** The similar ayahs the reader mixed or told apart, by [HifzPair.id]. */
     val pairs: List<HifzPair> = emptyList(),
+    /** The tests the reader put together, the first kept first. */
+    val saved: List<HifzSavedTest> = emptyList(),
 )
 
 /** How firmly something is memorized, and equally how one recitation of it went. In rising order. */
@@ -284,6 +286,16 @@ data class HifzTest(
     val missed: List<String> = emptyList(),
     /** The surah it was about, when it was one alone: a [HifzTestKind.JUZ] to the apps from before there were such. */
     val surah: Int? = null,
+    /** What it was called: a test the reader kept, or was offered. */
+    val name: String? = null,
+    /** The parts it was about, when they were not simply the pages; those are then only what it lies between. */
+    val scope: HifzScope? = null,
+    /** Of a test about single ayahs, those that were right, `surah:ayah`: they need not be asked again soon. */
+    val held: List<String> = emptyList(),
+    /** What it asked for; empty in a test from before this was kept, and in one of chosen pairs. */
+    val kinds: List<HifzQuestionKind> = emptyList(),
+    /** A clock or the reader ended it, and not its number of questions. */
+    val open: Boolean = false,
 )
 
 /** The days after memorizing on which it is reviewed again, before it joins the round. */

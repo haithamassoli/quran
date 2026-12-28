@@ -73,6 +73,19 @@ sealed interface HifzCommand {
         val units: List<Int>,
         val grade: HifzStrength,
     ) : HifzCommand
+
+    /** Keeps a test under its name, or changes the one with its id. */
+    @Serializable
+    @SerialName("save")
+    data class Save(
+        val test: HifzSavedTest,
+    ) : HifzCommand
+
+    @Serializable
+    @SerialName("unsave")
+    data class Unsave(
+        val id: Long,
+    ) : HifzCommand
 }
 
 /** Ayahs of a unit the reader says they know; the whole unit without [from] and [to]. */
@@ -103,8 +116,15 @@ fun HifzRecord.after(
 ): HifzRecord =
     when (command) {
         is HifzCommand.Begin -> {
-            HifzRecord(command.plan, units, active = active, tests = tests, started = true, pairs = pairs)
-                .knowing(command.known)
+            HifzRecord(
+                command.plan,
+                units,
+                active = active,
+                tests = tests,
+                started = true,
+                pairs = pairs,
+                saved = saved,
+            ).knowing(command.known)
                 .planned(today)
         }
 
@@ -146,6 +166,14 @@ fun HifzRecord.after(
 
         is HifzCommand.Place -> {
             placed(command, today).planned(today)
+        }
+
+        is HifzCommand.Save -> {
+            keeping(command.test)
+        }
+
+        is HifzCommand.Unsave -> {
+            copy(saved = saved.filter { it.id != command.id })
         }
     }
 

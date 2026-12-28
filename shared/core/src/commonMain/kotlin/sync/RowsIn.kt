@@ -45,6 +45,7 @@ internal fun HifzRecord.changed(changes: Map<String, JsonElement?>): HifzRecord 
         tests = tests.with(changes.of(Kinds.hifzTest)) { it.at }.sortedByDescending { it.at },
         started = plan.started,
         pairs = pairs.with(changes.of(Kinds.hifzPair)) { it.id }.sortedBy { it.id },
+        saved = saved.with(changes.of(Kinds.hifzSaved)) { it.id }.sortedBy { it.id },
     ).repaired()
 }
 

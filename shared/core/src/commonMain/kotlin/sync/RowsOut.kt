@@ -28,6 +28,7 @@ internal fun Rows.rowsOf(hifz: HifzRecord) {
     for (unit in hifz.units) put(Kinds.hifzUnit, unit.id, unit)
     for (test in hifz.tests) put(Kinds.hifzTest, test.at, test)
     for (pair in hifz.pairs) put(Kinds.hifzPair, pair.id, pair)
+    for (test in hifz.saved) put(Kinds.hifzSaved, test.id, test)
 }
 
 internal fun Rows.rowsOf(wird: WirdRecord) {

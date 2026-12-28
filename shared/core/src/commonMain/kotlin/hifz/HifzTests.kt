@@ -63,44 +63,14 @@ data class HifzQuestion(
     val options: List<Int> = emptyList(),
 )
 
-@Serializable
-data class HifzRequest(
-    /** Pages to ask about. What of them is memorized is asked, or all of them when nothing is. */
-    val firstPage: Int,
-    val lastPage: Int,
-    val kinds: List<HifzQuestionKind>,
-    val count: Int,
-    /** How much to recite from a [HifzQuestionKind.CONTINUE]. */
-    val lines: Int = 3,
-    /** Ask more about what is weak or long unrecited. An exam does not. */
-    val leaning: Boolean = true,
-    /** The similar ayahs to ask about, by [pairId], and nothing else; [count], the pages and [kinds] say nothing then. */
-    val pairs: List<String> = emptyList(),
-    /** Ask about this surah alone: it can begin or end within a page of the range. */
-    val surah: Int? = null,
-)
-
-/** «اختبار سريع»: three questions out of all that is memorized, each answered in a few words or lines. */
-fun quickRequest(): HifzRequest =
-    HifzRequest(1, Mushaf.PAGE_COUNT, listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.COMPLETE), QUICK_QUESTIONS)
-
-fun juzRequest(juz: Int): HifzRequest {
-    val pages = MushafUnits.pagesOfJuz(juz)
-    val kinds = listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.PREVIOUS, HifzQuestionKind.JOIN)
-    return HifzRequest(pages.first, pages.last, kinds, JUZ_QUESTIONS)
-}
-
-/** Without [HifzQuestionKind.JOIN]: many surahs end before a page does. */
-fun surahRequest(surah: Int): HifzRequest {
-    val units = MushafUnits.ofSurah(surah)
-    val kinds = listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.COMPLETE, HifzQuestionKind.PREVIOUS)
-    return HifzRequest(units.first().page, units.last().page, kinds, SURAH_QUESTIONS, surah = surah)
-}
-
 /**
  * Up to [HifzRequest.count] questions, spread over the pages: they are split into as many stretches and each gives
  * one, so no juz is judged by one corner of it. [texts] are the ayahs of the whole Quran, in the script to show.
  * [HifzQuestionKind.SIMILAR] pairs come from [similar], the scholars' table, and by the wording where it has none.
+ *
+ * An [open][HifzRequest.open] test can end after any question, so its questions come in no order: in that of the Quran
+ * it would only ever ask about the beginning. Once they are answered it goes on with another deck, for which [before]
+ * are the questions so far: what they asked comes again only when nothing else is left.
  */
 fun hifzDeck(
     record: HifzRecord,
@@ -108,7 +78,8 @@ fun hifzDeck(
     texts: List<String>,
     random: Random = Random.Default,
     similar: SimilarTable? = null,
-): List<HifzQuestion> = Asker(record, request, texts, random, similar).deck()
+    before: List<HifzQuestion> = emptyList(),
+): List<HifzQuestion> = Asker(record, request, texts, random, similar).deck(before)
 
 private class Asker(
     record: HifzRecord,
@@ -120,6 +91,10 @@ private class Asker(
     private val states = record.units.associateBy { it.id }
     private val ayahs: List<Int>
     private val scope: Set<Int>
+
+    /** What gave no question once gives none again: looking for the only page end of a surah goes over it many times. */
+    private val without = mutableSetOf<Pair<HifzQuestionKind, Int>>()
+    private val others = mutableMapOf<Int, Int?>()
     private val copies by lazy { texts.groupingBy { it }.eachCount() }
     private val memorized = record.memorized
     private val twins = Twins(texts, similar, record, memorized)
@@ -130,17 +105,21 @@ private class Asker(
             .toSet()
 
     init {
+        val parts = request.scope?.repaired()
         val units =
-            (request.firstPage..request.lastPage)
-                .flatMap(MushafUnits::ofPage)
-                .filter { request.surah == null || it.surah == request.surah }
+            parts?.resolved()
+                ?: (request.firstPage..request.lastPage)
+                    .flatMap(MushafUnits::ofPage)
         val known =
             units.mapNotNull { unit ->
                 states[unit.id]?.let { ayahIndex(unit.surah, it.from)..ayahIndex(unit.surah, it.to) }
             }
         val whole = units.map { ayahIndex(it.surah, it.firstAyah)..ayahIndex(it.surah, it.lastAyah) }
-        ayahs = known.ifEmpty { whole }.flatten()
-        scope = ayahs.toSet()
+        // Parts the reader chose or was offered are of what they know: a stranger to them is asked nothing.
+        val around = if (parts == null) known.ifEmpty { whole }.flatten() else known.flatten()
+        scope = around.toSet()
+        val single = parts?.ayahs.orEmpty().toSet()
+        ayahs = if (single.isEmpty()) around else around.filter { it in single }
     }
 
     /** One question a pair, about an ayah of it the reader memorized. */
@@ -151,11 +130,32 @@ private class Asker(
             HifzQuestion(HifzQuestionKind.SIMILAR, other, asked, asked)
         }
 
-    fun deck(): List<HifzQuestion> {
-        if (request.pairs.isNotEmpty() || ayahs.isEmpty()) return paired()
-        val count = request.count.coerceIn(1, ayahs.size)
+    fun deck(before: List<HifzQuestion>): List<HifzQuestion> =
+        when {
+            request.pairs.isNotEmpty() || ayahs.isEmpty() -> paired()
+            !request.open -> deck(request.count, mutableSetOf())
+            else -> further(before).shuffled(random)
+        }
+
+    /**
+     * What was not asked yet, then what was asked once, and so on: every ayah has its turn before any has another. The
+     * one on the screen does not follow itself while there is another.
+     */
+    private fun further(before: List<HifzQuestion>): List<HifzQuestion> {
+        val times = before.flatMap { it.about }.groupingBy { it }.eachCount()
+        val last = before.lastOrNull()?.about.orEmpty()
+        return (0..(times.values.maxOrNull() ?: 0))
+            .firstNotNullOfOrNull { turn ->
+                deck(OPEN_DECK, (times.filterValues { it > turn }.keys + last).toMutableSet()).ifEmpty { null }
+            } ?: deck(1, mutableSetOf())
+    }
+
+    private fun deck(
+        most: Int,
+        asked: MutableSet<Int>,
+    ): List<HifzQuestion> {
+        val count = most.coerceIn(1, ayahs.size)
         val kinds = request.kinds.shuffled(random)
-        val asked = mutableSetOf<Int>()
         return (0 until count).mapNotNull { n ->
             val stretch = ayahs.subList(ayahs.size * n / count, ayahs.size * (n + 1) / count)
             // A stretch without a question of this kind (no page ends in it) tries the others, then the whole.
@@ -163,10 +163,7 @@ private class Asker(
             val question =
                 turns.firstNotNullOfOrNull { ask(it, stretch, asked) }
                     ?: turns.firstNotNullOfOrNull { ask(it, ayahs, asked) }
-            question?.also {
-                asked += it.ayah
-                if (it.kind == HifzQuestionKind.SIMILAR) asked += it.first
-            }
+            question?.also { asked += it.about }
         }
     }
 
@@ -176,12 +173,14 @@ private class Asker(
         asked: Set<Int>,
     ): HifzQuestion? =
         from
-            .filter { it !in asked }
+            .filter { it !in asked && kind to it !in without }
             // The lowest of random numbers, each divided by a weight, is a weighted choice.
             .map { it to -kotlin.math.ln(1 - random.nextDouble()) / weight(it) }
             .sortedBy { it.second }
-            .take(TRIES)
-            .firstNotNullOfOrNull { question(kind, it.first) }
+            .asSequence()
+            .mapNotNull { (ayah) -> question(kind, ayah).also { if (it == null) without += kind to ayah } }
+            // Two can have the same ayah beside them: one whose other was not shown yet goes first.
+            .run { firstOrNull { it.about.none(asked::contains) } ?: firstOrNull() }
 
     private fun weight(ayah: Int): Double {
         val state = states[MushafUnits.ofAyah(AllAyahs[ayah]).id]?.state
@@ -202,7 +201,7 @@ private class Asker(
         val next = (ayah + 1).takeIf { it in scope }
         return when (kind) {
             HifzQuestionKind.CONTINUE -> {
-                HifzQuestion(kind, ayah, ayah, reach(ayah)).takeIf { ' ' in texts[ayah].trim() }
+                going(ayah)
             }
 
             HifzQuestionKind.COMPLETE -> {
@@ -241,10 +240,15 @@ private class Asker(
 
             HifzQuestionKind.SIMILAR -> {
                 // The other one is shown and this one asked for, so that a miss is kept where it is memorized.
-                twins.of(ayah)?.let { HifzQuestion(kind, it, ayah, ayah) }
+                others.getOrPut(ayah) { twins.of(ayah) }?.let { HifzQuestion(kind, it, ayah, ayah) }
             }
         }
     }
+
+    /** An ayah of one word is on the screen whole: there must be something after it to go on with. */
+    private fun going(ayah: Int): HifzQuestion? =
+        HifzQuestion(HifzQuestionKind.CONTINUE, ayah, ayah, reach(ayah))
+            .takeIf { it.last > ayah || ' ' in texts[ayah].trim() }
 
     /** The last ayah to recite from [ayah]: it fills the lines, without leaving what is asked about. */
     private fun reach(ayah: Int): Int {
@@ -256,18 +260,6 @@ private class Asker(
         }
         return last
     }
-
-    private fun lines(ayah: Int): Int = AllAyahs[ayah].let { MushafUnits.ofAyah(it).lines(it.ayah, it.ayah) }
-
-    private fun opensPage(
-        unit: MushafUnit,
-        key: AyahKey,
-    ) = key.ayah == unit.firstAyah && MushafUnits.ofPage(unit.page).first().id == unit.id
-
-    private fun closesPage(
-        unit: MushafUnit,
-        key: AyahKey,
-    ) = key.ayah == unit.lastAyah && unit.lastAyah < Surahs.all[unit.surah - 1].ayahCount
 
     private fun order(ayah: Int): HifzQuestion? {
         val group = (ayah until ayah + ORDERED).toList()
@@ -294,6 +286,31 @@ private class Asker(
         return HifzQuestion(HifzQuestionKind.PLACE, ayah, ayah, ayah, (others + surah).shuffled(random))
     }
 }
+
+/** The ayahs a question asks about: a similar one shows one and asks for the other. */
+private val HifzQuestion.about: Set<Int> get() =
+    if (kind ==
+        HifzQuestionKind.SIMILAR
+    ) {
+        setOf(ayah, first)
+    } else {
+        setOf(ayah)
+    }
+
+/** The lines of the mushaf that the answer to a question fills. */
+val HifzQuestion.lines: Int get() = (first..last).sumOf(::lines)
+
+private fun lines(ayah: Int): Int = AllAyahs[ayah].let { MushafUnits.ofAyah(it).lines(it.ayah, it.ayah) }
+
+private fun opensPage(
+    unit: MushafUnit,
+    key: AyahKey,
+) = key.ayah == unit.firstAyah && MushafUnits.ofPage(unit.page).first().id == unit.id
+
+private fun closesPage(
+    unit: MushafUnit,
+    key: AyahKey,
+) = key.ayah == unit.lastAyah && unit.lastAyah < Surahs.all[unit.surah - 1].ayahCount
 
 /**
  * Which ayah a [HifzQuestionKind.SIMILAR] question sets beside another: a memorized one, as nobody can be asked to tell
@@ -361,9 +378,15 @@ data class HifzAnswer(
 ) {
     /** The reader did not know it, or was told it: what to go over again. */
     val missed: Boolean get() = grade <= HifzStrength.WEAK || openings > 0
+
+    /** The ayahs to go over again after a miss: where it went wrong, or where the answer begins when nobody knows. */
+    val wrong: List<Int> get() = ayahs.ifEmpty { listOf(question.first) }
 }
 
-/** The test to keep, from its answers. With [marking] a question starts at its share of 100 and loses marks. */
+/**
+ * The test to keep, from its answers. With [marking] a question starts at its share of 100 and loses marks. [name] is
+ * what the reader called it, or what it was offered as.
+ */
 fun hifzTest(
     kind: HifzTestKind,
     request: HifzRequest,
@@ -371,35 +394,22 @@ fun hifzTest(
     at: Long,
     today: Int,
     marking: HifzMarking? = null,
+    name: String? = null,
 ): HifzTest {
-    val share = HUNDRED * HUNDRED / answers.size.coerceAtLeast(1)
+    // In hundredths of a mark and times the number of questions, so that nothing is lost however many there are.
+    val whole = HUNDRED * HUNDRED.toLong()
     val marks =
         answers.sumOf { answer ->
+            val off = marking?.let { answer.prompts * it.prompt + answer.openings * it.opening } ?: 0
             when {
-                answer.grade == HifzStrength.LOST -> {
-                    0
-                }
-
-                marking != null -> {
-                    (share - answer.prompts * marking.prompt - answer.openings * marking.opening)
-                        .coerceAtLeast(
-                            0,
-                        )
-                }
-
-                answer.grade == HifzStrength.STRONG -> {
-                    share
-                }
-
-                answer.grade == HifzStrength.FAIR -> {
-                    share / 2
-                }
-
-                else -> {
-                    0
-                }
+                answer.grade == HifzStrength.LOST -> 0
+                marking != null -> (whole - off * answers.size).coerceAtLeast(0)
+                answer.grade == HifzStrength.STRONG -> whole
+                answer.grade == HifzStrength.FAIR -> whole / 2
+                else -> 0
             }
         }
+    val unit = HUNDRED.toLong() * answers.size.coerceAtLeast(1)
     val missed = answers.filter { it.missed }
     return HifzTest(
         at = at,
@@ -409,32 +419,62 @@ fun hifzTest(
         lastPage = request.lastPage,
         asked = answers.size,
         right = answers.count { !it.missed },
-        score = (marks + HUNDRED / 2) / HUNDRED,
-        missed =
-            missed
-                .flatMap {
-                    it.ayahs.ifEmpty {
-                        listOf(
-                            it.question.first,
-                        )
-                    }
-                }.distinct()
-                .map { AllAyahs[it].toString() },
-        surah = request.surah,
+        score = ((marks + unit / 2) / unit).toInt(),
+        missed = missed.flatMap { it.wrong }.distinct().map { "${ayahAt(it)}" },
+        name = name,
+        scope = request.scope,
+        held =
+            answers
+                .filter { !it.missed && request.scope?.ayahs?.isNotEmpty() == true }
+                .map { "${ayahAt(it.question.first)}" }
+                .distinct(),
+        // Pairs are other ones each time.
+        kinds = request.kinds.takeIf { request.pairs.isEmpty() }.orEmpty(),
+        open = request.open,
     )
 }
 
 /**
- * The test before [test] that asked about the same thing, to set its score beside. Three quick questions out of
- * everything, or a practice of chosen kinds, are too different from one time to the next, and so are an exam of five and
- * one of twenty.
+ * How an answer went that [hints] words of it were told to the reader for, outside an exam, whatever they or the
+ * microphone made of the rest: one word is a slip, more of them are no recall.
+ */
+fun hintedGrade(
+    grade: HifzStrength,
+    hints: Int,
+): HifzStrength =
+    when (hints) {
+        0 -> grade
+        1 -> minOf(grade, HifzStrength.FAIR)
+        else -> minOf(grade, HifzStrength.WEAK)
+    }
+
+/**
+ * The test before [test] that asked the same about the same parts, to set its score beside. An exam of five questions and
+ * one of twenty are too different, but where a clock or the reader ended both, enough questions in each will do. Three
+ * quick ones out of everything say nothing of the three before them, and a placement shows no score.
  */
 fun List<HifzTest>.previous(test: HifzTest): HifzTest? =
     filter {
-        test.kind in ComparedKinds && it.kind == test.kind && it.at < test.at &&
-            it.firstPage == test.firstPage && it.lastPage == test.lastPage && it.surah == test.surah &&
-            it.asked == test.asked
+        it.at < test.at && it.kind == test.kind && it.parts == test.parts &&
+            // Those from before the kinds were kept asked what every test of a juz, and every exam, does.
+            (test.kind in ComparedKinds || (it.kinds.isNotEmpty() && it.kinds.toSet() == test.kinds.toSet())) &&
+            it.kind !in LoneKinds && it.open == test.open &&
+            (it.asked == test.asked || (test.open && minOf(it.asked, test.asked) >= TELLING_QUESTIONS))
     }.maxByOrNull { it.at }
+
+/** What it was about in one way of saying it, whichever version of the apps or way of choosing it came from. */
+private val HifzTest.parts: HifzScope
+    get() {
+        val parts = scope?.sorted() ?: surah?.let { HifzScope(surahs = listOf(it)) }
+        val pages = if (parts == null) HifzPages(firstPage, lastPage) else parts.pages.singleOrNull()
+        if (pages == null || parts?.copy(pages = emptyList())?.isEverything == false) return parts ?: HifzScope()
+        val juz = (1..MushafUnits.JUZS).find { MushafUnits.pagesOfJuz(it) == pages.first..pages.last }
+        return when {
+            pages == HifzPages(1, Mushaf.PAGE_COUNT) -> HifzScope()
+            juz != null -> HifzScope(juzs = listOf(juz))
+            else -> HifzScope(pages = listOf(pages))
+        }
+    }
 
 /**
  * What [right] of [asked] questions about a juz say of it, or `null` when more must be asked: five questions, and five
@@ -461,13 +501,15 @@ fun placementRounds(deck: List<HifzQuestion>): List<HifzQuestion> =
 
 const val PLACEMENT_ROUND = 5
 private val ComparedKinds = setOf(HifzTestKind.JUZ, HifzTestKind.EXAM)
-private const val QUICK_QUESTIONS = 3
+private val LoneKinds = setOf(HifzTestKind.QUICK, HifzTestKind.PLACEMENT)
 
-/** «سؤال من كل ربع»: a juz has eight. */
-private const val JUZ_QUESTIONS = 8
-private const val SURAH_QUESTIONS = 5
+/** Of a test that has no number of questions: a time in which few answer more. */
+private const val OPEN_DECK = 30
+
+/** From so many a share of right answers says something, however many there were. */
+private const val TELLING_QUESTIONS = 5
+
 private const val PLACEMENT_PASS = 8
-private const val TRIES = 40
 private const val WEAK_WEIGHT = 3.0
 private const val UNSURE_WEIGHT = 2.0
 private const val ORDERED = 4
