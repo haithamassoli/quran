@@ -74,6 +74,9 @@ interface Props {
   last?: number;
   /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
   playing?: number;
+  /** The first and the last ayah of the passage the recitation repeats, drawn in `--repeating` under the one recited. */
+  repeatFrom?: number;
+  repeatTo?: number;
   voice?: VoiceMark;
   /** The tajweed mushaf: the page in its tajweed colours. */
   tajweed?: boolean;
@@ -180,6 +183,8 @@ function MushafPage({
   selected,
   last,
   playing,
+  repeatFrom,
+  repeatTo,
   voice,
   highlight,
   onAyah,
@@ -248,6 +253,9 @@ function MushafPage({
                         : recited === rect.key
                           ? "var(--playing)"
                           : (highlight?.(rect.key) ??
+                            (repeatFrom && rect.key >= repeatFrom && rect.key <= (repeatTo ?? 0)
+                              ? "var(--repeating)"
+                              : undefined) ??
                             (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
                     return (
                       <button

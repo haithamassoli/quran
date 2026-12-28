@@ -60,6 +60,8 @@ export function TextColumn({
   selected,
   last: until,
   playing,
+  repeatFrom,
+  repeatTo,
   voice,
   marks,
   panes,
@@ -73,6 +75,9 @@ export function TextColumn({
   /** The last ayah of a range a link names, from `selected`; it may be on a later page. */
   last?: number;
   playing?: number;
+  /** The first and the last ayah of the passage the recitation repeats. */
+  repeatFrom?: number;
+  repeatTo?: number;
   voice?: VoiceMark;
   /** The words with a line under them (text-rows.tsx). */
   marks?: (key: number) => number[];
@@ -364,6 +369,10 @@ export function TextColumn({
             last: until,
           })}
           playing={own(playing, shown)}
+          {...(shown.ayahs.some((ayah) => tinted(ayah.key, repeatFrom, repeatTo)) && {
+            repeatFrom,
+            repeatTo,
+          })}
           marks={marks}
           voice={voice && own(Math.floor(voice.key / 1000), shown) ? voice : undefined}
         />
