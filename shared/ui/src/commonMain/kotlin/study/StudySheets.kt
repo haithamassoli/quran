@@ -425,12 +425,12 @@ fun TafsirManagerScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<TafsirManagerViewModel>()
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val tafsirs by viewModel.tafsirs.collectAsStateWithLifecycle()
     TafsirManagerContent(
-        state = state,
+        tafsirs = tafsirs,
+        messages = viewModel.messages,
         onDownload = viewModel::download,
         onDelete = viewModel::delete,
-        onMessageDismiss = viewModel::messageShown,
         onBack = onBack,
         onOpenDownloads = onOpenDownloads,
         modifier = modifier,

@@ -8,7 +8,6 @@ import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 internal class TafsirManagerViewModelTest : MainDispatcherTest() {
     private val repository = FakeDownloadedTafsirRepository()
@@ -19,12 +18,11 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
     @Test
     fun aDownloadInstallsTheBookWithoutAMessage() =
         runTest {
-            viewModel.state.test {
+            viewModel.messages.test {
                 viewModel.download("qurtubi")
 
-                val state = expectMostRecentItem()
-                assertEquals(TafsirDownloadState.Downloaded, state.stateOf("qurtubi"))
-                assertNull(state.message)
+                assertEquals(TafsirDownloadState.Downloaded, stateOf("qurtubi"))
+                expectNoEvents()
             }
         }
 
@@ -38,18 +36,15 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
                     TafsirOperationException.Reason.InvalidFile to TafsirManagerMessage.InvalidFile,
                     TafsirOperationException.Reason.Storage to TafsirManagerMessage.DownloadFailed,
                 )
-            viewModel.state.test {
+            viewModel.messages.test {
                 expected.forEach { (reason, message) ->
                     repository.downloadFailure = TafsirOperationException(reason, "failed")
 
                     viewModel.download("qurtubi")
 
-                    val state = expectMostRecentItem()
-                    assertEquals(message, state.message)
-                    assertEquals(TafsirDownloadState.NotDownloaded, state.stateOf("qurtubi"))
-                    viewModel.messageShown()
+                    assertEquals(message, awaitItem())
+                    assertEquals(TafsirDownloadState.NotDownloaded, stateOf("qurtubi"))
                 }
-                cancelAndIgnoreRemainingEvents()
             }
         }
 
@@ -58,10 +53,10 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
         runTest {
             repository.downloadFailure = IllegalStateException("platform error")
 
-            viewModel.state.test {
+            viewModel.messages.test {
                 viewModel.download("qurtubi")
 
-                assertEquals(TafsirManagerMessage.DownloadFailed, expectMostRecentItem().message)
+                assertEquals(TafsirManagerMessage.DownloadFailed, awaitItem())
             }
         }
 
@@ -71,12 +66,11 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
             repository.setState("qurtubi", TafsirDownloadState.Downloaded)
             repository.deleteFailure = TafsirOperationException(TafsirOperationException.Reason.Storage, "locked")
 
-            viewModel.state.test {
+            viewModel.messages.test {
                 viewModel.delete("qurtubi")
 
-                val state = expectMostRecentItem()
-                assertEquals(TafsirManagerMessage.DeleteFailed, state.message)
-                assertEquals(TafsirDownloadState.Downloaded, state.stateOf("qurtubi"))
+                assertEquals(TafsirManagerMessage.DeleteFailed, awaitItem())
+                assertEquals(TafsirDownloadState.Downloaded, stateOf("qurtubi"))
             }
         }
 
@@ -85,30 +79,31 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
         runTest {
             repository.setState("qurtubi", TafsirDownloadState.Downloaded)
 
-            viewModel.state.test {
+            viewModel.messages.test {
                 viewModel.delete("qurtubi")
 
-                val state = expectMostRecentItem()
-                assertEquals(TafsirDownloadState.NotDownloaded, state.stateOf("qurtubi"))
-                assertNull(state.message)
+                assertEquals(TafsirDownloadState.NotDownloaded, stateOf("qurtubi"))
+                expectNoEvents()
             }
         }
 
+    /** Kept as one state, the second of two equal failures was no change and was never said. */
     @Test
-    fun aShownMessageIsCleared() =
+    fun aFailureLikeTheLastOneIsSaidToo() =
         runTest {
-            repository.downloadFailure =
-                TafsirOperationException(TafsirOperationException.Reason.SourceUnavailable, "no source")
+            repository.downloadFailure = TafsirOperationException(TafsirOperationException.Reason.Network, "offline")
 
-            viewModel.state.test {
+            viewModel.messages.test {
                 viewModel.download("qurtubi")
-                assertEquals(TafsirManagerMessage.SourceUnavailable, expectMostRecentItem().message)
+                viewModel.download("qurtubi")
 
-                viewModel.messageShown()
-
-                assertNull(awaitItem().message)
+                assertEquals(TafsirManagerMessage.Network, awaitItem())
+                assertEquals(TafsirManagerMessage.Network, awaitItem())
             }
         }
 
-    private fun TafsirManagerUiState.stateOf(slug: String) = items.first { it.first.slug == slug }.second
+    private fun stateOf(slug: String) =
+        viewModel.tafsirs.value
+            .first { it.first.slug == slug }
+            .second
 }

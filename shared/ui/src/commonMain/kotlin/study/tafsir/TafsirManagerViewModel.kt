@@ -5,19 +5,12 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.TafsirOperationException
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
-
-internal data class TafsirManagerUiState(
-    val items: List<ManagedTafsir>,
-    /** A failure to tell the reader about once; the screen calls [TafsirManagerViewModel.messageShown] after. */
-    val message: TafsirManagerMessage? = null,
-)
 
 /** Why the last download or deletion failed, worded for the reader by the screen. */
 internal enum class TafsirManagerMessage {
@@ -38,47 +31,41 @@ internal enum class TafsirManagerMessage {
 
 /**
  * State of the tafsir management screen: the catalog of downloadable tafsirs paired with each one's download
- * state, and the message of the last failed action. The repository keeps each book's state right after a
- * failure, so the screen only needs the message.
+ * state, and a message for each failed action. The repository keeps each book's state right after a failure, so the
+ * screen only needs the message.
  */
 internal class TafsirManagerViewModel(
     private val repository: DownloadedTafsirRepository,
     logger: Logger,
 ) : ViewModel() {
     private val log = logger.withTag("TafsirManager")
-    private val message = MutableStateFlow<TafsirManagerMessage?>(null)
 
-    val state: StateFlow<TafsirManagerUiState> =
-        combine(repository.tafsirs, message, ::TafsirManagerUiState)
-            .stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-                TafsirManagerUiState(repository.tafsirs.value),
-            )
+    val tafsirs: StateFlow<List<ManagedTafsir>> = repository.tafsirs
+
+    private val mutableMessages = Channel<TafsirManagerMessage>(Channel.BUFFERED)
+
+    /** Each failure once, for the screen to say: two downloads that fail together are two messages. */
+    val messages: Flow<TafsirManagerMessage> = mutableMessages.receiveAsFlow()
 
     fun download(slug: String) {
         viewModelScope.launch {
             val reason = runAction("Download of $slug") { repository.download(slug) } ?: return@launch
-            message.value =
+            mutableMessages.send(
                 when (reason) {
                     TafsirOperationException.Reason.SourceUnavailable -> TafsirManagerMessage.SourceUnavailable
                     TafsirOperationException.Reason.Network -> TafsirManagerMessage.Network
                     TafsirOperationException.Reason.InvalidFile -> TafsirManagerMessage.InvalidFile
                     TafsirOperationException.Reason.Storage -> TafsirManagerMessage.DownloadFailed
-                }
+                },
+            )
         }
     }
 
     fun delete(slug: String) {
         viewModelScope.launch {
             runAction("Deletion of $slug") { repository.delete(slug) } ?: return@launch
-            message.value = TafsirManagerMessage.DeleteFailed
+            mutableMessages.send(TafsirManagerMessage.DeleteFailed)
         }
-    }
-
-    /** The screen has shown [TafsirManagerUiState.message]; it must not be shown again. */
-    fun messageShown() {
-        message.value = null
     }
 
     /**

@@ -253,7 +253,7 @@ internal fun rememberBookmarkOn(
 @Composable
 private fun StarToggle(marks: SavedMarks?) {
     val starred = marks?.star != null
-    // A lone icon has no room for the error a card shows under its rows: the snackbar says it instead.
+    // A lone icon has no room for the error a card shows under its rows: a notice says it instead.
     val notices = LocalNotices.current
     val failed = stringResource(Res.string.saved_error)
     IconToggleButton(

@@ -83,14 +83,14 @@ internal fun DownloadsScreen(
     val recitations = koinViewModel<DownloadsViewModel>()
     val tafsirs = koinViewModel<TafsirManagerViewModel>()
     val reciters by recitations.reciters.collectAsStateWithLifecycle()
-    val tafsirState by tafsirs.state.collectAsStateWithLifecycle()
+    val books by tafsirs.tafsirs.collectAsStateWithLifecycle()
     val tafsirBytes by recitations.tafsirBytes.collectAsStateWithLifecycle()
     val tajweed by recitations.tajweed.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var removal by remember { mutableStateOf<Removal?>(null) }
-    TafsirMessages(tafsirState.message, tafsirs::messageShown)
+    TafsirMessages(tafsirs.messages)
 
-    val downloads = Downloads(reciters, tafsirState.items, tafsirBytes, tajweed)
+    val downloads = Downloads(reciters, books, tafsirBytes, tajweed)
     val actions =
         DownloadActions(
             downloadReciter = recitations::download,
