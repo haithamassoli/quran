@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -291,7 +292,7 @@ private fun SearchField(
                 .fillMaxWidth()
                 .background(colors.groupedBackground)
                 .edgedBelow()
-                .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar))
                 .windowInsetsPadding(edges)
                 .padding(horizontal = 12.dp + side, vertical = 8.dp)
                 .focusRequester(focus)
