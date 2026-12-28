@@ -88,11 +88,13 @@ The layout follows the window's size and fold, never the device's name.
   covers the mushaf or the phone locks, and never ends a Do Not Disturb the reader turned on. The app's own reminders
   are silenced too, except those allowed in silent mode. The choice stays on the device, out of the backup.
 
-## Keys, wheel and zoom (web)
+## Keys, wheel and zoom
 
-- The wheel, Space, Page Down and the up and down arrows scroll with «عمودية» and turn pages with «أفقية». The left
-  arrow is always the next page.
-- «تكبير الصفحة» exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
+- The wheel (web), Space, Page Down and the up and down arrows scroll with «عمودية» and turn pages with «أفقية». The
+  left arrow is always the next page.
+- On Android and iOS the keys work on a hardware keyboard, and scroll a page of text before they turn it. They are the
+  page's until Tab moves to a button, and do nothing in the memorization.
+- «تكبير الصفحة» (web) exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
 
 ## Check
 

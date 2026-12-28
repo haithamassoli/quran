@@ -252,7 +252,8 @@ private fun Reader(
                 val page = pageUnderSearch.inRoom(room, onTap.takeIf { practicing })
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
-                Box(page.fadesInOn(mode.takeIf { textPages })) {
+                val keys = !practicing && !overlays.obscured
+                Box(page.fadesInOn(mode.takeIf { textPages }).turnedByKeys(position, mode, barsShown, keys)) {
                     PagesInMode(
                         position,
                         mode,
