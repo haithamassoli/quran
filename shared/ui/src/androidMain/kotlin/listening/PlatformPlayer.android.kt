@@ -227,20 +227,23 @@ private class AndroidPlayer(
         title: String,
         onEnded: () -> Unit,
     ): Boolean {
-        val player = this.clip
-        if (player == null || clip.source != stretch?.source) return false
+        val player = this.clip?.takeIf { clip.source == stretch?.source } ?: return false
         buffering.acquire(BUFFER_TIMEOUT_MILLIS)
-        try {
-            if (player.isPlaying) player.pause()
-            // Its listener, set in play(), starts the voice there.
-            player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
-        } catch (_: IllegalStateException) {
-            return false
+        val sought =
+            try {
+                if (player.isPlaying) player.pause()
+                // Its listener, set in play(), starts the voice there.
+                player.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST)
+                true
+            } catch (_: IllegalStateException) {
+                false
+            }
+        if (sought) {
+            stretch = clip
+            ended = onEnded
+            session?.retitle(title, player, speed)
         }
-        stretch = clip
-        ended = onEnded
-        session?.retitle(title, player, speed)
-        return true
+        return sought
     }
 
     override fun pause() {

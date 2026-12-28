@@ -1,0 +1,118 @@
+package com.haithamassoli.aywabayan.ui.listening
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.ListeningRepeat
+import com.haithamassoli.aywabayan.core.listening.RepeatScope
+import com.haithamassoli.aywabayan.core.practice.Reciters
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** «التكرار» as [ListeningController] plays it; what comes after each ayah is ListeningRepeat's own test. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class RepeatingTest {
+    private val library = TestLibrary()
+    private val player = TestPlayer()
+
+    private fun TestScope.controller() =
+        ListeningController(library, backgroundScope, createPlayer = { player }) { it }.also { runCurrent() }
+
+    private fun repeatOf(
+        scope: RepeatScope,
+        from: AyahKey,
+        to: AyahKey = from,
+        times: Int = 2,
+    ) = ListeningRepeat(scope, from, to, times)
+
+    @Test
+    fun aRepeatedPassageGoesBackInTheSameFileAndThenStops() =
+        runTest {
+            // Ayah 3 shares the stretch of ayah 2: at the end of the passage the voice still goes back.
+            library.missing += AyahKey(1, 3)
+            val controller = controller()
+            controller.selectReciter(Reciters.require(SURAH_RECITER))
+            controller.selectSurah(1)
+            controller.selectAyah(2)
+            runCurrent()
+            val starts = player.speeds.size
+            val passage = repeatOf(RepeatScope.PASSAGE, AyahKey(1, 2), AyahKey(1, 3))
+            controller.setRepeat(passage)
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(1, 2), controller.state.value.key)
+            assertEquals(
+                2,
+                controller.state.value.repeat
+                    ?.round,
+            )
+            assertTrue(controller.state.value.heard)
+            // Going back loads nothing again.
+            assertEquals(1, player.returns)
+            assertEquals(starts, player.speeds.size)
+            player.end()
+            runCurrent()
+            val done = controller.state.value
+            assertFalse(done.playing)
+            assertEquals(AyahKey(1, 2), done.key)
+            assertEquals(null, done.repeat)
+            assertEquals(passage.copy(round = 2), done.repeated)
+        }
+
+    @Test
+    fun aRepeatedSurahIsNotFollowedByTheNextOneAndATimerStillEndsIt() =
+        runTest {
+            val controller = controller()
+            controller.playFrom(AyahKey(112, 4))
+            controller.setRepeat(
+                repeatOf(RepeatScope.SURAH, AyahKey(112, 1), AyahKey(112, 4), ListeningRepeat.ENDLESS),
+            )
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertEquals("husary/112:1", player.path)
+            assertTrue(controller.state.value.playing)
+            controller.selectAyah(4)
+            controller.setTimer(SleepTimer.END_SURAH)
+            runCurrent()
+            player.end()
+            runCurrent()
+            val stopped = controller.state.value
+            assertFalse(stopped.playing)
+            // The repeat waits with the voice; only a complete one is told.
+            assertEquals(3, stopped.repeat?.round)
+            assertEquals(null, stopped.repeated)
+        }
+
+    @Test
+    fun aRepeatEndsWhereTheReaderLeavesIt() =
+        runTest {
+            val controller = controller()
+            controller.playFrom(AyahKey(18, 54))
+            controller.setRepeat(repeatOf(RepeatScope.AYAH, AyahKey(18, 54), times = 3))
+            controller.nextAyah()
+            runCurrent()
+            assertEquals(
+                AyahKey(18, 55),
+                controller.state.value.repeat
+                    ?.from,
+            )
+            // Asked for from outside, the voice goes to the passage.
+            controller.setRepeat(repeatOf(RepeatScope.PASSAGE, AyahKey(18, 60), AyahKey(18, 62)))
+            runCurrent()
+            assertEquals("husary/18:60", player.path)
+            assertEquals(60..62, controller.state.value.reach)
+            // Another surah ends it, on the same page too.
+            controller.playFrom(AyahKey(112, 1))
+            controller.setRepeat(repeatOf(RepeatScope.PAGE, AyahKey(112, 1), AyahKey(114, 6)))
+            controller.nextSurah()
+            runCurrent()
+            assertEquals(AyahKey(113, 1), controller.state.value.key)
+            assertEquals(null, controller.state.value.repeat)
+        }
+}

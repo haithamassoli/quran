@@ -80,7 +80,10 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
  * An interruption (a call, Siri, an alarm, another app's video) pauses the recitation as a music player does, and
  * when it ends with the system's word that playback may resume, the recitation goes on by itself, unless the reader
  * pressed play or pause meanwhile.
+ *
+ * TooManyFunctions is suppressed: as on Android, one player's lifecycle and the system's say in it share their state.
  */
+@Suppress("TooManyFunctions")
 @OptIn(ExperimentalForeignApi::class)
 private class IosPlayer(
     private val remote: RemoteControls,
