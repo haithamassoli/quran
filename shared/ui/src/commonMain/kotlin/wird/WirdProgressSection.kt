@@ -18,13 +18,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSerializable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -41,6 +35,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdSpan
 import com.haithamassoli.aywabayan.core.wird.khatmasDone
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ChoiceChip
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -85,21 +80,32 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
-/** «تقدّمي»: one wird over a week, a month or a year, and the khatma as a whole. */
+/**
+ * «تقدّمي»: one wird over a week, a month or a year, and the khatma as a whole. In one column the chart is between what
+ * is chosen and the figures; where the window is wide it is the [second] part, beside them.
+ */
 @Composable
 internal fun ColumnScope.WirdProgressSection(
     now: WirdShown,
+    look: WirdLook,
+    change: (WirdLook) -> Unit,
+    second: Boolean,
     openDay: (Int) -> Unit,
 ) {
     // One that was given up still has its past.
     val wirds = remember(now) { now.record.known() }
-    var chosen by rememberSerializable { mutableStateOf(wirds.first()) }
-    val one = chosen.takeIf { it in wirds } ?: wirds.first()
-    var span by rememberSaveable { mutableStateOf(WirdSpan.WEEK) }
-    var ago by rememberSaveable { mutableIntStateOf(0) }
+    val one = look.one?.takeIf { it in wirds } ?: wirds.first()
+    val (_, span, ago) = look
+    val progress =
+        remember(now, one, span, ago) { wirdProgress(now.record, one.kind, span, ago, now.today, one.surah) }
+    val wide = LocalWindowShape.current.wide
+    if (second) {
+        if (wide) Chart(progress, look, now.today, change, openDay)
+        return
+    }
     if (wirds.size > 1) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (each in wirds) ChoiceChip(each.name(), each == one) { chosen = each }
+            for (each in wirds) ChoiceChip(each.name(), each == one) { change(look.copy(one = each)) }
         }
     }
     ConnectedChoices(
@@ -109,24 +115,31 @@ internal fun ColumnScope.WirdProgressSection(
             stringResource(Res.string.wird_year),
         ),
         span.ordinal,
-        {
-            span = WirdSpan.entries[it]
-            ago = 0
-        },
+        { change(look.copy(span = WirdSpan.entries[it], ago = 0)) },
     )
-    val progress =
-        remember(now, one, span, ago) { wirdProgress(now.record, one.kind, span, ago, now.today, one.surah) }
-    PeriodBar(progress, span, ago, now.today) { ago = it }
-    HifzCard(Modifier.fadesInOn(span to ago)) {
-        when (span) {
-            WirdSpan.WEEK -> WeekBars(progress, now.today, openDay)
-            WirdSpan.MONTH -> MonthDays(progress, now.today, openDay)
-            WirdSpan.YEAR -> YearBars(progress, now.today)
-        }
-    }
+    if (!wide) Chart(progress, look, now.today, change, openDay)
     Figures(progress)
     Compared(progress)
     KhatmaCard(now)
+}
+
+@Composable
+private fun ColumnScope.Chart(
+    progress: WirdProgress,
+    look: WirdLook,
+    today: Int,
+    change: (WirdLook) -> Unit,
+    openDay: (Int) -> Unit,
+) {
+    val (_, span, ago) = look
+    PeriodBar(progress, span, ago, today) { change(look.copy(ago = it)) }
+    HifzCard(Modifier.fadesInOn(span to ago)) {
+        when (span) {
+            WirdSpan.WEEK -> WeekBars(progress, today, openDay)
+            WirdSpan.MONTH -> MonthDays(progress, today, openDay)
+            WirdSpan.YEAR -> YearBars(progress, today)
+        }
+    }
 }
 
 /** The wirds the record knows of, now or once; the reading for one that has only days. */

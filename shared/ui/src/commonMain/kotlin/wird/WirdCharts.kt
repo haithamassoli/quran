@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.WeekFromSaturday
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
@@ -175,7 +176,9 @@ internal fun MonthDays(
 ) {
     val empty = progress.first - weekStart(progress.first)
     val cells = List(empty) { null } + progress.bars
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Lower on a phone on its side, where five weeks would else not be seen at once.
+    val low = LocalWindowShape.current.sideways
+    Column(verticalArrangement = Arrangement.spacedBy(if (low) 2.dp else 6.dp)) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
             for (day in WeekFromSaturday) {
                 Text(
@@ -191,7 +194,7 @@ internal fun MonthDays(
             Row(Modifier.fillMaxWidth()) {
                 for (at in 0 until DAYS_IN_WEEK) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        week.getOrNull(at)?.let { MonthDay(it, progress, today, openDay) }
+                        week.getOrNull(at)?.let { MonthDay(it, progress, today, if (low) 36.dp else 40.dp, openDay) }
                     }
                 }
             }
@@ -205,6 +208,7 @@ private fun MonthDay(
     bar: WirdBar,
     progress: WirdProgress,
     today: Int,
+    height: Dp,
     openDay: (Int) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -221,7 +225,7 @@ private fun MonthDay(
     val said = bar.said(progress.pages)
     Box(
         Modifier
-            .size(40.dp)
+            .size(width = 40.dp, height = height)
             .clip(RoundedCornerShape(12.dp))
             .background(fill)
             .then(

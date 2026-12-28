@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,9 +14,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.navigation.AppLink
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
@@ -86,9 +89,7 @@ internal fun WirdScreen(
         }
 
         now.fresh -> {
-            HifzScaffold(stringResource(Res.string.wird_title), doors.back, foot = { CustomWird(doors) }) {
-                WirdStart(now, { viewModel.send(it) }, doors)
-            }
+            WirdGalleryScreen(stringResource(Res.string.wird_title), now, { viewModel.send(it) }, doors) { WirdStart() }
         }
 
         else -> {
@@ -105,7 +106,31 @@ private fun Hub(
 ) {
     var section by rememberSaveable { mutableStateOf(WirdSection.TODAY) }
     var sheet by rememberSerializable { mutableStateOf<WirdSheet?>(null) }
-    HifzScaffold(
+    // Out here, as turning the phone moves the parts and each would forget its own.
+    var look by rememberSerializable { mutableStateOf(WirdLook()) }
+    var chosen by rememberSerializable { mutableStateOf<WirdTemplate?>(null) }
+    val part: @Composable ColumnScope.(second: Boolean) -> Unit = { second ->
+        Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (section) {
+                WirdSection.TODAY -> {
+                    if (second) {
+                        WirdTodayRest(now, send, doors) { sheet = it }
+                    } else {
+                        WirdTodayMain(now, doors) {
+                            sheet =
+                                it
+                        }
+                    }
+                    if (now.wirds.isEmpty()) WirdGallery(now, doors, second) { chosen = it }
+                }
+
+                WirdSection.PROGRESS -> {
+                    WirdProgressSection(now, look, { look = it }, second) { sheet = WirdSheet.Day(it) }
+                }
+            }
+        }
+    }
+    HifzPanes(
         stringResource(Res.string.wird_title),
         doors.back,
         actions = {
@@ -133,14 +158,10 @@ private fun Hub(
             )
         },
         foot = wirdFoot(now, send, doors) { sheet = it }.takeIf { section == WirdSection.TODAY },
-    ) {
-        Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (section) {
-                WirdSection.TODAY -> WirdToday(now, send, doors) { sheet = it }
-                WirdSection.PROGRESS -> WirdProgressSection(now) { sheet = WirdSheet.Day(it) }
-            }
-        }
-    }
+        first = { part(false) },
+        second = { part(true) },
+    )
+    ChosenWird(now, chosen, send, doors) { chosen = null }
     WirdSheets(sheet, now, send, { sheet = it }) { sheet = null }
 }
 

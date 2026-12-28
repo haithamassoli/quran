@@ -35,9 +35,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-/** The amount of the reading or of the tafsir, the same every day or each day its own. */
+/** The amount of the reading or of the tafsir, while it is the same every day. */
 @Composable
-internal fun GoalForm(
+internal fun GoalAmount(
     kind: WirdKind,
     draft: GoalDraft,
     change: (GoalDraft) -> Unit,
@@ -56,9 +56,20 @@ internal fun GoalForm(
             ),
         )
     } else {
-        Amounts(draft, change)
+        Unfolding(!draft.each) {
+            val pages = draft.unit == WirdUnit.PAGES
+            val usual = draft.amounts.max().coerceAtLeast(1)
+            WirdStepper(
+                usual,
+                stringResource(Res.string.wird_a_day, unitText(usual, pages)),
+                1..draft.most,
+                coarse = !pages,
+            ) { amount -> change(draft.copy(amounts = List(DAYS_IN_WEEK) { amount })) }
+        }
     }
 }
+
+private val GoalDraft.most: Int get() = if (unit == WirdUnit.PAGES) Mushaf.PAGE_COUNT else MOST_MINUTES
 
 private val WirdUnit.label: StringResource
     get() =
@@ -68,22 +79,14 @@ private val WirdUnit.label: StringResource
             WirdUnit.OPEN -> Res.string.wird_open
         }
 
+/** Each day its own amount, for who asks for it. */
 @Composable
-private fun Amounts(
+internal fun GoalDays(
     draft: GoalDraft,
     change: (GoalDraft) -> Unit,
 ) {
+    if (draft.unit == WirdUnit.OPEN) return
     val pages = draft.unit == WirdUnit.PAGES
-    val most = if (pages) Mushaf.PAGE_COUNT else MOST_MINUTES
-    Unfolding(!draft.each) {
-        val usual = draft.amounts.max().coerceAtLeast(1)
-        WirdStepper(
-            usual,
-            stringResource(Res.string.wird_a_day, unitText(usual, pages)),
-            1..most,
-            coarse = !pages,
-        ) { amount -> change(draft.copy(amounts = List(DAYS_IN_WEEK) { amount })) }
-    }
     HifzGroup {
         SettingsSwitchRow(
             stringResource(Res.string.wird_by_weekday),
@@ -114,7 +117,7 @@ private fun Amounts(
                         pages -> stringResource(Res.string.wird_short_pages, amount.toArabicIndicDigits())
                         else -> timeText(amount)
                     },
-                    0..most,
+                    0..draft.most,
                     coarse = !pages,
                 ) { next -> change(draft.copy(amounts = draft.amounts.toMutableList().also { it[day] = next })) }
             }

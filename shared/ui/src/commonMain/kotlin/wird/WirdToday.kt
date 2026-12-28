@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdNext
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.nextSurah
 import com.haithamassoli.aywabayan.core.wird.surahPage
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
 import com.haithamassoli.aywabayan.ui.hifz.Quiet
@@ -47,11 +48,10 @@ import com.haithamassoli.aywabayan.ui.resources.wird_surah_read
 import com.haithamassoli.aywabayan.ui.resources.wird_surah_unread
 import org.jetbrains.compose.resources.stringResource
 
-/** Today's portions: the first of them large, with its week, and the others under it. */
+/** What leads today: the first of its portions, large, or why there is none. */
 @Composable
-internal fun ColumnScope.WirdToday(
+internal fun WirdTodayMain(
     now: WirdShown,
-    send: (WirdCommand) -> Unit,
     doors: WirdDoors,
     open: (WirdSheet) -> Unit,
 ) {
@@ -66,10 +66,19 @@ internal fun ColumnScope.WirdToday(
         next != null -> NextSurah(next, now.today)
         khatma == null -> Quiet(stringResource(Res.string.wird_none_now))
     }
-    if (now.wirds.isEmpty()) {
-        WirdGallery(now, send, doors)
-        return
-    }
+}
+
+/** What comes under it, or beside it where the window is wide: there its week too, which leaves the height to the ring. */
+@Composable
+internal fun WirdTodayRest(
+    now: WirdShown,
+    send: (WirdCommand) -> Unit,
+    doors: WirdDoors,
+    open: (WirdSheet) -> Unit,
+) {
+    if (now.wirds.isEmpty()) return
+    val main = now.on.main
+    if (LocalWindowShape.current.wide && main != null && !now.on.paused) HifzCard { WirdWeek(now, main.one, open) }
     OtherWirds(now, send, doors, open)
     ReminderOffer(now)
 }

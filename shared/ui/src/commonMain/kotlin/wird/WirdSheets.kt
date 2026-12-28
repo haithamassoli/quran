@@ -1,12 +1,10 @@
 package com.haithamassoli.aywabayan.ui.wird
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +17,9 @@ import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzRow
@@ -84,7 +84,19 @@ internal fun DaySheet(
 ) {
     val on = remember(now, day) { wirdOn(now.record, day, now.today) }
     val weekday = stringResource(WeekdayNames[weekdayOf(day)])
-    WirdSheetFrame(weekday, dateText(day, now.today), close) {
+    val sideways = LocalWindowShape.current.sideways
+    val act =
+        @Composable {
+            SecondaryButton(
+                stringResource(Res.string.wird_by_hand),
+                {
+                    val counted = on.stands.firstOrNull { it.kind == WirdKind.KHATMA || it.kind == WirdKind.READING }
+                    open(WirdSheet.Hand(day, counted?.kind ?: WirdKind.READING))
+                },
+                Modifier.fillMaxWidth(),
+            )
+        }
+    WirdSheetFrame(weekday, dateText(day, now.today), close, lead = { if (sideways) act() }) {
         // Pages of a surah are its own, and those read of anything else would go unsaid.
         val counts = on.stands.any { it.pages && it.kind != WirdKind.SURAH }
         val pages = on.read.allPages.takeIf { it > 0 && !counts }
@@ -102,14 +114,7 @@ internal fun DaySheet(
             )
         }
         on.read.byHand(tafsir = false)?.let { Quiet(stringResource(Res.string.wird_day_by_hand, it)) }
-        SecondaryButton(
-            stringResource(Res.string.wird_by_hand),
-            {
-                val counted = on.stands.firstOrNull { it.kind == WirdKind.KHATMA || it.kind == WirdKind.READING }
-                open(WirdSheet.Hand(day, counted?.kind ?: WirdKind.READING))
-            },
-            Modifier.fillMaxWidth(),
-        )
+        if (!sideways) act()
     }
 }
 
@@ -126,28 +131,42 @@ private fun WirdStand.dayLine(): String =
         else -> stringResource(state.said ?: Res.string.wird_rest)
     }
 
+/** A sheet of «وردي»: its title and [lead], then the [content], beside them on a phone on its side. */
 @Composable
 internal fun WirdSheetFrame(
     title: String,
     line: String,
     close: () -> Unit,
+    lead: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalSheet(onDismiss = close, containerColor = AyWaBayanThemeTokens.colors.groupedBackground) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 4.dp)) {
-                SheetTitle(title)
-                Text(
-                    line,
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            content()
-        }
+        SheetColumns(
+            gap = 12.dp,
+            first = {
+                SheetHead(title, line)
+                lead()
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+            columnPadding = PaddingValues(bottom = 16.dp),
+            columnGap = 20.dp,
+            second = content,
+        )
+    }
+}
+
+@Composable
+private fun SheetHead(
+    title: String,
+    line: String,
+) {
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        SheetTitle(title)
+        Text(
+            line,
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+            style = MaterialTheme.typography.bodyLarge,
+        )
     }
 }
 
