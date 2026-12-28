@@ -53,6 +53,9 @@ export const inTimes = (repeat: RepeatInfo, times: number) =>
     times,
   );
 
+/** The last ayah of a passage of a surah of [count] ayahs that starts as [ayah], the one heard, and the two after it. */
+export const usualEnd = (ayah: number, count: number) => Math.min(count, ayah + 2);
+
 /** The ayahs [from]..[to] of one surah. */
 export const passageOf = (surah: number, from: number, to: number, times: number) =>
   listeningRepeat(from === to ? "ayah" : "passage", surah, from, surah, to, times);
@@ -71,7 +74,7 @@ export function repeatOf(
   if (scope === "ayah") return listeningRepeat(scope, surah, ayah, surah, ayah, times);
   if (scope === "surah") return listeningRepeat(scope, surah, 1, surah, count, times);
   if (scope === "passage")
-    return listeningRepeat(scope, surah, ayah, surah, Math.min(count, ayah + 2), times);
+    return listeningRepeat(scope, surah, ayah, surah, usualEnd(ayah, count), times);
   const on = page === undefined ? undefined : ayahsOfPage(catalog, page);
   if (!on?.some((part) => part.surah === surah)) return undefined;
   // Only the surahs of the page that the voice has, around the one heard.

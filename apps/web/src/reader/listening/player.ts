@@ -575,6 +575,7 @@ export class Player {
     this.continuous = true;
     // The mushaf is recited in its own order.
     this.keepShuffle("off");
+    this.leaveSurahFor(surah);
     this.move(surah, ayah, true, "reader", page, voiceFor(this.state.reader, surah));
   }
 
@@ -670,12 +671,18 @@ export class Player {
     this.skipSurah(1);
   }
 
+  /** Another surah the reader asks for ends the repeat, even one on the page that is repeated. */
+  private leaveSurahFor(surah: number) {
+    if (surah !== this.state.surah) this.update({ repeat: undefined });
+  }
+
   /** A surah chosen in the listening screen, from where it was left. */
   tune(surah: number) {
     if (!this.catalog.surahs[surah - 1]) return;
     this.continuous = false;
     this.drawnFrom = [];
     const reader = voiceFor(this.state.reader, surah);
+    this.leaveSurahFor(surah);
     this.move(surah, this.resumeAt(surah), true, "reader", undefined, reader);
   }
 

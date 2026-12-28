@@ -310,7 +310,7 @@ export function Listen({
   page: ReaderPage;
   /** What to repeat, when it is not the first passage of the page: today's lesson. */
   passage?: MemorizationPassage;
-  /** Recites today's lesson on the page of its portion. Without it the passage is recited in a sheet over this one. */
+  /** Recites today's lesson on the page of its portion. Without it, or with another passage chosen, the passage is recited in a sheet over this one. */
   onRecite?: () => void;
   onClose: () => void;
 }) {
@@ -330,6 +330,14 @@ export function Listen({
   const [progressive, setProgressive] = useState(true);
   const [choosing, setChoosing] = useState(false);
   const [reciting, setReciting] = useState(false);
+  // Another passage than the lesson's is recited as it was heard, and does not count as the lesson.
+  const lesson =
+    passage &&
+    passage.surah === range.surah &&
+    passage.fromAyah === range.fromAyah &&
+    passage.toAyah === range.toAyah
+      ? onRecite
+      : undefined;
   const repeat = useRepeat({ catalog, passage: range, reader, each, rounds, gap });
   const { phase, item, device } = repeat;
   const { surah, fromAyah, toAyah } = range;
@@ -339,7 +347,7 @@ export function Listen({
   const running = !setup && !done;
   const yours = phase === "gap";
   // For the recitation in a sheet, which may take more pages than this one: asked for ahead, it is a large file.
-  const rows = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), !onRecite);
+  const rows = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), !lesson);
 
   const { number, shown, failed, turnTo, retry } = useShownPage(page);
   const asked = useRef(0);
@@ -644,10 +652,10 @@ export function Listen({
                   onMoved={(handle) => reveal(body.current, dock.current, [handle])}
                 />
               ))}
-              {hidden && (
+              {heard && (
                 <p className="sr-only">
                   {shown.words
-                    .filter((word) => Math.floor(word.key / 1000) === key && !hidden.has(word.key))
+                    .filter((word) => Math.floor(word.key / 1000) === key && !hidden?.has(word.key))
                     .map((word) => word.text)
                     .join(" ")}
                 </p>
@@ -758,17 +766,19 @@ export function Listen({
                   {t("finished")}
                 </h3>
                 <p className="px-1.5 text-muted-foreground">
-                  {t("heard", {
-                    ayahs: toAyah - fromAyah + 1,
-                    formattedAyahs: formatNumber(toAyah - fromAyah + 1),
-                    times: each * rounds,
-                    formattedTimes: formatNumber(each * rounds),
-                  })}
+                  {!repeat.skipped &&
+                    t("heard", {
+                      ayahs: toAyah - fromAyah + 1,
+                      formattedAyahs: formatNumber(toAyah - fromAyah + 1),
+                      times: each * rounds,
+                      formattedTimes: formatNumber(each * rounds),
+                    })}{" "}
+                  {t("reciteNow")}
                 </p>
                 <button
                   type="button"
                   className="primary-btn recall-main"
-                  onClick={onRecite ?? (() => setReciting(true))}
+                  onClick={lesson ?? (() => setReciting(true))}
                 >
                   {t("recite")}
                 </button>

@@ -12,7 +12,7 @@ import {
 import { counted, formatNumber } from "@/lib/format";
 import { repeatWithin } from "@/lib/quran";
 import type { Player, RecitationState } from "./player";
-import { passageOf, usualCount } from "./repeat";
+import { inTimes, passageOf, usualCount, usualEnd } from "./repeat";
 import { Counts } from "./repeat-panel";
 import "./repeat-picker.css";
 
@@ -50,7 +50,13 @@ export function RepeatPicker({
   const [opened] = useState(() => {
     const { surah, ayah, repeat } = state;
     const [from, to] = (repeat && repeatWithin(repeat, surah)) || [];
-    return { surah, from: from ?? ayah, to: to ?? ayah, times: repeat?.times ?? usualCount };
+    const count = player.catalog.surahs[surah - 1]?.count ?? ayah;
+    return {
+      surah,
+      from: from ?? ayah,
+      to: to ?? usualEnd(ayah, count),
+      times: repeat?.times ?? usualCount,
+    };
   });
   const { surah } = opened;
   const [{ from, to }, setRange] = useState<Record<End, number>>(opened);
@@ -58,9 +64,14 @@ export function RepeatPicker({
   const info = player.catalog.surahs[surah - 1];
   const range = label(from, to);
   const done = () => {
-    // A page or a surah that was left as it is stays that.
-    const same = from === opened.from && to === opened.to && times === opened.times;
-    if (!same || !state.repeat) player.setRepeat(passageOf(surah, from, to, times));
+    // What is repeated already, a whole page too, keeps all but how often.
+    const { repeat } = state;
+    const [first, last] = (repeat && repeatWithin(repeat, surah)) || [];
+    player.setRepeat(
+      repeat && first === from && last === to
+        ? inTimes(repeat, times)
+        : passageOf(surah, from, to, times),
+    );
     onClose();
   };
   return (
@@ -111,7 +122,7 @@ const edgePace = 7;
 /**
  * The ayahs of the surah as cells that scroll sideways, with an end of the passage on either side of what is chosen.
  * A finger scrolls the cells and drags an end, which moves the strip on at its edges; a press on a cell brings the
- * nearer end there, and one inside the passage leaves it alone. For the keyboard and a screen reader each end is a
+ * nearer end there. For the keyboard and a screen reader each end is a
  * slider, and the cells are not there.
  */
 function AyahStrip({
@@ -209,9 +220,7 @@ function AyahStrip({
   });
   const press = (e: MouseEvent) => {
     const ayah = ayahAt(e.clientX);
-    if (ayah < from) move("from", ayah);
-    else if (ayah > to) move("to", ayah);
-    else change(ayah, ayah);
+    move(ayah - from < to - ayah ? "from" : "to", ayah);
   };
   const ends = [
     { end: "from", at: from, min: 1, max: to, label: t("start") },

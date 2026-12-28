@@ -52,11 +52,16 @@ export function celebrate(text: string, line: string) {
 /** The shape a clean recitation has in its review, around the check. */
 const achieved = cookie(46, 3.5);
 
+const sheetRegion = "dialog[open] [data-notice]";
+
+/** Whether a sheet is open, over which a message has no button. */
+export const underSheet = () => document.querySelector(sheetRegion) !== null;
+
 /** Has the open sheet, the one on top, read [text] out, and no other. Answers its region; nothing without a sheet. */
 export function readInSheet(text: string) {
   for (const other of document.querySelectorAll("[data-notice]")) other.textContent = "";
   // The sheet opened last is the one on top, its portal the last in the document.
-  const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
+  const open = document.querySelectorAll<HTMLElement>(sheetRegion);
   const region = open[open.length - 1];
   if (region) region.textContent = text;
   return region;

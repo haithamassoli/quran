@@ -218,7 +218,7 @@ export function RecitationDock({
  * Closes what is [open] in [within] with Escape, a press beside it or once the focus lands outside, as what the toolbar
  * opens closes (chrome.tsx `Scrim`): [close] is told whether the focus goes back to where it was opened from. The page
  * stays as light as it was, since what is chosen shows on it; the press that closes does nothing else there, while a
- * finger may still turn the page. What the panel opens in a dialog is not beside it.
+ * finger may still turn the page. What the panel opens in a dialog is not beside it, nor is a message with a button.
  */
 function useLeave(
   open: boolean,
@@ -226,7 +226,9 @@ function useLeave(
   close: (back: boolean) => void,
 ) {
   const outside = (target: EventTarget | null) =>
-    target instanceof Element && !within.current?.contains(target) && !target.closest("dialog");
+    target instanceof Element &&
+    !within.current?.contains(target) &&
+    !target.closest("dialog, .notice");
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
     // Before the reader's own Escape (reader.tsx), which skips a key taken already.

@@ -2,8 +2,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import type { RepeatInfo } from "@/lib/quran";
-import { notify } from "../notice";
-import type { Player } from "./player";
+import { notify, underSheet } from "../notice";
+import type { Player, RecitationState } from "./player";
 import "./repeat.css";
 
 /** The most times that beads can still be counted at a glance; more are written as numbers. */
@@ -38,35 +38,44 @@ export function RepeatProgress({ repeat }: { repeat: RepeatInfo }) {
   );
 }
 
+/** Where a recitation stands, as far as a repeat that ended there can be offered again. */
+const standing = ({ surah, ayah, reader, excerpt, phase }: RecitationState) =>
+  [surah, ayah, reader, excerpt?.info.id, phase].join();
+
 /**
- * Says that a repeat is complete, once the reader can see it: the voice may have stopped behind another tab or on the
- * lock screen. In the mushaf from the dock and in the listening screen from itself: whichever is shown.
+ * Says that a repeat is complete, once the reader can see it: the voice may have stopped behind another tab, on the
+ * lock screen or under a sheet, which would keep the press from the message. In the mushaf from the dock and in the listening screen from itself: whichever is shown.
  */
 export function useRepeatNotice(player: Player) {
   const t = useTranslations("Repeat");
-  const { repeated, phase } = useSyncExternalStore(
-    player.subscribe,
-    player.snapshot,
-    player.snapshot,
-  );
-  const withdraw = useRef<() => void>(undefined);
+  const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
+  const { repeated } = state;
+  const offer = useRef<{ at: string; withdraw: () => void }>(undefined);
   useEffect(() => {
     if (!repeated) return;
     const tell = () => {
-      if (document.visibilityState === "hidden") return;
-      withdraw.current = notify(t("complete"), {
+      if (document.visibilityState === "hidden" || underSheet()) return;
+      const withdraw = notify(t("complete"), {
         label: t("again"),
         act: () => player.repeatAgain(repeated),
       });
+      offer.current = { at: standing(player.snapshot()), withdraw };
       player.repeatedTold();
     };
     tell();
     document.addEventListener("visibilitychange", tell);
-    return () => document.removeEventListener("visibilitychange", tell);
+    // A sheet leaves the page without an event that reaches it here.
+    const sheets = new MutationObserver(tell);
+    sheets.observe(document.body, { childList: true });
+    return () => {
+      document.removeEventListener("visibilitychange", tell);
+      sheets.disconnect();
+    };
   }, [player, repeated, t]);
-  // It offers what no longer fits once something else is heard, or once the recitation has left the screen.
+  // It offers what no longer fits once something else is heard or chosen, or the recitation has left the screen.
+  const at = standing(state);
   useEffect(() => {
-    if (phase === "loading") withdraw.current?.();
-  }, [phase]);
-  useEffect(() => () => withdraw.current?.(), []);
+    if (offer.current && offer.current.at !== at) offer.current.withdraw();
+  }, [at]);
+  useEffect(() => () => offer.current?.withdraw(), []);
 }

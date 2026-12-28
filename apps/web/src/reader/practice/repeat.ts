@@ -67,6 +67,8 @@ export function useRepeat({
 }) {
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("edit");
+  /** Whether the reader passed over some of it, which was then not heard as often as asked. */
+  const [skipped, setSkipped] = useState(false);
   const audio = useRef<HTMLAudioElement | undefined>(undefined);
   const timer = useRef(0);
   /** Which start is the current one: a skip interrupts the one before it, whose refused `play()` is no failure. */
@@ -109,7 +111,7 @@ export function useRepeat({
     release();
     if (!element) return;
     audio.current = undefined;
-    element.onended = element.onerror = element.ontimeupdate = null;
+    element.onended = element.onerror = element.ontimeupdate = element.onpause = null;
     element.pause();
     element.removeAttribute("src");
     element.load();
@@ -148,8 +150,19 @@ export function useRepeat({
         setPhase("error");
       }
     };
+    // Paused by something else, as a call or the headphones: the reader goes on when they are back. Listened for once it
+    // sounds, when the pause of the ayah before it has passed.
+    const sound = async () => {
+      await element.play();
+      if (audio.current !== element || turn.current !== own) return;
+      element.onpause = () => {
+        if (element.ended || turn.current !== own) return;
+        stop();
+        setPhase("paused");
+      };
+    };
     const finished = () => {
-      element.onended = element.ontimeupdate = null;
+      element.onended = element.ontimeupdate = element.onpause = null;
       if (gap) {
         setPhase("gap");
         gapEnd.current = performance.now() + gap * 1000;
@@ -159,7 +172,7 @@ export function useRepeat({
     element.onerror = fail;
     element.onended = finished;
     // An ayah skipped to: the end of the one before it is not this one's.
-    element.ontimeupdate = null;
+    element.ontimeupdate = element.onpause = null;
     stretch.current = undefined;
     loading.current?.abort();
     if (reciterKind(reader) !== "surah") {
@@ -168,7 +181,7 @@ export function useRepeat({
         // At once, still within the click that started it: Safari refuses a later start.
         release();
         element.src = url;
-        void element.play().catch(fail);
+        void sound().catch(fail);
         return;
       }
       // A downloaded voice plays from the device, offline too, as the listening player plays it; an ayah missing
@@ -181,7 +194,7 @@ export function useRepeat({
           release();
           if (saved) clip.current = URL.createObjectURL(saved);
           element.src = clip.current ?? url;
-          void element.play().catch(fail);
+          void sound().catch(fail);
         },
         () => {
           if (!controller.signal.aborted) fail();
@@ -210,6 +223,7 @@ export function useRepeat({
           // The ayah's stretch of the surah file ends where the next ayah starts.
           element.ontimeupdate = () => {
             if (span.end !== null && element.currentTime * 1000 >= span.end) {
+              element.onpause = null;
               element.pause();
               finished();
             }
@@ -217,7 +231,7 @@ export function useRepeat({
         }
         const start = span ? seekTo(element, span.start / 1000, controller.signal) : undefined;
         void Promise.resolve(start)
-          .then(() => element.play())
+          .then(sound)
           .catch(() => {
             if (!controller.signal.aborted) fail();
           });
@@ -234,7 +248,11 @@ export function useRepeat({
     item: step(index),
     /** What the device keeps of the voice; undefined until it has answered, which [begin] has to wait for. */
     device,
-    begin: () => play(0),
+    skipped,
+    begin() {
+      setSkipped(false);
+      play(0);
+    },
     /** Pauses, or goes on from the beginning of the ayah that was interrupted. */
     toggle() {
       if (phase === "paused" || phase === "error") play(index);
@@ -245,11 +263,13 @@ export function useRepeat({
     },
     /** To the ayah after the one it is at or before it, at its first repetition; past the last one it is done. */
     skip(by: 1 | -1) {
+      if (by > 0) setSkipped(true);
       const next = Math.max(0, Math.floor(index / each) + by) * each;
       if (phase === "paused" && step(next)) {
         setIndex(next);
         return;
       }
+      if (audio.current) audio.current.onpause = null;
       audio.current?.pause();
       play(next);
     },

@@ -18,9 +18,6 @@ import {
 import { SpeedSheet } from "./speed-sheet";
 import "./repeat-panel.css";
 
-/** What a press of «أبطأ» or «أسرع» does here; the sheet behind the number has the finer steps. */
-const paceStep = 0.25;
-
 /**
  * «التكرار» and the speed, in the dock grown upwards (dock.tsx). A choice is heard at once and nothing starts before the
  * first one: until then none is pressed, and a scope or a number alone takes the usual other one.
@@ -140,26 +137,24 @@ function Passage({ player, repeat }: { player: Player; repeat: RepeatInfo }) {
   );
 }
 
-/** «السرعة», to the next quarter either way; the number opens the sheet with every pace. */
+/** «السرعة»; the number opens the sheet with every pace. */
 function Pace({ player, speed }: { player: Player; speed: number }) {
   const t = useTranslations("Repeat");
   const a = useTranslations("Audio");
   const [choosing, choose] = useState(false);
   const pace = a("speedValue", { speed: formatNumber(speed) });
-  const slower = recitationSpeed((Math.ceil(speed / paceStep) - 1) * paceStep);
-  const faster = recitationSpeed((Math.floor(speed / paceStep) + 1) * paceStep);
+  const by = (step: number) => () => player.setSpeed(recitationSpeed(speed + step));
   return (
     <div className="repeat-pace">
       <span>{t("speed")}</span>
-      <button
-        type="button"
-        aria-label={a("slower")}
-        title={a("slower")}
-        disabled={speed <= speedRange.min}
-        onClick={() => player.setSpeed(slower)}
+      <RepeatingStep
+        className=""
+        label={a("slower")}
+        enabled={speed > speedRange.min}
+        step={by(-speedRange.step)}
       >
         <Minus aria-hidden="true" />
-      </button>
+      </RepeatingStep>
       <button
         type="button"
         className="repeat-pace-value"
@@ -169,15 +164,14 @@ function Pace({ player, speed }: { player: Player; speed: number }) {
       >
         <span aria-live="polite">{pace}</span>
       </button>
-      <button
-        type="button"
-        aria-label={a("faster")}
-        title={a("faster")}
-        disabled={speed >= speedRange.max}
-        onClick={() => player.setSpeed(faster)}
+      <RepeatingStep
+        className=""
+        label={a("faster")}
+        enabled={speed < speedRange.max}
+        step={by(speedRange.step)}
       >
         <Plus aria-hidden="true" />
-      </button>
+      </RepeatingStep>
       {choosing && <SpeedSheet player={player} onClose={() => choose(false)} />}
     </div>
   );

@@ -453,6 +453,16 @@ describe("a repeat", () => {
     player.skipSurah(1);
     expect(player.snapshot()).toMatchObject({ surah: 19, repeat: undefined });
 
+    // Another surah asked for ends it, on the page that is repeated too.
+    const page = listeningRepeat("page", 112, 1, 114, 6, 2);
+    for (const leave of [() => player.tune(113), () => player.playFrom(113, 1)]) {
+      player.playFrom(112, 1);
+      player.setRepeat(page);
+      leave();
+      expect(player.snapshot()).toMatchObject({ surah: 113, repeat: undefined });
+    }
+    player.playFrom(19, 1);
+
     // An end of the recitation is an end of the repeat.
     player.setRepeat(listeningRepeat("surah", 19, 1, 19, 98, 2));
     player.end();
