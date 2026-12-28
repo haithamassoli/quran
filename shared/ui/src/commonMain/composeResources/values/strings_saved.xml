@@ -22,11 +22,11 @@
     <string name="notes_tafsirs">التفاسير</string>
     <string name="notes_books">تصفية حسب الكتاب</string>
     <string name="notes_order">ترتيب الملاحظات</string>
-    <string name="notes_order_newest">الأحدث أولًا</string>
-    <string name="notes_order_mushaf">ترتيب المصحف</string>
-    <string name="notes_order_color">حسب اللون</string>
+    <string name="marks_newest">الأحدث أولًا</string>
+    <string name="marks_mushaf">ترتيب المصحف</string>
+    <string name="marks_by_color">حسب اللون</string>
     <string name="notes_on_ayah">ملاحظة على الآية</string>
-    <string name="notes_today">اليوم</string>
-    <string name="notes_yesterday">أمس</string>
-    <string name="notes_no_color">بلا لون</string>
+    <string name="marks_today">اليوم</string>
+    <string name="marks_yesterday">أمس</string>
+    <string name="marks_no_color">بلا لون</string>
 </resources>

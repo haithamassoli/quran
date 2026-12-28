@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,7 +27,9 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,7 +58,6 @@ import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatus
-import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatusReader
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.label
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
@@ -79,11 +81,13 @@ import com.haithamassoli.aywabayan.ui.resources.annotations_empty_filtered
 import com.haithamassoli.aywabayan.ui.resources.annotations_empty_title
 import com.haithamassoli.aywabayan.ui.resources.annotations_filter
 import com.haithamassoli.aywabayan.ui.resources.annotations_meanings
+import com.haithamassoli.aywabayan.ui.resources.annotations_order
 import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
 import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.study.rememberPassage
-import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -91,42 +95,53 @@ import org.koin.compose.koinInject
 import kotlin.math.abs
 
 /**
- * «التظليلات»: the reader's highlights and notes on tafsir passages, the last changed first, filtered by colour. A
- * row opens the tafsir at its ayah and shows the passage there ([onOpenTafsir] with the annotation's id). A passage
+ * «التظليلات»: the reader's highlights and notes on tafsir passages, filtered by colour and in the order the reader
+ * chose. A row opens the tafsir at its ayah and shows the passage there ([onOpenTafsir] with the annotation's id). A passage
  * that is no longer in its tafsir says so («تغيّر النص») and can be deleted here; the others change in the reader.
  */
 @Composable
 internal fun AnnotationsList(onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit) {
     val repository = koinInject<TafsirAnnotationRepository>()
     val all by remember(repository) { repository.all() }.collectAsStateWithLifecycle(null)
-    var filter by rememberSaveable { mutableStateOf<String?>(null) }
-    val color = AnnotationColor.fromId(filter)
-    val titles = rememberTafsirTitles()
-    val reader = rememberAnnotationStatusReader()
-    val remove = rememberAnnotationRemover(repository)
     Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         val loaded = all
         when {
-            loaded == null -> {
-                CenteredProgress()
-            }
+            loaded == null -> CenteredProgress()
+            loaded.isEmpty() -> EmptyAnnotations()
+            else -> FilteredAnnotations(loaded, onOpenTafsir, rememberAnnotationRemover(repository))
+        }
+    }
+}
 
-            loaded.isEmpty() -> {
-                EmptyAnnotations()
-            }
-
-            else -> {
-                ColorFilters(color) { filter = it?.id }
-                val shown =
-                    remember(loaded, color) { if (color == null) loaded else loaded.filter { it.color == color } }
-                Box(Modifier.weight(1f).fadesInOn(color)) {
-                    if (shown.isEmpty()) {
-                        IndexMessage(stringResource(Res.string.annotations_empty_filtered))
-                    } else {
-                        AnnotationRows(shown, loaded, titles, reader, onOpenTafsir, remove)
-                    }
-                }
-            }
+@Composable
+private fun ColumnScope.FilteredAnnotations(
+    all: List<TafsirAnnotation>,
+    onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
+    remove: (TafsirAnnotation) -> Unit,
+) {
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable { mutableStateOf(MarkOrder.NEWEST) }
+    val color = AnnotationColor.fromId(filter)
+    val colored = all.any { it.color != null }
+    val order = chosen.within(colored)
+    // Given up for good, as in «الملاحظات».
+    SideEffect { chosen = order }
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        ColorFilters(color, { filter = it?.id }, Modifier.weight(1f))
+        MarkOrderMenu(stringResource(Res.string.annotations_order), order, colored) { chosen = it }
+    }
+    val zone = remember { TimeZone.currentSystemDefault() }
+    val groups =
+        remember(all, color, order, zone) {
+            val shown = if (color == null) all else all.filter { it.color == color }
+            markGroups(shown, order, zone) { MarkPlace(it.key, it.updatedAt, it.color) }
+        }
+    Box(Modifier.weight(1f).fadesInOn(color to order)) {
+        if (groups.all { it.rows.isEmpty() }) {
+            IndexMessage(stringResource(Res.string.annotations_empty_filtered))
+        } else {
+            // The top of the list again for another filter or another order.
+            key(color, order) { AnnotationRows(groups, all, rememberToday(zone), onOpenTafsir, remove) }
         }
     }
 }
@@ -135,11 +150,12 @@ internal fun AnnotationsList(onOpenTafsir: (page: Int, ayah: AyahKey, source: St
 private fun ColorFilters(
     selected: AnnotationColor?,
     onSelect: (AnnotationColor?) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val label = stringResource(Res.string.annotations_filter)
     LazyRow(
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.selectableGroup(),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
+        modifier = modifier.semantics { contentDescription = label }.selectableGroup(),
+        contentPadding = PaddingValues(start = 16.dp, end = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(
@@ -163,31 +179,39 @@ internal fun Dot(
 
 @Composable
 private fun AnnotationRows(
-    annotations: List<TafsirAnnotation>,
+    groups: List<MarkGroup<TafsirAnnotation>>,
     all: List<TafsirAnnotation>,
-    titles: TafsirTitles,
-    reader: AnnotationStatusReader,
+    today: LocalDate,
     onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
     remove: (TafsirAnnotation) -> Unit,
 ) {
+    val titles = rememberTafsirTitles()
+    val reader = rememberAnnotationStatusReader()
     // A row's status depends on the other annotations of its entry, filtered out or not: one may hide it.
     val byEntry = remember(all) { all.groupBy { EntryKey(it.key, it.source) } }
     LazyColumn(
-        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(annotations, key = { it.id }) { annotation ->
-            // Looked up for the rows on screen only, as they come into view.
-            val siblings = byEntry[EntryKey(annotation.key, annotation.source)] ?: listOf(annotation)
-            val status = rememberAnnotationStatus(reader, annotation, siblings)
-            AnnotationRow(
-                annotation = annotation,
-                title = titles.of(annotation.source).orEmpty(),
-                status = status,
-                open = { onOpenTafsir(annotation.page, annotation.key, annotation.source, annotation.id) },
-                remove = { remove(annotation) },
-                modifier = Modifier.animateItem(),
-            )
+        groups.forEach { group ->
+            group.heading?.let { heading ->
+                item(key = "$heading", contentType = "heading") {
+                    MarkGroupHeading(heading, today, Modifier.animateItem().padding(horizontal = 16.dp))
+                }
+            }
+            items(group.rows, key = { it.id }, contentType = { "annotation" }) { annotation ->
+                // Looked up for the rows on screen only, as they come into view.
+                val siblings = byEntry[EntryKey(annotation.key, annotation.source)] ?: listOf(annotation)
+                val status = rememberAnnotationStatus(reader, annotation, siblings)
+                AnnotationRow(
+                    annotation = annotation,
+                    title = titles.of(annotation.source).orEmpty(),
+                    status = status,
+                    open = { onOpenTafsir(annotation.page, annotation.key, annotation.source, annotation.id) },
+                    remove = { remove(annotation) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
 }

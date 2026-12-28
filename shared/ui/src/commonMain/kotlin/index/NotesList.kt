@@ -13,17 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -40,9 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
@@ -53,29 +42,18 @@ import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.label
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatusReader
-import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.FilterMark
-import com.haithamassoli.aywabayan.ui.designsystem.components.MenuChoice
-import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotations_all
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_note
-import com.haithamassoli.aywabayan.ui.resources.ic_sort
 import com.haithamassoli.aywabayan.ui.resources.notes_ayahs
 import com.haithamassoli.aywabayan.ui.resources.notes_books
 import com.haithamassoli.aywabayan.ui.resources.notes_filter
-import com.haithamassoli.aywabayan.ui.resources.notes_no_color
 import com.haithamassoli.aywabayan.ui.resources.notes_order
-import com.haithamassoli.aywabayan.ui.resources.notes_order_color
-import com.haithamassoli.aywabayan.ui.resources.notes_order_mushaf
-import com.haithamassoli.aywabayan.ui.resources.notes_order_newest
 import com.haithamassoli.aywabayan.ui.resources.notes_tafsirs
-import com.haithamassoli.aywabayan.ui.resources.notes_today
-import com.haithamassoli.aywabayan.ui.resources.notes_yesterday
 import com.haithamassoli.aywabayan.ui.resources.saved_empty_notes
 import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.saved.NoteDialog
@@ -83,22 +61,12 @@ import com.haithamassoli.aywabayan.ui.saved.SavedMarks
 import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.todayIn
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.time.Clock
 
 /**
  * «الملاحظات»: the notes on ayahs, on their tafsirs and on passages in these ([allNotes]), filtered by what they are on
@@ -196,9 +164,9 @@ private fun FilteredNotes(
                     item(
                         key = "$heading",
                         contentType = "heading",
-                    ) { GroupHeading(heading, today, Modifier.animateItem()) }
+                    ) { MarkGroupHeading(heading, today, Modifier.animateItem()) }
                 }
-                items(group.notes, key = { it.rowKey }, contentType = { "note" }) { note ->
+                items(group.rows, key = { it.rowKey }, contentType = { "note" }) { note ->
                     NoteCard(
                         note = note,
                         book = note.source?.let(titles::of),
@@ -207,7 +175,7 @@ private fun FilteredNotes(
                             note.updatedAt
                                 .toLocalDateTime(zone)
                                 .date
-                                .takeIf { view.order != NoteOrder.NEWEST },
+                                .takeIf { view.order != MarkOrder.NEWEST },
                         passages = passages,
                         open = {
                             val passage = (note as? SavedEntry.Passage)?.annotation?.id
@@ -227,7 +195,7 @@ private val NoteViewSaver =
     listSaver<NoteView, String?>(
         save = { listOf(it.scope.name, it.source, it.order.name) },
         restore = { (scope, source, order) ->
-            NoteView(NoteScope.valueOf(scope.orEmpty()), source, NoteOrder.valueOf(order.orEmpty()))
+            NoteView(NoteScope.valueOf(scope.orEmpty()), source, MarkOrder.valueOf(order.orEmpty()))
         },
     )
 
@@ -249,7 +217,10 @@ private fun NoteControls(
         Box(Modifier.weight(1f)) {
             if (mixed) ScopeFilters(view.scope) { onChange(view.copy(scope = it, source = null)) } else books()
         }
-        OrderMenu(view.order, colored = notes.any { it.color != null }) { onChange(view.copy(order = it)) }
+        val described = stringResource(Res.string.notes_order)
+        MarkOrderMenu(described, view.order, colored = notes.any { it.color != null }) {
+            onChange(view.copy(order = it))
+        }
     }
     if (mixed && view.scope == NoteScope.TAFSIRS) books()
 }
@@ -319,116 +290,4 @@ private fun BookFilters(
             FilterMark(title, chosen, { onSelect(source.takeUnless { chosen }) }, role = Role.Checkbox)
         }
     }
-}
-
-/** The order of the notes, behind a button that is tinted while it is not the usual one. */
-@Composable
-private fun OrderMenu(
-    order: NoteOrder,
-    /** Whether a note has a colour: without one, that order would change nothing. */
-    colored: Boolean,
-    onSelect: (NoteOrder) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val colors = AyWaBayanThemeTokens.colors
-    val current = stringResource(order.label)
-    val described = stringResource(Res.string.notes_order)
-    Box(Modifier.padding(end = 12.dp)) {
-        IconButton(
-            onClick = { open = true },
-            shapes = IconButtonDefaults.shapes(),
-            colors =
-                IconButtonDefaults.iconButtonColors(
-                    containerColor =
-                        if (order == NoteOrder.NEWEST) colors.secondaryGroupedBackground else colors.tintHighlight,
-                    contentColor = colors.tint,
-                ),
-            modifier = Modifier.semantics { contentDescription = "$described: $current" },
-        ) {
-            Icon(painterResource(Res.drawable.ic_sort), null)
-        }
-        DropdownMenuPopup(
-            expanded = open,
-            onDismissRequest = { open = false },
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-        ) {
-            val orders = NoteOrder.entries.filter { it != NoteOrder.COLOR || colored }
-            DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
-                orders.forEachIndexed { index, value ->
-                    MenuChoice(stringResource(value.label), value == order, index, orders.size) {
-                        open = false
-                        onSelect(value)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val NoteOrder.label: StringResource
-    get() =
-        when (this) {
-            NoteOrder.NEWEST -> Res.string.notes_order_newest
-            NoteOrder.MUSHAF -> Res.string.notes_order_mushaf
-            NoteOrder.COLOR -> Res.string.notes_order_color
-        }
-
-@Composable
-private fun GroupHeading(
-    heading: NoteHeading,
-    today: LocalDate,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    Row(
-        modifier =
-            modifier
-                .padding(
-                    start = 6.dp,
-                    top = 6.dp,
-                    end = 6.dp,
-                ).semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val text =
-            when (heading) {
-                is NoteHeading.Day -> dayName(heading.date, today)
-                is NoteHeading.Highlight -> stringResource(heading.color?.label ?: Res.string.notes_no_color)
-            }
-        (heading as? NoteHeading.Highlight)?.color?.let { Dot(colors.highlight(it).icon, 12.dp) }
-        Text(text, style = MaterialTheme.typography.titleSmallEmphasized, color = colors.text)
-    }
-}
-
-/** «اليوم», «أمس», or the date. */
-@Composable
-private fun dayName(
-    date: LocalDate,
-    today: LocalDate,
-): String =
-    when (date) {
-        today -> stringResource(Res.string.notes_today)
-        today.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.notes_yesterday)
-        else -> formatDate(date)
-    }
-
-/**
- * The local day, also after midnight: the drawer stays composed while it is closed, and the headings would go on
- * calling yesterday's notes «اليوم».
- */
-@Composable
-private fun rememberToday(zone: TimeZone): LocalDate {
-    var today by remember(zone) { mutableStateOf(Clock.System.todayIn(zone)) }
-    LifecycleStartEffect(zone) {
-        val midnight =
-            lifecycleScope.launch {
-                while (true) {
-                    today = Clock.System.todayIn(zone)
-                    delay(today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone) - Clock.System.now())
-                }
-            }
-        onStopOrDispose { midnight.cancel() }
-    }
-    return today
 }

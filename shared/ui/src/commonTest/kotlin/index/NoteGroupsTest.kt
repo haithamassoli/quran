@@ -20,7 +20,7 @@ class NoteGroupsTest {
     private val benefit = passage(AyahKey(2, 186), "saadi", AnnotationColor.Benefit, "2026-12-10T12:00:00Z")
     private val notes = listOf(ayah, whole, plain, review, benefit)
 
-    private fun shown(view: NoteView) = noteGroups(notes, view, amman).flatMap { it.notes }
+    private fun shown(view: NoteView) = noteGroups(notes, view, amman).flatMap { it.rows }
 
     @Test
     fun aPassageCountsAsItsTafsir() {
@@ -31,7 +31,7 @@ class NoteGroupsTest {
 
     @Test
     fun theNewestAreHeadedByTheirLocalDay() {
-        val days = noteGroups(notes, NoteView(), amman).map { (it.heading as NoteHeading.Day).date to it.notes.size }
+        val days = noteGroups(notes, NoteView(), amman).map { (it.heading as MarkHeading.Day).date to it.rows.size }
         val expected =
             listOf(13 to 1, 12 to 2, 11 to 1, 10 to 1).map { (day, count) ->
                 LocalDate(2026, 12, day) to
@@ -42,24 +42,24 @@ class NoteGroupsTest {
 
     @Test
     fun theMushafOrderKeepsTheNewestFirstWithinAnAyah() {
-        assertEquals(listOf(whole, benefit, plain, review, ayah), shown(NoteView(order = NoteOrder.MUSHAF)))
+        assertEquals(listOf(whole, benefit, plain, review, ayah), shown(NoteView(order = MarkOrder.MUSHAF)))
     }
 
     @Test
     fun theColoursComeInTheirOwnOrderAndEveryOtherNoteAfterThem() {
-        val groups = noteGroups(notes, NoteView(order = NoteOrder.COLOR), amman)
+        val groups = noteGroups(notes, NoteView(order = MarkOrder.COLOR), amman)
         val expected =
             listOf(
-                NoteGroup(NoteHeading.Highlight(AnnotationColor.Benefit), listOf(benefit)),
-                NoteGroup(NoteHeading.Highlight(AnnotationColor.Review), listOf(review)),
-                NoteGroup(NoteHeading.Highlight(null), listOf(ayah, whole, plain)),
+                MarkGroup(MarkHeading.Highlight(AnnotationColor.Benefit), listOf(benefit)),
+                MarkGroup(MarkHeading.Highlight(AnnotationColor.Review), listOf(review)),
+                MarkGroup(MarkHeading.Highlight(null), listOf(ayah, whole, plain)),
             )
         assertEquals(expected, groups)
     }
 
     @Test
     fun aChoiceTheNotesNoLongerOfferIsDropped() {
-        val saadi = NoteView(NoteScope.TAFSIRS, "saadi", NoteOrder.COLOR)
+        val saadi = NoteView(NoteScope.TAFSIRS, "saadi", MarkOrder.COLOR)
         assertEquals(saadi, saadi.within(notes))
         assertEquals(NoteView(NoteScope.TAFSIRS), saadi.within(listOf(ayah, plain)))
         assertEquals(NoteView(), saadi.within(listOf(ayah)))
