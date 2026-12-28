@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -87,16 +87,16 @@ private fun Hub(
                 HifzSection.entries.map { stringResource(it.label) },
                 section.ordinal,
                 { section = HifzSection.entries[it] },
-                Modifier.padding(bottom = 12.dp),
             )
         },
         foot = todayFoot(now, changes, doors).takeIf { section == HifzSection.TODAY },
+        width = if (section == HifzSection.TESTS && LocalWindowShape.current.wide) HifzWideWidth else HifzWidth,
     ) {
         Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (section) {
                 HifzSection.TODAY -> TodaySection(now, changes, doors)
                 HifzSection.PROGRESS -> ProgressSection(now, changes, doors)
-                HifzSection.TESTS -> TestsSection(now, doors)
+                HifzSection.TESTS -> TestsSection(now, changes, doors)
             }
         }
     }

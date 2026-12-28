@@ -225,6 +225,9 @@ internal fun Hint(
 internal fun Quiet(text: String) = Hint(text, Modifier.padding(horizontal = 4.dp))
 
 internal val HifzWidth = 640.dp
+
+/** Of two columns beside each other. */
+internal val HifzWideWidth = 1120.dp
 internal val CardShape = RoundedCornerShape(28.dp)
 private val OuterCorner = 24.dp
 private val InnerCorner = 6.dp

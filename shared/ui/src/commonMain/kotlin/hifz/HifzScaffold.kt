@@ -2,13 +2,16 @@ package com.haithamassoli.aywabayan.ui.hifz
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -37,8 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import org.jetbrains.compose.resources.DrawableResource
@@ -55,6 +62,7 @@ internal fun HifzScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     header: (@Composable () -> Unit)? = null,
     foot: (@Composable ColumnScope.() -> Unit)? = null,
+    width: Dp = HifzWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     HifzFrame(title, onBack, actions, header, foot) { padding ->
@@ -63,10 +71,75 @@ internal fun HifzScaffold(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                Modifier.widthIn(max = HifzWidth).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                Modifier.widthIn(max = width).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = content,
             )
+        }
+    }
+}
+
+/**
+ * A screen of two parts: one above the other, or beside each other where the window is wide ([WindowShape.wide]), each
+ * scrolling by itself. There the foot is under [second], or under [first] with [footFirst]. What a part remembers is
+ * kept outside of it, or turning the phone would lose it.
+ */
+@Composable
+internal fun HifzPanes(
+    title: String,
+    onBack: () -> Unit,
+    foot: @Composable ColumnScope.() -> Unit,
+    first: @Composable ColumnScope.() -> Unit,
+    second: @Composable ColumnScope.() -> Unit,
+    actions: @Composable RowScope.() -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
+    footFirst: Boolean = false,
+) {
+    if (!LocalWindowShape.current.wide) {
+        HifzScaffold(title, onBack, actions, header, foot) {
+            first()
+            second()
+        }
+        return
+    }
+    HifzFrame(title, onBack, actions, header) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Row(
+                Modifier.widthIn(max = HifzWideWidth).fillMaxSize().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(PaneGap),
+            ) {
+                Pane(foot.takeIf { footFirst }, Modifier.weight(1f), first)
+                Pane(foot.takeUnless { footFirst }, Modifier.weight(1f), second)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pane(
+    foot: (@Composable ColumnScope.() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxHeight()) {
+        val height = maxHeight
+        Column {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
+            if (foot != null) {
+                // Large text on a low screen: an examiner's counts would push their own button out of it.
+                Column(
+                    Modifier
+                        .heightIn(max = height * FOOT_SHARE)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 8.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = foot,
+                )
+            }
         }
     }
 }
@@ -82,6 +155,8 @@ internal fun HifzFrame(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    // A phone on its side has no height to give a row of its own to the tabs.
+    val sideways = LocalWindowShape.current.sideways
     Scaffold(
         containerColor = colors.groupedBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -89,21 +164,26 @@ internal fun HifzFrame(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TopAppBar(
                     title = {
-                        Text(
+                        // A test has the name its reader gave it.
+                        FadingText(
                             title,
                             Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleLargeEmphasized,
+                            fadeWidth = 40.dp,
                         )
                     },
                     navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
-                    actions = actions,
+                    actions = {
+                        if (header != null && sideways) Box(Modifier.widthIn(max = BarHeaderWidth)) { header() }
+                        actions()
+                    },
                     colors =
                         TopAppBarDefaults.topAppBarColors(
                             containerColor = colors.groupedBackground,
                             titleContentColor = colors.textLegacy,
                         ),
                 )
-                if (header != null) Centred { header() }
+                if (header != null && !sideways) Centred(Modifier.padding(bottom = 12.dp)) { header() }
             }
         },
         bottomBar = {
@@ -189,9 +269,11 @@ internal fun SecondaryButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     FilledTonalButton(
         onClick = onClick,
+        enabled = enabled,
         shapes = ButtonDefaults.shapes(),
         modifier = modifier.heightIn(min = 56.dp),
         colors = tonalColors(),
@@ -199,3 +281,7 @@ internal fun SecondaryButton(
         Text(label, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
+
+private val PaneGap = 20.dp
+private const val FOOT_SHARE = 0.75f
+private val BarHeaderWidth = 360.dp

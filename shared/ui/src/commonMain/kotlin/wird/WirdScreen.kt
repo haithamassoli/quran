@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -131,7 +130,6 @@ private fun Hub(
                 WirdSection.entries.map { stringResource(it.label) },
                 section.ordinal,
                 { section = WirdSection.entries[it] },
-                Modifier.padding(bottom = 12.dp),
             )
         },
         foot = wirdFoot(now, send, doors) { sheet = it }.takeIf { section == WirdSection.TODAY },

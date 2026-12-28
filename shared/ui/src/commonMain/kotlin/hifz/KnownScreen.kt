@@ -151,7 +151,6 @@ private fun KnownTabs(
         KnownTab.entries.map { stringResource(it.label) },
         tab.ordinal,
         { choose(KnownTab.entries[it]) },
-        Modifier.padding(bottom = 8.dp),
     )
 }
 

@@ -59,7 +59,12 @@ internal class AnswerWords(
             }
         }
 
+    val count: Int get() = starts.last()
+
     fun text(place: Int): String = texts.flatten()[place]
+
+    /** The first [count] words. */
+    fun first(count: Int): String = texts.flatten().take(count).joinToString(" ")
 
     /** The words the reader said last before [place], to go back to. */
     fun before(place: Int): String =

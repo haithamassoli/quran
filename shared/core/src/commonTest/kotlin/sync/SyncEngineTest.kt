@@ -7,9 +7,13 @@ import com.haithamassoli.aywabayan.core.backup.SavedBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
+import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
+import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.scopeRequest
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaPlan
 import com.haithamassoli.aywabayan.core.wird.WirdKind
@@ -398,6 +402,24 @@ class SyncEngineTest {
         phone.state = SyncState()
         meet(phone, tablet)
         assertEquals(10, phone.record.hifz.units.size)
+        assertSame(phone, tablet)
+    }
+
+    @Test
+    fun aTestKeptOnOneDeviceIsOnTheOtherAndItsLaterChangeCounts() {
+        val request = scopeRequest(HifzScope(juzs = listOf(30)), listOf(HifzQuestionKind.CONTINUE), 5)
+        phone.hifz(HifzCommand.Save(HifzSavedTest(1, "الفجر", request)))
+        tablet.hifz(HifzCommand.Save(HifzSavedTest(2, "العصر", request)))
+        meet(phone, tablet)
+        phone.hifz(HifzCommand.Save(HifzSavedTest(1, "الضحى", request, at = 20)))
+        tablet.hifz(HifzCommand.Save(HifzSavedTest(1, "الليل", request, at = 10)))
+        phone.hifz(HifzCommand.Unsave(2))
+        meet(phone, tablet)
+        assertEquals(
+            listOf("الضحى"),
+            phone.record.hifz.saved
+                .map { it.name },
+        )
         assertSame(phone, tablet)
     }
 

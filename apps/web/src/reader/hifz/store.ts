@@ -16,7 +16,7 @@ import { practicePreferences, track } from "../practice/settings";
 import { recordStore, useKept } from "../record";
 import { pack } from "../similar/ids";
 import { subscribeTo } from "../stored";
-import type { Answer, Command, HifzRecord, Request, Test, TestKind, View } from "./model";
+import type { Answer, Command, HifzRecord, Marking, Request, Test, TestKind, View } from "./model";
 
 /**
  * The record of memorization in the browser (record.ts). It has a key of its own, apart from the options of
@@ -120,15 +120,13 @@ export function allUnits(): readonly UnitInfo[] {
 export const unitsOfPages = (first: number, last = first) =>
   allUnits().filter(({ page }) => page >= first && page <= last);
 
-/** The page of the ayah [key], by the web's numbers. */
-export function pageOfAyah(key: number) {
+/** The part of a page the ayah [key] is in, by the web's numbers. */
+export function unitOfAyah(key: number) {
   const surah = Math.floor(key / 1000);
   const ayah = key % 1000;
-  const unit = allUnits().find(
-    (u) => u.surah === surah && ayah >= u.firstAyah && ayah <= u.lastAyah,
-  );
-  return unit?.page ?? 1;
+  return allUnits().find((u) => u.surah === surah && ayah >= u.firstAyah && ayah <= u.lastAyah);
 }
+export const pageOfAyah = (key: number) => unitOfAyah(key)?.page ?? 1;
 
 export function pagesOfJuz(juz: number): [first: number, last: number] {
   const [first = 1, last = 604] = juzPages(juz);
@@ -140,7 +138,8 @@ export function scoreTest(
   kind: TestKind,
   request: Request,
   answers: Answer[],
-  marking?: { prompt: number; opening: number },
+  marking?: Marking,
+  name?: string,
 ): Test {
   return JSON.parse(
     hifzTest(
@@ -150,6 +149,7 @@ export function scoreTest(
       Date.now(),
       dayNumber(),
       marking ? JSON.stringify(marking) : null,
+      name ?? null,
     ),
   );
 }

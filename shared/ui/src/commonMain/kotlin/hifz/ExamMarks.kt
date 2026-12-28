@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -23,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
-import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -42,27 +36,28 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * An examiner's sheet: how often the reader was stopped, and how often told the words. The one who listens fills it, or
- * the microphone did ([heard]) and the reader can put it right. Of an answer it heard too little of, it says so instead.
+ * the microphone did ([QuestionDone.heard]) and the reader can put it right. Of an answer it heard too little of, it
+ * says so instead.
  */
 @Composable
 internal fun ColumnScope.ExamMarks(
     question: HifzQuestion,
-    heard: HifzHeard?,
+    state: QuestionState,
     done: (HifzAnswer) -> Unit,
 ) {
-    var prompts by rememberSaveable { mutableIntStateOf(heard?.prompts ?: 0) }
-    var openings by rememberSaveable { mutableIntStateOf(heard?.openings ?: 0) }
+    val heard = state.done.heard
+    val prompts = state.done.prompts ?: heard?.prompts ?: 0
+    val openings = state.done.openings ?: heard?.openings ?: 0
 
     fun answer(grade: HifzStrength) = done(HifzAnswer(question, grade, prompts, openings, heard?.ayahs.orEmpty()))
-    var counting by rememberSaveable { mutableStateOf(heard?.grade != HifzStrength.LOST) }
-    if (!counting) {
-        HeardGrade(HifzStrength.LOST) { counting = true }
+    if (heard?.grade == HifzStrength.LOST && !state.done.changing) {
+        HeardGrade(HifzStrength.LOST) { state.change { copy(changing = true) } }
         PrimaryButton(stringResource(Res.string.hifz_next), { answer(HifzStrength.LOST) }, large = true)
         return
     }
     HifzCard {
-        CounterRow(Res.string.hifz_prompts, prompts) { prompts = it }
-        CounterRow(Res.string.hifz_openings, openings) { openings = it }
+        CounterRow(Res.string.hifz_prompts, prompts) { state.change { copy(prompts = it) } }
+        CounterRow(Res.string.hifz_openings, openings) { state.change { copy(openings = it) } }
     }
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PrimaryButton(

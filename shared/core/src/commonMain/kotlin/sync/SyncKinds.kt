@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.backup.ReportBackup
 import com.haithamassoli.aywabayan.core.backup.SavedBackup
 import com.haithamassoli.aywabayan.core.backup.WordMarkBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzPair
+import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
 import com.haithamassoli.aywabayan.core.hifz.activeDays
@@ -105,6 +106,8 @@ internal object Kinds {
     val hifzUnit = SyncKind("hifz/unit/", HifzUnit.serializer()) { mergedUnit() }
     val hifzTest = SyncKind("hifz/test/", HifzTest.serializer()) { local }
     val hifzPair = SyncKind("hifz/pair/", HifzPair.serializer()) { if (local.at > remote.at) local else remote }
+    val hifzSaved =
+        SyncKind("hifz/saved/", HifzSavedTest.serializer()) { if (local.at > remote.at) local else remote }
 
     val wirdGoals = SyncKind("wird/goals", WirdGoalsRow.serializer(), keepsBase = true) { mergedGoals() }
     val wirdKhatma = SyncKind("wird/khatma", WirdKhatma.serializer(), keepsBase = true) { mergedKhatma() }
@@ -131,6 +134,7 @@ internal object Kinds {
             hifzUnit,
             hifzTest,
             hifzPair,
+            hifzSaved,
             wirdGoals,
             wirdKhatma,
             wirdFinished,

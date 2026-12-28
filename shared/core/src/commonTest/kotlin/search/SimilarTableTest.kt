@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -122,6 +123,23 @@ class SimilarTableTest {
         assertTrue(readsLike(texts[0], texts[1]))
         assertEquals(listOf(1), repeatsOf(0, texts))
         assertTrue(repeatsOf(2, texts).isEmpty())
+    }
+
+    /** البقرة ١١٩ and فاطر ٢٤ begin alike but for a pause mark, البقرة ٢٢٥ and المائدة ٨٩ but for a joined letter. */
+    @Test
+    fun anAyahThatBeginsLikeAnotherIsFoundWhateverItsMarks() {
+        val sent = "بَشِيرٗا وَنَذِيرٗا"
+        val texts =
+            listOf(
+                "$sent\u06D6 ولا تسأل",
+                "$sent\u06DA وإن من",
+                "لَّا يُؤَاخِذُكُمُ في",
+                "لَا يُؤَاخِذُكُمُ ولكن",
+                sent.dropLast(3),
+            )
+        assertTrue(alsoBegins(0, "$sent\u06D6", texts))
+        assertTrue(alsoBegins(2, "لَّا يُؤَاخِذُكُمُ", texts))
+        assertFalse(alsoBegins(0, texts[0], texts))
     }
 
     @Test

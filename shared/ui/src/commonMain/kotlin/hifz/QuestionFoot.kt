@@ -4,14 +4,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
-import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.hintedGrade
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_again
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_say
@@ -35,13 +31,14 @@ internal fun ColumnScope.QuestionFoot(
 ) {
     val question = posed.question
     val pair = posed.cue != null && !exam
+    val done = state.done
     when {
-        pair && state.revealed -> PairGrades { answer(HifzAnswer(question, it)) }
-        posed.chosen -> Chosen(question, state.chosen, answer)
+        pair && done.revealed -> PairGrades { answer(HifzAnswer(question, it)) }
+        posed.chosen -> Chosen(question, done.chosen, answer)
         take?.running == true -> ListeningFoot(take)
-        !state.answered -> Asking(take) { state.revealed = true }
-        exam -> ExamMarks(question, state.heard, answer)
-        else -> Grading(question, state.heard, answer)
+        !done.answered -> Asking(take) { state.change { copy(revealed = true) } }
+        exam -> ExamMarks(question, state, answer)
+        else -> Grading(question, state, answer)
     }
 }
 
@@ -78,22 +75,23 @@ private fun ColumnScope.Asking(
     }
 }
 
-/** The reader's own word for how it went, unless they go on with what the microphone made of it, [heard]. */
+/** The reader's own word for how it went, unless they go on with what the microphone made of it. */
 @Composable
 private fun ColumnScope.Grading(
     question: HifzQuestion,
-    heard: HifzHeard?,
+    state: QuestionState,
     answer: (HifzAnswer) -> Unit,
 ) {
-    var changing by rememberSaveable { mutableStateOf(false) }
-    val proposed = heard?.grade
-    val finish = { grade: HifzStrength -> answer(HifzAnswer(question, grade, ayahs = heard?.ayahs.orEmpty())) }
-    if (proposed != null && !changing) {
-        HeardGrade(proposed) { changing = true }
+    val done = state.done
+    val proposed = done.heard?.grade?.let { hintedGrade(it, done.hints) }
+    val ayahs = done.heard?.ayahs.orEmpty()
+    val finish = { grade: HifzStrength -> answer(HifzAnswer(question, grade, ayahs = ayahs)) }
+    if (proposed != null && !done.changing) {
+        HeardGrade(proposed) { state.change { copy(changing = true) } }
         PrimaryButton(stringResource(Res.string.hifz_next), { finish(proposed) }, large = true)
     } else {
         Text(stringResource(Res.string.hifz_how_answer), style = MaterialTheme.typography.titleSmall)
-        StrengthChoices(Grades, { it.gradeLabel }, finish)
+        StrengthChoices(done.grades, { it.gradeLabel }, finish)
     }
 }
 

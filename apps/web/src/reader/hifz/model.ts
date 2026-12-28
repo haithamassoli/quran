@@ -88,6 +88,53 @@ export interface Test {
   missed: string[];
   /** The surah it was about, when it was one alone. */
   surah?: number | null;
+  /** What it was called: a test the reader kept, or was offered. */
+  name?: string | null;
+  /** The parts it was about, when they were not simply the pages. */
+  scope?: Scope | null;
+}
+
+/** Parts of the Quran put together; all of it empty is everything memorized. */
+export interface Scope {
+  juzs: number[];
+  surahs: number[];
+  pages: { first: number; last: number }[];
+  /** What a suggestion picked. */
+  units: number[];
+  /** Places in the list of all 6,236. */
+  ayahs: number[];
+}
+
+/** Who listens to an exam and stops the reader. */
+export type Examiner = "app" | "person";
+/** What an exam takes off, in hundredths of a mark. */
+export interface Marking {
+  prompt: number;
+  opening: number;
+}
+
+/** A test the reader put together and kept. */
+export interface SavedTest {
+  /** When it was first kept: it stays when the test is changed. */
+  id: number;
+  name: string;
+  request: Request;
+  /** Makes it an exam. */
+  marking?: Marking | null;
+  examiner?: Examiner | null;
+  /** Its last change. */
+  at: number;
+  /** «تجربة لا تُسجَّل», whenever it is taken. */
+  dry: boolean;
+}
+
+/** A test ready to take, made from what the record says of this reader. */
+export interface Suggestion {
+  kind: "goal" | "slips" | "pairs" | "juz" | "weak" | "idle" | "untested" | "calm";
+  request: Request;
+  /** What it counts depends on the kind: days, ayahs, pairs, pages, or the number of the juz. */
+  count: number;
+  places: { surah: number; from: number; to: number }[];
 }
 
 export interface HifzRecord {
@@ -99,6 +146,8 @@ export interface HifzRecord {
   /** `step` counts the gaps behind a pair, 4 when it is settled. */
   pairs: { id: string; step: number; at: number }[];
   started: boolean;
+  /** The tests the reader put together, the first kept first. */
+  saved: SavedTest[];
 }
 
 export interface Run {
@@ -179,7 +228,10 @@ export type Command =
   | { type: "recite"; recitations: Recitation[]; seconds?: number }
   | { type: "test"; test: Test }
   | { type: "pairs"; at: number; results: PairResult[] }
-  | { type: "place"; units: number[]; grade: Grade };
+  | { type: "place"; units: number[]; grade: Grade }
+  /** Keeps a test, or changes the one with its id. */
+  | { type: "save"; test: SavedTest }
+  | { type: "unsave"; id: number };
 
 /** What a take or a test says of two similar ayahs. */
 export interface PairResult {
@@ -229,8 +281,12 @@ export interface Request {
   leaning?: boolean;
   /** The similar ayahs to ask about, `surah:ayah|surah:ayah`, and nothing else. */
   pairs?: string[];
-  /** This surah alone: it can begin or end within a page of the range. */
-  surah?: number | null;
+  /** These parts instead of the pages. */
+  scope?: Scope | null;
+  /** It goes on for so long instead of for [count] questions; 0 without a clock. */
+  minutes?: number;
+  /** It goes on until the reader ends it. */
+  endless?: boolean;
 }
 
 export interface Answer {

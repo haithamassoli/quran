@@ -155,7 +155,7 @@ private fun HifzRecord.goalView(today: Int): HifzGoalView? {
     )
 }
 
-private fun HifzRecord.juzToTest(): Int? {
+internal fun HifzRecord.juzToTest(): Int? {
     val known =
         units
             .filter {
@@ -164,14 +164,12 @@ private fun HifzRecord.juzToTest(): Int? {
     val tested =
         tests
             .filter { it.kind == HifzTestKind.JUZ || it.kind == HifzTestKind.EXAM || it.kind == HifzTestKind.PLACEMENT }
-            .filter { it.surah == null }
-            .map { it.firstPage..it.lastPage }
     // Only what was memorized with the app: a reader who came with twenty ajza' is not sent twenty tests.
     return (1..MushafUnits.JUZS).firstOrNull { juz ->
         val pages = MushafUnits.pagesOfJuz(juz)
         val all = MushafUnits.ofJuz(juz)
         all.all { it.id in known } && units.any { it.state.since != null && it.mushaf.page in pages } &&
-            tested.none { it.first <= pages.first && it.last >= pages.last }
+            tested.none { it.covers(juz, pages) }
     }
 }
 

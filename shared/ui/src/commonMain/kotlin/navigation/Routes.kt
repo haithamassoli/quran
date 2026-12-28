@@ -110,9 +110,11 @@ internal data class HifzTimeRoute(
 @Serializable
 internal data object HifzPlanRoute : Route
 
+/** A test to put together, or [saved], one of «اختباراتي», to change. */
 @Serializable
 internal data class HifzTestSetupRoute(
     val kind: HifzTestKind,
+    val saved: Long? = null,
 ) : Route
 
 @Serializable

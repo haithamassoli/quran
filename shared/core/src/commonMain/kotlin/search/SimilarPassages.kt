@@ -117,13 +117,27 @@ fun readsLike(
     second: String,
 ): Boolean = first == second || first.split(' ').spelled() == second.split(' ').spelled()
 
+/** Most are told apart by their letters alone, which spares spelling out the whole Quran. */
+private fun letters(text: String) = text.filter { it in '\u0621'..'\u064A' && it != '\u0640' }
+
+/** Whether another of [texts] than the one at [index] begins with the words [shown] of it, read as [readsLike] does. */
+fun alsoBegins(
+    index: Int,
+    shown: String,
+    texts: List<String>,
+): Boolean {
+    val own = letters(shown)
+    val words = shown.split(' ').spelled()
+    return texts.indices.any {
+        it != index && letters(texts[it]).startsWith(own) && texts[it].split(' ').spelled().startsWith(words)
+    }
+}
+
 /** Every other place of [texts] that [readsLike] the one at [index]. */
 fun repeatsOf(
     index: Int,
     texts: List<String>,
 ): List<Int> {
-    // Most are told by their letters alone, which spares spelling out the whole Quran.
-    fun letters(text: String) = text.filter { it in '\u0621'..'\u064A' && it != '\u0640' }
     val own = letters(texts[index])
     return texts.indices.filter { it != index && letters(texts[it]) == own && readsLike(texts[it], texts[index]) }
 }

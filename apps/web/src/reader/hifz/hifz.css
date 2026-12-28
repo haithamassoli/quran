@@ -203,13 +203,6 @@ label.hifz-row:hover {
   height: 2.75rem;
   border-radius: 0.875rem;
 }
-.hifz-turn {
-  flex-shrink: 0;
-  transition: rotate 0.25s var(--spatial);
-}
-[aria-expanded="true"] > .hifz-turn {
-  rotate: 180deg;
-}
 
 /* What is memorized */
 .hifz-chip {
@@ -221,14 +214,6 @@ label.hifz-row:hover {
   transition:
     border-radius 0.2s var(--spatial),
     background-color 0.2s;
-}
-.hifz-field .hifz-chip {
-  background: var(--muted);
-}
-.hifz .hifz-chip[aria-pressed="true"] {
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 .hifz-cells {
   --cell: 3.25rem;
@@ -502,45 +487,217 @@ label.hifz-row:hover {
   outline-offset: 1px;
 }
 
-/* Tests */
+/* The lesser of two actions: words alone, at the size of a thumb. */
+.hifz-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  color: var(--primary);
+  font-weight: 600;
+}
+.hifz-quiet:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+/* Tests: the ways to begin, then the reader's own, side by side where there is room. */
+.hifz-tests {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem 1rem;
+  padding-bottom: 1rem;
+}
+.hifz-tests > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+/* One button in two parts: begin at once, or choose first. */
+.hifz-split {
+  display: flex;
+  gap: 0.25rem;
+}
+.hifz-quick,
+.hifz-customize {
+  border-radius: 0.75rem;
+  transition: border-radius 0.25s var(--spatial);
+}
 .hifz-quick {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 1rem;
-  width: 100%;
-  padding: 1.5rem 1.25rem;
-  border-radius: 2.25rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border-start-start-radius: 2.25rem;
+  border-end-start-radius: 2.25rem;
   background: var(--primary);
   color: var(--primary-foreground);
   text-align: start;
-  transition: border-radius 0.25s var(--spatial);
 }
 .hifz-quick > span:first-child {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 4rem;
-  height: 4rem;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: 999px;
   background: var(--primary-foreground);
   color: var(--primary);
 }
-.hifz-door:active,
-.hifz-quick:active {
-  border-radius: 0.875rem;
-}
-.hifz-score {
+.hifz-customize {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  min-width: 2.75rem;
-  height: 2.75rem;
-  padding-inline: 0.25rem;
-  border-radius: 0.875rem;
-  background: var(--tint, var(--muted));
-  color: var(--on-tint, inherit);
-  font-weight: 700;
+  width: 4.25rem;
+  border-start-end-radius: 2.25rem;
+  border-end-end-radius: 2.25rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
 }
+.hifz-door:active,
+.hifz-quick:active,
+.hifz-customize:active {
+  border-radius: 0.875rem;
+}
+/* «مقترح لك»: past both edges of the page, so that a card cut by one says there are more. */
+.hifz-offers {
+  display: flex;
+  gap: 0.5rem;
+  margin-inline: -1rem;
+  padding: 0.25rem 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 1rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.hifz-offer {
+  display: flex;
+  flex: 1 0 10.5rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 10rem;
+  padding: 1rem;
+  scroll-snap-align: start;
+  border-radius: 1.75rem;
+  background: var(--tint, var(--card));
+  color: var(--on-tint, var(--foreground));
+  text-align: start;
+  transition: border-radius 0.25s var(--spatial);
+}
+.hifz-offer:active {
+  border-radius: 0.875rem;
+}
+.hifz-saved {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 0.5rem;
+  border-radius: 0.375rem;
+  background: var(--card);
+}
+.hifz-saved > .hifz-row {
+  flex: 1;
+  min-width: 0;
+}
+@container (width >= 48rem) {
+  .hifz-tests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hifz-offers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .hifz-offers:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hifz-offer {
+    min-height: 8.5rem;
+  }
+}
+
+/* The builder */
+.hifz-pick,
+.hifz-chosen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 500;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.hifz-field .hifz-pick {
+  background: var(--muted);
+}
+.hifz .hifz-pick[aria-pressed="true"],
+.hifz-chosen {
+  border-radius: 0.875rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hifz-pick svg,
+.hifz-chosen svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* A hafiz has all 114 surahs: the list scrolls in itself, and what comes after it stays in reach. */
+.hifz-parts {
+  flex: none;
+  max-height: 19rem;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  overflow-y: auto;
+}
+.hifz-cells.hifz-parts button {
+  border-radius: 1.625rem;
+}
+.hifz-cells.hifz-parts button[aria-pressed="true"] {
+  border-radius: 0.875rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.hifz-builder,
+.hifz-builder-from,
+.hifz-builder-how {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.hifz-builder-trial {
+  border-radius: 1.25rem;
+}
+/* Four of them in one line on a phone: the longest takes what the others leave. */
+.hifz-builder .segmented button {
+  flex-basis: auto;
+  padding-inline: 0.375rem;
+  white-space: nowrap;
+}
+.hifz-keep {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3.5rem;
+  border-radius: 1.25rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  transition: border-radius 0.2s var(--spatial);
+}
+.hifz-keep:active {
+  border-radius: 999px;
+}
+
 .hifz-steps {
   display: flex;
   gap: 0.25rem;
@@ -553,6 +710,187 @@ label.hifz-row:hover {
 }
 .hifz-steps i[data-done] {
   background: var(--primary);
+}
+/* The end of the sheet's head during a test: how far it is. */
+.hifz-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hifz-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Under the head, or in it where a low window has no line to spare. */
+.hifz-head > .hifz-steps {
+  display: none;
+}
+
+/* A question: what it asks over its card and the buttons, or beside the card. */
+.hifz-question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.hifz-question-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.hifz-question-main:has(> [data-hiding]) {
+  flex: 1;
+}
+/* No box of its own in one column, so that the buttons stay under the thumb over the whole of a long answer. */
+.hifz-question-side {
+  display: contents;
+}
+.hifz-asked[data-hiding] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.25rem 1.25rem 0.5rem;
+  border-radius: 2rem;
+}
+.hifz-opening {
+  font-size: 1.875rem;
+  text-align: center;
+}
+.hifz-bars {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 0.5rem 1rem;
+}
+.hifz-bars i {
+  height: 2rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.hifz-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: auto -0.75rem 0;
+}
+.hifz-tools .hifz-quiet {
+  color: var(--muted-foreground);
+}
+.hifz-tools .hifz-quiet[aria-pressed="true"] {
+  color: var(--primary);
+}
+.hifz-quiet svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The result */
+.hifz-result {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.hifz-result > .hifz-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  min-height: 6.5rem;
+}
+
+@container (width >= 48rem) {
+  .hifz-form.hifz-wide {
+    max-width: none;
+  }
+  .hifz-wide > .hifz-steps {
+    display: none;
+  }
+  .hifz-builder {
+    display: grid;
+    grid-template: auto 1fr auto / repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .hifz-builder-how {
+    grid-area: 1 / 2 / span 2;
+  }
+  .hifz-builder-trial {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+  .hifz-builder > .plan-foot {
+    grid-column: 1 / -1;
+    padding-inline: 0;
+  }
+  .hifz-question {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1.4fr) minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .hifz-question-main {
+    grid-area: 1 / 1 / span 2;
+    padding-bottom: 0.75rem;
+  }
+  .hifz-question-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .hifz-result {
+    display: grid;
+    grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+  .hifz-result-list {
+    grid-area: 1 / 2 / span 2;
+    padding-bottom: 0.75rem;
+  }
+  .hifz-result > .plan-foot {
+    align-self: end;
+  }
+}
+/* The same width as above, for the head, which is outside the container: 48rem and the sheet's margins. */
+@media (width >= 50rem) {
+  .hifz-head > .hifz-steps {
+    display: flex;
+    width: clamp(8rem, 24vw, 18rem);
+  }
+}
+/* A phone on its side: five bars leave room for the help under them, the microphone for what it says. */
+@media (height < 30rem) {
+  .hifz-bars {
+    gap: 0.5rem;
+  }
+  .hifz-bars i {
+    height: 1.375rem;
+  }
+  :has(> .hifz-listening) {
+    gap: 0.5rem;
+    padding-block: 0;
+  }
+  .hifz-listening {
+    scale: 0.6;
+    margin-block: -1.85rem;
+  }
+}
+
+.hifz-score {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--tint, var(--muted));
+  color: var(--on-tint, inherit);
+  font-weight: 700;
 }
 .hifz-paper {
   padding: 1rem 1.125rem;
@@ -634,21 +972,6 @@ label.hifz-row:hover {
   background: var(--on-tint);
   color: var(--tint);
   font-size: 1.25rem;
-}
-/* The lesser of two actions: words alone, at the size of a thumb. */
-.hifz-quiet {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 3rem;
-  padding-inline: 0.875rem;
-  border-radius: 999px;
-  color: var(--primary);
-  font-weight: 600;
-}
-.hifz-quiet:hover {
-  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 .hifz-heard .hifz-quiet {
   color: inherit;
@@ -776,7 +1099,11 @@ label.hifz-row:hover {
   }
   .hifz-ring .arc,
   .hifz-line i,
-  .hifz-turn {
+  .hifz-quick,
+  .hifz-customize,
+  .hifz-offer,
+  .hifz-pick,
+  .hifz-keep {
     transition: none;
   }
 }

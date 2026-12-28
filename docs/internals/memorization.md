@@ -50,6 +50,16 @@ every part of it works with buttons and no microphone.
 **A right answer proves little, a wrong one something.** One question answered well does not make a page firmer. One
 answered badly brings its review closer. What nobody has heard is «لم يُختبر» and not a percentage.
 
+**The ready tests are read off the record, not learned.** Each is a rule about it (`HifzSuggestions.kt`), so its card can
+say why it is there, two devices offer the same ones, and nothing about the reader leaves the app. They ask only about
+what is memorized: a test the reader cannot pass teaches nothing.
+
+**A test is kept as what it asks, not as a new kind.** Older versions cannot read a record with a kind they do not know,
+so a test of the reader's own is one of practice or an exam with a name and a scope.
+
+**Help is counted, not forbidden.** A reader who is stuck otherwise uncovers the whole answer or leaves. A word shown
+limits the grade instead (`hintedGrade`), whatever the microphone or the reader makes of the rest.
+
 **The text of the Quran is never altered**, not even to test someone. A wrong choice is a real ayah from another
 place, and the answer says where it is from.
 
@@ -61,9 +71,9 @@ written in its place.
 ## Estimates
 
 No trial with people who know the Quran by heart has been held. The limits of the grades (`HifzGrades.kt`) and of an
-answer the microphone heard (`HifzHeard.kt`), the gaps after a new lesson and after a weak recitation, the shares of
-the time (`Picker.kt`) and the length from which a round is too long (`HifzPace.kt`) are our estimates, and may change
-once there is one.
+answer the microphone heard (`HifzHeard.kt`), the gaps after a new lesson and after a weak recitation, the shares of the
+time (`Picker.kt`) and the length from which a round is too long (`HifzPace.kt`), and the days after which something
+counts as long unrecited or as lately missed (`HifzSuggestions.kt`) are our estimates, and may change once there is one.
 
 The test that places a reader asks five questions about a juz, and five more when the result is not clear. By our
 calculation, a juz known at 90% passes 94 times in 100, one at 80% 70 times and one at 60% 19 times. That is enough to

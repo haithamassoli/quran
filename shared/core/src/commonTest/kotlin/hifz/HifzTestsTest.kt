@@ -62,7 +62,7 @@ class HifzTestsTest {
     /** Surahs share pages: a test of one must not wander into its neighbours. */
     @Test
     fun aSurahIsAskedAboutAlone() {
-        val questions = deck(knowing(582..604), surahRequest(112))
+        val questions = deck(knowing(582..604), ofSurah(112))
         assertTrue(questions.isNotEmpty())
         assertTrue(questions.all { ayahAt(it.first).surah == 112 && ayahAt(it.last).surah == 112 })
     }
@@ -74,9 +74,10 @@ class HifzTestsTest {
             request: HifzRequest,
             kind: HifzTestKind = HifzTestKind.JUZ,
         ) = hifzTest(kind, request, emptyList(), at, 20_000)
-        val earlier = listOf(test(3, surahRequest(2)), test(2, juzRequest(30)), test(1, juzRequest(30)))
+        val earlier = listOf(test(3, ofSurah(2)), test(2, juzRequest(30)), test(1, juzRequest(30)))
         assertEquals(2, earlier.previous(test(4, juzRequest(30)))?.at)
-        assertNull(earlier.previous(test(2, surahRequest(2))))
+        assertNull(earlier.previous(test(2, ofSurah(2))))
+        assertEquals(3, earlier.previous(test(4, ofSurah(2)))?.at)
         assertNull(earlier.previous(test(4, juzRequest(30), HifzTestKind.EXAM)))
         // An exam of five questions says little beside one of twenty.
         assertNull(earlier.previous(test(4, juzRequest(30)).copy(asked = 20)))
@@ -92,7 +93,7 @@ class HifzTestsTest {
 
         fun after(request: HifzRequest) =
             hifzView(record.copy(tests = listOf(hifzTest(HifzTestKind.JUZ, request, emptyList(), 1, 20_000))), 20_000)
-        assertEquals(2, after(surahRequest(2)).juzToTest)
+        assertEquals(2, after(ofSurah(2)).juzToTest)
         assertNull(after(juzRequest(2)).juzToTest)
     }
 
@@ -193,4 +194,7 @@ class HifzTestsTest {
         assertEquals(HifzStrength.STRONG, placement(8, 10))
         assertEquals(HifzStrength.FAIR, placement(7, 10))
     }
+
+    private fun ofSurah(surah: Int) =
+        scopeRequest(HifzScope(surahs = listOf(surah)), listOf(HifzQuestionKind.CONTINUE, HifzQuestionKind.PREVIOUS), 5)
 }

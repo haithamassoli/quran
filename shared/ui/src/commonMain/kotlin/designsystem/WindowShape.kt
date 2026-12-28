@@ -87,6 +87,9 @@ data class WindowShape(
 
     val twoPanes: Boolean get() = spine != null
 
+    /** Room for two columns of a screen of «حفظي» beside each other: a phone on its side, or a window of two panes. */
+    val wide: Boolean get() = sideways || twoPanes
+
     /**
      * The two panes of a window with a [spine], `null` for one pane. Every screen that splits the window splits it
      * here, so the index, the search, Settings, the listening mode and the tafsir meet the page on the same line.

@@ -85,12 +85,12 @@ class HifzFlowTest {
         ) = HifzTestRun(List(asked) { question }, grades.map { HifzAnswer(question, it) })
         val right = HifzStrength.STRONG
         val wrong = HifzStrength.LOST
-        val kind = HifzTestKind.PLACEMENT
-        assertEquals(false, run(10, right, right).finished(kind))
+        val juz = placementOf(2)
+        assertEquals(false, run(10, right, right).finished(juz))
         assertEquals(HifzStrength.STRONG, run(10, right, right, right, right, right).placed())
         assertEquals(HifzStrength.LOST, run(10, wrong, wrong, wrong, wrong, wrong).placed())
         // A juz with two pages known ends without a verdict: so few answers do not tell.
-        assertTrue(run(2, right, right).finished(kind))
+        assertTrue(run(2, right, right).finished(juz))
         assertNull(run(2, right, right).placed())
     }
 

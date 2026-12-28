@@ -24,6 +24,9 @@ async function openHub(page: Page) {
   await page.getByRole("button", { name: "حفظي", exact: true }).click();
 }
 
+/** Which question it is, in the head of the sheet or under it. */
+const step = (page: Page, name: string) => hub(page).getByRole("progressbar", { name });
+
 /** A reader who memorized the first page, and has no new lesson. */
 async function begin(page: Page) {
   await reader(page);
@@ -88,11 +91,11 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
 }) => {
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /^اختبار سريع/);
+  await press(page, /^اختبرني/);
   // Every ayah ends in its number, which only the answer shows.
   const texts = hub(page).locator(".hifz-paper");
   for (const at of ["١", "٢", "٣"]) {
-    await expect(hub(page).getByText(`السؤال ${at} من ٣`)).toBeVisible();
+    await expect(step(page, `السؤال ${at} من ٣`)).toBeVisible();
     await expect(texts).not.toContainText("رقم");
     await press(page, "أظهر الجواب");
     await expect(texts).toContainText("رقم");
@@ -102,10 +105,10 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
 
   // What was missed is asked once more, and that is no test of its own.
   await press(page, "أعد ما فاتك");
-  await expect(hub(page).getByText("السؤال ١ من ١")).toBeVisible();
+  await expect(step(page, "السؤال ١ من ١")).toBeVisible();
   await press(page, "أظهر الجواب");
   await press(page, "بلا خطأ");
-  await expect(hub(page).getByText("لم يفتك شيء.")).toBeVisible();
+  await expect(hub(page).getByText("أصبت ١ من ١")).toBeVisible();
 
   await openHub(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
@@ -114,30 +117,85 @@ test("a question keeps its answer until it is asked for, and the test is kept", 
   await expect(hub(page).getByText("ما فاتك")).toBeVisible();
 });
 
-test("a surah is tested alone, and its result stands beside the one before", async ({ page }) => {
+test("a test of two parts is kept by its name, and started from there", async ({ page }) => {
   await begin(page);
+  const tests = () => hub(page).getByText("اختبارات", { exact: true }).click();
   const take = async (answer: string) => {
-    await hub(page).getByText("اختبارات", { exact: true }).click();
-    await press(page, /^اختبر جزءًا أو سورة/);
-    await hub(page).getByText("سور", { exact: true }).click();
-    // Only what is memorized is offered.
-    await expect(hub(page).locator(".hifz-cells button")).toHaveText(["نموذج"]);
-    await press(page, "نموذج");
-    const next = hub(page).getByRole("button", { name: answer });
-    for (;;) {
+    for (const at of ["١", "٢", "٣"]) {
+      await expect(step(page, `السؤال ${at} من ٣`)).toBeVisible();
       await press(page, "أظهر الجواب");
-      await next.click();
-      const more = hub(page).getByRole("button", { name: "أظهر الجواب" });
-      await expect(more.or(hub(page).getByText(/^أصبت/))).toBeVisible();
-      if (!(await more.isVisible())) break;
+      await press(page, answer);
     }
   };
+  await tests();
+  await press(page, "خصّص الاختبار");
+  await hub(page).getByText("أجزاء", { exact: true }).click();
+  // Only what is memorized is offered.
+  await expect(hub(page).locator(".hifz-cells button")).toHaveText(["١"]);
+  // Opened and left empty is no test of everything.
+  await expect(hub(page).getByRole("button", { name: "ابدأ الاختبار" })).toBeDisabled();
+  await press(page, "الجزء ١");
+  await hub(page).getByText("سور", { exact: true }).click();
+  await press(page, "نموذج");
+  await expect(hub(page).getByRole("list", { name: "ما اخترته" }).getByRole("button")).toHaveText([
+    "الجزء ١",
+    "سورة نموذج",
+  ]);
+  await press(page, "٣");
+  await press(page, "احفظه في اختباراتي");
+  const naming = page.getByRole("dialog", { name: "احفظه في اختباراتي" });
+  const name = naming.getByRole("textbox", { name: "اسم الاختبار" });
+  await expect(name).toHaveValue("الجزء ١، سورة نموذج");
+  await name.fill("مراجعة الفجر");
+  await naming.getByRole("button", { name: "احفظ", exact: true }).click();
+
+  // It stands among the reader's tests now, and one tap there starts it.
+  const own = /^مراجعة الفجر الجزء ١، سورة نموذج · ٣ أسئلة/;
+  await press(page, own);
+  await expect(hub(page).getByRole("heading", { name: "مراجعة الفجر" })).toBeVisible();
+  // A word that was told is not recalled: the answer can no longer be without a mistake.
+  await press(page, "اكشف الكلمة التالية");
+  await expect(hub(page).getByText("الكلمات المكشوفة تُحسب عليك.")).toBeVisible();
+  await press(page, "أظهر الجواب");
+  await expect(hub(page).getByRole("button", { name: "خطأ أو اثنان" })).toBeVisible();
+  await expect(hub(page).getByRole("button", { name: "بلا خطأ" })).toHaveCount(0);
+  // Left in the middle it is no result.
+  await press(page, "رجوع");
+  await expect(hub(page).getByText("نتائج اختباراتك تظهر هنا.")).toBeVisible();
+
+  await press(page, own);
   await take("خطأ أو اثنان");
-  await expect(hub(page).getByText(/^المرة السابقة/)).toHaveCount(0);
-  const score = await hub(page).locator(".hifz-hero p").first().textContent();
+  await expect(hub(page).getByText("أصبت ٣ من ٣")).toBeVisible();
   await press(page, "تم");
-  await take("بلا خطأ");
-  await expect(hub(page).getByText(`المرة السابقة: ${score}`)).toBeVisible();
+  await expect(hub(page).getByRole("button", { name: /^٥٠ مراجعة الفجر اليوم/ })).toBeVisible();
+});
+
+test("a test by the clock ends after the answer it ran out in, and a trial is not recorded", async ({
+  page,
+}) => {
+  await begin(page);
+  await hub(page).getByText("اختبارات", { exact: true }).click();
+  await press(page, "خصّص الاختبار");
+  await hub(page).getByText("وقت", { exact: true }).click();
+  await press(page, "٥ دقائق");
+  await hub(page)
+    .getByRole("switch", { name: /تجربة لا تُسجَّل/ })
+    .click();
+  const record = () => page.evaluate(() => localStorage.getItem("aywabayan.hifz"));
+  const before = await record();
+  await page.clock.install();
+  await press(page, "ابدأ الاختبار");
+  await press(page, "أظهر الجواب");
+  await press(page, "بلا خطأ");
+  const timer = hub(page).getByRole("timer", { name: /^بقي ٤:/ });
+  await expect(timer).toBeVisible();
+  await page.clock.runFor("05:01");
+  await expect(hub(page).getByText(/^انتهى الوقت/)).toBeVisible();
+  await press(page, "أظهر الجواب");
+  await press(page, "لم أستحضره");
+  await expect(hub(page).getByText("أصبت ١ من ٢")).toBeVisible();
+  await expect(hub(page).getByText("لم تُسجَّل هذه التجربة")).toBeVisible();
+  expect(await record()).toBe(before);
 });
 
 test("an exam with a listener shows them the answer, and takes off what they count", async ({
@@ -145,7 +203,6 @@ test("an exam with a listener shows them the answer, and takes off what they cou
 }) => {
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /^المزيد من الاختبارات/);
   await press(page, /^محاكاة اختبار رسمي/);
   await hub(page).getByText("شخص معي", { exact: true }).click();
   await press(page, "ابدأ الاختبار");
@@ -160,11 +217,11 @@ test("an exam with a listener shows them the answer, and takes off what they cou
   await press(page, "زد مرات الفتح");
   for (const at of ["٣", "٤", "٥"]) {
     await press(page, "السؤال التالي");
-    await expect(hub(page).getByText(`السؤال ${at} من ٥`)).toBeVisible();
+    await expect(step(page, `السؤال ${at} من ٥`)).toBeVisible();
   }
   await press(page, "أظهر النتيجة");
   // One mark for the prompts and two for the openings.
-  await expect(hub(page).locator(".hifz-hero p").first()).toHaveText("٩٧");
+  await expect(hub(page).locator(".hifz-hero p").first()).toHaveText("٩٧٪");
 });
 
 test("an ayah missed in a test waits in the drill of the weak spots until it is mastered", async ({
@@ -172,13 +229,18 @@ test("an ayah missed in a test waits in the drill of the weak spots until it is 
 }) => {
   await begin(page);
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /^اختبار سريع/);
+  await press(page, /^اختبرني/);
   for (const answer of ["بلا خطأ", "لم أستحضره", "بلا خطأ"]) {
     await press(page, "أظهر الجواب");
     await press(page, answer);
   }
-  // «ما فاتك» names the ayah and its page: «الفاتحة ٣ الصفحة ١».
-  const missed = await hub(page).locator(".hifz-row .font-medium").textContent();
+  // «أسئلتك» has every question asked: «نموذج ٣ لم أستحضره».
+  const asked = hub(page).locator(".hifz-row");
+  await expect(asked).toHaveCount(3);
+  const missed = await asked
+    .filter({ hasText: "لم أستحضره" })
+    .locator(".font-medium")
+    .textContent();
   await press(page, "تم");
   await press(page, /^راجع أخطائي.*آية واحدة/);
   await expect(
@@ -227,7 +289,6 @@ test("a pair the reader mixed is asked about beside the portion, and comes back 
   await expect(hub(page).getByText("ثبّت ما تخلط فيه")).toHaveCount(0);
 
   await hub(page).getByText("اختبارات", { exact: true }).click();
-  await press(page, /^المزيد من الاختبارات/);
   await press(page, /^متشابهات محفوظي/);
   await expect(hub(page).getByRole("button", { name: /نموذج ٢ · نموذج ٥.*غدًا/ })).toBeVisible();
   // The comparison was opened from the page of the pairs, and the way back leads there.

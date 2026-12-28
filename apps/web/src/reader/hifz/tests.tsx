@@ -1,48 +1,26 @@
 import {
-  ChevronDown,
-  ChevronLeft,
+  Bookmark,
+  EllipsisVertical,
   Layers2,
-  LayoutGrid,
   Medal,
-  Mic,
-  Shuffle,
-  TriangleAlert,
+  Pencil,
+  Play,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
-import { hifzJuzRequest, hifzQuickRequest, hifzSurahRequest } from "@/lib/quran";
-import { NumberField } from "../practice/fields";
-import { Segmented } from "../segmented";
+import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
-import type { HifzRecord, QuestionKind, Request, Test, TestKind } from "./model";
-import { Lead, Numbers, Row, Rows, Section } from "./parts";
-import { allUnits, juzs, pagesOfJuz } from "./store";
+import type { SavedTest, Test } from "./model";
+import { Lead, Row, Rows, Section } from "./parts";
+import { quickTest, type Setup, savedTest } from "./setup";
+import type { Hifz } from "./store";
+import { Suggestions } from "./suggestions";
 import { useWords, type Words } from "./words";
-
-/** Who listens to an exam and stops the reader. */
-export type Examiner = "app" | "person";
-/** A test about to be taken. [marking]: an exam's, in hundredths of a mark. */
-export interface Setup {
-  kind: TestKind;
-  title: string;
-  request: Request;
-  marking?: { prompt: number; opening: number };
-  examiner?: Examiner;
-}
-/** The tests that ask what they are about before they begin. */
-export type SetupKind = Exclude<TestKind, "quick" | "placement">;
-
-export const juzTest = (juz: number, { t }: Words): Setup => ({
-  kind: "juz",
-  title: t("testJuz", { juz: formatNumber(juz) }),
-  request: JSON.parse(hifzJuzRequest(juz)),
-});
-/** Of the kind of a juz: the apps from before there were such could not read a record with another. */
-const surahTest = (surah: number, words: Words): Setup => ({
-  kind: "juz",
-  title: words.t("testSurah", { surah: words.surah(surah) }),
-  request: JSON.parse(hifzSurahRequest(surah)),
-});
 
 /** What a score is worth at a glance: the colours of the strengths, by the same bounds as a good and a fair page. */
 const worth = (score: number) => (score >= 85 ? "strong" : score >= 60 ? "fair" : "weak");
@@ -52,30 +30,149 @@ const Tile = ({ children }: { children: ReactNode }) => (
     {children}
   </span>
 );
+/** Of the results, until all are asked for. */
+const FIRST_RESULTS = 3;
+
+/** A test the reader kept: a tap starts it, and its menu changes or removes it. */
+function Saved({
+  test,
+  words: { t, n, about },
+  start,
+  edit,
+  remove,
+}: {
+  test: SavedTest;
+  words: Words;
+  start: () => void;
+  edit: () => void;
+  remove: () => void;
+}) {
+  const { name, request } = test;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const long = request.endless
+    ? t("until.endless")
+    : request.minutes
+      ? t("minutesOf", n(request.minutes))
+      : t("questions", n(request.count));
+  return (
+    <div className="hifz-saved">
+      <Row
+        start={<Tile>{test.marking ? <Medal /> : <Bookmark />}</Tile>}
+        title={<bdi>{name}</bdi>}
+        // A name that says what it is about already does not say it twice.
+        detail={about(request) === name ? long : `${about(request)} · ${long}`}
+        end={<Play className="size-5 shrink-0 fill-current text-primary" aria-hidden />}
+        onClick={start}
+      />
+      <Menu>
+        <MenuTrigger ref={trigger} className="icon-btn" aria-label={t("testOptions", { name })}>
+          <EllipsisVertical aria-hidden />
+        </MenuTrigger>
+        <AppMenuContent
+          align="end"
+          className="w-44 rounded-3xl p-2"
+          // «تعديل» opens a screen without this button. The next thing to focus there is the name, and a phone would
+          // open its keyboard over the screen: the way back takes the focus instead.
+          finalFocus={() =>
+            trigger.current ??
+            document.querySelector<HTMLElement>("dialog:modal .sheet-head > button")
+          }
+        >
+          <AppMenuItem className="min-h-11 gap-3 rounded-2xl px-3 text-base" onSelect={edit}>
+            <Pencil aria-hidden />
+            {t("editTest")}
+          </AppMenuItem>
+          <AppMenuItem
+            className="min-h-11 gap-3 rounded-2xl px-3 text-base text-destructive"
+            onSelect={remove}
+          >
+            <Trash2 aria-hidden />
+            {t("deleteTest")}
+          </AppMenuItem>
+        </AppMenuContent>
+      </Menu>
+    </div>
+  );
+}
+
+function Results({
+  hifz: { record, today },
+  words,
+  show,
+}: {
+  hifz: Hifz;
+  words: Words;
+  show: (test: Test) => void;
+}) {
+  const { t, n } = words;
+  const [all, setAll] = useState(false);
+  const tests = all ? record.tests : record.tests.slice(0, FIRST_RESULTS);
+  return (
+    <Section
+      title={t("history")}
+      action={
+        record.tests.length > FIRST_RESULTS && (
+          <button
+            type="button"
+            className="hifz-quiet"
+            aria-expanded={all}
+            onClick={() => setAll(!all)}
+          >
+            {t(all ? "showLess" : "showAll")}
+          </button>
+        )
+      }
+    >
+      {tests.length ? (
+        <Rows>
+          {tests.map((test) => (
+            <Row
+              key={test.at}
+              start={
+                !record.plan.quiet && (
+                  <span className="hifz-score" data-strength={worth(test.score)}>
+                    {formatNumber(test.score)}
+                  </span>
+                )
+              }
+              title={<bdi>{words.test(test)}</bdi>}
+              detail={`${words.day(test.day, today)}، ${t("questions", n(test.asked))}`}
+              end={<Lead />}
+              onClick={() => show(test)}
+            />
+          ))}
+        </Rows>
+      ) : (
+        <p className="px-1 text-sm text-muted-foreground">{t("noHistory")}</p>
+      )}
+    </Section>
+  );
+}
 
 /**
- * Three ways in for every reader, a short one in one tap first, then the rest behind one row, and what came of the
- * earlier tests.
+ * One tap for a test without any choice, those made from the record, those the reader put together, then the rest and
+ * what came of the earlier ones.
  */
 export function Tests({
   catalog,
-  record,
-  today,
+  hifz,
   weak,
   start,
-  setup,
+  build,
+  edit,
   review,
   similar,
   add,
   show,
 }: {
   catalog: Catalog;
-  record: HifzRecord;
-  today: number;
+  hifz: Hifz;
   /** Ayahs in the drill of the weak spots. */
   weak: number;
   start: (setup: Setup) => void;
-  setup: (kind: SetupKind) => void;
+  /** Opens the builder, for an [exam] or any other test. */
+  build: (exam?: boolean) => void;
+  edit: (test: SavedTest) => void;
   review: () => void;
   /** Opens «متشابهات محفوظي», for a reader who memorized something. */
   similar?: () => void;
@@ -85,55 +182,108 @@ export function Tests({
 }) {
   const words = useWords(catalog);
   const { t, n } = words;
-  const { quiet } = record.plan;
-  const [more, setMore] = useState(false);
+  const { record, send } = hifz;
+  const [removing, setRemoving] = useState<SavedTest>();
+  if (!record.units.length)
+    return (
+      <div className="hifz-tests">
+        <div className="hifz-card space-y-3">
+          <p className="font-semibold">{t("testNeedsKnown")}</p>
+          <button type="button" className="primary-btn hifz-main w-full" onClick={add}>
+            {t("addKnown")}
+          </button>
+        </div>
+        <Results hifz={hifz} words={words} show={show} />
+      </div>
+    );
   return (
-    <div className="grid items-start gap-4 @3xl:grid-cols-2">
-      {record.units.length ? (
-        <div className="space-y-2">
-          <button
-            type="button"
-            className="hifz-quick"
-            onClick={() =>
-              start({
-                kind: "quick",
-                title: t("test.quick"),
-                request: JSON.parse(hifzQuickRequest()),
-              })
-            }
-          >
-            <span>
-              <Mic className="size-8" aria-hidden />
+    <div className="hifz-tests">
+      <div>
+        <div className="hifz-split">
+          <button type="button" className="hifz-quick" onClick={() => start(quickTest(words))}>
+            <span aria-hidden>
+              <Play className="size-7 fill-current" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-2xl leading-snug font-bold">{t("test.quick")}</span>
+              <span className="block text-2xl leading-snug font-bold">{t("quickStart")}</span>
               <span className="block opacity-85">{t("testHint.quick")}</span>
             </span>
-            <ChevronLeft className="size-6 shrink-0 ltr:rotate-180" aria-hidden />
           </button>
+          <button
+            type="button"
+            className="hifz-customize"
+            aria-label={t("customize")}
+            title={t("customize")}
+            onClick={() => build()}
+          >
+            <SlidersHorizontal className="size-6" aria-hidden />
+          </button>
+        </div>
+        <Suggestions hifz={hifz} words={words} start={start} />
+      </div>
+      <div>
+        <Section title={t("myTests")}>
+          <Rows>
+            {record.saved.map((test) => (
+              <Saved
+                key={test.id}
+                test={test}
+                words={words}
+                start={() => start(savedTest(test))}
+                edit={() => edit(test)}
+                remove={() => setRemoving(test)}
+              />
+            ))}
+            <Row
+              start={
+                <Tile>
+                  <Plus />
+                </Tile>
+              }
+              title={t("newTest")}
+              detail={t("newTestHint")}
+              end={<Lead />}
+              onClick={() => build()}
+            />
+          </Rows>
+        </Section>
+        <Section title={t("otherTests")}>
           <Rows>
             <Row
               start={
                 <Tile>
-                  <LayoutGrid />
+                  <Medal />
                 </Tile>
               }
-              title={t("test.juz")}
-              detail={t("testHint.juz")}
+              title={t("test.exam")}
+              detail={t("testHint.exam")}
               end={<Lead />}
-              onClick={() => setup("juz")}
+              onClick={() => build(true)}
             />
+            {similar && (
+              <Row
+                start={
+                  <Tile>
+                    <Layers2 />
+                  </Tile>
+                }
+                title={t("screen.similar")}
+                detail={t("similarHint")}
+                end={<Lead />}
+                onClick={similar}
+              />
+            )}
             <Row
               start={
                 <Tile>
-                  <TriangleAlert />
+                  <RotateCcw />
                 </Tile>
               }
               title={t("test.weak")}
               detail={t(weak ? "testHint.weak" : "noWeak")}
               end={
                 <>
-                  {weak > 0 && !quiet && (
+                  {weak > 0 && !record.plan.quiet && (
                     <span className="hifz-when" data-strength="weak">
                       {t("ayahCount", n(weak))}
                     </span>
@@ -144,322 +294,34 @@ export function Tests({
               onClick={review}
             />
           </Rows>
-          <Rows>
-            <button
-              type="button"
-              className="hifz-row"
-              aria-expanded={more}
-              onClick={() => setMore(!more)}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{t("moreTests")}</span>
-                {!more && (
-                  <span className="block text-sm text-muted-foreground">{t("moreTestsHint")}</span>
-                )}
-              </span>
-              <ChevronDown className="hifz-turn size-5 text-muted-foreground" aria-hidden />
-            </button>
-            {more && (
-              <>
-                <Row
-                  start={
-                    <Tile>
-                      <Medal />
-                    </Tile>
-                  }
-                  title={t("test.exam")}
-                  detail={t("testHint.exam")}
-                  end={<Lead />}
-                  onClick={() => setup("exam")}
-                />
-                {similar && (
-                  <Row
-                    start={
-                      <Tile>
-                        <Layers2 />
-                      </Tile>
-                    }
-                    title={t("screen.similar")}
-                    detail={t("similarHint")}
-                    end={<Lead />}
-                    onClick={similar}
-                  />
-                )}
-                <Row
-                  start={
-                    <Tile>
-                      <Shuffle />
-                    </Tile>
-                  }
-                  title={t("test.practice")}
-                  detail={t("testHint.practice")}
-                  end={<Lead />}
-                  onClick={() => setup("practice")}
-                />
-              </>
-            )}
-          </Rows>
-        </div>
-      ) : (
-        <div className="hifz-card space-y-3">
-          <p className="font-semibold">{t("testNeedsKnown")}</p>
-          <button type="button" className="primary-btn hifz-main w-full" onClick={add}>
-            {t("addKnown")}
-          </button>
-        </div>
-      )}
-      <Section title={t("history")}>
-        {record.tests.length ? (
-          <Rows>
-            {record.tests.slice(0, 20).map((test) => (
-              <Row
-                key={test.at}
-                start={
-                  !quiet && (
-                    <span className="hifz-score" data-strength={worth(test.score)}>
-                      {formatNumber(test.score)}
-                    </span>
-                  )
-                }
-                title={
-                  // Everything, and a juz or a surah: each is named by one of the two alone.
-                  test.kind === "quick"
-                    ? t("test.quick")
-                    : test.kind === "juz"
-                      ? words.scope(test)
-                      : `${t(`test.${test.kind}`)} · ${words.scope(test)}`
-                }
-                detail={`${words.day(test.day, today)}، ${t("questions", n(test.asked))}`}
-                end={<Lead />}
-                onClick={() => show(test)}
-              />
-            ))}
-          </Rows>
-        ) : (
-          <p className="px-1 text-sm text-muted-foreground">{t("noHistory")}</p>
-        )}
-      </Section>
-    </div>
-  );
-}
-
-/** One tap on a juz or a surah starts its test. Only those the reader knows something of are there. */
-export function TestPick({
-  catalog,
-  record,
-  start,
-}: {
-  catalog: Catalog;
-  record: HifzRecord;
-  start: (setup: Setup) => void;
-}) {
-  const words = useWords(catalog);
-  const { t } = words;
-  const [by, setBy] = useState<"juz" | "surah">("juz");
-  const known = record.units.flatMap(({ id }) => allUnits()[id] ?? []);
-  const surahs = [...new Set(known.map(({ surah }) => surah))];
-  const parts = juzs.filter((juz) => {
-    const [first, last] = pagesOfJuz(juz);
-    return known.some(({ page }) => page >= first && page <= last);
-  });
-  return (
-    <>
-      <Segmented
-        label={t("whichTest")}
-        className="plan-tabs"
-        value={by}
-        choices={(["juz", "surah"] as const).map((value) => ({
-          value,
-          label: t(`by.${value}`),
-        }))}
-        onChange={setBy}
-      />
-      <p className="px-1 text-muted-foreground">{t("pickHint")}</p>
-      <div className="hifz-cells" data-by={by}>
-        {by === "juz"
-          ? parts.map((juz) => (
-              <button
-                key={juz}
-                type="button"
-                aria-label={t("juz", { number: formatNumber(juz) })}
-                onClick={() => start(juzTest(juz, words))}
-              >
-                {formatNumber(juz)}
-              </button>
-            ))
-          : surahs.map((surah) => (
-              <button key={surah} type="button" onClick={() => start(surahTest(surah, words))}>
-                {words.surah(surah)}
-              </button>
-            ))}
+        </Section>
+        <Results hifz={hifz} words={words} show={show} />
       </div>
-    </>
-  );
-}
-
-const kinds: QuestionKind[] = [
-  "continue",
-  "complete",
-  "previous",
-  "first",
-  "join",
-  "surahs",
-  "order",
-  "place",
-  "similar",
-];
-
-const juzOfPage = (page: number) => juzs.find((juz) => page <= pagesOfJuz(juz)[1]) ?? 30;
-
-/** What an exam or a practice is about, before its first question. */
-export function TestSetup({
-  catalog,
-  kind,
-  record,
-  start,
-}: {
-  catalog: Catalog;
-  kind: Exclude<SetupKind, "juz">;
-  record: HifzRecord;
-  start: (setup: Setup) => void;
-}) {
-  const words = useWords(catalog);
-  const { t, n } = words;
-  const exam = kind === "exam";
-  // By pages: a goal can begin and end within a juz, and keeps doing so until the reader picks another.
-  const [[firstPage, lastPage], setPages] = useState<[number, number]>(() => {
-    const pages = record.units.map(({ id }) => allUnits()[id]?.page ?? 1);
-    const { goal } = record.plan;
-    return goal
-      ? [goal.firstPage, goal.lastPage]
-      : [Math.min(604, ...pages), Math.max(1, ...pages)];
-  });
-  const from = juzOfPage(firstPage);
-  const to = juzOfPage(lastPage);
-  const [examiner, setExaminer] = useState<Examiner>("app");
-  const [count, setCount] = useState(5);
-  const [lines, setLines] = useState(exam ? 15 : 3);
-  const [prompt, setPrompt] = useState(50);
-  const [opening, setOpening] = useState(100);
-  const [asked, setAsked] = useState<QuestionKind[]>(["join", "similar", "order"]);
-  const title = t(`test.${kind}`);
-  const request = { firstPage, lastPage, count, lines };
-  const mark = (value: number) => t(`mark.${String(value) as "25"}`);
-  return (
-    <>
-      {exam && (
-        <div className="hifz-field">
-          <p className="font-semibold">{t("examiner")}</p>
-          <Segmented
-            label={t("examiner")}
-            value={examiner}
-            choices={(["app", "person"] as const).map((value) => ({
-              value,
-              label: t(`examinerIs.${value}`),
-            }))}
-            onChange={setExaminer}
-          />
-          <p className="text-sm text-muted-foreground">{t(`examinerHint.${examiner}`)}</p>
-        </div>
-      )}
-      {!exam && (
-        <fieldset className="hifz-field">
-          <legend className="sr-only">{t("whichKinds")}</legend>
-          <p className="font-semibold" aria-hidden>
-            {t("whichKinds")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {kinds.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="hifz-chip"
-                aria-pressed={asked.includes(id)}
-                onClick={() => setAsked(kinds.filter((k) => asked.includes(k) !== (k === id)))}
-              >
-                {t(`kind.${id}`)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <div className="hifz-field">
-        <NumberField
-          label={t("fromJuz")}
-          max={30}
-          value={from}
-          onChange={(juz) => {
-            const [first, last] = pagesOfJuz(juz);
-            setPages([first, juz > to ? last : lastPage]);
-          }}
-        />
-        <NumberField
-          label={t("toJuz")}
-          min={from}
-          max={30}
-          value={to}
-          onChange={(juz) => setPages([firstPage, pagesOfJuz(juz)[1]])}
-        />
-      </div>
-      <div className="hifz-field">
-        <p className="font-semibold">{t("howMany")}</p>
-        <Numbers label={t("howMany")} value={count} choices={[5, 10, 15, 20]} onChange={setCount} />
-        {(exam || asked.includes("continue")) && (
-          <>
-            <p className="font-semibold">{t("howLong")}</p>
-            <Numbers
-              label={t("howLong")}
-              value={lines}
-              choices={[3, 5, 10, 15]}
-              name={(value) => (value === 15 ? t("amount.page") : t("lines", n(value)))}
-              onChange={setLines}
-            />
-          </>
-        )}
-      </div>
-      {exam && (
-        <div className="hifz-field">
-          <p className="font-semibold">{t("markPrompt")}</p>
-          <Numbers
-            label={t("markPrompt")}
-            value={prompt}
-            choices={[25, 50, 100]}
-            name={mark}
-            onChange={setPrompt}
-          />
-          <p className="font-semibold">{t("markOpening")}</p>
-          <Numbers
-            label={t("markOpening")}
-            value={opening}
-            choices={[50, 100, 200]}
-            name={mark}
-            onChange={setOpening}
-          />
-        </div>
-      )}
-      <div className="plan-foot">
-        <button
-          type="button"
-          className="primary-btn hifz-main flex-1"
-          disabled={!exam && !asked.length}
-          onClick={() =>
-            start(
-              exam
-                ? {
-                    kind,
-                    title,
-                    // As an examiner picks: from anywhere, not from where the reader is weak.
-                    request: { ...request, kinds: ["continue"], leaning: false },
-                    marking: { prompt, opening },
-                    examiner,
-                  }
-                : { kind, title, request: { ...request, kinds: asked } },
-            )
-          }
+      {removing && (
+        <Sheet
+          title={t("deletingTest", { name: removing.name })}
+          onClose={() => setRemoving(undefined)}
         >
-          {t("startTest")}
-        </button>
-      </div>
-    </>
+          <div className="space-y-4 p-5">
+            <p>{t("deletingHint")}</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="pill" onClick={() => setRemoving(undefined)}>
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                className="pill text-destructive"
+                onClick={() => {
+                  send({ type: "unsave", id: removing.id });
+                  setRemoving(undefined);
+                }}
+              >
+                {t("deleteTest")}
+              </button>
+            </div>
+          </div>
+        </Sheet>
+      )}
+    </div>
   );
 }

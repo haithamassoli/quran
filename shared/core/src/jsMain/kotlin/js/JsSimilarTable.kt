@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.core.search.SimilarCard
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
+import com.haithamassoli.aywabayan.core.search.alsoBegins as beginsElsewhere
 import com.haithamassoli.aywabayan.core.search.readsLike as readsAlike
 import com.haithamassoli.aywabayan.core.search.repeatsOf as repeats
 
@@ -163,6 +164,14 @@ fun repeatsOf(
     index: Int,
     texts: Array<String>,
 ): Array<Int> = repeats(index, texts.asList()).toTypedArray()
+
+/** Whether another of [texts] than the one at [index] begins with the words [shown] of it. */
+@JsExport
+fun alsoBegins(
+    index: Int,
+    shown: String,
+    texts: Array<String>,
+): Boolean = beginsElsewhere(index, shown, texts.asList())
 
 private fun word(key: String) =
     key.split(':').map(String::toInt).let { (surah, ayah, word) -> WordRef(AyahKey(surah, ayah), word) }
