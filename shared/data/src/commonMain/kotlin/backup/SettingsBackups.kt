@@ -107,7 +107,7 @@ internal fun MutablePreferences.applyBackup(
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())
     // Listening never opened is no entry at all: writing one would choose a surah the reader never chose.
     val listening = backup.listening
-    if (listening == NEVER_LISTENED) {
+    if (listening.surah == null && listening.toDevice() == NEVER_LISTENED.toDevice()) {
         remove(LISTENING_PREFERENCES)
     } else {
         this[LISTENING_PREFERENCES] = Json.encodeToString(listening.toDevice())
@@ -137,6 +137,8 @@ internal fun ListeningPreferences?.toBackup(): ListeningBackup {
         background =
             ListeningBackgroundBackup.entries.find { it.name == saved.background } ?: ListeningBackgroundBackup.SURAH,
         shuffle = ListeningShuffleBackup.entries.find { it.name == saved.shuffle } ?: ListeningShuffleBackup.OFF,
+        favoriteReciters = saved.favoriteReciters.filter(BackupIds::isReciter),
+        favoriteExcerpts = saved.favoriteExcerpts.filter(BackupIds::isReciter),
     )
 }
 
@@ -148,7 +150,9 @@ private fun ListeningBackup.toDevice() =
         // The listening screen's own names (ListeningBackground), which the file writes in lower case.
         background = background.name,
         speed = speed,
-        shuffle = shuffle?.name.orEmpty(),
+        shuffle = (shuffle ?: ListeningShuffleBackup.OFF).name,
+        favoriteReciters = favoriteReciters.orEmpty().toSet(),
+        favoriteExcerpts = favoriteExcerpts.orEmpty().toSet(),
     )
 
 internal fun SharePreferences.toBackup() =
