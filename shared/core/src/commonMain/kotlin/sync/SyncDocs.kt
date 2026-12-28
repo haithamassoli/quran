@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.backup.WordMarkBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzDay
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdGoal
 import com.haithamassoli.aywabayan.core.wird.WirdNow
@@ -158,12 +159,14 @@ data class SyncRecord(
     val wird: WirdRecord = WirdRecord(),
     val practice: SyncPractice = SyncPractice(),
     val position: SyncPosition? = null,
+    val favorites: ListeningFavorites = ListeningFavorites(),
 ) {
     fun rows(): SyncRows =
         buildMap {
             rowsOf(hifz)
             rowsOf(wird)
             rowsOf(practice)
+            rowsOf(favorites)
             position?.let { put(Kinds.position, "", it) }
         }
 
@@ -177,6 +180,7 @@ data class SyncRecord(
                 wird = wird.changed(changes),
                 practice = practice.changed(changes),
                 position = changes[Kinds.position.prefix]?.let(Kinds.position::decode) ?: position,
+                favorites = favorites.changed(changes),
             )
         }
 }

@@ -116,6 +116,26 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aFileMadeBeforeTheStarsLeavesThoseOfTheDevice() =
+        runTest {
+            val file = phone.exported()
+            val older = file.listening.copy(surah = 18, favoriteReciters = null, favoriteExcerpts = null)
+            val stars =
+                ListeningPreferences(favoriteReciters = setOf("husary"), favoriteExcerpts = setOf("abkar-20-37"))
+            tablet.store.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(stars) }
+
+            tablet.backup.restore(file.copy(listening = older))
+            val kept = tablet.exported().listening
+            assertEquals(18, kept.surah)
+            assertEquals(listOf("husary"), kept.favoriteReciters)
+            assertEquals(listOf("abkar-20-37"), kept.favoriteExcerpts)
+
+            // One that has the lists, though empty, replaces them.
+            tablet.backup.restore(file)
+            assertEquals(emptyList(), tablet.exported().listening.favoriteReciters)
+        }
+
+    @Test
     fun anImportReplacesTheBookmarksANewInstallStartsWith() =
         runTest {
             phone.fill()

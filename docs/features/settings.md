@@ -67,8 +67,9 @@ backup.
 - «التراجع عن الاستيراد» puts the data back once, also after a restart; the next import takes its place.
 - Not in the file: downloads (only their names, to offer them again), alerts and the location, and what belongs to the
   device, such as the volume buttons, Do Not Disturb and the icon.
-- A file without a wird, of an older app or a reader who has none, leaves the device's own. Any other new field must
-  be optional as well: files of older versions still have to open.
+- A file without a wird, of an older app or a reader who has none, leaves the device's own, and so does one of an app
+  without the favourites of «القارئ»: an emptied list would go from every device. Any other new field must be optional
+  as well: files of older versions still have to open.
 - After an import the phones open a new reader and the web reloads every tab, or an open screen would write the old
   data back. A recitation stops.
 

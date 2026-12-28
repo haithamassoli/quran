@@ -42,6 +42,7 @@ import { readable } from "@/reader/backup/readable";
 import { currentTab, whileUnchanged } from "@/reader/backup/tabs";
 import { writeAll } from "@/reader/backup/write";
 import { hifzKey } from "@/reader/hifz/store";
+import { type Favorites, favoriteKeys, isVoiceId } from "@/reader/listening/favorites";
 import {
   defaultSlots,
   type Saved,
@@ -321,7 +322,14 @@ const record = localSpace<RecordReading>(
     const { preferences, whole } = text
       ? readPractice(text)
       : { preferences: defaults, whole: true };
-    const fixes: Values = { ...hifz.fixes, ...wird.fixes };
+    const reciters = list(favoriteKeys.reciters, isVoiceId, [], get);
+    const excerpts = list(favoriteKeys.excerpts, isVoiceId, [], get);
+    const fixes: Values = {
+      ...hifz.fixes,
+      ...wird.fixes,
+      ...reciters.fixes,
+      ...excerpts.fixes,
+    };
     if (text && !whole)
       Object.assign(fixes, aside(practiceKey, text, get), {
         [practiceKey]: JSON.stringify(preferences),
@@ -337,20 +345,26 @@ const record = localSpace<RecordReading>(
         hifz.book,
         wird.book,
         JSON.stringify(exercisesOut(preferences)),
+        JSON.stringify({ reciters: reciters.rows, excerpts: excerpts.rows }),
         placed ? page : null,
         at,
       ),
       fixes,
-      whole: hifz.whole && wird.whole && whole,
+      whole: hifz.whole && wird.whole && whole && reciters.whole && excerpts.whole,
     };
   },
   (now, result) => {
     const { hifz, wird, practice, page, at } = result;
+    const favorites: Favorites | null = JSON.parse(result.favorites ?? "null");
     return {
       ...(hifz && { [hifzKey]: hifz.stored() }),
       ...(wird && { [wirdKey]: wird.stored() }),
       ...(practice && {
         [practiceKey]: JSON.stringify(withExercises(now.practice, JSON.parse(practice))),
+      }),
+      ...(favorites && {
+        [favoriteKeys.reciters]: JSON.stringify(favorites.reciters),
+        [favoriteKeys.excerpts]: JSON.stringify(favorites.excerpts),
       }),
       // The open page stays where it is: the next visit opens on the other one.
       ...(page && { [pageKey]: String(page), [pageTimeKey]: String(at) }),

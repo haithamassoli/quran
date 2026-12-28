@@ -15,7 +15,7 @@
     <string name="account_data_place">وآخر موضع قرأته</string>
     <string name="account_data_notes">الملاحظات والتظليلات</string>
     <string name="account_data_hifz">الحفظ والمراجعة والورد</string>
-    <string name="account_stays">يبقى المظهر والتنزيلات ومفضلة القرّاء والموقع على هذا الجهاز. نحفظ بياناتك لمزامنتها فقط.</string>
+    <string name="account_stays">يبقى المظهر والتنزيلات والموقع على هذا الجهاز. نحفظ بياناتك لمزامنتها فقط.</string>
     <string name="account_privacy">سياسة الخصوصية</string>
 
     <string name="account_yours">حسابك</string>

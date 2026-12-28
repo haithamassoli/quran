@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
@@ -10,6 +11,8 @@ import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.data.listening.SurahProgress
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -31,7 +34,7 @@ class ListeningControllerTest {
 
     /** A controller once it has taken up what was saved. */
     private fun TestScope.controller(speaker: TestPlayer = player) =
-        ListeningController(library, this, clock, { speaker }) { it }.also { runCurrent() }
+        ListeningController(library, backgroundScope, clock, { speaker }) { it }.also { runCurrent() }
 
     @Test
     fun switchingVoiceIgnoresOldCompletionAndResumesEachSurahIndependently() =
@@ -663,6 +666,10 @@ internal class TestLibrary : ListeningLibrary {
         beforeSave()
         saved = preferences
     }
+
+    override val favorites = MutableStateFlow(ListeningFavorites())
+
+    override suspend fun updateFavorites(change: (ListeningFavorites) -> ListeningFavorites) = favorites.update(change)
 
     override suspend fun downloaded(reciter: String) = emptyMap<Int, Int>()
 

@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.core.sync.SyncSpace
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -24,6 +25,9 @@ import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.hifz.HIFZ_UNREADABLE
+import com.haithamassoli.aywabayan.data.listening.DiskListeningLibrary
+import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
+import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.mushaf.OnePageMushaf
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
@@ -172,6 +176,39 @@ class AccountTest {
             )
         }
 
+    /** The recitation writes its place with every ayah, from what it read when the app opened. */
+    @Test
+    fun aStarFromTheAccountOutlivesWhatTheListeningSaves() =
+        runBlocking {
+            tablet.fill()
+            tablet.signIn()
+            val opened = phone.listening.restore()
+            phone.signIn()
+
+            phone.listening.save(opened.copy(surah = 2, positions = mapOf(2 to 255)))
+            phone.account.syncs.run()
+            tablet.account.syncs.run()
+
+            assertEquals(ListeningFavorites(setOf("husary", "newer"), setOf("tvquran-707")), phone.stars())
+            assertEquals(phone.stars(), tablet.stars())
+            assertEquals(mapOf(2 to 255), phone.listening.restore().positions)
+        }
+
+    @Test
+    fun starsThatCannotBeReadComeBackFromTheAccount() =
+        runBlocking {
+            phone.fill()
+            phone.signIn()
+            val before = phone.stars()
+            phone.store.edit { it[LISTENING_PREFERENCES] = "{" }
+            // The next ayah heard takes the place of the text, before any sync has seen it.
+            phone.listening.save(ListeningPreferences(surah = 2))
+
+            phone.account.syncs.run()
+
+            assertEquals(before, phone.stars())
+        }
+
     @Test
     fun aSpaceWithoutRoomDoesNotHoldUpTheOthers() =
         runBlocking {
@@ -304,6 +341,7 @@ class AccountTest {
             assertEquals(AccountState.SignedOut, phone.account.state.value)
             assertEquals(emptyList(), phone.notes())
             assertNull(phone.settings.lastPage.first())
+            assertEquals(ListeningFavorites(), phone.stars())
 
             phone.signIn()
             assertEquals(listOf("آية الكرسي"), phone.notes())
@@ -455,6 +493,7 @@ class AccountTest {
         val store = InMemoryPreferencesDataStore(settings, failReads)
         val settings = DataStoreSettingsRepository(store)
         val hifz = DataStoreHifzRepository(store)
+        val listening = DiskListeningLibrary(store, { error("No recordings") })
         val wird = DataStoreWirdRepository(store)
         val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
         private val mushaf = OnePageMushaf(42)
@@ -541,6 +580,8 @@ class AccountTest {
                 .units
                 .first { it.id == id }
 
+        suspend fun stars() = listening.favorites.first()
+
         suspend fun notes() = saved.entries(notes = true).first().map { it.note }
 
         suspend fun minutes() =
@@ -565,6 +606,7 @@ class AccountTest {
                 wird.record.first(),
                 settings.memorization.first().marks,
                 settings.lastPage.first(),
+                listening.favorites.first(),
             )
 
         suspend fun fill() {
@@ -579,6 +621,7 @@ class AccountTest {
             read(600)
             settings.updateMemorization { it.copy(marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN))) }
             settings.setLastPage(42)
+            listening.updateFavorites { ListeningFavorites(setOf("husary", "newer"), setOf("tvquran-707")) }
         }
 
         fun close() {

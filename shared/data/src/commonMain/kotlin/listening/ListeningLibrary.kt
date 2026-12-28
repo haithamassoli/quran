@@ -1,15 +1,22 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.data.settings.readPreferences
+import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -57,7 +64,13 @@ data class SurahProgress(
 interface ListeningLibrary {
     suspend fun restore(): ListeningPreferences
 
+    /** Keeps [preferences] but for the starred voices, which stay as they are: the sync may have changed them since. */
     suspend fun save(preferences: ListeningPreferences)
+
+    /** The starred voices as they are kept, whoever changed them last: the reader, the account or an imported file. */
+    val favorites: Flow<ListeningFavorites>
+
+    suspend fun updateFavorites(change: (ListeningFavorites) -> ListeningFavorites)
 
     /** How many ayahs of each surah play without a connection in this voice; a surah with none is left out. */
     suspend fun downloaded(reciter: String): Map<Int, Int>
@@ -128,7 +141,19 @@ internal class DiskListeningLibrary(
         runCatchingIo { listeningOf(settings.data.first()) } ?: ListeningPreferences()
 
     override suspend fun save(preferences: ListeningPreferences) {
-        settings.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(preferences) }
+        settings.edit { it.setListening(preferences.with(favoritesOf(it))) }
+    }
+
+    override val favorites: Flow<ListeningFavorites> =
+        settings
+            .readPreferences()
+            // The text also holds the place of the recitation, which moves with every ayah.
+            .distinctUntilChanged { old, new -> old[LISTENING_PREFERENCES] == new[LISTENING_PREFERENCES] }
+            .map(::favoritesOf)
+            .distinctUntilChanged()
+
+    override suspend fun updateFavorites(change: (ListeningFavorites) -> ListeningFavorites) {
+        settings.edit { it.setFavorites(change(favoritesOf(it))) }
     }
 
     override suspend fun downloaded(reciter: String): Map<Int, Int> =
@@ -210,14 +235,37 @@ internal class DiskListeningLibrary(
 
 /** Where [ListeningPreferences] are kept in the settings file; internal for the backup, which carries them. */
 internal val LISTENING_PREFERENCES = stringPreferencesKey("listening")
+internal val LISTENING_UNREADABLE = stringPreferencesKey("listening_unreadable")
 
 /** The listening choices as saved; `null` when the reader never opened the listening screen or they are damaged. */
 internal fun listeningOf(preferences: Preferences): ListeningPreferences? =
+    preferences[LISTENING_PREFERENCES]?.let(::readListening)
+
+private fun readListening(text: String): ListeningPreferences? =
     try {
-        preferences[LISTENING_PREFERENCES]?.let { Json.decodeFromString<ListeningPreferences>(it) }
+        Json.decodeFromString<ListeningPreferences>(text)
     } catch (_: SerializationException) {
         null
     }
+
+internal fun favoritesOf(preferences: Preferences): ListeningFavorites =
+    listeningOf(preferences)?.let { ListeningFavorites(it.favoriteReciters, it.favoriteExcerpts) }
+        ?: ListeningFavorites()
+
+internal fun MutablePreferences.setFavorites(favorites: ListeningFavorites) =
+    setListening((listeningOf(this) ?: ListeningPreferences()).with(favorites))
+
+private fun ListeningPreferences.with(favorites: ListeningFavorites) =
+    copy(favoriteReciters = favorites.reciters, favoriteExcerpts = favorites.excerpts)
+
+private fun MutablePreferences.setListening(preferences: ListeningPreferences) {
+    dropUnreadableListening()
+    this[LISTENING_PREFERENCES] = Json.encodeToString(preferences)
+}
+
+/** Leaves nothing in the place of choices this version cannot read, which are set aside: the stars in them are synced. */
+internal fun MutablePreferences.dropUnreadableListening() =
+    setAsideUnreadable(LISTENING_PREFERENCES, LISTENING_UNREADABLE) { readListening(it) != null }
 
 /** A file a download is still writing ([writeAtomically], [fetchFile]): it is renamed or deleted when it ends. */
 private fun Path.inFlight() = name == INCOMING || name.endsWith(PARTIAL_SUFFIX)

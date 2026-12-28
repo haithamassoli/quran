@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const stored = new Map<string, string>();
 let writable = true;
@@ -15,7 +15,9 @@ beforeEach(() => {
   stored.clear();
   writable = true;
   vi.resetModules();
+  vi.stubGlobal("window", new EventTarget());
 });
+afterEach(() => vi.unstubAllGlobals());
 
 it("keeps what another tab starred in the meantime, and an id this version does not know", async () => {
   stored.set(key, JSON.stringify(["newer"]));
@@ -38,6 +40,21 @@ it("keeps every star of the visit where the browser cannot save them", async () 
     reciters: ["husary", "alafasy"],
     excerpts: ["abkar-20-37"],
   });
+});
+
+it("leaves a damaged list as it is when there is no room for its copy", async () => {
+  const damaged = '["husary","alafasy","mins';
+  stored.set(key, damaged);
+  vi.stubGlobal("localStorage", {
+    getItem: (name: string) => stored.get(name) ?? null,
+    setItem: () => {
+      throw new DOMException("full", "QuotaExceededError");
+    },
+  });
+  const { currentFavorites, toggleStar } = await import("./favorites");
+  toggleStar("reciters", "minshawi");
+  expect(stored.get(key)).toBe(damaged);
+  expect(currentFavorites().reciters).toEqual(["minshawi"]);
 });
 
 it("starts empty from what cannot be read", async () => {

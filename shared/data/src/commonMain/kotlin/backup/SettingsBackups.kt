@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.data.backup
 
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.backup.Backup
@@ -16,11 +15,13 @@ import com.haithamassoli.aywabayan.core.backup.ShareImageThemeBackup
 import com.haithamassoli.aywabayan.core.backup.ShareScriptBackup
 import com.haithamassoli.aywabayan.core.backup.SharingBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.hifz.dropUnreadable
 import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
-import com.haithamassoli.aywabayan.data.listening.listeningOf
+import com.haithamassoli.aywabayan.data.listening.dropUnreadableListening
+import com.haithamassoli.aywabayan.data.listening.favoritesOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
@@ -106,11 +107,12 @@ internal fun MutablePreferences.applyBackup(
     }
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())
     // Listening never opened is no entry at all: writing one would choose a surah the reader never chose.
-    val listening = backup.listening
-    if (listening.surah == null && listening.toDevice() == NEVER_LISTENED.toDevice()) {
+    dropUnreadableListening()
+    val listening = backup.listening.toDevice(favoritesOf(this))
+    if (backup.listening.surah == null && listening == ListeningPreferences().toBackup().toDevice()) {
         remove(LISTENING_PREFERENCES)
     } else {
-        this[LISTENING_PREFERENCES] = Json.encodeToString(listening.toDevice())
+        this[LISTENING_PREFERENCES] = Json.encodeToString(listening)
     }
 }
 
@@ -120,9 +122,6 @@ private fun <T> MutablePreferences.setOrRemove(
 ) {
     if (value == null) remove(key) else this[key] = value
 }
-
-/** What a device exports before the listening screen ever saved a choice. */
-private val NEVER_LISTENED: ListeningBackup = listeningOf(emptyPreferences()).toBackup()
 
 internal fun ListeningPreferences?.toBackup(): ListeningBackup {
     val saved = this ?: ListeningPreferences()
@@ -142,7 +141,11 @@ internal fun ListeningPreferences?.toBackup(): ListeningBackup {
     )
 }
 
-private fun ListeningBackup.toDevice() =
+/**
+ * A file made before a voice could be starred says nothing of the stars, and the device keeps [stars], its own: emptied
+ * here, they would go from the reader's account too.
+ */
+private fun ListeningBackup.toDevice(stars: ListeningFavorites = ListeningFavorites()) =
     ListeningPreferences(
         surah = surah ?: 1,
         positions = positions.mapKeys { (surah, _) -> surah.toInt() },
@@ -151,8 +154,8 @@ private fun ListeningBackup.toDevice() =
         background = background.name,
         speed = speed,
         shuffle = (shuffle ?: ListeningShuffleBackup.OFF).name,
-        favoriteReciters = favoriteReciters.orEmpty().toSet(),
-        favoriteExcerpts = favoriteExcerpts.orEmpty().toSet(),
+        favoriteReciters = favoriteReciters?.toSet() ?: stars.reciters,
+        favoriteExcerpts = favoriteExcerpts?.toSet() ?: stars.excerpts,
     )
 
 internal fun SharePreferences.toBackup() =

@@ -3,6 +3,7 @@ import { type Annotation, readAnnotations, replaceAnnotations } from "../annotat
 import { setAside } from "../aside";
 import { keepUnreadable } from "../hifz/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
+import { favoriteKeys, isVoiceId } from "../listening/favorites";
 import { listReciters } from "../listening/reciters";
 import { type Slot, savedKey, slotsKey, validSaved, validSlot } from "../navigation/library";
 import { practiceKey, readPractice } from "../practice/settings";
@@ -69,6 +70,8 @@ function mendedList<T>(key: string, valid: (row: T) => boolean) {
 const damageable: Record<string, () => Mended | undefined> = {
   [slotsKey]: mendedList(slotsKey, validSlot),
   [savedKey]: mendedList(savedKey, validSaved),
+  [favoriteKeys.reciters]: mendedList(favoriteKeys.reciters, isVoiceId),
+  [favoriteKeys.excerpts]: mendedList(favoriteKeys.excerpts, isVoiceId),
   [practiceKey]: mended(practiceKey, (text) => {
     const { preferences, whole } = readPractice(text);
     return { text: JSON.stringify(preferences), whole };
@@ -139,7 +142,8 @@ export async function applyBackup(catalog: Catalog, file?: string) {
       keepUnreadable();
       keepUnreadableWird();
       for (const [key, read] of Object.entries(damageable))
-        if (read()?.whole === false) setAside(key, key === practiceKey ? "record" : "library");
+        if (read()?.whole === false)
+          setAside(key, key === slotsKey || key === savedKey ? "library" : "record");
       local[slotsKey] = withIds(local[slotsKey] ?? "[]", raw[slotsKey] ?? null);
       writeAll(local);
       await replaceAnnotations(annotations);

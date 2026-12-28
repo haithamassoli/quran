@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.listening.Excerpt
 import com.haithamassoli.aywabayan.core.listening.Excerpts
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.listening.ListeningStep
 import com.haithamassoli.aywabayan.core.listening.SurahInVoice
@@ -92,6 +93,7 @@ internal class ListeningController(
     init {
         refreshSky()
         scope.launch { takeUp(saved()) }
+        scope.launch { library.favorites.collect { current = current.copy(favorites = it) } }
     }
 
     /**
@@ -141,7 +143,6 @@ internal class ListeningController(
                 background = theme ?: unset.background,
                 speed = saved.speed.takeIf(::isRecitationSpeed) ?: unset.speed,
                 shuffle = ListeningShuffle.entries.find { it.name == saved.shuffle } ?: ListeningShuffle.OFF,
-                favorites = ListeningFavorites(saved.favoriteReciters, saved.favoriteExcerpts),
             )
     }
 
@@ -412,13 +413,20 @@ internal class ListeningController(
         if (keep) save()
     }
 
-    fun toggleFavorite(reciter: Reciter) = keep(current.favorites.toggled(reciter))
+    // What the reader asks for is told from what is shown: the sync may have changed the same star since.
+    fun toggleFavorite(reciter: Reciter) {
+        val starred = reciter !in current.favorites
+        star { it.with(reciter, starred) }
+    }
 
-    fun toggleFavorite(excerpt: Excerpt) = keep(current.favorites.toggled(excerpt))
+    fun toggleFavorite(excerpt: Excerpt) {
+        val starred = excerpt !in current.favorites
+        star { it.with(excerpt, starred) }
+    }
 
-    private fun keep(favorites: ListeningFavorites) {
-        current = current.copy(favorites = favorites)
-        save()
+    // On what is stored, and shown once it is stored: the sync writes there too.
+    private fun star(change: (ListeningFavorites) -> ListeningFavorites) {
+        scope.launch { attempt { library.updateFavorites(change) } }
     }
 
     fun refreshSky() {
@@ -465,8 +473,6 @@ internal class ListeningController(
                 current.background.name,
                 current.speed,
                 shuffle.name,
-                current.favorites.reciters,
-                current.favorites.excerpts,
             )
         saving = scope.launch { attempt { library.save(saved) } }
     }

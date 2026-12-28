@@ -61,7 +61,7 @@ Data and state must change together or not at all, so there are three spaces, ea
 | --- | --- | --- | --- |
 | `library` | bookmarks, stars, notes | Room | localStorage |
 | `passages` | highlights and notes on tafsirs | Room | IndexedDB |
-| `record` | memorization, daily portions, practice, place | the settings file | localStorage |
+| `record` | memorization, daily portions, practice, place, starred voices | the settings file | localStorage |
 
 `localStorage` has no transaction. There a step is one synchronous block, which nothing else in the tab can come
 between, and only one tab syncs at a time (`navigator.locks`).

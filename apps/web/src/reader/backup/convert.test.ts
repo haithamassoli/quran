@@ -255,6 +255,14 @@ it("starts the record again from its pages when an older file has none, or this 
   expect(checked(JSON.stringify(file)).backup.memorization.hifz ?? null).toBeNull();
 });
 
+it("leaves the stars of the voices alone when an older file says nothing of them", () => {
+  const old = exportWeb();
+  Object.assign(old.listening, { favoriteReciters: undefined, favoriteExcerpts: [] });
+  const { local } = restore(checked(JSON.stringify(old)).backup);
+  expect(local).not.toHaveProperty("listening-favorite-reciters");
+  expect(local["listening-favorite-excerpts"]).toBe("[]");
+});
+
 it("skips an unsupported tafsir without turning its note into an ayah note", () => {
   const phone = exportWeb();
   phone.source = "ios";

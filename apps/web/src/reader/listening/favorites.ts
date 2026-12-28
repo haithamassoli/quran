@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from "react";
+import { setAside } from "../aside";
+import { readable } from "../backup/readable";
+import { currentTab } from "../backup/tabs";
 import { recall, remember } from "../settings";
 
 /**
@@ -17,18 +20,13 @@ export const favoriteKeys: Record<Kind, string> = {
 };
 
 /** The form of an id in a backup (core `BackupIds.isReciter`): one of another form would have the whole file refused. */
-const isId = (id: unknown): id is string =>
+export const isVoiceId = (id: string) =>
   typeof id === "string" && id.length <= 200 && /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(id);
 
 /** The ids kept as [text], or none when it is not a list of them. */
-export function readFavorites(text: string | null): string[] {
-  try {
-    const ids: unknown = JSON.parse(text ?? "[]");
-    return Array.isArray(ids) ? [...new Set(ids.filter(isId))] : [];
-  } catch {
-    return [];
-  }
-}
+export const readFavorites = (text: string | null): string[] => [
+  ...new Set(readable(text, isVoiceId).rows),
+];
 
 const none: Favorites = { reciters: [], excerpts: [] };
 let stars = none;
@@ -74,8 +72,23 @@ export function toggleStar(kind: Kind, id: string) {
   const starred = isStarred(stars, kind, id);
   const others = currentFavorites()[kind].filter((other) => other !== id);
   const next = starred ? others : [...others, id];
-  remember(favoriteKeys[kind], JSON.stringify(next));
+  if (keepUnreadable(favoriteKeys[kind])) remember(favoriteKeys[kind], JSON.stringify(next));
   seen[kind] = recall(favoriteKeys[kind]);
   stars = { ...stars, [kind]: next };
   for (const listener of listeners) listener();
+  // For the sync, which tells what changed by its key.
+  window.dispatchEvent(new Event(favoriteKeys[kind]));
+}
+
+/**
+ * What cannot be read is set aside before a star takes its place: the account would take the lost ones for deleted.
+ * `false` without room for the copy: the star is then of this visit only.
+ */
+function keepUnreadable(key: string) {
+  try {
+    if (currentTab() && !readable(recall(key), isVoiceId).whole) setAside(key, "record");
+    return true;
+  } catch {
+    return false;
+  }
 }

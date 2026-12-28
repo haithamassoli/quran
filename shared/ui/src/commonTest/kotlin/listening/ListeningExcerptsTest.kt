@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.listening.Excerpts
+import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
@@ -36,7 +37,7 @@ class ListeningExcerptsTest {
         }
 
     private fun TestScope.controller() =
-        ListeningController(library, this, clock, { player }) { it }.also { runCurrent() }
+        ListeningController(library, backgroundScope, clock, { player }) { it }.also { runCurrent() }
 
     private val ListeningController.now get() = state.value
 
@@ -278,22 +279,37 @@ class ListeningExcerptsTest {
             controller.toggleFavorite(repeated)
             controller.toggleFavorite(talib)
             runCurrent()
-            val starred =
-                saved.copy(favoriteReciters = setOf(talib.id), favoriteExcerpts = setOf(repeated.id))
-            assertEquals(starred, library.restore())
+            assertEquals(ListeningFavorites(setOf(talib.id), setOf(repeated.id)), library.favorites.value)
+            assertEquals(library.favorites.value, controller.now.favorites)
             controller.toggleFavorite(talib)
             runCurrent()
-            assertEquals(starred.copy(favoriteReciters = emptySet()), library.restore())
+            assertEquals(ListeningFavorites(excerpts = setOf(repeated.id)), controller.now.favorites)
+            assertEquals(saved, library.restore())
         }
 
     @Test
-    fun aStarOfANewerVersionIsKept() =
+    fun aStarThatCameFromTheAccountIsShownAndKept() =
         runTest {
-            library.save(ListeningPreferences(favoriteReciters = setOf("newer"), favoriteExcerpts = setOf("newer")))
-            controller().toggleFavorite(talib)
+            val controller = controller()
+            library.favorites.value = ListeningFavorites(setOf("newer"), setOf(repeated.id))
             runCurrent()
-            assertEquals(setOf("newer", talib.id), library.restore().favoriteReciters)
-            assertEquals(setOf("newer"), library.restore().favoriteExcerpts)
+            assertTrue(repeated in controller.now.favorites)
+            controller.toggleFavorite(talib)
+            runCurrent()
+            assertEquals(ListeningFavorites(setOf("newer", talib.id), setOf(repeated.id)), library.favorites.value)
+        }
+
+    @Test
+    fun aStarTakenOnAnotherDeviceDoesNotComeBackWhenTheReaderTakesItToo() =
+        runTest {
+            library.favorites.value = ListeningFavorites(setOf(talib.id))
+            val controller = controller()
+            assertTrue(talib in controller.now.favorites)
+            // The sync wrote it, and the screen does not show it yet.
+            library.favorites.value = ListeningFavorites()
+            controller.toggleFavorite(talib)
+            runCurrent()
+            assertEquals(ListeningFavorites(), library.favorites.value)
         }
 
     @Test

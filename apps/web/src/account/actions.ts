@@ -11,6 +11,7 @@ import { stateKey } from "@/reader/aside";
 import { currentTab, replaceData } from "@/reader/backup/tabs";
 import { snapshot, undoKey } from "@/reader/backup/undo";
 import { hifzKey } from "@/reader/hifz/store";
+import { favoriteKeys } from "@/reader/listening/favorites";
 import { savedKey, slotsKey } from "@/reader/navigation/library";
 import { pageKey, pageTimeKey } from "@/reader/place";
 import { practiceKey, readPractice } from "@/reader/practice/settings";
@@ -48,6 +49,8 @@ const changes: Record<string, number> = {
   [wirdKey]: later,
   [practiceKey]: later,
   [pageKey]: later,
+  [favoriteKeys.reciters]: later,
+  [favoriteKeys.excerpts]: later,
 };
 
 let started = false;
@@ -229,10 +232,11 @@ function eraseData(then?: () => void, first?: () => Promise<void>) {
       localStorage.setItem(practiceKey, JSON.stringify({ ...options, marks: {} }));
     }
     const erased = [slotsKey, savedKey, hifzKey, wirdKey, pageKey, pageTimeKey, syncedKey];
-    erased.push("aywabayan.history", ...spaceNames.map(stateKey));
+    erased.push("aywabayan.history", ...spaceNames.map(stateKey), ...Object.values(favoriteKeys));
     for (const key of erased) localStorage.removeItem(key);
     for (const key of Object.keys(localStorage))
-      if (key.startsWith("aywabayan.") && key.includes(".unreadable")) localStorage.removeItem(key);
+      if (/^(aywabayan|listening-favorite)[.-].*\.unreadable/.test(key))
+        localStorage.removeItem(key);
     then?.();
   }, first);
 }
