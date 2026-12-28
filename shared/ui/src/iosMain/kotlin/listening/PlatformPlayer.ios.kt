@@ -425,8 +425,9 @@ private class IosPlayer(
             val fileEnd = fileEnd()
             when {
                 // AVPlayer now and then halts a stream it has whole a tenth of a second before its end, to wait for
-                // more of it: nothing is left to arrive, and the end is never notified.
-                waiting && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
+                // more of it: nothing is left to arrive, and the end is never notified. A connection that is only slow
+                // has a moment to bring the rest.
+                ticks > END_STALL_TICKS && position >= fileEnd - END_STALL_MILLIS -> reachEnd()
 
                 ticks > LOADING_TIMEOUT_TICKS -> fail()
 
@@ -488,6 +489,9 @@ private class IosPlayer(
 
         /** How near the end of its file a voice that waits for more of it is taken to be over. */
         const val END_STALL_MILLIS = 250
+
+        /** Half a second. */
+        const val END_STALL_TICKS = 16
 
         /** 30 s: a surah streamed on a slow connection, then the seek into it, or a stream that stalls. */
         const val LOADING_TIMEOUT_TICKS = 1000
