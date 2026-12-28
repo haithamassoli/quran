@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory
 import android.os.Bundle
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.RecitationRemote
@@ -235,17 +236,21 @@ internal class AndroidListeningWidgets(
 
     private fun restore(): RecitationSnapshot? {
         val surah = saved.getInt(SURAH, 0).takeIf { it > 0 } ?: return null
+        val ayah = saved.getInt(AYAH, 1)
+        val count = saved.getInt(COUNT, 1)
+        // Versions up to 1.5.0 kept neither the progress nor the steps, and told them from the rest.
+        val shuffled = saved.getBoolean(SHUFFLED, false)
         return RecitationSnapshot(
             surah = surah,
-            ayah = saved.getInt(AYAH, 1),
-            ayahCount = saved.getInt(COUNT, 1),
-            progress = saved.getFloat(PROGRESS, 0f),
+            ayah = ayah,
+            ayahCount = count,
+            progress = saved.getFloat(PROGRESS, if (count <= 1) 1f else (ayah - 1f) / (count - 1)),
             surahName = saved.getString(NAME, null).orEmpty(),
             reciter = saved.getString(RECITER, null).orEmpty(),
             playing = false,
             failed = saved.getBoolean(FAILED, false),
-            hasPrevious = saved.getBoolean(PREVIOUS, true),
-            hasNext = saved.getBoolean(NEXT, true),
+            hasPrevious = saved.getBoolean(PREVIOUS, shuffled || surah > 1),
+            hasNext = saved.getBoolean(NEXT, shuffled || surah < TOTAL_SURAHS),
         )
     }
 
@@ -269,6 +274,7 @@ internal class AndroidListeningWidgets(
         const val PROGRESS = "progress"
         const val PREVIOUS = "previous"
         const val NEXT = "next"
+        const val SHUFFLED = "shuffled"
         const val COVER_SURAH = "cover"
         const val COVER_DESIGN = "coverDesign"
         const val COVER_BYTES = "coverBytes"
