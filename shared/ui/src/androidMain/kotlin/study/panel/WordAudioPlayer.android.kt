@@ -24,6 +24,13 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
     private var currentUrl: String? = null
     private var start = 0L
     private var end: Long? = null
+
+    // Before it is prepared MediaPlayer has no duration and reports an error instead.
+    override val progress: Float
+        get() {
+            val player = player?.takeIf { mutableState.value == PlaybackState.PLAYING } ?: return 0f
+            return heardShare(player.currentPosition.toLong(), start, end ?: player.duration.toLong())
+        }
     private val main = Handler(Looper.getMainLooper())
     private val watch =
         object : Runnable {

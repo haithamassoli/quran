@@ -42,6 +42,12 @@ internal class ListenSession(
 ) {
     private var index by mutableIntStateOf(0)
 
+    /** What sounds now. */
+    private var clip: WordAudioPlayer? = null
+
+    /** How much of the ayah has been heard, from 0 to 1. No state tells when it changes: read it for each frame. */
+    val progress: Float get() = clip?.progress ?: 0f
+
     /** What the step on now runs in: to go to another ayah cuts it short, and [play] goes on from there. */
     private var running: Job? = null
     val step get() = with(options) { repeatStep(passage.from, passage.to, each, rounds, index) }
@@ -63,13 +69,15 @@ internal class ListenSession(
 
     /**
      * To the first repetition of the next ayah, or of the one before. In order: past the last ayah of the passage comes
-     * its next round, and past the last round the end. Before the first ayah there is none, so it starts over.
+     * its next round, and past the last round the end. Before the first ayah there is none, so it starts over. What
+     * the reader paused stays paused, but a failure that stopped it does not hold the next ayah back.
      */
     fun turn(forward: Boolean) {
         if (step == null) return
         val ayah = index / options.each + if (forward) 1 else -1
         index = ayah.coerceAtLeast(0) * options.each
         if (forward) skipped = true
+        if (failed) paused = false
         failed = false
         running?.cancel()
     }
@@ -125,6 +133,7 @@ internal class ListenSession(
         clip: RecitationClip,
     ): Boolean {
         loading = true
+        this.clip = player
         try {
             player.play(clip.source, clip.start, clip.end)
             // A terminal callback may arrive before a collector sees PLAYING on a very short ayah.
@@ -139,6 +148,7 @@ internal class ListenSession(
                 }
             return end == PlaybackState.IDLE
         } finally {
+            this.clip = null
             player.release()
             loading = false
         }

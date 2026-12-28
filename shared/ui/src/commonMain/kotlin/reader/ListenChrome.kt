@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -33,12 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
@@ -53,9 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.listen_edit
 import com.haithamassoli.aywabayan.ui.resources.listen_passage
 import com.haithamassoli.aywabayan.ui.resources.listen_passage_one
 import com.haithamassoli.aywabayan.ui.resources.listen_title
-import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 /**
  * «استمع وردّد» in the place of all the controls of the memorization, for the shape of the window: a row over the page
@@ -219,21 +211,6 @@ private fun ListenDock(
         session == null -> ListenSetup(listen, choose, modifier)
         session.step == null -> ListenEnd(listen, session, recite, modifier)
         else -> ListenPlayer(session, modifier)
-    }
-}
-
-/** Plays [session] while the app is on screen: leaving the app or the reader pauses it, and closing it ends it. */
-@Composable
-private fun ListenSound(session: ListenSession) {
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.paused = true }
-    DisposableEffect(session) { onDispose { session.paused = true } }
-    // A stopped activity may not recompose until it becomes visible again. Release the clip on stop itself.
-    val owner = LocalLifecycleOwner.current
-    val library = koinInject<ListeningLibrary>()
-    LaunchedEffect(session, session.paused, owner) {
-        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.play(::createWordAudioPlayer, library::stream)
-        }
     }
 }
 

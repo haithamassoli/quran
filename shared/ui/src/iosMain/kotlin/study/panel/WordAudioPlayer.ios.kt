@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,11 +14,16 @@ import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
+import platform.AVFoundation.currentItem
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.duration
 import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
+import platform.CoreMedia.CMTime
+import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -46,6 +52,15 @@ private class AvWordAudioPlayer : WordAudioPlayer {
     private var pollTimer: NSTimer? = null
     private val notificationObservers = mutableListOf<NSObjectProtocol>()
     private var currentUrl: String? = null
+    private var start = 0L
+    private var end: Long? = null
+
+    override val progress: Float
+        get() {
+            val player = player?.takeIf { mutableState.value == PlaybackState.PLAYING } ?: return 0f
+            val length = end ?: player.currentItem?.duration.millis()
+            return heardShare(player.currentTime().millis(), start, length)
+        }
 
     override fun toggle(url: String) {
         if (mutableState.value.active && url == currentUrl) release() else play(url, 0, null)
@@ -60,6 +75,8 @@ private class AvWordAudioPlayer : WordAudioPlayer {
     ) {
         tearDown()
         currentUrl = source
+        this.start = start
+        this.end = end
         val nsUrl = if (source.startsWith("/")) NSURL.fileURLWithPath(source) else NSURL.URLWithString(source)
         if (nsUrl == null) {
             mutableState.value = PlaybackState.FAILED
@@ -130,6 +147,10 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         player?.pause()
         player = null
     }
+
+    /** 0 while it is not known, as the duration of a stream is at first. */
+    private fun CValue<CMTime>?.millis(): Long =
+        this?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() }?.let { (it * MILLIS).toLong() } ?: 0L
 
     private companion object {
         const val POLL_SECONDS = 0.1
