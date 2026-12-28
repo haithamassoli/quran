@@ -26,6 +26,7 @@ import type { Catalog, GoTo, ReaderPage, Word } from "../types";
 import { canVibrate } from "./chime";
 import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
+import { Listen } from "./listen";
 import { MarkPopover, Marks } from "./marks";
 import { Recitation, type Warnings } from "./recitation";
 import { usePracticeSettings } from "./settings";
@@ -198,7 +199,8 @@ function Page({
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
   const reader = useTranslations("Reader");
-  const [tools, setTools] = useState<"tools" | "review" | "listen">();
+  const [tools, setTools] = useState<"tools" | "review">();
+  const [listening, setListening] = useState(false);
   const hints = useRef<(key: number) => boolean>(() => false);
   const {
     byWord,
@@ -529,7 +531,7 @@ function Page({
                 similar={twins?.others ?? []}
                 onSimilar={() => setComparison(twins?.ayah)}
                 onLearned={learned}
-                onListen={() => setTools("listen")}
+                onListen={() => setListening(true)}
                 onRecite={() => recite("passage")}
                 onShow={toggleWhole}
                 onGrade={grade}
@@ -586,23 +588,31 @@ function Page({
       {tools && (
         <Tools
           catalog={catalog}
-          page={page}
           start={tools}
           onClose={() => setTools(undefined)}
+          onListen={fromTools(() => setListening(true))}
           onMarks={fromTools(() => setListing(true))}
           onSimilar={fromTools(() => setComparison(0))}
           onSettings={fromTools(onSettings)}
           onExit={onExit}
           onHifz={fromTools(onHifz)}
           onTests={fromTools(onTests)}
+        />
+      )}
+      {listening && (
+        <Listen
+          catalog={catalog}
+          page={page}
           passage={passage}
           onRecite={
             portion &&
-            fromTools(() => {
+            (() => {
+              setListening(false);
               learned();
               recite("passage");
             })
           }
+          onClose={() => setListening(false)}
         />
       )}
       {listing && (

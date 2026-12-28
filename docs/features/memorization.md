@@ -6,7 +6,7 @@ paths:
   - "shared/ui/src/commonMain/kotlin/settings/MemorizationSettings.kt"
   - "shared/core/src/commonMain/kotlin/practice/{Review,RepeatStep}.kt"
   - "shared/data/src/commonMain/kotlin/settings/{MemorizationPreferences,PracticeReport}.kt"
-  - "apps/web/src/reader/practice/{index,gestures,exercise,marks,tools,weak,listen,settings,progress}.{ts,tsx}"
+  - "apps/web/src/reader/practice/{index,gestures,exercise,marks,tools,weak,listen,repeat,passage,settings,progress}.{ts,tsx}"
   - "apps/web/src/reader/{settings-memorization,ink}.tsx"
 ---
 
@@ -53,9 +53,12 @@ it, and the record of what is memorized, with what to review today, is [«حفظ
 ## «استمع وردّد»
 
 - It repeats each ayah of a passage, then the passage, with a pause to repeat after the reciter, and hides more words
-  each time.
-- After a pause, a call or a lost connection it takes the ayah from its beginning, so that none is skipped. Closing
-  the sheet ends it. Leaving the app, or the tab on the web, pauses it.
+  each time. A screen reader does not find the hidden ones either.
+- The passage is chosen on the page itself, by its two handles or a tap on an ayah. Its name opens the choice of any
+  surah and ayahs, for a passage that starts or ends on another page. «حفظي» opens it on the portion of the day.
+- It takes the whole screen and turns its own pages. Closing it leaves the reader on the page they came from.
+- After a pause, a call or a lost connection it takes the ayah from its beginning, so that none is skipped. Leaving
+  the app, or the tab on the web, pauses it. Back returns to the choice of the passage, and from there closes it.
 
 ## What is kept
 
