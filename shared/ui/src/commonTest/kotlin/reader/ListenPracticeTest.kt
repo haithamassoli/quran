@@ -22,6 +22,8 @@ class ListenPracticeTest {
     fun aTapBringsTheNearerEndToTheAyah() {
         assertEquals(Passage(18, 50, 56), cave.reaching(AyahKey(18, 50)))
         assertEquals(Passage(18, 54, 59), cave.reaching(AyahKey(18, 59)))
+        // Between both, the last one moves, as on the web.
+        assertEquals(Passage(18, 54, 55), cave.reaching(AyahKey(18, 55)))
         val long = Passage(18, 50, 60)
         assertEquals(Passage(18, 52, 60), long.reaching(AyahKey(18, 52)))
         assertEquals(Passage(18, 50, 58), long.reaching(AyahKey(18, 58)))
