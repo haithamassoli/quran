@@ -13,6 +13,7 @@ import { formatNumber } from "@/lib/format";
 import { type Annotation, useAnnotations } from "../annotations/store";
 import { PassageText } from "../annotations/text";
 import { ChoiceGroup } from "../choice-group";
+import { useToday } from "../days";
 import { useBookName } from "../study/choices";
 import { reference, StorageError } from "./common";
 import { ChangedBadge, RemoveChanged, useStatus } from "./highlights";
@@ -51,6 +52,7 @@ export function Notes({ library, catalog, goTo, openTafsir }: NavigationProps) {
   const [chosen, setChosen] = useState<NoteView>({ scope: "all", order: "newest" });
   const [editing, setEditing] = useState<Saved>();
   const list = useRef<HTMLDivElement>(null);
+  const today = useToday();
   if (!loaded) return null;
   const notes = allNotes(library.saved, all);
   const view = viewWithin(chosen, notes);
@@ -71,7 +73,7 @@ export function Notes({ library, catalog, goTo, openTafsir }: NavigationProps) {
           >
             {noteGroups(notes, view, date.format).map((group) => (
               <section key={group.day ?? group.color ?? "none"} className="note-group">
-                <GroupHeading group={group} />
+                <GroupHeading group={group} today={today} />
                 {group.notes.map((note) => (
                   <NoteCard
                     key={note.passage?.id ?? `${note.key}:${note.book ?? ""}`}
@@ -228,17 +230,20 @@ function NoteFilters({
   );
 }
 
-function GroupHeading({ group }: { group: NoteGroup }) {
+/** The name of a local day, given by its number (days.ts), as `noteGroups` heads the notes of that day. */
+function dayName(day: number) {
+  const utc = new Date(day * 86400000);
+  return date.format(new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate()));
+}
+
+function GroupHeading({ group, today }: { group: NoteGroup; today: number }) {
   const t = useTranslations("Navigation");
   const a = useTranslations("Annotations");
   if (group.day !== undefined) {
-    const now = new Date();
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
     const name =
-      group.day === date.format(now)
+      group.day === dayName(today)
         ? t("today")
-        : group.day === date.format(yesterday)
+        : group.day === dayName(today - 1)
           ? t("yesterday")
           : group.day;
     return <h3>{name}</h3>;
