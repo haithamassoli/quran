@@ -41,8 +41,9 @@ private fun repeatOf(info: RepeatInfo) =
         info.round,
     )
 
-/** A repeat from its first round. */
+/** A repeat, from its first round unless [round] of it is under way already. */
 @JsExport
+@Suppress("LongParameterList") // Plain numbers in place of two ayahs: JavaScript has no AyahKey.
 fun listeningRepeat(
     scope: String,
     fromSurah: Int,
@@ -50,6 +51,7 @@ fun listeningRepeat(
     toSurah: Int,
     toAyah: Int,
     times: Int,
+    round: Int = 1,
 ): RepeatInfo =
     RepeatInfo(
         ListeningRepeat(
@@ -57,6 +59,7 @@ fun listeningRepeat(
             AyahKey(fromSurah, fromAyah),
             AyahKey(toSurah, toAyah),
             times,
+            round,
         ),
     )
 
