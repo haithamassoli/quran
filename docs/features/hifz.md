@@ -24,7 +24,7 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 - **First run:** «أين أنت من الحفظ؟» and the questions after it. «ابدأ من جديد» in «إعدادات الخطة» asks them again;
   what is memorized, its results and the tests stay. Pages recited whole before there was a record are chosen already.
 - **Day of rest:** take today off «أيام الورد». «أريد أن أسمّع» gives a portion all the same.
-- **Paused:** «إيقاف الخطة مؤقتًا». The portion, the suggestions and the reminder stop.
+- **Paused:** «إيقاف الخطة مؤقتًا». The portion, what «اليوم» suggests and the reminder stop.
 - **Goal:** «هدفي», an exam or the nights of taraweeh. Until its last day the round goes over its pages only.
 - **Short day:** «يوم خفيف» leaves out the new lesson. «أكمل بقية الورد» then brings back the rest.
 - **Finished day:** grade every item. A take that covers an item ticks it off, wherever it began.
@@ -50,13 +50,33 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 
 ## «اختبارات»
 
+«اختبرني» begins a short test at one tap; the button beside it, «خصّص الاختبار», makes one. The rest of the page is
+«مقترح لك», «اختباراتي», «أنواع أخرى» and «آخر النتائج».
+
+- **«مقترح لك»** is worked out from the record and the day: what went wrong lately, the pairs that are mixed up, a juz
+  just finished, what is weak, long unrecited or never tested, the goal. The cards stay the same all day unless a
+  recitation or a test changes what they are about. A reader the record says nothing of sees none.
+- **A test of one's own** is from any ajza', surahs and pages together, for a number of questions, a time, or «بلا حد».
+  Only what is memorized is offered and asked about. Pages written and not added yet count as chosen, and a test
+  without a part chosen does not begin. Kept in «اختباراتي» it is one tap away on every device.
+- **The clock** runs only while the test is in front, and never cuts an answer off: the question on the screen is still
+  graded. «إنهاء» ends a test by the clock or without limit at the last answer, and what was answered counts.
+- **«تجربة لا تُسجَّل»** writes nothing at all: no result, no weak spot, no change of the plan. A test
+  kept with it on stays so each time.
+- **Help in a question.** «أين هذه الآية؟» costs nothing. Where another ayah begins with the same words its place is
+  there from the start. «كلمة» gives the next word and limits the grade, also the one the microphone proposes; an exam
+  does not have it.
+
+What holds in every test:
+
 - Every ayah shown is the Quran's own: a wrong choice is a real ayah from elsewhere.
 - «سمّع الجواب» listens to an answer said from memory. It marks what went wrong and proposes a grade; going on accepts
-  it, «تعديل» gives another. Nothing heard is another attempt, never a mistake. Outside an exam nothing is shown or
-  said during the answer, or the test would help. «أظهر الجواب» needs no microphone, and the reader grades themselves.
+  it, «تعديل» gives another. Nothing heard is another attempt, never a mistake. «أظهر الجواب» needs no microphone, and
+  the reader grades themselves.
 - A question whose text stands in several places, or that goes on from what two ayahs share, offers no microphone.
 - In an answer of several ayahs the mistake is kept for the ayah it was in, not for the one the answer begins with.
-- «اختبر جزءًا أو سورة» offers only what is memorized. Its result stands beside the last one of the same juz or surah.
+- A result stands beside the last one that asked the same kinds about the same parts, whatever its name. A quick test
+  stands beside none.
 - «أعد ما فاتك» asks the questions missed once more. It is practice: the record keeps nothing of it.
 - In «محاكاة اختبار رسمي» either «التطبيق» listens, stops the reader at a mistake as «وضع المعلّم» does and counts, or
   «شخص معي» holds the device, sees the answer from the start and counts. The counts can be corrected either way.
@@ -84,6 +104,8 @@ its reminder; on the web from «الأدوات», the rail or the settings.
 - Recite one take over two items: both are done. One over half of a page known whole counts for nothing.
 - In «تقدّمي» each strength has a sign besides its colour.
 - Memorize nothing and choose no new lesson: «اليوم» says what to do next.
+- Turn the phone in the middle of a question, after a word was shown and while an exam is counted: nothing is lost.
+- Leave a timed test for another app and come back: the clock stood still. Let it run out during an answer.
 - Answer a test with the microphone: rightly, leaving an ayah out, and in silence. In an exam leave a word out, then
   press «افتح عليّ».
 - End the app in the middle of the first questions, of a portion and of a test.
