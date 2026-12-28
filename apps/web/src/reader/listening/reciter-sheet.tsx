@@ -90,11 +90,13 @@ export function ReciterSheet({ player, onClose }: { player: Player; onClose(): v
     body.current?.scrollTo({ top: 0 });
     pane.current?.scrollTo({ top: 0 });
   }, [tab, query]);
-  // The recitation heard as the sheet opened may be far down its tab. A frame later: the dialog opens after the effects
+  // The recitation heard as the sheet opened may be far down its tab; a reciter leads the list. A frame later: the dialog opens after the effects
   // of what is in it, and has no layout before.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      pane.current?.querySelector("[data-heard]")?.scrollIntoView({ block: "start" });
+      pane.current
+        ?.querySelector(".excerpt-groups > [data-heard]")
+        ?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
   }, []);

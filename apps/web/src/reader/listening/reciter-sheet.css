@@ -32,7 +32,7 @@
   padding: 1rem;
   background: var(--sheet);
 }
-@media (orientation: landscape) and (max-height: 499.98px) {
+@media (max-height: 479.98px) and (min-width: 560.02px) {
   .reader-sheet:has(.voices) {
     height: 100dvh;
   }
