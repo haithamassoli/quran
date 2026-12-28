@@ -109,16 +109,8 @@
     display: inline;
   }
 }
-/* Closer, so that most names are whole beside it on a phone. */
-.dock-ayah:has(> .repeat-progress) {
-  column-gap: 0.3125rem;
-  padding-inline: 0.125rem;
-}
-.dock-ayah:has(> .repeat-progress) .dock-reference {
-  font-size: 0.875rem;
-}
-/* Not beside the ayah where that would cost its number: before the reciter, whose name gives way. */
-@container (width < 21.25rem) {
+/* Not beside the ayah on a phone, where that would cut the name of the surah: before the reciter, who gives way. */
+@container (width < 27rem) {
   .dock-ayah:has(> .repeat-progress) {
     grid-template: "ayah ayah" auto "aside note" auto / auto 1fr;
   }

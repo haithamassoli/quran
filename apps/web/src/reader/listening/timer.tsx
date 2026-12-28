@@ -52,7 +52,7 @@ export function useTimerLabel({ timer, excerpt }: RecitationState): {
 } {
   const t = useTranslations("ListeningUi");
   const minutes = useMinutesLeft(timer);
-  if (timer === "off") return { shown: t("timer"), spoken: t("timer") };
+  if (timer === "off") return { shown: t("timerShort"), spoken: t("timer") };
   if (timer === "end")
     return excerpt
       ? { shown: t("timerExcerpt"), spoken: t("timerExcerptSpoken") }
