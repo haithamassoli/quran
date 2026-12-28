@@ -254,9 +254,11 @@ export function Sheet({
           <X />
         </button>
       </div>
+      {/* Positioned, so that a hidden radio of a row (sr-only is absolute) scrolls with it. Otherwise it stays far down
+          the dialog, and the focus scrolls the dialog itself there: a sheet with nothing in it. */}
       <div
         ref={bodyRef}
-        className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="relative flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <SheetBeside value={edge}>{children}</SheetBeside>
       </div>
