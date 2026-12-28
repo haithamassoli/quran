@@ -112,9 +112,27 @@ internal data class RepeatDraft(
             times,
         )
 
-    /** What confirming it repeats in [state]: what is repeated already, a whole page too, keeps all but how often. */
+    /**
+     * What confirming it repeats in [state]: what is repeated already, a whole page too, keeps all but how often. A
+     * voice chosen meanwhile, from the car say, may lack a surah of the page.
+     */
     fun repeat(state: ListeningState): ListeningRepeat =
-        (state.repeat ?: running)?.takeIf { it.within(surah) == from..to }?.copy(times = times) ?: repeat()
+        (state.repeat ?: running?.takeIf(state.reciter::recites))
+            ?.takeIf { it.within(surah) == from..to }
+            ?.copy(times = times) ?: repeat()
+
+    fun saved(): List<Int> =
+        listOf(surah, from, to, times) +
+            running
+                ?.run {
+                    listOf(
+                        scope.ordinal,
+                        this.from.surah,
+                        this.from.ayah,
+                        this.to.surah,
+                        this.to.ayah,
+                    )
+                }.orEmpty()
 
     companion object {
         /** What is repeated already, as far as it lies in the surah being heard, or the ayahs from the one heard on. */
@@ -125,6 +143,19 @@ internal data class RepeatDraft(
             val range = running ?: usual ?: state.key.ayah..state.key.ayah
             return RepeatDraft(surah, range.first, range.last, state.repeat?.times ?: USUAL_TIMES, state.repeat)
         }
+
+        /** The draft that [saved] gave these numbers for. */
+        fun restored(numbers: List<Int>): RepeatDraft {
+            val (surah, from, to, times) = numbers
+            val running =
+                numbers.drop(DRAFT_NUMBERS).takeIf { it.isNotEmpty() }?.let { (scope, first, start, last, end) ->
+                    ListeningRepeat(RepeatScope.entries[scope], AyahKey(first, start), AyahKey(last, end), times)
+                }
+            return RepeatDraft(surah, from, to, times, running)
+        }
+
+        /** Its own numbers, before those of what was repeated. */
+        private const val DRAFT_NUMBERS = 4
     }
 }
 
@@ -141,11 +172,8 @@ internal class RepeatPicker(
     companion object {
         val Saver =
             Saver<RepeatPicker, List<Int>>(
-                save = { picker -> picker.draft?.let { listOf(it.surah, it.from, it.to, it.times) }.orEmpty() },
-                restore = { saved ->
-                    val (surah, from, to, times) = saved.ifEmpty { return@Saver RepeatPicker(null) }
-                    RepeatPicker(RepeatDraft(surah, from, to, times))
-                },
+                save = { picker -> picker.draft?.saved().orEmpty() },
+                restore = { saved -> RepeatPicker(saved.takeIf { it.isNotEmpty() }?.let(RepeatDraft::restored)) },
             )
     }
 }

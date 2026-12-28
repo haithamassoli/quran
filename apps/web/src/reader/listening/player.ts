@@ -15,7 +15,7 @@ import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
-import { findReciter, recitedSurahs, recites, surahIn, voiceFor } from "./reciters";
+import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
 /** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
@@ -333,9 +333,7 @@ export class Player {
 
   /** What is left of the repeat at another place or in another voice, which may lack a surah of it. */
   private repeatAt({ repeat, excerpt, reader, surah, ayah }: RecitationState) {
-    if (!repeat || excerpt) return undefined;
-    for (let part = repeat.fromSurah; part <= repeat.toSurah; part++)
-      if (!recites(reader, part)) return undefined;
+    if (!repeat || excerpt || !recitesRepeat(reader, repeat)) return undefined;
     return repeatMovedTo(repeat, surah, ayah) ?? undefined;
   }
 

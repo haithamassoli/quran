@@ -109,8 +109,13 @@ class RepeatingTest {
             val draft = RepeatDraft.of(state)
             assertEquals(state.repeat?.copy(times = 5), draft.copy(times = 5).repeat(state))
             assertEquals(AyahKey(113, 2), draft.startingAt(2).repeat(state).from)
-            // Complete by the time it is confirmed, it is the page still.
-            assertEquals(AyahKey(114, 6), draft.repeat(state.copy(repeat = null)).to)
+            // Complete by the time it is confirmed, it is the page still, on a screen that was made again too.
+            val complete = state.copy(repeat = null)
+            assertEquals(AyahKey(114, 6), draft.repeat(complete).to)
+            assertEquals(AyahKey(114, 6), RepeatDraft.restored(draft.saved()).repeat(complete).to)
+            // A voice chosen meanwhile without a surah of the page leaves the one that is heard.
+            val partial = state.reciter.copy(partial = state.reciter.surahs - 112)
+            assertEquals(AyahKey(113, 1), draft.repeat(complete.copy(reciter = partial)).from)
         }
 
     @Test

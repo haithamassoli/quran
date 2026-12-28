@@ -844,7 +844,7 @@ private data class Place(
     val continuous: Boolean,
 )
 
-private fun Reciter.recites(repeat: ListeningRepeat) = (repeat.from.surah..repeat.to.surah).all(::recites)
+internal fun Reciter.recites(repeat: ListeningRepeat) = (repeat.from.surah..repeat.to.surah).all(::recites)
 
 private val ListeningState.surahInVoice get() = SurahInVoice(key.surah, reciter)
 

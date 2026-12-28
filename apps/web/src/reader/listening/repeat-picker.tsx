@@ -12,6 +12,7 @@ import {
 import { counted, formatNumber } from "@/lib/format";
 import { repeatWithin } from "@/lib/quran";
 import type { Player, RecitationState } from "./player";
+import { recitesRepeat } from "./reciters";
 import { inTimes, passageOf, usualCount, usualEnd } from "./repeat";
 import { Counts } from "./repeat-panel";
 import "./repeat-picker.css";
@@ -65,8 +66,11 @@ export function RepeatPicker({
   const info = player.catalog.surahs[surah - 1];
   const range = label(from, to);
   const done = () => {
-    // What is repeated already, a whole page too, keeps all but how often. It may be complete by now.
-    const repeat = state.repeat ?? opened.running;
+    // What is repeated already, a whole page too, keeps all but how often. It may be complete by now, or the voice
+    // another one that lacks a surah of the page.
+    const { running } = opened;
+    const repeat =
+      state.repeat ?? (running && recitesRepeat(state.reader, running) ? running : undefined);
     const [first, last] = (repeat && repeatWithin(repeat, surah)) || [];
     player.setRepeat(
       repeat && first === from && last === to
