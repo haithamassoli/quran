@@ -62,7 +62,7 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 test("an ayah range is shared as text in the chosen script, with its tafsir and link", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 375, height: 667 });
   await reader(page);
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
@@ -78,6 +78,13 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   // The radio itself is hidden in its row: the row is what the reader taps.
   await sheet.getByText("بلا تشكيل", { exact: true }).click();
   await expect(sheet.getByRole("radio", { name: /بلا تشكيل/ })).toBeChecked();
+  // Only the choices scroll to it, not the page with the share button at its foot.
+  const scrolled = await sheet.locator(".share-body").evaluate((body) => {
+    let top = 0;
+    for (let el = body.parentElement; el; el = el.parentElement) top += el.scrollTop;
+    return top;
+  });
+  expect(scrolled).toBe(0);
   await sheet.getByRole("combobox").selectOption({ label: "كتاب" });
   await expect(page.getByTestId("share-text")).toContainText("كتاب:");
 
