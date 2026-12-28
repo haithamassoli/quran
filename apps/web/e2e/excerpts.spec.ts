@@ -210,6 +210,19 @@ test("the arrow keys pass through the voices, and Enter settles on one", async (
   await page.keyboard.press("Enter");
   await expect(sheet).toHaveCount(0);
   await expect(card).toBeFocused();
+
+  // An arrow key let go in the search does not keep the next press from closing the sheet, though the only voice found
+  // is one it could not move from.
+  await card.click();
+  const search = sheet.getByRole("textbox");
+  await search.fill("إسلام");
+  await expect(sheet.locator(".voice-choice")).toHaveCount(1);
+  await sheet.locator(".voice-choice input").focus();
+  await page.keyboard.down("ArrowDown");
+  await search.click();
+  await page.keyboard.up("ArrowDown");
+  await sheet.locator(".voice-choice").click();
+  await expect(sheet).toHaveCount(0);
 });
 
 test("everything in the surah's colours moves into the next surah's together", async ({ page }) => {

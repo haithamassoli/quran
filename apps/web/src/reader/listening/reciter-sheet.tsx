@@ -222,7 +222,8 @@ function ReciterRows({
   const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   const transfers = useTransfers(player.catalog);
   const { surah: own } = ownPlace(state);
-  // The browser clicks the radio an arrow key moves to, before the key is up.
+  // An arrow key is down, and the browser clicks the radio it moves to. Ended by that click or by the next press, not by
+  // the key coming up: the focus may be in the search by then.
   const passing = useRef(false);
   return (
     <div role="radiogroup" aria-label={label} className="voice-rows">
@@ -242,7 +243,12 @@ function ReciterRows({
           >
             {/* A real radio, drawn by the row: arrow keys move the choice, and the voice changes with it. Space, Enter
                 or a press settles on it. */}
-            <label className="voice-choice">
+            <label
+              className="voice-choice"
+              onPointerDown={() => {
+                passing.current = false;
+              }}
+            >
               <input
                 type="radio"
                 name={group}
@@ -257,11 +263,9 @@ function ReciterRows({
                   e.preventDefault();
                   e.currentTarget.click();
                 }}
-                onKeyUp={() => {
-                  passing.current = false;
-                }}
                 onClick={() => {
                   if (!passing.current) onChosen();
+                  passing.current = false;
                 }}
               />
               <span className="min-w-0 flex-1">
