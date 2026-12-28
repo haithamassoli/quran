@@ -36,6 +36,10 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
   const list = useRef<HTMLDivElement>(null);
   const today = useToday();
   if (!loaded) return null;
+  const colored = all.some((row) => row.color);
+  const order = orderWithin(chosen, colored);
+  // Given up for good, as in «الملاحظات», and with the last highlight too.
+  if (order !== chosen) setChosen(order);
   if (!all.length)
     return (
       <div className="settles grid min-h-0 flex-1 content-start justify-items-center gap-4 overflow-y-auto p-6 text-center">
@@ -56,10 +60,6 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
       </div>
     );
   const shown = filter ? all.filter((row) => row.color === filter) : all;
-  const colored = all.some((row) => row.color);
-  const order = orderWithin(chosen, colored);
-  // Given up for good, as in «الملاحظات».
-  if (order !== chosen) setChosen(order);
   const groups = markGroups(shown, order, date.format, ({ key, updatedAt, color }) => ({
     key,
     at: updatedAt,
