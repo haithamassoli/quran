@@ -82,7 +82,7 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await sheet.getByRole("button", { name: "النتائج في التلاوات المختارة" }).click();
   await expect(sheet.getByRole("radio", { name: "المختارة ١" })).toBeFocused();
   await sheet.getByRole("button", { name: /^منصور السالمي.*مريم ١٦–٣٦ · ٦ دقائق/ }).click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
 
   await expect(page.getByRole("heading", { name: "سورة مريم" })).toBeVisible();
   await expect(page.getByText("تلاوة مختارة · الآيات ١٦–٣٦")).toBeVisible();
@@ -120,7 +120,7 @@ test("one search finds a selected recitation, which plays, gives way to the next
   await expect(sheet.getByRole("button", { name: /^طه / })).toBeInViewport();
   await sheet.getByRole("radio", { name: "القرّاء" }).click();
   await sheet.locator("label").filter({ hasText: "محمود خليل الحصري" }).first().click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "سورة الفاتحة" })).toBeVisible();
   await expect(slider).toHaveAttribute("aria-valuetext", "الآية ٢ من ٧");
   await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible();
@@ -190,8 +190,26 @@ test("a starred reciter and a starred recitation are found again after a reload"
   await tab("المفضلة").click();
   await expect(starRecitation).toHaveCount(0);
   await sheet.locator("label").filter({ hasText: "ماهر المعيقلي" }).click();
-  await sheet.getByRole("button", { name: "إغلاق" }).click();
+  await expect(sheet).toHaveCount(0);
   await expect(button(page, "القارئ ماهر المعيقلي")).toBeVisible();
+});
+
+test("the arrow keys pass through the voices, and Enter settles on one", async ({ page }) => {
+  await stub(page);
+  await page.goto("/surah/1?mode=listening");
+  const card = button(page, "القارئ محمود خليل الحصري");
+  await card.click();
+  const sheet = page.getByRole("dialog", { name: "القارئ" });
+  const heard = sheet.locator(".voice-choice input:checked");
+  await heard.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(card).toHaveCount(0);
+  await page.keyboard.press("ArrowUp");
+  await expect(heard).toBeFocused();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(sheet).toHaveCount(0);
+  await expect(card).toBeFocused();
 });
 
 test("everything in the surah's colours moves into the next surah's together", async ({ page }) => {
