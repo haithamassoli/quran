@@ -238,7 +238,7 @@ private fun ListeningBarRow(
         )
         SpeedButton(state.speed, chooseSpeed)
         if (allSteps) {
-            StepButton(previous = true, state.key.ayah > 1, { listening.step(forward = false) }, colors.tint)
+            StepButton(previous = true, state.place > 1, { listening.step(forward = false) }, colors.tint)
         }
         SessionPlayButton(
             state.playing,
@@ -256,7 +256,7 @@ private fun ListeningBarRow(
             modifier = Modifier.morphingPlayButton(morph),
             loading = state.loading,
         )
-        val last = state.key.ayah == state.key.surahInfo.ayahCount
+        val last = state.place == state.places
         StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
     }
 }
@@ -339,7 +339,7 @@ private fun RecitedAyah(
             when {
                 state.failed -> stringResource(Res.string.study_audio_failed)
                 away -> action
-                else -> state.reciter.name
+                else -> state.voice
             },
             // The secondary colour of the dark themes is too faint for a name worth reading.
             color = if (away || state.failed) colors.tint else colors.text.copy(alpha = 0.76f),

@@ -13,7 +13,7 @@ import {
   seekTo,
   surahTiming,
 } from "../listening/audio";
-import { listReciters } from "../listening/reciters";
+import { isComplete, listReciters } from "../listening/reciters";
 import { reference } from "../navigation/common";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { passages } from "./exercise";
@@ -311,11 +311,13 @@ export function Listen({
       <label className="flex items-center justify-between">
         {t("reader")}
         <select className="pill bg-card" value={reader} onChange={(e) => setReader(e.target.value)}>
-          {listReciters().map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
+          {listReciters()
+            .filter(isComplete)
+            .map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
         </select>
       </label>
       <label className="flex items-center justify-between">

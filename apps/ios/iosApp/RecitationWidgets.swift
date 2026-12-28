@@ -34,11 +34,13 @@ final class RecitationWidgets: @preconcurrency RecitationWidgetHost {
             surah: Int(snapshot.surah),
             ayah: Int(snapshot.ayah),
             ayahCount: Int(snapshot.ayahCount),
+            progress: Double(snapshot.progress),
             surahName: snapshot.surahName,
             reciter: snapshot.reciter,
             playing: snapshot.playing,
             failed: snapshot.failed,
-            shuffled: snapshot.shuffled,
+            hasPrevious: snapshot.hasPrevious,
+            hasNext: snapshot.hasNext,
             written: .now
         )
         if shown?.shows(card) != true { write(card) }

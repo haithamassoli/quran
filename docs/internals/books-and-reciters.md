@@ -3,6 +3,7 @@ paths:
   - "shared/core/src/*/kotlin/study/DownloadableTafsir*.kt"
   - "shared/core/src/*/kotlin/study/quranpedia/**"
   - "shared/core/src/*/kotlin/practice/{Reciters,Reciter,AyahNumbering}*.kt"
+  - "shared/core/src/*/kotlin/listening/Excerpt*.kt"
   - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,DownloadedTafsir,TafsirSource}*.kt"
   - "shared/data/src/*/kotlin/study/{AssetTafsirSource,DownloadResuming,TafsirFiles}*.kt"
   - "shared/data/src/commonMain/kotlin/listening/**"
@@ -19,7 +20,7 @@ download the other five like any further book. Those, and every recitation, come
 an account and without saying where the reader is. The phones ask it directly. The browser does so where the host
 allows it, and otherwise through our own server (`/api/tafsir`, `/api/recitation`).
 
-The two catalogs are written into `shared/core` (`DownloadableTafsirs`, `Reciters`): they change with an update of the
+The catalogs are written into `shared/core` (`DownloadableTafsirs`, `Reciters`, `Excerpts`): they change with an update of the
 app, and nothing is asked at the start.
 
 **An id is for good.** It names the reader's choice, the folder or the file of a download and the backup. Append
@@ -46,9 +47,17 @@ books, put a new reciter in the order of the names, and never remove, rename or 
 - **Timings fit only the file they were made for.** Never pair one source's times with another's file. Where a source
   has no surah file with good timings, a file for each ayah is used instead.
 - **Before you add a reciter**, compare the length of each file with the end of its timings, and its ayahs with the
-  time other reciters take for them: a source may serve another recording than the one it timed. All 114 surahs and
-  every ayah have to be there. At most three ayahs of a surah may lack a time of their own; they are heard with the
+  time other reciters take for them: a source may serve another recording than the one it timed. Every ayah
+  of a surah has to be there. A reciter without all 114 is listed with the surahs that pass (`Reciter.partial`), not
+  with those the source has files of. At most three ayahs of a surah may lack a time of their own; they are heard with the
   ayah before. `Reciters.kt` says who was left out and why, so nobody checks them again.
+- **Only files of constant bitrate.** The players seek a stream by its bitrate, or by a table too coarse for ayahs:
+  in a file whose bitrate varies, the ayah heard is seconds away from the one marked. Look for a `Xing` tag, and
+  compare the bitrate of frames from several places.
+- **Selected recitations** (`Excerpts`) are files without timings. Theirs were made once, offline, by the model that
+  hears the reader, and are kept in the catalog: `Excerpts.kt` says how far they were checked. An ayah may have
+  several marks, so code that follows one keeps the number of the mark. The files stay at TvQuran: it offers them for
+  download, which is no permission to serve them from elsewhere.
 - **Warsh counts 6,214 ayahs**, not the 6,236 of the mushaf. `AyahNumbering` moves its timings: an ayah that begins
   inside one of Warsh is heard with the one before.
 - **Sizes** are measured from the files, because the reader sees them before a download.

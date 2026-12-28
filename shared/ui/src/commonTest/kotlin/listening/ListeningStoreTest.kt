@@ -157,6 +157,27 @@ internal class ListeningStoreTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aVoiceWithSomeSurahsIsCompleteWithThoseAlone() =
+        runTest {
+            val talib = Reciters.require("saleh-talib")
+            val disk = SurahLibrary()
+            val store = store(disk)
+            // He did not record the second: asking for it starts nothing.
+            store.download(talib, 2)
+            runCurrent()
+            assertEquals(emptyList(), disk.started)
+            store.download(talib)
+            talib.surahs.forEach {
+                disk.finish(it)
+                runCurrent()
+            }
+            assertEquals(talib.surahs, disk.started)
+            val status = state.value.downloads.getValue(talib)
+            assertTrue(status.complete)
+            assertFalse(status.active)
+        }
+
+    @Test
     fun aFailureStopsTheQueueAndMarksTheSurahsAskedFor() =
         runTest {
             val disk = SurahLibrary()
@@ -250,7 +271,12 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             assertEquals(DownloadState(mapOf(2 to 12)), downloads.getValue(husary))
             // A count that fails still shows as failed.
             assertEquals(DownloadState(failed = true), downloads.getValue(alafasy))
-            assertTrue((Reciters.all - husary - alafasy).all { downloads.getValue(it) == DownloadState() })
+            assertTrue(
+                (Reciters.all - husary - alafasy).all {
+                    downloads.getValue(it) ==
+                        DownloadState(total = it.ayahCount)
+                },
+            )
         }
 
     @Test
@@ -262,7 +288,7 @@ internal class ListeningStoreTest : MainDispatcherTest() {
             assertEquals(Reciters.all.map { it.id }.sorted(), disk.counted.sorted())
             assertTrue(
                 state.value.downloads.values
-                    .all { it == DownloadState(mapOf(2 to 12)) },
+                    .all { it.saved == mapOf(2 to 12) && !it.active && !it.failed },
             )
         }
 }

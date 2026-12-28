@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import co.touchlab.kermit.Logger
-import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
@@ -55,16 +54,16 @@ internal class ListeningStore(
                         } else {
                             attempt { library.downloaded(reciter.id) }
                         }
-                    DownloadState(saved.orEmpty(), failed = saved == null)
+                    DownloadState(saved.orEmpty(), failed = saved == null, total = reciter.ayahCount)
                 }
             state.update { it.copy(downloads = it.downloads + (found - jobs.keys)) }
         }
     }
 
-    /** The whole recitation: every surah still missing, after those already asked for. */
+    /** The whole recitation: every surah of the voice still missing, after those already asked for. */
     fun download(reciter: Reciter) {
         val status = status(reciter)
-        val missing = Surahs.all.map { it.number }.filterNot { status.has(it) || it in status.queue }
+        val missing = reciter.surahs.filterNot { status.has(it) || it in status.queue }
         enqueue(reciter, status.copy(queue = status.queue + missing, whole = true))
     }
 
@@ -77,7 +76,8 @@ internal class ListeningStore(
         surah: Int,
     ) {
         val status = status(reciter)
-        if (status.has(surah) || (surah in status.picked && surah in status.queue)) return
+        val asked = surah in status.picked && surah in status.queue
+        if (!reciter.recites(surah) || status.has(surah) || asked) return
         val picked = status.picked + surah
         val queue =
             if (surah == status.queue.firstOrNull()) {
@@ -210,7 +210,7 @@ internal class ListeningStore(
                         // Asked for meanwhile: its writer waits for this job.
                         it.active -> it.copy(saved = emptyMap())
 
-                        else -> DownloadState()
+                        else -> DownloadState(total = reciter.ayahCount)
                     }
                 }
             }
@@ -264,7 +264,7 @@ internal class ListeningStore(
         currentCoroutineContext().ensureActive()
     }
 
-    private fun status(reciter: Reciter) = state.value.downloads[reciter] ?: DownloadState()
+    private fun status(reciter: Reciter) = state.value.download(reciter)
 
     private fun update(
         reciter: Reciter,

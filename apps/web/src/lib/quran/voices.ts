@@ -6,7 +6,8 @@ import { ayahSpans, recitations, surahTimedAyahs, surahTimingKind } from "@aywab
  * @property name `person` and `recording` in one line, for a place without a layout.
  * @property recording what sets it apart from the plain recording of the same person, such as «مجوّد».
  * @property kind `ayah`: one file per ayah; `surah`: one file per surah, cut at each ayah by its timings.
- * @property bytes the approximate size of the whole recitation.
+ * @property bytes the approximate size of all the voice recorded.
+ * @property surahs the surahs of the voice in the order of the mushaf, fewer than 114 for one that recorded only some.
  */
 export interface CatalogReciter {
   id: string;
@@ -15,6 +16,7 @@ export interface CatalogReciter {
   recording: string | undefined;
   kind: "ayah" | "surah";
   bytes: number;
+  surahs: readonly number[];
 }
 
 let catalogReciters: CatalogReciter[] | undefined;
@@ -28,6 +30,7 @@ export function reciterCatalog(): readonly CatalogReciter[] {
     recording: info.recording ?? undefined,
     kind: info.kind === "surah" ? "surah" : "ayah",
     bytes: info.bytes,
+    surahs: [...info.surahs],
   }));
   return catalogReciters;
 }

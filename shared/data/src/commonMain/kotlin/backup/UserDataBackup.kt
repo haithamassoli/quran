@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.backup.Backup
 import com.haithamassoli.aywabayan.core.backup.BackupPlatform
 import com.haithamassoli.aywabayan.core.backup.BackupReading
@@ -319,8 +318,9 @@ internal suspend fun downloadsOn(
         runCatchingIo {
             listening
                 .reciterFolders()
-                .filter { Reciters.find(it) != null && listening.downloaded(it).values.sum() >= TOTAL_AYAHS }
-                .sorted()
+                .filter { id ->
+                    Reciters.find(id)?.let { listening.downloaded(id).values.sum() >= it.ayahCount } == true
+                }.sorted()
         }
     return DownloadsBackup(books.orEmpty(), reciters.orEmpty())
 }

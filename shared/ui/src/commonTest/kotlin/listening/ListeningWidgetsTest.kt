@@ -2,6 +2,9 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.core.listening.Excerpts
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.ui.pack.FakeImageBitmap
@@ -44,17 +47,31 @@ class ListeningWidgetsTest {
 
     @Test
     fun theProgressRunsFromTheFirstAyahToTheLastAndTheStepsStopAtTheEnds() {
-        val first = RecitationSnapshot(1, 1, 7, "", "", playing = false, failed = false)
-        assertEquals(0f, first.progress)
-        assertEquals(1f, first.copy(ayah = 7).progress)
-        assertEquals(0.5f, first.copy(ayah = 4).progress)
-        assertFalse(first.hasPrevious)
-        assertTrue(first.hasNext)
-        val last = first.copy(surah = TOTAL_SURAHS)
-        assertTrue(last.hasPrevious)
-        assertFalse(last.hasNext)
-        assertTrue(first.copy(shuffled = true).hasPrevious)
-        assertTrue(last.copy(shuffled = true).hasNext)
+        val first = ListeningState(ready = true)
+        val shown = { state: ListeningState -> state.snapshot()!! }
+        assertEquals(0f, shown(first).progress)
+        assertEquals(1f, shown(first.copy(key = AyahKey(1, 7))).progress)
+        assertEquals(0.5f, shown(first.copy(key = AyahKey(1, 4))).progress)
+        assertFalse(shown(first).hasPrevious)
+        assertTrue(shown(first).hasNext)
+        val last = first.copy(key = AyahKey(TOTAL_SURAHS, 1))
+        assertTrue(shown(last).hasPrevious)
+        assertFalse(shown(last).hasNext)
+        assertTrue(shown(first.copy(shuffle = ListeningShuffle.SURAH)).hasPrevious)
+        assertTrue(shown(last.copy(shuffle = ListeningShuffle.SURAH)).hasNext)
+        // The last surah of a voice with some of them is where its recitation ends.
+        assertFalse(shown(first.copy(key = AyahKey(86, 1), reciter = Reciters.require("saleh-talib"))).hasNext)
+    }
+
+    @Test
+    fun anExcerptShowsItsOwnReciterAndItsOwnProgress() {
+        val excerpt = Excerpts.all.last()
+        val place = ExcerptPlace(excerpt, excerpt.marks.lastIndex)
+        val shown = ListeningState(ready = true, key = place.key, excerpt = place).snapshot()!!
+        assertEquals(excerpt.name, shown.reciter)
+        assertEquals(1f, shown.progress)
+        assertTrue(shown.hasPrevious)
+        assertFalse(shown.hasNext)
     }
 
     @Test

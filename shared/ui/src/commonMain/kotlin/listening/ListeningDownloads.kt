@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -89,7 +88,7 @@ internal fun ListeningDownloads(
             }
             if (order.isEmpty()) noReciter()
             items(order, key = { it.id }) { reciter ->
-                DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller) { pick(reciter) }
+                DownloadRow(reciter, state.download(reciter), controller) { pick(reciter) }
             }
         }
     }
@@ -187,7 +186,7 @@ private fun downloadNote(
             stringResource(
                 Res.string.listening_download_progress,
                 status.count.toArabicIndicDigits(),
-                TOTAL_AYAHS.toArabicIndicDigits(),
+                status.total.toArabicIndicDigits(),
             )
         }
 

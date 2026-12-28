@@ -32,7 +32,7 @@ class ReciterTest {
         for (reciter in all) {
             assertTrue(Regex("[a-z0-9]+(-[a-z0-9]+)*").matches(reciter.id), reciter.id)
             assertTrue(reciter.id != "recent" && reciter.id != "timing", reciter.id)
-            assertTrue(reciter.downloadBytes > 100_000_000, reciter.id)
+            assertTrue(reciter.downloadBytes > reciter.ayahCount * 15_000L, reciter.id)
             val audio = reciter.audio
             if (audio is RecitationAudio.PerSurah) {
                 assertTrue(audio.url.startsWith("https://") && "{surah" in audio.url, reciter.id)
@@ -49,6 +49,25 @@ class ReciterTest {
         assertEquals("محمود خليل الحصري", Reciters.require("husary").name)
         // A note left in the name would show in brackets instead of as a tag.
         for (reciter in Reciters.all) assertTrue('(' !in reciter.person, reciter.id)
+    }
+
+    @Test
+    fun aPartialVoiceListsItsSurahsInOrderAndSaysWhereItGoesOn() {
+        for (reciter in Reciters.all.filterNot { it.complete }) {
+            assertEquals(reciter.surahs.distinct().sorted(), reciter.surahs, reciter.id)
+            assertTrue(
+                reciter.surahs.size in 2..<TOTAL_SURAHS && reciter.surahs.all { it in 1..TOTAL_SURAHS },
+                reciter.id,
+            )
+        }
+        val talib = Reciters.require("saleh-talib")
+        assertEquals(
+            listOf(25, 1, 25, 1),
+            listOf(talib.surahAfter(2), talib.surahBefore(2), talib.surahAtOrAfter(2), 1),
+        )
+        assertEquals(listOf(null, null), listOf(talib.surahAfter(86), talib.surahBefore(1)))
+        assertEquals(1, talib.surahAtOrAfter(114))
+        assertEquals(6_236, Reciters.require("husary").ayahCount)
     }
 
     @Test

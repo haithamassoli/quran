@@ -70,6 +70,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.action_back
 import com.haithamassoli.aywabayan.ui.resources.ic_arrow_back
 import com.haithamassoli.aywabayan.ui.resources.ic_index
+import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_detail
 import com.haithamassoli.aywabayan.ui.resources.listening_juz
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
@@ -370,8 +371,10 @@ private fun ListeningHeader(
                     info.revelationPlace.localizedLabel(),
                     ayahCount(info.ayahCount),
                 )
+            val excerpt = state.excerpt?.excerpt
             Text(
-                details.joinToString(" · "),
+                excerpt?.let { stringResource(Res.string.listening_excerpt_detail, it.part()) }
+                    ?: details.joinToString(" · "),
                 color = Pearl.copy(alpha = SUBTITLE),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Right,

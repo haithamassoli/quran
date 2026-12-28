@@ -53,4 +53,22 @@ class AyWaBayanCoreTest {
         assertEquals(1, resolveTafsirSegments(keys, 0, 1, tafsirSegmentKey("إني أعلم"), "", ""))
         assertNull(resolveTafsirSegments(keys, 0, 1, "غيره", "", ""))
     }
+
+    @Test
+    fun anExcerptHasAStartForEveryAyahHeard() {
+        for (excerpt in excerpts()) {
+            assertEquals(excerpt.ayahs.size, excerpt.starts.size, excerpt.id)
+            assertEquals(excerpt.first, excerpt.ayahs.min(), excerpt.id)
+            assertEquals(excerpt.last, excerpt.ayahs.max(), excerpt.id)
+        }
+    }
+
+    @Test
+    fun aVoiceHasNoAddressForASurahItDidNotRecord() {
+        val talib = recitations().single { it.id == "saleh-talib" }
+        assertEquals(1, talib.surahs.first())
+        assertNull(surahAudioUrl(talib.id, 2))
+        assertNull(surahTimingUrl(talib.id, 2))
+        assertEquals("https://cdn.mp3quran.net/audio/saleh-talib/r1/025.mp3", surahAudioUrl(talib.id, 25))
+    }
 }

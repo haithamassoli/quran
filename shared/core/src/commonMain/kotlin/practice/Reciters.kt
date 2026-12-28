@@ -5,11 +5,12 @@ package com.haithamassoli.aywabayan.core.practice
  * [com.haithamassoli.aywabayan.core.study.DownloadableTafsirs]: the list changes only with app updates, and holding it
  * avoids a network request at startup.
  *
- * They are the voices of Wahy's catalog (https://web.wahy.net/api/catalog), and with them every other reciter of Hafs
- * whose 114 surahs MP3Quran (https://www.mp3quran.net/api) offers with timings: 161 recitations of Hafs in all, and
- * eight of Warsh with their own tag, whose words differ from the mushaf's here and there and whose ayahs
- * [AyahNumbering] moves to its count. The six the app started with come first and keep their EveryAyah recordings,
- * and after the eleventh the others are in the order of their names, «ال» aside.
+ * They are the voices of Wahy's catalog (https://web.wahy.net/api/catalog), with them every other reciter of Hafs
+ * whose 114 surahs MP3Quran (https://www.mp3quran.net/api) offers with timings, and nine well-known ones it has only
+ * some surahs of ([Reciter.partial]): 170 recitations of Hafs in all, and eight of Warsh with their own tag, whose
+ * words differ from the mushaf's here and there and whose ayahs [AyahNumbering] moves to its count. The six the app
+ * started with come first and keep their EveryAyah recordings, and after the eleventh the others are in the order of
+ * their names, «ال» aside.
  *
  * Where Wahy's own source does not serve, the same voice comes from elsewhere. Its streams no longer answer, a few of
  * its files of Yassin Al-Jazaery are broken, and MP3Quran's timings are the better ones of Al-Aloosi and most of Warsh:
@@ -20,6 +21,11 @@ package com.haithamassoli.aywabayan.core.practice
  * no source has with timings that fit; and of MP3Quran's, Mahmoud Abdulhakam and Yousef bin Nouh Ahmad, whose files of
  * al-Ma'idah and an-Nas are not the ones that were timed, and Nasser Al-Majed, whose al-An'am has no timings. Two
  * ayahs of Parhizgar at EveryAyah are cut short. A second recording of a voice already here is left out too.
+ *
+ * A partial voice lists the surahs whose timings fit their file, which can be fewer than MP3Quran has files of. Most
+ * of Muhammad Rifat's there have no timings, or ones that miss the pauses between his ayahs. A file of varying bitrate
+ * is left out as well, for a stream of one cannot be sought exactly: seconds off, another ayah than the marked one is
+ * heard. That is 29 surahs of Islam Sobhi, and all of Shaban Al-Sayyad.
  *
  * Every surah file and its timings were checked against the ayah count when an entry was added; a few ayahs without a
  * time of their own are played with the ayah before (see [RecitationAudio.PerSurah]). Sizes are the sum of the surah
@@ -34,6 +40,18 @@ object Reciters {
 
     /** For an id that came from [all]; anything else, such as a path, is refused. */
     fun require(id: String): Reciter = find(id) ?: throw NoSuchElementException("Unknown reciter $id")
+
+    /**
+     * Who to hear [surah] from when it is the surah that was asked for, as from the mushaf: [voice], or if it does not
+     * have it the whole recording of the same person, and failing that the first voice.
+     */
+    fun forSurah(
+        surah: Int,
+        voice: Reciter,
+    ): Reciter =
+        voice.takeIf { it.recites(surah) }
+            ?: all.find { it.complete && it.person == voice.person && it.numbering == voice.numbering }
+            ?: all.first()
 }
 
 /** Apart from [Reciters], which would be too large a class with it: the list is data and only grows. */
@@ -143,6 +161,13 @@ private val catalog: List<Reciter> =
         mp3Quran("ahmad-deeban", "أحمد ديبان", 265, 3_890_584_816),
         mp3Quran("ahmad-suwailem", "أحمد السويلم", 252, 2_262_743_764),
         mp3Quran("ahmad-saber", "أحمد صابر", 8, 782_837_619),
+        mp3Quran(
+            "ahmad-humaid",
+            "أحمد طالب بن حميد",
+            137,
+            1_171_071_505,
+            partial = surahs("1-8 10-13 15 18-22 25-32 34-114"),
+        ),
         mp3Quran("ahmad-tarabulsi", "أحمد الطرابلسي", 201, 3_277_942_396, folder = "ahmad-tarabulsi/r2"),
         mp3Quran("ahmad-amer", "أحمد عامر", 203, 4_030_963_901),
         Reciter(
@@ -166,6 +191,16 @@ private val catalog: List<Reciter> =
         ),
         mp3Quran("ahmad-nufais", "أحمد النفيس", 259, 1_986_934_769),
         mp3Quran("idrees-abkar", "إدريس أبكر", 12, 1_787_989_287),
+        mp3Quran(
+            "islam-sobhi",
+            "إسلام صبحي",
+            253,
+            1_310_847_614,
+            partial =
+                surahs(
+                    "1-16 18-20 22 26-28 31-36 41-44 46 50-51 53-56 58-61 63-64 66-71 73 75-94 96-97 102-103 112-114",
+                ),
+        ),
         Reciter(
             "akram-al-aalakmi",
             "أكرم العلاقمي",
@@ -209,6 +244,13 @@ private val catalog: List<Reciter> =
         mp3Quran("hatem-waer", "حاتم فريد الواعر", 163, 1_507_758_441),
         mp3Quran("hassan-daghriri", "حسن الدغريري", 10905, 1_515_684_852),
         mp3Quran("hassan-saleh", "حسن صالح", 299, 1_420_530_823),
+        mp3Quran(
+            "hussain-sheikh",
+            "حسين آل الشيخ",
+            162,
+            1_144_843_290,
+            partial = surahs("1-17 19-26 29-32 34-83 85-114"),
+        ),
         Reciter(
             "khalid-al-jalil",
             "خالد الجليل",
@@ -238,6 +280,13 @@ private val catalog: List<Reciter> =
             2_356_616_627,
         ),
         mp3Quran("khalid-abdulkafi", "خالد عبد الكافي", 22, 1_286_225_930),
+        mp3Quran(
+            "khalid-ghamdi",
+            "خالد الغامدي",
+            226,
+            1_198_142_112,
+            partial = surahs("1 3-37 39 41-43 45-47 49-55 57-71 73 75-77 80 82-83 85-95 97-99 101-114"),
+        ),
         mp3Quran("khalid-mohammadi", "خالد كريم محمدي", 295, 1_173_520_183),
         Reciter(
             "khaled-al-muhanna",
@@ -292,6 +341,13 @@ private val catalog: List<Reciter> =
                 SurahTiming.Wahy(68),
             ),
             1_678_695_985,
+        ),
+        mp3Quran(
+            "saleh-talib",
+            "صالح آل طالب",
+            41,
+            180_350_712,
+            partial = surahs("1 25 34 38-39 44-47 55-61 70 72-86"),
         ),
         mp3Quran("saleh-sahood", "صالح الصاهود", 40, 1_548_082_569),
         mp3Quran("saleh-quraishi", "صالح القريشي", 306, 3_925_251_642),
@@ -529,6 +585,13 @@ private val catalog: List<Reciter> =
             ),
             1_349_304_332,
         ),
+        mp3Quran(
+            "fahad-kandari",
+            "فهد الكندري",
+            83,
+            680_607_102,
+            partial = surahs("1-2 6 12 14 17-19 22-23 30-31 36 42 51-64 66-114"),
+        ),
         mp3Quran("faisal-hajri", "فيصل الهاجري", 307, 4_401_661_407),
         Reciter(
             "karim-mansoori",
@@ -589,6 +652,7 @@ private val catalog: List<Reciter> =
             ),
             1_732_263_584,
         ),
+        mp3Quran("muhammad-refaat", "محمد رفعت", 241, 45_751_716, partial = surahs("72-73 98")),
         mp3Quran("muhammad-zubaidi", "محمد الزبيدي", 10918, 4_066_299_237),
         mp3Quran("muhammad-shah", "محمد صالح عالم شاه", 110, 1_285_927_889),
         mp3Quran("muhammad-abdulkareem", "محمد عبد الكريم", 115, 1_083_057_652),
@@ -720,6 +784,13 @@ private val catalog: List<Reciter> =
         mp3Quran("nadhir-maliki", "نذير المالكي", 271, 1_512_873_148),
         mp3Quran("neama-hassan", "نعمة الحسان", 88, 1_324_842_664),
         mp3Quran("hashim-abudalal", "هاشم أبو دلال", 292, 3_579_934_918),
+        mp3Quran(
+            "hazza-balushi",
+            "هزاع البلوشي",
+            231,
+            1_048_995_690,
+            partial = surahs("1 6 8 12-15 17-22 25 29-32 34-47 49-57 61 63 67-114"),
+        ),
         Reciter(
             "haitham-al-dukhain",
             "هيثم الدخين",
@@ -757,6 +828,13 @@ private val catalog: List<Reciter> =
             499_019_664,
             recording = "حدر",
         ),
+        mp3Quran(
+            "yasser-faylakawi",
+            "ياسر الفيلكاوي",
+            94,
+            1_318_322_638,
+            partial = surahs("1-12 14-24 26-37 39 41 44 56 67-111 113-114"),
+        ),
         mp3Quran("yasser-qurashi", "ياسر القرشي", 93, 1_708_408_658),
         Reciter(
             "yassin-al-jazaery-warsh",
@@ -784,7 +862,13 @@ private fun mp3Quran(
     read: Int,
     downloadBytes: Long,
     folder: String = "$id/r1",
+    partial: List<Int>? = null,
 ): Reciter {
     val files = "https://cdn.mp3quran.net/audio/$folder/{surah3}.mp3"
-    return Reciter(id, person, RecitationAudio.PerSurah(files, SurahTiming.Mp3Quran(read)), downloadBytes)
+    val audio = RecitationAudio.PerSurah(files, SurahTiming.Mp3Quran(read))
+    return Reciter(id, person, audio, downloadBytes, partial = partial)
 }
+
+/** The surahs of a voice that did not record them all: «1-36 38 41-44». */
+private fun surahs(ranges: String): List<Int> =
+    ranges.split(' ').flatMap { range -> range.substringBefore('-').toInt()..range.substringAfter('-').toInt() }

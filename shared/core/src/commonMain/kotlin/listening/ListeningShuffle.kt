@@ -26,23 +26,24 @@ data class SurahInVoice(
 /**
  * What is heard after [current]. A draw is never what was just heard: hearing it again would look like nothing had
  * been drawn. A drawn voice recites the riwaya of the one before: the words of another differ from the mushaf's, which
- * is the reader's to choose. In order, the surah after «الناس» is past [TOTAL_SURAHS], where [listeningStep] stops.
+ * is the reader's to choose, and it has recorded the surah it is drawn for. In order, a voice goes on to its next
+ * surah; after its last one the surah is past [TOTAL_SURAHS], where [listeningStep] stops.
  */
 fun ListeningShuffle.after(
     current: SurahInVoice,
     random: Random = Random,
 ): SurahInVoice {
-    fun surah() = ((1..TOTAL_SURAHS) - current.surah).random(random)
+    fun surah(of: List<Int>) = (of - current.surah).random(random)
 
-    fun reciter() =
+    fun reciter(surah: Int) =
         Reciters.all
-            .filter { it.numbering == current.reciter.numbering && it != current.reciter }
+            .filter { it.numbering == current.reciter.numbering && it != current.reciter && it.recites(surah) }
             .random(random)
 
     return when (this) {
-        ListeningShuffle.OFF -> current.copy(surah = current.surah + 1)
-        ListeningShuffle.SURAH -> current.copy(surah = surah())
-        ListeningShuffle.RECITER -> current.copy(reciter = reciter())
-        ListeningShuffle.ALL -> SurahInVoice(surah(), reciter())
+        ListeningShuffle.OFF -> current.copy(surah = current.reciter.surahAfter(current.surah) ?: (TOTAL_SURAHS + 1))
+        ListeningShuffle.SURAH -> current.copy(surah = surah(current.reciter.surahs))
+        ListeningShuffle.RECITER -> current.copy(reciter = reciter(current.surah))
+        ListeningShuffle.ALL -> surah((1..TOTAL_SURAHS).toList()).let { SurahInVoice(it, reciter(it)) }
     }
 }

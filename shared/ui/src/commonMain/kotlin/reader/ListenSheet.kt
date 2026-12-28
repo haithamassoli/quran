@@ -119,7 +119,7 @@ private fun ColumnScope.ListenSetup(
     val valid = from > 0 && to >= from
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(Res.string.listen_reader), Modifier.weight(1f))
-        Choice(options.reciter, Reciters.all.map { it.id }, { reciterName(it) }) {
+        Choice(options.reciter, Reciters.all.filter { it.complete }.map { it.id }, { reciterName(it) }) {
             change(options.copy(reciter = it))
         }
     }

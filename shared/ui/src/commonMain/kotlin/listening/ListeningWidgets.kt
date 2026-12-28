@@ -6,8 +6,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
-import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
-import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -32,7 +30,10 @@ import org.koin.mp.KoinPlatform
 data class RecitationSnapshot(
     val surah: Int,
     val ayah: Int,
+    /** The ayahs of the surah, of an excerpt's too: «الآية ٣٤ من ٩٨». */
     val ayahCount: Int,
+    /** The listening slider's fraction: the start of the surah or the excerpt is the start of the bar, and so its end. */
+    val progress: Float,
     /**
      * «البقرة», without «سورة». The widgets title an ayah «البقرة · الآية ٢٥٥» rather than with the system's
      * «البقرة · ٢٥٥»: beside a number, the dot reads as the Arabic-Indic zero.
@@ -42,15 +43,10 @@ data class RecitationSnapshot(
     /** True while the next ayah loads too: the button offers to pause what the reader asked to hear. */
     val playing: Boolean,
     val failed: Boolean,
-    /** The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too. */
-    val shuffled: Boolean = false,
-) {
-    /** The listening slider's fraction: the first ayah is the start of the bar and the last its end. */
-    val progress: Float get() = if (ayahCount <= 1) 1f else (ayah - 1).toFloat() / (ayahCount - 1)
-
-    val hasPrevious: Boolean get() = shuffled || surah > 1
-    val hasNext: Boolean get() = shuffled || surah < TOTAL_SURAHS
-}
+    /** See [RemoteControls]. */
+    val hasPrevious: Boolean,
+    val hasNext: Boolean,
+)
 
 /**
  * A command from a widget. Play and pause are separate on purpose: a widget the launcher has not redrawn yet may
@@ -197,11 +193,13 @@ internal fun ListeningState.snapshot(): RecitationSnapshot? {
         surah = key.surah,
         ayah = key.ayah,
         ayahCount = info.ayahCount,
+        progress = if (places <= 1) 1f else (place - 1).toFloat() / (places - 1),
         surahName = info.nameArabic,
-        reciter = reciter.name,
+        reciter = voice,
         playing = playing,
         failed = failed,
-        shuffled = shuffle != ListeningShuffle.OFF,
+        hasPrevious = hasPrevious,
+        hasNext = hasNext,
     )
 }
 

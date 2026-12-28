@@ -10,7 +10,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
  * What Android Auto and CarPlay list of the recitations. A car shows lists the system draws itself and allows a few
  * taps while driving, so the tree is shallow: three folders, and every row under them plays at once.
  *
- * - «السور»: «متابعة الاستماع» first, then the 114 surahs in the voice being heard, each from where it was left.
+ * - «السور»: «متابعة الاستماع» first, then the surahs of the voice chosen, each from where it was left.
  * - «القرّاء»: every voice, the one being heard first; a row recites the current surah in that voice.
  * - «المنزّلة»: the voices downloaded in full, which need no connection on the road.
  *
@@ -125,7 +125,7 @@ internal fun carItems(
         }
 
         CarFolder.SURAHS -> {
-            listOf(resumeItem(state, labels)) + Surahs.all.map { surahItem(it.number, state, remembered, labels) }
+            listOf(resumeItem(state, labels)) + state.reciter.surahs.map { surahItem(it, state, remembered, labels) }
         }
 
         CarFolder.RECITERS -> {
@@ -159,7 +159,7 @@ private fun resumeItem(
     labels: CarLabels,
 ): CarItem {
     val key = state.key
-    val detail = labels.resumeDetail(key.surahInfo.nameArabic, key.ayah.toArabicIndicDigits(), state.reciter.name)
+    val detail = labels.resumeDetail(key.surahInfo.nameArabic, key.ayah.toArabicIndicDigits(), state.voice)
     return CarItem(CarChoice.Resume.id, labels.resume, detail, playable = true, current = false)
 }
 
@@ -171,12 +171,12 @@ private fun surahItem(
 ): CarItem {
     val surah = Surahs.all[number - 1]
     val subtitle =
-        when (val note = surahNote(number, state.key, state.playing, remembered)) {
+        when (val note = surahNote(number, state, remembered)) {
             is SurahNote.Now -> labels.now(note.ayah.toArabicIndicDigits())
             is SurahNote.StoppedAt -> labels.stoppedAt(note.ayah.toArabicIndicDigits())
             SurahNote.Details -> labels.ayahs(surah.ayahCount)
         }
-    val current = state.playing && number == state.key.surah
+    val current = state.playing && state.excerpt == null && number == state.key.surah
     return CarItem(CarChoice.Surah(number).id, surah.nameArabic, subtitle, playable = true, current = current)
 }
 
@@ -186,7 +186,7 @@ private fun voiceItem(
     labels: CarLabels,
 ): CarItem {
     val subtitle = if (state.isOffline(reciter)) labels.offline else ""
-    val current = state.playing && reciter == state.reciter
+    val current = state.playing && state.excerpt == null && reciter == state.reciter
     return CarItem(CarChoice.Voice(reciter).id, reciter.name, subtitle, playable = true, current = current)
 }
 

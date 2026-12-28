@@ -10,6 +10,9 @@ import { surahAudioUrl } from "@/lib/quran";
  * resources.surahpedia.com (on 2026-12-27 also cdn.mp3quran.net) send `Access-Control-Allow-Origin: *`;
  * web.wahy.net (the timings) and audio.ayah.app (three reciters' surah files) send none, so those two go through this
  * server.
+ *
+ * The selected recitations stream from download.tvquran.com, which sends none either and is on no proxy: only an
+ * `<audio>` element without `crossorigin` plays them, so they are never fetched, kept or downloaded.
  */
 const closedHosts = new Set(["audio.ayah.app"]);
 

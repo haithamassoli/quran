@@ -36,8 +36,8 @@
     <string name="widget_listening_failed">تعذّر التشغيل. اضغط للمحاولة مجددًا</string>
     <string name="widget_listening_play">تشغيل التلاوة</string>
     <string name="widget_listening_pause">إيقاف مؤقت</string>
-    <string name="widget_listening_previous">السورة السابقة</string>
-    <string name="widget_listening_next">السورة التالية</string>
+    <string name="widget_listening_previous">السابق</string>
+    <string name="widget_listening_next">التالي</string>
     <!-- Not «البقرة · ٢٥٥» as on the lock screen: beside a number, the dot reads as the Arabic-Indic zero. -->
     <string name="widget_listening_title">%1$s · %2$s</string>
     <string name="widget_listening_ayah">الآية %1$s</string>

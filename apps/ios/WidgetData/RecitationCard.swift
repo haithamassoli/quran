@@ -4,25 +4,21 @@ import Foundation
 /// What the player widget shows of the recitation, written by the app as the shared listening code reports it. The
 /// extension reads it from the App Group and never loads the Kotlin framework.
 struct RecitationCard: Codable, Equatable, Sendable {
-    static let surahs = 114
-
     let surah: Int
     let ayah: Int
+    /// The ayahs of the surah, also while a part of it is recited.
     let ayahCount: Int
+    /// The listening slider's fraction, of the surah or of the excerpt being heard.
+    let progress: Double
     /// «البقرة», without «سورة».
     let surahName: String
     let reciter: String
     private(set) var playing: Bool
     let failed: Bool
-    /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too.
-    let shuffled: Bool
+    let hasPrevious: Bool
+    let hasNext: Bool
     /// When the app wrote it. A card left on «playing» by an app that ended is only believed for a while.
     private(set) var written: Date
-
-    /// The listening slider's fraction: the first ayah is the start of the bar and the last its end.
-    var progress: Double { ayahCount <= 1 ? 1 : Double(ayah - 1) / Double(ayahCount - 1) }
-    var hasPrevious: Bool { shuffled || surah > 1 }
-    var hasNext: Bool { shuffled || surah < Self.surahs }
 
     func paused() -> Self {
         var card = self
@@ -39,18 +35,20 @@ struct RecitationCard: Codable, Equatable, Sendable {
 }
 
 extension RecitationCard {
-    /// A card written before the app had a shuffle has no `shuffled`; the widget shows it until the app writes again.
+    /// A card an earlier version wrote leaves the later values out; the widget shows it until the app writes again.
     init(from decoder: any Decoder) throws {
         let card = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             surah: try card.decode(Int.self, forKey: .surah),
             ayah: try card.decode(Int.self, forKey: .ayah),
             ayahCount: try card.decode(Int.self, forKey: .ayahCount),
+            progress: try card.decodeIfPresent(Double.self, forKey: .progress) ?? 0,
             surahName: try card.decode(String.self, forKey: .surahName),
             reciter: try card.decode(String.self, forKey: .reciter),
             playing: try card.decode(Bool.self, forKey: .playing),
             failed: try card.decode(Bool.self, forKey: .failed),
-            shuffled: try card.decodeIfPresent(Bool.self, forKey: .shuffled) ?? false,
+            hasPrevious: try card.decodeIfPresent(Bool.self, forKey: .hasPrevious) ?? true,
+            hasNext: try card.decodeIfPresent(Bool.self, forKey: .hasNext) ?? true,
             written: try card.decode(Date.self, forKey: .written)
         )
     }

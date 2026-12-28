@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.listening.Excerpts
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import kotlin.test.Test
@@ -113,13 +114,17 @@ class ListeningLabelsTest {
 
     @Test
     fun theSurahListSaysWhereEachSurahWouldGoOn() {
-        val current = AyahKey(18, 10)
+        val paused = ListeningState(key = AyahKey(18, 10))
+        val current = paused.copy(playing = true)
         val remembered = mapOf(18 to 10, 19 to 23, 20 to 1)
-        assertEquals(SurahNote.Now(10), surahNote(18, current, playing = true, remembered))
-        assertEquals(SurahNote.StoppedAt(10), surahNote(18, current, playing = false, remembered))
-        assertEquals(SurahNote.StoppedAt(23), surahNote(19, current, playing = true, remembered))
-        assertEquals(SurahNote.Details, surahNote(20, current, playing = true, remembered))
-        assertEquals(SurahNote.Details, surahNote(21, current, playing = true, remembered))
-        assertEquals(SurahNote.Details, surahNote(1, AyahKey(1, 1), playing = false, emptyMap()))
+        assertEquals(SurahNote.Now(10), surahNote(18, current, remembered))
+        assertEquals(SurahNote.StoppedAt(10), surahNote(18, paused, remembered))
+        assertEquals(SurahNote.StoppedAt(23), surahNote(19, current, remembered))
+        assertEquals(SurahNote.Details, surahNote(20, current, remembered))
+        assertEquals(SurahNote.Details, surahNote(21, current, remembered))
+        assertEquals(SurahNote.Details, surahNote(1, ListeningState(), emptyMap()))
+        // An ayah heard in an excerpt is no place in its surah.
+        val excerpt = current.copy(excerpt = ExcerptPlace(Excerpts.all.first { it.surah == 19 }), key = AyahKey(19, 16))
+        assertEquals(SurahNote.StoppedAt(23), surahNote(19, excerpt, remembered))
     }
 }

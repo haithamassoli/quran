@@ -28,12 +28,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.WavySliderTrack
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah
+import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_progress
+import com.haithamassoli.aywabayan.ui.resources.listening_excerpt_until
 import com.haithamassoli.aywabayan.ui.resources.listening_of
 import com.haithamassoli.aywabayan.ui.resources.listening_progress
 import com.haithamassoli.aywabayan.ui.resources.listening_seek
@@ -45,28 +46,38 @@ private const val MAX_DETENTS = 24
 /**
  * A drag previews the destination; only releasing the slider interrupts the current audio request. The part already
  * heard waves while the voice is heard, as Material's wavy progress does, and lies flat while paused. While a sheet has
- * it [covered] the wave stands still.
+ * it [covered] the wave stands still. In an excerpt it runs over the marks, whose ayahs may repeat, and says the ayah.
  */
 @Composable
 internal fun AyahSlider(
-    key: AyahKey,
+    state: ListeningState,
     playing: Boolean,
     heard: Color,
     seek: (Int) -> Unit,
     covered: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
-    val count = key.surahInfo.ayahCount
-    val slider = remember(key.surah) { SliderState(key.ayah.toFloat(), 0, 1f..count.toFloat()) }
-    var dragging by remember(key.surah) { mutableStateOf(false) }
-    LaunchedEffect(key) { if (!dragging) slider.value = key.ayah.toFloat() }
+    val excerpt = state.excerpt?.excerpt
+    val count = state.places
+    // An excerpt of a single ayah has nowhere to move to, and a range needs two ends.
+    val end = count.coerceAtLeast(2).toFloat()
+    val slider = remember(state.key.surah, excerpt) { SliderState(state.place.toFloat(), 0, 1f..end) }
+    var dragging by remember(state.key.surah, excerpt) { mutableStateOf(false) }
+    LaunchedEffect(state.place) { if (!dragging) slider.value = state.place.toFloat() }
     val label = stringResource(Res.string.listening_seek)
-    val position = if (dragging) slider.value.roundToInt() else key.ayah
+    val place = if (dragging) slider.value.roundToInt().coerceAtMost(count) else state.place
+    val ayah = state.ayahAt(place).toArabicIndicDigits()
+    val last = (excerpt?.ayahs?.last ?: count).toArabicIndicDigits()
     val progress =
-        stringResource(Res.string.listening_progress, position.toArabicIndicDigits(), count.toArabicIndicDigits())
+        stringResource(
+            if (excerpt == null) Res.string.listening_progress else Res.string.listening_excerpt_progress,
+            ayah,
+            last,
+        )
     Column(Modifier.widthIn(max = GroupWidth).fillMaxWidth().padding(horizontal = 24.dp)) {
         Slider(
             state = slider,
+            enabled = count > 1,
             onValueChange = { value: Float ->
                 // Al-Baqarah has 286 ayahs under one thumb: feel at most this many steps across the track.
                 val detent = { at: Float -> ((at - 1) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
@@ -77,7 +88,7 @@ internal fun AyahSlider(
                 slider.value = value
             },
             onValueChangeFinished = {
-                if (dragging) seek(slider.value.roundToInt())
+                if (dragging) seek(slider.value.roundToInt().coerceAtMost(count))
                 dragging = false
             },
             modifier =
@@ -94,10 +105,11 @@ internal fun AyahSlider(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             NumberPill(
-                stringResource(Res.string.listening_ayah, position.toArabicIndicDigits()),
+                stringResource(Res.string.listening_ayah, ayah),
                 heard.copy(alpha = 0.2f),
             )
-            NumberPill(stringResource(Res.string.listening_of, count.toArabicIndicDigits()), Pearl.copy(alpha = 0.1f))
+            val end = if (excerpt == null) Res.string.listening_of else Res.string.listening_excerpt_until
+            NumberPill(stringResource(end, last), Pearl.copy(alpha = 0.1f))
         }
     }
 }

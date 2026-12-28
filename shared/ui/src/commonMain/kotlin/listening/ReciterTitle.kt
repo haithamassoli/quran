@@ -15,14 +15,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.Reciter
 
-/**
- * A reciter in a list: the name, then what sets this recording apart from the others of the same voice. The tag goes
- * under a name that leaves it no room.
- */
+/** A reciter in a list, with how many surahs there are of one who did not record them all. */
 @Composable
 internal fun ReciterTitle(
     reciter: Reciter,
     modifier: Modifier = Modifier,
+) = VoiceTitle(
+    reciter.person,
+    reciter.recording,
+    modifier,
+    extent = if (reciter.complete) null else surahCount(reciter.surahs.size),
+)
+
+/**
+ * The name, then what sets this recording apart from the others of the same voice. The tags go under a name that
+ * leaves them no room.
+ */
+@Composable
+internal fun VoiceTitle(
+    person: String,
+    recording: String?,
+    modifier: Modifier = Modifier,
+    extent: String? = null,
 ) {
     FlowRow(
         modifier,
@@ -30,12 +44,12 @@ internal fun ReciterTitle(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(reciter.person, style = MaterialTheme.typography.titleMediumEmphasized)
-        reciter.recording?.let { RecordingTag(it) }
+        Text(person, style = MaterialTheme.typography.titleMediumEmphasized)
+        listOfNotNull(recording, extent).forEach { RecordingTag(it) }
     }
 }
 
-/** «مجوّد», «المصحف المعلّم»: drawn in the colour of the text around it, so it suits a chosen row and every scene. */
+/** «مجوّد», «المصحف المعلّم», «٨٠ سورة»: drawn in the colour of the text around it, so it suits a chosen row and every scene. */
 @Composable
 internal fun RecordingTag(recording: String) {
     val color = LocalContentColor.current

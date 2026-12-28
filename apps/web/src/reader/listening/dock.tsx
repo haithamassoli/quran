@@ -12,9 +12,8 @@ import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Catalog } from "../types";
-import type { Player } from "./player";
+import { heardVoice, type Player, progressOf } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
-import { reciterName } from "./reciters";
 import "./dock.css";
 
 export interface RecitationDockProps {
@@ -54,6 +53,7 @@ export function RecitationDock({
   const active = phase === "playing" || phase === "loading";
   const failed = phase === "error";
   const info = catalog.surahs[surah - 1];
+  const { at, count } = progressOf(state, catalog);
   const reference = t("ayah", { surah: info?.name ?? "", ayah: formatNumber(ayah) });
   const pace = a("speedValue", { speed: formatNumber(speed) });
   const action = away ? t("return") : a("mode");
@@ -93,7 +93,7 @@ export function RecitationDock({
             data-tint={away || failed ? "" : undefined}
             aria-live="polite"
           >
-            {failed ? a("audioFailed") : away ? t("return") : reciterName(state.reader)}
+            {failed ? a("audioFailed") : away ? t("return") : heardVoice(state)?.name}
           </span>
         </button>
         <button
@@ -110,7 +110,7 @@ export function RecitationDock({
           className="icon-btn dock-previous"
           aria-label={a("previous")}
           title={a("previous")}
-          disabled={ayah <= 1}
+          disabled={at <= 1}
           onClick={() => player.skip(-1)}
         >
           {/* Back, like the listening screen's: towards the start of the line, the right. */}
@@ -138,7 +138,7 @@ export function RecitationDock({
           className="icon-btn"
           aria-label={a("next")}
           title={a("next")}
-          disabled={ayah >= (info?.count ?? 1)}
+          disabled={at >= count}
           onClick={() => player.skip(1)}
         >
           <ChevronRight className="rtl:rotate-180" />

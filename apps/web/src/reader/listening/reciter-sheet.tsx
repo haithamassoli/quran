@@ -17,68 +17,210 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import { formatNumber } from "@/lib/format";
 import type { CatalogReciter } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
+import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
-import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
-import { searchReciters } from "./reciters";
+import { ExcerptList } from "./excerpts";
+import { ownPlace, type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
+import { searchExcerpts, searchReciters, surahIn } from "./reciters";
 import { useTransfers, voiceSource } from "./saved";
+import { ReciterTitle } from "./voice-title";
 import "./reciter-sheet.css";
 
 /**
  * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed ([SpeedPicker]), then the
- * reciters with a search. Neither choice closes the sheet: the voice answers at once and the reader goes on until it
- * sounds right.
+ * reciters and the selected recitations with one search ([Voices]). No choice closes the sheet: the voice answers at
+ * once and the reader goes on until it sounds right.
  */
 export function ReciterSheet({ player, onClose }: { player: Player; onClose(): void }) {
   const t = useTranslations("Audio");
-  const ids = useId();
-  const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
-  const [query, setQuery] = useState("");
-  // The voice chosen when the sheet opened leads the list and stays there while it is open: a row that jumped to
-  // the top under the reader's pointer would be lost.
-  const [opened] = useState(state.reader);
-  const reciters = useMemo(
-    () => searchReciters(query).sort((a, b) => Number(b.id === opened) - Number(a.id === opened)),
-    [query, opened],
-  );
-  const transfers = useTransfers(player.catalog);
+  const { speed } = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
   return (
     <Sheet title={t("voice")} onClose={onClose}>
       {/* On a phone on its side the speed and the reciters are side by side, each scrolling (reader.css). */}
       <div className="sheet-split gap-6 p-4">
         <div className="sheet-pane">
-          <SpeedPicker speed={state.speed} onSpeed={(speed) => player.setSpeed(speed)} />
+          <SpeedPicker speed={speed} onSpeed={(next) => player.setSpeed(next)} />
         </div>
         <div className="sheet-pane">
-          <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
-            <h3 id={`${ids}-reciter`} className="font-semibold">
-              {t("reciter")}
-            </h3>
-            <ReciterSearch query={query} onQuery={setQuery} />
-            {!reciters.length && (
-              <p role="status" className="py-4 text-center text-muted-foreground">
-                {t("none")}
-              </p>
-            )}
-            <div role="radiogroup" aria-labelledby={`${ids}-reciter`} className="grid gap-0.5">
-              {reciters.map((reciter) => (
-                <ReciterRow
-                  key={reciter.id}
-                  reciter={reciter}
-                  group={`${ids}-voice`}
-                  selected={reciter.id === state.reader}
-                  source={voiceSource(transfers[reciter.id], player.catalog)}
-                  onChoose={() => player.setReader(reciter.id)}
-                />
-              ))}
-            </div>
-          </section>
+          <Voices player={player} />
         </div>
       </div>
     </Sheet>
+  );
+}
+
+const shows = ["everything", "reciters", "excerpts"] as const;
+type Show = (typeof shows)[number];
+
+/** How many selected recitations stand among the reciters before anything is searched. */
+const invited = 3;
+
+/**
+ * The reciters and the selected recitations, all or one kind of them, found by one search. Unsearched, «الكل» is the
+ * list of reciters with a few of the recitations under the chosen voice; searched, a group of each kind that has any.
+ */
+function Voices({ player }: { player: Player }) {
+  const t = useTranslations("Audio");
+  const e = useTranslations("Excerpts");
+  const ids = useId();
+  const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
+  const [query, setQuery] = useState("");
+  const [show, setShow] = useState<Show>("everything");
+  // The voice chosen when the sheet opened leads the list and stays there while it is open: a row that jumped to
+  // the top under the reader's pointer would be lost. So does the recitation heard then.
+  const [opened] = useState({ voice: state.reader, excerpt: state.excerpt?.info.id });
+  const reciters = useMemo(() => leading(searchReciters(query), opened.voice), [query, opened]);
+  const excerpts = useMemo(() => searchExcerpts(query), [query]);
+  const transfers = useTransfers(player.catalog);
+  const { surah: own } = ownPlace(state);
+  const section = useRef<HTMLElement>(null);
+  // The button that asked is gone with the list it stood in: the filter it changed takes the focus.
+  const reveal = (kind: Show) => {
+    flushSync(() => setShow(kind));
+    section.current?.querySelector<HTMLElement>('.voice-filter [aria-checked="true"]')?.focus();
+  };
+  const searching = query.trim() !== "";
+  const rows = (voices: readonly CatalogReciter[]) =>
+    voices.map((reciter) => {
+      const start = surahIn(reciter.id, own, player.catalog);
+      return (
+        <ReciterRow
+          key={reciter.id}
+          reciter={reciter}
+          group={`${ids}-voice`}
+          selected={!state.excerpt && reciter.id === state.reader}
+          source={voiceSource(reciter.id, transfers[reciter.id], player.catalog)}
+          start={start === own ? undefined : player.catalog.surahs[start - 1]?.name}
+          onChoose={() => player.setReader(reciter.id)}
+        />
+      );
+    });
+  const recitersTitle = (
+    <GroupTitle
+      id={`${ids}-reciters`}
+      title={t("reciters")}
+      count={searching ? reciters.length : undefined}
+    />
+  );
+  const excerptsTitle = (
+    <GroupTitle
+      id={`${ids}-excerpts`}
+      title={e("title")}
+      count={searching ? excerpts.length : undefined}
+    />
+  );
+  const found = {
+    everything: reciters.length + excerpts.length,
+    reciters: reciters.length,
+    excerpts: excerpts.length,
+  };
+  return (
+    <section ref={section} className="grid gap-3" aria-labelledby={`${ids}-reciter`}>
+      <h3 id={`${ids}-reciter`} className="font-semibold">
+        {t("reciter")}
+      </h3>
+      <ReciterSearch
+        query={query}
+        onQuery={setQuery}
+        label={t("searchAll")}
+        hint={t("searchAll")}
+      />
+      <Segmented
+        className="voice-filter"
+        label={t("show")}
+        value={show}
+        choices={shows.map((value) => ({
+          value,
+          label: value === "excerpts" ? e("title") : t(value),
+        }))}
+        onChange={setShow}
+      />
+      {!found[show] && (
+        <div role="status" className="grid justify-items-center gap-3 py-4 text-center">
+          <p className="text-muted-foreground">
+            {show === "everything"
+              ? t("noneAll")
+              : show === "reciters"
+                ? t("none")
+                : t("noneExcerpts")}
+          </p>
+          {found.everything > 0 && (
+            <button type="button" className="pill" onClick={() => reveal("everything")}>
+              {t("searchEverything")}
+            </button>
+          )}
+        </div>
+      )}
+      {show === "everything" && !searching ? (
+        <>
+          <div role="radiogroup" aria-labelledby={`${ids}-reciter`}>
+            {rows(reciters.slice(0, 1))}
+          </div>
+          <div className="voice-group">
+            {excerptsTitle}
+            <ExcerptList
+              excerpts={leading(excerpts, opened.excerpt).slice(0, invited)}
+              player={player}
+              labelledBy={`${ids}-excerpts`}
+            >
+              <button type="button" className="pill" onClick={() => reveal("excerpts")}>
+                {e("showAll")}
+              </button>
+            </ExcerptList>
+          </div>
+          <div className="voice-group">
+            {recitersTitle}
+            <div role="radiogroup" aria-labelledby={`${ids}-reciters`} className="grid gap-0.5">
+              {rows(reciters.slice(1))}
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          {show !== "excerpts" && reciters.length > 0 && (
+            <div className="voice-group">
+              {recitersTitle}
+              <div role="radiogroup" aria-labelledby={`${ids}-reciters`} className="grid gap-0.5">
+                {rows(reciters)}
+              </div>
+            </div>
+          )}
+          {show !== "reciters" && excerpts.length > 0 && (
+            <div className="voice-group">
+              {excerptsTitle}
+              <ExcerptList excerpts={excerpts} player={player} labelledBy={`${ids}-excerpts`} />
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** [items] with the one of [id] first. */
+function leading<T extends { id: string }>(items: readonly T[], id: string | undefined): T[] {
+  return [...items].sort((a, b) => Number(b.id === id) - Number(a.id === id));
+}
+
+/** The heading of a group, with how many a search found. */
+function GroupTitle({
+  id,
+  title,
+  count,
+}: {
+  id: string;
+  title: string;
+  count: number | undefined;
+}) {
+  return (
+    <h4 id={id} className="voice-title">
+      {title} {count !== undefined && <span>{formatNumber(count)}</span>}
+    </h4>
   );
 }
 
@@ -199,12 +341,15 @@ function ReciterRow({
   group,
   selected,
   source,
+  start,
   onChoose,
 }: {
   reciter: CatalogReciter;
   group: string;
   selected: boolean;
   source: ReturnType<typeof voiceSource>;
+  /** The surah the voice would start at when it lacks the one the reader is in. */
+  start: string | undefined;
   onChoose(): void;
 }) {
   const t = useTranslations("Audio");
@@ -220,6 +365,7 @@ function ReciterRow({
             : source.kind === "downloading"
               ? t("percent", { percent: formatNumber(source.percent) })
               : t("streaming")}
+          {start && ` · ${t("startsAt", { surah: start })}`}
         </span>
       </span>
       <span className="reciter-radio" aria-hidden="true" />
@@ -227,27 +373,24 @@ function ReciterRow({
   );
 }
 
-/**
- * A reciter in a list: the name, then what sets this recording apart from the others of the same voice (native
- * ReciterTitle.kt). The tag goes under a name that leaves it no room.
- */
-export function ReciterTitle({ reciter }: { reciter: CatalogReciter }) {
-  return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
-      <span>{reciter.person}</span>
-      {reciter.recording && <span className="recording-tag">{reciter.recording}</span>}
-    </span>
-  );
-}
-
-/** «ابحث عن قارئ»: any part of a name, with or without hamza and tashkeel, also in «التلاوات المحفوظة». */
-export function ReciterSearch({ query, onQuery }: { query: string; onQuery(query: string): void }) {
+/** The search of a list of voices: any part of a name, with or without hamza and tashkeel. */
+export function ReciterSearch({
+  query,
+  onQuery,
+  label,
+  hint,
+}: {
+  query: string;
+  onQuery(query: string): void;
+  label: string;
+  hint: string;
+}) {
   const t = useTranslations("Audio");
   const id = useId();
   return (
     <search className="relative">
       <label htmlFor={id} className="sr-only">
-        {t("search")}
+        {label}
       </label>
       <Search
         aria-hidden="true"
@@ -263,7 +406,7 @@ export function ReciterSearch({ query, onQuery }: { query: string; onQuery(query
         spellCheck={false}
         dir={typedDirection(query)}
         value={query}
-        placeholder={t("searchHint")}
+        placeholder={hint}
         className="reciter-search"
         onChange={(e) => onQuery(e.target.value)}
         onKeyDown={(e) => {

@@ -1,5 +1,5 @@
 /**
- * «قائمة السور» opens «السور» (native `listening/ListeningSurahs.kt`): every surah, opened at the one being recited,
+ * «قائمة السور» opens «السور» (native `listening/ListeningSurahs.kt`): the surahs of the voice, opened at the one being recited,
  * with where each would start again. A name or a number finds one as the reader's search does, whatever the hamza,
  * the tashkeel or the digits typed (`searchSurahNumbers` of shared/core).
  *
@@ -26,8 +26,9 @@ import { type CatalogReciter, searchSurahNumbers } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
-import type { Player } from "./player";
-import { findReciter } from "./reciters";
+import { Equalizer } from "./equalizer";
+import { ownPlace, type Player } from "./player";
+import { findReciter, recites } from "./reciters";
 import {
   cancelSurah,
   removeSurah,
@@ -43,17 +44,6 @@ import "./surah-list.css";
 
 /** Rows above the current surah left in view, so it is not pinned to the top edge. */
 const contextRows = 2;
-
-/** Three bars that rise and fall while the voice is heard; with reduced motion they stand at uneven heights. */
-function Equalizer() {
-  return (
-    <span className="listen-equalizer" aria-hidden="true">
-      <span className="listen-bar" />
-      <span className="listen-bar" />
-      <span className="listen-bar" />
-    </span>
-  );
-}
 
 /** «مكية · ١١٠ آيات». */
 export function useSurahDetails(catalog: Catalog) {
@@ -78,13 +68,11 @@ export function SurahList({
 }) {
   const t = useTranslations("ListeningUi");
   const details = useSurahDetails(catalog);
-  const {
-    surah: current,
-    ayah,
-    phase,
-    reader,
-  } = useSyncExternalStore(player.subscribe, player.snapshot);
-  const playing = phase === "playing";
+  const state = useSyncExternalStore(player.subscribe, player.snapshot);
+  const { reader, excerpt } = state;
+  // An excerpt is not a place in the list: its surah waits where the reader left it, and is not marked as heard.
+  const { surah: current, ayah } = ownPlace(state);
+  const playing = state.phase === "playing" && !excerpt;
   // Only the recitation moving on to another surah changes these while the list is open: the surah it finished is
   // no longer left part way.
   // biome-ignore lint/correctness/useExhaustiveDependencies: read again when the recitation reaches another surah.
@@ -103,7 +91,7 @@ export function SurahList({
     <Sheet title={t("surahsTitle")} onClose={onClose} size="full">
       <DownloadableSurahs reciter={findReciter(reader)} catalog={catalog} first={current}>
         {({ surah, name, download, press, asking }) => {
-          const chosen = surah === current;
+          const chosen = surah === current && !excerpt;
           return (
             <>
               <button
@@ -236,9 +224,9 @@ function DownloadableSurahs({
   const [removing, setRemoving] = useState<number>();
   const list = useRef<HTMLOListElement>(null);
   const matches = useMemo(() => {
-    if (!query.trim()) return catalog.surahs.map((s) => s.surah);
-    return searchSurahNumbers(query).filter((n) => catalog.surahs[n - 1]);
-  }, [catalog, query]);
+    const found = query.trim() ? searchSurahNumbers(query) : catalog.surahs.map((s) => s.surah);
+    return found.filter((n) => catalog.surahs[n - 1] && recites(reciter?.id ?? "", n));
+  }, [catalog, query, reciter]);
   // Opens at the first surah wanted; every letter typed brings the best matches back to the top.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on opening and on a new query, so that the list never jumps while the reader scrolls it.
   useLayoutEffect(() => {
@@ -251,7 +239,7 @@ function DownloadableSurahs({
         scroller.scrollTo({ top: 0 });
         return;
       }
-      const row = el.children[Math.max(0, first - 1 - contextRows)];
+      const row = el.children[Math.max(0, matches.indexOf(first) - contextRows)];
       if (!row) return;
       const search = scroller.querySelector<HTMLElement>(".listen-search")?.offsetHeight ?? 0;
       scroller.scrollTo({

@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.downloads
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
@@ -56,10 +55,16 @@ internal class DownloadsViewModel(
     val reciters: StateFlow<List<ReciterDownload>> =
         combine(controller.state.map { it.downloads }.distinctUntilChanged(), measured) { downloads, sizes ->
             Reciters.all.map { reciter ->
-                val status = downloads[reciter] ?: DownloadState()
+                val status = downloads[reciter] ?: DownloadState(total = reciter.ayahCount)
                 ReciterDownload(reciter, status, reciterBytes(reciter, status, sizes[reciter]))
             }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, Reciters.all.map { ReciterDownload(it, DownloadState(), 0) })
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            Reciters.all.map {
+                ReciterDownload(it, DownloadState(total = it.ayahCount), 0)
+            },
+        )
 
     /**
      * The bytes of each tafsir with a file on the device, by slug. A damaged book being downloaded again keeps its
@@ -132,7 +137,7 @@ private fun reciterBytes(
     when {
         status.count == 0 -> 0
         !status.active && measured?.saved == status.saved -> measured.bytes
-        else -> reciter.downloadBytes * status.count.coerceAtMost(TOTAL_AYAHS) / TOTAL_AYAHS
+        else -> reciter.downloadBytes * status.count.coerceAtMost(status.total) / status.total
     }
 
 /** A tafsir's state without its progress, or null when it can have no file on the device. */

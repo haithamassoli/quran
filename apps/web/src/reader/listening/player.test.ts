@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listSurahs } from "@/lib/quran";
+import { excerptCatalog, listSurahs } from "@/lib/quran";
 import type { Catalog } from "../types";
 
 // The player reads its preferences, the page index and the recordings through these; the tests keep them in memory.
@@ -30,6 +30,7 @@ class FakeAudio {
   defaultPlaybackRate = 1;
   preservesPitch = true;
   currentTime = 0;
+  error: unknown = null;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
   onpause: (() => void) | null = null;
@@ -92,9 +93,266 @@ beforeEach(async () => {
     { key: 2001, page: 2 },
   ]);
   vi.stubGlobal("Audio", FakeAudio);
+  vi.stubGlobal("window", globalThis);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+/** Lets the voice run on to [ms] of its file. */
+const reach = (ms: number) => {
+  audio().currentTime = ms / 1000;
+  audio().ontimeupdate?.();
+};
+/** One whose reciter goes back: an ayah is recited again after the one that follows it. */
+function repeating() {
+  const found = excerptCatalog().find(({ ayahs }) =>
+    ayahs.some((ayah, i) => i > 0 && ayah <= (ayahs[i - 1] ?? 0)),
+  );
+  if (!found) throw new Error("No excerpt repeats an ayah");
+  const back = found.ayahs.findIndex((ayah, i) => i > 0 && ayah <= (found.ayahs[i - 1] ?? 0));
+  return { excerpt: found, back };
+}
+
+describe("a link that waits", () => {
+  it("is the reader's own once played, in its order, and stops before a surah its voice lacks", async () => {
+    stored.set("listening-shuffle", "surah");
+    const player = new Player(whole, 1);
+    player.cue(25, 77, "saleh-talib");
+    player.play();
+    await settle();
+    expect(player.upcoming().stop).toBe(true);
+    const again = new Player(whole, 1).snapshot();
+    expect(again).toMatchObject({ reader: "saleh-talib", surah: 25, ayah: 77, shuffle: "off" });
+  });
+
+  it("leaves what the reader left to an excerpt heard instead, and is theirs after a step", async () => {
+    stored.set("listening-reader", "husary");
+    stored.set("listening-surah", "2");
+    stored.set("listening-ayah-2", "255");
+    stored.set("listening-shuffle", "surah");
+    const player = new Player(whole, 1);
+    player.cue(2, 10, "alafasy");
+    const [excerpt] = excerptCatalog();
+    if (!excerpt) throw new Error("No excerpt");
+    player.playExcerpt(excerpt);
+    await settle();
+    player.end();
+    const own = { reader: "husary", surah: 2, ayah: 255, shuffle: "surah" };
+    expect(player.snapshot()).toMatchObject(own);
+    expect(new Player(whole, 1).snapshot()).toMatchObject(own);
+
+    // Another voice is the reader's choice, the ayah of the link still is not.
+    player.cue(2, 10);
+    player.setReader("alafasy");
+    expect(player.snapshot()).toMatchObject({ reader: "alafasy", ayah: 10 });
+    expect(new Player(whole, 1).snapshot()).toMatchObject({ ...own, reader: "alafasy" });
+    player.skip(1);
+    expect(new Player(whole, 1).snapshot()).toMatchObject({ reader: "alafasy", ayah: 11 });
+  });
+});
+
+describe("a voice with only some surahs", () => {
+  // Saleh Al Talib recorded 1, 25, 34, 38 and 39 before others.
+  const partial = "saleh-talib";
+
+  it("starts at the next surah it has when chosen, where that was left, and starts nothing when paused", async () => {
+    stored.set("listening-ayah-25", "40");
+    const player = new Player(whole, 1);
+    player.tune(5);
+    await settle();
+    const seen: string[] = [];
+    player.subscribe(() => seen.push(`${player.snapshot().reader} ${player.snapshot().surah}`));
+    player.setReader(partial);
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      reader: partial,
+      surah: 25,
+      ayah: 40,
+      phase: "playing",
+    });
+    // The surah that was heard never sounds in the new voice.
+    expect(new Set(seen)).toEqual(new Set([`${partial} 25`]));
+    player.pause();
+    player.setReader("husary");
+    player.playFrom(24, 1);
+    player.pause();
+    player.setReader(partial);
+    expect(player.snapshot()).toMatchObject({ surah: 25, phase: "paused" });
+  });
+
+  it("skips and goes on by its own surahs", async () => {
+    stored.set("listening-reader", partial);
+    const player = new Player(whole, 1);
+    player.tune(25);
+    await settle();
+    player.skipSurah(1);
+    expect(player.snapshot().surah).toBe(34);
+    player.skipSurah(-1);
+    expect(player.snapshot().surah).toBe(25);
+    player.skip(76);
+    await settle();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ surah: 34, phase: "playing" });
+  });
+
+  it("repairs a saved surah it does not have, paused", () => {
+    stored.set("listening-reader", partial);
+    stored.set("listening-surah", "30");
+    stored.set("listening-ayah-34", "9");
+    expect(new Player(whole, 1).snapshot()).toMatchObject({ surah: 34, ayah: 9, phase: "paused" });
+  });
+
+  it("gives way where an ayah is asked for, and stops in the mushaf before a surah it lacks", async () => {
+    stored.set("listening-reader", partial);
+    const player = new Player(whole, 1);
+    player.playFrom(25, 77);
+    await settle();
+    expect(player.upcoming()).toMatchObject({ surah: 25, ayah: 1, stop: true });
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ reader: partial, surah: 25, phase: "paused" });
+    player.playFrom(2, 255);
+    expect(player.snapshot()).toMatchObject({ reader: "husary", surah: 2, ayah: 255 });
+  });
+});
+
+describe("a selected recitation", () => {
+  it("goes by its marks, so an ayah recited again is heard twice, and keeps the reader's own place", async () => {
+    const { excerpt, back } = repeating();
+    const player = new Player(whole, 2);
+    player.tune(2);
+    player.skip(254);
+    await settle();
+    const before = new Map(stored);
+    player.playExcerpt(excerpt);
+    await settle();
+    expect(audio().src).toBe(excerpt.url);
+    const heard: number[] = [];
+    for (const start of excerpt.starts) {
+      reach(start);
+      heard.push(player.snapshot().ayah);
+    }
+    expect(heard).toEqual(excerpt.ayahs);
+    player.skip(back - (player.snapshot().excerpt?.mark ?? 0));
+    expect(player.snapshot()).toMatchObject({
+      surah: excerpt.surah,
+      ayah: excerpt.ayahs[back],
+      excerpt: { mark: back },
+    });
+    expect(stored).toEqual(before);
+
+    // Its own voice is a choice too: it leads back.
+    player.setReader("husary");
+    expect(player.snapshot()).toMatchObject({ surah: 2, ayah: 255, reader: "husary" });
+    expect(player.snapshot().excerpt).toBeUndefined();
+    player.playExcerpt(excerpt);
+    player.end();
+    expect(player.snapshot()).toMatchObject({ surah: 2, ayah: 255, phase: "paused" });
+  });
+
+  it("is followed by the next one of the list, and the last stops at its beginning", async () => {
+    const all = excerptCatalog();
+    const [first, second] = all;
+    const last = all.at(-1);
+    if (!first || !second || !last) throw new Error("No excerpts");
+    const player = new Player(whole, 1);
+    player.playExcerpt(first);
+    await settle();
+    reach(first.starts.at(-1) ?? 0);
+    player.skip(first.ayahs.length - 1 - (player.snapshot().excerpt?.mark ?? 0));
+    await settle();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      phase: "playing",
+      excerpt: { info: { id: second.id }, mark: 0 },
+    });
+    player.skipSurah(-1);
+    expect(player.snapshot().excerpt?.info.id).toBe(first.id);
+
+    player.playExcerpt(last);
+    player.skip(last.ayahs.length - 1);
+    await settle();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      phase: "paused",
+      excerpt: { info: { id: last.id }, mark: 0 },
+    });
+  });
+
+  it("stops at its end or after the mark being heard, as the timer says", async () => {
+    const { excerpt } = repeating();
+    const player = new Player(whole, 1);
+    player.playExcerpt(excerpt);
+    await settle();
+    player.setTimer(Date.now() - 1);
+    reach(excerpt.starts[1] ?? 0);
+    expect(player.snapshot()).toMatchObject({
+      phase: "paused",
+      timer: "off",
+      excerpt: { mark: 1 },
+    });
+    player.setTimer("end");
+    player.skip(excerpt.ayahs.length - 2);
+    player.play();
+    await settle();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({
+      phase: "paused",
+      timer: "off",
+      excerpt: { info: { id: excerpt.id }, mark: 0 },
+    });
+  });
+
+  it("loads its stream anew if that broke in a pause, and nothing once it was ended", async () => {
+    const [excerpt] = excerptCatalog();
+    if (!excerpt) throw new Error("No excerpt");
+    const player = new Player(whole, 1);
+    player.playExcerpt(excerpt);
+    await settle();
+    player.pause();
+    audio().error = new Error("Disconnected");
+    audio().src = "";
+    player.play();
+    await settle();
+    expect(audio().src).toBe(excerpt.url);
+    player.end();
+    player.playExcerpt(excerpt);
+    player.end();
+    await settle();
+    expect(audio().src).toBe("");
+  });
+
+  it("leaves a recitation through the mushaf one that stops at a gap", async () => {
+    stored.set("listening-reader", "saleh-talib");
+    const [excerpt] = excerptCatalog();
+    if (!excerpt) throw new Error("No excerpt");
+    const player = new Player(whole, 25);
+    player.playFrom(25, 77);
+    player.playExcerpt(excerpt);
+    player.setReader("saleh-talib");
+    await settle();
+    expect(player.snapshot()).toMatchObject({ surah: 25, ayah: 77, phase: "playing" });
+    expect(player.upcoming().stop).toBe(true);
+  });
+
+  it("tries the same mark again after its stream failed", async () => {
+    const { excerpt } = repeating();
+    const player = new Player(whole, 1);
+    player.playExcerpt(excerpt);
+    player.skip(1);
+    await settle();
+    audio().onerror?.();
+    expect(player.snapshot()).toMatchObject({ phase: "error", excerpt: { mark: 1 } });
+    player.play();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ phase: "playing", excerpt: { mark: 1 } });
+    expect(audio().src).toBe(excerpt.url);
+  });
 });
 
 describe("Player", () => {

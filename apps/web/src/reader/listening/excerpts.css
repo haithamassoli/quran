@@ -1,0 +1,59 @@
+/* «تلاوات مختارة» in «القارئ والسرعة» (excerpts.tsx), which also opens over the reader, without listening.css. */
+.excerpt-item {
+  overflow: hidden;
+  background: var(--card);
+}
+.excerpt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.5rem 0.75rem;
+  transition: background-color 0.2s;
+}
+.excerpt-row:hover {
+  background: color-mix(in srgb, var(--card) 70%, var(--accent));
+}
+.excerpt-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.excerpt-row[aria-current] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.excerpt-cover {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+.excerpt-note {
+  color: var(--muted-foreground);
+}
+.excerpt-row[aria-current] .excerpt-note {
+  color: inherit;
+}
+.excerpt-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.excerpt-play > svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.excerpt-row[aria-current] .excerpt-play > svg {
+  color: var(--primary);
+}
+.excerpt-source {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.excerpt-source:hover {
+  color: var(--foreground);
+}

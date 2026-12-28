@@ -68,6 +68,29 @@ class ListeningTest {
     }
 
     @Test
+    fun aVoiceWithSomeSurahsGoesOnToItsOwnAndIsDrawnForNoOther() {
+        val partial = Reciters.require("saleh-talib")
+        val after = { surah: Int -> ListeningShuffle.OFF.after(SurahInVoice(surah, partial)).surah }
+        assertEquals(listOf(25, 34, 38), listOf(after(1), after(25), after(34)))
+        // Its last surah ends the recitation, as «الناس» does for a whole one.
+        assertTrue(listeningStep(AyahKey(86, 17), 1, false, false, after(86)).stop)
+        val random = Random(0)
+        repeat(500) {
+            val surah = ListeningShuffle.SURAH.after(SurahInVoice(25, partial), random).surah
+            assertTrue(surah != 25 && partial.recites(surah))
+            // al-Baqarah is in few of the partial voices.
+            assertTrue(
+                ListeningShuffle.RECITER
+                    .after(SurahInVoice(2, Reciters.all.first()), random)
+                    .reciter
+                    .recites(2),
+            )
+            val both = ListeningShuffle.ALL.after(SurahInVoice(25, partial), random)
+            assertTrue(both.reciter.recites(both.surah))
+        }
+    }
+
+    @Test
     fun ammanSunsetShiftsWithTheSeason() {
         assertTrue(listeningSky("Asia/Amman", 180, 172, 18 * 60) in 3.0..4.0)
         assertTrue(listeningSky("Asia/Amman", 180, 355, 18 * 60) in 4.0..5.0)

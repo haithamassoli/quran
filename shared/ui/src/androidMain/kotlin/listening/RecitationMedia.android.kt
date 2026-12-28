@@ -25,7 +25,6 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.ui.navigation.openAppIntent
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.car_not_found
@@ -123,8 +122,9 @@ internal class NowPlaying(
     val positionMillis: Long,
     val durationMillis: Long?,
     val speed: Float,
-    /** See [RemoteControls.shuffled]. */
-    val shuffled: Boolean,
+    /** See [RemoteControls]. */
+    val hasPrevious: Boolean,
+    val hasNext: Boolean,
 )
 
 /**
@@ -166,8 +166,8 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
                     COMMAND_GET_CURRENT_MEDIA_ITEM,
                     COMMAND_GET_TIMELINE,
                     COMMAND_GET_METADATA,
-                ).addIf(COMMAND_SEEK_TO_PREVIOUS, now == null || now.shuffled || now.surah > 1)
-                .addIf(COMMAND_SEEK_TO_NEXT, now == null || now.shuffled || now.surah < TOTAL_SURAHS)
+                ).addIf(COMMAND_SEEK_TO_PREVIOUS, now == null || now.hasPrevious)
+                .addIf(COMMAND_SEEK_TO_NEXT, now == null || now.hasNext)
                 .build()
         val state = State.Builder().setAvailableCommands(commands)
         if (now == null) return idle(state)

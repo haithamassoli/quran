@@ -1,15 +1,18 @@
 import {
   type AyahSpan,
+  type CatalogExcerpt,
+  excerptCatalog,
   listeningAfter,
   listeningStep,
   recitationUrl,
   surahAudioUrl,
+  surahCount,
 } from "@/lib/quran";
 import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
-import { findReciter } from "./reciters";
+import { findReciter, recitedSurahs, surahIn, voiceFor } from "./reciters";
 
 /** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
 export const shuffles = ["surah", "reciter", "all", "off"] as const;
@@ -19,10 +22,35 @@ function savedShuffle(saved: string | null): Shuffle {
   return shuffles.find((shuffle) => shuffle === saved) ?? "off";
 }
 
-export interface RecitationState {
-  reader: string;
+/** A place of the reader's own in the recitation. */
+export interface Place {
   surah: number;
   ayah: number;
+  page?: number;
+}
+
+/** @property continuous it follows the printed mushaf ([Player.playFrom]). */
+export interface OwnPlace extends Place {
+  continuous: boolean;
+}
+
+/** The selected recitation being heard. */
+export interface HeardExcerpt {
+  info: CatalogExcerpt;
+  /** Where in it the voice is: an index into its marks, for an ayah may be recited more than once. */
+  mark: number;
+  /** Where the reader was before it, which nothing of it changes and which comes back after it. */
+  own: OwnPlace;
+}
+
+export interface RecitationState {
+  /** The voice the reader chose, also while an [excerpt] of someone else is heard: [heardVoice] is who that is. */
+  reader: string;
+  /** The ayah being heard, of the surah or of [excerpt]. */
+  surah: number;
+  ayah: number;
+  /** Kept in memory alone, for as long as it is heard. */
+  excerpt?: HeardExcerpt;
   phase: "paused" | "loading" | "playing" | "error";
   timer: "off" | "end" | number;
   /** Kept between sessions as `listening-shuffle`. */
@@ -57,6 +85,20 @@ function recallSpeed() {
   return Number.isFinite(saved) ? recitationSpeed(saved) : 1;
 }
 
+/** Who is heard: the reciter of the excerpt, or the voice the reader chose. */
+export const heardVoice = ({ excerpt, reader }: RecitationState) =>
+  excerpt?.info ?? findReciter(reader);
+
+/** The reader's own place, which an excerpt being heard leaves as it was. */
+export const ownPlace = ({ excerpt, surah, ayah, page }: RecitationState): Place =>
+  excerpt?.own ?? { surah, ayah, page };
+
+/** How far the voice is, from 1 to `count`: in the ayahs of the surah, or in the marks of the excerpt. */
+export function progressOf({ excerpt, surah, ayah }: RecitationState, catalog: Catalog) {
+  if (excerpt) return { at: excerpt.mark + 1, count: excerpt.info.ayahs.length };
+  return { at: ayah, count: catalog.surahs[surah - 1]?.count ?? 1 };
+}
+
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
 
 /** A surah and who recites it. */
@@ -65,14 +107,22 @@ interface Heard {
   reader: string;
 }
 
-/** The surah file in the element, for a reciter with one file per surah. */
-interface SurahFile {
-  reader: string;
-  surah: number;
+/** The file in the element, of a surah for a reciter with one file per surah, or of an excerpt. */
+interface LoadedFile {
+  /** What it is of ([fileOf]). */
+  id: string;
+  /** The stretch of each ayah of the surah, or of each mark of the excerpt. */
   spans: AyahSpan[];
   /** A blob URL of a downloaded file, released with it; a streamed file plays its catalog URL. */
   local?: string;
 }
+
+const fileOf = ({ excerpt, reader, surah }: RecitationState) =>
+  excerpt ? `excerpt/${excerpt.info.id}` : `${reader}/${surah}`;
+
+/** A mark ends where the next one starts, and the last one with the file. */
+const markSpans = ({ starts }: CatalogExcerpt): AyahSpan[] =>
+  starts.map((start, i) => ({ start, end: starts[i + 1] ?? null }));
 
 /**
  * The recitation of the whole reader: the listening screen and the dock in the mushaf show the same one.
@@ -80,7 +130,10 @@ interface SurahFile {
  * A reciter with one file per ayah plays each ayah's clip in turn. A reciter with one file per surah plays the
  * surah's file in one element, seeking to an ayah's stretch (its timings) when the reader moves, and reporting each
  * ayah as the time crosses into it: the voice runs on without a gap. Each surah remembers its ayah; a new reciter
- * keeps the ayah; after a surah the recitation goes on into the next, and the end of «الناس» stops it.
+ * keeps the ayah; after a surah the recitation goes on into the next, and the end of «الناس» stops it. A voice that
+ * recorded only some of the surahs goes on to the next one it has, and is never at a surah it lacks.
+ *
+ * A selected recitation («تلاوة مختارة») plays its file the same way, by its marks, beside the reader's own place.
  *
  * The audio element and the playback cursor outlive each ayah. Advance in the element's callbacks, which run even if
  * the browser suspends React rendering and timers on the lock screen.
@@ -91,7 +144,7 @@ export class Player {
   readonly catalog: Catalog;
   private audio?: HTMLAudioElement;
   private clip?: string;
-  private file?: SurahFile;
+  private file?: LoadedFile;
   /** The next start of a surah file seeks to the ayah's stretch even if the time is already inside it. */
   private seek = false;
   private boundary = 0;
@@ -102,6 +155,11 @@ export class Player {
    * screen goes back to the place each surah was left.
    */
   private continuous = false;
+  /**
+   * What the reader left while a link waits ([cue]), as `kept` in the native controller: nothing of the link is
+   * remembered before they play it or move on from it.
+   */
+  private kept?: OwnPlace & Pick<RecitationState, "reader" | "shuffle">;
   /** What follows this surah, once asked: a draw is warmed ahead and must be the one that is then heard. */
   private following?: Heard;
   /** What was heard before each draw since the reader last chose, for the system's previous track. */
@@ -111,9 +169,11 @@ export class Player {
   constructor(catalog: Catalog, initial: number) {
     this.catalog = catalog;
     const last = Number(recall("listening-surah"));
-    const surah = catalog.surahs[last - 1]?.surah ?? initial;
+    const reader = findReciter(recall("listening-reader") ?? "")?.id ?? "husary";
+    // A backup may bring a surah that its voice does not have.
+    const surah = surahIn(reader, catalog.surahs[last - 1]?.surah ?? initial, catalog);
     this.state = {
-      reader: findReciter(recall("listening-reader") ?? "")?.id ?? "husary",
+      reader,
       surah,
       ayah: this.resumeAt(surah),
       phase: "paused",
@@ -185,10 +245,6 @@ export class Player {
     this.file = undefined;
   }
 
-  private holds(reader: string, surah: number) {
-    return this.file?.reader === reader && this.file.surah === surah;
-  }
-
   private move(
     surah: number,
     ayah: number,
@@ -197,37 +253,91 @@ export class Player {
     page?: number,
     reader = this.state.reader,
   ) {
+    if (reader !== this.state.reader) remember("listening-reader", reader);
+    this.place({ reader, surah, ayah, excerpt: undefined, moved }, play, page);
+    this.adopt();
+    remember("listening-surah", String(surah));
+    remember(positionKey(surah), String(ayah));
+    if (play) this.play();
+  }
+
+  /** The link that waited is played, or stepped on from: its voice, its place and its order are the reader's own from now on. */
+  private adopt() {
+    if (!this.kept) return;
+    this.kept = undefined;
+    const { reader, surah, ayah, shuffle } = this.state;
+    remember("listening-reader", reader);
+    remember("listening-surah", String(surah));
+    remember(positionKey(surah), String(ayah));
+    remember("listening-shuffle", shuffle);
+  }
+
+  /**
+   * Mark [mark] of an excerpt. Nothing of it is remembered: what is, stays what the reader left, before a link that
+   * waited too.
+   */
+  private hear(info: CatalogExcerpt, mark: number, play: boolean, moved: RecitationState["moved"]) {
+    const { reader, shuffle, ...own } = this.kept ?? this.left();
+    this.kept = undefined;
+    this.continuous = false;
+    const ayah = info.ayahs[mark] ?? info.first;
+    const excerpt = { info, mark, own };
+    this.place({ surah: info.surah, ayah, excerpt, moved, reader, shuffle }, play);
+    if (play) this.play();
+  }
+
+  /** The reader's own recitation as it stands, or as it stood before the excerpt being heard. */
+  private left(): OwnPlace & Pick<RecitationState, "reader" | "shuffle"> {
+    const { excerpt, surah, ayah, page, reader, shuffle } = this.state;
+    const own = excerpt?.own ?? { surah, ayah, page, continuous: this.continuous };
+    return { ...own, reader, shuffle };
+  }
+
+  /** At another place, whose file stays loaded when it is the same one, and silent there unless it is to [play]. */
+  private place(
+    to: Pick<RecitationState, "surah" | "ayah" | "excerpt" | "moved"> &
+      Partial<Pick<RecitationState, "reader" | "shuffle">>,
+    play: boolean,
+    page?: number,
+  ) {
     this.following = undefined;
-    if (reader !== this.state.reader) {
-      remember("listening-reader", reader);
-      this.reset();
-    }
-    if (this.holds(reader, surah)) {
-      // The same surah file stays loaded: the next start seeks within it instead of loading it again.
+    const next = { ...this.state, ...to };
+    if (this.file?.id === fileOf(next)) {
+      // The same file stays loaded: the next start seeks within it instead of loading it again.
       this.stopTracking();
       if (!play) this.audio?.pause();
       this.seek = true;
     } else this.reset();
-    this.update({
-      reader,
-      surah,
-      ayah,
-      phase: "paused",
-      moved,
-      page: this.locate(surah, ayah, page),
-    });
-    remember("listening-surah", String(surah));
-    remember(positionKey(surah), String(ayah));
-    if (play) this.play();
+    this.update({ ...to, phase: "paused", page: this.locate(to.surah, to.ayah, page) });
   }
 
   private after(): Heard {
     const { shuffle, surah, reader } = this.state;
     if (!this.following) {
       const next = listeningAfter(shuffle, surah, reader);
-      this.following = { surah: next.surah, reader: next.reciter };
+      // The mushaf is not turned past a surah the voice does not have: the recitation stops before it.
+      const gap = this.continuous && shuffle === "off" && next.surah !== surah + 1;
+      this.following = { surah: gap ? surahCount + 1 : next.surah, reader: next.reciter };
     }
     return this.following;
+  }
+
+  /** The excerpt [delta] away in the list from the one of [id]. */
+  private neighbour(id: string, delta: number) {
+    const all = excerptCatalog();
+    return all[all.findIndex((excerpt) => excerpt.id === id) + delta];
+  }
+
+  /** As [upcoming], within an excerpt or after it. */
+  private upcomingMark({ info, mark }: HeardExcerpt, { timer, reader }: RecitationState) {
+    const expired = typeof timer === "number" && Date.now() >= timer;
+    const within = mark + 1 < info.ayahs.length;
+    const after = this.neighbour(info.id, 1);
+    const stop = expired || (!within && (timer === "end" || !after));
+    const next = within || stop || !after ? info : after;
+    const to = within ? mark + 1 : 0;
+    const ayah = next.ayahs[to] ?? next.first;
+    return { surah: next.surah, ayah, stop, within, reader, excerpt: { info: next, mark: to } };
   }
 
   /**
@@ -236,6 +346,7 @@ export class Player {
    */
   upcoming(state = this.state) {
     const { surah, ayah, timer, reader } = state;
+    if (state.excerpt) return this.upcomingMark(state.excerpt, state);
     const after = this.after();
     const step = listeningStep(
       surah,
@@ -253,6 +364,7 @@ export class Player {
       stop: step.stop,
       within,
       reader: within || step.stop ? reader : after.reader,
+      excerpt: undefined,
     };
   }
 
@@ -260,6 +372,11 @@ export class Player {
   private ended() {
     const { surah, reader, shuffle } = this.state;
     const next = this.upcoming();
+    if (next.excerpt) {
+      if (next.stop) this.update({ timer: "off" });
+      this.hear(next.excerpt.info, next.excerpt.mark, !next.stop, "voice");
+      return;
+    }
     if (surah !== next.surah) remember(positionKey(surah), "1");
     if (next.stop) this.update({ timer: "off" });
     else if (!next.within && shuffle !== "off") this.drawnFrom.push({ surah, reader });
@@ -267,44 +384,51 @@ export class Player {
   }
 
   /**
-   * The time of a surah file reached the end of the ayah's stretch. The next ayah of the same surah is already
+   * The time of a file reached the end of the ayah's stretch. The next ayah of the same surah or excerpt is already
    * playing: only the ayah reported changes. An ayah the timings skipped was heard within the one before it and is
    * passed at once, as the native controller does.
    */
   private crossed(signal: AbortSignal, fileEnded: boolean) {
     const spans = this.file?.spans;
     if (!spans || signal.aborted) return;
-    const heard = spans[this.state.ayah - 1];
+    const heard = this.span;
     for (;;) {
-      const { surah } = this.state;
+      const { surah, excerpt } = this.state;
       const next = this.upcoming();
       const within = !next.stop && next.within;
-      const skipped = within && spans[next.ayah - 1] === heard;
+      const skipped = within && !excerpt && spans[next.ayah - 1] === heard;
       if (within && (skipped || !fileEnded)) {
         this.update({
           ayah: next.ayah,
+          excerpt: excerpt && next.excerpt && { ...excerpt, ...next.excerpt },
           moved: "voice",
           page: this.locate(surah, next.ayah),
         });
-        remember(positionKey(surah), String(next.ayah));
+        if (!excerpt) remember(positionKey(surah), String(next.ayah));
         if (skipped) continue;
         break;
       }
       // The file ended before its timings said: start the next ayah's stretch again.
-      if (within) this.move(next.surah, next.ayah, true, "voice");
+      if (within && !excerpt) this.move(next.surah, next.ayah, true, "voice");
       else this.ended();
       return;
     }
     this.track(signal);
   }
 
+  /** Where the ayah being heard is in the file. */
+  private get span() {
+    const { excerpt, ayah } = this.state;
+    return this.file?.spans[excerpt ? excerpt.mark : ayah - 1];
+  }
+
   /**
-   * Follows the time of a surah file. The element reports it about four times a second; near the end of the ayah a
-   * timer catches the boundary itself, so the ayah changes with the voice.
+   * Follows the time of a file of several ayahs. The element reports it about four times a second; near the end of
+   * the ayah a timer catches the boundary itself, so the ayah changes with the voice.
    */
   private track(signal: AbortSignal) {
     const audio = this.audio;
-    const span = this.file?.spans[this.state.ayah - 1];
+    const span = this.span;
     clearTimeout(this.boundary);
     if (!audio || !span || span.end === null || signal.aborted || audio.paused) return;
     const left = span.end - audio.currentTime * 1000;
@@ -345,7 +469,8 @@ export class Player {
 
   /**
    * Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do, and on through the mushaf: the
-   * surahs after it start at their first ayah. [page] is the ayah's page when the caller knows it.
+   * surahs after it start at their first ayah. [page] is the ayah's page when the caller knows it. In another voice
+   * when the reader's own lacks the surah: the ayah is what was asked for.
    */
   playFrom(surah: number, ayah: number, page?: number) {
     if (ayah < 1 || ayah > this.countOf(surah)) return;
@@ -356,43 +481,81 @@ export class Player {
     this.continuous = true;
     // The mushaf is recited in its own order.
     this.keepShuffle("off");
-    this.move(surah, ayah, true, "reader", page);
+    this.move(surah, ayah, true, "reader", page, voiceFor(this.state.reader, surah));
   }
 
   /**
    * Waits at [surah]:[ayah], for a link into the listening screen: nothing sounds, and neither the voice nor the
-   * place the reader left each surah at is written over until they play it.
+   * place the reader left each surah at is written over until they play it. It is heard in the order of the mushaf.
    */
   cue(surah: number, ayah: number, reader?: string, page?: number) {
+    this.kept ??= this.left();
     this.continuous = true;
+    this.following = undefined;
     this.update({
       surah,
       ayah,
-      reader: findReciter(reader ?? "")?.id ?? this.state.reader,
+      reader: voiceFor(findReciter(reader ?? "")?.id ?? this.state.reader, surah),
+      excerpt: undefined,
+      shuffle: "off",
       page: this.locate(surah, ayah, page),
     });
   }
 
   /**
    * Ends the recitation, as «إنهاء التلاوة» and the memorization do (native close): the voice stops and its file is
-   * released, the sleep timer goes, and the next start follows whatever starts it. The ayah stays where it was.
+   * released, the sleep timer goes, and the next start follows whatever starts it. The ayah stays where it was, or
+   * where the reader's own was before an excerpt.
    */
   end() {
     this.continuous = false;
     this.reset();
-    this.update({ phase: "paused", timer: "off" });
+    const { surah, ayah, page } = ownPlace(this.state);
+    this.update({
+      surah,
+      ayah,
+      page: this.locate(surah, ayah, page),
+      excerpt: undefined,
+      phase: "paused",
+      timer: "off",
+    });
   }
 
-  /** Another voice for the same ayah, playing if the recitation was. */
+  /**
+   * Another voice for the same ayah, or after an excerpt for the one the reader left, playing if the recitation was. A
+   * voice without that surah starts at the next one it has, where that was left, never sounding the old one first.
+   */
   setReader(reader: string) {
-    if (reader === this.state.reader) return;
-    const { surah, ayah, page } = this.state;
+    if (reader === this.state.reader && !this.state.excerpt) return;
+    const { surah, ayah, page, continuous } = this.left();
+    this.continuous = continuous;
+    const to = surahIn(reader, surah, this.catalog);
     this.drawnFrom = [];
-    this.move(surah, ayah, this.active, "reader", page, reader);
+    if (this.kept) {
+      // The voice is the reader's choice even where a link waits; its ayah is not, until it is played.
+      const own = surahIn(reader, this.kept.surah, this.catalog);
+      if (own !== this.kept.surah)
+        this.kept = { ...this.kept, surah: own, ayah: this.resumeAt(own), page: undefined };
+      this.kept.reader = reader;
+      remember("listening-reader", reader);
+      remember("listening-surah", String(own));
+      const at = to === surah ? ayah : this.resumeAt(to);
+      this.place({ reader, surah: to, ayah: at, excerpt: undefined, moved: "reader" }, false);
+      return;
+    }
+    if (to === surah) this.move(surah, ayah, this.active, "reader", page, reader);
+    else this.move(to, this.resumeAt(to), this.active, "reader", undefined, reader);
+  }
+
+  /** An excerpt from its start. The one being heard goes on as it is. */
+  playExcerpt(info: CatalogExcerpt) {
+    if (this.state.excerpt?.info.id === info.id) this.play();
+    else this.hear(info, 0, true, "reader");
   }
 
   private keepShuffle(shuffle: Shuffle) {
     remember("listening-shuffle", shuffle);
+    if (this.kept) this.kept.shuffle = shuffle;
     this.following = undefined;
     if (shuffle === "off") this.drawnFrom = [];
     this.update({ shuffle });
@@ -404,7 +567,7 @@ export class Player {
    */
   setShuffle(shuffle: Shuffle) {
     this.keepShuffle(shuffle);
-    if (shuffle === "off") return;
+    if (shuffle === "off" || this.state.excerpt) return;
     this.continuous = false;
     this.skipSurah(1);
   }
@@ -414,15 +577,21 @@ export class Player {
     if (!this.catalog.surahs[surah - 1]) return;
     this.continuous = false;
     this.drawnFrom = [];
-    this.move(surah, this.resumeAt(surah), true, "reader");
+    const reader = voiceFor(this.state.reader, surah);
+    this.move(surah, this.resumeAt(surah), true, "reader", undefined, reader);
   }
 
   /**
    * The surah before or after (the system's previous and next track): a recitation through the mushaf goes on from
    * its first ayah, any other from where it was left. Shuffled, the next one is drawn, and the previous one is what
-   * was heard before the last draw, or before any the start of this surah.
+   * was heard before the last draw, or before any the start of this surah. From an excerpt, the one beside it.
    */
   skipSurah(delta: number) {
+    if (this.state.excerpt) {
+      const to = this.neighbour(this.state.excerpt.info.id, delta);
+      if (to) this.hear(to, 0, true, "reader");
+      return;
+    }
     if (this.state.shuffle !== "off") {
       const { surah, reader } = this.state;
       if (delta > 0) this.drawnFrom.push({ surah, reader });
@@ -431,15 +600,22 @@ export class Player {
       else this.move(surah, 1, true, "reader");
       return;
     }
-    const surah = this.state.surah + delta;
-    if (!this.catalog.surahs[surah - 1]) return;
+    const own = recitedSurahs(this.state.reader, this.catalog).map((info) => info.surah);
+    const surah = own[own.indexOf(this.state.surah) + delta];
+    if (surah === undefined) return;
     if (this.continuous) this.move(surah, 1, true, "reader");
     else this.tune(surah);
   }
 
-  /** The ayah [delta] away in the same surah, playing if the recitation was. */
+  /** The ayah [delta] away in the same surah, or the mark in the same excerpt, playing if the recitation was. */
   skip(delta: number) {
-    const { surah, ayah } = this.state;
+    const { surah, ayah, excerpt } = this.state;
+    if (excerpt) {
+      const mark = excerpt.mark + delta;
+      if (excerpt.info.ayahs[mark] !== undefined)
+        this.hear(excerpt.info, mark, this.active, "reader");
+      return;
+    }
     if (ayah + delta >= 1 && ayah + delta <= this.countOf(surah))
       this.move(surah, ayah + delta, this.active, "reader");
   }
@@ -449,7 +625,8 @@ export class Player {
   };
 
   private async start() {
-    const { reader, surah, ayah } = this.state;
+    this.adopt();
+    const { reader, surah, ayah, excerpt } = this.state;
     this.audio ??= new Audio();
     const audio = this.audio;
     this.controller = new AbortController();
@@ -462,8 +639,8 @@ export class Player {
       }
     };
     try {
-      const surahFile = reciterKind(reader) === "surah";
-      if (surahFile) await this.prepareSurah(audio, signal);
+      const wholeFile = excerpt !== undefined || reciterKind(reader) === "surah";
+      if (wholeFile) await this.prepareFile(audio, signal);
       else if (!this.clip) {
         const clip = await audioClip(reader, recitationUrl(reader, surah, ayah), signal);
         if (signal.aborted) return;
@@ -473,10 +650,10 @@ export class Player {
       if (signal.aborted) return;
       audio.onended = () => {
         if (signal.aborted) return;
-        if (surahFile) this.crossed(signal, true);
+        if (wholeFile) this.crossed(signal, true);
         else this.ended();
       };
-      audio.ontimeupdate = surahFile ? () => this.track(signal) : null;
+      audio.ontimeupdate = wholeFile ? () => this.track(signal) : null;
       audio.onerror = fail;
       // A new source resets the rate to the element's default.
       this.applySpeed(audio);
@@ -486,6 +663,7 @@ export class Player {
       await audio.play();
       if (signal.aborted) return;
       this.update({ phase: "playing" });
+      if (excerpt) return;
       remember("listening-surah", String(surah));
       this.prefetch(signal);
     } catch {
@@ -493,23 +671,37 @@ export class Player {
     }
   }
 
-  /** Loads the surah file (downloaded or streamed) and its timings, and places the time in the ayah's stretch. */
-  private async prepareSurah(audio: HTMLAudioElement, signal: AbortSignal) {
-    const { reader, surah, ayah } = this.state;
+  /** The surah file (downloaded or streamed) with its timings, or the excerpt's, which only streams. */
+  private async findFile(signal: AbortSignal): Promise<LoadedFile & { url: string }> {
+    const { reader, surah, excerpt } = this.state;
+    const id = fileOf(this.state);
+    if (excerpt) return { id, spans: markSpans(excerpt.info), url: excerpt.info.url };
     const spans = await surahTiming(reader, surah, this.countOf(surah), signal);
     signal.throwIfAborted();
-    if (!this.holds(reader, surah)) {
-      const saved = await savedSurahFile(reader, surah);
-      signal.throwIfAborted();
-      const local = saved && URL.createObjectURL(saved);
-      const url = local ?? surahAudioUrl(reader, surah);
-      if (!url) throw new Error("No surah file");
+    const saved = await savedSurahFile(reader, surah);
+    signal.throwIfAborted();
+    const local = saved && URL.createObjectURL(saved);
+    const url = local ?? surahAudioUrl(reader, surah);
+    if (!url) throw new Error("No surah file");
+    return { id, spans, local, url };
+  }
+
+  /** Loads the file unless it is in the element, and places the time in the ayah's stretch. */
+  private async prepareFile(audio: HTMLAudioElement, signal: AbortSignal) {
+    // One that broke while paused, unheard, answers no further question: it is loaded anew.
+    if (this.file?.id !== fileOf(this.state) || audio.error) {
+      const { url, ...file } = await this.findFile(signal);
+      // Ended meanwhile: the element is no longer this start's.
+      if (signal.aborted) {
+        if (file.local) URL.revokeObjectURL(file.local);
+        signal.throwIfAborted();
+      }
       if (this.file?.local) URL.revokeObjectURL(this.file.local);
-      this.file = { reader, surah, spans, local };
+      this.file = file;
       audio.src = url;
       this.seek = true;
     }
-    const span = spans[ayah - 1];
+    const { span } = this;
     if (!span) throw new Error("No such ayah");
     const time = audio.currentTime * 1000;
     if (this.seek || time < span.start || (span.end !== null && time >= span.end - 15)) {

@@ -80,6 +80,8 @@ import com.haithamassoli.aywabayan.ui.resources.listening_shuffle
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_excerpt
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_excerpt_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_running
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah_spoken
@@ -124,10 +126,17 @@ internal fun ListeningControls(
         // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
         val palette = animatedPalette(state.key.surah)
         ReciterCard(state) { open(ListeningSheet.VOICE) }
-        AyahSlider(state.key, seen && state.heard, palette.accent, controller::selectAyah, covered)
+        AyahSlider(state, seen && state.heard, palette.accent, controller::seek, covered)
         Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR, seen)
         SceneActions(state, controller, open)
-        if (dial) SurahDial(state.key.surah, controller::selectSurah)
+        if (dial) {
+            val excerpt = state.excerpt?.excerpt
+            if (excerpt == null) {
+                SurahDial(state.reciter.surahs, state.key.surah, controller::selectSurah)
+            } else {
+                ExcerptDial(excerpt, controller::playExcerpt)
+            }
+        }
     }
 }
 
@@ -137,7 +146,8 @@ private fun ReciterCard(
     state: ListeningState,
     choose: () -> Unit,
 ) {
-    val name = state.reciter.name
+    val name = state.voice
+    val excerpt = state.excerpt?.excerpt
     val speed = speedLabel(state.speed)
     val description = stringResource(Res.string.listening_reciter_card, name, speed)
     Button(
@@ -177,10 +187,10 @@ private fun ReciterCard(
                         color = Pearl.copy(alpha = SECONDARY),
                         style = MaterialTheme.typography.labelMedium,
                     )
-                    state.reciter.recording?.let { RecordingTag(it) }
+                    (if (excerpt == null) state.reciter.recording else excerpt.recording)?.let { RecordingTag(it) }
                 }
                 Text(
-                    state.reciter.person,
+                    excerpt?.person ?: state.reciter.person,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -208,7 +218,7 @@ private fun Transport(
     }
     ActionGroup(
         listOf(
-            stepAction(previous = true, enabled = state.key.ayah > 1, size) { step(true) },
+            stepAction(previous = true, enabled = state.place > 1, size) { step(true) },
             GroupAction(
                 label =
                     stringResource(
@@ -240,7 +250,7 @@ private fun Transport(
             },
             stepAction(
                 previous = false,
-                enabled = state.key.ayah < state.key.surahInfo.ayahCount,
+                enabled = state.place < state.places,
                 size,
             ) { step(false) },
         ),
@@ -296,15 +306,17 @@ private fun SceneActions(
             ?.source() as? VoiceSource.Downloading
     val shuffled = state.shuffle != ListeningShuffle.OFF
     val timer = timerLabels(state, controller)
+    // An excerpt is neither drawn by lot nor kept on the device.
+    val surah = state.excerpt == null
     val tiles =
-        listOf(
+        listOfNotNull(
             SceneSetting(
                 Res.drawable.ic_shuffle,
                 stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
                 active = shuffled,
                 sheet = ListeningSheet.SHUFFLE,
                 directional = true,
-            ),
+            ).takeIf { surah },
             SceneSetting(
                 Res.drawable.ic_moon,
                 timer.shown,
@@ -321,7 +333,7 @@ private fun SceneActions(
                 },
                 active = downloading != null,
                 sheet = ListeningSheet.DOWNLOADS,
-            ),
+            ).takeIf { surah },
             SceneSetting(
                 Res.drawable.ic_palette,
                 stringResource(Res.string.listening_background_short),
@@ -375,9 +387,12 @@ private fun timerLabels(
         }
 
         state.timer == SleepTimer.END_SURAH -> {
+            val excerpt = state.excerpt != null
             TimerLabels(
-                stringResource(Res.string.listening_timer_surah),
-                stringResource(Res.string.listening_timer_surah_spoken),
+                stringResource(if (excerpt) Res.string.listening_timer_excerpt else Res.string.listening_timer_surah),
+                stringResource(
+                    if (excerpt) Res.string.listening_timer_excerpt_spoken else Res.string.listening_timer_surah_spoken,
+                ),
             )
         }
 

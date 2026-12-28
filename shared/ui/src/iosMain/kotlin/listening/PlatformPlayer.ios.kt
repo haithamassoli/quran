@@ -160,7 +160,7 @@ private class IosPlayer(
         val url = if (local) NSURL.fileURLWithPath(clip.source) else NSURL.URLWithString(clip.source)
         if (url == null) return onError(null)
         // Exact timing makes AVFoundation read a whole MP3 first: cheap on the device, a long wait over the network.
-        // Without it a stream seeks by its bitrate, which is exact here: every surah file is constant bitrate.
+        // Without it a stream seeks by its bitrate, which is exact here: the catalogs take only files of constant bitrate.
         val asset =
             AVURLAsset.URLAssetWithURL(
                 url,

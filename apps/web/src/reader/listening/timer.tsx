@@ -4,7 +4,8 @@
  * (`Player.setTimer`); this file names it.
  *
  * While one runs, the button on the screen turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة», which a
- * screen reader hears in full words («مؤقّت النوم، يتبقى ٢٤ دقيقة»). The sheet shows a ring with the minutes or
+ * screen reader hears in full words («مؤقّت النوم، يتبقى ٢٤ دقيقة»). While an excerpt is heard its end takes the
+ * place of the surah's («نهاية التلاوة»). The sheet shows a ring with the minutes or
  * ayahs left, then the choices in two columns, «بدون مؤقّت» across both. Choosing the running timer again starts its
  * time over.
  */
@@ -14,7 +15,7 @@ import { counted, formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { NamedChoice } from "./named-choice";
-import type { Player, RecitationState } from "./player";
+import { type Player, progressOf, type RecitationState } from "./player";
 
 type Timer = RecitationState["timer"];
 const presets = [15, 30, 60] as const;
@@ -45,11 +46,17 @@ function lengthOf(timer: number, left: number) {
 }
 
 /** What the timer button shows, short enough for its tile, and what a screen reader says in full words. */
-export function useTimerLabel(timer: Timer): { shown: string; spoken: string } {
+export function useTimerLabel({ timer, excerpt }: RecitationState): {
+  shown: string;
+  spoken: string;
+} {
   const t = useTranslations("ListeningUi");
   const minutes = useMinutesLeft(timer);
   if (timer === "off") return { shown: t("timer"), spoken: t("timer") };
-  if (timer === "end") return { shown: t("timerSurah"), spoken: t("timerSurahSpoken") };
+  if (timer === "end")
+    return excerpt
+      ? { shown: t("timerExcerpt"), spoken: t("timerExcerptSpoken") }
+      : { shown: t("timerSurah"), spoken: t("timerSurahSpoken") };
   if (!minutes) return { shown: t("timerEnding"), spoken: t("timerEndingSpoken") };
   const formatted = formatNumber(minutes);
   return {
@@ -88,11 +95,15 @@ export function TimerSheet({
   onClose: () => void;
 }) {
   const t = useTranslations("ListeningUi");
-  const { timer, surah, ayah } = useSyncExternalStore(player.subscribe, player.snapshot);
+  const state = useSyncExternalStore(player.subscribe, player.snapshot);
+  const { timer, surah, excerpt } = state;
   const minutes = useMinutesLeft(timer);
   const info = catalog.surahs[surah - 1];
-  const count = info?.count ?? 1;
-  const left = Math.max(0, count - ayah);
+  const { at, count } = progressOf(state, catalog);
+  // An ayah that is repeated is still one ayah left.
+  const left = excerpt
+    ? new Set(excerpt.info.ayahs.slice(at).filter((ayah) => ayah !== state.ayah)).size
+    : count - at;
   const ayahsLeft = t("left", counted(left));
   const length = typeof timer === "number" ? lengthOf(timer, minutes ?? 0) : undefined;
   const selected = length ?? timer;
@@ -107,7 +118,11 @@ export function TimerSheet({
     onClose();
   };
   const label = (choice: Choice) =>
-    choice === "end" ? t("timerEnd") : choice === "off" ? t("timerOff") : t(presetNames[choice]);
+    choice === "end"
+      ? t(excerpt ? "timerExcerptEnd" : "timerEnd")
+      : choice === "off"
+        ? t("timerOff")
+        : t(presetNames[choice]);
   const detail = (choice: Choice) =>
     choice === "end"
       ? `${info?.name ?? ""} · ${ayahsLeft}`
@@ -122,7 +137,7 @@ export function TimerSheet({
         ) : (
           <div className="listen-status">
             <Ring
-              fraction={timer === "end" ? left / count : (minutes ?? 0) / (length ?? 60)}
+              fraction={timer === "end" ? (count - at) / count : (minutes ?? 0) / (length ?? 60)}
               label={
                 timer === "end"
                   ? formatNumber(left)
@@ -132,7 +147,7 @@ export function TimerSheet({
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-base">
                 {timer === "end"
-                  ? t("timerEndDetail")
+                  ? t(excerpt ? "timerExcerptDetail" : "timerEndDetail")
                   : minutes
                     ? t("timerRemaining", { minutes: formatNumber(minutes) })
                     : t("timerFinishing")}

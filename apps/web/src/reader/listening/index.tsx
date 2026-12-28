@@ -4,6 +4,10 @@
  * السور»; the ayah on its stage; the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
  * play and next; «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
  *
+ * While a selected recitation is heard the header says so («تلاوة مختارة · الآيات ١٦–٣٦»), the slider and the steps go
+ * by its marks, its neighbours take the place of the dial (excerpts.tsx), and «عشوائي» and «التنزيلات», which it does
+ * not have, are gone.
+ *
  * The window's shape only moves the pieces (listening.css, as native `ListeningArrangement.kt`): one column on a
  * phone, the ayah beside the controls on a phone on its side (without the dial), and on a tablet on its side or a
  * desktop the ayah filling the left half and the header and controls the right one.
@@ -43,11 +47,12 @@ import { SurahArtwork } from "./artwork";
 import { AyahStages } from "./ayah";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
+import { ExcerptStrip, useExcerptLabels } from "./excerpts";
 import { juzOf } from "./labels";
 import { paletteStyle } from "./palettes";
-import type { Player, RecitationState as State } from "./player";
+import { heardVoice, type Player, progressOf, type RecitationState as State } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
-import { findReciter } from "./reciters";
+import { recitedSurahs } from "./reciters";
 import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
@@ -60,8 +65,8 @@ type Panel = "surahs" | "reciter" | "shuffle" | "timer" | "downloads" | "backgro
 /** Who recites and how fast, as one button: both choices are in the sheet it opens. */
 function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
   const t = useTranslations("ListeningUi");
-  const reciter = findReciter(state.reader);
-  const name = reciter?.name ?? "";
+  const voice = heardVoice(state);
+  const name = voice?.name ?? "";
   const speed = t("speed", { value: formatNumber(state.speed) });
   return (
     <button
@@ -77,9 +82,9 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
         {/* The tag shares the line of the label: beside the name it would cut a long one short. */}
         <span className="flex items-center gap-2 text-xs">
           <span className="opacity-90">{t("reciter")}</span>
-          {reciter?.recording && <span className="recording-tag">{reciter.recording}</span>}
+          {voice?.recording && <span className="recording-tag">{voice.recording}</span>}
         </span>
-        <span className="block truncate font-semibold text-base">{reciter?.person}</span>
+        <span className="block truncate font-semibold text-base">{voice?.person}</span>
       </span>
       <span
         className="listen-speed"
@@ -98,14 +103,19 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
  * voice is heard and lies flat while paused or with reduced motion (wavy-slider.tsx). A `Slider` of @ui-sdk/react: the
  * arrows step an ayah, Page Up and Page Down ten, Home and End go to the first and the last.
  */
-function AyahSlider({ state, count, player }: { state: State; count: number; player: Player }) {
+function AyahSlider({ state, player }: { state: State; player: Player }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
+  const e = useTranslations("Excerpts");
+  const { at, count } = progressOf(state, player.catalog);
+  const excerpt = state.excerpt?.info;
+  const last = excerpt && formatNumber(excerpt.last);
+  const ayahAt = (place: number) => formatNumber(excerpt?.ayahs[place - 1] ?? place);
   const [preview, seek] = useState<number>();
-  const value = preview ?? state.ayah;
+  const value = preview ?? at;
   const fraction = count > 1 ? (value - 1) / (count - 1) : 0;
   const go = (target: number) => {
-    if (target !== state.ayah) player.skip(target - state.ayah);
+    if (target !== at) player.skip(target - at);
     seek(undefined);
   };
   return (
@@ -117,7 +127,11 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
         min={1}
         max={count}
         value={value}
-        format={(ayah) => l("position", { ayah: formatNumber(ayah), count: formatNumber(count) })}
+        format={(place) =>
+          last
+            ? e("position", { ayah: ayahAt(place), last })
+            : l("position", { ayah: ayahAt(place), count: formatNumber(count) })
+        }
         onValueChange={seek}
         onValueCommit={go}
         // The slider reports no commit for a move back to where it started, nor for Escape: the preview ends with
@@ -135,18 +149,19 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
       />
       {/* The slider says both numbers already. */}
       <div className="listen-pills" aria-hidden="true">
-        <span className="heard">{t("ayah", { ayah: formatNumber(value) })}</span>
-        <span>{t("of", { count: formatNumber(count) })}</span>
+        <span className="heard">{t("ayah", { ayah: ayahAt(value) })}</span>
+        <span>{last ? e("until", { last }) : t("of", { count: formatNumber(count) })}</span>
       </div>
     </div>
   );
 }
 
 /** The recitation is what this screen is for: its button is the largest, and squarer while it plays. */
-function Transport({ state, count, player }: { state: State; count: number; player: Player }) {
+function Transport({ state, player }: { state: State; player: Player }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const { phase } = state;
+  const { at, count } = progressOf(state, player.catalog);
   const active = phase === "playing" || phase === "loading";
   const playLabel = active ? l("pause") : phase === "error" ? t("retry") : l("play");
   return (
@@ -154,7 +169,7 @@ function Transport({ state, count, player }: { state: State; count: number; play
       <button
         type="button"
         className="listen-step"
-        disabled={state.ayah <= 1}
+        disabled={at <= 1}
         aria-label={l("previous")}
         title={l("previous")}
         onClick={() => player.skip(-1)}
@@ -175,7 +190,7 @@ function Transport({ state, count, player }: { state: State; count: number; play
       <button
         type="button"
         className="listen-step"
-        disabled={state.ayah >= count}
+        disabled={at >= count}
         aria-label={l("next")}
         title={l("next")}
         onClick={() => player.skip(1)}
@@ -192,17 +207,19 @@ function Transport({ state, count, player }: { state: State; count: number; play
  */
 function SceneActions({ state, open }: { state: State; open: (panel: Panel) => void }) {
   const t = useTranslations("ListeningUi");
-  const timer = useTimerLabel(state.timer);
+  const timer = useTimerLabel(state);
   return (
     <div className="listen-tiles">
-      <button
-        type="button"
-        data-active={state.shuffle !== "off" || undefined}
-        onClick={() => open("shuffle")}
-      >
-        <Shuffle className="rtl:rotate-180" aria-hidden="true" />
-        {state.shuffle === "off" ? t("shuffle") : t(shuffleNames[state.shuffle])}
-      </button>
+      {!state.excerpt && (
+        <button
+          type="button"
+          data-active={state.shuffle !== "off" || undefined}
+          onClick={() => open("shuffle")}
+        >
+          <Shuffle className="rtl:rotate-180" aria-hidden="true" />
+          {state.shuffle === "off" ? t("shuffle") : t(shuffleNames[state.shuffle])}
+        </button>
+      )}
       <button
         type="button"
         data-active={state.timer !== "off" || undefined}
@@ -212,10 +229,12 @@ function SceneActions({ state, open }: { state: State; open: (panel: Panel) => v
         <MoonStar aria-hidden="true" />
         <span aria-hidden="true">{timer.shown}</span>
       </button>
-      <button type="button" onClick={() => open("downloads")}>
-        <Download aria-hidden="true" />
-        {t("downloads")}
-      </button>
+      {!state.excerpt && (
+        <button type="button" onClick={() => open("downloads")}>
+          <Download aria-hidden="true" />
+          {t("downloads")}
+        </button>
+      )}
       <button type="button" onClick={() => open("background")}>
         <Palette aria-hidden="true" />
         {t("background")}
@@ -296,10 +315,13 @@ export function Listening({
   const heard = state.phase === "playing" || state.phase === "loading";
   const resting = useRest(heard && !panel, screen);
   const { surah, ayah } = state;
+  const excerpt = state.excerpt?.info;
+  const { detail } = useExcerptLabels(catalog);
   const info = catalog.surahs[surah - 1];
-  const count = info?.count ?? 1;
   const juz = juzOf(catalog, surah, ayah);
-  const details = [juz && t("juz", { juz: formatNumber(juz) }), surahDetails(surah)];
+  const details = excerpt
+    ? [detail(excerpt)]
+    : [juz && t("juz", { juz: formatNumber(juz) }), surahDetails(surah)];
   const close = () => show(undefined);
   return (
     <div
@@ -352,10 +374,18 @@ export function Listening({
           </div>
         )}
         <ReciterCard state={state} onOpen={() => show("reciter")} />
-        <AyahSlider key={surah} state={state} count={count} player={player} />
-        <Transport state={state} count={count} player={player} />
+        <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} />
+        <Transport state={state} player={player} />
         <SceneActions state={state} open={show} />
-        <Dial catalog={catalog} current={surah} tune={(n) => player.tune(n)} />
+        {excerpt ? (
+          <ExcerptStrip player={player} current={excerpt} />
+        ) : (
+          <Dial
+            surahs={recitedSurahs(state.reader, catalog)}
+            current={surah}
+            tune={(n) => player.tune(n)}
+          />
+        )}
       </div>
       {/* The sheets wear the scene's colours, as the native ListeningSheetTheme.kt. */}
       <SheetLook value={{ className: "listening-sheet", style: paletteStyle(surah) }}>
@@ -366,7 +396,7 @@ export function Listening({
             onClose={close}
             onChoose={(n) => {
               // The surah being heard goes on as it is instead of starting its ayah over.
-              if (n !== surah || state.phase !== "playing") player.tune(n);
+              if (excerpt || n !== surah || state.phase !== "playing") player.tune(n);
               close();
             }}
           />
