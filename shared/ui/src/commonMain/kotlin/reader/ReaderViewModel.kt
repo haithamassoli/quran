@@ -78,6 +78,7 @@ internal class ReaderViewModel(
     private val logger: Logger,
     /** The pages of the mushaf with their header text, for the pager. */
     val pages: ReaderPages = ReaderPages(mushaf, logger),
+    private val openPage: OpenPage = OpenPage(),
 ) : ViewModel() {
     private val sessions = ReadingSessionTracker(history)
     private val mutableStartPage = MutableStateFlow<Int?>(null)
@@ -281,7 +282,7 @@ internal class ReaderViewModel(
     fun onPageSettled(page: Int) {
         if (!Mushaf.isValidPage(page)) return
         visited = page.takeIf { practiceSessions.listen.visiting }
-        if (visited == null) settledPage.value = page
+        if (visited == null) rest(page)
         if (mutableFoundAyah.value?.page != page) mutableFoundAyah.value = null
     }
 
@@ -298,7 +299,12 @@ internal class ReaderViewModel(
         val page = visited ?: return
         visited = null
         onJump(page)
+        rest(page)
+    }
+
+    private fun rest(page: Int) {
         settledPage.value = page
+        openPage.show(page)
     }
 
     /** The mode the reader chose, while the one on screen came with a link ([lendPageMode]). */

@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
 import com.haithamassoli.aywabayan.ui.hifz.localDays
+import com.haithamassoli.aywabayan.ui.reader.OpenPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,11 +64,15 @@ internal class WirdViewModel(
     private val wird: WirdRepository,
     hifz: HifzRepository,
     settings: SettingsRepository,
+    open: OpenPage,
     private val logger: Logger,
 ) : ViewModel() {
+    /** The page under these screens, or the last one read while the reader has not shown any. */
+    private val here = combine(open.page, settings.lastPage) { shown, last -> shown ?: last }
+
     /** `null` until the record has been read. */
     val state: StateFlow<WirdShown?> =
-        combine(wird.record, hifz.record, localDays(), settings.lastPage) { record, memorized, day, page ->
+        combine(wird.record, hifz.record, localDays(), here) { record, memorized, day, page ->
             val portion = memorized.takeIf { it.started }?.on(day)?.let { hifzView(it, day).today }
             WirdShown(record, day, portion, page ?: 1)
         }.flowOn(Dispatchers.Default)
