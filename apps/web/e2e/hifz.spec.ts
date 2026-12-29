@@ -423,3 +423,33 @@ test("the settings and the tools lead to the plans and to the tests", async ({ p
   await press(page, "اختبر حفظي");
   await expect(page.getByRole("radio", { name: "اختبارات" })).toBeChecked();
 });
+
+test("a juz is a draft until saved, then its lesson and target are in today", async ({ page }) => {
+  await begin(page);
+  await press(page, "إعدادات الخطة");
+  const goal = hub(page).getByRole("button", { name: /^هدفي/ });
+  await goal.click();
+  const pick = (name: string) => hub(page).getByRole("radio", { name, exact: true }).click();
+  await pick("جزء");
+  await pick("بموعد");
+  const date = hub(page).locator('input[type="date"]');
+  await date.fill((await date.getAttribute("min")) ?? "");
+  await expect(hub(page).getByRole("button", { name: "احفظ الهدف" })).toBeDisabled();
+  await press(page, "رجوع");
+  await expect(goal).toContainText("بلا هدف");
+  await goal.click();
+  await pick("جزء");
+  await pick("بموعد");
+  await pick("بمقدار يومي");
+  await expect(hub(page).getByRole("listitem")).toHaveCount(3);
+  await press(page, "احفظ الهدف");
+  await expect(goal).toContainText("جزء عمّ");
+  await press(page, "رجوع");
+  await expect(hub(page).getByRole("heading", { name: "حفظ جزء عمّ" })).toBeVisible();
+  await expect(hub(page).getByText("الدرس الجديد", { exact: true })).toBeVisible();
+  await openHub(page);
+  await press(page, "إعدادات الخطة");
+  await goal.click();
+  await expect(hub(page).getByRole("radio", { name: "بمقدار يومي" })).toBeChecked();
+  await expect(hub(page).getByLabel("من", { exact: true })).toHaveValue("30");
+});

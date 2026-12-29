@@ -1,6 +1,8 @@
 import { CircleCheck, Moon, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { dayDate } from "../plan-days";
+import { Adjust } from "../plan-preview";
 import { recall, remember } from "../settings";
 import { pairKeys } from "../similar/ids";
 import type { Catalog } from "../types";
@@ -173,7 +175,28 @@ export function Today({
                 t("next", { run: words.run(next) }),
               ]
             : [t("nothingDue"), t("nothingDueHint")];
-  const goal = view.goal;
+  const { goal, target } = view;
+  const raise = goal?.raise ?? target?.raise;
+  const move = target?.move;
+  const end = goal?.goal.day ?? target?.target.by;
+  const finish =
+    target?.end != null ? dayDate(target.end, { day: "numeric", month: "long" }) : null;
+  const adjust = end != null && !paused && (raise || move) && (
+    <Adjust
+      title={t("aimAdjust")}
+      note={t("aimKeep")}
+      quiet={plan.quiet}
+      rate={plan.newLines}
+      end={end}
+      amount={(lines) => t("lines", n(lines))}
+      raise={raise && { to: raise.newLines, adopt: () => send({ type: "plan", plan: raise }) }}
+      move={
+        move?.target?.by != null
+          ? { to: move.target.by, adopt: () => send({ type: "plan", plan: move }) }
+          : null
+      }
+    />
+  );
   return (
     <>
       <div className="grid items-start gap-4 @3xl:grid-cols-2">
@@ -203,6 +226,28 @@ export function Today({
             </div>
           </section>
           {card}
+          {target && (
+            <section className="hifz-card space-y-2">
+              <p className="text-sm text-muted-foreground">{t("goal")}</p>
+              <h3 className="text-xl font-bold">
+                {t("aimName", { name: words.targetName(target.target.scope) })}
+              </h3>
+              <p className="text-muted-foreground">
+                {!target.pagesLeft
+                  ? t("goalKnown")
+                  : !plan.quiet && t("aimLeft", { pages: t("goalLeft", n(target.pagesLeft)) })}{" "}
+                {target.end !== null &&
+                  finish &&
+                  (target.onTime || end == null || plan.quiet
+                    ? t("aimBy", { day: finish })
+                    : t("aimLate", {
+                        day: finish,
+                        days: t("lateDays", n(target.end - end)),
+                      }))}
+              </p>
+              {adjust}
+            </section>
+          )}
           {goal && (
             <Rows>
               <Row
@@ -225,6 +270,7 @@ export function Today({
                       : t("goalKnown")
                 }
               />
+              {adjust && <div className="bg-card px-4 py-2">{adjust}</div>}
               {goal.tonight.length > 0 && (
                 <Row
                   title={t("tonight")}

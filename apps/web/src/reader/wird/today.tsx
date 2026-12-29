@@ -1,9 +1,10 @@
 import { BookOpen, Check, Plus, Sparkles, Star, Undo2 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
-import { wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
+import { wirdLateOf, wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
 import { Lead, Lines } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
-import type { Kind, Progress, Stand } from "./model";
+import { Adjust } from "../plan-preview";
+import type { Kind, Late, Progress, Stand, Way } from "./model";
 import { DayMark, Halves, icons, keyOf, shareOf } from "./parts";
 import { Ring } from "./ring";
 import type { Wird } from "./store";
@@ -156,6 +157,11 @@ export function Today({
 }) {
   const { t } = words;
   const { book, on, khatma, today, send, next } = wird;
+  const late = JSON.parse(wirdLateOf(book, today) ?? "null") as Late | null;
+  const adopt =
+    ({ command }: Way) =>
+    () =>
+      send({ ...command, type: "plan" });
   const markOf = useSurahMark(wird, words);
   const [main, ...others] = on.stands;
   const waiting = khatma && khatma.finished === null && khatma.from > today;
@@ -233,6 +239,31 @@ export function Today({
       second={
         <div className="flex flex-col gap-2">
           {sideways && days && <div className="wird-card">{days}</div>}
+          {late && (
+            <section className="wird-card space-y-3">
+              <h3 className="font-semibold">{t("kind.khatma")}</h3>
+              <p className="text-sm text-muted-foreground">
+                {t("lateBy", {
+                  day: words.dayMonth(late.move.end),
+                  days: t("daysCount", words.n(late.move.end - late.end)),
+                })}
+              </p>
+              <Adjust
+                title={t("adjustKhatma")}
+                note={t("keepsReading")}
+                rate={late.rate}
+                end={late.end}
+                amount={(value) => words.amountAfter(value, true)}
+                raise={
+                  late.raise && {
+                    to: late.raise.rate,
+                    adopt: adopt(late.raise),
+                  }
+                }
+                move={{ to: late.move.end, adopt: adopt(late.move) }}
+              />
+            </section>
+          )}
           {finished && (
             <section className="wird-card flex items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />

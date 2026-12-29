@@ -15,11 +15,12 @@ import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
 import type { Catalog, GoTo, ReaderPage } from "../types";
 import { Builder } from "./builder";
+import { GoalForm } from "./goal";
 import { changes, type Draft, draftOf, everything, KnownPicker, pagesIn } from "./known";
-import type { Goal, Path, Plan, Request, Run, SavedTest, Test } from "./model";
+import type { Path, Plan, Request, Run, SavedTest, Test } from "./model";
 import { pairsRequest } from "./pairs";
 import { Lead, Row, Rows } from "./parts";
-import { GoalForm, PlanFields } from "./plan";
+import { PlanFields } from "./plan";
 import { type Step, stepsOf } from "./portion";
 import { JuzPages, Progress } from "./progress";
 import { Result } from "./result";
@@ -346,9 +347,11 @@ export function Hifz({
                 <Row
                   title={t("goal")}
                   detail={
-                    record.plan.goal
-                      ? `${t(`goalKind.${record.plan.goal.kind}`)}، ${words.day(record.plan.goal.day, today)}`
-                      : t("goalNone")
+                    record.plan.target
+                      ? words.targetName(record.plan.target.scope)
+                      : record.plan.goal
+                        ? `${t(`goalKind.${record.plan.goal.kind}`)}، ${words.day(record.plan.goal.day, today)}`
+                        : t("goalNone")
                   }
                   end={<Lead />}
                   onClick={() => go({ at: "goal" })}
@@ -395,17 +398,7 @@ export function Hifz({
             </div>
           )}
           {screen.at === "goal" && (
-            <div className="hifz-form">
-              <GoalForm
-                catalog={catalog}
-                goal={record.plan.goal}
-                today={today}
-                save={(goal: Goal | null) => {
-                  send({ type: "plan", plan: { ...record.plan, goal } });
-                  go({ at: "plan" });
-                }}
-              />
-            </div>
+            <GoalForm words={words} hifz={hifz} done={() => go({ at: "plan" })} />
           )}
           {screen.at === "restart" && (
             <div className="hifz-form">

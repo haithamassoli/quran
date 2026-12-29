@@ -1,18 +1,49 @@
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { DayInput, Weekdays } from "../plan-days";
+import { Weekdays } from "../plan-days";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
-import type { Goal, Plan } from "./model";
+import type { Plan } from "./model";
 import { Numbers, Rows } from "./parts";
-import { useWords } from "./words";
+import { useWords, type Words } from "./words";
 
 const minutes = [10, 20, 40];
 const cycles = [7, 10, 15, 30];
 /** A line is a line of the mushaf, and a page has fifteen. */
 const amounts = { none: 0, lines: 3, half: 8, page: 15 } as const;
 type Amount = keyof typeof amounts;
+
+/** A date or a lighter lesson can give an amount between the usual choices. Keep it visible when editing. */
+export function LessonAmount({
+  value,
+  words: { t, n },
+  allowNone,
+  onChange,
+}: {
+  value: number;
+  words: Words;
+  allowNone?: boolean;
+  onChange: (lines: number) => void;
+}) {
+  const [initial] = useState(value);
+  const choices = (Object.keys(amounts) as Amount[])
+    .filter((id) => allowNone || id !== "none")
+    .map((id) => ({ value: String(amounts[id]), label: t(`amount.${id}`) }));
+  if (!choices.some((option) => option.value === String(initial))) {
+    choices.push({ value: String(initial), label: t("lines", n(initial)) });
+    choices.sort((a, b) => Number(a.value) - Number(b.value));
+  }
+  return (
+    <Segmented
+      className="lesson-amount"
+      label={t("newLines")}
+      value={String(value)}
+      choices={choices}
+      onChange={(value) => onChange(Number(value))}
+    />
+  );
+}
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -36,11 +67,11 @@ export function PlanFields({
   plan: Plan;
   onChange: (plan: Plan) => void;
 }) {
-  const { t, n } = useWords(catalog);
+  const words = useWords(catalog);
+  const { t, n } = words;
   const [other, setOther] = useState(!minutes.includes(plan.minutes));
   const set = (changes: Partial<Plan>) => onChange({ ...plan, ...changes });
   const maintains = plan.path === "maintain";
-  const amount = (Object.keys(amounts) as Amount[]).find((id) => amounts[id] === plan.newLines);
   const orders = ["start", "from", "backward"] as const;
   const [order, setOrder] = useState<(typeof orders)[number]>(
     plan.order === "backward" ? "backward" : plan.start > 1 ? "from" : "start",
@@ -103,15 +134,12 @@ export function PlanFields({
       </Field>
       {!maintains && (
         <Field title={t("newLines")} hint={t("newLinesHint")}>
-          <Segmented
-            label={t("newLines")}
-            value={amount}
-            choices={(Object.keys(amounts) as Amount[]).map((value) => ({
-              value,
-              label: t(`amount.${value}`),
-            }))}
+          <LessonAmount
+            words={words}
+            value={plan.newLines}
+            allowNone
             // Chosen again, it is not put off any more.
-            onChange={(value) => set({ newLines: amounts[value], newFrom: null })}
+            onChange={(newLines) => set({ newLines, newFrom: null })}
           />
         </Field>
       )}
@@ -143,86 +171,6 @@ export function PlanFields({
             />
           )}
         </Field>
-      )}
-    </>
-  );
-}
-
-/** «هدف»: a test on some pages by a day, or the nights that recite them. */
-export function GoalForm({
-  catalog,
-  goal,
-  today,
-  save,
-}: {
-  catalog: Catalog;
-  goal: Goal | null;
-  today: number;
-  save: (goal: Goal | null) => void;
-}) {
-  const { t, day } = useWords(catalog);
-  const id = useId();
-  const [draft, setDraft] = useState<Goal>(
-    goal ?? { kind: "exam", day: today + 30, firstPage: 1, lastPage: 604, nights: 29 },
-  );
-  const set = (changes: Partial<Goal>) => setDraft({ ...draft, ...changes });
-  return (
-    <>
-      <div className="hifz-field">
-        <Segmented
-          label={t("goal")}
-          value={draft.kind}
-          choices={(["exam", "taraweeh"] as const).map((value) => ({
-            value,
-            label: t(`goalKind.${value}`),
-          }))}
-          onChange={(kind) => set({ kind })}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor={id}>
-            {t(draft.kind === "exam" ? "goalDay" : "goalNight")}
-            {/* The field has the digits of the browser's own language. */}
-            <span className="block text-sm text-muted-foreground">{day(draft.day, today)}</span>
-          </label>
-          <DayInput
-            id={id}
-            required
-            day={draft.day}
-            from={goal ? Math.min(goal.day, today) : today}
-            onChange={(day) => set({ day })}
-          />
-        </div>
-        <NumberField
-          label={t("firstPage")}
-          max={604}
-          value={draft.firstPage}
-          onChange={(firstPage) =>
-            set({ firstPage, lastPage: Math.max(firstPage, draft.lastPage) })
-          }
-        />
-        <NumberField
-          label={t("lastPage")}
-          min={draft.firstPage}
-          max={604}
-          value={draft.lastPage}
-          onChange={(lastPage) => set({ lastPage })}
-        />
-        {draft.kind === "taraweeh" && (
-          <NumberField
-            label={t("nights")}
-            max={30}
-            value={draft.nights}
-            onChange={(nights) => set({ nights })}
-          />
-        )}
-      </div>
-      <button type="button" className="primary-btn hifz-main w-full" onClick={() => save(draft)}>
-        {t("saveGoal")}
-      </button>
-      {goal && (
-        <button type="button" className="pill hifz-main w-full" onClick={() => save(null)}>
-          {t("removeGoal")}
-        </button>
       )}
     </>
   );

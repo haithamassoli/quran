@@ -48,8 +48,23 @@ export function useWords(catalog: Catalog) {
         : t("juzRange", { range: range(first, last) });
     return pages(firstPage, lastPage);
   };
+  /** Keep a range in the reader's own terms, including the familiar name of the last juz. */
+  const targetName = (scope: Scope) => {
+    const { juzs, surahs } = scope;
+    if (juzs.length === 1 && juzs[0] === 30) return t("amma");
+    if (juzs.length > 1)
+      return t("juzRange", { range: range(Math.min(...juzs), Math.max(...juzs)) });
+    if (surahs.length > 1)
+      return t("surahRange", {
+        first: surah(Math.min(...surahs)),
+        last: surah(Math.max(...surahs)),
+      });
+    const names = parts(scope);
+    return few([...names.juzs, ...names.surahs, ...names.pages]);
+  };
   return {
     t,
+    targetName,
     n: counted,
     surah,
     pages,
