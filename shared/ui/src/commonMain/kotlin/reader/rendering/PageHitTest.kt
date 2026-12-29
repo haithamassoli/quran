@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.ui.reader.OpenedAyah
 
 /** Neighbouring ayahs of one surah highlighted together: from [first] to its ayah [last], the same for one ayah. */
 @Immutable
@@ -26,13 +27,6 @@ internal data class TintedAyahs(
     val repeated: ClosedRange<AyahKey>?,
     val opened: OpenedAyah? = null,
 )
-
-/** An [ayah] a search result or a link opened: scrolled to once, and not again when the reader comes back to its page. */
-internal class OpenedAyah(
-    val ayah: AyahKey,
-) {
-    var shown = false
-}
 
 /** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */
 @Immutable
