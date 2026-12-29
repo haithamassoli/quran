@@ -187,5 +187,24 @@ class ProgressTest {
         assertNull(quiet.hifz?.learned)
         assertEquals(memorized.places, quiet.hifz?.places)
         assertNull(progressReport(wird, HifzRecord(), ProgressSpan.WEEK, SATURDAY).hifz)
+        assertNull(progressReport(wird, HifzRecord(started = true), ProgressSpan.WEEK, SATURDAY).hifz)
+        // «الملك» was begun before the week, and this week only went on.
+        val page = known(29, SATURDAY - 9).first()
+        val half = page.copy(to = page.from + 3)
+        val whole = page.copy(before = half, base = page.base.copy(since = SATURDAY + 1))
+        val went =
+            progressReport(
+                wird,
+                HifzRecord(started = true, units = listOf(whole)),
+                ProgressSpan.WEEK,
+                SATURDAY + 3,
+            )
+        assertEquals(
+            half.to + 1 to page.to,
+            went.hifz
+                ?.places
+                ?.single()
+                ?.run { from to to },
+        )
     }
 }

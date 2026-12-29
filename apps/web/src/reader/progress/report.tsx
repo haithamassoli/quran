@@ -87,11 +87,7 @@ function print(name: string) {
   window.print();
 }
 
-const isEmpty = ({ hifz, figures }: Report) =>
-  !(hifz && (hifz.known !== 0 || hifz.goal || hifz.target)) &&
-  !figures.read &&
-  !figures.recited &&
-  !figures.done;
+const isEmpty = ({ hifz, figures }: Report) => !hifz && !figures.read && !figures.done;
 
 /** The A4 page, dark on white in every theme. The name, the teacher and the notes are lines to write on. */
 function Paper({ report, words }: { report: Report; words: ProgressWords }) {
@@ -142,7 +138,7 @@ function Paper({ report, words }: { report: Report; words: ProgressWords }) {
             </Line>
           </section>
         )}
-        {(figures.pages || figures.minutes || figures.done) && (
+        {Boolean(figures.pages || figures.minutes || figures.done) && (
           <section>
             <h4>{t("reading")}</h4>
             <Figures

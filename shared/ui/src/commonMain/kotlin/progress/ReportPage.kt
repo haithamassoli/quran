@@ -85,8 +85,7 @@ internal fun ReportPage(
 /** Whether there is nothing at all to put on the page. */
 internal val ProgressReport.empty: Boolean
     get() =
-        hifz?.run { known != 0 || goal != null || target != null } != true &&
-            !figures.read && (figures.recited ?: 0) == 0 && figures.done == 0
+        hifz == null && !figures.read && figures.done == 0
 
 @Composable
 private fun Head(report: ProgressReport) {
@@ -119,11 +118,12 @@ private fun Hifz(
 ) = Part(Res.string.progress_report_hifz) {
     Figures(
         listOfNotNull(
-            hifz.known?.let { Res.string.progress_report_known to counted(it, PageForms) }.takeIf { hifz.known != 0 },
-            hifz.learned?.let { Res.string.progress_report_learned to counted(it, PageForms) }.takeIf {
-                hifz.learned !=
-                    0
-            },
+            hifz.known
+                ?.takeIf { it > 0 }
+                ?.let { Res.string.progress_report_known to counted(it, PageForms) },
+            hifz.learned
+                ?.takeIf { it > 0 }
+                ?.let { Res.string.progress_report_learned to counted(it, PageForms) },
             report.figures.recited
                 ?.takeIf { it > 0 }
                 ?.let { Res.string.progress_report_recited to counted(it, DayFormsSubject) },
@@ -137,12 +137,8 @@ private fun Hifz(
         )
     }
     val counts = hifz.known != null
-    (
-        hifz.target?.text(
-            report.to,
-            counts,
-        ) ?: hifz.goal?.text(report.to)
-    )?.let { Line(Res.string.progress_report_goal, it) }
+    val goal = hifz.target?.text(report.to, counts) ?: hifz.goal?.text(report.to)
+    if (goal != null) Line(Res.string.progress_report_goal, goal)
     if (hifz.spots.isNotEmpty()) {
         val spots =
             hifz.spots.map {

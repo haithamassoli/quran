@@ -27,7 +27,7 @@ data class ProgressReport(
     val from: Int,
     val to: Int,
     val figures: ProgressFigures,
-    /** `null` for who memorizes nothing. */
+    /** `null` when there is nothing to say of it, a plan just begun included. */
     val hifz: ReportHifz?,
     /** The days of a week that have something to say. A longer span has none: they would not fit on the page. */
     val days: List<ActiveDay>,
@@ -71,7 +71,7 @@ fun progressReport(
         from = period.first,
         to = today,
         figures = if (hifz.plan.quiet) figures.copy(recited = null) else figures,
-        hifz = if (hifz.started || hifz.units.isNotEmpty()) hifz.report(period, today) else null,
+        hifz = hifz.report(period, today).takeIf { it.says || hifz.units.isNotEmpty() || (figures.recited ?: 0) > 0 },
         days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.says } else emptyList(),
     )
 }
@@ -79,14 +79,16 @@ fun progressReport(
 /** A surah marked as read elsewhere has neither time nor pages: its row would be empty. */
 private val ActiveDay.says get() = minutes > 0 || pages > 0 || recited
 
+private val ReportHifz.says get() = goal != null || target != null
+
 private fun HifzRecord.report(
     period: IntRange,
     today: Int,
 ): ReportHifz {
     val view = hifzView(on(today), today)
     val learned = units.filter { it.state.since in period }
-    val places = learned.places()
     // A unit begun before the span and gone on with in it counts for what was added.
+    val places = learned.map { it.without(it.before?.takeIf { old -> old.isBefore(period) }) }.places()
     val pages = pagesOf(learned.sumOf { it.share - (it.before?.takeIf { old -> old.isBefore(period) }?.share ?: 0.0) })
     val quiet = plan.quiet
     return ReportHifz(
@@ -99,6 +101,15 @@ private fun HifzRecord.report(
         spots = view.spots.take(SHOWN_REPORT_SPOTS).sortedWith(compareBy({ it.surah }, { it.ayah })),
     )
 }
+
+/** The ayahs a lesson added to [old], which it goes on from at one of its ends. */
+private fun HifzUnit.without(old: HifzUnit?): HifzUnit =
+    when {
+        old == null -> this
+        old.from == from && old.to < to -> copy(from = old.to + 1)
+        old.to == to && old.from > from -> copy(to = old.from - 1)
+        else -> this
+    }
 
 private fun HifzUnit.isBefore(period: IntRange) = (state.since ?: period.first) < period.first
 
