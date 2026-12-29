@@ -10,7 +10,7 @@ import androidx.test.uiautomator.Until
 private const val OF_THE_WORD = "الكلمة"
 private const val OF_THE_AYAH = "الآية"
 private const val OF_THE_PAGE = "الصفحة"
-internal const val OF_THE_SURAH = "علوم السورة"
+internal const val OF_THE_SURAH = "السورة"
 
 /** Opens the study of a word of the page. The bars are to be hidden: a word under them has no press. */
 internal fun UiDevice.openStudy() {

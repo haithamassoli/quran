@@ -88,16 +88,21 @@ internal fun UiDevice.resetTextSize() {
  * Whether the pages follow each other down one list or turn sideways. The app remembers it between launches, so what
  * swipes the pages sets the one it needs, outside the measured frames.
  */
-internal fun UiDevice.setVerticalScroll(enabled: Boolean) = setSwitch("التمرير العمودي", enabled)
+internal fun UiDevice.setVerticalScroll(enabled: Boolean) =
+    withReadingSettings { find(By.text(if (enabled) "عمودية" else "أفقية")).click() }
 
 /** Sets the switch named [title], one of those for reading in the settings. */
 internal fun UiDevice.setSwitch(
     title: String,
     enabled: Boolean,
-) {
-    openSettings(READING_SECTION)
+) = withReadingSettings {
     val row = find(By.checkable(true).hasDescendant(By.text(title)))
     if (row.isChecked != enabled) row.click()
+}
+
+private fun UiDevice.withReadingSettings(change: () -> Unit) {
+    openSettings(READING_SECTION)
+    change()
     waitForIdle()
     leaveSection()
     closeSettings()
@@ -105,13 +110,11 @@ internal fun UiDevice.setSwitch(
     showBars()
 }
 
-/** «العرض» is behind the toolbar's ⋯; where a mode has no other tool, the toolbar shows its icon alone instead. */
-internal fun UiDevice.openDisplaySheet() {
+internal fun UiDevice.openDisplaySheet() = openFromTools(DISPLAY)
+
+/** Taps [tool] behind the toolbar's ⋯. */
+internal fun UiDevice.openFromTools(tool: String) {
     showBars()
-    findObject(By.desc(DISPLAY))?.let {
-        it.click()
-        return
-    }
     find(By.desc(TOOLS)).click()
-    find(By.text(DISPLAY)).click()
+    find(By.text(tool)).click()
 }

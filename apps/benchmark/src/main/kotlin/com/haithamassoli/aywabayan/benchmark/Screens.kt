@@ -54,10 +54,10 @@ internal fun UiDevice.visitScreens() {
     closeListening()
 }
 
-/** Looks into «وردي» and «حفظي», under the modes in their menu. Starts and ends on the page. */
+/** Looks into «وردي» and «حفظي», among the tools. Starts and ends on the page. */
 internal fun UiDevice.visitPortions() {
     for (screen in listOf(DAILY_PORTIONS, MEMORIZED)) {
-        openFromModes(screen)
+        openFromTools(screen)
         find(By.desc(BACK))
         flingScreen(times = 1)
         find(By.desc(BACK)).click()
