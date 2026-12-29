@@ -166,6 +166,7 @@ private fun WirdPreview(
             }
         }
         if (!sideways) starts()
+        if (outlook.kind == WirdKind.KHATMA) KhatmaDays(now, command)
         RemindOffer(now, offer, remind) { remind = it }
         if (!sideways) act()
     }

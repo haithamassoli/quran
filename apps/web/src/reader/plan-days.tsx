@@ -2,6 +2,15 @@
 
 export const dayDate = (day: number, options: Intl.DateTimeFormatOptions) =>
   new Date(day * 86400000).toLocaleDateString("ar-u-nu-arab", { timeZone: "UTC", ...options });
+const yearOf = (day: number) => new Date(day * 86400000).getUTCFullYear();
+/** «٢٧ ديسمبر», with its year where the reader would take it for a day of the year of [near]. */
+export const dateNear = (day: number, near: number, options?: Intl.DateTimeFormatOptions) =>
+  dayDate(day, {
+    ...options,
+    day: "numeric",
+    month: "long",
+    ...(yearOf(day) === yearOf(near) ? {} : { year: "numeric" }),
+  });
 /** «الأحد», 0 for Sunday. */
 export const weekdayName = (weekday: number) => dayDate(3 + weekday, { weekday: "long" });
 /** The week starts on Saturday here: Sunday is the second of its days. */

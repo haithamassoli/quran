@@ -23,6 +23,7 @@ import { Lead, Lines, Rows, Section } from "../hifz/parts";
 import { type Hifz, useHifz } from "../hifz/store";
 import { useWords } from "../hifz/words";
 import type { Catalog } from "../types";
+import { KhatmaDays } from "./khatma";
 import type { Kind, Offer, Which } from "./model";
 import { Halves } from "./parts";
 import { outlookOf, type Wird } from "./store";
@@ -125,7 +126,7 @@ export function Gallery({
           const name = template === "amma" ? h("amma") : t(`offer.${template}`);
           const detail = [
             !plan.quiet && h("aimDaily", { amount: h("lines", words.n(plan.newLines)) }),
-            !set && end != null && t("endsOn", { day: words.dayMonth(end) }),
+            !set && end != null && t("endsOn", { day: words.date(end, today) }),
           ]
             .filter(Boolean)
             .join("، ");
@@ -218,7 +219,7 @@ export function Preview({
     command.type === "surah" && ["days", words.days(command.weekdays)],
     prayer !== null && ["prayer", amount(prayer, true)],
     from !== today && ["starts", words.day(from)],
-    end !== null && ["ends", words.dayMonth(end)],
+    end !== null && ["ends", words.date(end, today)],
     days !== null && ["length", t("daysCount", words.n(days))],
   ].filter((fact) => fact !== false) as [Parameters<typeof factName>[0], string][];
   const factName = (name: "amount" | "days" | "prayer" | "starts" | "ends" | "length") =>
@@ -275,6 +276,9 @@ export function Preview({
               </div>
             ))}
           </dl>
+          {command.type !== "surah" && command.type !== "goal" && (
+            <KhatmaDays book={book} command={command} today={today} words={words} />
+          )}
           {note && <p className="px-1 text-center text-muted-foreground">{note}</p>}
           {paused && <p className="px-1 text-center text-muted-foreground">{t("whilePaused")}</p>}
         </>
