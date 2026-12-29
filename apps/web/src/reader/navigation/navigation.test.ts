@@ -184,6 +184,9 @@ describe("a bookmark put back where it was", () => {
     const again = toggledOn(moved, { page: 4, key: 2020 }, undefined, 500);
     expect(putBack([again], moved, before)).toBeUndefined();
     expect(putBack([other], moved, before)).toBeUndefined();
+    // Taken off, deleted by a sync, and its number given to a bookmark made on another device.
+    const taken: Slot = { ...before, uid: "mine", placed: undefined };
+    expect(putBack([{ ...taken, uid: "theirs" }], taken, before)).toBeUndefined();
   });
 });
 

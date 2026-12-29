@@ -38,9 +38,17 @@ internal class FakeBookmarkDao(
         ayah: Int?,
         placedAt: Long?,
         source: String?,
+        surahNow: Int?,
+        ayahNow: Int?,
         placedAtNow: Long?,
+        sourceNow: String?,
     ): Int {
-        if (rows.value.none { it.id == id && it.placedAt == placedAtNow }) return 0
+        val untouched =
+            rows.value.any {
+                it.id == id && it.surah == surahNow && it.ayah == ayahNow &&
+                    it.placedAt == placedAtNow && it.source == sourceNow
+            }
+        if (!untouched) return 0
         change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt, source = source) }
         return 1
     }

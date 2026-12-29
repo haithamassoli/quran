@@ -41,7 +41,10 @@ internal class RoomBookmarkRepository(
             ayah = before?.key?.ayah,
             placedAt = before?.placedAt?.toEpochMilliseconds(),
             source = before?.source,
+            surahNow = after?.key?.surah,
+            ayahNow = after?.key?.ayah,
             placedAtNow = after?.placedAt?.toEpochMilliseconds(),
+            sourceNow = after?.source,
         ) > 0
 
     override suspend fun create(

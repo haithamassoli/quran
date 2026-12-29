@@ -231,12 +231,14 @@ export function toggledOn(slot: Slot, ayah: Location, book?: number, at = Date.n
 /**
  * [slots] with the bookmark [moved] back where it was, [before] it was placed or taken off: the tafsir it was on and
  * the time it was placed come back too, and with that time the bookmark used last. Nothing when it has been placed or
- * taken off since, or is gone. A name or a colour given to it since stays.
+ * taken off since, or is gone: a sync can give its number to another bookmark. A name or a colour given to it since
+ * stays.
  */
 export function putBack(slots: Slot[], moved: Slot, before: Slot): Slot[] | undefined {
   const now = slots.find((slot) => slot.id === moved.id);
   const [a, b] = [now?.placed, moved.placed];
-  if (!now || a?.key !== b?.key || a?.book !== b?.book || a?.at !== b?.at) return undefined;
+  if (!now || (moved.uid && now.uid !== moved.uid)) return undefined;
+  if (a?.key !== b?.key || a?.book !== b?.book || a?.at !== b?.at) return undefined;
   return slots.map((slot) => (slot === now ? { ...slot, placed: before.placed } : slot));
 }
 

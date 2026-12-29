@@ -176,6 +176,9 @@ abstract class DatabaseContractTest {
             repository.putBack(1, before = former, after = moved)
             repository.putBack(1, before = former, after = null)
             assertEquals(newer, red(), "an undo of an older change")
+            val sameInstant = repository.place(1, AyahKey(36, 1))
+            repository.putBack(1, before = former, after = newer)
+            assertEquals(sameInstant, red(), "a move in the same millisecond")
         }
 
     @Test
