@@ -9,16 +9,14 @@ internal fun WirdRecord.lastByQuarters(
 ): Int? {
     val quarters = khatma.quarters ?: return null
     val day = maxOf(today, khatma.from)
-    val read = readOn(day)
-    // Its own portion goes on from where the day began. What it read beyond that, or on a day of rest, is off the days
-    // after it.
-    val seen = if (days.lastOrNull()?.day == day) now.seen else emptySet()
-    var open = khatma.openBefore(if (khatmaDays.asks(day)) read else WirdDay(day), seen)
-    return if (khatma.left == 0) {
+    var open = (khatma.first..khatma.last).filter { it !in khatma.read }
+    // The pages the day read are none of these: it only has the rest of its portion to come.
+    val rest = readOn(day).let { portion(it) - it.khatma }.coerceAtLeast(0)
+    return if (open.isEmpty()) {
         day
     } else {
         readingDays(day).firstOrNull {
-            open = open.drop(firstOfQuarters(open, quarters)).filter { it !in khatma.read }
+            open = open.drop(if (it == day) rest else firstOfQuarters(open, quarters))
             open.isEmpty()
         }
     }

@@ -10,15 +10,15 @@ import com.haithamassoli.aywabayan.core.util.ceilDiv
  */
 internal fun WirdRecord.portion(read: WirdDay): Int {
     val khatma = khatma ?: return 0
-    // What its quarters need: which pages the day began with, and not only how many.
-    val seen = if (days.lastOrNull()?.day == read.day) now.seen else emptySet()
-    return khatma.portion(read, khatmaDays, seen)
+    // What its quarters need: which pages the day took, and not only how many.
+    val taken = if (days.lastOrNull()?.day == read.day) now.khatma else emptySet()
+    return khatma.portion(read, khatmaDays, taken)
 }
 
 private fun WirdKhatma.portion(
     read: WirdDay,
     schedule: List<WirdGoal>,
-    seen: Set<Int>,
+    taken: Set<Int>,
 ): Int {
     val day = read.day
     if (day < from) return 0
@@ -27,7 +27,7 @@ private fun WirdKhatma.portion(
     val portion =
         when {
             days > 0 -> minOf(ceilDiv(left, days), rate * MOST_CATCHING_UP)
-            quarters != null -> firstOfQuarters(openBefore(read, seen), quarters)
+            quarters != null -> firstOfQuarters(openBefore(read, taken), quarters)
             else -> rate
         }
     return minOf(portion, left)
@@ -40,17 +40,16 @@ internal fun firstOfQuarters(
 ): Int = open.firstOrNull()?.let { at -> open.takeWhile { it < at + Quarters.pagesFrom(at, quarters) }.size } ?: 0
 
 /**
- * The pages that were left when the day [read] began, or the end of its portion would move along with the reader. The
- * day knows how many it took, and [seen] or its own marks which: the furthest of those, as one read again was no new
- * one. A page turned too soon is in neither, and comes before the page to go on from.
+ * The pages that were left when the day [read] began, or the end of its portion would move along with the reader. Those
+ * it has [taken] are told, but for a day from before the app kept them, which were the last ones before the page to go
+ * on from.
  */
-internal fun WirdKhatma.openBefore(
+private fun WirdKhatma.openBefore(
     read: WirdDay,
-    seen: Set<Int>,
+    taken: Set<Int>,
 ): List<Int> {
-    val told = (seen + read.hand).filter { it in this.read }.sortedDescending().take(read.khatma)
-    val before = (next - 1 downTo first).filter { it !in told }.take(read.khatma - told.size)
-    val ofDay = (told + before).toSet()
+    val before = (next - 1 downTo first).filter { it !in taken }.take((read.khatma - taken.size).coerceAtLeast(0))
+    val ofDay = taken + before
     return (first..last).filter { it !in this.read || it in ofDay }
 }
 

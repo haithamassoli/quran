@@ -12,13 +12,13 @@ import kotlinx.serialization.Serializable
 internal fun WirdKhatma?.reading(
     pages: Collection<Int>,
     day: Int,
-): Pair<WirdKhatma?, Int> {
-    if (this == null || day < from || finished != null) return this to 0
+): WirdKhatma? {
+    if (this == null || day < from || finished != null) return this
     var after: WirdKhatma = this
     for (page in pages.sorted()) {
         if (page in after.next..minOf(after.reached() + PAGES_IN_JUZ + 1, last)) after = after.withPage(page)
     }
-    return after to after.read.size - read.size
+    return after
 }
 
 /** The furthest page read without a juz missing before it. */
@@ -101,10 +101,8 @@ private fun WirdRecord.expected(
     today: Int,
 ): Int? {
     val pace = khatmaPace(khatma, today)
-    // Paused until the reader says so, there is no day to name.
-    val stopped = pauseOn(today)?.let { it.until == null } == true
     return when {
-        khatma.finished != null || pace <= 0 || stopped -> khatma.finished
+        khatma.finished != null || pace <= 0 || stoppedOn(today) -> khatma.finished
 
         // As planned: the days then end with their quarters, which no pace in pages tells.
         khatma.quarters != null && pace == khatma.rate.toDouble() -> lastByQuarters(khatma, today)

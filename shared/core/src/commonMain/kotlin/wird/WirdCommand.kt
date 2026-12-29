@@ -150,7 +150,8 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     val byHand = pages.filter { it in read.hand }
     // A page read again too: the khatma may have begun, or been set back, since. Nothing new to tell changes nothing.
     val offered = if (told.isEmpty()) told else now.ahead + told
-    val (khatma, fresh) = khatma.reading(offered, day)
+    val khatma = khatma.reading(offered, day)
+    val new = khatma?.read.orEmpty() - this.khatma?.read.orEmpty()
     val ahead = (now.ahead + told) - khatma?.read.orEmpty()
     val next =
         read.copy(
@@ -159,12 +160,12 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
             pages = read.pages + pages.size,
             handPages = (read.handPages - byHand.size).coerceAtLeast(0),
             hand = read.hand - told,
-            khatma = read.khatma + fresh,
+            khatma = read.khatma + new.size,
             surahs = read.surahs + surahsWhole(now.seen + told, told),
         )
     return copy(
         khatma = khatma?.closed(lastOfKhatma(day)),
-        now = if (latest) WirdNow(now.seen + told, ahead) else this.now,
+        now = if (latest) WirdNow(now.seen + told, ahead, now.khatma + new) else this.now,
         // Whichever day they were marked by hand on, undoing that no longer takes them back.
         days = days.map { if (it.hand.none(told::contains)) it else it.copy(hand = it.hand - told) },
     ).with(next)
@@ -192,7 +193,7 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
         )
     return copy(
         khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(lastOfKhatma(day)) } ?: khatma,
-        now = now,
+        now = if (isLatest(day)) now.copy(khatma = now.khatma + marked - unmarked.toSet()) else now,
     ).with(next)
 }
 

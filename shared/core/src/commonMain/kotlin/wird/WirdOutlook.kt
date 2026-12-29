@@ -14,7 +14,7 @@ data class WirdOutlook(
     val pages: Boolean,
     /** What a day asks for; 0 for an open wird. */
     val target: Int,
-    /** The day a khatma ends when every day is read. */
+    /** The day a khatma ends when every day is read; `null` as well while it is paused without a day to come back. */
     val end: Int? = null,
     /** The days from [from] to [end]. */
     val days: Int? = null,
@@ -95,7 +95,9 @@ private fun WirdRecord.khatmaOutlook(
     val most = 1 + left - target
     val days = khatma.end?.let { last -> (from..last).count { khatmaDays.asks(it) } } ?: 0
     val end =
-        if (khatma.quarters != null) {
+        if (stoppedOn(today)) {
+            null
+        } else if (khatma.quarters != null) {
             lastByQuarters(khatma, from)
         } else if (days * target >= left) {
             // Not the day that was planned itself, which can be one without reading.

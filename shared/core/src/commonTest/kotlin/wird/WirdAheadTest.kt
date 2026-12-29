@@ -33,7 +33,7 @@ private fun lateCases() =
     listOf((0..6).toSet(), setOf(0, 2, 5)).flatMap { weekdays ->
         listOf(3, 7, 12).flatMap { length ->
             (SATURDAY..SATURDAY + length + 2).flatMap { today ->
-                listOf(0 to 0, 0 to 1, 0 to 15, 13 to 0, 4 to 6).map { (first, last) ->
+                listOf(0 to 0, 0 to 1, 0 to 10, 0 to 15, 13 to 0, 4 to 6).map { (first, last) ->
                     val reads = listOf(SATURDAY to first, today to last).filter { it.second > 0 }
                     Triple(WirdKhatmaPlan(end = SATURDAY + length - 1, weekdays = weekdays), today, reads)
                 }
@@ -173,6 +173,8 @@ class WirdAheadTest {
                 val name = "$plan, read $reads until $today: $way"
                 assertNull(khatmaLate(after, today), name)
                 assertEquals(way.rate, after.firstPortion(today), name)
+                // The settings name the amount of the plan.
+                assertEquals(way.rate, after.khatma?.rate, name)
                 assertTrue(after.finishedFrom(today) <= way.end, name)
                 ways++
             }
@@ -187,6 +189,18 @@ class WirdAheadTest {
         assertEquals(4, wirdOn(record, SATURDAY, SATURDAY).stands.first().target)
         val days = khatmaAhead(record, SATURDAY + 1, 4).map { it.first to it.last }
         assertEquals(listOf(1 to 4, 5 to 6, 7 to 7, 9 to 10), days)
+        val juz =
+            khatma(
+                WirdKhatmaPlan(quarters = 1),
+                last = 21,
+            ).after(WirdCommand.Read(SATURDAY, 60, 0, listOf(8)), SATURDAY)
+        assertEquals(khatmaAhead(juz, SATURDAY, 40).last().day, khatmaView(juz, SATURDAY)?.expected)
+        // Read again the day after, it is no page of that day.
+        val again =
+            listOf(listOf(1, 2), listOf(8)).fold(record) { read, pages ->
+                read.after(WirdCommand.Read(SATURDAY + 1, 60, 0, pages), SATURDAY + 1)
+            }
+        assertEquals(2, again.left(SATURDAY + 1))
         // In order, the end of the day does not move along with the reader.
         val begun =
             khatma(
@@ -201,7 +215,12 @@ class WirdAheadTest {
         val record = khatma(WirdKhatmaPlan(quarters = 1), last = 21)
         assertEquals(SATURDAY + 7, khatmaView(record, SATURDAY)?.expected)
         assertEquals(SATURDAY + 14, khatmaView(record.after(WirdCommand.Pause(7), SATURDAY), SATURDAY)?.expected)
-        assertNull(khatmaView(record.after(WirdCommand.Pause(), SATURDAY), SATURDAY)?.expected)
+        val stopped = record.after(WirdCommand.Pause(), SATURDAY)
+        assertNull(khatmaView(stopped, SATURDAY)?.expected)
+        assertNull(wirdOutlook(stopped, WirdCommand.Plan(WirdKhatmaPlan(quarters = 1)), SATURDAY)?.end)
+        // Read during the pause, its pages are off the days after it.
+        val read = record.after(WirdCommand.Pause(7), SATURDAY).after(WirdCommand.Add(SATURDAY, 4), SATURDAY)
+        assertEquals(khatmaAhead(read, SATURDAY, 40).last().day, khatmaView(read, SATURDAY)?.expected)
         val pages = khatma(WirdKhatmaPlan(rate = 3), last = 21).after(WirdCommand.Pause(7), SATURDAY)
         assertEquals(SATURDAY + 13, khatmaView(pages, SATURDAY)?.expected)
     }
