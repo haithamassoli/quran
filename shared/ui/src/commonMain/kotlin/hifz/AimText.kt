@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // How «هدفي» says what is to be memorized, how much a day and by when.
 
-/** After «بعد موعدك». */
+/** After «بعد موعدك» and «قبل موعدك». */
 internal val LateForms =
     CountForms(
         Res.string.hifz_aim_late_one,

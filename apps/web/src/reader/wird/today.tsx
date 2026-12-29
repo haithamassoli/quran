@@ -246,7 +246,7 @@ export function Today({
                 {t("lateBy", {
                   amount: words.amountAfter(late.rate, true),
                   day: words.dayMonth(late.move.end),
-                  days: t("daysCount", words.n(late.move.end - late.end)),
+                  days: t("lateDays", words.n(late.move.end - late.end)),
                 })}
               </p>
               <Adjust

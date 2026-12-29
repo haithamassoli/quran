@@ -42,10 +42,10 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
-import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.Hint
+import com.haithamassoli.aywabayan.ui.hifz.LateForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -379,8 +379,8 @@ private fun WirdKhatmaView.expectedText(today: Int): String? {
     val on = dateText(day, today)
     val late = end?.let { day - it } ?: 0
     return when {
-        late > 0 -> stringResource(Res.string.wird_khatma_late, on, counted(late, DayForms))
-        late < 0 -> stringResource(Res.string.wird_khatma_early, on, counted(-late, DayForms))
+        late > 0 -> stringResource(Res.string.wird_khatma_late, on, counted(late, LateForms))
+        late < 0 -> stringResource(Res.string.wird_khatma_early, on, counted(-late, LateForms))
         else -> stringResource(Res.string.wird_khatma_expected, on)
     }
 }

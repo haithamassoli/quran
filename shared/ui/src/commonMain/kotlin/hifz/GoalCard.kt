@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,8 +80,13 @@ internal fun GoalCard(
         }
         if (late != null && !beside) Column(Modifier.padding(top = 8.dp)) { adjust() }
     }
-    if (choosing && late != null) {
-        LateSheet(now, late, adopt = { changes.send(HifzCommand.Plan(it)) }) { choosing = false }
+    when {
+        !choosing -> Unit
+
+        // In time again meanwhile, on another device. Left open, it would come back by itself the next time.
+        late == null -> LaunchedEffect(Unit) { choosing = false }
+
+        else -> LateSheet(now, late, adopt = { changes.send(HifzCommand.Plan(it)) }) { choosing = false }
     }
 }
 

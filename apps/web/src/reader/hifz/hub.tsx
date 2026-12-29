@@ -44,7 +44,8 @@ type Screen =
   | { at: "known"; path?: Path }
   | { at: "time"; path: Path }
   | { at: "plan" }
-  | { at: "goal" }
+  /** [from]: where it was opened, and leads back to. */
+  | { at: "goal"; from?: Screen }
   | { at: "restart" }
   | { at: "juz"; juz: number }
   /** The builder, for an exam or any other test, or to change one that is kept. */
@@ -67,6 +68,7 @@ function parent(screen: Screen, started: boolean): Screen | undefined {
     case "time":
       return screen.path === "begin" ? { at: "start" } : { at: "known", path: screen.path };
     case "goal":
+      return screen.from ?? { at: "plan" };
     case "restart":
       return { at: "plan" };
     case "similar":
@@ -267,7 +269,7 @@ export function Hifz({
                   testJuz={(juz) => go({ at: "test", setup: juzTest(juz, words) })}
                   testPairs={(pairs) => testSimilar(pairsRequest(pairs))}
                   open={onRead}
-                  openGoal={() => go({ at: "goal" })}
+                  openGoal={() => go({ at: "goal", from: screen })}
                 />
               ) : tab === "progress" ? (
                 <Progress
@@ -399,7 +401,7 @@ export function Hifz({
             </div>
           )}
           {screen.at === "goal" && (
-            <GoalForm words={words} hifz={hifz} done={() => go({ at: "plan" })} />
+            <GoalForm words={words} hifz={hifz} done={() => go(screen.from ?? { at: "plan" })} />
           )}
           {screen.at === "restart" && (
             <div className="hifz-form">

@@ -165,7 +165,7 @@
     <string name="wird_ahead_pages">ص %1$s–%2$s</string>
     <!-- A khatma that cannot end by its day any more -->
     <string name="wird_late_title">موعد ختمتك</string>
-    <string name="wird_late_line">بمقدار %1$s في اليوم تختم %2$s، بعد موعدك بـ%3$s.</string>
+    <string name="wird_late_line">بمقدار %1$s في اليوم تختم %2$s، بعد موعدك %3$s.</string>
     <string name="wird_late_sheet">كيف تدرك ختمتك؟</string>
     <string name="wird_late_note">ما قرأته لا يتغيّر.</string>
     <string name="wird_khatma_plan">خطة الختمة</string>
@@ -209,8 +209,8 @@
     <string name="wird_legend_missed">لم تقرأ</string>
     <string name="wird_khatma_left">بقيت %1$s.</string>
     <string name="wird_khatma_expected">بهذه الوتيرة تختم %1$s.</string>
-    <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك بـ%2$s.</string>
-    <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك بـ%2$s.</string>
+    <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك %2$s.</string>
+    <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك %2$s.</string>
     <string name="wird_khatmas_done">ختمت %1$s</string>
     <string name="wird_year_minutes">دقائق القراءة في كل شهر</string>
     <string name="wird_year_pages">الصفحات في كل شهر</string>

@@ -14,9 +14,9 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdLate
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.Hint
+import com.haithamassoli.aywabayan.ui.hifz.LateForms
 import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.WaysOutSheet
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -51,7 +51,7 @@ internal fun LateKhatma(
                         Res.string.wird_late_line,
                         counted(late.rate, formsAfter(pages = true)),
                         dateText(end, today),
-                        counted(end - late.end, DayForms),
+                        counted(end - late.end, LateForms),
                     ),
                 )
             }
@@ -77,7 +77,7 @@ internal fun LateSheet(
         }
     val move =
         late.move.let {
-            moveWay(late.end, it.end, today, counted(it.rate, formsAfter(pages = true))) { send(it.command) }
+            moveWay(late.end, it.end, today, counted(late.rate, formsAfter(pages = true))) { send(it.command) }
         }
     WaysOutSheet(
         stringResource(Res.string.wird_late_sheet),

@@ -246,14 +246,16 @@ export function Today({
                 {!target.pagesLeft
                   ? t("goalKnown")
                   : !plan.quiet && t("aimLeft", { pages: t("goalLeft", n(target.pagesLeft)) })}{" "}
-                {target.end !== null &&
-                  finish &&
-                  (target.onTime || end == null || plan.quiet
+                {finish !== null &&
+                  target.end !== null &&
+                  (target.onTime || end == null
                     ? t("aimBy", { day: finish })
-                    : t("aimLate", {
-                        day: finish,
-                        days: t("lateDays", n(target.end - end)),
-                      }))}
+                    : plan.quiet
+                      ? t("aimSlow")
+                      : t("aimLate", {
+                          day: finish,
+                          days: t("lateDays", n(target.end - end)),
+                        }))}
               </p>
               {adjust}
             </section>

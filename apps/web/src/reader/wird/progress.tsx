@@ -164,7 +164,7 @@ function khatmaLine({ left, expected, end }: KhatmaView, { t, n, amount, dayMont
   if (expected === null) return rest;
   const day = dayMonth(expected);
   if (end === null || end === expected) return `${rest} ${t("khatmaExpected", { day })}`;
-  const days = t("daysCount", n(Math.abs(end - expected)));
+  const days = t("lateDays", n(Math.abs(end - expected)));
   return `${rest} ${t(expected < end ? "khatmaEarly" : "khatmaLate", { day, days })}`;
 }
 

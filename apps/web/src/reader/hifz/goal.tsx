@@ -138,6 +138,11 @@ export function GoalForm({
   const next = memorizing
     ? planFor(book, today, aimed, lines, weekdays)
     : { ...withoutTarget, goal: { ...draft, kind } };
+  // All of it is memorized: there is nothing to set out for, and saving would only lower the amount.
+  const known =
+    memorizing &&
+    next !== null &&
+    (JSON.parse(book.aim(JSON.stringify(next), today)) as Aim).target?.pagesLeft === 0;
   const nearest = next ? null : nearestDay(book, today, aimed, weekdays);
   function save(chosen: Plan) {
     if (send(JSON.parse(book.planning(JSON.stringify(chosen))))) done();
@@ -242,7 +247,7 @@ export function GoalForm({
           <button
             type="button"
             className="primary-btn min-h-14 w-full"
-            disabled={!next}
+            disabled={!next || known}
             onClick={() => next && save(next)}
           >
             {t("saveGoal")}

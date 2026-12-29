@@ -448,6 +448,10 @@ test("a juz is a draft until saved, then its lesson and target are in today", as
   await expect(goal).toContainText("جزء عمّ");
   await press(page, "رجوع");
   await expect(hub(page).getByRole("heading", { name: "حفظ جزء عمّ" })).toBeVisible();
+  // Its card leads to the goal, and back to today.
+  await press(page, "حفظ جزء عمّ");
+  await press(page, "رجوع");
+  await expect(hub(page).getByRole("heading", { name: "حفظ جزء عمّ" })).toBeVisible();
   await expect(hub(page).getByText("الدرس الجديد", { exact: true })).toBeVisible();
   await openHub(page);
   await press(page, "إعدادات الخطة");

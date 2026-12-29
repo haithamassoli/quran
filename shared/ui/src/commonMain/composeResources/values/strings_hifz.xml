@@ -488,7 +488,7 @@
     <string name="hifz_aim_left_days">بقي %1$s و%2$s.</string>
     <string name="hifz_aim_when">تتمّه في %1$s.</string>
     <string name="hifz_aim_when_now">بمقدارك الآن تتمّه في %1$s.</string>
-    <!-- One of the five after it follows «بعد موعدك» -->
+    <!-- One of the five after it follows «بعد موعدك» or «قبل موعدك», here and in «وردي» -->
     <string name="hifz_aim_when_late">بمقدارك الآن تتمّه في %1$s، بعد موعدك %2$s.</string>
     <string name="hifz_aim_late_one">بيوم</string>
     <string name="hifz_aim_late_two">بيومين</string>
