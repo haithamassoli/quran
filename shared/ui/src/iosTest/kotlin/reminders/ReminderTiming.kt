@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.core.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -9,10 +11,10 @@ import kotlin.time.measureTime
 class ReminderTiming {
     @Test
     fun comparePlanningWindows() {
-        val labels = ReminderText(List(5) { "prayer" }, List(3) { "dhikr" }, listOf("dua")) { "title" }
+        val labels = testText("title")
         val settings =
             ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaAlert = true)
-        val planner = PrayerPlanner(settings, labels)
+        val planner = prayerPlanner(settings, labels)
         val start = Instant.parse("2026-12-14T07:00:00Z").toEpochMilliseconds()
         val expected = planner.events(start, 40).take(60)
 

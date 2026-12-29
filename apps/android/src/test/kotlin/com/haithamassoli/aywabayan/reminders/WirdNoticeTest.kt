@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.reminders
 
-import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.ui.wird.WirdReply
 import java.time.LocalDateTime
 import java.time.ZoneId

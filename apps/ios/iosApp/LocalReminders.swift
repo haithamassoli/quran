@@ -37,7 +37,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     /// with and without «قرأت من مصحفي» (`PortionAlerts`), and the replies after reading and after a pause.
     private func registerWirdAnswers() async {
         let wird = WirdAccess.shared.center()
-        let answers: [WirdAnswer] = [.read, .pause, .week, .undo]
+        let answers: [CoreWirdAnswer] = [.read, .pause, .week, .undo]
         var titles = [String: String]()
         for answer in answers {
             do {
@@ -46,7 +46,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
                 reminderLog.error("Could not read the label of an answer: \(error)")
             }
         }
-        let offers: [[WirdAnswer]] = [[.read, .pause], [.pause], [.undo], [.week, .undo]]
+        let offers: [[CoreWirdAnswer]] = [[.read, .pause], [.pause], [.undo], [.week, .undo]]
         center.setNotificationCategories(WirdActions.categories(offers.map { $0.map(\.id) }, titles: titles))
     }
 
@@ -112,7 +112,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         Task { await WorshipActivities.showTasbih(visible) }
     }
 
-    func preview(sound: String, kind: ReminderKind, overSilent: Bool) {
+    func preview(sound: String, kind: CoreReminderKind, overSilent: Bool) {
         let body = "تجربة الإشعار"
         let delivery = ReminderDelivery(sound: sound, kind: kind, overSilent: overSilent)
         Task {

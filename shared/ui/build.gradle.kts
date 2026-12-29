@@ -42,7 +42,6 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.shared.data)
-            implementation(libs.adhan)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.lifecycle.viewmodel)

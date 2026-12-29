@@ -1,8 +1,6 @@
-package com.haithamassoli.aywabayan.ui.reminders
+package com.haithamassoli.aywabayan.core.reminders
 
 import com.batoulapps.adhan2.Coordinates
-import com.haithamassoli.aywabayan.ui.resources.Res
-import kotlinx.coroutines.runBlocking
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -15,52 +13,92 @@ import kotlin.math.sqrt
  * settings store, so a city keeps its id when the file is rebuilt. The same zone drives prayer times, widget rollover
  * and fixed local alerts.
  */
-internal data class PrayerCity(
+data class PrayerCity(
     val id: String,
     val name: String,
     val country: String,
     val countryCode: String,
-    val coordinates: Coordinates,
+    val latitude: Double,
+    val longitude: Double,
     val zone: String,
     /** Its names in Latin script: the spelling of cities.txt, GeoNames' and the id («Mecca Makkah»). */
     val latin: String,
 ) {
+    internal val coordinates = Coordinates(latitude, longitude)
+
     /** The method its country's authority publishes, or the closest one this app knows. */
     val method: String get() = countryMethods[countryCode] ?: "mwl"
 
     /** The name, folded the way [searchKey] folds a query. */
-    val nameKey: String by lazy { searchKey(name) }
+    internal val nameKey: String by lazy { searchKey(name) }
 
     /** The name, its country and its Latin names, folded the same way. */
-    val searchText: String by lazy { searchKey("$name $country $latin") }
+    internal val searchText: String by lazy { searchKey("$name $country $latin") }
 }
 
 private const val COLUMNS = 8
 
-// Native receivers and widgets need the cities without a Compose window, like the reminder text: read the bundled
-// file once, on first use, before any loop that plans days.
-internal val locations: Map<String, PrayerCity> by lazy {
-    runBlocking { Res.readBytes("files/prayer_cities.tsv") }
-        .decodeToString()
-        .lineSequence()
-        .filter { it.isNotBlank() && !it.startsWith("#") }
-        .map { line ->
-            val cells = line.split('\t')
-            require(cells.size == COLUMNS) { "Malformed city: $line" }
-            PrayerCity(
-                id = cells[0],
-                name = cells[1],
-                country = cells[2],
-                countryCode = cells[3],
-                coordinates = Coordinates(cells[4].toDouble(), cells[5].toDouble()),
-                zone = cells[6],
-                latin = cells[7],
-            )
-        }.associateBy { it.id }
-}
+/** The cities of [tsv], the text of `files/prayer_cities.tsv`. Reading it takes a while, so a host keeps one of these. */
+class PrayerCities(
+    tsv: String,
+) {
+    val byId: Map<String, PrayerCity> =
+        tsv
+            .lineSequence()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line ->
+                val cells = line.split('\t')
+                require(cells.size == COLUMNS) { "Malformed city: $line" }
+                PrayerCity(
+                    id = cells[0],
+                    name = cells[1],
+                    country = cells[2],
+                    countryCode = cells[3],
+                    latitude = cells[4].toDouble(),
+                    longitude = cells[5].toDouble(),
+                    zone = cells[6],
+                    latin = cells[7],
+                )
+            }.associateBy { it.id }
 
-/** The list a reader picks from, in Arabic alphabetical order. */
-internal val sortedCities: List<PrayerCity> by lazy { locations.values.sortedBy { it.nameKey } }
+    /** The list a reader picks from, in Arabic alphabetical order. */
+    val sorted: List<PrayerCity> by lazy { byId.values.sortedBy { it.nameKey } }
+
+    /**
+     * The city that tells where the phone is. A zone is set per country, so the nearest city in the phone's own [zone]
+     * keeps a town at a border in its country: Kehl, by Strasbourg, gets a German city and the German method.
+     */
+    internal fun nearest(
+        coordinates: Coordinates,
+        zone: String? = null,
+    ): PrayerCity {
+        val nearest = byId.values.minBy { it.coordinates.kilometresTo(coordinates) }
+        val local =
+            byId.values
+                .filter { it.zone == zone }
+                .minByOrNull { it.coordinates.kilometresTo(coordinates) }
+                ?.takeIf { it.coordinates.kilometresTo(coordinates) <= SAME_ZONE_KM }
+        return local ?: nearest
+    }
+
+    /**
+     * Cities whose name, country or English name hold every word of [query]. Names that start with the query come
+     * first, then names that hold it, then the cities of a matching country: «عمان» is Amman before the cities of Oman.
+     */
+    fun search(query: String): List<PrayerCity> {
+        val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return sorted
+        return sorted
+            .filter { city -> words.all { it in city.searchText } }
+            .sortedBy { city ->
+                when {
+                    city.nameKey.startsWith(words.first()) -> 0
+                    words.any { it in city.nameKey } -> 1
+                    else -> 2
+                }
+            }
+    }
+}
 
 private val countryMethods =
     mapOf(
@@ -114,23 +152,6 @@ internal fun Coordinates.kilometresTo(other: Coordinates): Double {
 private const val SAME_ZONE_KM = 500.0
 
 /**
- * The city that tells where the phone is. A zone is set per country, so the nearest city in the phone's own [zone]
- * keeps a town at a border in its country: Kehl, by Strasbourg, gets a German city and the German method.
- */
-internal fun nearestCity(
-    coordinates: Coordinates,
-    zone: String? = null,
-): PrayerCity {
-    val nearest = locations.values.minBy { it.coordinates.kilometresTo(coordinates) }
-    val local =
-        locations.values
-            .filter { it.zone == zone }
-            .minByOrNull { it.coordinates.kilometresTo(coordinates) }
-            ?.takeIf { it.coordinates.kilometresTo(coordinates) <= SAME_ZONE_KM }
-    return local ?: nearest
-}
-
-/**
  * Fold the spellings a reader may type for the same name: hamza on alif, taa marbuta, alif maqsura, tatweel and
  * diacritics, and Latin case.
  */
@@ -149,21 +170,3 @@ private fun searchKey(text: String): String =
             }
         }
     }
-
-/**
- * Cities whose name, country or English name hold every word of [query]. Names that start with the query come
- * first, then names that hold it, then the cities of a matching country: «عمان» is Amman before the cities of Oman.
- */
-internal fun searchCities(query: String): List<PrayerCity> {
-    val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return sortedCities
-    return sortedCities
-        .filter { city -> words.all { it in city.searchText } }
-        .sortedBy { city ->
-            when {
-                city.nameKey.startsWith(words.first()) -> 0
-                words.any { it in city.nameKey } -> 1
-                else -> 2
-            }
-        }
-}

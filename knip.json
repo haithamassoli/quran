@@ -9,7 +9,8 @@
       "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"]
     },
     "shared/core": {
-      "ignore": ["src/**"]
+      "ignore": ["src/**"],
+      "ignoreDependencies": ["@js-joda/core", "@js-joda/timezone"]
     },
     "packages/backend": {
       "entry": ["convex/**/*.ts", "scripts/*.mjs"]

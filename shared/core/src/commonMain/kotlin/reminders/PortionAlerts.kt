@@ -1,11 +1,5 @@
-package com.haithamassoli.aywabayan.ui.reminders
+package com.haithamassoli.aywabayan.core.reminders
 
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.alert_portion
-import com.haithamassoli.aywabayan.ui.resources.alert_portion_body
-import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
-import com.haithamassoli.aywabayan.ui.resources.wird_alert_title
-import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
@@ -34,7 +28,7 @@ internal class PortionAlerts(
             }.map { (at, alerts) ->
                 ReminderEvent(
                     at,
-                    text.string(Res.string.wird_alert_title),
+                    text.wirdTitle,
                     alerts.map { it.body }.reduce(::both),
                     unspoken(),
                     ReminderKind.WIRD,
@@ -48,8 +42,7 @@ internal class PortionAlerts(
     private fun both(
         one: String,
         other: String,
-    ) = text
-        .string(Res.string.wird_alert_and)
+    ) = text.wirdAnd
         .replace("%2\$s", other)
         // What an open wird says is a sentence.
         .replace("%1\$s", one.removeSuffix("."))
@@ -82,8 +75,8 @@ internal class PortionAlerts(
         if (!due) return null
         return ReminderEvent(
             timeOf(day, ReminderTime(settings.portionPrayer, settings.portionMinute)),
-            text.string(Res.string.alert_portion),
-            text.string(Res.string.alert_portion_body),
+            text.portion.title,
+            text.portion.body,
             unspoken(),
             ReminderKind.PORTION,
         )

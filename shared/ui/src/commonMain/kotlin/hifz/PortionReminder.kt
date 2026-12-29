@@ -14,15 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
-import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.reminders.ReminderTime
+import com.haithamassoli.aywabayan.core.reminders.knowing
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
-import com.haithamassoli.aywabayan.ui.reminders.ReminderTime
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.clockLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -131,16 +130,18 @@ internal fun <T : ReminderTime?> TimeRow(
 
 /** «بعد العشاء بنصف ساعة», «٩:٠٠ م». */
 @Composable
-internal fun ReminderTime.label(): String =
-    if (prayer == null) {
+internal fun ReminderTime.label(): String {
+    val after = prayer
+    return if (after == null) {
         LocalTime(minute / MINUTES, minute % MINUTES)
             .clockLabel(stringResource(Res.string.bookmark_time_am), stringResource(Res.string.bookmark_time_pm))
     } else {
         stringResource(
             Res.string.hifz_reminder_after,
-            stringArrayResource(Res.array.alert_prayers).getOrElse(prayer) { "" },
+            stringArrayResource(Res.array.alert_prayers).getOrElse(after) { "" },
         )
     }
+}
 
 private const val MINUTES = 60
 private const val HALF_HOUR = 30
@@ -176,13 +177,4 @@ internal suspend fun tellPortionReminder(
     combine(hifz.record, Reminders.settings) { record, settings -> settings.knowing(record) to settings }
         .catch { e -> logger.w(e) { "Could not read the portion for its reminder" } }
         .collect { (known, settings) -> if (settings.portion && known != settings) Reminders.save(known) }
-}
-
-internal fun ReminderSettings.knowing(record: HifzRecord): ReminderSettings {
-    val day = record.day?.takeIf { portion -> portion.items.isNotEmpty() && portion.items.all { it.done } }
-    val plan = record.plan
-    return copy(
-        portionDays = if (record.started && !plan.paused) plan.weekdays.toSet() else emptySet(),
-        portionDoneDay = day?.day,
-    )
 }

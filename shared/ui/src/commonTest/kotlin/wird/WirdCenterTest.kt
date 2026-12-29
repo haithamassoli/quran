@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.wird
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.reminders.ReminderKind
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaPlan
 import com.haithamassoli.aywabayan.core.wird.WirdKind
@@ -9,7 +11,6 @@ import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
-import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeWirdRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest

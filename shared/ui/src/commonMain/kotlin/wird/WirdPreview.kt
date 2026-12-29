@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.reminders.wirdTime
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdOffer
@@ -41,7 +42,6 @@ import com.haithamassoli.aywabayan.ui.hifz.label
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.WirdCustomRoute
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
-import com.haithamassoli.aywabayan.ui.reminders.wirdTime
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_begin

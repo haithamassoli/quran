@@ -1,11 +1,11 @@
-package com.haithamassoli.aywabayan.ui.reminders
+package com.haithamassoli.aywabayan.core.reminders
 
 import com.batoulapps.adhan2.Coordinates
 import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 
 /** The [city] key that follows the phone's own position instead of a city of the list. */
-internal const val DEVICE_CITY = "device"
+const val DEVICE_CITY = "device"
 
 /**
  * The last position the phone reported, rounded by the host to about a kilometre. [zone] is the phone's time zone
@@ -32,20 +32,23 @@ internal fun DevicePlace.valid(): Boolean =
 private const val SAME_CITY_KM = 30.0
 
 /** Where the times are calculated. [name] is null for a position away from any city of the list. */
-internal class PrayerPlace(
+class PrayerPlace internal constructor(
     val name: String?,
     val country: String?,
-    val coordinates: Coordinates,
+    internal val coordinates: Coordinates,
     val zone: String,
     /** The method «تلقائي» picks here. */
     val method: String,
-)
+) {
+    val latitude: Double get() = coordinates.latitude
+    val longitude: Double get() = coordinates.longitude
+}
 
-internal fun ReminderSettings.place(): PrayerPlace {
-    val position = device
-    if (city == DEVICE_CITY && position != null) {
+fun PrayerCities.place(settings: ReminderSettings): PrayerPlace {
+    val position = settings.device
+    if (settings.city == DEVICE_CITY && position != null) {
         val coordinates = Coordinates(position.latitude, position.longitude)
-        val nearest = nearestCity(coordinates, position.zone)
+        val nearest = nearest(coordinates, position.zone)
         val inside = nearest.coordinates.kilometresTo(coordinates) <= SAME_CITY_KM
         return PrayerPlace(
             name = nearest.name.takeIf { inside },
@@ -55,6 +58,6 @@ internal fun ReminderSettings.place(): PrayerPlace {
             method = nearest.method,
         )
     }
-    val chosen = locations[city] ?: locations.getValue(ReminderSettings().city)
+    val chosen = byId[settings.city] ?: byId.getValue(ReminderSettings().city)
     return PrayerPlace(chosen.name, chosen.country, chosen.coordinates, chosen.zone, chosen.method)
 }

@@ -22,9 +22,10 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.core.reminders.knowing
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.reader.Memorization
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository

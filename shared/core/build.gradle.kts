@@ -4,11 +4,26 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// The npm packages of the time zones, in the versions the web app installs (package.json beside this file).
+val npmCatalog = providers.fileContents(rootProject.layout.projectDirectory.file("pnpm-workspace.yaml")).asText
+
+fun npmVersion(name: String): String =
+    checkNotNull(Regex("""(?m)^ {2}"$name": (\S+)$""").find(npmCatalog.get())) { "$name is not in the catalog" }
+        .groupValues[1]
+
 kotlin {
     jvm()
 
     sourceSets {
-        commonMain.dependencies { implementation(libs.kotlinx.serialization.json) }
+        commonMain.dependencies {
+            implementation(libs.adhan)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization.json)
+        }
+        jsMain.dependencies {
+            npm("@js-joda/core", npmVersion("@js-joda/core"))
+            npm("@js-joda/timezone", npmVersion("@js-joda/timezone"))
+        }
     }
 
     js {

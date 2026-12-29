@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.core.reminders.ReminderKind
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

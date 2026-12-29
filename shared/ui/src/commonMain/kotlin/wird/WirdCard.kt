@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
+
 /**
  * One calendar day of the wird a widget shows: the khatma when there is one, else the reading, else the
  * tafsir, else the surah of the day. All it
@@ -48,28 +50,6 @@ interface WirdWidgetHost {
 
     /** The counts of the last days, for the record to take in; none on a platform whose widget writes to the record. */
     fun tapped(): List<WirdTapped>
-}
-
-/** An answer a notification offers. [id] is what the platform hands back to [WirdCenter.answer]. */
-enum class WirdAnswer(
-    val id: String,
-) {
-    /** «قرأت من مصحفي»: the rest of the day's portion was read from a printed mushaf. */
-    READ("wird.read"),
-
-    /** «إيقاف مؤقت», for three days. */
-    PAUSE("wird.pause"),
-
-    /** «أسبوع», after a pause. */
-    WEEK("wird.week"),
-
-    /** «تراجع», after any of them. */
-    UNDO("wird.undo"),
-    ;
-
-    companion object {
-        fun of(id: String): WirdAnswer? = entries.firstOrNull { it.id == id }
-    }
 }
 
 /**

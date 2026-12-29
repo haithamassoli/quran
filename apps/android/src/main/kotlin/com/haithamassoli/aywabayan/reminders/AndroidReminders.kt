@@ -17,6 +17,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.haithamassoli.aywabayan.core.reminders.ReminderKind
 import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.shortcuts.actionIntent
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
@@ -24,7 +25,6 @@ import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.LocationProblem
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
-import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import org.koin.core.context.GlobalContext
 

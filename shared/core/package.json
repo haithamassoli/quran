@@ -11,6 +11,10 @@
       "default": "./build/dist/js/productionLibrary/aywabayan-core.mjs"
     }
   },
+  "dependencies": {
+    "@js-joda/core": "catalog:",
+    "@js-joda/timezone": "catalog:"
+  },
   "scripts": {
     "build": "../../gradlew -p ../.. :shared:core:jsBrowserProductionLibraryDistribution --quiet",
     "test": "../../gradlew -p ../.. :shared:core:jsTest --quiet"

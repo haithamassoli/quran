@@ -1,8 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
-import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.ReminderKind
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.core.reminders.WirdAlert
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.isAppleHost
+import com.haithamassoli.aywabayan.core.reminders.spokenClip
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -11,18 +14,13 @@ import kotlin.time.Instant
 
 /** Exercise both host and Native without requiring a Compose window, location permission or a Quran pack. */
 class PrayerPlannerTest {
-    private val labels =
-        ReminderText(
-            listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"),
-            listOf("tasbih", "istighfar", "salawat"),
-            listOf("first", "second"),
-        ) { if (it == Res.string.wird_alert_and) "%1\$s %2\$s" else "label %1\$s" }
+    private val labels = testText("label %1\$s")
 
     private val midnight = millis("2026-12-13T21:00:00Z")
 
     private fun millis(utc: String) = Instant.parse(utc).toEpochMilliseconds()
 
-    private fun planner(settings: ReminderSettings) = PrayerPlanner(settings, labels)
+    private fun planner(settings: ReminderSettings) = prayerPlanner(settings, labels)
 
     @Test
     fun corruptOrObsoleteSettingsCannotSilentlyScheduleAlerts() {
@@ -48,7 +46,7 @@ class PrayerPlannerTest {
 
     @Test
     fun everyCityHasFiveOrderedPrayersInBothSeasons() {
-        for (key in locations.keys) {
+        for (key in prayerCities.byId.keys) {
             val city = planner(ReminderSettings(city = key))
             for (now in listOf(midnight, millis("2026-06-20T12:00:00Z"))) {
                 val (today, tomorrow) = city.days(now, 2)

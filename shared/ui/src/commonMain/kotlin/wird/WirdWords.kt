@@ -1,5 +1,8 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import com.haithamassoli.aywabayan.core.reminders.WirdAlert
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.wirdAsks
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
@@ -13,9 +16,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.surahName
-import com.haithamassoli.aywabayan.ui.reminders.PLANS
-import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
-import com.haithamassoli.aywabayan.ui.reminders.part
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
@@ -113,25 +113,11 @@ internal class WirdWords(
     suspend fun alerts(
         record: WirdRecord,
         local: Int,
-    ): List<WirdAlert> {
-        val today = record.today(local)
-        return (local..local + DAYS_AHEAD).flatMap { day ->
-            val on = wirdOn(record, if (day == local) today else day, today)
-            if (on.paused) return@flatMap emptyList()
-            val pending = on.stands.filter { it.pending }.groupBy { it.part }
-            val plans = on.stands.filter { it.surah == null }
-            // An open wird asks for nothing, so it speaks only where no other of the plans does or did.
-            val open =
-                PLANS !in pending && plans.none { it.state == WirdState.DONE } &&
-                    plans.any { it.state == WirdState.OPEN && it.value == 0 }
-            listOfNotNull(
-                WirdAlert(day, say(Res.string.wird_alert_open), mushaf = false, PLANS).takeIf { open },
-            ) +
-                pending.map { (part, stands) ->
-                    WirdAlert(day, asked(stands), stands.any { it.kind != WirdKind.TAFSIR }, part)
-                }
+    ): List<WirdAlert> =
+        wirdAsks(record, local, DAYS_AHEAD).map { ask ->
+            val body = if (ask.open) say(Res.string.wird_alert_open) else asked(ask.stands)
+            WirdAlert(ask.day, body, ask.stands.any { it.kind != WirdKind.TAFSIR }, ask.part)
         }
-    }
 
     /** «١٥ دقيقة من القراءة، و٤ صفحات من ختمتك». The whole portion and not what is left, so that it stands all day. */
     private suspend fun asked(stands: List<WirdStand>): String =

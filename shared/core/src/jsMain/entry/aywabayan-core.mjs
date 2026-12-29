@@ -66,6 +66,8 @@ export {
   wirdOutlookOf,
   wirdPrayerPages,
   wirdSurahPage,
+  ReminderBook,
+  reminderMethods,
   seededHifz,
   quizOrder,
   excerpts,

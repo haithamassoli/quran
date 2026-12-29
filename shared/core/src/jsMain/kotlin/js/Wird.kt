@@ -2,6 +2,9 @@
 
 package com.haithamassoli.aywabayan.core.js
 
+import com.haithamassoli.aywabayan.core.reminders.WirdAsk
+import com.haithamassoli.aywabayan.core.reminders.quietUntil
+import com.haithamassoli.aywabayan.core.reminders.wirdAsks
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
@@ -35,7 +38,12 @@ import kotlinx.serialization.builtins.ListSerializer
 import com.haithamassoli.aywabayan.core.wird.WirdClock as Clock
 import com.haithamassoli.aywabayan.core.wird.nextRamadan as ramadan
 
-/** The record of the daily portions, in memory between calls. Days are days since 1970-01-01, local. */
+/**
+ * The record of the daily portions, in memory between calls. Days are days since 1970-01-01, local.
+ *
+ * TooManyFunctions is suppressed, as on [HifzBook]: what is asked of the record is a method of what holds it.
+ */
+@Suppress("TooManyFunctions")
 @JsExport
 class WirdBook internal constructor(
     internal val record: WirdRecord,
@@ -88,6 +96,18 @@ class WirdBook internal constructor(
         val week = wirdWeek(record, WirdUnit.valueOf(unit.uppercase()), amounts.toList(), today)
         return json.encodeToString(WirdWeek.serializer(), week)
     }
+
+    /**
+     * `WirdAsk[]`: what [local], the day of the calendar, and the [days] after it are to be reminded of. The part of an
+     * ask is that of a `WirdAlert`.
+     */
+    fun asks(
+        local: Int,
+        days: Int,
+    ): String = json.encodeToString(ListSerializer(WirdAsk.serializer()), wirdAsks(record, local, days))
+
+    /** The `quietUntil` of the settings of the reminders, or `null` when nothing is paused on [day]. */
+    fun quietUntil(day: Int): Int? = record.quietUntil(day)
 
     /** Seconds the reader takes for a page. */
     fun pace(today: Int): Int = record.pace(today)
