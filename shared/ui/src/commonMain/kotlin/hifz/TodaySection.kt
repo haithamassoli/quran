@@ -21,12 +21,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzDayMode
-import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
-import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.pairOf
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
@@ -45,12 +42,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_empty_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_empty_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_exam
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_exam_today
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_late
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_left
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_light
@@ -68,7 +59,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_rest_recite
 import com.haithamassoli.aywabayan.ui.resources.hifz_rest_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_resume
 import com.haithamassoli.aywabayan.ui.resources.hifz_similar_due
-import com.haithamassoli.aywabayan.ui.resources.hifz_tonight
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -86,7 +76,7 @@ internal fun ColumnScope.TodaySection(
     val quiet = now.record.plan.quiet
     if (view.welcomes && !today.paused) WelcomeBack(now, changes, doors)
     Standing(today, quiet)
-    view.goal?.let { GoalLine(it, quiet) }
+    GoalCard(now, changes, doors)
     if (today.mode == HifzDayMode.LIGHT && today.total > 0) Quiet(stringResource(Res.string.hifz_light_now))
     Runs(today, doors)
     // The same days that have a usual portion: a lighter one, or a welcome back, asks for less and not for more.
@@ -306,56 +296,4 @@ private fun DuePairs(
         stringResource(Res.string.hifz_history_line, recitationPlace(first), recitationPlace(second)),
         onClick = { doors.open(HifzTestRoute(pairsTest(due))) },
     )
-}
-
-@Composable
-private fun GoalLine(
-    goal: HifzGoalView,
-    quiet: Boolean,
-) {
-    HifzCard {
-        Text(
-            when {
-                goal.tonight.isNotEmpty() -> {
-                    stringResource(Res.string.hifz_tonight, pagesText(goal.tonight))
-                }
-
-                goal.daysLeft <= 0 -> {
-                    stringResource(Res.string.hifz_goal_exam_today)
-                }
-
-                goal.goal.kind == HifzGoalKind.EXAM -> {
-                    stringResource(
-                        Res.string.hifz_goal_exam,
-                        counted(goal.daysLeft, DayForms),
-                    )
-                }
-
-                else -> {
-                    stringResource(Res.string.hifz_goal_taraweeh, counted(goal.daysLeft, DayForms))
-                }
-            },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (goal.daysLeft <= 0 || quiet) return@HifzCard
-        val left =
-            stringResource(
-                Res.string.hifz_goal_left,
-                counted(goal.pagesLeft, PageForms),
-                counted(goal.linesADay, LineForms),
-            )
-        val late = stringResource(Res.string.hifz_goal_late)
-        Hint(
-            when {
-                goal.pagesLeft == 0 -> stringResource(Res.string.hifz_goal_ready)
-                goal.onTime -> left
-                else -> "$left $late"
-            },
-        )
-    }
-}
-
-private fun pagesText(pages: List<Int>): String {
-    val first = pages.first().toArabicIndicDigits()
-    return if (pages.size == 1) first else "$first–${pages.last().toArabicIndicDigits()}"
 }

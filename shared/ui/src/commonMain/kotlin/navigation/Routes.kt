@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.navigation
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.core.hifz.HifzTemplate
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdTemplate
@@ -120,9 +121,11 @@ internal data class HifzTimeRoute(
 @Serializable
 internal data object HifzPlanRoute : Route
 
-/** «هدفي»: what to memorize and by when, or an exam to be ready for. */
+/** «هدفي»: what to memorize and by when, or an exam to be ready for; filled in from the ready target [template]. */
 @Serializable
-internal data object HifzGoalRoute : Route
+internal data class HifzGoalRoute(
+    val template: HifzTemplate? = null,
+) : Route
 
 /** A test to put together, or [saved], one of «اختباراتي», to change. */
 @Serializable

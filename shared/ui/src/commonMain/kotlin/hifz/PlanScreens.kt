@@ -9,12 +9,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
-import com.haithamassoli.aywabayan.core.hifz.HifzGoal
-import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
@@ -23,12 +20,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_again
 import com.haithamassoli.aywabayan.ui.resources.hifz_again_confirm
 import com.haithamassoli.aywabayan.ui.resources.hifz_again_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_in
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_kind_exam
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_kind_taraweeh
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_nights
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_none
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_when
 import com.haithamassoli.aywabayan.ui.resources.hifz_known_edit
 import com.haithamassoli.aywabayan.ui.resources.hifz_more_section
 import com.haithamassoli.aywabayan.ui.resources.hifz_pause
@@ -41,7 +32,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_setup_to
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_begin
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_lesson
 import com.haithamassoli.aywabayan.ui.resources.hifz_time_title
-import com.haithamassoli.aywabayan.ui.resources.hifz_today
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.stringResource
@@ -90,6 +80,7 @@ internal fun TimeScreen(
 @Composable
 internal fun PlanScreen(
     onBack: () -> Unit,
+    openGoal: () -> Unit,
     openKnown: () -> Unit,
     startAgain: () -> Unit,
     viewModel: HifzViewModel = koinViewModel(),
@@ -98,8 +89,14 @@ internal fun PlanScreen(
     HifzScaffold(stringResource(Res.string.hifz_settings), onBack) {
         val plan = now?.record?.plan ?: return@HifzScaffold
         PlanFields(plan, viewModel.changes::changePlan)
-        SectionTitle(Res.string.hifz_goal)
-        GoalFields(plan, now.today) { goal -> viewModel.changes.changePlan { it.copy(goal = goal) } }
+        HifzGroup {
+            SettingsRow(
+                stringResource(Res.string.hifz_goal),
+                ListItemDefaults.shapes(),
+                openGoal,
+                aimSummary(plan, now.today),
+            )
+        }
         SectionTitle(Res.string.hifz_more_section)
         HifzGroup {
             SettingsRow(
@@ -145,53 +142,6 @@ internal fun PlanScreen(
     }
 }
 
-/**
- * An exam on a day, or the nights of the taraweeh. The day is a count of days from today: a calendar would follow
- * the language of the device, and its digits.
- */
-@Composable
-private fun GoalFields(
-    plan: HifzPlan,
-    today: Int,
-    change: (HifzGoal?) -> Unit,
-) {
-    val goal = plan.goal
-    HifzGroup {
-        ConnectedChoices(
-            listOf(
-                stringResource(Res.string.hifz_goal_none),
-                stringResource(Res.string.hifz_goal_kind_exam),
-                stringResource(Res.string.hifz_goal_kind_taraweeh),
-            ),
-            goal?.kind?.ordinal?.plus(1) ?: 0,
-            { index ->
-                val kind = HifzGoalKind.entries.getOrNull(index - 1)
-                change(kind?.let { goal?.copy(kind = it) ?: HifzGoal(it, today + DAYS_IN_MONTH) })
-            },
-        )
-        if (goal == null) return@HifzGroup
-        val left = goal.day - today
-        val date = dateText(goal.day)
-        NumberRow(
-            stringResource(Res.string.hifz_goal_in),
-            when {
-                left > 0 -> stringResource(Res.string.hifz_goal_when, counted(left, DayForms), date)
-                left == 0 -> stringResource(Res.string.hifz_goal_when, stringResource(Res.string.hifz_today), date)
-                else -> date
-            },
-            // Once the day has come, only a number the reader writes moves it: closing the dialog must not.
-            left.takeIf { it > 0 },
-            FARTHEST_GOAL,
-        ) { days -> change(goal.copy(day = today + days)) }
-        PageRows(goal.firstPage, goal.lastPage) { first, last -> change(goal.copy(firstPage = first, lastPage = last)) }
-        if (goal.kind == HifzGoalKind.TARAWEEH) {
-            NumberRow(stringResource(Res.string.hifz_goal_nights), goal.nights, DAYS_IN_MONTH) { nights ->
-                change(goal.copy(nights = nights))
-            }
-        }
-    }
-}
-
 /** Two pages in order: moving one past the other takes it along. */
 @Composable
 internal fun PageRows(
@@ -202,6 +152,3 @@ internal fun PageRows(
     NumberRow(stringResource(Res.string.hifz_setup_from), first, Mushaf.PAGE_COUNT) { change(it, maxOf(it, last)) }
     NumberRow(stringResource(Res.string.hifz_setup_to), last, Mushaf.PAGE_COUNT) { change(minOf(it, first), it) }
 }
-
-private const val DAYS_IN_MONTH = 30
-private const val FARTHEST_GOAL = 999

@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.haithamassoli.aywabayan.core.hifz.HifzTemplate
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -47,6 +48,13 @@ class BackStackTest {
             mutableListOf<NavKey>(ReaderRoute(), SettingsRoute(), HifzPlanRoute, HifzStartRoute, HifzKnownRoute())
         stack.openBegunHifz()
         assertEquals(listOf<NavKey>(ReaderRoute(), SettingsRoute(), HifzRoute()), stack)
+    }
+
+    @Test
+    fun aTargetFromTheReadyOnesLeadsToItsPortionAndPastThem() {
+        val stack = mutableListOf<NavKey>(ReaderRoute(), WirdRoute(), WirdAddRoute, HifzGoalRoute(HifzTemplate.MULK))
+        stack.openAimedHifz()
+        assertEquals(listOf<NavKey>(ReaderRoute(), WirdRoute(), HifzRoute()), stack)
     }
 
     @Test
