@@ -1793,6 +1793,17 @@ body:has(.reader) > footer {
     display: none;
   }
 }
+/* On its side, text at its largest leaves no room for all of them even so: they scroll. */
+@media (height < 20rem) and (orientation: landscape) {
+  .tools-menu {
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .tool-pill {
+    flex: none;
+  }
+}
 .page-label {
   min-width: 2.25rem;
   text-align: center;
