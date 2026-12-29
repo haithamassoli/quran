@@ -27,7 +27,9 @@ type Doing = "mushaf" | "tafsir" | null;
 
 /** Something over the mushaf that the reader does not know of: the menus of its bars. */
 const covered = () =>
-  document.querySelector('dialog[open],[role="menu"],.tools-menu,.surah-navigator') !== null;
+  document.querySelector(
+    'dialog[open]:not([data-free]),[role="menu"],.tools-menu,.surah-navigator',
+  ) !== null;
 
 /** Whether a wird is in force: without one the app keeps no record of a reading nobody asked it to follow. */
 function follows(record: WirdRecord, today: number) {
