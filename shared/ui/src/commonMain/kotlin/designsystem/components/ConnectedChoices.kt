@@ -90,12 +90,13 @@ private fun ConnectedRow(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) = Layout(content, modifier) { buttons, constraints ->
+    if (buttons.isEmpty()) return@Layout layout(0, 0) {}
     val gap = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx()
     val gaps = gap * (buttons.size - 1)
     // The narrowest a button can be without breaking a word of its label.
     val words = buttons.map { it.minIntrinsicWidth(Constraints.Infinity) }
     val width = if (constraints.hasBoundedWidth) constraints.maxWidth else words.max() * buttons.size + gaps
-    val shares = sharesOf(width - gaps, words)
+    val shares = sharesOf((width - gaps).coerceAtLeast(0), words)
     val height = buttons.indices.maxOf { buttons[it].minIntrinsicHeight(shares[it]) }
     val placed = buttons.mapIndexed { index, button -> button.measure(Constraints.fixed(shares[index], height)) }
     layout(width, height) {

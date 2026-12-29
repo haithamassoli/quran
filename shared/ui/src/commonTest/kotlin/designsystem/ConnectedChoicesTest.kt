@@ -11,5 +11,6 @@ class ConnectedChoicesTest {
         assertEquals(listOf(120, 90, 90), sharesOf(300, listOf(120, 40, 60)))
         // No room for the words of all: none of them is squeezed out.
         assertEquals(listOf(100, 100, 100), sharesOf(300, listOf(200, 90, 90)))
+        assertEquals(listOf(0, 0, 0), sharesOf(0, listOf(200, 90, 90)))
     }
 }
