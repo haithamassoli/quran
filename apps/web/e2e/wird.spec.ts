@@ -124,3 +124,22 @@ test("on a phone on its side the day, its button and the week are seen without s
     await expect(save).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("a new khatma begins at the page being read when the reader chooses it", async ({ page }) => {
+  await reader(page);
+  await page.goto("/page/50?open=wird");
+  await press(page, /^ختمة في شهر/);
+  await expect(sheet(page).getByRole("radio", { name: /^الصفحة ١/ })).toBeChecked();
+  await sheet(page).getByText("حيث تقرأ الآن").click();
+  // The page that adjusts it opens on the same choice, and going back keeps it.
+  await press(page, "تخصيص");
+  await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("50");
+  await press(page, "رجوع");
+  await expect(sheet(page).getByRole("radio", { name: /^الصفحة ٥٠/ })).toBeChecked();
+  await press(page, "ابدأ");
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("aywabayan.wird") ?? "{}").khatma?.read),
+    )
+    .toBe("1-49");
+});

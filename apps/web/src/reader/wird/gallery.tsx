@@ -135,12 +135,18 @@ export function Preview({
   offer: { template, command },
   wird: { book, today },
   words,
+  page,
+  startAt,
   begin,
   customize,
 }: {
   offer: Offer;
   wird: Wird;
   words: WirdWords;
+  /** The page being read. */
+  page: number;
+  /** Has the khatma of the offer start at a page. */
+  startAt: (page: number) => void;
   begin: () => void;
   customize: () => void;
 }) {
@@ -178,12 +184,35 @@ export function Preview({
       form
       footFirst
       first={
-        <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <span className="wird-tile large">
-            <Icon aria-hidden />
-          </span>
-          <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
-        </div>
+        <>
+          <div className="flex flex-col items-center gap-3 py-4 text-center">
+            <span className="wird-tile large">
+              <Icon aria-hidden />
+            </span>
+            <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
+          </div>
+          {/* One under way goes on from its own page. */}
+          {command.type === "khatma" && page > 1 && (
+            <fieldset className="wird-starts">
+              <legend>{t("startsAt")}</legend>
+              {[1, page].map((start) => (
+                <label key={start}>
+                  <input
+                    type="radio"
+                    name="starts"
+                    className="sr-only"
+                    checked={(command.at ?? 1) === start}
+                    onChange={() => startAt(start)}
+                  />
+                  <span>{t("startsPage", { page: formatNumber(start) })}</span>
+                  <small>
+                    {start === 1 ? words.name({ kind: "surah", surah: 1 }) : t("startsHere")}
+                  </small>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </>
       }
       second={
         <>

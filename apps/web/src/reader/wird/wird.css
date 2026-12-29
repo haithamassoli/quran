@@ -320,6 +320,62 @@ button.wird-row:hover {
 .wird-facts dd {
   font-weight: 600;
 }
+/*
+ * Where a new khatma starts: two choices side by side, under what the plan comes to. On a phone on its side they stay in
+ * the other column, under the name alone, so that they and the plan are seen together.
+ */
+.wird-halves:has(.wird-starts) > .wird-half {
+  display: contents;
+}
+.wird-starts {
+  order: 1;
+}
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  .wird-halves:has(.wird-starts) > .wird-half {
+    display: flex;
+  }
+  .wird-half:has(.wird-starts) .wird-tile {
+    display: none;
+  }
+  .wird-half:has(.wird-starts) > :first-child {
+    padding-block: 0;
+  }
+}
+.wird-starts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.wird-starts legend {
+  padding: 0 0.25rem 0.375rem;
+  font-weight: 600;
+}
+.wird-starts label {
+  position: relative;
+  padding: 0.75rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--card);
+  cursor: pointer;
+}
+.wird-starts label:has(:checked) {
+  border-color: var(--primary);
+  background: var(--primary-container);
+}
+.wird-starts label:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.wird-starts :is(span, small) {
+  display: block;
+}
+.wird-starts span {
+  font-weight: 600;
+}
+.wird-starts small {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
 .wird-tile {
   display: grid;
   flex-shrink: 0;

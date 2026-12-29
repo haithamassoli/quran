@@ -27,6 +27,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
   also changes it afterwards.
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
+- On the web a new khatma can start at the page being read; the beginning of the mushaf is chosen at first.
 - What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.

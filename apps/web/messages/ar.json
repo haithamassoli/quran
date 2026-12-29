@@ -2083,6 +2083,9 @@
       "length": "المدة"
     },
     "noAmount": "بلا مقدار",
+    "startsAt": "تبدأ من",
+    "startsPage": "الصفحة {page}",
+    "startsHere": "حيث تقرأ الآن",
     "everyDay": "كل يوم",
     "replaces": "يحل محل وردك الحالي.",
     "keepsPage": "تبقى في صفحة {page} وتتغيّر الخطة.",

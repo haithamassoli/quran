@@ -1689,6 +1689,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       )}
       {(overlay === "wird" || overlay === "wird-edit" || overlay === "wird-progress") && (
         <WirdSheet
+          page={page.page}
           first={overlay === "wird-progress" ? "progress" : undefined}
           onBack={
             overlay === "wird-edit"

@@ -44,7 +44,10 @@ export function WirdSheet({
   onReminders,
   onBack,
   first,
+  page,
 }: {
+  /** The page being read, where a new khatma can start. */
+  page: number;
   onClose: () => void;
   /** «تابع القراءة»: back to the page, or to [page]; or to the tafsir, whose time counts for its own wird. */
   onRead: (page?: number, tafsir?: boolean) => void;
@@ -218,6 +221,18 @@ export function WirdSheet({
             offer={screen.offer}
             wird={wird}
             words={words}
+            page={page}
+            // Kept on the way to «تخصيص» and back.
+            startAt={(at) =>
+              screen.offer.command.type === "khatma" &&
+              setWay([
+                ...way.slice(0, -1),
+                {
+                  at: "preview",
+                  offer: { ...screen.offer, command: { ...screen.offer.command, at } },
+                },
+              ])
+            }
             begin={() => begin(screen.offer.command)}
             customize={() => go({ at: "custom", start: screen.offer.command })}
           />

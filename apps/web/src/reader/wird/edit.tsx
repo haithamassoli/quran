@@ -431,7 +431,7 @@ export function KhatmaEdit({
   /** Where the reader is in a part of the mushaf: on from the page of the khatma under way, when it is that part. */
   const placeIn = (of: number, to: number) => (going && same(of, to) ? going.next : of);
   // Until the reader says another page it is the one the record knows, which another device can move meanwhile.
-  const [said, setSaid] = useState<number | null>(null);
+  const [said, setSaid] = useState(start?.type === "khatma" ? (start.at ?? null) : null);
   const at = said ?? placeIn(firstPage, lastPage);
   const most = lastPage - firstPage + 1;
   const [asking, setAsking] = useState(false);
