@@ -27,19 +27,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.haithamassoli.aywabayan.core.reminders.PrayerTime
+import com.haithamassoli.aywabayan.core.reminders.ReminderDay
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
-import com.haithamassoli.aywabayan.ui.reminders.PrayerPlanner
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.place
+import com.haithamassoli.aywabayan.ui.reminders.prayerPlanner
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_location
@@ -167,7 +167,7 @@ internal class PrayerDays(
 @Composable
 internal fun rememberPrayerDays(settings: ReminderSettings): PrayerDays {
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
-    val days = remember(now, settings, ReminderDigits.western) { PrayerPlanner(settings).days(now, 2) }
+    val days = remember(now, settings, ReminderDigits.western) { prayerPlanner(settings).days(now, 2) }
     val (today, tomorrow) = days
     val next = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow.prayers.first()
 

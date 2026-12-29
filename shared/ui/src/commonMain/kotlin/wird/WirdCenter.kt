@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.isIn
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.after
@@ -18,7 +20,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
 import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
-import com.haithamassoli.aywabayan.ui.reminders.isIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview

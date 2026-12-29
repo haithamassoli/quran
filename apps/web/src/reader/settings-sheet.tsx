@@ -1,6 +1,7 @@
 /**
- * Settings, a split point of its own (features.ts). Its sections about the account, the memorization and the backup are
- * others: they bring Zod and most of the Kotlin core, which a reader who came to change a colour does not need.
+ * Settings, a split point of its own (features.ts). Its sections about the account, the memorization, the reminders and
+ * the backup are others: they bring Zod and most of the Kotlin core, which a reader who came to change a colour does not
+ * need.
  */
 import { Mail, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -15,8 +16,15 @@ import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
-import { AccountSection, BackupRows, MemorizationRows, MemorizedScope } from "./parts";
+import {
+  AccountSection,
+  BackupRows,
+  MemorizationRows,
+  MemorizedScope,
+  ReminderRows,
+} from "./parts";
 import { canVibrate } from "./practice/chime";
+import { pushSupported, remindersOffered } from "./reminders/present";
 import type { BooleanKey, Preferences } from "./settings";
 import {
   isPlace,
@@ -90,6 +98,8 @@ export function SettingsSheet({
           vibrates: canVibrate(),
           accounts: server !== undefined,
           signedIn,
+          reminders: remindersOffered,
+          pushes: pushSupported(),
         }),
       ),
     [t, undo, coloured, signedIn],
@@ -305,6 +315,8 @@ function SectionRows({
       );
     case "MEMORIZATION":
       return <MemorizationRows onLeave={onLeave} />;
+    case "NOTIFICATIONS":
+      return <ReminderRows onLeave={onLeave} />;
     case "BACKUP":
       return <BackupRows catalog={catalog} undo={undo} />;
     case "HELP":

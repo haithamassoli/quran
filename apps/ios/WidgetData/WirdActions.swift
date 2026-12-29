@@ -6,7 +6,7 @@ import UserNotifications
 /// the unit tests compile this file without the framework. The answers are the ids of `WirdAnswer`.
 enum WirdActions {
     static let kind = "wird"
-    /// The part of all the wirds but the surahs (`WirdTimes.kt`), which have reminders of their own.
+    /// The part of all the wirds but the surahs (`WirdAsk.kt`), which have reminders of their own.
     static let plans = "plans"
     private static let prefix = "wird:"
 

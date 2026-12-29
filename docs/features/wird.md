@@ -79,17 +79,17 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 - «إيقاف مؤقت» stops every wird and silences the reminder of «حفظي» too. The ring leaves the bars.
 - «أتممت وردك اليوم» comes when reading in the app completes the day, not an amount added by hand.
 
-## Reminder and widget (phones only)
+## Reminder and widget
 
-- «تذكير بوردي» is off at first and offered with each ready wird while it is («ذكّرني به», and «ذكّرني بأورادي» beside
+- On the phones «تذكير بوردي» is off at first and offered with each ready wird while it is («ذكّرني به», and «ذكّرني بأورادي» beside
   others, which it turns on for as well), and on the screen during the first week. It is also in «تعديل الأوراد» and in
-  [«الإشعارات والأذان»](reminders.md).
+  [«الإشعارات والأذان»](reminders.md), on the web in «الإشعارات» alone.
 - All the wirds share one reminder. Only a surah can have a time of its own, and what falls on one time comes as one
   notification. «الكهف» comes after Fajr unless the reader chose otherwise: after Isha its day would be over. «الملك»
   comes after Isha, whenever the others do. These times stay on the device, as the other reminders do.
 - Its text gives the whole portion, not what is left. What is done, paused or free has none. An answer to one
   that came before a pause still counts.
-- Its buttons work with the app closed, and the reply takes its place without a sound. «قرأت من مصحفي» adds what the
+- Its buttons (phones only) work with the app closed, and the reply takes its place without a sound. «قرأت من مصحفي» adds what the
   mushaf's wirds the notification is about still lack, and is missing when it is about tafsir alone. «إيقاف مؤقت»
   is for three days, and the reply can make it a week. «تراجع» takes the answer back and removes the notification.
 - After midnight «قرأت من مصحفي» still counts for the day of the reminder, and «إيقاف مؤقت» starts on the new day.
@@ -101,7 +101,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 
 ## Where the web differs
 
-- It has no reminder and no widget, and hides the ring in a very narrow window.
+- It has no widget, and hides the ring in a very narrow window.
 - Reading by hand is added to today only; on the phones a tap on an earlier day adds to that one too.
 
 The record is in the backup and [synced](../internals/sync.md): what two devices read on one day adds up.

@@ -9,11 +9,11 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.core.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
-import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
-import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import com.haithamassoli.aywabayan.ui.wird.WirdCenter
 import com.haithamassoli.aywabayan.ui.wird.WirdReply
 import org.koin.core.context.GlobalContext

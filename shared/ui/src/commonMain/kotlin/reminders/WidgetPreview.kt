@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
-import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
+import com.haithamassoli.aywabayan.core.reminders.ReminderText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -43,11 +41,7 @@ internal fun widgetClock(
 ): String {
     if (!countdown) {
         val local = Instant.fromEpochMilliseconds(now).toLocalDateTime(zone).time
-        return local.clockLabel(
-            text.string(Res.string.bookmark_time_am),
-            text.string(Res.string.bookmark_time_pm),
-            showSeconds = true,
-        )
+        return local.clockLabel(text.am, text.pm, showSeconds = true)
     }
     val seconds = ((next - now).coerceAtLeast(0) + SECOND_MILLIS - 1) / SECOND_MILLIS
     val hours = seconds / SECONDS_PER_HOUR

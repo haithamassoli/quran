@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.reminders
 
-import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.core.reminders.ReminderEvent
 import java.util.concurrent.TimeUnit
 
 private const val THROUGH_NEXT_FRIDAY = 8

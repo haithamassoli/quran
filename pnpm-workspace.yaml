@@ -7,6 +7,12 @@ packages:
 catalog:
   "@tilawa/core": 2.5.1
   onnxruntime-web: 1.30.0
+  # The time zones of kotlinx-datetime in @aywabayan/core. Pinned exactly, as Gradle reads the versions from here for the
+  # tests of shared/core. A new release of the second often carries new clock changes. It requires a recent core, not
+  # the 3.2.0 that kotlinx-datetime declares, and both have to use the same one. After a change here run
+  # `./gradlew kotlinUpgradePackageLock` too.
+  "@js-joda/core": 6.3.2
+  "@js-joda/timezone": 3.2.1
   "@base-ui/react": ^1.9.0
   # Pre-1.0, so pinned exactly. It accepts better-auth 1.7 only: move the two together.
   "@convex-dev/better-auth": 0.13.1

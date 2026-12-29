@@ -14,8 +14,7 @@ sealed interface SettingsTarget {
 }
 
 /**
- * The sections of Settings, in the order every platform lists them. The web has no [NOTIFICATIONS], no [WIDGETS] and no
- * [DOWNLOADS].
+ * The sections of Settings, in the order every platform lists them. The web has no [WIDGETS] and no [DOWNLOADS].
  */
 enum class SettingsSection(
     vararg keywords: String,

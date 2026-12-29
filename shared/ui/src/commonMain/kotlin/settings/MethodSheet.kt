@@ -22,22 +22,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.reminders.ANGLE_STEP
+import com.haithamassoli.aywabayan.core.reminders.AUTO_METHOD
+import com.haithamassoli.aywabayan.core.reminders.CUSTOM_METHOD
+import com.haithamassoli.aywabayan.core.reminders.MAX_ANGLE
+import com.haithamassoli.aywabayan.core.reminders.MIN_ANGLE
+import com.haithamassoli.aywabayan.core.reminders.PrayerTime
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.core.reminders.methodKeys
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.reminders.ANGLE_STEP
-import com.haithamassoli.aywabayan.ui.reminders.AUTO_METHOD
-import com.haithamassoli.aywabayan.ui.reminders.CUSTOM_METHOD
-import com.haithamassoli.aywabayan.ui.reminders.MAX_ANGLE
-import com.haithamassoli.aywabayan.ui.reminders.MIN_ANGLE
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
-import com.haithamassoli.aywabayan.ui.reminders.method
-import com.haithamassoli.aywabayan.ui.reminders.methodKeys
 import com.haithamassoli.aywabayan.ui.reminders.methodName
-import com.haithamassoli.aywabayan.ui.reminders.prayerMethods
+import com.haithamassoli.aywabayan.ui.reminders.presetRegion
 import com.haithamassoli.aywabayan.ui.reminders.todayTimes
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.method_auto_region
@@ -112,8 +111,8 @@ private fun methodRegion(
 ): String =
     when (key) {
         AUTO_METHOD -> {
-            val auto = settings.copy(method = AUTO_METHOD).method()
-            stringResource(Res.string.method_auto_region, stringResource(auto.name))
+            val auto = settings.copy(method = AUTO_METHOD).methodName()
+            stringResource(Res.string.method_auto_region, stringResource(auto))
         }
 
         CUSTOM_METHOD -> {
@@ -121,7 +120,7 @@ private fun methodRegion(
         }
 
         else -> {
-            stringResource(prayerMethods.getValue(key).region ?: methodName(key))
+            stringResource(presetRegion(key))
         }
     }.displayDigits()
 
@@ -129,7 +128,7 @@ private fun methodRegion(
 @Composable
 internal fun methodSummary(settings: ReminderSettings): String =
     when (settings.method) {
-        AUTO_METHOD -> stringResource(Res.string.method_auto_summary, stringResource(settings.method().name))
+        AUTO_METHOD -> stringResource(Res.string.method_auto_summary, stringResource(settings.methodName()))
         CUSTOM_METHOD -> stringResource(methodName(CUSTOM_METHOD)) + ": " + methodRegion(CUSTOM_METHOD, settings)
         else -> stringResource(methodName(settings.method))
     }.displayDigits()

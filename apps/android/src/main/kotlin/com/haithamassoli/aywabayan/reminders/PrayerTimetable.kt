@@ -6,8 +6,8 @@ import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.annotation.DrawableRes
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
+import com.haithamassoli.aywabayan.core.reminders.PrayerTime
+import com.haithamassoli.aywabayan.core.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks

@@ -23,6 +23,7 @@ on:
       - packages/**
       - shared/core/**
       - shared/ui/src/commonMain/composeResources/files/search/**
+      - shared/ui/src/commonMain/composeResources/files/prayer_cities.tsv
       - gradle/**
       - build-logic/**
       - "**/*.gradle.kts"
@@ -41,6 +42,7 @@ on:
       - packages/**
       - shared/core/**
       - shared/ui/src/commonMain/composeResources/files/search/**
+      - shared/ui/src/commonMain/composeResources/files/prayer_cities.tsv
       - gradle/**
       - build-logic/**
       - "**/*.gradle.kts"

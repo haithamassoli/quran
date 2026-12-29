@@ -41,10 +41,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.haithamassoli.aywabayan.core.reminders.PrayerTime
+import com.haithamassoli.aywabayan.core.reminders.ReminderDay
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.SECOND_MILLIS
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber

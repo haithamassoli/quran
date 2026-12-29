@@ -17,7 +17,11 @@ function server() {
 type Server = ReturnType<typeof server>;
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 interface Change {
   key: string;
@@ -272,4 +276,137 @@ it("gives a phone its session once, for the secret it began with, and keeps noth
   const { code, answer } = await claim(secret);
   expect((await answer.json()).token).toBe(session);
   expect((await post(t, "/phone/session", { code, secret })).status).toBe(401);
+});
+
+// The reminders of the site (push.ts).
+
+const browser = "https://fcm.googleapis.com/fcm/send/one";
+const browsers = (t: Server) => t.run((ctx) => ctx.db.query("browsers").collect());
+
+/** The pair of keys the server signs with, as scripts/vapid-keys.mjs makes them. */
+async function keys() {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ]);
+  const raw = Buffer.from(await crypto.subtle.exportKey("raw", pair.publicKey)).toString(
+    "base64url",
+  );
+  vi.stubEnv("VAPID_PUBLIC_KEY", raw);
+  const { d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  vi.stubEnv("VAPID_PRIVATE_KEY", d);
+  return { publicKey: pair.publicKey, raw };
+}
+
+/** Lets [ms] go by, with the functions due in it and the action the last of them starts. */
+async function pass(t: Server, ms: number) {
+  for (const time of [ms, 1]) {
+    await vi.advanceTimersByTimeAsync(time);
+    await t.finishInProgressScheduledFunctions();
+  }
+}
+
+/** What reaches the push services, each answering with the next of [statuses] and then with 201. */
+function pushServices(...statuses: number[]) {
+  const sent: { endpoint: string; headers: Record<string, string>; body?: unknown }[] = [];
+  vi.stubGlobal("fetch", async (endpoint: string, { headers, body }: RequestInit) => {
+    sent.push({ endpoint, headers: headers as Record<string, string>, body });
+    return new Response(null, { status: statuses.shift() ?? 201 });
+  });
+  return sent;
+}
+
+it("wakes a browser at each of its times, with a permit its push service can check and nothing to read", async () => {
+  vi.useFakeTimers({ now: 1_800_000_000_000 });
+  const { publicKey, raw } = await keys();
+  const sent = pushServices(503);
+  const t = server();
+  const now = Date.now();
+  const clock = await t.mutation(api.push.plan, {
+    endpoint: browser,
+    times: [now + 120_000, now + 60_000, now + 59_000, now - 1],
+  });
+  expect(clock).toBe(now);
+  expect((await browsers(t))[0]?.times).toEqual([now + 60_000, now + 120_000]);
+
+  await pass(t, 60_000);
+  expect(sent).toHaveLength(1);
+  // The service was down: once more, while the next time waits as before.
+  expect((await browsers(t))[0]?.times).toEqual([now + 120_000]);
+  await pass(t, 30_000);
+  expect(sent).toHaveLength(2);
+  await pass(t, 30_000);
+  expect(sent).toHaveLength(3);
+  expect(await browsers(t)).toEqual([]);
+
+  const [first] = sent;
+  expect(first?.body).toBeUndefined();
+  const [, token = "", key] =
+    /^vapid t=(.+), k=(.+)$/.exec(first?.headers.Authorization ?? "") ?? [];
+  expect(key).toBe(raw);
+  const [head, claims = "", signature = ""] = token.split(".");
+  const signed = new TextEncoder().encode(`${head}.${claims}`);
+  const checked = { name: "ECDSA", hash: "SHA-256" };
+  const bytes = Buffer.from(signature, "base64url");
+  expect(await crypto.subtle.verify(checked, publicKey, bytes, signed)).toBe(true);
+  expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toEqual({
+    aud: "https://fcm.googleapis.com",
+    exp: 1_800_000_060 + 12 * 60 * 60,
+    sub: "https://quran.test",
+  });
+});
+
+it("forgets a browser that is gone or asks for nothing more", async () => {
+  vi.useFakeTimers({ now: 1_800_000_000_000 });
+  await keys();
+  const sent = pushServices(410);
+  const t = server();
+  const plan = (...times: number[]) =>
+    t.mutation(api.push.plan, { endpoint: browser, times: times.map((at) => Date.now() + at) });
+  await plan(60_000, 120_000);
+  await pass(t, 60_000);
+  expect(await browsers(t)).toEqual([]);
+
+  await plan(60_000);
+  await plan();
+  await pass(t, 100_000);
+  expect(sent).toHaveLength(1);
+});
+
+it("gives up an address that is only ever refused, and takes no more than a day of reminders can hold", async () => {
+  vi.useFakeTimers({ now: 1_800_000_000_000 });
+  await keys();
+  const sent = pushServices(...Array(10).fill(403));
+  const t = server();
+  const minutes = (count: number, apart: number) =>
+    Array.from({ length: count }, (_, i) => Date.now() + (i + 1) * apart * 60_000);
+  await t.mutation(api.push.plan, { endpoint: browser, times: minutes(10, 1) });
+  for (let i = 0; i < 10; i++) await pass(t, 60_000);
+  expect(sent).toHaveLength(5);
+  expect(await browsers(t)).toEqual([]);
+
+  // 32 adhkar a day and all the rest, forty days ahead.
+  await t.mutation(api.push.plan, { endpoint: browser, times: minutes(2400, 24) });
+  await expect(
+    t.mutation(api.push.plan, { endpoint: browser, times: minutes(101, 1) }),
+  ).rejects.toThrow("too-many");
+});
+
+it("sends to push services alone", async () => {
+  const t = server();
+  for (const endpoint of [
+    "http://fcm.googleapis.com/fcm/send/one",
+    "https://fcm.googleapis.com.evil.test/one",
+    "https://fcm.googleapis.com:8443/one",
+    "https://evil.test/#fcm.googleapis.com",
+    "https://127.0.0.1/one",
+    "nothing",
+  ])
+    await expect(t.mutation(api.push.plan, { endpoint, times: [] })).rejects.toThrow("unsupported");
+  for (const endpoint of [
+    "https://updates.push.services.mozilla.com/wpush/v2/one",
+    "https://web.push.apple.com/one",
+    "https://wns2-par02p.notify.windows.com/w/?token=one",
+  ])
+    await t.mutation(api.push.plan, { endpoint, times: [] });
 });

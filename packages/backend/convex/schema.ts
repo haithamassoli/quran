@@ -67,4 +67,19 @@ export default defineSchema({
     token: v.string(),
     expiresAt: v.number(),
   }).index("by_code", ["code"]),
+
+  /**
+   * A browser that asked to be reminded (push.ts), of no account: whoever knows the address can only wake that browser.
+   * What each of the times is for stays in it.
+   */
+  browsers: defineTable({
+    /** Where its push service takes a message for it. */
+    endpoint: v.string(),
+    /** The times to wake it at that are still to come, the next one first, in milliseconds. */
+    times: v.array(v.number()),
+    /** The function that waits for the next one. */
+    alarm: v.id("_scheduled_functions"),
+    /** How many messages of this plan its push service refused. */
+    refused: v.optional(v.number()),
+  }).index("by_endpoint", ["endpoint"]),
 });

@@ -67,6 +67,11 @@ export const loadMemorizationSheet = localized(() =>
 export const loadMemorizedScope = localized(() =>
   import("./settings-memorization").then((m) => m.MemorizedScope),
 );
+export const loadReminderRows = localized(() =>
+  import("./reminders/section").then((m) => m.ReminderRows),
+);
+// The plan of the reminders, with the calculation of the times: only for a reader who has any.
+export const loadReminders = () => import("./reminders/plan").then((m) => m.keepReminders);
 export const loadBackupRows = localized(() => import("./backup/rows").then((m) => m.BackupRows));
 export const loadTour = localized(() => import("./tour").then((m) => m.Tour));
 export const loadNews = localized(() => import("./news").then((m) => m.News));

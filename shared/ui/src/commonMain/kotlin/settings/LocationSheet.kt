@@ -31,17 +31,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.reminders.DEVICE_CITY
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
-import com.haithamassoli.aywabayan.ui.reminders.DEVICE_CITY
 import com.haithamassoli.aywabayan.ui.reminders.LocationProblem
 import com.haithamassoli.aywabayan.ui.reminders.LocationStatus
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.place
-import com.haithamassoli.aywabayan.ui.reminders.searchCities
+import com.haithamassoli.aywabayan.ui.reminders.prayerCities
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_my_location
 import com.haithamassoli.aywabayan.ui.resources.ic_refresh
@@ -74,7 +74,7 @@ internal fun LocationSheet(
     // Before a search the chosen city leads the list, where the reader sees it is the one in use.
     val cities =
         remember(text, settings.city) {
-            val found = searchCities(text)
+            val found = prayerCities.search(text)
             val chosen = found.firstOrNull { it.id == settings.city }
             if (text.isBlank() && chosen != null) listOf(chosen) + (found - chosen) else found
         }
@@ -199,7 +199,7 @@ internal fun placeLabel(settings: ReminderSettings): String {
     val place = settings.place()
     val name = place.name
     if (name != null) return stringResource(Res.string.reminders_place, name, place.country.orEmpty())
-    val latitude = decimal(place.coordinates.latitude)
-    val longitude = decimal(place.coordinates.longitude)
+    val latitude = decimal(place.latitude)
+    val longitude = decimal(place.longitude)
     return stringResource(Res.string.reminders_coordinates, latitude, longitude)
 }

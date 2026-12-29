@@ -4,6 +4,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
@@ -13,7 +14,6 @@ import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
 import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.navigation.WirdRoute
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.alert_prayers
 import com.haithamassoli.aywabayan.ui.resources.hifz_reminder

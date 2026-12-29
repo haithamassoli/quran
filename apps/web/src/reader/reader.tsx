@@ -23,6 +23,7 @@ import {
   loadMediaSession,
   loadPager,
   loadPlayer,
+  loadReminders,
   loadSimilarMarks,
   loadWird,
 } from "./features";
@@ -75,6 +76,14 @@ import {
 import { leftPage, rememberPage } from "./place";
 import { ahead, preload, savesData } from "./preload";
 import { within } from "./prepare";
+import {
+  type Door,
+  forgetDoor,
+  hasReminders,
+  isDoor,
+  remindersOffered,
+  takeDoor,
+} from "./reminders/present";
 import { recall, remember, usePreferences } from "./settings";
 import type { Way } from "./settings-sheet";
 import { TwoPages } from "./sheet";
@@ -207,10 +216,13 @@ interface Start {
   book?: number;
   /** The page opens on the section of the account: a sign-in came back, or a link leads there. */
   back?: Return;
+  /** A notification opened the page. */
+  door?: Door;
 }
 async function start(surah?: number): Promise<Start | null> {
   // First, and before anything is waited for: a token leaves the address at once.
   const back = takeReturn();
+  const door = takeDoor();
   const turning = turnsPages() ? pager.ask() : undefined;
   turning?.catch(() => {});
   const catalog = await readData<Catalog | null>("catalog");
@@ -261,6 +273,7 @@ async function start(surah?: number): Promise<Start | null> {
     linked,
     book,
     back,
+    door,
   };
 }
 
@@ -307,7 +320,7 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   const opening = greeting({
     path: location.pathname,
     hash: location.hash,
-    back: Boolean(initial.back),
+    back: Boolean(initial.back || initial.door),
     reopens: Boolean(initial.reopen),
     toured: recall("reader-tour"),
     news: recall("reader-news"),
@@ -337,6 +350,7 @@ type Overlay =
   | "search"
   | "settings"
   | "account"
+  | "reminders"
   | "picker"
   | "voice"
   | "tour"
@@ -361,6 +375,7 @@ const sheets: Record<
   search: SearchSheet,
   settings: SettingsSheet,
   account: SettingsSheet,
+  reminders: SettingsSheet,
   picker: TafsirPicker,
   voice: undefined,
   tour: Tour,
@@ -441,7 +456,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     }
     return savedMode(stored);
   });
-  const [overlay, setOverlay] = useState<Overlay | undefined>(initial.back ? "account" : opening);
+  const [overlay, setOverlay] = useState<Overlay | undefined>(
+    initial.back ? "account" : (initial.door ?? opening),
+  );
   const { waiting, waitFor, wishFor, whenHere } = useOpening();
   // For what runs once some code is here: the page may have turned since it was asked for.
   const latest = useSteady({ apply });
@@ -525,6 +542,28 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         () => {},
       );
   }, [back]);
+  // The reminders are planned anew at each visit, or they would end.
+  useEffect(() => {
+    forgetDoor();
+    if (hasReminders())
+      loadReminders().then(
+        (keepReminders) => keepReminders(),
+        () => {},
+      );
+  }, []);
+  // A notification pressed while the reader is open (public/sw.js), Settings on another section among it.
+  const [knocks, setKnocks] = useState(0);
+  const openDoor = useEffectEvent((door: Door) => {
+    setKnocks(knocks + 1);
+    open(door);
+  });
+  useEffect(() => {
+    const told = ({ data }: MessageEvent) => {
+      if (isDoor(data?.door)) openDoor(data.door);
+    };
+    navigator.serviceWorker?.addEventListener("message", told);
+    return () => navigator.serviceWorker?.removeEventListener("message", told);
+  }, []);
   const [offer, setOffer] = useState<Receipt & { message: string }>();
   const backup = useFirstTranslations("Backup");
   useEffect(() => {
@@ -1441,16 +1480,23 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           }}
         />
       )}
-      {(overlay === "settings" || overlay === "account" || onPlan) &&
-        (mode === "practice" && overlay !== "account" ? (
+      {(overlay === "settings" || overlay === "account" || overlay === "reminders" || onPlan) &&
+        (mode === "practice" && overlay !== "account" && overlay !== "reminders" ? (
           <MemorizationSheet onClose={close} onLeave={leaveSettings} />
         ) : (
           <SettingsSheet
+            key={knocks}
             catalog={catalog}
             preferences={preferences}
             onClose={close}
             onLeave={leaveSettings}
-            initial={overlay === "account" ? "ACCOUNT" : undefined}
+            initial={
+              overlay === "account"
+                ? "ACCOUNT"
+                : overlay === "reminders" && remindersOffered
+                  ? "NOTIFICATIONS"
+                  : undefined
+            }
           />
         ))}
       {overlay === "display" && (
@@ -1468,6 +1514,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           catalog={catalog}
           first={overlay === "hifz-tests" ? "tests" : undefined}
           onBack={overlay === "hifz-plan" ? () => open("settings") : undefined}
+          onReminders={() => open("reminders")}
           onClose={close}
           onRead={(n, key) => {
             if (mode === "practice") leaveSession();
@@ -1502,6 +1549,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       {(overlay === "wird" || overlay === "wird-edit") && (
         <WirdSheet
           onBack={overlay === "wird-edit" ? () => open("settings") : undefined}
+          onReminders={() => open("reminders")}
           onClose={close}
           onRead={(n, toTafsir) => {
             // In a view whose time counts for the wird, lent and not kept as the reader’s own.

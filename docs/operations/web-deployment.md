@@ -16,7 +16,8 @@ site deploys production; a pull request from this repository gets a preview, whe
 ([accounts-server.md](accounts-server.md)).
 
 The workflow needs the secret `VERCEL_TOKEN` and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. The Vercel
-project has `QURAN_ASSETS_URL`, `NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CONVEX_SITE_URL` in its environment.
+project has `QURAN_ASSETS_URL`, `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONVEX_SITE_URL` and
+`NEXT_PUBLIC_VAPID_PUBLIC_KEY` in its environment.
 
 ### Where the pack is
 

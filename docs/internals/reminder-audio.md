@@ -2,7 +2,7 @@
 paths:
   - "apps/android/src/main/res/raw/**"
   - "apps/ios/iosApp/Sounds/**"
-  - "shared/ui/src/commonMain/kotlin/reminders/DailyAlerts.kt"
+  - "shared/core/src/commonMain/kotlin/reminders/DailyAlerts.kt"
 ---
 
 # Mobile reminder audio

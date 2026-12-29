@@ -1,7 +1,7 @@
 // The site's service worker. Every visitor gets it (src/components/service-worker.tsx), and the reader's offline
 // download (src/reader/offline.tsx) registers it as well before it relies on it. Network first for pages: a page
 // comes from a cache only when the network fails. Never cache searches, user input, RSC payloads or third-party
-// requests.
+// requests. It also shows the reminders, at the end of this file.
 
 // The reader's offline cache (src/reader/offline.tsx), filled only on an explicit download. Its name stays across
 // versions: the shell in it carries its own version, so an older one still opens offline until the reader downloads
@@ -136,6 +136,92 @@ self.addEventListener("fetch", (event) => {
         .match(request, { cacheName: immutable ? undefined : readerCache, ignoreVary: true })
         .catch(() => undefined);
       return cached ?? fetch(request);
+    })(),
+  );
+});
+
+// The reminders. The server wakes this worker at each of their times, with a push that says nothing: what there is to
+// say is in the plan that the reader's own page left here (src/reader/reminders/plan.ts).
+const reminderCache = "aywabayan-reminders-v1";
+const planPath = "/reminders/plan";
+/** The time of the last reminder shown, so that a push that comes twice does not show the one before the next. */
+const shownPath = "/reminders/shown";
+/** How far the clock of this device was behind the server's when the plan was sent: the server is what keeps time. */
+const clockPath = "/reminders/clock";
+
+const minute = 60_000;
+/** What is left of the difference between the clock of the server and that of this device ([clockPath]). */
+const early = 2 * minute;
+/** As on Android: what is older than this reminds of nothing. */
+const late = 60 * minute;
+
+const kept = async (cache, path) => (await cache.match(path))?.json();
+
+/** What a push at [here] is about: every reminder of one time, or without one a word to open the site. */
+async function dueReminders(here) {
+  const cache = await caches.open(reminderCache);
+  const now = here + ((await kept(cache, clockPath)) ?? 0);
+  const { events = [], stale } = (await kept(cache, planPath)) ?? {};
+  const shown = (await kept(cache, shownPath)) ?? 0;
+  const at = (time) => events.filter((event) => event.at === time);
+  const times = events.map((event) => event.at);
+  const due = times.findLast((time) => time <= now && time > now - late && time > shown);
+  // Right after a reminder this is its push once more, and not the next one's before its time.
+  const ahead = shown > now - early ? 0 : early;
+  const time = due ?? times.find((time) => time > Math.max(now, shown) && time < now + ahead);
+  if (time !== undefined) {
+    await cache.put(shownPath, new Response(JSON.stringify(time)));
+    return { events: at(time) };
+  }
+  // A push has to show something, or the browser takes the permission back: the last one once more, without a sound.
+  if (shown > now - late && at(shown).length) return { events: at(shown), silent: true };
+  return { events: [{ at: now, title: "آي وبيان", body: stale, kind: "stale" }], silent: true };
+}
+
+/** Which part of the reader each kind leads to (src/reader/reminders/present.ts). */
+const doorOf = { wird: "wird", portion: "hifz" };
+
+/** [i] counts the reminders of one time: with one tag between them only the last would be seen. */
+const showReminder = ({ at, title, body, kind }, silent, i = 0) =>
+  self.registration.showNotification(title, {
+    body,
+    lang: "ar",
+    dir: "rtl",
+    icon: "/icons/icon-192.png",
+    // Android draws it in one colour, from its transparency alone.
+    badge: "/icons/badge-96.png",
+    timestamp: at,
+    // The adhan takes the place of the reminder before it, and a dhikr that of the last one.
+    tag: (kind === "around_prayer" ? "adhan" : kind) + (i || ""),
+    renotify: !silent,
+    silent,
+    data: { door: doorOf[kind] ?? "reminders" },
+  });
+
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    (async () => {
+      // A cache that cannot be read must not leave the push without a notification.
+      const { events, silent = false } = await dueReminders(Date.now()).catch(() => ({
+        events: [{ at: Date.now(), title: "آي وبيان", kind: "stale" }],
+        silent: true,
+      }));
+      await Promise.all(events.map((reminder, i) => showReminder(reminder, silent, i)));
+    })(),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const door = event.notification.data?.door;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window" });
+      const reader = windows.find(({ url }) => readerPath(new URL(url).pathname));
+      if (!reader) return self.clients.openWindow(door ? `/?open=${door}` : "/");
+      await reader.focus();
+      // The reader opens it over its page, which stays where it was (src/reader/reader.tsx).
+      if (door) reader.postMessage({ door });
     })(),
   );
 });

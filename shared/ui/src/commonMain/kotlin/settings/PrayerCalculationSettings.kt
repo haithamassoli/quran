@@ -2,13 +2,13 @@ package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
+import com.haithamassoli.aywabayan.core.reminders.DEVICE_CITY
+import com.haithamassoli.aywabayan.core.reminders.PrayerTime
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
-import com.haithamassoli.aywabayan.ui.reminders.DEVICE_CITY
-import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res

@@ -1,11 +1,10 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import com.haithamassoli.aywabayan.core.reminders.WirdAlert
+import com.haithamassoli.aywabayan.core.reminders.knowing
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
-import com.haithamassoli.aywabayan.core.wird.pauseOn
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
-import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -69,19 +68,5 @@ internal class WirdDelivery(
         val reminds: Boolean,
         val cards: List<WirdCardDay>,
         val alerts: List<WirdAlert>,
-    )
-}
-
-/** The settings with what the record says of the coming days, as the planner cannot read it. */
-internal fun ReminderSettings.knowing(
-    record: WirdRecord,
-    alerts: List<WirdAlert>,
-    day: Int,
-): ReminderSettings {
-    val pause = record.pauseOn(day)
-    return copy(
-        // Without the reminder nobody reads them, and saving plans every notification again.
-        wirdDays = if (wird) alerts else emptyList(),
-        quietUntil = pause?.let { it.until ?: Int.MAX_VALUE },
     )
 }

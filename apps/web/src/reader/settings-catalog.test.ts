@@ -23,6 +23,8 @@ it("finds every section, setting and place of the web by its own title", () => {
     vibrates: true,
     accounts: true,
     signedIn: true,
+    reminders: true,
+    pushes: true,
   });
   for (const [id, { title }] of Object.entries({ ...sections, ...settings, ...places }))
     expect(find(text(title))[0]?.id, id).toBe(id);
@@ -34,9 +36,25 @@ it("finds every section, setting and place of the web by its own title", () => {
 });
 
 it("leads to no row this browser does not show", () => {
-  const none = { offline: false, undo: false, coloured: false, vibrates: false, signedIn: false };
+  const none = {
+    offline: false,
+    undo: false,
+    coloured: false,
+    vibrates: false,
+    signedIn: false,
+    reminders: false,
+    pushes: false,
+  };
   const find = search({ ...none, accounts: false });
-  const found = ["دون اتصال", "التراجع عن الاستيراد", "كريمية", "الاهتزاز", "الحساب والمزامنة"]
+  const found = [
+    "دون اتصال",
+    "التراجع عن الاستيراد",
+    "كريمية",
+    "الاهتزاز",
+    "الحساب والمزامنة",
+    "الإشعارات",
+    "طريقة الحساب",
+  ]
     .flatMap(find)
     .map(({ id }) => id);
   expect(found).not.toContain("OFFLINE");
@@ -44,6 +62,8 @@ it("leads to no row this browser does not show", () => {
   expect(found).not.toContain("CREAM_BACKGROUND");
   expect(found).not.toContain("VIBRATION");
   expect(found).not.toContain("ACCOUNT");
+  expect(found).not.toContain("NOTIFICATIONS");
+  expect(found).not.toContain("METHOD");
   // Before signing in the section is there, and its rows are not.
   const signedOut = search({ ...none, accounts: true });
   expect(signedOut("الحساب والمزامنة")[0]?.id).toBe("ACCOUNT");

@@ -42,6 +42,8 @@ import com.haithamassoli.aywabayan.core.hifz.seedHifz
 import com.haithamassoli.aywabayan.core.hifz.slipPairs
 import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.practice.PageStanding
+import com.haithamassoli.aywabayan.core.reminders.PortionReminds
+import com.haithamassoli.aywabayan.core.reminders.portionReminds
 import kotlinx.serialization.builtins.ListSerializer
 import com.haithamassoli.aywabayan.core.hifz.answeredPairs as pairsAnswered
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck as deck
@@ -80,6 +82,9 @@ class HifzBook internal constructor(
 
     /** The `HifzRecord` with every field. */
     fun record(): String = json.encodeToString(HifzRecord.serializer(), record)
+
+    /** A `PortionReminds`: the `portionDays` and the `portionDoneDay` of the settings of the reminders. */
+    fun reminds(): String = json.encodeToString(PortionReminds.serializer(), record.portionReminds())
 
     /** The `HifzPlan` a reader on a `HifzPath` starts from. */
     fun startingPlan(path: String): String {

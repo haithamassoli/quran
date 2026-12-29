@@ -41,7 +41,7 @@ class WidgetPreviewTest {
         val now = Instant.parse("2026-12-14T21:02:03Z").toEpochMilliseconds()
         val zone = TimeZone.of("Asia/Amman")
         val next = now + 3_622_001
-        val labels = ReminderText(emptyList(), emptyList(), emptyList()) { "ص" }
+        val labels = testText("ص")
         assertEquals("١٢:٠٢:٠٣ ص", widgetClock(now, next, zone, countdown = false, text = labels))
         assertEquals("٠١:٠٠:٢٣", widgetClock(now, next, zone, countdown = true, text = labels))
         assertEquals("٠٠:٠٠:٠١", widgetClock(next - 1, next, zone, countdown = true, text = labels))

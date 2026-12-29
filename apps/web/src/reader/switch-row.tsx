@@ -8,12 +8,15 @@ export function SwitchRow({
   summary,
   checked,
   onChange,
+  disabled,
   setting,
 }: {
   title: string;
   summary: string;
   checked: boolean;
   onChange: () => void;
+  /** Another setting has to be on first. */
+  disabled?: boolean;
   /** Its name in settings-catalog.ts, for the search of Settings to lead to it. */
   setting?: SettingId;
 }) {
@@ -32,6 +35,7 @@ export function SwitchRow({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-summary`}
         checked={checked}
+        disabled={disabled}
         onChange={onChange}
       />
     </label>

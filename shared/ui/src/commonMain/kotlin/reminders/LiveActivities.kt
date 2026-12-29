@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.core.reminders.LivePrayers
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** What the phone in hand can show on the Lock Screen. Android never reports, so its settings leave the section out. */
@@ -32,12 +34,7 @@ class LiveActivities internal constructor(
     fun prayers(
         nowMillis: Long,
         count: Int,
-    ): LivePrayers = settings().let { PrayerPlanner(it).upcoming(nowMillis, if (it.livePrayer) count else 0) }
+    ): LivePrayers = settings().let { prayerPlanner(it).upcoming(nowMillis, if (it.livePrayer) count else 0) }
 
     internal fun turnTasbih(on: Boolean) = showTasbih(on)
 }
-
-data class LivePrayers(
-    val city: String,
-    val prayers: List<PrayerTime>,
-)

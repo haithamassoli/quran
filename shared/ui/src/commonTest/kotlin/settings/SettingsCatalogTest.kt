@@ -1,8 +1,8 @@
 package com.haithamassoli.aywabayan.ui.settings
 
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
-import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

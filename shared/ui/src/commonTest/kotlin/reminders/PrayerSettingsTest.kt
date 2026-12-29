@@ -1,5 +1,15 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.core.reminders.AUTO_METHOD
+import com.haithamassoli.aywabayan.core.reminders.CUSTOM_METHOD
+import com.haithamassoli.aywabayan.core.reminders.DEFAULT_IQAMA
+import com.haithamassoli.aywabayan.core.reminders.DEVICE_CITY
+import com.haithamassoli.aywabayan.core.reminders.DevicePlace
+import com.haithamassoli.aywabayan.core.reminders.MAX_ADJUSTMENT
+import com.haithamassoli.aywabayan.core.reminders.MIN_ANGLE
+import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.core.reminders.methodKey
+import com.haithamassoli.aywabayan.core.reminders.methodKeys
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,12 +19,7 @@ import kotlin.time.Instant
 
 /** The place, method, adjustments and iqama a reader sets, and the times that follow from them. */
 class PrayerSettingsTest {
-    private val labels =
-        ReminderText(
-            listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"),
-            listOf("tasbih", "istighfar", "salawat"),
-            listOf("first", "second"),
-        ) { "label" }
+    private val labels = testText("label")
 
     // Monday 14 December 2026, midnight in Amman.
     private val monday = millis("2026-12-13T21:00:00Z")
@@ -25,7 +30,7 @@ class PrayerSettingsTest {
     private fun today(
         settings: ReminderSettings,
         now: Long = monday,
-    ) = PrayerPlanner(settings, labels).days(now, 1).single()
+    ) = prayerPlanner(settings, labels).days(now, 1).single()
 
     private fun times(settings: ReminderSettings) = today(settings).prayers.map { it.atMillis }
 
@@ -53,34 +58,35 @@ class PrayerSettingsTest {
                 "Karachi",
                 "Casablanca",
             )
-        assertTrue(locations.keys.containsAll(earlier))
-        assertEquals("Asia/Amman", locations.getValue("Amman").zone)
+        assertTrue(prayerCities.byId.keys.containsAll(earlier))
+        assertEquals("Asia/Amman", prayerCities.byId.getValue("Amman").zone)
     }
 
     @Test
     fun everyCityHasAZoneAndAMethodThisAppKnows() {
-        assertTrue(locations.size > 400)
-        for (city in locations.values) {
+        assertTrue(prayerCities.byId.size > 400)
+        val presets = methodKeys - setOf(AUTO_METHOD, CUSTOM_METHOD)
+        for (city in prayerCities.byId.values) {
             TimeZone.of(city.zone)
-            assertTrue(city.method in prayerMethods, city.id)
-            assertTrue(city.coordinates.latitude in -90.0..90.0 && city.coordinates.longitude in -180.0..180.0)
+            assertTrue(city.method in presets, city.id)
+            assertTrue(city.latitude in -90.0..90.0 && city.longitude in -180.0..180.0)
         }
     }
 
     @Test
     fun searchFoldsTheSpellingsReadersType() {
-        assertEquals("Amman", searchCities("عمان").first().id)
-        assertEquals("Amman", searchCities("AMMAN").first().id)
-        assertTrue(searchCities("القاهره").any { it.id == "Cairo" })
-        assertTrue(searchCities("الاردن").all { it.countryCode == "JO" })
-        assertTrue(searchCities("طرابلس").map { it.id }.containsAll(listOf("TripoliLebanon", "TripoliLibya")))
-        assertTrue(searchCities("طرابلس ليبيا").single().id == "TripoliLibya")
-        assertEquals(sortedCities, searchCities("  "))
-        assertTrue(searchCities("xyzzy").isEmpty())
+        assertEquals("Amman", prayerCities.search("عمان").first().id)
+        assertEquals("Amman", prayerCities.search("AMMAN").first().id)
+        assertTrue(prayerCities.search("القاهره").any { it.id == "Cairo" })
+        assertTrue(prayerCities.search("الاردن").all { it.countryCode == "JO" })
+        assertTrue(prayerCities.search("طرابلس").map { it.id }.containsAll(listOf("TripoliLebanon", "TripoliLibya")))
+        assertTrue(prayerCities.search("طرابلس ليبيا").single().id == "TripoliLibya")
+        assertEquals(prayerCities.sorted, prayerCities.search("  "))
+        assertTrue(prayerCities.search("xyzzy").isEmpty())
         // The spelling a reader knows, not only GeoNames' own.
-        assertEquals("Mecca", searchCities("mecca").first().id)
-        assertEquals("Karak", searchCities("karak").first().id)
-        assertEquals("Cologne", searchCities("cologne").first().id)
+        assertEquals("Mecca", prayerCities.search("mecca").first().id)
+        assertEquals("Karak", prayerCities.search("karak").first().id)
+        assertEquals("Cologne", prayerCities.search("cologne").first().id)
     }
 
     @Test
@@ -124,10 +130,10 @@ class PrayerSettingsTest {
         // An iqama has the time of an adhan moved by as many minutes.
         val moved = today(ReminderSettings(adjustments = minutes)).prayers
         assertEquals(moved.map { it.time }, today(settings).prayers.map { it.iqamaTime })
-        val reminders = PrayerPlanner(settings, labels).events(monday, 1).filter { it.sound == "dhikr_iqama" }
+        val reminders = prayerPlanner(settings, labels).events(monday, 1).filter { it.sound == "dhikr_iqama" }
         // No reminder for an iqama at the adhan itself.
         assertEquals(listOf(0, 1, 2, 4).map { moved[it].atMillis }, reminders.map { it.atMillis })
-        val silent = PrayerPlanner(settings.copy(iqamaAlert = false), labels).events(monday, 1)
+        val silent = prayerPlanner(settings.copy(iqamaAlert = false), labels).events(monday, 1)
         assertTrue(silent.none { it.sound == "dhikr_iqama" })
     }
 
@@ -155,7 +161,13 @@ class PrayerSettingsTest {
         assertEquals("morocco", ReminderSettings(city = "Casablanca").place().method)
         assertEquals("uoif", ReminderSettings(city = "Paris").place().method)
         assertEquals("mwl", ReminderSettings(city = "Berlin").place().method)
-        assertEquals(prayerMethods.getValue("jordan"), ReminderSettings().method())
+        assertEquals("jordan", ReminderSettings().run { methodKey(place()) })
+    }
+
+    @Test
+    fun everyMethodHasANameAndEveryPresetARegion() {
+        assertEquals(methodKeys.size, methodKeys.map(::methodName).toSet().size)
+        for (key in methodKeys - setOf(AUTO_METHOD, CUSTOM_METHOD)) presetRegion(key)
     }
 
     @Test
@@ -169,7 +181,7 @@ class PrayerSettingsTest {
         val far = ReminderSettings(city = DEVICE_CITY, device = sea)
         assertEquals("label", today(far).city)
         assertEquals("Africa/Cairo", today(far).zone)
-        assertEquals(30.5 to 33.0, far.place().coordinates.let { it.latitude to it.longitude })
+        assertEquals(30.5 to 33.0, far.place().let { it.latitude to it.longitude })
         assertNotNull(
             readSettings(
                 """{"city":"device","device":{"latitude":31.96,"longitude":35.91,"zone":"Asia/Amman","atMillis":0}}""",
@@ -195,7 +207,7 @@ class PrayerSettingsTest {
                 customIsha = MIN_ANGLE,
                 adjustments = listOf(0, 0, 0, MAX_ADJUSTMENT, -MAX_ADJUSTMENT),
             )
-        val times = PrayerPlanner(swapped, labels).upcoming(monday, 10).prayers.map { it.atMillis }
+        val times = prayerPlanner(swapped, labels).upcoming(monday, 10).prayers.map { it.atMillis }
         assertEquals(times.sorted(), times)
     }
 

@@ -23,8 +23,8 @@ backup.
 - A window with room for two panes shows the sections and, beside them, the rows of one. Elsewhere a section is a
   page, and Back returns to the directory as it was.
 - «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» are screens of their own in every window. The web
-  has none of the three, nor «أيقونة التطبيق» and «قيّم التطبيق».
-- A build that names no server for accounts shows no trace of «الحساب والمزامنة».
+  has the first as a section, «الإشعارات», and neither the others nor «أيقونة التطبيق» and «قيّم التطبيق».
+- A build that names no server for accounts shows no trace of «الحساب والمزامنة», nor on the web of «الإشعارات».
 - From the memorization it opens on «الحفظ والورد»; on the web that section is then all there is.
 - «ابحث في الإعدادات» only leads to a place: it opens the section and lights the row, and never changes a setting. It
   also finds a few screens outside the settings, such as the tests of «حفظي».

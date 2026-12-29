@@ -192,6 +192,12 @@ catalogs:
     '@convex-dev/better-auth':
       specifier: 0.13.1
       version: 0.13.1
+    '@js-joda/core':
+      specifier: 6.3.2
+      version: 6.3.2
+    '@js-joda/timezone':
+      specifier: 3.2.1
+      version: 3.2.1
     '@playwright/test':
       specifier: ^1.66.0
       version: 1.66.0
@@ -461,7 +467,14 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
-  shared/core: {}
+  shared/core:
+    dependencies:
+      '@js-joda/core':
+        specifier: 'catalog:'
+        version: 6.3.2
+      '@js-joda/timezone':
+        specifier: 'catalog:'
+        version: 3.2.1(@js-joda/core@6.3.2)
 
 packages:
 
@@ -1059,6 +1072,14 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@js-joda/core@6.3.2':
+    resolution: {integrity: sha512-BVsYu84Gut8YTNR1v5/PnifmqXv4SVcfA/hVIM/mXADZfIocip/DfNppBtv+4am5hGH1XuH6FSoU8OHkBvZMeA==}
+
+  '@js-joda/timezone@3.2.1':
+    resolution: {integrity: sha512-0a0y7kcaIrbEGyOozsbqO25ac64PEDQNezXnOmmmrWww93LgKQrHERoey0Kt85LbEkjyLTfChOWM1pJ1fAVSfQ==}
+    peerDependencies:
+      '@js-joda/core': '>=5.7.0'
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -3341,6 +3362,12 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@js-joda/core@6.3.2': {}
+
+  '@js-joda/timezone@3.2.1(@js-joda/core@6.3.2)':
+    dependencies:
+      '@js-joda/core': 6.3.2
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:

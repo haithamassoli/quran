@@ -58,7 +58,7 @@ private extension Date {
 }
 
 private extension WidgetDay {
-    init(day: ReminderDay) {
+    init(day: CoreReminderDay) {
         self.init(
             start: Date(milliseconds: day.startMillis),
             city: day.city,
@@ -72,7 +72,7 @@ private extension WidgetDay {
 
 extension ReminderDelivery {
     /// The delivery the reader's settings ask for. Only an adhan with a sound can ring as an alarm.
-    init(sound: String, kind: ReminderKind, overSilent: Bool) {
+    init(sound: String, kind: CoreReminderKind, overSilent: Bool) {
         self = switch kind {
         case .adhan where overSilent && sound != "silent": .alarm
         case .dhikr where overSilent: .timeSensitive

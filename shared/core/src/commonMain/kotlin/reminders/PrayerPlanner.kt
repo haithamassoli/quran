@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.reminders
+package com.haithamassoli.aywabayan.core.reminders
 
 import com.batoulapps.adhan2.CalculationParameters
 import com.batoulapps.adhan2.Coordinates
@@ -6,11 +6,6 @@ import com.batoulapps.adhan2.Madhab
 import com.batoulapps.adhan2.PrayerAdjustments
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.data.DateComponents
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
-import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
-import com.haithamassoli.aywabayan.ui.resources.prayer_jumuah
-import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -22,16 +17,19 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.sign
 import kotlin.time.Instant
 
-/** Match the Android and iOS calendar by stepping in local dates, never 24-hour intervals. */
-internal class PrayerPlanner(
+/**
+ * Match the Android and iOS calendar by stepping in local dates, never 24-hour intervals.
+ *
+ * @param western whether the times are written with the digits 0-9 instead of ٠-٩.
+ */
+class PrayerPlanner(
     private val settings: ReminderSettings,
-    private val text: ReminderText = reminderText,
+    private val text: ReminderText,
+    cities: PrayerCities,
+    private val western: Boolean,
 ) {
-    private val western = ReminderDigits.western
-    private val am = text.string(Res.string.bookmark_time_am)
-    private val pm = text.string(Res.string.bookmark_time_pm)
-    private val place = settings.place()
-    private val cityName = place.name ?: text.string(Res.string.reminders_my_location)
+    private val place = cities.place(settings)
+    private val cityName = place.name ?: text.myLocation
     private val zone = TimeZone.of(place.zone)
     private val method = settings.method(place)
     private val adjustments = settings.adjustments
@@ -97,7 +95,7 @@ internal class PrayerPlanner(
             prayers.mapIndexed { i, instant ->
                 val at = instant.toEpochMilliseconds()
                 val iqama = at + settings.iqama[i] * MINUTE_MILLIS
-                val name = if (friday && i == DHUHR) text.string(Res.string.prayer_jumuah) else text.prayers[i]
+                val name = if (friday && i == DHUHR) text.jumuah else text.prayers[i]
                 PrayerTime(at, name, label(at), label(iqama))
             },
             text.adhkar[index.mod(text.adhkar.size)],
@@ -124,7 +122,7 @@ internal class PrayerPlanner(
 
     private fun local(millis: Long) = Instant.fromEpochMilliseconds(millis).toLocalDateTime(zone)
 
-    private fun label(millis: Long) = local(millis).time.clockLabel(am, pm, western = western)
+    private fun label(millis: Long) = local(millis).time.clockText(text.am, text.pm, western)
 
     fun events(
         nowMillis: Long,
@@ -155,17 +153,3 @@ private const val DHUHR = 1
 
 // The sun rises and sets every day up to about 65.7° (the polar circle plus refraction); 65° keeps a margin.
 private const val POLAR_LATITUDE = 65.0
-
-/** Today's times for settings not saved yet: the preview of a sheet. */
-internal fun todayTimes(
-    settings: ReminderSettings,
-    nowMillis: Long,
-): List<PrayerTime> = PrayerPlanner(settings).days(nowMillis, 1).single().prayers
-
-/** The method «تلقائي» resolves to the one of the place. */
-internal fun ReminderSettings.method(place: PrayerPlace = place()): PrayerMethod =
-    when (method) {
-        AUTO_METHOD -> prayerMethods.getValue(place.method)
-        CUSTOM_METHOD -> customMethod(customFajr, customIsha)
-        else -> prayerMethods.getValue(method)
-    }

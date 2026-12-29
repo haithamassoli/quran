@@ -39,6 +39,8 @@ function seedFrom(pages: Record<number, PageResult> = {}) {
 // Until there is a record, a page recited meanwhile belongs to its seed.
 const store = recordStore(hifzKey, readHifz, seedFrom, () => practicePreferences().pages);
 export const { keepUnreadable } = store;
+/** The book as it is now, for what happens outside a render. */
+export const hifzBook = store.latest;
 export const sendHifz: (...commands: Command[]) => boolean = store.send;
 export const subscribeHifz = subscribeTo(hifzKey);
 

@@ -12,9 +12,9 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.core.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.core.reminders.ReminderKind
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
-import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
-import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import java.util.concurrent.TimeUnit
 import com.haithamassoli.aywabayan.ui.R as UiR

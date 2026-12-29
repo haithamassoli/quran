@@ -100,7 +100,7 @@ What holds in every test:
   [`shared/core`](../../shared/core/src/commonMain/kotlin/hifz), and the web runs the same code.
 - The record is in the backup and in the account. What is done on one device is done on the other
   ([sync](../internals/sync.md)). A record that cannot be read is set aside, not overwritten.
-- Only the phones have «تذكير بورد الحفظ», off at first ([reminders](reminders.md)). «سمّعها», which recites a page
+- «تذكير بورد الحفظ» is off at first ([reminders](reminders.md)). «سمّعها», which recites a page
   from the map of «تقدّمي», is on the web alone.
 - «إخفاء الأعداد والدرجات» hides the counts of the portion and of what is memorized, and the scores, also in
   «أدوات الحفظ» and during the portion. The minutes left and the reasons keep their numbers.
