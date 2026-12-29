@@ -1687,7 +1687,27 @@
     "change": "من {from} إلى {to}",
     "keepDate": "يبقى الموعد {day}.",
     "keepAmount": "يبقى المقدار {amount} في اليوم.",
+    "amma": "جزء عمّ",
+    "surahRange": "من سورة {first} إلى سورة {last}",
+    "aimScope": {
+      "surah": "سورة",
+      "juz": "جزء",
+      "pages": "صفحات"
+    },
+    "aimPlan": "الخطة",
+    "aimDate": "موعد الإتمام",
+    "aimShort": "يحتاج هذا الحفظ إلى وقت أطول. اختر موعدًا أبعد أو أضف أيامًا.",
+    "aimEnd": "تتمّ حفظ {name} في {day}",
+    "aimDaily": "{amount} في اليوم",
+    "aimName": "حفظ {name}",
+    "aimBy": "تتمّه في {day}.",
+    "aimLate": "بمقدارك الآن تتمّه في {day}، بعد موعدك بـ{days}.",
+    "lateDays": "{count, plural, one {يوم} two {يومين} few {{formatted} أيام} many {{formatted} يومًا} other {{formatted} يوم}}",
+    "aimAdjust": "كيف تدرك هدفك؟",
+    "aimKeep": "ما حفظته لا يتغيّر.",
+    "aimReview": "مراجعة",
     "goalKind": {
+      "memorize": "حفظ",
       "exam": "اختبار",
       "taraweeh": "تراويح"
     },

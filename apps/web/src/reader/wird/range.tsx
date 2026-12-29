@@ -1,6 +1,6 @@
-import { useId } from "react";
 import { formatNumber } from "@/lib/format";
 import { allUnits, juzs, pagesOfJuz } from "../hifz/store";
+import { RangeEnds } from "../plan-range";
 import { Segmented } from "../segmented";
 import type { WirdWords } from "./words";
 
@@ -50,7 +50,6 @@ export function RangeField({
   words: WirdWords;
 }) {
   const { t } = words;
-  const id = useId();
   const parts = range.of === "juz" || range.of === "surah" ? range : null;
   const name = (number: number) =>
     parts?.of === "surah"
@@ -81,39 +80,7 @@ export function RangeField({
           )
         }
       />
-      {parts && (
-        <div className="grid grid-cols-2 gap-2">
-          {(["from", "to"] as const).map((end) => (
-            <div key={end} className="flex min-w-0 flex-col gap-1">
-              <label htmlFor={`${id}-${end}`} className="px-1 text-sm text-muted-foreground">
-                {t(end === "from" ? "rangeFrom" : "rangeTo")}
-              </label>
-              <select
-                id={`${id}-${end}`}
-                className="pill w-full bg-muted"
-                value={parts[end]}
-                onChange={(event) => {
-                  const value = Number(event.target.value);
-                  onChange({
-                    ...parts,
-                    [end]: value,
-                    // The end does not come before the beginning.
-                    ...(end === "from" ? { to: Math.max(value, parts.to) } : null),
-                  });
-                }}
-              >
-                {numbers
-                  .filter((number) => end === "from" || number >= parts.from)
-                  .map((number) => (
-                    <option key={number} value={number}>
-                      {name(number)}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          ))}
-        </div>
-      )}
+      {parts && <RangeEnds range={parts} numbers={numbers} name={name} onChange={onChange} />}
     </fieldset>
   );
 }
