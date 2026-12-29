@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.search.excerpts
 import com.haithamassoli.aywabayan.core.study.AyahTexts
+import com.haithamassoli.aywabayan.core.wird.Quarters
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
 import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
@@ -66,6 +67,15 @@ class RealPackTest {
             dataPack.ensureInstalled()
             assertEquals(DataPackState.Ready, dataPack.state.value)
         }
+
+    @Test
+    fun theQuartersBeginOnThePagesThatTheCoreHasThemOn() {
+        val pages =
+            runBlocking {
+                databases.core.read { it.query("SELECT page FROM quarter ORDER BY quarter") { getLong(0).toInt() } }
+            }
+        assertEquals(pages, Quarters.starts)
+    }
 
     @Test
     fun theBuiltPackMatchesItsManifest() {

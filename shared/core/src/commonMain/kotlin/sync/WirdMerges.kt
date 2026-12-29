@@ -42,6 +42,9 @@ internal fun SyncKind.Both<WirdGoalsRow>.mergedGoals(): WirdGoalsRow {
     )
 }
 
+/** What a day of it has: one of these alone, taken from the other device, would be a plan nobody made. */
+private val WirdKhatma.amount get() = Triple(end, rate, quarters)
+
 private fun WirdKhatma.same(other: WirdKhatma?) =
     other != null && from == other.from && first == other.first && last == other.last
 
@@ -56,7 +59,7 @@ internal fun SyncKind.Both<WirdKhatma>.mergedKhatma(): WirdKhatma {
         return kept
     }
     val base = base?.takeIf { local.same(it) }
-    val planned = if (base != null && (local.end != base.end || local.rate != base.rate)) local else remote
+    val planned = if (base != null && local.amount != base.amount) local else remote
     val whole = planned.copy(read = threeWay(base?.read.orEmpty(), local.read, remote.read), finished = null)
     return whole.copy(finished = if (whole.left == 0) lastDayOfReading() else null)
 }

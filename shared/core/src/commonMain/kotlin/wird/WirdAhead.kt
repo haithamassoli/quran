@@ -1,0 +1,111 @@
+package com.haithamassoli.aywabayan.core.wird
+
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.util.ceilDiv
+import kotlinx.serialization.Serializable
+
+/** What the khatma asks of a [day] to come: pages [first] to [last], and the ayahs they begin and end with. */
+@Serializable
+data class WirdAhead(
+    val day: Int,
+    val first: Int,
+    val last: Int,
+    val fromSurah: Int,
+    val fromAyah: Int,
+    val toSurah: Int,
+    val toAyah: Int,
+)
+
+/** The next [count] days of the khatma, each as it will be once the days before it were read. */
+fun khatmaAhead(
+    record: WirdRecord,
+    today: Int,
+    count: Int,
+): List<WirdAhead> {
+    val days = mutableListOf<WirdAhead>()
+    var after = record
+    var day = maxOf(today, record.khatma?.from ?: return days)
+    val farthest = (record.pauseOn(day)?.until ?: day) + FARTHEST_AHEAD
+    while (days.size < count && day <= farthest) {
+        val khatma = after.khatma?.takeIf { it.finished == null } ?: break
+        val left = after.stand(WirdKind.KHATMA, after.readOn(day), day).takeIf { it.pending }?.left ?: 0
+        val pages = (khatma.first..khatma.last).filter { it !in khatma.read }.take(left)
+        if (pages.isNotEmpty()) {
+            days += ahead(day, pages.first(), pages.last())
+            after = after.after(WirdCommand.Add(day, pages.size), day)
+        }
+        day++
+    }
+    return days
+}
+
+private fun ahead(
+    day: Int,
+    first: Int,
+    last: Int,
+): WirdAhead {
+    val from = MushafUnits.ofPage(first).first()
+    val to = MushafUnits.ofPage(last).last()
+    return WirdAhead(day, first, last, from.surah, from.firstAyah, to.surah, to.lastAyah)
+}
+
+/** One way to bring a late khatma back in order, and what it comes to. */
+@Serializable
+data class WirdWay(
+    val command: WirdCommand.Plan,
+    /** Pages a day. */
+    val rate: Int,
+    val end: Int,
+)
+
+/** A khatma that will not be finished by its day, and the ways out. */
+@Serializable
+data class WirdLate(
+    /** Pages a day as it is planned. */
+    val rate: Int,
+    /** The day it was to be finished by. */
+    val end: Int,
+    /** More a day, for the same day; `null` when that is more than anyone is offered. */
+    val raise: WirdWay?,
+    /** A later day, for the same amount. */
+    val move: WirdWay,
+)
+
+/**
+ * `null` while the khatma can still be finished by its day: what is missed is spread over the days left by itself
+ * ([MOST_CATCHING_UP]), and the reader has nothing to decide until that is no longer enough.
+ */
+fun khatmaLate(
+    record: WirdRecord,
+    today: Int,
+): WirdLate? {
+    val khatma = record.khatma?.takeIf { it.finished == null && it.from <= today && record.pauseOn(today) == null }
+    val end = khatma?.end ?: return null
+    val readToday = record.readOn(today).khatma
+    val days = (today..end).count { record.khatmaDays.asks(it) }
+    val late = days * khatma.rate * MOST_CATCHING_UP < khatma.left + readToday
+    // Pages of today are read already: the days after it have the rest.
+    val from = if (readToday > 0) today + 1 else today
+    val later = record.lastDay(from, ceilDiv(khatma.left, khatma.rate))
+    return record.finishingBy(later, today)?.takeIf { late }?.let { move ->
+        val raise = if (days == 0) null else record.finishingBy(end, today)
+        WirdLate(khatma.rate, end, raise?.takeIf { it.rate <= MOST_PAGES }, move)
+    }
+}
+
+/** The khatma there is with another day to finish [by], on the same days of the week. */
+private fun WirdRecord.finishingBy(
+    by: Int,
+    today: Int,
+): WirdWay? {
+    val amounts = goalOn(WirdKind.KHATMA, today)?.amounts.orEmpty()
+    val command =
+        WirdCommand.Plan(
+            WirdKhatmaPlan(end = by, weekdays = amounts.indices.filter { amounts[it] > 0 }.toSet()),
+        )
+    return after(command, today).khatma?.let { WirdWay(command, it.rate, by) }
+}
+
+/** Three juz a day, as in the quickest khatma that is offered. */
+private const val MOST_PAGES = 3 * PAGES_IN_JUZ
+private const val FARTHEST_AHEAD = 60

@@ -17,7 +17,15 @@ internal fun WirdKhatma.portion(
     if (day < from) return 0
     val left = minOf(left + read.khatma, pages)
     val days = end?.takeIf { it >= day }?.let { last -> (day..last).count { schedule.asks(it) } } ?: 0
-    val portion = if (days == 0) rate else minOf(ceilDiv(left, days), rate * MOST_CATCHING_UP)
+    val portion =
+        when {
+            days > 0 -> minOf(ceilDiv(left, days), rate * MOST_CATCHING_UP)
+
+            // Counted from where the day began, or the end of it would move along with the reader.
+            quarters != null -> Quarters.pagesFrom(first + pages - left, quarters)
+
+            else -> rate
+        }
     return minOf(portion, left)
 }
 
@@ -136,12 +144,13 @@ private fun WirdRecord.expected(
     today: Int,
 ): Int? {
     val pace = khatmaPace(khatma, today)
-    if (khatma.finished != null || pace <= 0) return khatma.finished
-    var left = khatma.left.toDouble()
-    val start = maxOf(khatma.from, if (readOn(today).khatma > 0) today + 1 else today)
-    return (start..start + LONGEST_KHATMA).firstOrNull { day ->
-        if (khatmaDays.asks(day)) left -= pace
-        left <= ALMOST_NOTHING
+    return when {
+        khatma.finished != null || pace <= 0 -> khatma.finished
+
+        // As planned: the days then end with their quarters, which no pace in pages tells.
+        khatma.quarters != null && pace == khatma.rate.toDouble() -> lastByQuarters(khatma, today)
+
+        else -> lastAtPace(khatma, today, pace)
     }
 }
 
@@ -156,11 +165,10 @@ private fun WirdRecord.khatmaPace(
     return lately.sumOf { readOn(it).khatma } / scheduled.toDouble()
 }
 
-private const val MOST_CATCHING_UP = 2
+/** How many times its plan a khatma with a day to finish by can ask for, to make up for days that were missed. */
+const val MOST_CATCHING_UP = 2
 internal const val TURNED_SOON = 2
 private const val GOES_ON = 2
 private const val WHOLE = 100
 private const val DAYS_OF_PACE = 14
 private const val DAYS_TO_KNOW_PACE = 3
-private const val LONGEST_KHATMA = 3 * 366
-private const val ALMOST_NOTHING = 1e-6

@@ -88,6 +88,8 @@ data class WirdKhatma(
     val end: Int? = null,
     /** Pages a day, as planned at the start. */
     val rate: Int = PAGES_IN_JUZ,
+    /** Quarters of a hizb a day ([Quarters]), when it is planned in them; [rate] is then about as many pages. */
+    val quarters: Int? = null,
     @Serializable(PagesSerializer::class)
     val read: Set<Int> = emptySet(),
     /** The day its last page was read. */

@@ -109,8 +109,14 @@ private fun WirdRecord.scheduled(
     val first = (from until from + DAYS_IN_WEEK).first { next.khatmaDays.asks(it) }
     val end = plan.end?.coerceAtLeast(first)
     val days = end?.let { last -> (from..last).count { next.khatmaDays.asks(it) }.coerceAtLeast(1) }
-    val rate = if (days == null) plan.rate else ceilDiv(khatma.left.coerceAtLeast(1), days)
-    return next.copy(khatma = khatma.copy(end = end, rate = rate.coerceIn(1, khatma.pages)))
+    val quarters = plan.quarters?.coerceIn(1, Quarters.COUNT)?.takeIf { end == null }
+    val rate =
+        when {
+            days != null -> ceilDiv(khatma.left.coerceAtLeast(1), days)
+            quarters != null -> Quarters.pages(quarters)
+            else -> plan.rate
+        }
+    return next.copy(khatma = khatma.copy(end = end, rate = rate.coerceIn(1, khatma.pages), quarters = quarters))
 }
 
 /** A finished khatma moves to the list when another takes its place. */

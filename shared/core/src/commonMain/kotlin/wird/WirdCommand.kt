@@ -95,13 +95,15 @@ sealed interface WirdCommand {
     data object Resume : WirdCommand
 }
 
-/** A khatma by the day [end], or of [rate] pages a day. */
+/** A khatma by the day [end], of [rate] pages a day, or of so many [quarters] of a hizb. */
 @Serializable
 data class WirdKhatmaPlan(
     val end: Int? = null,
     val rate: Int = PAGES_IN_JUZ,
     /** The days of the week it is read on, 0 for Sunday. */
     val weekdays: Set<Int> = (0 until DAYS_IN_WEEK).toSet(),
+    /** Quarters of a hizb a day, in place of [rate]: 8 are a juz. A day then ends where one of them does. */
+    val quarters: Int? = null,
 )
 
 /** [command] applied on the day [local] of the device. Pure: the caller stores what it returns. */

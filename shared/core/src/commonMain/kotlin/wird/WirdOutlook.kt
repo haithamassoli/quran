@@ -95,7 +95,9 @@ private fun WirdRecord.khatmaOutlook(
     val most = 1 + left - target
     val days = khatma.end?.let { last -> (from..last).count { khatmaDays.asks(it) } } ?: 0
     val end =
-        if (days * target >= left) {
+        if (khatma.quarters != null) {
+            lastByQuarters(khatma, from)
+        } else if (days * target >= left) {
             // Not the day that was planned itself, which can be one without reading.
             lastDay(from, minOf(days, most))
         } else {
@@ -121,8 +123,24 @@ private fun WirdRecord.khatmaOutlook(
 /** [today], or the day the wirds come back when they are paused until one. */
 private fun WirdRecord.backOn(today: Int): Int = pauseOn(today)?.until ?: today
 
+/** The day a [khatma] read in quarters ends on when each day from [today] on is read. */
+internal fun WirdRecord.lastByQuarters(
+    khatma: WirdKhatma,
+    today: Int,
+): Int {
+    val quarters = khatma.quarters ?: return today
+    var day = maxOf(today, khatma.from)
+    // What today read is of its own portion: the day goes on from where it began.
+    var page = khatma.first + khatma.read.size - readOn(day).khatma
+    while (true) {
+        if (khatmaDays.asks(day)) page += Quarters.pagesFrom(page, quarters)
+        if (page > khatma.last) return day
+        day++
+    }
+}
+
 /** The last of [days] days of reading, the first of them on or after [from]. */
-private fun WirdRecord.lastDay(
+internal fun WirdRecord.lastDay(
     from: Int,
     days: Int,
 ): Int {
@@ -142,3 +160,19 @@ private inline fun firstDay(
 
 /** [target] pages over the five prayers; `null` for fewer pages than there are prayers. */
 fun prayerPages(target: Int): Int? = if (target < PRAYERS) null else ceilDiv(target, PRAYERS)
+
+internal fun WirdRecord.lastAtPace(
+    khatma: WirdKhatma,
+    today: Int,
+    pace: Double,
+): Int? {
+    var left = khatma.left.toDouble()
+    val start = maxOf(khatma.from, if (readOn(today).khatma > 0) today + 1 else today)
+    return (start..start + LONGEST_KHATMA).firstOrNull { day ->
+        if (khatmaDays.asks(day)) left -= pace
+        left <= ALMOST_NOTHING
+    }
+}
+
+private const val LONGEST_KHATMA = 3 * 366
+private const val ALMOST_NOTHING = 1e-6
