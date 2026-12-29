@@ -43,7 +43,15 @@ export interface WirdRecord {
   khatmaDays: Goal[];
   /** By the number of the surah; an amount other than 0 is a day of it. */
   surahs: Record<string, Goal[]>;
-  khatma: { from: number; first: number; last: number; end: number | null; rate: number } | null;
+  khatma: {
+    from: number;
+    first: number;
+    last: number;
+    end: number | null;
+    rate: number;
+    /** A day's amount in quarters of a hizb, for a khatma planned so; [rate] is about as many pages. */
+    quarters: number | null;
+  } | null;
   days: Day[];
   pauses: { from: number; until: number | null }[];
 }
@@ -113,6 +121,8 @@ export interface Week {
 export interface KhatmaPlan {
   end?: number | null;
   rate?: number;
+  /** Quarters of a hizb a day, in place of [rate]: 4 for a hizb, 8 for a juz. */
+  quarters?: number | null;
   /** 0 for Sunday. */
   weekdays?: number[];
 }
@@ -166,6 +176,34 @@ export interface Outlook extends Which {
   drops: boolean;
   /** The wirds are paused, and it waits with them. */
   paused: boolean;
+}
+
+/** What the khatma asks of a day to come. */
+export interface WirdAhead {
+  day: number;
+  /** Pages. */
+  first: number;
+  last: number;
+  fromSurah: number;
+  fromAyah: number;
+  toSurah: number;
+  toAyah: number;
+}
+
+/** One way to bring a late khatma back in order. */
+export interface Way {
+  command: PlanCommand;
+  /** Pages a day. */
+  rate: number;
+  end: number;
+}
+
+/** A khatma that will not be finished by its day, and the ways out. */
+export interface Late {
+  rate: number;
+  end: number;
+  raise: Way | null;
+  move: Way;
 }
 
 /** The commands that set a wird. */

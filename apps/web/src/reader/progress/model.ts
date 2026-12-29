@@ -1,5 +1,7 @@
 /** The shapes shared/core sends for «تقدّمي» (shared/core/src/commonMain/kotlin/progress), worked out there alone. */
 
+import type { TargetView, View } from "../hifz/model";
+
 export type ProgressSpan = "week" | "month" | "year" | "all";
 
 export interface Figures {
@@ -29,4 +31,25 @@ export interface Milestone {
   kind: "khatma" | "juz" | "quran";
   day: number;
   number: number;
+}
+
+/** One page about the reader for a teacher or a parent: what was done, and never what was missed. */
+export interface Report {
+  from: number;
+  to: number;
+  figures: Figures;
+  /** `null` for who memorizes nothing. */
+  hifz: {
+    /** Pages; `null`, as [learned], when the reader hides the counts of the memorization. */
+    known: number | null;
+    learned: number | null;
+    places: { surah: number; from: number; to: number }[];
+    /** There are more places than the page has room for. */
+    more: boolean;
+    goal: View["goal"];
+    target: TargetView | null;
+    spots: View["spots"];
+  } | null;
+  /** The days of a week with something on them; empty for a longer span. */
+  days: ActiveDay[];
 }

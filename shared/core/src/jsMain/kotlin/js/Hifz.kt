@@ -2,10 +2,12 @@
 
 package com.haithamassoli.aywabayan.core.js
 
+import com.haithamassoli.aywabayan.core.hifz.HifzAim
 import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzMarking
+import com.haithamassoli.aywabayan.core.hifz.HifzOffer
 import com.haithamassoli.aywabayan.core.hifz.HifzPairResult
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
@@ -17,25 +19,31 @@ import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzSimilar
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzSuggestion
+import com.haithamassoli.aywabayan.core.hifz.HifzTarget
 import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.SeedPage
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.aim
+import com.haithamassoli.aywabayan.core.hifz.aimedAt
 import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.decodeHifz
 import com.haithamassoli.aywabayan.core.hifz.duePairs
 import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.hifz.halved
+import com.haithamassoli.aywabayan.core.hifz.hifzOffers
 import com.haithamassoli.aywabayan.core.hifz.hifzSimilar
 import com.haithamassoli.aywabayan.core.hifz.hifzSuggestions
 import com.haithamassoli.aywabayan.core.hifz.hintedGrade
+import com.haithamassoli.aywabayan.core.hifz.inTime
 import com.haithamassoli.aywabayan.core.hifz.index
 import com.haithamassoli.aywabayan.core.hifz.lessonTwins
 import com.haithamassoli.aywabayan.core.hifz.memorized
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.pairsToAsk
+import com.haithamassoli.aywabayan.core.hifz.planning
 import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.hifz.scopeRequest
 import com.haithamassoli.aywabayan.core.hifz.seedHifz
@@ -91,6 +99,42 @@ class HifzBook internal constructor(
         val on = HifzPath.valueOf(path.uppercase())
         return json.encodeToString(HifzPlan.serializer(), record.plan.startingOn(on))
     }
+
+    /** What the plan becomes with a `HifzTarget`, or without one for `null`, and so many lines a day: a `HifzPlan`. */
+    fun aimedPlan(
+        target: String?,
+        lines: Int,
+    ): String {
+        val aimed = record.plan.aimedAt(target?.let { json.decodeFromString(HifzTarget.serializer(), it) }, lines)
+        return json.encodeToString(HifzPlan.serializer(), aimed)
+    }
+
+    /** The `HifzPlan` with as few lines a day as its target needs to be in time, or `null` when it is too many. */
+    fun planInTime(
+        plan: String,
+        today: Int,
+    ): String? =
+        record.inTime(json.decodeFromString(HifzPlan.serializer(), plan), today)?.let {
+            json.encodeToString(HifzPlan.serializer(), it)
+        }
+
+    /** The `HifzCommand` that makes a `HifzPlan` the reader's. */
+    fun planning(plan: String): String =
+        json.encodeToString(
+            HifzCommand.serializer(),
+            record.planning(json.decodeFromString(HifzPlan.serializer(), plan)),
+        )
+
+    /** What a `HifzPlan` comes to: a `HifzAim`. */
+    fun aim(
+        plan: String,
+        today: Int,
+    ): String =
+        json.encodeToString(HifzAim.serializer(), record.aim(json.decodeFromString(HifzPlan.serializer(), plan), today))
+
+    /** `HifzOffer[]`: the targets to choose with one tap. */
+    fun offers(today: Int): String =
+        json.encodeToString(ListSerializer(HifzOffer.serializer()), record.hifzOffers(today))
 
     /** The `HifzPlan` with half as much to memorize, or `null` when that would be no lesson. */
     fun halvedPlan(): String? = record.plan.halved?.let { json.encodeToString(HifzPlan.serializer(), it) }

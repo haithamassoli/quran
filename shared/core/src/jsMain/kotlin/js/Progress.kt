@@ -5,11 +5,13 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.progress.ActiveDay
 import com.haithamassoli.aywabayan.core.progress.Milestone
 import com.haithamassoli.aywabayan.core.progress.ProgressFigures
+import com.haithamassoli.aywabayan.core.progress.ProgressReport
 import com.haithamassoli.aywabayan.core.progress.ProgressSpan
 import com.haithamassoli.aywabayan.core.progress.activeDays
 import com.haithamassoli.aywabayan.core.progress.hasProgress
 import com.haithamassoli.aywabayan.core.progress.milestones
 import com.haithamassoli.aywabayan.core.progress.progressFigures
+import com.haithamassoli.aywabayan.core.progress.progressReport
 import kotlinx.serialization.builtins.ListSerializer
 
 // «تقدّمي», from the records of the daily portions and of the memorization together.
@@ -49,3 +51,15 @@ fun progressMilestones(
     wird: WirdBook,
     hifz: HifzBook,
 ): String = json.encodeToString(ListSerializer(Milestone.serializer()), milestones(wird.record, hifz.record))
+
+/** The `ProgressReport` of a [span], a `ProgressSpan`. */
+@JsExport
+fun progressReportOf(
+    wird: WirdBook,
+    hifz: HifzBook,
+    span: String,
+    today: Int,
+): String {
+    val report = progressReport(wird.record, hifz.record, ProgressSpan.valueOf(span.uppercase()), today)
+    return json.encodeToString(ProgressReport.serializer(), report)
+}
