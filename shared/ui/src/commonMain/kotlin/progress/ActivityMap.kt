@@ -49,9 +49,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.progress.ActiveDay
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
+import com.haithamassoli.aywabayan.ui.designsystem.MonthNames
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekFromSaturday
@@ -69,8 +71,6 @@ import com.haithamassoli.aywabayan.ui.resources.progress_day_recited
 import com.haithamassoli.aywabayan.ui.resources.progress_map
 import com.haithamassoli.aywabayan.ui.resources.wird_less
 import com.haithamassoli.aywabayan.ui.resources.wird_more
-import com.haithamassoli.aywabayan.ui.wird.MonthNames
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -87,7 +87,7 @@ internal fun ActivityMap(
     scroll: ScrollState,
     choose: (Int) -> Unit,
 ) {
-    HifzCard {
+    RoundCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The days grow with the text of the system, for the letters beside them to fit their rows. Not without an
             // end: larger ones would leave a few weeks in view.

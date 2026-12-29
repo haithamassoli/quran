@@ -21,6 +21,8 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.mushaf
 import com.haithamassoli.aywabayan.core.hifz.state
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_advice_ask
@@ -132,7 +134,7 @@ internal fun Suggestion(
     line: String,
     actions: @Composable () -> Unit,
 ) {
-    HifzCard {
+    RoundCard {
         if (title != null) Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
         Hint(line)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }

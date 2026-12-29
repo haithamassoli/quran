@@ -37,9 +37,9 @@ import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -70,7 +70,7 @@ internal fun WirdHero(
 ) {
     val shape = LocalWindowShape.current
     val ring = if (shape.sideways) LowHeroRing else HeroRing
-    HifzCard {
+    RoundCard {
         Column(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

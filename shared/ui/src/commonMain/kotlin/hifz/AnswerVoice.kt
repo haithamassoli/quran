@@ -22,6 +22,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.hifz.HifzHeard
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.reader.FailureDialog
 import com.haithamassoli.aywabayan.ui.reader.KeepScreenAwake
@@ -104,7 +106,7 @@ internal fun AnswerTakeHost(
 /** Nothing of the answer was heard: another attempt, and no mistake. */
 @Composable
 internal fun UnheardAnswer() {
-    HifzCard(Modifier.fadesIn().semantics { liveRegion = LiveRegionMode.Polite }) {
+    RoundCard(Modifier.fadesIn().semantics { liveRegion = LiveRegionMode.Polite }) {
         Text(stringResource(Res.string.hifz_answer_unheard), style = MaterialTheme.typography.titleMediumEmphasized)
         Hint(stringResource(Res.string.hifz_answer_unheard_hint))
     }
@@ -117,7 +119,7 @@ internal fun HeardGrade(
     change: () -> Unit,
 ) {
     val look = grade.look()
-    HifzCard(Modifier.fadesIn().semantics { liveRegion = LiveRegionMode.Polite }, color = look.fill) {
+    RoundCard(Modifier.fadesIn().semantics { liveRegion = LiveRegionMode.Polite }, color = look.fill) {
         HeardLine(stringResource(grade.gradeLabel), look) {
             TextButton(onClick = change) { Text(stringResource(Res.string.hifz_answer_change)) }
         }

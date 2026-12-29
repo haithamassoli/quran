@@ -21,11 +21,11 @@ import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -61,7 +61,7 @@ internal fun OtherWirds(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         others.forEachIndexed { index, stand ->
             val label = stand.one.name()
-            HifzRow(
+            RoundRow(
                 label,
                 stand.line(),
                 onClick = { doors.read(now.goOn(stand)) },
@@ -79,7 +79,7 @@ internal fun OtherWirds(
             )
         }
         if (hifz != null) {
-            HifzRow(
+            RoundRow(
                 stringResource(Res.string.hifz_title),
                 hifz.line(now.on.paused),
                 onClick = doors.hifz,

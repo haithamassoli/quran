@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.hifz
+package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.plans_first_days
 
@@ -24,7 +23,7 @@ internal fun FirstDays(days: List<FirstDay>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(Res.string.plans_first_days)
         JoinedRows(days) { day, shape ->
-            HifzRow(
+            RoundRow(
                 day.place,
                 day.day,
                 onClick = null,

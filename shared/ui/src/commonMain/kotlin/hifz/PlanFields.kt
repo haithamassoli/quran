@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -88,7 +89,7 @@ internal fun PlanFields(
     plan: HifzPlan,
     change: ((HifzPlan) -> HifzPlan) -> Unit,
 ) {
-    HifzGroup {
+    RoundGroup {
         if (plan.path == HifzPath.MAINTAIN) CycleRows(plan, change)
         if (plan.cycle == null) MinuteRows(plan, change)
         SegmentedListItem(

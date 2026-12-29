@@ -23,6 +23,7 @@ import com.haithamassoli.aywabayan.core.search.cue
 import com.haithamassoli.aywabayan.core.search.excerpts
 import com.haithamassoli.aywabayan.core.search.readsLike
 import com.haithamassoli.aywabayan.core.search.repeatsOf
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.ExcerptedCard

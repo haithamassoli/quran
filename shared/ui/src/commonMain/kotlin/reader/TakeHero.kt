@@ -38,10 +38,10 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.components.ButtonLabel
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
-import com.haithamassoli.aywabayan.ui.hifz.CardShape
 import com.haithamassoli.aywabayan.ui.listening.ayahCount
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark

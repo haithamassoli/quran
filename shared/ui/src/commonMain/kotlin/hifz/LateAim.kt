@@ -4,12 +4,15 @@ import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.WaysOutSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.moveWay
+import com.haithamassoli.aywabayan.ui.designsystem.components.raiseWay
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_ways_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_ways_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_ways_zero
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 /** The plans a late one can become. With neither, only the reader can say what gives way. */

@@ -28,14 +28,15 @@ import com.haithamassoli.aywabayan.core.wird.wirdOutlook
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.ConfirmDialog
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.Weekdays
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.surahName
@@ -271,7 +272,7 @@ private fun SurahForm(
 ) {
     val apart = chosen && LocalWindowShape.current.wide
     if (second && !apart) return
-    HifzGroup {
+    RoundGroup {
         if (chosen && !second) {
             ChoiceRow(Res.string.wird_surah, draft.surah, 1..TOTAL_SURAHS, { surahName(it) }) {
                 change(draft.of(it, now))

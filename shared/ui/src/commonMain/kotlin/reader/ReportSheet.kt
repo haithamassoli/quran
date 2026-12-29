@@ -36,10 +36,10 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.ButtonLabel
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.hifz.TakeGrades
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_refresh

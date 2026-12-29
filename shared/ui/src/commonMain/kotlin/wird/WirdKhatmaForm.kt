@@ -10,16 +10,17 @@ import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.khatmaAhead
 import com.haithamassoli.aywabayan.core.wird.nextRamadan
+import com.haithamassoli.aywabayan.ui.designsystem.components.FirstDay
+import com.haithamassoli.aywabayan.ui.designsystem.components.FirstDays
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
-import com.haithamassoli.aywabayan.ui.hifz.FirstDay
-import com.haithamassoli.aywabayan.ui.hifz.FirstDays
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
-import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.NumberRow
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.juzName
 import com.haithamassoli.aywabayan.ui.hifz.surahName
@@ -61,7 +62,7 @@ internal fun KhatmaAmount(
     draft: KhatmaDraft,
     change: (KhatmaDraft) -> Unit,
 ) {
-    HifzGroup {
+    RoundGroup {
         SettingsChoicesRow(
             stringResource(Res.string.wird_khatma_plan),
             listOf(stringResource(Res.string.wird_khatma_by_date), stringResource(Res.string.wird_khatma_by_rate)),
@@ -158,7 +159,7 @@ internal fun KhatmaPart(
     change: (KhatmaDraft) -> Unit,
 ) {
     val khatma = now.record.khatma
-    HifzGroup {
+    RoundGroup {
         SettingsChoicesRow(
             stringResource(Res.string.wird_scope),
             listOf(

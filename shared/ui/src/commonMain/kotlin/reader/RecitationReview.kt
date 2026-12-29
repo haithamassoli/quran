@@ -27,8 +27,8 @@ import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_denied

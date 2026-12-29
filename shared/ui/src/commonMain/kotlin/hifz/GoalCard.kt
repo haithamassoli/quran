@@ -21,6 +21,11 @@ import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzTargetView
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzGoalRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -40,7 +45,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
 import com.haithamassoli.aywabayan.ui.resources.hifz_tonight
 import com.haithamassoli.aywabayan.ui.resources.plans_adjust
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 /** What the reader set out for and where they stand on the way to it. It opens «هدفي»; a late plan can be put right here. */
@@ -65,7 +69,7 @@ internal fun GoalCard(
         }
     // A phone on its side has the width for the button, and not the height.
     val beside = late != null && LocalWindowShape.current.sideways
-    HifzCard(onClick = open) {
+    RoundCard(onClick = open) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(

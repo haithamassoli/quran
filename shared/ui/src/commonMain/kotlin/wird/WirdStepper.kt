@@ -32,8 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.NumberDialog
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -62,7 +62,7 @@ internal fun WirdStepper(
     change: (Int) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    HifzCard {
+    RoundCard {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

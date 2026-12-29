@@ -27,17 +27,17 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
 import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.counted
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.navigation.ProgressReportRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_hifz
@@ -257,7 +257,7 @@ private fun PlanRow(
     shape: Shape,
     onClick: () -> Unit,
 ) {
-    HifzRow(
+    RoundRow(
         stringResource(title),
         line,
         onClick,

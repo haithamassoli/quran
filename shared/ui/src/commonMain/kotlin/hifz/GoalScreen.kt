@@ -20,6 +20,12 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzTemplate
 import com.haithamassoli.aywabayan.core.hifz.planning
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.FirstDays
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.QuietButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_end
@@ -31,7 +37,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_aim_week
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal
 import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.wird.DAYS_IN_WEEK
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource

@@ -26,24 +26,25 @@ import com.haithamassoli.aywabayan.core.hifz.hifzView
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.FirstDays
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.DAYS_IN_MONTH
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
-import com.haithamassoli.aywabayan.ui.hifz.FirstDays
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
-import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.aimText
 import com.haithamassoli.aywabayan.ui.hifz.amountText
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.firstDays
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.HifzGoalRoute
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_months_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_months_many
@@ -87,7 +88,7 @@ internal fun HifzOffers(
     SectionTitle(Res.string.wird_hifz)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         offers.forEachIndexed { index, offer ->
-            HifzRow(
+            RoundRow(
                 aimText(offer.template.scope),
                 offer.line(memorizing.today),
                 onClick = { if (offer.set) doors.open(HifzGoalRoute()) else choose(offer.template) },
@@ -97,7 +98,7 @@ internal fun HifzOffers(
             )
         }
         if (plan) {
-            HifzRow(
+            RoundRow(
                 stringResource(Res.string.wird_hifz),
                 stringResource(Res.string.wird_start_hifz),
                 onClick = doors.hifz,
@@ -158,7 +159,7 @@ private fun HifzPreview(
         }
     WirdSheetFrame(aimText(offer.template.scope), offer.line(today), close, lead = { if (sideways) act() }) {
         offer.end?.let { end ->
-            HifzGroup {
+            RoundGroup {
                 SegmentedListItem(
                     shapes = ListItemDefaults.shapes(),
                     colors = settingsItemColors(),

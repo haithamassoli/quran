@@ -21,12 +21,15 @@ import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestSetupRoute
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_keep
@@ -65,7 +68,7 @@ internal fun OwnTests(
     SectionTitle(Res.string.hifz_own)
     JoinedRows(tests + null) { test, shape ->
         if (test == null) {
-            HifzRow(
+            RoundRow(
                 stringResource(Res.string.hifz_own_make),
                 stringResource(Res.string.hifz_own_make_hint),
                 onClick = { doors.open(HifzTestSetupRoute(HifzTestKind.PRACTICE)) },
@@ -75,7 +78,7 @@ internal fun OwnTests(
         } else {
             val about = scopeText(test.request.scope)
             val length = lengthText(test.request)
-            HifzRow(
+            RoundRow(
                 test.name,
                 // The name it was offered under says what it is about already.
                 if (about == test.name) length else stringResource(Res.string.hifz_history_line, about, length),

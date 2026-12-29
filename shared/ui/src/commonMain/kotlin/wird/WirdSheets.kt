@@ -18,15 +18,16 @@ import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
-import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -57,7 +58,7 @@ internal fun PauseSheet(
 ) {
     WirdSheetFrame(stringResource(Res.string.wird_pause), stringResource(Res.string.wird_pause_hint), close) {
         JoinedRows(Pauses) { (label, days), shape ->
-            HifzRow(
+            RoundRow(
                 stringResource(label),
                 when (days) {
                     null -> stringResource(Res.string.wird_back_any)
@@ -106,7 +107,7 @@ internal fun DaySheet(
             Quiet(stringResource(Res.string.wird_day_nothing))
         }
         JoinedRows(lines) { stand, shape ->
-            HifzRow(
+            RoundRow(
                 stand?.one?.name() ?: stringResource(Res.string.wird_pages),
                 stand?.dayLine() ?: counted(on.read.allPages, PageForms),
                 onClick = null,

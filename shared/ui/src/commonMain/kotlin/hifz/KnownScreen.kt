@@ -49,6 +49,9 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_known_all
@@ -324,7 +327,7 @@ private fun StrengthCard(
 ) {
     if (picks.units.isEmpty()) return
     val ids = last?.let(tab::units) ?: picks.units.keys
-    HifzCard {
+    RoundCard {
         Text(
             if (last == null) {
                 stringResource(Res.string.hifz_known_how_all)

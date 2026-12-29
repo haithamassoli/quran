@@ -31,12 +31,15 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTotals
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.CompareLink
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_active
@@ -66,7 +69,7 @@ internal fun ColumnScope.ProgressSection(
     val quiet = now.record.plan.quiet
     var page by rememberSaveable { mutableStateOf<Int?>(null) }
     if (view.totals.known == 0) {
-        HifzCard {
+        RoundCard {
             Text(stringResource(Res.string.hifz_nothing_known), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { doors.open(HifzKnownRoute()) }) { Text(stringResource(Res.string.hifz_empty_add)) }
         }
@@ -84,7 +87,7 @@ internal fun ColumnScope.ProgressSection(
 @Composable
 private fun Totals(totals: HifzTotals) {
     val scheme = MaterialTheme.colorScheme
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Text(counted(totals.known, PageForms), style = MaterialTheme.typography.headlineMediumEmphasized)
         if (totals.roundDays > 0) {
             Text(
@@ -168,7 +171,7 @@ private fun RowScope.Figure(
     value: String,
     line: String,
 ) {
-    HifzCard(Modifier.weight(1f).fillMaxHeight()) {
+    RoundCard(Modifier.weight(1f).fillMaxHeight()) {
         Text(value, style = MaterialTheme.typography.titleMediumEmphasized)
         Text(line, color = AyWaBayanThemeTokens.colors.secondaryText, style = MaterialTheme.typography.bodySmall)
     }
@@ -185,7 +188,7 @@ private fun Spots(
     SectionTitle(Res.string.hifz_spots)
     JoinedRows(spots) { spot, shape ->
         val ayah = AyahKey(spot.surah, spot.ayah)
-        HifzRow(
+        RoundRow(
             recitationPlace(ayah),
             stringResource(Res.string.hifz_spot, counted(spot.times, TimesForms), dayText(spot.last, now.today)),
             onClick = { doors.read(AyahLink(ayah)) },

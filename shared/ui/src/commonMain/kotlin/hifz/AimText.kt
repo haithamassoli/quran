@@ -8,6 +8,8 @@ import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.components.FirstDay
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_amma
@@ -29,7 +31,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_new_page
 import com.haithamassoli.aywabayan.ui.resources.hifz_page
 import com.haithamassoli.aywabayan.ui.resources.hifz_range_pages
 import com.haithamassoli.aywabayan.ui.resources.hifz_today
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import com.haithamassoli.aywabayan.ui.wird.dayLabel
 import com.haithamassoli.aywabayan.ui.wird.surahTitle
 import org.jetbrains.compose.resources.stringResource

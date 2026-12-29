@@ -24,11 +24,18 @@ import com.haithamassoli.aywabayan.core.hifz.HifzDayMode
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.pairOf
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_hint
@@ -216,7 +223,7 @@ private fun Hero(
 ) {
     val scheme = MaterialTheme.colorScheme
     val finished = today.done == today.total
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -249,7 +256,7 @@ private fun Standstill(
     line: StringResource,
 ) {
     val scheme = MaterialTheme.colorScheme
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLargeEmphasized)
         Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
     }
@@ -264,7 +271,7 @@ private fun ColumnScope.Runs(
         SectionTitle(part.label)
         JoinedRows(runs) { run, shape ->
             val done = stringResource(Res.string.hifz_done)
-            HifzRow(
+            RoundRow(
                 runPlace(run),
                 reasonText(run.reason, run.count),
                 // Only what is left: a second tap on a page already recited would grade it twice.
@@ -291,7 +298,7 @@ private fun DuePairs(
 ) {
     val (first, second) = due.firstOrNull()?.let(::pairOf) ?: return
     SectionTitle(Res.string.hifz_optional)
-    HifzRow(
+    RoundRow(
         stringResource(Res.string.hifz_similar_due),
         stringResource(Res.string.hifz_history_line, recitationPlace(first), recitationPlace(second)),
         onClick = { doors.open(HifzTestRoute(pairsTest(due))) },

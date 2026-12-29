@@ -23,6 +23,7 @@ import com.haithamassoli.aywabayan.core.progress.ProgressFigures
 import com.haithamassoli.aywabayan.core.progress.ProgressReport
 import com.haithamassoli.aywabayan.core.progress.ReportHifz
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -48,7 +49,6 @@ import com.haithamassoli.aywabayan.ui.resources.progress_report_recited
 import com.haithamassoli.aywabayan.ui.resources.progress_report_spots
 import com.haithamassoli.aywabayan.ui.resources.progress_report_teacher
 import com.haithamassoli.aywabayan.ui.resources.progress_report_time
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import com.haithamassoli.aywabayan.ui.wird.timeText
 import org.jetbrains.compose.resources.stringResource
 

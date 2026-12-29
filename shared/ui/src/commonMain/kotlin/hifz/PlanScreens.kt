@@ -12,9 +12,12 @@ import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_again
 import com.haithamassoli.aywabayan.ui.resources.hifz_again_confirm
@@ -89,7 +92,7 @@ internal fun PlanScreen(
     HifzScaffold(stringResource(Res.string.hifz_settings), onBack) {
         val plan = now?.record?.plan ?: return@HifzScaffold
         PlanFields(plan, viewModel.changes::changePlan)
-        HifzGroup {
+        RoundGroup {
             SettingsRow(
                 stringResource(Res.string.hifz_goal),
                 ListItemDefaults.shapes(),
@@ -98,7 +101,7 @@ internal fun PlanScreen(
             )
         }
         SectionTitle(Res.string.hifz_more_section)
-        HifzGroup {
+        RoundGroup {
             SettingsRow(
                 stringResource(Res.string.hifz_known_edit),
                 ListItemDefaults.shapes(),

@@ -43,8 +43,16 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.previous
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
@@ -52,7 +60,6 @@ import com.haithamassoli.aywabayan.ui.navigation.HifzSimilarRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestSetupRoute
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_customise
@@ -107,7 +114,7 @@ internal fun TestsSection(
     var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
     val history = @Composable { History(now, doors, all, { all = it }, opened) { opened = it } }
     if (now.record.units.isEmpty()) {
-        HifzCard {
+        RoundCard {
             Text(stringResource(Res.string.hifz_tests_need), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { doors.open(HifzKnownRoute()) }) { Text(stringResource(Res.string.hifz_empty_add)) }
         }
@@ -146,7 +153,7 @@ private fun QuickTest(doors: HifzDoors) {
     val scheme = MaterialTheme.colorScheme
     val customise = stringResource(Res.string.hifz_customise)
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        HifzCard(
+        RoundCard(
             Modifier.weight(1f),
             onClick = { doors.open(HifzTestRoute(quickTest)) },
             color = scheme.primary,
@@ -203,21 +210,21 @@ private fun OtherTests(
 ) {
     SectionTitle(Res.string.hifz_other)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        HifzRow(
+        RoundRow(
             stringResource(Res.string.hifz_exam),
             stringResource(Res.string.hifz_exam_hint),
             onClick = { doors.open(HifzTestSetupRoute(HifzTestKind.EXAM)) },
             shape = joinedShape(0, OTHER_ROWS),
             leading = { IconTile(Res.drawable.ic_star) },
         )
-        HifzRow(
+        RoundRow(
             stringResource(Res.string.hifz_similar),
             stringResource(Res.string.hifz_similar_line),
             onClick = { doors.open(HifzSimilarRoute()) },
             shape = joinedShape(1, OTHER_ROWS),
             leading = { IconTile(Res.drawable.ic_similar) },
         )
-        HifzRow(
+        RoundRow(
             stringResource(Res.string.hifz_weak_spots),
             stringResource(if (now.weak == 0) Res.string.hifz_weak_spots_none else Res.string.hifz_weak_spots_hint),
             onClick = { doors.read(WeakSpotsLink) },
@@ -267,7 +274,7 @@ private fun History(
         }
     }
     JoinedRows(if (all) tests else tests.take(LAST_TESTS)) { test, shape ->
-        HifzRow(
+        RoundRow(
             historyTitle(test),
             stringResource(
                 Res.string.hifz_history_line,
@@ -353,7 +360,7 @@ private fun Missed(
     }
     SectionTitle(Res.string.hifz_missed)
     JoinedRows(missed) { ayah, shape ->
-        HifzRow(recitationPlace(ayah), null, onClick = { doors.read(AyahLink(ayah)) }, shape = shape)
+        RoundRow(recitationPlace(ayah), null, onClick = { doors.read(AyahLink(ayah)) }, shape = shape)
     }
 }
 

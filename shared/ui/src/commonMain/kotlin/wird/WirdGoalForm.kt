@@ -9,12 +9,12 @@ import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.wirdWeek
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.WeekFromSaturday
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -87,7 +87,7 @@ internal fun GoalDays(
 ) {
     if (draft.unit == WirdUnit.OPEN) return
     val pages = draft.unit == WirdUnit.PAGES
-    HifzGroup {
+    RoundGroup {
         SettingsSwitchRow(
             stringResource(Res.string.wird_by_weekday),
             stringResource(Res.string.wird_by_weekday_hint),
@@ -106,7 +106,7 @@ internal fun GoalDays(
         )
     }
     Unfolding(draft.each) {
-        HifzCard {
+        RoundCard {
             for (day in WeekFromSaturday) {
                 val amount = draft.amounts[day]
                 WirdSmallStepper(

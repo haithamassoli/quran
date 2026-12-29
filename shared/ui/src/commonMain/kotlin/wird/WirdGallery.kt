@@ -30,18 +30,19 @@ import com.haithamassoli.aywabayan.core.wird.WirdOffer
 import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.core.wird.nextRamadan
 import com.haithamassoli.aywabayan.core.wird.offers
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
-import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.WeekFromSaturday
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.navigation.WirdCustomRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_check
@@ -209,7 +210,7 @@ private fun OfferRow(
     shape: Shape,
     onClick: () -> Unit,
 ) {
-    HifzRow(
+    RoundRow(
         offer.template.title(),
         offer.template.line(today),
         onClick = onClick,

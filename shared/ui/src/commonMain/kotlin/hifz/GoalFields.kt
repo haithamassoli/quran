@@ -7,9 +7,11 @@ import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.hifz.HifzGoal
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_by_amount
 import com.haithamassoli.aywabayan.ui.resources.hifz_aim_by_date
@@ -25,7 +27,6 @@ import com.haithamassoli.aywabayan.ui.resources.wird_scope_from
 import com.haithamassoli.aywabayan.ui.resources.wird_scope_to
 import com.haithamassoli.aywabayan.ui.wird.ChoiceRow
 import com.haithamassoli.aywabayan.ui.wird.DaysRow
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 /** «ماذا تحفظ؟» and its plan: so much a day, or a day to have it by, which begins at the [end] of the amount. */
@@ -37,14 +38,14 @@ internal fun AimFields(
     change: (AimDraft) -> Unit,
 ) {
     SectionTitle(Res.string.hifz_aim_what)
-    HifzGroup {
+    RoundGroup {
         ChoicesRow(AimParts.entries.map { stringResource(it.label) }, draft.parts.ordinal) {
             change(draft.of(AimParts.entries[it]))
         }
         Ends(draft, change)
     }
     SectionTitle(Res.string.hifz_aim_plan)
-    HifzGroup {
+    RoundGroup {
         val by = draft.by
         ChoicesRow(
             listOf(stringResource(Res.string.hifz_aim_by_amount), stringResource(Res.string.hifz_aim_by_date)),
@@ -104,7 +105,7 @@ internal fun GoalFields(
     change: (HifzGoal) -> Unit,
 ) {
     val goal = draft.goal
-    HifzGroup {
+    RoundGroup {
         DayRow(goal.day, today) { change(goal.copy(day = it)) }
         PageRows(goal.firstPage, goal.lastPage) { first, last -> change(goal.copy(firstPage = first, lastPage = last)) }
         if (draft.tab == AimTab.TARAWEEH) {

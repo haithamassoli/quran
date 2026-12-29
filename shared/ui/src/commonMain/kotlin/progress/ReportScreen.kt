@@ -29,9 +29,9 @@ import com.haithamassoli.aywabayan.core.progress.ProgressReport
 import com.haithamassoli.aywabayan.core.progress.ProgressSpan
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.progress_report_failed

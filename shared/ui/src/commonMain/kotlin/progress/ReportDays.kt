@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.progress.ActiveDay
 import com.haithamassoli.aywabayan.core.progress.ProgressReport
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -24,7 +25,6 @@ import com.haithamassoli.aywabayan.ui.resources.progress_report_day_recited
 import com.haithamassoli.aywabayan.ui.resources.progress_report_day_time
 import com.haithamassoli.aywabayan.ui.resources.progress_report_day_yes
 import com.haithamassoli.aywabayan.ui.resources.progress_report_days
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import com.haithamassoli.aywabayan.ui.wird.timeText
 import org.jetbrains.compose.resources.stringResource
 

@@ -37,20 +37,21 @@ import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.core.wird.offers
 import com.haithamassoli.aywabayan.core.wird.wirdOutlook
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.ReminderRows
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.label
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.WirdCustomRoute
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
@@ -154,7 +155,7 @@ private fun WirdPreview(
     ) {
         val facts = outlook.facts(command, now.today)
         if (facts.isNotEmpty()) {
-            HifzGroup {
+            RoundGroup {
                 for ((label, value) in facts) {
                     SegmentedListItem(
                         shapes = ListItemDefaults.shapes(),
@@ -235,7 +236,7 @@ private fun RemindOffer(
     if (settings.wird) return
     val at = settings.timeOf(offer.surah)
     val others = now.current.isNotEmpty()
-    HifzGroup {
+    RoundGroup {
         ReminderRows(
             // It is one switch for them all: a khatma that had no reminder gets one with the surah.
             stringResource(if (others) Res.string.wird_reminder_offers else Res.string.wird_reminder_offer),

@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_kind_similar
@@ -127,7 +128,7 @@ private fun Explained(
     why: StringResource,
 ) {
     HifzScaffold(testTitle(spec), back) {
-        HifzCard { Text(stringResource(why), style = MaterialTheme.typography.bodyLarge) }
+        RoundCard { Text(stringResource(why), style = MaterialTheme.typography.bodyLarge) }
     }
 }
 

@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzPlace
 import com.haithamassoli.aywabayan.core.hifz.HifzTargetView
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.partsText
@@ -19,7 +20,6 @@ import com.haithamassoli.aywabayan.ui.resources.progress_report_goal_done
 import com.haithamassoli.aywabayan.ui.resources.progress_report_goal_exam
 import com.haithamassoli.aywabayan.ui.resources.progress_report_goal_left
 import com.haithamassoli.aywabayan.ui.resources.progress_report_goal_taraweeh
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 // How the page of «التقرير» says a place, and what the reader is on the way to.

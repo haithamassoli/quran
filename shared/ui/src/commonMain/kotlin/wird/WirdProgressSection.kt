@@ -36,15 +36,17 @@ import com.haithamassoli.aywabayan.core.wird.WirdSpan
 import com.haithamassoli.aywabayan.core.wird.khatmasDone
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.MonthNames
 import com.haithamassoli.aywabayan.ui.designsystem.components.ChoiceChip
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.LateForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
@@ -137,7 +139,7 @@ private fun ColumnScope.Chart(
 ) {
     val (_, span, ago) = look
     PeriodBar(progress, span, ago, today) { change(look.copy(ago = it)) }
-    HifzCard(Modifier.fadesInOn(span to ago)) {
+    RoundCard(Modifier.fadesInOn(span to ago)) {
         when (span) {
             WirdSpan.WEEK -> WeekBars(progress, today, openDay)
             WirdSpan.MONTH -> MonthDays(progress, today, openDay)
@@ -280,7 +282,7 @@ internal fun RowScope.Figure(
     value: String,
     line: String,
 ) {
-    HifzCard(Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {}) {
+    RoundCard(Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {}) {
         Text(value, style = MaterialTheme.typography.headlineSmallEmphasized.asPlain())
         Hint(line)
     }
@@ -292,7 +294,7 @@ private fun Compared(progress: WirdProgress) {
     val before = progress.before
     val share = progress.share?.takeIf { it > 0 }
     if (before == null && share == null) return
-    HifzCard {
+    RoundCard {
         if (share != null) {
             Text(
                 stringResource(
@@ -324,7 +326,7 @@ private fun KhatmaCard(now: WirdShown) {
     val khatma = now.khatma
     val finished = now.record.khatmasDone
     if (khatma != null && khatma.finished == null) {
-        HifzCard {
+        RoundCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val none = khatma.percent == 0
                 Text(
@@ -363,7 +365,7 @@ private fun KhatmaCard(now: WirdShown) {
         }
     }
     if (finished > 0) {
-        HifzCard {
+        RoundCard {
             Text(
                 stringResource(Res.string.wird_khatmas_done, counted(finished, KhatmaForms)),
                 style = MaterialTheme.typography.titleMedium,

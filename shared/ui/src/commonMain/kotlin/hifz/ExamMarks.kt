@@ -21,6 +21,9 @@ import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_gave_up
@@ -55,7 +58,7 @@ internal fun ColumnScope.ExamMarks(
         PrimaryButton(stringResource(Res.string.hifz_next), { answer(HifzStrength.LOST) }, large = true)
         return
     }
-    HifzCard {
+    RoundCard {
         CounterRow(Res.string.hifz_prompts, prompts) { state.change { copy(prompts = it) } }
         CounterRow(Res.string.hifz_openings, openings) { state.change { copy(openings = it) } }
     }

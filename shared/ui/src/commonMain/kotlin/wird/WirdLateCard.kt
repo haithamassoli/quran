@@ -14,14 +14,15 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdLate
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.WaysOutSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.moveWay
+import com.haithamassoli.aywabayan.ui.designsystem.components.raiseWay
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.LateForms
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
-import com.haithamassoli.aywabayan.ui.hifz.WaysOutSheet
 import com.haithamassoli.aywabayan.ui.hifz.counted
-import com.haithamassoli.aywabayan.ui.hifz.moveWay
-import com.haithamassoli.aywabayan.ui.hifz.raiseWay
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.plans_adjust
 import com.haithamassoli.aywabayan.ui.resources.wird_late_line
@@ -42,7 +43,7 @@ internal fun LateKhatma(
 ) {
     val sideways = LocalWindowShape.current.sideways
     val end = late.move.end
-    HifzCard {
+    RoundCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(Res.string.wird_late_title), style = MaterialTheme.typography.titleMediumEmphasized)
