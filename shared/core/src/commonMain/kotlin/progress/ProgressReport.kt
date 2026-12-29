@@ -7,11 +7,11 @@ import com.haithamassoli.aywabayan.core.hifz.HifzSpot
 import com.haithamassoli.aywabayan.core.hifz.HifzTargetView
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
 import com.haithamassoli.aywabayan.core.hifz.hifzView
+import com.haithamassoli.aywabayan.core.hifz.lessons
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.hifz.pagesOf
 import com.haithamassoli.aywabayan.core.hifz.places
 import com.haithamassoli.aywabayan.core.hifz.share
-import com.haithamassoli.aywabayan.core.hifz.state
 import com.haithamassoli.aywabayan.core.wird.DAYS_IN_WEEK
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import kotlinx.serialization.Serializable
@@ -67,11 +67,17 @@ fun progressReport(
         }
     val period = today - length + 1..today
     val figures = figuresIn(period, wird, hifz)
+    val shown =
+        figures.copy(
+            recited = figures.recited.takeUnless { hifz.plan.quiet },
+            // Seconds alone are no figure on a page.
+            read = (figures.minutes ?: 0) > 0 || (figures.pages ?: 0) > 0,
+        )
     return ProgressReport(
         from = period.first,
         to = today,
-        figures = if (hifz.plan.quiet) figures.copy(recited = null) else figures,
-        hifz = hifz.report(period, today).takeIf { it.says || hifz.units.isNotEmpty() || (figures.recited ?: 0) > 0 },
+        figures = shown,
+        hifz = hifz.report(period, today).takeIf { it.says || (shown.recited ?: 0) > 0 },
         days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.says } else emptyList(),
     )
 }
@@ -79,17 +85,19 @@ fun progressReport(
 /** A surah marked as read elsewhere has neither time nor pages: its row would be empty. */
 private val ActiveDay.says get() = minutes > 0 || pages > 0 || recited
 
-private val ReportHifz.says get() = goal != null || target != null
+/** Whether any line of it would be on the page. */
+private val ReportHifz.says
+    get() =
+        goal != null || target != null || places.isNotEmpty() || spots.isNotEmpty() || (known ?: 0) > 0
 
 private fun HifzRecord.report(
     period: IntRange,
     today: Int,
 ): ReportHifz {
     val view = hifzView(on(today), today)
-    val learned = units.filter { it.state.since in period }
-    // A unit begun before the span and gone on with in it counts for what was added.
-    val places = learned.map { it.without(it.before?.takeIf { old -> old.isBefore(period) }) }.places()
-    val pages = pagesOf(learned.sumOf { it.share - (it.before?.takeIf { old -> old.isBefore(period) }?.share ?: 0.0) })
+    val learned = units.flatMap { it.learnedIn(period) }
+    val places = learned.places()
+    val pages = pagesOf(learned.sumOf { it.share })
     val quiet = plan.quiet
     return ReportHifz(
         known = view.totals.known.takeUnless { quiet },
@@ -102,18 +110,23 @@ private fun HifzRecord.report(
     )
 }
 
-/** The ayahs a lesson added to [old], which it goes on from at one of its ends. */
-private fun HifzUnit.without(old: HifzUnit?): HifzUnit =
-    when {
-        old == null -> this
-        old.from == from && old.to < to -> copy(from = old.to + 1)
-        old.to == to && old.from > from -> copy(to = old.from - 1)
-        else -> this
-    }
-
-private fun HifzUnit.isBefore(period: IntRange) = (state.since ?: period.first) < period.first
-
-private operator fun IntRange.contains(day: Int?): Boolean = day != null && day in this
+/** The parts of it that were memorized in the [period], each as a unit of its own. */
+private fun HifzUnit.learnedIn(period: IntRange): List<HifzUnit> {
+    val ayahs = lessons.filter { it.day in period }.flatMapTo(mutableSetOf()) { it.from..it.to }
+    return (from..to)
+        .filter { it in ayahs }
+        .fold(mutableListOf()) { parts, ayah ->
+            val last = parts.lastOrNull()
+            if (last?.to ==
+                ayah - 1
+            ) {
+                parts[parts.lastIndex] = last.copy(to = ayah)
+            } else {
+                parts += HifzUnit(id, ayah, ayah)
+            }
+            parts
+        }
+}
 
 private const val SHOWN_PLACES = 6
 private const val SHOWN_REPORT_SPOTS = 5

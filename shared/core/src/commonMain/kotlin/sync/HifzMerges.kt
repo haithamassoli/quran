@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
 import com.haithamassoli.aywabayan.core.hifz.KEPT_RESULTS
+import com.haithamassoli.aywabayan.core.hifz.lessons
 import com.haithamassoli.aywabayan.core.hifz.with
 import kotlinx.serialization.json.JsonObject
 
@@ -74,5 +75,7 @@ internal fun SyncKind.Both<HifzUnit>.mergedUnit(): HifzUnit {
     val known = main.results.mapTo(mutableSetOf()) { it.at }
     val all = other.results.filter { it.at > since && it.at !in known }.fold(main, HifzUnit::with)
     val touching = other.from <= main.to + 1 && main.from <= other.to + 1
-    return if (touching) all.copy(from = minOf(main.from, other.from), to = maxOf(main.to, other.to)) else all
+    if (!touching) return all
+    val learned = (main.lessons + other.lessons).distinct().sortedWith(compareBy({ it.day }, { it.from }, { it.to }))
+    return all.copy(from = minOf(main.from, other.from), to = maxOf(main.to, other.to), learned = learned)
 }
