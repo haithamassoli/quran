@@ -89,6 +89,10 @@ internal data class DownloadsRoute(
 @Serializable
 internal data object ProgressRoute : Route
 
+/** «التقرير»: one page of «تقدّمي» for a teacher or a parent. */
+@Serializable
+internal data object ProgressReportRoute : Route
+
 /** «حفظي», the hub of the memorization, on today's portion, on its [tests] or on its [progress]. */
 @Serializable
 internal data class HifzRoute(
@@ -115,6 +119,10 @@ internal data class HifzTimeRoute(
 
 @Serializable
 internal data object HifzPlanRoute : Route
+
+/** «هدفي»: what to memorize and by when, or an exam to be ready for. */
+@Serializable
+internal data object HifzGoalRoute : Route
 
 /** A test to put together, or [saved], one of «اختباراتي», to change. */
 @Serializable
@@ -185,11 +193,13 @@ internal val navSavedStateConfiguration =
                     subclass(WidgetsRoute::class, WidgetsRoute.serializer())
                     subclass(DownloadsRoute::class, DownloadsRoute.serializer())
                     subclass(ProgressRoute::class, ProgressRoute.serializer())
+                    subclass(ProgressReportRoute::class, ProgressReportRoute.serializer())
                     subclass(HifzRoute::class, HifzRoute.serializer())
                     subclass(HifzStartRoute::class, HifzStartRoute.serializer())
                     subclass(HifzKnownRoute::class, HifzKnownRoute.serializer())
                     subclass(HifzTimeRoute::class, HifzTimeRoute.serializer())
                     subclass(HifzPlanRoute::class, HifzPlanRoute.serializer())
+                    subclass(HifzGoalRoute::class, HifzGoalRoute.serializer())
                     subclass(HifzTestSetupRoute::class, HifzTestSetupRoute.serializer())
                     subclass(HifzTestRoute::class, HifzTestRoute.serializer())
                     subclass(HifzSimilarRoute::class, HifzSimilarRoute.serializer())

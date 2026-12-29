@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the plans of «وردي» and «حفظي» share: the preview of their first days, and the ways out of being late -->
+    <string name="plans_first_days">أيامك الأولى</string>
+    <string name="plans_adjust">عدّل الخطة</string>
+    <string name="plans_adopt">اعتمد</string>
+    <!-- From the amount or the day there is, to the one there will be -->
+    <string name="plans_change">من %1$s إلى %2$s</string>
+    <string name="plans_raise">زد المقدار</string>
+    <string name="plans_raise_line">يبقى الموعد %1$s.</string>
+    <string name="plans_move">أخّر الموعد</string>
+    <string name="plans_move_line">يبقى المقدار %1$s في اليوم.</string>
+</resources>
