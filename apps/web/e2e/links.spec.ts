@@ -163,6 +163,28 @@ test("closing what a link opened leads back to the reader's own mode", async ({ 
   expect(await saved(page, "reader-mode")).toBe("tajweed");
 });
 
+test("leaving a session leads back to the view it covered, after a reload too", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("reader-mode", "tajweed");
+  });
+  await page.goto("/");
+  for (const reload of [false, true]) {
+    await button(page, "الوضع: المصحف المجوّد").click();
+    await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+    await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+    if (reload) {
+      await page.reload();
+      await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+    }
+    await leave(page, /\?mode=tajweed$/);
+    await expect(button(page, "الوضع: المصحف المجوّد")).toBeVisible();
+  }
+});
+
 test("a link names a tafsir or a word of its ayah", async ({ page }) => {
   await reader(page);
   await page.goto("/surah/1/1?word=1");

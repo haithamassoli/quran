@@ -151,6 +151,17 @@ const entryOf = (state: unknown): Entry | undefined => {
   return entry?.reader === true && entry.page ? (entry as Entry) : undefined;
 };
 
+/** The view the reader chose for themselves, which the next visit opens in too. */
+function ownView(): Mode {
+  const stored = recall("reader-mode");
+  // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
+  if (stored === "tafsir" && takeQuranOnly()) {
+    remember("reader-mode", "text");
+    return savedMode("text");
+  }
+  return savedMode(stored);
+}
+
 /** The mode this visit opens in: the one a link asks for, the session left open, or else the view chosen last. */
 function opensIn(): Mode {
   const address = parseAddress(location);
@@ -462,15 +473,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (initial.reopen === "practice") return "practice";
     // For this visit alone: the reader's own mode stays the one they chose.
     const asked = initial.address?.mode;
-    if (asked && asked !== "listening") return savedMode(asked);
-    const stored = recall("reader-mode");
-    // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
-    if (stored === "tafsir" && takeQuranOnly()) {
-      remember("reader-mode", "text");
-      return savedMode("text");
-    }
-    return savedMode(stored);
+    return asked && asked !== "listening" ? savedMode(asked) : ownView();
   });
+  // The view under a session, for the way back: a link may have lent it. Unknown when the visit opened in the session.
+  const covered = useRef<Mode>(undefined);
   const [overlay, setOverlay] = useState<Overlay | undefined>(
     initial.back ? "account" : (initial.door ?? opening),
   );
@@ -800,6 +806,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       dock(false);
     }
     if (isSession(value) || value === "tafsir") voice.end();
+    if (isSession(value) && !isSession(mode)) covered.current = mode;
     change(value);
     setAuto(null);
     setChoosing(undefined);
@@ -876,10 +883,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (sounds(player?.snapshot().phase)) dock(true);
     leaveSession();
   }
-  /** Out of memorization or listening: to plain reading, or to the reader's own mode when a link opened the session. */
+  /**
+   * Out of memorization or listening, to the view it covered, or after a reload the reader's own. What they chose stays
+   * saved where another shows instead: a view that needs the connection while there is none, or one that a link lent.
+   */
   function leaveSession() {
-    if (lent.current) apply(savedMode(recall("reader-mode")), false);
-    else apply("reading");
+    const view = covered.current ? savedMode(covered.current) : ownView();
+    apply(view, view === (recall("reader-mode") || "reading"));
+    remember("reader-session", "");
   }
   /**
    * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.

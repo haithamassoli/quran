@@ -106,8 +106,9 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
   await expect(page.locator(".ink")).toHaveCount(0);
   await button(page, "إظهار الآية التالية").click();
   await expect(page.locator(".ink")).toHaveCount(1);
+  // Out of the session, the view it covered is back.
   await page.keyboard.press("Escape");
-  await expect(button(page, "الوضع: المصحف")).toBeVisible();
+  await expect(button(page, "الوضع: وضع التفسير")).toBeVisible();
 });
 
 test("the continuous reader positions the current page inside the viewport", async ({ page }) => {

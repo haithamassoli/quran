@@ -611,10 +611,8 @@ test("the ayah a sleep timer stops before is not scrolled to", async ({ page }) 
   await button(page, "نموذج: ١، وضع الاستماع").click();
   await button(page, "مؤقّت النوم").click();
   await button(page, "ربع ساعة").click();
-  // Out of the listening screen, to the plain page, and back to the text.
+  // Out of the listening screen, back to the text it covered.
   await page.keyboard.press("Escape");
-  await button(page, "المصحف").click();
-  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
   await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
   await page.clock.setFixedTime(Date.now() + 3_600_000);
   await recite(page, 9.9);

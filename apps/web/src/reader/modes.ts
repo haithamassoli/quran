@@ -11,7 +11,7 @@ import { TajweedMushaf } from "./tajweed-icon";
 /**
  * The reader's modes in the order of the mode menu, as on Android and iOS (native `reader/ReaderMode.kt`): four views
  * the next visit opens again, then the memorization and listening sessions, which the next visit to the home page
- * opens again too ([reopenedSession]). Unlike the native app, leaving a session here returns to the reading view.
+ * opens again too ([reopenedSession]). Leaving a session returns to the view it covered.
  * Each is its own key in `Reader` of ar.json, whose text is the accessible name of the mode button too.
  *
  * - `summary`: a line under the name in the menu, for a mode whose name does not say what it does.
