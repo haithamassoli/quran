@@ -1467,6 +1467,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const dockShown = docked && !auto && !voice.bar;
   // The pages on the screen: one, or two that face each other.
   const inView = spread ? [first, first + 1] : [page.page];
+  // What is read, for «وردي». A panel beside the page leaves it in sight: that of an ayah is no reading of its own,
+  // and the words and the tafsir of one are read until the reader goes on to another page.
+  const onPage = mode === "tafsir" ? "tafsir" : "mushaf";
+  const studying =
+    sheet?.type === "study" && !(shape.spread && !inView.includes(sheet.source.page));
+  const reads = studying
+    ? "tafsir"
+    : overlay === undefined || (shape.spread && (sheet?.type === "ayah" || sheet?.type === "study"))
+      ? onPage
+      : null;
   const slider = { page: page.page, catalog, goTo };
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
@@ -1670,15 +1680,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         <Wird.WirdCount
           doing={
             // A recitation that plays is listening, the memorization is recalling: neither is reading.
-            error || mode === "practice" || modeMenu || sounds(phase)
-              ? null
-              : overlay === undefined
-                ? mode === "tafsir"
-                  ? "tafsir"
-                  : "mushaf"
-                : sheet?.type === "study"
-                  ? "tafsir"
-                  : null
+            error || mode === "practice" || modeMenu || sounds(phase) ? null : reads
           }
           pages={inView}
           moving={auto !== null || !!voice.bar}

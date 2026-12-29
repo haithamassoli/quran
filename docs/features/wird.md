@@ -38,6 +38,7 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 - Nothing is counted or kept before there is a wird.
 - The mushaf in any of its views counts as reading, the tafsir as tafsir. It has to be in plain sight: a sheet over
   it, a recitation that plays, the memorization and the listening mode stop the count.
+- On the web a panel beside the page does not cover it. A word or tafsir in it counts as tafsir on its page alone.
 - The count goes on for some minutes after the last touch, longest during automatic scroll, which is itself no sign of
   a reader.
 - A page is read after some seconds on it, fewer for a fast reader. Two facing pages share the time.
