@@ -151,7 +151,8 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     // A page read again too: the khatma may have begun, or been set back, since. Nothing new to tell changes nothing.
     val offered = if (told.isEmpty()) told else now.ahead + told
     val khatma = khatma.reading(offered, day)
-    val new = khatma?.read.orEmpty() - this.khatma?.read.orEmpty()
+    // One of them can be of the day already, when the sync brought the day and the khatma is still to come.
+    val new = khatma?.read.orEmpty() - this.khatma?.read.orEmpty() - now.khatma
     val ahead = (now.ahead + told) - khatma?.read.orEmpty()
     val next =
         read.copy(

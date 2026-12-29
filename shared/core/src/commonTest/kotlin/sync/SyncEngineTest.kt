@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzGoal
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
 import com.haithamassoli.aywabayan.core.hifz.HifzLearned
+import com.haithamassoli.aywabayan.core.hifz.HifzOrder
 import com.haithamassoli.aywabayan.core.hifz.HifzPart
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
@@ -532,6 +533,39 @@ class SyncEngineTest {
                 assertEquals(hifz.plan.newLines > 0, asks)
             }
         }
+    }
+
+    /** One device hears of a lesson begun on the other before it hears of the plan that stays. */
+    @Test
+    fun aLessonBegunBeforeTwoTargetsAreSetGoesOnTheSameOnBothDevices() {
+        val plan = HifzPlan(newLines = 5, order = HifzOrder.BACKWARD)
+        phone.hifz(HifzCommand.Begin(plan, listOf(HifzKnown(300))))
+        meet(phone, tablet)
+        val lesson =
+            tablet.record.hifz.day
+                ?.items
+                .orEmpty()
+                .first { it.part == HifzPart.NEW }
+        val at = HifzRecitation(lesson.unit, NOON, HifzStrength.STRONG, from = lesson.from, to = lesson.to)
+        tablet.hifz(HifzCommand.Recite(listOf(at)))
+        tablet.sync()
+        for ((device, surah, lines) in listOf(Triple(phone, 78, 5), Triple(tablet, 67, 8))) {
+            val target = HifzTarget(HifzScope(surahs = listOf(surah)))
+            device.hifz(
+                HifzCommand.Plan(
+                    device.record.hifz.plan
+                        .aimedAt(target, lines),
+                ),
+            )
+        }
+        repeat(2) { meet(phone, tablet) }
+        assertSame(phone, tablet)
+        // Of the eight lines there are some left after the lesson that was done.
+        val items =
+            phone.record.hifz.day
+                ?.items
+                .orEmpty()
+        assertEquals(listOf(true, false), items.filter { it.part == HifzPart.NEW }.map { it.done })
     }
 
     @Test
