@@ -1331,6 +1331,14 @@ body:has(.reader) > footer {
   border-radius: 0.75rem;
   font-size: 1rem;
 }
+/* The menu opens with its first item under the keys: in the colour of the chosen one, two would look chosen. */
+.mode-item[data-highlighted]:not([data-chosen]) {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.mode-item[data-highlighted]:not([data-chosen]),
+.mode-item[data-highlighted]:not([data-chosen]) > * {
+  color: var(--foreground);
+}
 .mode-item[data-chosen] {
   background: var(--primary-container);
   color: var(--on-primary-container);
