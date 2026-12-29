@@ -241,9 +241,10 @@ export function Today({
           {sideways && days && <div className="wird-card">{days}</div>}
           {late && (
             <section className="wird-card space-y-3">
-              <h3 className="font-semibold">{t("kind.khatma")}</h3>
+              <h3 className="font-semibold">{t("lateTitle")}</h3>
               <p className="text-sm text-muted-foreground">
                 {t("lateBy", {
+                  amount: words.amountAfter(late.rate, true),
                   day: words.dayMonth(late.move.end),
                   days: t("daysCount", words.n(late.move.end - late.end)),
                 })}

@@ -355,7 +355,7 @@ export function HifzPreview({
             type="button"
             onClick={() => customize(set ? undefined : plan)}
           >
-            {t("customizeGoal")}
+            {t("customize")}
           </button>
         </div>
       }

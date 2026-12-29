@@ -182,13 +182,13 @@ test("customizing a ready memorization goal leaves reading alone and starts the 
   await reader(page);
   await page.goto("/page/50?open=wird");
   await press(page, /^حفظ جزء عمّ/);
-  await press(page, "خصّص");
+  await press(page, "تخصيص");
   await expect(sheet(page).getByLabel("من", { exact: true })).toHaveValue("30");
   await sheet(page).getByRole("radio", { name: "٣ أسطر" }).click();
   await press(page, "رجوع");
   await expect(sheet(page).getByRole("button", { name: "ابدأ", exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("aywabayan.hifz"))).toBeNull();
-  await press(page, "خصّص");
+  await press(page, "تخصيص");
   await sheet(page).getByRole("radio", { name: "٣ أسطر" }).click();
   await press(page, "احفظ الهدف");
   await expect(page.getByRole("dialog", { name: "حفظي" })).toBeVisible();

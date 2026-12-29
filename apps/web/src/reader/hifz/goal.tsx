@@ -10,7 +10,7 @@ import type { Ahead, Aim, Goal, Plan } from "./model";
 import { Section } from "./parts";
 import { LessonAmount } from "./plan";
 import type { Hifz } from "./store";
-import { type Bounds, boundsOf, planFor, scopeOf } from "./target";
+import { type Bounds, boundsOf, nearestDay, planFor, scopeOf } from "./target";
 import type { Words } from "./words";
 
 const first = { surah: 67, juz: 30, pages: 1 };
@@ -68,17 +68,19 @@ export function AimPreview({
 }) {
   const { t, n, places, targetName } = words;
   const { days, target } = JSON.parse(book.aim(JSON.stringify(plan), today)) as Aim;
-  if (!target) return null;
-  const name = targetName(target.target.scope);
   // A review can be due on a day without a lesson. Its measure is pages, not lines.
   const portion = ({ day, new: lesson, lines, review }: Ahead) => ({
     day,
     place: lesson.length ? places(lesson) : t("aimReview"),
     amount: plan.quiet ? undefined : lines ? t("lines", n(lines)) : t("pages", n(review)),
   });
+  const first = <FirstDays today={today} days={days.map(portion)} />;
+  // An exam or the nights of the taraweeh: the day is theirs, and there is no end to work out.
+  if (!target) return first;
+  const name = targetName(target.target.scope);
   return (
     <>
-      <FirstDays today={today} days={days.map(portion)} />
+      {first}
       <div aria-live="polite" className="px-1">
         <p className="text-lg font-bold">
           {!target.pagesLeft
@@ -118,7 +120,7 @@ export function GoalForm({
     send,
   } = hifz;
   const id = useId();
-  const { goal, target, newLines, paused } = start ?? plan;
+  const { goal, target, newLines } = start ?? plan;
   const [kind, setKind] = useState<"memorize" | Goal["kind"]>(goal?.kind ?? "memorize");
   const [draft, setDraft] = useState<Goal>(
     goal ?? { kind: "exam", day: today + 30, firstPage: 1, lastPage: 604, nights: 29 },
@@ -132,16 +134,11 @@ export function GoalForm({
   const memorizing = kind === "memorize";
   // A fixed occasion replaces a target, but changing an existing occasion keeps a postponed lesson postponed.
   const withoutTarget: Plan = plan.target ? JSON.parse(book.aimedPlan(null, plan.newLines)) : plan;
+  const aimed = { scope: scopeOf(range), by: by === "date" ? end : null };
   const next = memorizing
-    ? planFor(
-        book,
-        today,
-        { scope: scopeOf(range), by: by === "date" ? end : null },
-        lines,
-        weekdays,
-        paused,
-      )
+    ? planFor(book, today, aimed, lines, weekdays)
     : { ...withoutTarget, goal: { ...draft, kind } };
+  const nearest = next ? null : nearestDay(book, today, aimed, weekdays);
   function save(chosen: Plan) {
     if (send(JSON.parse(book.planning(JSON.stringify(chosen))))) done();
   }
@@ -234,22 +231,31 @@ export function GoalForm({
         )}
       </div>
       <div className="min-w-0 space-y-3">
-        {memorizing &&
-          (next ? (
-            <AimPreview words={words} hifz={hifz} plan={next} />
-          ) : (
-            <p role="status" className="px-1 text-muted-foreground">
-              {t(paused ? "paused" : "aimShort")}
-            </p>
-          ))}
-        <button
-          type="button"
-          className="primary-btn min-h-14 w-full"
-          disabled={!next}
-          onClick={() => next && save(next)}
-        >
-          {t("saveGoal")}
-        </button>
+        {next ? (
+          <AimPreview words={words} hifz={hifz} plan={next} />
+        ) : (
+          <p role="status" className="px-1 text-lg font-bold">
+            {t("aimShort")}
+          </p>
+        )}
+        {nearest === null ? (
+          <button
+            type="button"
+            className="primary-btn min-h-14 w-full"
+            disabled={!next}
+            onClick={() => next && save(next)}
+          >
+            {t("saveGoal")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="pill tonal min-h-14 w-full"
+            onClick={() => setEnd(nearest)}
+          >
+            {t("aimNearest", { day: day(nearest, today) })}
+          </button>
+        )}
         {!start && (goal || target) && (
           <button
             type="button"

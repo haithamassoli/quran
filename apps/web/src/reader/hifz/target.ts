@@ -1,5 +1,5 @@
 import type { HifzBook } from "@/lib/quran";
-import type { Plan, Scope, Target } from "./model";
+import type { Aim, Plan, Scope, Target } from "./model";
 
 export interface Bounds {
   of: "surah" | "juz" | "pages";
@@ -30,21 +30,37 @@ export function boundsOf({ juzs, surahs, pages }: Scope): Bounds {
   };
 }
 
-/** The amount needed by a date depends on the draft weekdays, even before a first plan has been saved. */
+/** Two pages a day, `MOST_NEW_LINES` of shared/core. */
+const MOST_LINES = 30;
+
+/**
+ * The amount needed by a date depends on the draft weekdays, even before a first plan has been saved. Setting out again
+ * ends a pause, as a ready target does: a plan that stands still reaches nothing.
+ */
 export function planFor(
   book: HifzBook,
   today: number,
   target: Target,
   lines: number,
   weekdays: number[],
-  paused: boolean,
 ): Plan | null {
   const plan: Plan = {
     ...JSON.parse(book.aimedPlan(JSON.stringify(target), lines)),
     weekdays,
-    paused,
+    paused: false,
   };
   return target.by === null
     ? plan
     : JSON.parse(book.planInTime(JSON.stringify(plan), today) ?? "null");
+}
+
+/** The first day the target can be had by, for a reader whose own is too near. */
+export function nearestDay(
+  book: HifzBook,
+  today: number,
+  target: Target,
+  weekdays: number[],
+): number | null {
+  const plan = planFor(book, today, { ...target, by: null }, MOST_LINES, weekdays);
+  return (JSON.parse(book.aim(JSON.stringify(plan), today)) as Aim).target?.end ?? null;
 }
