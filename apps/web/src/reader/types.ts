@@ -59,6 +59,14 @@ export interface Catalog {
   pages?: number[];
 }
 
+/** What the card of a surah says of it beside the catalog (surah-info.tsx). */
+export interface SurahFacts {
+  /** Its place in the order of revelation. */
+  order: number;
+  /** Its aim, a sentence. */
+  goal: string;
+}
+
 /** A place in a tafsir to scroll to and flash: an annotation by its id, or a segment by its key (study/segments.ts). */
 export type Passage = { annotation: string } | { segment: string };
 

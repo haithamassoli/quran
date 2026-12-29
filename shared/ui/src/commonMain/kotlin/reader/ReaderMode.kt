@@ -116,7 +116,7 @@ internal enum class ReaderMode(
 
     /**
      * Its pages are lists of text that scroll, not mushaf pages: the tafsir mode and the text mushaf. They turn one
-     * page at a time, the recitation does not turn them, and the reader's two fingers size their text.
+     * page at a time, and the reader's two fingers size their text.
      */
     val textPages: Boolean get() = this == TAFSIR || this == TEXT
 
@@ -128,6 +128,9 @@ internal enum class ReaderMode(
      * read at the reader's own pace, and the memorization has its own take.
      */
     val followsVoice: Boolean get() = this == READING || this == TAJWEED || this == TEXT
+
+    /** The modes a recitation turns and scrolls ([ReaderListening]): all but the tafsir mode, for the same reason. */
+    val followsRecitation: Boolean get() = this != TAFSIR
 
     companion object {
         fun current(

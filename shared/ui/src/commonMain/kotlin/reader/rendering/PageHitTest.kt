@@ -159,7 +159,7 @@ private fun PageGeometry.distanceToMarker(
     return dx * dx + dy * dy
 }
 
-private fun IntRect.contains(
+internal fun IntRect.contains(
     x: Float,
     y: Float,
 ): Boolean = x >= left && x < right && y >= top && y < bottom

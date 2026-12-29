@@ -93,6 +93,8 @@ interface Props {
   page: ReaderPage;
   ayah: Ayah;
   word?: Word;
+  /** What the word panel opens on, «الكلمة» unless told otherwise. */
+  segment?: Segment;
   onClose: () => void;
   tafsir: Tafsir;
   /** Runs before a word's recording plays: the reader pauses its recitation. */
@@ -116,6 +118,7 @@ export function StudySheet({
   page,
   ayah,
   word,
+  segment,
   onClose,
   tafsir,
   onWordAudio,
@@ -136,6 +139,7 @@ export function StudySheet({
         <StudyPanel
           catalog={catalog}
           initial={{ page, ayah, word }}
+          opensOn={segment}
           onClose={onClose}
           onManage={onManage}
           tafsir={tafsir}
@@ -236,6 +240,7 @@ function QuickBookmark({
 function StudyPanel({
   catalog,
   initial,
+  opensOn = "word",
   onClose,
   onManage,
   tafsir,
@@ -248,6 +253,7 @@ function StudyPanel({
 }: {
   catalog: Catalog;
   initial: Focus;
+  opensOn?: Segment;
   onClose: () => void;
   onManage: () => void;
   tafsir: Tafsir;
@@ -260,7 +266,7 @@ function StudyPanel({
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
-  const [segment, setSegment] = useState<Segment>("word");
+  const [segment, setSegment] = useState<Segment>(opensOn);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pinned, pin] = useState<number>();

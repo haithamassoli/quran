@@ -271,7 +271,7 @@ private fun TafsirRows(
     textPage: CurrentTextPage?,
 ) {
     val listState = rememberLazyListState()
-    if (current) CurrentPage(listState, zoom, textPage)
+    if (current) CurrentPage(listState, loaded.rows, zoom, textPage)
     val following = rememberFollowedWord(listState, loaded.rows, followed, reveal = revealFollowed, contentPadding)
     // Read here, so a step of the size recomposes the items on screen and no others.
     val scale = zoom.scale * textBase(LocalWindowShape.current)
@@ -306,7 +306,7 @@ private fun TafsirRows(
                     }
 
                     is TafsirRow.SurahTitle -> {
-                        SurahTitle(row.surah, scale)
+                        SurahTitle(page, row.surah, scale, presses)
                     }
 
                     is TafsirRow.Basmala -> {
@@ -340,17 +340,19 @@ private fun TafsirRows(
 
 /**
  * The page on screen keeps the line under the fingers in place while they pinch, and its list is the one the reader's
- * automatic scroll moves ([CurrentTextPage]).
+ * automatic scroll and the recitation move ([CurrentTextPage]).
  */
 @Composable
 private fun CurrentPage(
     listState: LazyListState,
+    rows: List<TafsirRow>,
     zoom: TextZoom,
     textPage: CurrentTextPage?,
 ) {
     KeepUnderPinch(listState, zoom)
     if (textPage == null) return
-    DisposableEffect(textPage, listState) {
+    DisposableEffect(textPage, listState, rows) {
+        textPage.rows = rows
         textPage.list = listState
         onDispose { if (textPage.list === listState) textPage.list = null }
     }

@@ -96,6 +96,16 @@ describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
       .filter(({ surah, ayah, page }) => pageOf(catalog, surah, ayah) !== page);
     expect(wrong.map(({ key }) => key)).toEqual([]);
   });
+  it("has the place in the revelation and the aim of every surah, in a sentence", () => {
+    const facts = new Pack(root).surahFacts();
+    expect(facts.map(({ order }) => order).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 114 }, (_, i) => i + 1),
+    );
+    // The card shows it as it is, where the study texts have a markup of their own.
+    expect(
+      facts.filter(({ goal }) => !goal || goal.length > 120 || /[*¬¥@<\n]/.test(goal)),
+    ).toEqual([]);
+  });
   it("writes the texts of all ayahs as the index of an installed mushaf has them", () => {
     const pack = new Pack(root);
     const texts = pack.ayahs();

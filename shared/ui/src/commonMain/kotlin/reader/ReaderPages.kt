@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.reader.rendering.HeaderSurah
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -64,7 +65,7 @@ internal class ReaderPages(
     private suspend fun read(number: Int): ReaderPage {
         val page = mushaf.page(number)
         val names = surahNames ?: mushaf.surahs().associate { it.number to it.nameArabic }.also { surahNames = it }
-        return ReaderPage(page, page.headerSurahs.mapNotNull(names::get).joinToString(" "))
+        return ReaderPage(page, page.headerSurahs.mapNotNull { surah -> names[surah]?.let { HeaderSurah(surah, it) } })
     }
 
     private companion object {

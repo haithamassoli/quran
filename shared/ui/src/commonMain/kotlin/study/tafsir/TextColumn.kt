@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -8,9 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.study.PrintedAyah
+import kotlinx.coroutines.flow.first
 
 /**
  * The rows of the text mushaf in one column: every page of the Quran under the last, each opening with its number.
@@ -139,7 +140,7 @@ internal class TextColumn(
     /** Whether some of [page] is on screen, clear of the bars. */
     fun shows(page: Int): Boolean {
         val rows = rows
-        val shown = uncovered()
+        val shown = list?.uncovered().orEmpty()
         if (rows == null || shown.isEmpty()) return page == sent.page
         return page in rows.pageOf(shown.first().index)..rows.pageOf(shown.last().index)
     }
@@ -164,6 +165,36 @@ internal class TextColumn(
         send(ColumnPlace(rows.pageOf(row), ayah = ayah))
     }
 
+    /**
+     * Moves on with a recitation to [ayah]: in view ([startAt]), and its page the current one even where the next
+     * reaches the middle of the screen. The mushaf page beside the text marks the ayah, so it must be the one with it.
+     *
+     * @return false when the column was sent elsewhere before its text was laid out: it opens there. Later on a jump
+     *   ends the scroll here, as a finger does.
+     */
+    suspend fun follow(ayah: AyahKey): Boolean {
+        val before = sent to jumps
+        snapshotFlow { isLaidOut || isSentFrom(before, ayah) }.first { it }
+        val stays = !isSentFrom(before, ayah)
+        val rows = rows
+        val list = list
+        val row = rows?.rowOf(ayah)
+        if (stays && list != null && row != null) {
+            list.startAt(row)
+            sent = ColumnPlace(rows.pageOf(row), ayah = ayah)
+            landed = list.place
+        }
+        return stays
+    }
+
+    private val isLaidOut get() = list?.layoutInfo?.visibleItemsInfo?.isNotEmpty() == true
+
+    /** A jump is counted only once it has landed, and one to the same place shows only in the count. */
+    private fun isSentFrom(
+        before: Pair<ColumnPlace, Int>,
+        ayah: AyahKey,
+    ) = sent to jumps != before && sent.ayah != ayah
+
     private suspend fun send(place: ColumnPlace) {
         sent = place
         val rows = rows
@@ -172,12 +203,6 @@ internal class TextColumn(
             list.scrollToItem(rowOf(place, rows))
             landed = list.place
         }
-    }
-
-    private fun uncovered(): List<LazyListItemInfo> {
-        val layout = list?.layoutInfo ?: return emptyList()
-        val end = layout.viewportEndOffset - layout.afterContentPadding
-        return layout.visibleItemsInfo.filter { it.offset + it.size > 0 && it.offset < end }
     }
 
     private fun rowOf(

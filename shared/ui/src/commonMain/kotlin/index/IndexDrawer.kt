@@ -46,6 +46,7 @@ import org.koin.dsl.module
  * headers, surah rows with a circular number badge (filled for the surah of the [currentPage]), quarter rows,
  * and tabs for the index, bookmarks, favorites, notes and highlights. Tapping a row calls [onNavigateToPage], or
  * [onOpenTafsir] for a mark on a tafsir, with the page of its ayah, and the annotation for a highlight.
+ * The button at the end of a surah's row calls [onOpenSurahInfo] with the number of that surah.
  *
  * The tabs are at the top on a phone held upright ([IndexTabs]) and a rail at the right edge on wide and short
  * windows ([IndexTabRail], [indexTabsAtSide]), next to the lists. The tab chosen stays when the window changes
@@ -66,6 +67,7 @@ fun IndexDrawerContent(
     currentPage: () -> Int,
     onNavigateToPage: (Int) -> Unit,
     onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
+    onOpenSurahInfo: (surah: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<IndexViewModel>()
@@ -97,6 +99,7 @@ fun IndexDrawerContent(
                 viewModel,
                 onNavigateToPage,
                 onOpenTafsir,
+                onOpenSurahInfo,
                 if (atSide) {
                     lists.besideRail(shape, besideRail, statusBars, navigationBars)
                 } else {
@@ -132,6 +135,7 @@ private fun TabLists(
     viewModel: IndexViewModel,
     onNavigateToPage: (Int) -> Unit,
     onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
+    onOpenSurahInfo: (surah: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val openMark: (Int, AyahKey, String) -> Unit = { page, ayah, source -> onOpenTafsir(page, ayah, source, null) }
@@ -140,7 +144,7 @@ private fun TabLists(
     Box(modifier.fadesInOn(tab)) {
         when (tab) {
             IndexTab.SURAHS -> {
-                IndexTabContent(state, quranFont, onNavigateToPage)
+                IndexTabContent(state, quranFont, onNavigateToPage, onOpenSurahInfo)
             }
 
             IndexTab.FAVORITES -> {

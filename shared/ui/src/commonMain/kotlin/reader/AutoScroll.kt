@@ -104,10 +104,15 @@ internal class AutoScroll(
         playing = canStart
     }
 
-    /** A list just created for this session knows how far it can scroll only once it is laid out. */
-    suspend fun startWhenReady() {
-        snapshotFlow { surface.list?.layoutInfo?.totalItemsCount ?: 0 }.first { it > 0 }
-        start()
+    /**
+     * A list just created for this session knows how far it can scroll only once it is laid out. And what still moves
+     * the pages, a turn of the recitation or the reader's own fling, would end the scroll at its first frame ([run]).
+     */
+    suspend fun awaitReady() {
+        snapshotFlow {
+            val list = surface.list
+            list != null && list.layoutInfo.totalItemsCount > 0 && !list.isScrollInProgress && !surface.interrupted
+        }.first { it }
     }
 
     fun stop() {
@@ -279,14 +284,23 @@ internal class ScrollSession(
         if (scroll != null && active) SessionControls(listening = false) { AutoScrollBar(scroll, ::end) } else null
 
     @Composable
-    fun StartEffect(scroll: AutoScroll?) {
-        LaunchedEffect(scroll, starting) {
-            running = scroll
-            if (scroll != null && starting) {
-                scroll.startWhenReady()
-                starting = false
-            }
-        }
+    fun StartEffect(position: ReaderPosition) {
+        LaunchedEffect(position, starting) { start(position.autoScroll, position::rest) }
+    }
+
+    /** @param rest waits until the pages stand still, also the ones beside the text, which turn before it. */
+    suspend fun start(
+        scroll: AutoScroll?,
+        rest: suspend () -> Unit,
+    ) {
+        running = scroll
+        if (scroll == null || !starting) return
+        rest()
+        scroll.awaitReady()
+        // ✕ ends the wait only with the next composition, and the pages may come to rest before it.
+        if (!starting) return
+        scroll.start()
+        starting = false
     }
 }
 

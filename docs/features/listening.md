@@ -19,7 +19,7 @@ added](../internals/books-and-reciters.md) and the [player widgets](widgets.md).
   The mushaf shows its row, also while paused, until «إنهاء التلاوة». On the web, leaving the listening mode in a
   pause brings no row that was not there before.
 - The page turns with the ayah. A reader who turns away is never pulled back: the voice goes on, and
-  «عُد إلى موضع التلاوة» returns. The tafsir mode and the text mushaf mark the ayah without turning.
+  «عُد إلى موضع التلاوة» returns. The tafsir mode marks the ayah without turning.
 - The audio of a word and the sessions of [automatic-scroll.md](automatic-scroll.md) pause it; memorization ends it.
 - Lost headphones pause it. After a call it goes on by itself, on iOS only if the system allows it.
 

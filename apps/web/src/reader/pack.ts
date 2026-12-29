@@ -5,7 +5,7 @@ import { normalizeArabic } from "@/lib/quran";
 import type { SearchEntry } from "./search";
 import type { TafsirAnswer, TafsirQuery, Unavailable } from "./tafsir-search/query";
 import { PackTafsirSearch, readDictionary } from "./tafsir-search/server";
-import type { Ayah, Catalog, ReaderPage } from "./types";
+import type { Ayah, Catalog, ReaderPage, SurahFacts } from "./types";
 
 // Only the server opens the two read-only databases. No pack files are copied into Next's static output.
 export function packRoot() {
@@ -138,6 +138,14 @@ export class Pack {
       this.core,
       "SELECT start_text text FROM quarter ORDER BY quarter",
     ).map(({ text }) => text);
+  }
+
+  /** What the card of each surah says of it, from the first on. */
+  surahFacts(): SurahFacts[] {
+    return rows(
+      this.study,
+      "SELECT revelation_order [order],COALESCE(goals,'') goal FROM surah_study ORDER BY surah",
+    );
   }
 
   searchIndex() {

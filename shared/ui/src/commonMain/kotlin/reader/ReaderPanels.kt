@@ -50,6 +50,7 @@ internal class ReaderPanels(
     display: MutableState<Boolean>,
     tajweedKey: MutableState<Boolean>,
     scrolling: MutableState<Boolean>,
+    surah: MutableState<SurahRequest?>,
     /** Today's portion of «حفظي», recited over the page. */
     val hifz: HifzSession,
 ) {
@@ -58,6 +59,9 @@ internal class ReaderPanels(
     var display by display
     var tajweedKey by tajweedKey
     val scroll = ScrollSession(scrolling)
+
+    /** The card of a surah, from its name on the page or from the index ([SurahSheets]). */
+    var surah by surah
 
     /** «المتشابهات», opened from the page or from the actions of an ayah. The memorization has its own request. */
     var similar by mutableStateOf<ComparisonRequest?>(null)
@@ -68,8 +72,15 @@ internal class ReaderPanels(
     /** Opens [similar], and null while the reader recalls or [reciting]: its words would be the answer. */
     fun similarOpener(reciting: Boolean = false) = openSimilar.takeUnless { practicing || reciting }
 
+    fun openSurah(
+        page: Int,
+        surah: Int,
+    ) {
+        this.surah = SurahRequest(surah, page)
+    }
+
     /** A sheet the bars or the page open is over the page. */
-    val sheet get() = display || tajweedKey || similar != null
+    val sheet get() = display || tajweedKey || similar != null || surah != null
 
     /**
      * What an icon shortcut asks of the memorization's sheets, which [PracticeChrome] does once it is on screen. Not
@@ -96,8 +107,9 @@ internal fun rememberReaderPanels(practicing: Boolean): ReaderPanels {
     val display = rememberSaveable { mutableStateOf(false) }
     val tajweedKey = rememberSaveable { mutableStateOf(false) }
     val scrolling = rememberSaveable { mutableStateOf(false) }
+    val surah = rememberSaveable(stateSaver = SurahRequest.Saver) { mutableStateOf(null) }
     val hifz = rememberHifzSession()
-    return remember { ReaderPanels(searching, practicing, display, tajweedKey, scrolling, hifz) }
+    return remember { ReaderPanels(searching, practicing, display, tajweedKey, scrolling, surah, hifz) }
 }
 
 /**
@@ -115,7 +127,7 @@ internal class ReaderSessions(
     val docked get() = scroll.active || listening.ayah != null || voice.running
 
     /** The page moves by itself: the tips wait rather than cover the lines being read. */
-    val moving get() = scroll.active || voice.running
+    val moving get() = isPageTaken(scroll, voice)
 
     /**
      * Something plays, moves the page or listens, which the store's review prompt must not interrupt. Not while reading
@@ -131,12 +143,12 @@ internal class ReaderSessions(
 
     fun controls(
         autoScroll: AutoScroll?,
-        navigateToPage: (Int) -> Unit,
+        returnToAyah: (page: Int, ayah: AyahKey) -> Unit,
         openListening: () -> Unit,
     ): SessionControls? =
         voiceControls()
             ?: scroll.controls(autoScroll)
-            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
+            ?: listening.controls(returnToAyah) { openListeningMode(openListening) }
 
     private fun voiceControls(): SessionControls? =
         if (voice.running) SessionControls(listening = false) { VoiceFollowBar(voice) } else null
@@ -152,7 +164,7 @@ internal class ReaderSessions(
     }
 
     fun beginScroll() {
-        listening.pause()
+        listening.giveWay()
         voice.end()
         scroll.begin()
     }
@@ -164,7 +176,7 @@ internal class ReaderSessions(
     fun follow(onStart: () -> Unit) {
         voice.request {
             scroll.end()
-            listening.pause()
+            listening.giveWay()
             onStart()
         }
     }
@@ -182,6 +194,12 @@ internal class ReaderSessions(
         voice.end()
     }
 }
+
+/** Whether the automatic scroll or the reader's own voice has the page, and not a recitation. */
+internal fun isPageTaken(
+    scroll: ScrollSession,
+    voice: VoiceFollow,
+) = scroll.active || voice.running
 
 /**
  * The row of what runs over the page, for the foot of the reader.

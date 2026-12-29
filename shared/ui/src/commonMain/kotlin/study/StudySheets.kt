@@ -63,6 +63,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.PanelAyahActions
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
+import com.haithamassoli.aywabayan.ui.study.panel.StudySegment
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
@@ -228,6 +229,7 @@ internal fun TafsirActionsSheet(
  * segment, tab and scroll position meanwhile. The actions follow the ayah the panel shows, which the arrows move:
  * they have a view model per ayah, in an owner of that ayah, so the share page's range belongs to it too.
  *
+ * @param segment where the panel opens: «علوم السورة» from the card of a surah, whose [word] is then its first.
  * @param onOpenTafsir «تفسير الآية» of the actions; the sheet closes first.
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
  * @param onSimilar «المتشابهات», offered when the scholars' table has the ayah; null while memorizing, which has its own.
@@ -243,11 +245,12 @@ internal fun StudyPanelSheet(
     onSimilar: ((AyahKey) -> Unit)? = null,
     mode: LinkMode? = null,
     place: SheetPlace = SheetPlace(),
+    segment: StudySegment = StudySegment.WORD,
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
         koinViewModel<StudyPanelViewModel>(viewModelStoreOwner = rememberSheetViewModelStoreOwner(start)) {
-            parametersOf(start)
+            parametersOf(start, segment)
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
@@ -617,7 +620,7 @@ val studyModule: Module =
                 logger = get(),
             )
         }
-        viewModel { (start: StudyFocus) ->
+        viewModel { (start: StudyFocus, segment: StudySegment) ->
             StudyPanelViewModel(
                 start = start,
                 studyRepository = get(),
@@ -625,6 +628,15 @@ val studyModule: Module =
                 mushafRepository = get(),
                 player = get(),
                 session = get(),
+                logger = get(),
+                open = segment,
+            )
+        }
+        viewModel { (surah: Int) ->
+            SurahInfoViewModel(
+                surah = surah,
+                studyRepository = get(),
+                mushafRepository = get(),
                 logger = get(),
             )
         }

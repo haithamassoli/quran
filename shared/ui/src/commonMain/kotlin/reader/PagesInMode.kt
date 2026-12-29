@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
@@ -48,6 +49,7 @@ import org.koin.compose.viewmodel.koinViewModel
  *   each show or hide of the bars would compose the pages again.
  * @param onOpenSimilar a tap on a word underlined for its similar passages; `null` where none is underlined, whatever
  *   the setting says: while the reader recites or recalls.
+ * @param onOpenSurah a press on a surah's name: its card opens. Not while memorizing.
  * @param onTap a tap on the mushaf page or the text mushaf that is not for a number: it shows or hides the bars.
  */
 @Composable
@@ -64,6 +66,7 @@ internal fun PagesInMode(
     onTap: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenSimilar: ((ComparisonRequest) -> Unit)?,
+    onOpenSurah: (page: Int, surah: Int) -> Unit,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
@@ -89,7 +92,6 @@ internal fun PagesInMode(
     // The text mushaf answers to the same presses as the page: used there, they need no tip any more.
     val inText = mode == ReaderMode.TEXT
     val pageLongPress = remember(viewModel, haptics) { viewModel.selectWithBuzz(haptics, fromPage = true) }
-    val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
             position = position,
@@ -107,8 +109,7 @@ internal fun PagesInMode(
             onLongPress = onLongPress,
             logger = logger,
             modifier = modifier,
-            // Beside the tafsir or the memorization panel the page stands in a pane already clear of the window's edges.
-            margin = if (inPane) 0.dp else cutoutSide,
+            margin = pageMargin(textPages, practice),
             // Only on the page alone, in the reading and tajweed modes: beside the tafsir or the text mushaf a tap on
             // the page stays a tap on the page, and the memorization has its own taps ([Memorization]).
             // It opens the same actions as a long press on the number, without the long press's buzz: a tap gives none
@@ -116,6 +117,7 @@ internal fun PagesInMode(
             onTapMarker = if (textPages || practice != null) null else ({ viewModel.select(it, fromPage = true) }),
             followed = followed,
             similar = similar,
+            surahs = rememberPageSurahs(onOpenSurah, practice, taps = position.namesTakeTaps),
         )
     }
     if (textPages) {
@@ -125,7 +127,7 @@ internal fun PagesInMode(
             beside = besidePage,
             selectedAyahs = selection?.hit?.span,
             foundAyah = foundAyah?.hit?.ayah,
-            presses = rememberAyahPresses(viewModel, haptics, inText, onTap, similar),
+            presses = rememberAyahPresses(viewModel, inText, onTap, similar, onOpenSurah, position.namesTakeTaps),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
             followed = followed.takeIf { inText },
@@ -137,6 +139,29 @@ internal fun PagesInMode(
         mushaf(Modifier, pageLongPress)
     }
 }
+
+/** Beside the tafsir or the memorization panel the page stands in a pane already clear of the window's edges. */
+@Composable
+private fun pageMargin(
+    textPages: Boolean,
+    practice: Memorization?,
+): Dp {
+    val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
+    return if (inPane) 0.dp else cutoutSide
+}
+
+/**
+ * What a press on a surah's name does on the drawn page: nothing while memorizing, whose own presses reveal the words.
+ *
+ * @param taps whether a tap does it too ([ReaderPosition.namesTakeTaps]). Beside the text as well, where every other
+ *   tap is for the bars.
+ */
+@Composable
+private fun rememberPageSurahs(
+    open: (page: Int, surah: Int) -> Unit,
+    practice: Memorization?,
+    taps: Boolean,
+): SurahPresses? = rememberSurahPresses(open, taps, LocalHapticFeedback.current).takeIf { practice == null }
 
 /** The rules the page colours: `null` outside the tajweed mushaf. */
 @Composable
@@ -160,12 +185,15 @@ private fun ReaderViewModel.similarIn(
 @Composable
 private fun rememberAyahPresses(
     viewModel: ReaderViewModel,
-    haptics: HapticFeedback,
     inText: Boolean,
     onTap: () -> Unit,
     similar: SimilarMarks?,
-): AyahPresses =
-    remember(viewModel, haptics, inText, onTap, similar) {
+    onOpenSurah: (page: Int, surah: Int) -> Unit,
+    surahTaps: Boolean,
+): AyahPresses {
+    val haptics = LocalHapticFeedback.current
+    val surahs = rememberSurahPresses(onOpenSurah, surahTaps)
+    return remember(viewModel, haptics, inText, onTap, similar, surahs) {
         val longPress = viewModel.selectWithBuzz(haptics, fromPage = inText)
         val study = { page: Int, word: WordRef -> longPress(PageSelection(page, PageHit.Word(word))) }
         AyahPresses(
@@ -176,8 +204,10 @@ private fun rememberAyahPresses(
             study = study.takeIf { inText },
             tap = onTap.takeIf { inText },
             similar = similar,
+            surahs = surahs,
         )
     }
+}
 
 /** A long press: it buzzes, then selects its target ([ReaderViewModel.select]). */
 private fun ReaderViewModel.selectWithBuzz(

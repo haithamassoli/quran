@@ -1,5 +1,5 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { Bookmark, Highlighter, NotebookPen, Star } from "lucide-react";
+import { Bookmark, Highlighter, Info, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Activity, useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
@@ -99,8 +99,9 @@ function startKey(entry: { surah: number; ayah?: number }) {
   return entry.surah * 1000 + (entry.ayah ?? 1);
 }
 
-function IndexLists({ page, catalog, goTo }: NavigationProps) {
+function IndexLists({ page, catalog, goTo, onSurah }: NavigationProps) {
   const t = useTranslations("Navigation");
+  const r = useTranslations("Reader");
   const [quarters, setQuarters] = useState(false);
   const textOf = useQuarterTexts(catalog);
   const first = page.ayahs[0]?.key ?? 0;
@@ -151,14 +152,26 @@ function IndexLists({ page, catalog, goTo }: NavigationProps) {
                         (!nextJuz || startKey(s) < startKey(nextJuz)),
                     )
                     .map((s) => (
-                      <SurahEntry
-                        key={s.surah}
-                        surah={s}
-                        onClick={() => goTo(s.page)}
-                        current={
-                          s.surah >= Math.floor(first / 1000) && s.surah <= Math.floor(last / 1000)
-                        }
-                      />
+                      <div key={s.surah} className="flex items-center">
+                        <SurahEntry
+                          surah={s}
+                          onClick={() => goTo(s.page)}
+                          current={
+                            s.surah >= Math.floor(first / 1000) &&
+                            s.surah <= Math.floor(last / 1000)
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="icon-btn size-12"
+                          aria-label={r("surahInfo", { name: s.name })}
+                          title={r("surahInfo", { name: s.name })}
+                          aria-haspopup="dialog"
+                          onClick={() => onSurah(s.surah)}
+                        >
+                          <Info aria-hidden="true" />
+                        </button>
+                      </div>
                     ))}
             </section>
           );

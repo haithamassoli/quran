@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
+import com.haithamassoli.aywabayan.ui.study.panel.StudySegment
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
@@ -51,7 +52,12 @@ internal class StudyModuleTest : MainDispatcherTest() {
         val ayah = AyahKey(2, 67)
         assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah, null) })
         assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah, "saadi") })
-        assertNotNull(koin.get<StudyPanelViewModel> { parametersOf(StudyFocus(WordRef(ayah, 1), page = 10)) })
+        assertNotNull(
+            koin.get<StudyPanelViewModel> {
+                parametersOf(StudyFocus(WordRef(ayah, 1), page = 10), StudySegment.SURAH)
+            },
+        )
+        assertNotNull(koin.get<SurahInfoViewModel> { parametersOf(2) })
         assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah, null) })
         assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah, "@irab") })
         assertNotNull(koin.get<TafsirPickerViewModel>())

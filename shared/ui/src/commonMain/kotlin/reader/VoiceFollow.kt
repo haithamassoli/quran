@@ -295,7 +295,7 @@ internal fun VoiceFollowHost(
             // and in a coroutine of its own: a finger that stops the turn cancels the turn, not the following. A word
             // heard while the page was looked up has its own turn to come.
             if (follow.word != word || position.shows(shown - 1) || position.moving) return@collect
-            launch { position.follow(shown - 1) { recordJump(shown) } }.join()
+            launch { position.follow(shown - 1, ayah = null) { recordJump(shown) } }.join()
         }
     }
     when (follow.phase) {

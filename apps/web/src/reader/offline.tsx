@@ -24,7 +24,7 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "15";
+const shellVersion = "16";
 const shellMark = "X-Aywabayan-Shell";
 
 /** What the reader asks the server for beside its pages and its code. */
@@ -32,9 +32,10 @@ const data = [
   `${path}catalog`,
   `${path}lookup`,
   `${path}texts/quarters`,
+  `${path}texts/surahs`,
   `${path}fonts/quran_numbers.ttf`,
   `${path}fonts/Hafs_18.ttf`,
-  // The surah titles of a shared image and of the listening artwork.
+  // The surah titles of a shared image, of the listening artwork and of the card of a surah.
   `${path}fonts/quran_titles.ttf`,
   // The files reader.css draws with: the surah frame is the pack's WebP copy of it.
   ...["verse_marker.png", "page_marker.png", "chapter_header.webp"].flatMap((name) => [

@@ -10,6 +10,8 @@ const texts = {
   ayahs: (pack: Pack) => pack.ayahs(),
   /** What each quarter begins with, for the index and the search: 5 KB that every visit waited for in the catalog. */
   quarters: (pack: Pack) => pack.quarterTexts(),
+  /** The card of every surah: 13 KB, where the study of a single one may be 75. */
+  surahs: (pack: Pack) => pack.surahFacts(),
 };
 
 export function generateStaticParams() {

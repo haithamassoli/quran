@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { lines, mushaf as stub } from "./reader";
+import { hold, lines, mushaf as stub } from "./reader";
 import { silence } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
@@ -8,7 +8,8 @@ import { holdChunks, watchRecitation } from "./watch-recitation";
 
 const pageOf: Record<number, number> = { 1001: 1, 1002: 1, 1003: 2 };
 
-const mushaf = (page: Page) =>
+/** [long] ayahs fill a phone's window each, in the text mushaf. */
+const mushaf = (page: Page, long = false) =>
   stub(page, {
     catalog: () => ({
       surahs: [{ surah: 1, page: 1, end: 2, name: "نموذج", count: 3, title: 0, place: 0 }],
@@ -27,7 +28,7 @@ const mushaf = (page: Page) =>
           ayah: Number(key) % 1000,
           key: Number(key),
           page: number,
-          text: `آية ${key}`,
+          text: `آية ${key}${long ? " كلمة".repeat(80) : ""}`,
           section: 1,
         }));
       return {
@@ -45,17 +46,18 @@ const mushaf = (page: Page) =>
     },
   });
 
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole("button", { name, exact: true });
 
 /** Maher Al-Muaiqly's surah file, silent, with its ayahs starting at [starts] milliseconds. */
-async function surahFile(page: Page, starts: number[]) {
+async function surahFile(page: Page, starts: number[], long = false) {
   await page.addInitScript(() => {
     localStorage.setItem("reader-tour", "1");
     // The study tip, under the top bar, covers the first ayah's medallion that some of these tests tap.
     localStorage.setItem("reader-tip-study", "1");
     localStorage.setItem("listening-reader", "maher-muaiqly");
   });
-  await mushaf(page);
+  await mushaf(page, long);
   const timings: string[] = [];
   await page.route("**/api/recitation/timing/**", (route) => {
     timings.push(route.request().url());
@@ -302,14 +304,634 @@ test("listening from an ayah ends the automatic scroll", async ({ page }) => {
   await expect(button(page, "إنهاء التمرير التلقائي")).toHaveCount(0);
 });
 
-test("the text mushaf stays on its page while the voice goes on, and the dock offers the way back", async ({
+for (const vertical of ["1", "0"])
+  test(`the text mushaf goes along with the voice until the reader scrolls away, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    await surahFile(page, [0, 1500, 3000], true);
+    await page.addInitScript((value) => {
+      localStorage.setItem("reader-mode", "text");
+      localStorage.setItem("reader-tip-text", "1");
+      localStorage.setItem("reader-vertical", value);
+    }, vertical);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/page/1");
+    const ayah = (key: number) => page.locator(`.text-ayah[data-row="${key}"]`);
+    // Each fills the window: only one of them can be in it.
+    await expect(ayah(1001)).toBeInViewport({ ratio: 0.6 });
+    await button(page, "استماع").click();
+    await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+    await expect(ayah(1002)).toBeInViewport({ ratio: 0.6 });
+    // On the next page.
+    await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+    await expect(ayah(1003)).toBeInViewport({ ratio: 0.6 });
+
+    // Away from the ayah the text stays where the reader took it, whatever the voice does.
+    if (vertical === "1") await ayah(1001).evaluate((el) => el.scrollIntoView());
+    else await page.keyboard.press("ArrowRight");
+    await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+    await button(page, "إيقاف التلاوة مؤقّتًا").click();
+    await button(page, "الآية السابقة").click();
+    await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+    await expect(ayah(1001)).toBeInViewport({ ratio: 0.6 });
+
+    await button(page, "نموذج: ٢، عُد إلى موضع التلاوة").click();
+    await expect(ayah(1002)).toBeInViewport({ ratio: 0.6 });
+    await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+  });
+
+const ayahOf = (page: Page, key: number) => page.locator(`.text-ayah[data-row="${key}"]`);
+
+/** The text mushaf, whose three ayahs fill the window each; the second is on its first page. */
+async function openText(page: Page, starts: number[], vertical: string, long = true) {
+  await surahFile(page, starts, long);
+  await page.addInitScript((value) => {
+    localStorage.setItem("reader-mode", "text");
+    localStorage.setItem("reader-tip-text", "1");
+    localStorage.setItem("reader-vertical", value);
+  }, vertical);
+  await page.goto("/page/1");
+}
+
+/** Once the text has stood still for some frames: a glide to another ayah would have begun. */
+const atRest = (page: Page, what = ".text-mushaf") =>
+  page
+    .locator(what)
+    .first()
+    .evaluate(async (row) => {
+      let still = 0;
+      for (let at = Number.NaN; still < 30; ) {
+        await new Promise(requestAnimationFrame);
+        const now = row.getBoundingClientRect().top;
+        still = now === at ? still + 1 : 0;
+        at = now;
+      }
+    });
+
+for (const [vertical, width, height] of [
+  ["1", 390, 844],
+  ["0", 390, 844],
+  // Beside the drawn page.
+  ["1", 1280, 620],
+  ["0", 1280, 620],
+] as const)
+  test(`a place the reader goes to is not left for the voice on the same page, vertical ${vertical}, ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openText(page, [0, 1500, 28_000], vertical);
+    await page.route("**/api/mushaf/search?*", (route) =>
+      route.fulfill({
+        json: {
+          total: 2,
+          ayahs: [1, 2].map((ayah) => ({
+            surah: 1,
+            ayah,
+            key: 1000 + ayah,
+            page: 1,
+            text: `نتيجة ${ayah}`,
+            section: 1,
+          })),
+        },
+      }),
+    );
+    const goTo = async (ayah: number) => {
+      await button(page, "البحث").click();
+      await page.getByRole("textbox").fill(`1:${ayah}`);
+      await page.getByText(`نتيجة ${ayah}`).click();
+      await expect(page.getByRole("textbox")).toHaveCount(0);
+    };
+    await button(page, "استماع").click();
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+
+    await goTo(1);
+    await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+    await atRest(page);
+    await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+
+    // The ayah being recited itself: the reader goes along with it again. The jump has put the bars away.
+    await page.keyboard.press("Escape");
+    await goTo(2);
+    await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+  });
+
+for (const vertical of ["1", "0"])
+  test(`the end of the automatic scroll does not go back to an ayah left behind, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openText(page, [0, 1500, 28_000], vertical);
+    await button(page, "استماع").click();
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+    await button(page, "إيقاف التلاوة مؤقّتًا").click();
+    await button(page, "الأدوات").click();
+    await button(page, "التمرير التلقائي").click();
+    await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
+    await ayahOf(page, 1001).evaluate((el) => el.scrollIntoView());
+    await button(page, "إنهاء التمرير التلقائي").click();
+    await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+    await atRest(page);
+    await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+  });
+
+for (const vertical of ["1", "0"])
+  test(`a page still on its way to the voice does not come once the reader has scrolled away, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openText(page, [0, 1500, 3000], vertical);
+    const second = await hold(page, 2);
+    await page.reload();
+    await button(page, "استماع").click();
+    await expect(button(page, /^نموذج: ٣/)).toBeVisible();
+    await ayahOf(page, 1001).evaluate((el) => el.scrollIntoView());
+    await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+    const arrived = page.waitForResponse("**/api/mushaf/page/2");
+    second.release();
+    await (await arrived).finished();
+    await atRest(page);
+    await expect(page).toHaveURL(/\/page\/1(\?|$)/);
+    await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+
+    await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+    await expect(ayahOf(page, 1003)).toBeInViewport({ ratio: 0.6 });
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+  });
+
+/** Holds the reader's voice, made by `new Audio()`, for [recite]; after [surahFile]. */
+async function holdVoice(page: Page) {
+  // In parts, as the host answers: an element goes to a place in nothing else.
+  const { body, headers, contentType } = silence(8000 * 30);
+  await page.route("https://mirrors.quranicaudio.com/**", (route) => {
+    const [, from = "0"] = /bytes=(\d+)/.exec(route.request().headers().range ?? "") ?? [];
+    const start = Number(from);
+    return route.fulfill({
+      status: 206,
+      contentType,
+      headers: {
+        ...headers,
+        "Accept-Ranges": "bytes",
+        "Content-Range": `bytes ${start}-${body.length - 1}/${body.length}`,
+      },
+      body: body.subarray(start),
+    });
+  });
+  await page.addInitScript(() => {
+    const voices: HTMLAudioElement[] = [];
+    const Voice = window.Audio;
+    Object.assign(window, {
+      voices,
+      Audio: class extends Voice {
+        constructor(src?: string) {
+          super(src);
+          voices.push(this);
+        }
+      },
+    });
+  });
+}
+
+/** The voice is heard: before that, it starts from the beginning of its ayah whatever [recite] says. */
+const heard = (page: Page) =>
+  page.waitForFunction(() =>
+    (window as unknown as { voices: HTMLAudioElement[] }).voices.some(
+      (voice) => !voice.paused && voice.currentTime > 0.1,
+    ),
+  );
+
+/** The voice goes on to [seconds] of its file at once. */
+const recite = (page: Page, seconds: number) =>
+  page.evaluate((at) => {
+    for (const voice of (window as unknown as { voices: HTMLAudioElement[] }).voices)
+      if (voice.src) voice.currentTime = at;
+  }, seconds);
+
+// The ayahs of [openText] begin when a test says so ([recite]): 1001 at 0, 1002 at 10 and 1003 at 20 seconds.
+const slowly = [0, 10_000, 20_000];
+
+/** The text mushaf with the voice at its first ayah, and [held] pages that do not answer until they are released. */
+async function reciteText(page: Page, vertical: string, held: number[] = [], long = true) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openText(page, slowly, vertical, long);
+  await holdVoice(page);
+  const holds = await Promise.all(held.map((n) => hold(page, n)));
+  await page.reload();
+  await button(page, "استماع").click();
+  await expect(button(page, "نموذج: ١، وضع الاستماع")).toBeVisible();
+  await heard(page);
+  return holds.map(({ release }, i) => async () => {
+    const arrived = page.waitForResponse(`**/api/mushaf/page/${held[i]}`);
+    release();
+    await (await arrived).finished();
+    await atRest(page);
+  });
+}
+
+/** Goes to page [n] as a link in the address does. */
+async function askFor(page: Page, n: number) {
+  await page.evaluate((to) => {
+    history.pushState({}, "", `/page/${to}`);
+    dispatchEvent(new PopStateEvent("popstate", { state: null }));
+  }, n);
+}
+
+for (const vertical of ["1", "0"]) {
+  test(`a page the reader asked for comes though the voice reaches another one first, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    const [release] = await reciteText(page, vertical, [40]);
+    await askFor(page, 40);
+    await recite(page, 20);
+    await expect(button(page, /^نموذج: ٣/)).toBeVisible();
+    await release?.();
+    await expect(page.locator(".text-mushaf[data-page='40']")).toBeAttached();
+    await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+    await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+  });
+
+  test(`the ayah is shown once its late page has come, vertical ${vertical}`, async ({ page }) => {
+    const [release] = await reciteText(page, vertical, [2]);
+    await recite(page, 10);
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+    await recite(page, 20);
+    await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+    await release?.();
+    await expect(ayahOf(page, 1003)).toBeInViewport({ ratio: 0.6 });
+    await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+  });
+
+  test(`a text being scrolled is not taken to the next ayah, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    await reciteText(page, vertical);
+    await recite(page, 10);
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+    await atRest(page);
+    // A hand that goes back to the first ayah, and lifts as the voice reaches the third.
+    await ayahOf(page, 1001).evaluate(async (row) => {
+      const scroller = row.closest(".reader-text");
+      if (!scroller) throw new Error("The text does not scroll");
+      for (let frame = 0; !document.querySelector('[aria-label^="نموذج: ٣"]'); frame++) {
+        scroller.scrollTop += row.getBoundingClientRect().top - 80 + (frame % 2 ? 1 : -1);
+        await new Promise(requestAnimationFrame);
+        if (frame !== 5) continue;
+        for (const voice of (window as unknown as { voices: HTMLAudioElement[] }).voices)
+          if (voice.src) voice.currentTime = 20;
+      }
+    });
+    await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+    await atRest(page);
+    await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+  });
+}
+
+for (const how of ["steps back", "ends the recitation"])
+  test(`a page on its way to the voice does not come once the reader ${how}`, async ({ page }) => {
+    const [release] = await reciteText(page, "0", [2]);
+    await recite(page, 10);
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+    await recite(page, 20);
+    await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+    if (how === "steps back") {
+      await button(page, "الآية السابقة").click();
+      await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+    } else {
+      await button(page, "إنهاء التلاوة").click();
+      await expect(button(page, "استماع")).toBeVisible();
+    }
+    await release?.();
+    await expect(page).toHaveURL(/\/page\/1(\?|$)/);
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+  });
+
+test("the ayah a sleep timer stops before is not scrolled to", async ({ page }) => {
+  await reciteText(page, "1");
+  await button(page, "نموذج: ١، وضع الاستماع").click();
+  await button(page, "مؤقّت النوم").click();
+  await button(page, "ربع ساعة").click();
+  // Out of the listening screen, to the plain page, and back to the text.
+  await page.keyboard.press("Escape");
+  await button(page, "المصحف").click();
+  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+  await page.clock.setFixedTime(Date.now() + 3_600_000);
+  await recite(page, 9.9);
+  await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+  await atRest(page);
+  await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+});
+
+/** The drawn mushaf with the voice at its first ayah; page [held] does not answer until it is released. */
+async function reciteDrawn(
+  page: Page,
+  vertical: string,
+  held = 0,
+  size = { width: 390, height: 844 },
+) {
+  await page.setViewportSize(size);
+  await surahFile(page, slowly);
+  await holdVoice(page);
+  await page.addInitScript((value) => localStorage.setItem("reader-vertical", value), vertical);
+  const { release } = await hold(page, held);
+  await page.goto("/page/1");
+  await button(page, "استماع").click();
+  await heard(page);
+  return release;
+}
+
+test("the way back to the voice is not lost to a scroll that comes to rest before its page is here", async ({
+  page,
+}) => {
+  const release = await reciteDrawn(page, "1", 2);
+  await askFor(page, 40);
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+  await expect(button(page, "نموذج: ١، عُد إلى موضع التلاوة")).toBeVisible();
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await page
+    .locator("[data-continuous]")
+    .evaluate((el) => el.scrollBy({ top: el.clientHeight, behavior: "instant" }));
+  await expect(page.locator("[data-page='41']")).toBeInViewport({ ratio: 0.6 });
+  await atRest(page, "[data-page='41']");
+  release();
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+  await expect(page.locator("[data-page='2']")).toBeInViewport({ ratio: 0.6 });
+});
+
+test("a page the reader asked for that did not come leaves them with the voice where it is", async ({
+  page,
+}) => {
+  await reciteDrawn(page, "0");
+  await page.route("**/api/mushaf/page/40", (route) => route.abort());
+  await askFor(page, 40);
+  await expect(button(page, "إعادة المحاولة")).toBeVisible();
+  await askFor(page, 1);
+  await expect(page.locator("[data-page='1']")).toBeInViewport();
+  await recite(page, 20);
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+  await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+});
+
+test("a page asked for is not left for the voice that went on in sight of the reader meanwhile", async ({
+  page,
+}) => {
+  // Short ayahs: the first page shows both of its own.
+  const [release] = await reciteText(page, "0", [40], false);
+  await askFor(page, 40);
+  await recite(page, 10);
+  await expect(button(page, /^نموذج: ٢/)).toBeVisible();
+  await release?.();
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+  await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+  await recite(page, 20);
+  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+});
+
+test("the end of the recitation leaves the reader and the address at the page they scrolled to", async ({
+  page,
+}) => {
+  await reciteDrawn(page, "1", 2);
+  await askFor(page, 40);
+  await expect(button(page, "نموذج: ١، عُد إلى موضع التلاوة")).toBeVisible();
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await page
+    .locator("[data-continuous]")
+    .evaluate((el) => el.scrollBy({ top: el.clientHeight, behavior: "instant" }));
+  await expect(page.locator("[data-page='41']")).toBeInViewport({ ratio: 0.6 });
+  await atRest(page, "[data-page='41']");
+  await button(page, "إنهاء التلاوة").click();
+  await expect(page).toHaveURL(/\/page\/41(\?|$)/);
+});
+
+test("the automatic scroll keeps the page from a voice still on its way back", async ({ page }) => {
+  const [release] = await reciteText(page, "0", [2]);
+  await askFor(page, 40);
+  await expect(button(page, "نموذج: ١، عُد إلى موضع التلاوة")).toBeVisible();
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await button(page, "الأدوات").click();
+  await button(page, "التمرير التلقائي").click();
+  await button(page, "إيقاف التمرير التلقائي").click();
+  await release?.();
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+});
+
+test("the automatic scroll keeps two facing pages from a voice still on its way back", async ({
+  page,
+}) => {
+  // It scrolls one page at a time: the layout changes with it.
+  const release = await reciteDrawn(page, "0", 2, { width: 1280, height: 720 });
+  await askFor(page, 40);
+  await expect(button(page, "نموذج: ١، عُد إلى موضع التلاوة")).toBeVisible();
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await button(page, "التمرير التلقائي").click();
+  await button(page, "إيقاف التمرير التلقائي").click();
+  const arrived = page.waitForResponse("**/api/mushaf/page/2");
+  release();
+  await (await arrived).finished();
+  await atRest(page, "[data-page]");
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+});
+
+for (const by of ["the way back", "a link"])
+  test(`the text opens at the page of ${by} that was asked for on the drawn page`, async ({
+    page,
+  }) => {
+    const release = await reciteDrawn(page, "1", 2);
+    await askFor(page, 40);
+    await expect(page.locator("[data-page='40']")).toBeInViewport({ ratio: 0.6 });
+    await recite(page, 20);
+    const back = button(page, "نموذج: ٣، عُد إلى موضع التلاوة");
+    await expect(back).toBeVisible();
+    if (by === "a link") await askFor(page, 2);
+    else await back.click();
+    await button(page, "المصحف").click();
+    await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+    await expect(page.locator(".text-column [data-page='40']")).toBeInViewport();
+    release();
+    await expect(ayahOf(page, 1003)).toBeInViewport();
+    await expect(page).toHaveURL(/\/page\/2\?mode=text$/);
+    await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+  });
+
+test("another mode while the way back is on its way keeps the address of the page on screen", async ({
+  page,
+}) => {
+  await reciteDrawn(page, "0", 2);
+  await askFor(page, 40);
+  await expect(page.locator("[data-page='40']")).toBeInViewport({ ratio: 0.6 });
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await button(page, "المصحف").click();
+  // The tafsir, which the voice never turns: its page does not come any more.
+  await page.getByRole("menuitem", { name: "التفسير" }).click();
+  await expect(page).toHaveURL(/\/page\/40\?mode=tafsir$/);
+  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+});
+
+test("a place scrolled to before a page asked for came is not gone back to later", async ({
+  page,
+}) => {
+  const release = await reciteDrawn(page, "1", 2);
+  const asked = await hold(page, 40);
+  await askFor(page, 40);
+  await page
+    .locator("[data-continuous]")
+    .evaluate((el) => el.scrollBy({ top: el.clientHeight, behavior: "instant" }));
+  await atRest(page, "[data-continuous] > *");
+  asked.release();
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+  await recite(page, 20);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await button(page, "إنهاء التلاوة").click();
+  await expect(button(page, "استماع")).toBeVisible();
+  const arrived = page.waitForResponse("**/api/mushaf/page/2");
+  release();
+  await (await arrived).finished();
+  await atRest(page, "[data-page]");
+  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+});
+
+for (const vertical of ["1", "0"])
+  test(`an ayah chosen beside the text on its way to the voice keeps the reader there, vertical ${vertical}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 620 });
+    await openText(page, slowly, vertical);
+    await holdVoice(page);
+    await page.reload();
+    await button(page, "استماع").click();
+    await heard(page);
+    await expect(ayahOf(page, 1001)).toBeInViewport();
+    await atRest(page);
+    // Chosen as soon as the text moves, on the page beside it.
+    await page.evaluate(async () => {
+      const text = document.querySelector(".text-pane");
+      const number = document.querySelector<HTMLElement>(".page-pane [data-ayah='1001']");
+      if (!text || !number) throw new Error("No page beside the text");
+      const from = text.scrollTop;
+      for (const voice of (window as unknown as { voices: HTMLAudioElement[] }).voices)
+        if (voice.src) voice.currentTime = 10;
+      while (Math.abs(text.scrollTop - from) < 20) await new Promise(requestAnimationFrame);
+      number.click();
+    });
+    await page.keyboard.press("Escape");
+    await atRest(page);
+    await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+    await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+    await recite(page, 20);
+    await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+    await expect(page).toHaveURL(/\/page\/1(\?|$)/);
+  });
+
+test("another direction of the pages does not take back a reader who left the voice", async ({
+  page,
+}) => {
+  await reciteText(page, "1");
+  await recite(page, 10);
+  await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+  await atRest(page);
+  await ayahOf(page, 1001).evaluate((el) => el.scrollIntoView());
+  await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+  await button(page, "الإعدادات").click();
+  await button(page, "القراءة والصفحات").click();
+  await page.locator("label", { hasText: "التمرير العمودي" }).click();
+  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).not.toBeChecked();
+  await atRest(page);
+  await expect(page.locator(".text-column")).toHaveCount(0);
+  await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
+  await page.keyboard.press("Escape");
+  await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+});
+
+test("a wheel that turns has the text before it scrolls, and lets go of it when nothing does", async ({
+  page,
+}) => {
+  await reciteText(page, "1");
+  const moved = await page.locator(".reader-text").evaluate(async (scroller) => {
+    const from = scroller.scrollTop;
+    const reached = () => document.querySelector('[aria-label^="نموذج: ٢"]') !== null;
+    for (const voice of (window as unknown as { voices: HTMLAudioElement[] }).voices)
+      if (voice.src) voice.currentTime = 10;
+    // Without a scroll, as at the end of a text.
+    for (let after = 0; after < 10; ) {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: 1, bubbles: true }));
+      await new Promise(requestAnimationFrame);
+      if (reached()) after++;
+    }
+    return scroller.scrollTop - from;
+  });
+  expect(moved).toBe(0);
+  await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a finger lifted from the text lets go of it, though another rests beside it", async ({
+    page,
+  }) => {
+    await reciteText(page, "1");
+    const touch = await page.context().newCDPSession(page);
+    // The points of an event are the ones that come or lift.
+    const send = (type: "touchStart" | "touchEnd", ...touchPoints: { x: number; y: number }[]) =>
+      touch.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: touchPoints.map((point) => ({ ...point, id: point.y })),
+      });
+    // Beside the words, and on the top bar.
+    const [text, bar] = [
+      { x: 3, y: 400 },
+      { x: 195, y: 4 },
+    ];
+    expect(
+      await page.evaluate(
+        ([a, b]) =>
+          [a, b].map((at) =>
+            Boolean(at && document.elementFromPoint(at.x, at.y)?.closest(".reader-text")),
+          ),
+        [text, bar],
+      ),
+    ).toEqual([true, false]);
+    await send("touchStart", text);
+    await send("touchStart", bar);
+    await send("touchEnd", text);
+    await recite(page, 10);
+    await expect(button(page, /^نموذج: ٢/)).toBeVisible();
+    await expect(ayahOf(page, 1002)).toBeInViewport({ ratio: 0.6 });
+    await send("touchEnd", bar);
+  });
+});
+
+test("the next key goes on from the reader's page after the voice's own did not load", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await surahFile(page, slowly);
+  await holdVoice(page);
+  await page.route("**/api/mushaf/page/2", (route) => route.abort());
+  await page.goto("/page/1");
+  await button(page, "استماع").click();
+  await heard(page);
+  await recite(page, 20);
+  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
+  await page.unroute("**/api/mushaf/page/2");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+});
+
+test("the tafsir mode stays on its page while the voice goes on, and the dock offers the way back", async ({
   page,
 }) => {
   await surahFile(page, [0, 800, 1600]);
+  await page.addInitScript(() => localStorage.setItem("reader-mode", "tafsir"));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#page-1");
-  await button(page, "المصحف").click();
-  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await page.goto("/page/1");
   await button(page, "استماع").click();
   await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible({ timeout: 10_000 });
   await expect(page).toHaveURL(/\/page\/1(\?|$)/);

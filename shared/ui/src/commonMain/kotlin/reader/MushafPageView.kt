@@ -104,6 +104,8 @@ import kotlinx.coroutines.flow.collectLatest
  *   word opens the next page.
  * @param similar the words underlined as those that tell their ayahs from others like them, and what a tap on one
  *   opens; `null` where they are not marked, always while memorizing.
+ * @param surahs what a press on a surah's banner or on its name in the header does ([SurahNames]); `null` while
+ *   memorizing, where only a tap on a word means something. Screen readers find both where they find the numbers.
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -129,6 +131,7 @@ internal fun MushafPageView(
     followed: (() -> WordRef?)? = null,
     revealFollowed: () -> Boolean = { false },
     similar: SimilarMarks? = null,
+    surahs: SurahPresses? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -158,6 +161,7 @@ internal fun MushafPageView(
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnTapMarker by rememberUpdatedState(onTapMarker)
     val currentSimilar by rememberUpdatedState(similar)
+    val currentSurahs by rememberUpdatedState(surahs)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val geometry =
@@ -181,6 +185,7 @@ internal fun MushafPageView(
                     }
                 }
             }
+        val surahNames = rememberSurahNames(page, geometry, texts?.surahs)
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val reveal = remember { BringIntoViewRequester() }
         val followedBox = rememberFollowedBox(page, followed, geometry, revealFollowed) { reveal.bringIntoView(it) }
@@ -194,13 +199,15 @@ internal fun MushafPageView(
                 Modifier
                     .fillMaxWidth()
                     .height(contentHeight)
-                    .pointerInput(page, geometry, practice, practice?.listen?.open) {
+                    .pointerInput(page, geometry, surahNames, practice, practice?.listen?.open) {
                         val gestures =
                             PageGestures(
                                 { currentOnTap() },
                                 { currentOnLongPress(it) },
                                 { currentOnTapMarker },
                                 { currentSimilar },
+                                { currentSurahs },
+                                surahNames,
                             )
                         pageGestures(page, geometry, practice, scope, gestures)
                     }.practiceInput(page, geometry, practice, scope)
@@ -248,6 +255,8 @@ internal fun MushafPageView(
                 practicing = practice != null,
                 onActions = onTapMarker,
                 onStudy = { currentOnLongPress(PageHit.Word(WordRef(it, 1))) },
+                surahs = surahNames,
+                onSurah = surahs,
                 modifier = Modifier.fillMaxWidth().height(contentHeight),
             )
             ListenOverPage(page?.page, geometry, practice, Modifier.fillMaxWidth().height(contentHeight))
@@ -295,13 +304,21 @@ private fun rememberPagePlace(geometry: PageGeometry): PagePlace {
  *   ([markerTapAt]) and any other tap still toggles the bars. Resolved on the tap itself: [detectTapGestures]
  *   without a double tap reports it at once.
  * @param similar read on each tap: the underlined words, a tap on which opens their similar passages.
+ * @param surahs read on each press: a press on one of the [surahNames] opens its card.
  */
 private class PageGestures(
     val onTap: () -> Unit,
     val onLongPress: (PageHit) -> Unit,
     val onTapMarker: () -> ((AyahKey) -> Unit)?,
     val similar: () -> SimilarMarks?,
-)
+    val surahs: () -> SurahPresses?,
+    val surahNames: SurahNames?,
+) {
+    fun pressSurah(
+        at: Offset,
+        press: (SurahPresses) -> ((page: Int, surah: Int) -> Unit)?,
+    ): Boolean = surahNames?.press(at, surahs()?.let(press)) == true
+}
 
 private suspend fun PointerInputScope.pageGestures(
     page: ReaderPage?,
@@ -338,8 +355,13 @@ private suspend fun PointerInputScope.readingGestures(
         return page != null && word != null && similar.tap(page.page.number, word.word)
     }
     detectTapGestures(
-        onTap = { if (!openMarker(it) && !openSimilar(it)) gestures.onTap() },
-        onLongPress = { hit(it)?.let(gestures.onLongPress) },
+        onTap = {
+            val opened = openMarker(it) || gestures.pressSurah(it, SurahPresses::tap) || openSimilar(it)
+            if (!opened) gestures.onTap()
+        },
+        onLongPress = {
+            if (!gestures.pressSurah(it, SurahPresses::longPress)) hit(it)?.let(gestures.onLongPress)
+        },
     )
 }
 

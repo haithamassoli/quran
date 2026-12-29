@@ -12,6 +12,8 @@ export type NavigationProps = {
   goTo: GoTo;
   library: ReturnType<typeof useLibrary>;
   onClose: () => void;
+  /** The card of a surah, over the index, which stays under it. */
+  onSurah: (surah: number) => void;
   /**
    * Opens the study sheet on the tafsir [book] of an ayah: a mark the index lists for that tafsir, or a highlight
    * of «التظليلات» or a result of the search, whose [passage] the sheet then scrolls to and flashes. The page of the
