@@ -10,7 +10,7 @@ import androidx.test.uiautomator.Until
 
 private const val TAJWEED_MODE = "المصحف المجوّد"
 private const val TOOLS = "الأدوات"
-private const val DISPLAY = "العرض"
+internal const val DISPLAY = "العرض"
 private const val READING_SECTION = "القراءة والصفحات"
 private const val TEXT_LARGER = "تكبير النص"
 private const val TEXT_SMALLER = "تصغير النص"
@@ -70,7 +70,7 @@ private fun UiDevice.closePinchTip() {
  * of the two modes keeps its own size, and a page of larger text is a different page to measure.
  */
 internal fun UiDevice.resetTextSize() {
-    openDisplaySheet()
+    openFromTools(DISPLAY)
     repeat(TEXT_SIZE_STEPS) {
         val size = find(By.textEndsWith("٪")).text.number()
         if (size == FULL_SIZE) {
@@ -109,8 +109,6 @@ private fun UiDevice.withReadingSettings(change: () -> Unit) {
     // They may have hidden meanwhile, a second after a start.
     showBars()
 }
-
-internal fun UiDevice.openDisplaySheet() = openFromTools(DISPLAY)
 
 /** Taps [tool] behind the toolbar's ⋯. */
 internal fun UiDevice.openFromTools(tool: String) {

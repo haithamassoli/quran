@@ -33,7 +33,7 @@ internal fun UiDevice.visitScreens() {
     openPageSlider()
     closePageSlider()
 
-    openDisplaySheet()
+    openFromTools(DISPLAY)
     // A back that comes before the sheet leaves the app.
     find(By.text(DISPLAY_SHEET))
     waitForIdle()
