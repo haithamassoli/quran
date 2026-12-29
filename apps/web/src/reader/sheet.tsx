@@ -102,14 +102,13 @@ export function Sheet({
   const [held, setHeld] = useState(pointerDown);
   useEffect(() => {
     if (!held) return;
-    // After the release itself, which the browser handles before this listener's frame is over.
-    const release = () => requestAnimationFrame(() => setHeld(pointerDown()));
-    window.addEventListener("pointerup", release);
-    window.addEventListener("pointercancel", release);
-    return () => {
-      window.removeEventListener("pointerup", release);
-      window.removeEventListener("pointercancel", release);
+    // Not from its release on: Chrome takes a finger lifted soon after the sheet opened for a tap as well, and sends the
+    // click of that a frame or more later, over the backdrop by then. It comes without a press of its own.
+    const press = (e: PointerEvent) => {
+      if (e.isPrimary) setHeld(false);
     };
+    window.addEventListener("pointerdown", press, { capture: true });
+    return () => window.removeEventListener("pointerdown", press, { capture: true });
   }, [held]);
   useEffect(() => {
     const dialog = ref.current;

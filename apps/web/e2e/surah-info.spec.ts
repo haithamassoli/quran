@@ -200,9 +200,10 @@ test.describe("on a touch screen", () => {
     });
     await expect(card(page)).toBeVisible();
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    // The lifted finger is no tap on what lies around the card.
+    // The lifted finger is no tap on what lies around the card, nor is the click Chrome may send after it. The next is.
     await expect(card(page)).toHaveCount(1);
-    await button(page, "إغلاق").tap();
+    await expect(card(page)).toHaveAttribute("closedby", "closerequest");
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
     await expect(card(page)).toHaveCount(0);
 
     await page.locator("[data-page='1'] [data-word]").first().tap();
