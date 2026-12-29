@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
@@ -68,6 +70,10 @@ internal sealed interface WirdSheet {
 
     @Serializable
     data object Pause : WirdSheet
+
+    /** The ways out of a khatma that is late. */
+    @Serializable
+    data object Late : WirdSheet
 
     /** What was read on [day]. */
     @Serializable
@@ -183,7 +189,24 @@ private fun WirdSheets(
     when (sheet) {
         is WirdSheet.Hand -> HandSheet(now, sheet, send, close)
         is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) }, close)
+        is WirdSheet.Late -> LateWays(now, send, close)
         is WirdSheet.Day -> DaySheet(now, sheet.day, send, open, close)
         null -> Unit
+    }
+}
+
+@Composable
+private fun LateWays(
+    now: WirdShown,
+    send: (WirdCommand) -> Unit,
+    close: () -> Unit,
+) {
+    val late = now.late
+    val currentClose by rememberUpdatedState(close)
+    if (late == null) {
+        // Read or planned anew on another device meanwhile. Left open, it would come back by itself the next time.
+        LaunchedEffect(Unit) { currentClose() }
+    } else {
+        LateSheet(late, now.today, send, close)
     }
 }

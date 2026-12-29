@@ -49,12 +49,12 @@ import com.haithamassoli.aywabayan.ui.resources.wird_edit_reading
 import com.haithamassoli.aywabayan.ui.resources.wird_edit_tafsir
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_again
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_by
+import com.haithamassoli.aywabayan.ui.resources.wird_khatma_by_portion
 import com.haithamassoli.aywabayan.ui.resources.wird_note_drops
 import com.haithamassoli.aywabayan.ui.resources.wird_save
 import com.haithamassoli.aywabayan.ui.resources.wird_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_surah_days
 import com.haithamassoli.aywabayan.ui.resources.wird_surah_from
-import com.haithamassoli.aywabayan.ui.resources.wird_today
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -112,6 +112,7 @@ internal fun WirdCustomScreen(
         },
         first = { DraftPart(now, draft, one, second = false) { draft = it } },
         second = {
+            if (draft.kind == WirdKind.KHATMA) KhatmaDays(now, command)
             DraftPart(now, draft, one, second = true) { draft = it }
             if (one != null && one in now.current) {
                 EndWird(one.kind) {
@@ -229,21 +230,21 @@ private fun Comes(
             }
 
             WirdKind.SURAH -> {
-                val from =
-                    if (outlook.from ==
-                        today
-                    ) {
-                        stringResource(Res.string.wird_today)
-                    } else {
-                        dayLabel(outlook.from, today)
-                    }
-                stringResource(Res.string.wird_surah_from, counted(outlook.target, PageForms), from)
+                val pages = counted(outlook.target, PageForms)
+                stringResource(Res.string.wird_surah_from, pages, comingDay(outlook.from, today))
             }
 
             WirdKind.KHATMA -> {
                 end?.let {
-                    val pages = counted(outlook.target, formsAfter(pages = true))
-                    stringResource(Res.string.wird_khatma_by, dateText(it, today), pages)
+                    val portion = draft.khatma.asked
+                    if (draft.khatma.dated || portion.unit == KhatmaUnit.PAGES) {
+                        val pages = counted(outlook.target, formsAfter(pages = true))
+                        stringResource(Res.string.wird_khatma_by, dateText(it, today), pages)
+                    } else {
+                        // The first juz is of 21 pages and the next of 20: the unit says what every day has.
+                        val amount = counted(portion.count, portion.unit.forms)
+                        stringResource(Res.string.wird_khatma_by_portion, dateText(it, today), amount)
+                    }
                 }
             }
         }

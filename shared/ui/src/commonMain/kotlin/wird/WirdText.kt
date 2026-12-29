@@ -15,6 +15,11 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_one
+import com.haithamassoli.aywabayan.ui.resources.wird_ahzab_few
+import com.haithamassoli.aywabayan.ui.resources.wird_ahzab_many
+import com.haithamassoli.aywabayan.ui.resources.wird_ahzab_one
+import com.haithamassoli.aywabayan.ui.resources.wird_ahzab_other
+import com.haithamassoli.aywabayan.ui.resources.wird_ahzab_two
 import com.haithamassoli.aywabayan.ui.resources.wird_date
 import com.haithamassoli.aywabayan.ui.resources.wird_date_year
 import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_few
@@ -40,9 +45,15 @@ import com.haithamassoli.aywabayan.ui.resources.wird_page
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pages_two_after
 import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
+import com.haithamassoli.aywabayan.ui.resources.wird_quarters_few
+import com.haithamassoli.aywabayan.ui.resources.wird_quarters_many
+import com.haithamassoli.aywabayan.ui.resources.wird_quarters_one
+import com.haithamassoli.aywabayan.ui.resources.wird_quarters_other
+import com.haithamassoli.aywabayan.ui.resources.wird_quarters_two
 import com.haithamassoli.aywabayan.ui.resources.wird_short_hours
 import com.haithamassoli.aywabayan.ui.resources.wird_short_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_short_time
+import com.haithamassoli.aywabayan.ui.resources.wird_today
 import com.haithamassoli.aywabayan.ui.resources.wird_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.wird_weeks_few
 import com.haithamassoli.aywabayan.ui.resources.wird_weeks_many
@@ -70,6 +81,25 @@ internal val WeekForms =
         Res.string.wird_weeks_few,
         Res.string.wird_weeks_many,
         Res.string.wird_weeks_other,
+    )
+
+/** Of a hizb. */
+internal val QuarterForms =
+    CountForms(
+        Res.string.wird_quarters_one,
+        Res.string.wird_quarters_two,
+        Res.string.wird_quarters_few,
+        Res.string.wird_quarters_many,
+        Res.string.wird_quarters_other,
+    )
+
+internal val HizbForms =
+    CountForms(
+        Res.string.wird_ahzab_one,
+        Res.string.wird_ahzab_two,
+        Res.string.wird_ahzab_few,
+        Res.string.wird_ahzab_many,
+        Res.string.wird_ahzab_other,
     )
 
 internal val KhatmaForms =
@@ -112,6 +142,13 @@ internal fun unitText(
         },
     )
 }
+
+/** [dayLabel], and «اليوم» for [today]. */
+@Composable
+internal fun comingDay(
+    day: Int,
+    today: Int,
+): String = if (day == today) stringResource(Res.string.wird_today) else dayLabel(day, today)
 
 /** «الأحد» for a day of the coming week, «غدًا» for the next one, and the date for one further off or past. */
 @Composable

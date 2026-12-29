@@ -9,10 +9,11 @@ import kotlinx.serialization.Serializable
 /** The plan of a khatma. */
 @Serializable
 internal data class KhatmaDraft(
-    /** By a day, or by pages a day. */
+    /** By a day, or by so much a day. */
     val dated: Boolean,
     val end: Int,
-    val rate: Int,
+    /** As it was chosen; [asked] is what the part of the mushaf has of it. */
+    val portion: KhatmaPortion,
     val weekdays: Set<Int>,
     /** «رمضان» was chosen: whether it is waited for depends on the khatma this comes to ([waits]). */
     val ramadan: Boolean = false,
@@ -28,7 +29,8 @@ internal data class KhatmaDraft(
     val first: Int = 1,
     val last: Int = Mushaf.PAGE_COUNT,
 ) {
-    val plan get() = WirdKhatmaPlan(end.takeIf { dated }, rate, weekdays)
+    val plan: WirdKhatmaPlan
+        get() = asked.run { WirdKhatmaPlan(end.takeIf { dated }, pages, weekdays, quarters.takeUnless { dated }) }
 }
 
 /** The page the draft stands at: the one the reader said, that of the khatma these pages belong to, or their first. */

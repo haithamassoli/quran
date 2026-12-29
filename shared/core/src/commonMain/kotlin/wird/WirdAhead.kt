@@ -65,7 +65,7 @@ data class WirdLate(
     val rate: Int,
     /** The day it was to be finished by. */
     val end: Int,
-    /** More a day, for the same day; `null` when that is more than anyone is offered. */
+    /** More a day, for the same day; `null` when that is more than anyone is offered, or no more than it is now. */
     val raise: WirdWay?,
     /** A later day, for the same amount. */
     val move: WirdWay,
@@ -83,13 +83,16 @@ fun khatmaLate(
     val end = khatma?.end ?: return null
     val readToday = record.readOn(today).khatma
     val days = (today..end).count { record.khatmaDays.asks(it) }
-    val late = days * khatma.rate * MOST_CATCHING_UP < khatma.left + readToday
+    val most = khatma.rate * MOST_CATCHING_UP
+    // What today read beyond the most it can ask for, or on a day of rest, is off the days after it already.
+    val ofToday = if (record.khatmaDays.asks(today)) minOf(readToday, most) else 0
+    val late = days * most < khatma.left + ofToday
     // Pages of today are read already: the days after it have the rest.
     val from = if (readToday > 0) today + 1 else today
     val later = record.lastDay(from, ceilDiv(khatma.left, khatma.rate))
     return record.finishingBy(later, today)?.takeIf { late }?.let { move ->
         val raise = if (days == 0) null else record.finishingBy(end, today)
-        WirdLate(khatma.rate, end, raise?.takeIf { it.rate <= MOST_PAGES }, move)
+        WirdLate(khatma.rate, end, raise?.takeIf { it.rate in khatma.rate + 1..MOST_PAGES }, move)
     }
 }
 
