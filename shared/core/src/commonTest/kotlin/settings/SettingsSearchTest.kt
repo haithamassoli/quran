@@ -26,7 +26,7 @@ class SettingsSearchTest {
                 entry(SettingId.THEME, "المظهر", appearance, "", "حسب النظام", "فاتح", "داكن"),
                 entry(SettingId.BLACK_BACKGROUND, "خلفية سوداء للمظهر الداكن", appearance, "خلفية مصحف سوداء تمامًا."),
                 entry(SettingsSection.READING, reading),
-                entry(SettingId.VERTICAL_SCROLL, "التمرير العمودي", reading, "مرّر للأعلى بين الصفحات بدل تقليبها."),
+                entry(SettingId.VERTICAL_SCROLL, "حركة الصفحات", reading, "", "أفقية", "عمودية"),
                 entry(SettingId.KEEP_AWAKE, "إبقاء الشاشة مضاءة", reading, "منع انطفاء الشاشة أثناء القراءة."),
                 entry(SettingsSection.MEMORIZATION, memorization),
                 entry(SettingId.WIRD, "وردي", memorization),
@@ -122,7 +122,12 @@ class SettingsSearchTest {
 
     @Test
     fun resultsShowWhileTheReaderTypes() {
-        listOf("الت", "التمر", "التمرير الع").forEach { assertEquals(SettingId.VERTICAL_SCROLL, first(it), it) }
+        listOf(
+            "حر",
+            "حركة الص",
+            "التمر",
+            "التمرير الع",
+        ).forEach { assertEquals(SettingId.VERTICAL_SCROLL, first(it), it) }
     }
 
     @Test

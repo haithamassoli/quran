@@ -23,6 +23,9 @@ import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.background_black
 import com.haithamassoli.aywabayan.ui.resources.background_white
+import com.haithamassoli.aywabayan.ui.resources.reader_direction
+import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
+import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
@@ -42,8 +45,6 @@ import com.haithamassoli.aywabayan.ui.resources.settings_text_size_tafsir
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background
@@ -125,12 +126,10 @@ private fun ReadingRows(viewModel: SettingsViewModel = koinViewModel()) {
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     Setting(SettingId.VERTICAL_SCROLL) {
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_vertical_scroll),
-            summary = stringResource(Res.string.settings_vertical_scroll_summary),
-            checked = verticalScroll,
-            onCheckedChange = viewModel::setVerticalScroll,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+        DirectionRow(
+            verticalScroll,
+            ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            viewModel::setVerticalScroll,
         )
     }
     if (offersCompactSpread(LocalWindowShape.current)) {
@@ -266,6 +265,26 @@ internal fun CompactSpreadRow(
         summary = if (explained) stringResource(Res.string.settings_compact_spread_summary) else null,
         checked = checked,
         onCheckedChange = onCheckedChange,
+        shapes = shapes,
+    )
+}
+
+/** «حركة الصفحات»: whether the pages turn or scroll. Settings and the «العرض» sheet show the same row. */
+@Composable
+internal fun DirectionRow(
+    vertical: Boolean,
+    shapes: ListItemShapes,
+    onChange: (Boolean) -> Unit,
+) {
+    SettingsChoicesRow(
+        title = stringResource(Res.string.reader_direction),
+        labels =
+            listOf(
+                stringResource(Res.string.reader_direction_horizontal),
+                stringResource(Res.string.reader_direction_vertical),
+            ),
+        selectedIndex = if (vertical) 1 else 0,
+        onSelect = { onChange(it == 1) },
         shapes = shapes,
     )
 }

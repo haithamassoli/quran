@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetPlace
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
@@ -38,9 +37,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
-import com.haithamassoli.aywabayan.ui.resources.reader_direction
-import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
-import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
@@ -50,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
 import com.haithamassoli.aywabayan.ui.settings.CurrentBackgroundRow
+import com.haithamassoli.aywabayan.ui.settings.DirectionRow
 import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleStrip
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.SimilarMarksRows
@@ -248,23 +245,4 @@ private fun TextSizeStep(
     FilledTonalIconButton(onClick = click, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
         Icon(painterResource(icon), label)
     }
-}
-
-@Composable
-private fun DirectionRow(
-    vertical: Boolean,
-    shapes: ListItemShapes,
-    onChange: (Boolean) -> Unit,
-) {
-    SettingsChoicesRow(
-        title = stringResource(Res.string.reader_direction),
-        labels =
-            listOf(
-                stringResource(Res.string.reader_direction_horizontal),
-                stringResource(Res.string.reader_direction_vertical),
-            ),
-        selectedIndex = if (vertical) 1 else 0,
-        onSelect = { onChange(it == 1) },
-        shapes = shapes,
-    )
 }

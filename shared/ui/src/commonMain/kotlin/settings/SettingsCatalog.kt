@@ -46,6 +46,9 @@ import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers_summary
+import com.haithamassoli.aywabayan.ui.resources.reader_direction
+import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
+import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.recite_background
 import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
@@ -131,8 +134,6 @@ import com.haithamassoli.aywabayan.ui.resources.settings_text_size_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background
@@ -275,7 +276,12 @@ private val appTexts: Map<SettingId, SettingTexts> =
             texts(Res.string.settings_cream_background, Res.string.settings_cream_background_summary),
         SettingId.APP_ICON to SettingTexts(Res.string.settings_app_icon, null, AppIcon.entries.map { it.title }),
         SettingId.VERTICAL_SCROLL to
-            texts(Res.string.settings_vertical_scroll, Res.string.settings_vertical_scroll_summary),
+            texts(
+                Res.string.reader_direction,
+                null,
+                Res.string.reader_direction_horizontal,
+                Res.string.reader_direction_vertical,
+            ),
         SettingId.COMPACT_SPREAD to
             texts(Res.string.settings_compact_spread, Res.string.settings_compact_spread_summary),
         SettingId.VOLUME_BUTTONS to
