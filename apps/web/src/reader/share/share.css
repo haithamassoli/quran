@@ -10,6 +10,8 @@
   min-height: 0;
 }
 .share-body {
+  /* For the hidden radios in it, as the body of the sheet (sheet.tsx). */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

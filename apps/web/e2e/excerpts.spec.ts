@@ -225,6 +225,38 @@ test("the arrow keys pass through the voices, and Enter settles on one", async (
   await expect(sheet).toHaveCount(0);
 });
 
+test("a voice far down the list keeps the sheet in place", async ({ page }) => {
+  await stub(page);
+  for (const [width, height] of [
+    [1280, 720],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/surah/1?mode=listening");
+    await page.getByRole("button", { name: /^القارئ / }).click();
+    const sheet = page.getByRole("dialog", { name: "القارئ" });
+    // The focus on its radio scrolls to it, as a press on its row does just before the sheet closes.
+    const last = sheet.locator(".voice-choice").last();
+    await last.locator("input").focus();
+    await expect(last).toBeInViewport();
+    await expect(sheet.getByRole("textbox")).toBeInViewport();
+    await expect(sheet.getByRole("button", { name: "إغلاق" })).toBeInViewport();
+    expect(await sheet.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight)).toBe(0);
+    // On the way back up none is left behind the search, which stays over the list.
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press("ArrowUp");
+      const row = sheet.locator(".voice-choice", { has: page.locator("input:focus") });
+      await expect(row.locator("input")).toBeChecked();
+      const covered = await row.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        const middle = document.elementFromPoint(left + width / 2, top + height / 2);
+        return !element.contains(middle);
+      });
+      expect(covered).toBe(false);
+    }
+  }
+});
+
 test("everything in the surah's colours moves into the next surah's together", async ({ page }) => {
   await stub(page);
   await page.goto("/surah/1?mode=listening");

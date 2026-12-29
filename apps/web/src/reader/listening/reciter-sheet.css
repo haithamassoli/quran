@@ -32,9 +32,16 @@
   padding: 1rem;
   background: var(--sheet);
 }
+/* Clear of them too, for the arrow keys: a radio under them is in sight to the browser. */
+.voice-choice > input {
+  scroll-margin-top: 11rem;
+}
 @media (max-height: 479.98px) and (min-width: 560.02px) {
   .reader-sheet:has(.voices) {
     height: 100dvh;
+  }
+  .voice-choice > input {
+    scroll-margin-top: 0;
   }
   .voice-head {
     position: static;

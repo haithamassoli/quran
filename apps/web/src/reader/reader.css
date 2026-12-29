@@ -410,6 +410,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .sheet-split > .sheet-pane {
+    /* For the hidden radios in it, as the body of the sheet (sheet.tsx). */
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: inherit;

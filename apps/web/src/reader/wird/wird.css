@@ -80,6 +80,8 @@
     display: contents;
   }
   .wird-half {
+    /* For the hidden legends in it, as the body of the sheet (sheet.tsx). */
+    position: relative;
     grid-row: 1 / span 2;
     /* Room for the focus rings, which the scroll would clip. */
     margin: -0.25rem;
