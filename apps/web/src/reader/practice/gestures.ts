@@ -105,7 +105,7 @@ export function useGestures({
       // Up and down it scrolls there, and across it shows the words.
       const { scrollHeight, clientHeight } = e.currentTarget;
       const across = Math.abs(point.x - s.point.x) > Math.abs(point.y - s.point.y);
-      if (e.pointerType === "touch" && scrollHeight > clientHeight && !across) {
+      if (e.pointerType !== "mouse" && scrollHeight > clientHeight && !across) {
         s.scrolls = true;
         return;
       }

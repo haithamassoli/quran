@@ -230,7 +230,9 @@ function useLeave(
     !within.current?.contains(target) &&
     !target.closest("dialog, .notice");
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    // A panel beside the page was there before this one, and closes after it.
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (document.querySelector("dialog[open]:not([data-free])")) return;
     // Before the reader's own Escape (reader.tsx), which skips a key taken already.
     e.preventDefault();
     close(true);
