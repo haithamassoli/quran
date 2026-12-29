@@ -39,12 +39,10 @@ internal class FakeBookmarkDao(
         placedAt: Long?,
         source: String?,
         placedAtNow: Long?,
-    ) = change(id) {
-        if (it.placedAt == placedAtNow) {
-            it.copy(surah = surah, ayah = ayah, placedAt = placedAt, source = source)
-        } else {
-            it
-        }
+    ): Int {
+        if (rows.value.none { it.id == id && it.placedAt == placedAtNow }) return 0
+        change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt, source = source) }
+        return 1
     }
 
     override suspend fun edit(

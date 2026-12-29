@@ -34,7 +34,7 @@ internal class RoomBookmarkRepository(
         id: Long,
         before: BookmarkPlacement?,
         after: BookmarkPlacement?,
-    ) {
+    ): Boolean =
         dao.putBack(
             id,
             surah = before?.key?.surah,
@@ -42,8 +42,7 @@ internal class RoomBookmarkRepository(
             placedAt = before?.placedAt?.toEpochMilliseconds(),
             source = before?.source,
             placedAtNow = after?.placedAt?.toEpochMilliseconds(),
-        )
-    }
+        ) > 0
 
     override suspend fun create(
         name: String?,

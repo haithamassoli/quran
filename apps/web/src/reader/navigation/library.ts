@@ -229,9 +229,9 @@ export function toggledOn(slot: Slot, ayah: Location, book?: number, at = Date.n
 }
 
 /**
- * [slots] with the bookmark [moved] back where it was, [before] it was placed or taken off: the tafsir it was on and the
- * time it was placed come back too, and with that time the bookmark used last. Nothing when it has been placed or taken
- * off since, or is gone. A name or a colour given to it since stays.
+ * [slots] with the bookmark [moved] back where it was, [before] it was placed or taken off: the tafsir it was on and
+ * the time it was placed come back too, and with that time the bookmark used last. Nothing when it has been placed or
+ * taken off since, or is gone. A name or a colour given to it since stays.
  */
 export function putBack(slots: Slot[], moved: Slot, before: Slot): Slot[] | undefined {
   const now = slots.find((slot) => slot.id === moved.id);

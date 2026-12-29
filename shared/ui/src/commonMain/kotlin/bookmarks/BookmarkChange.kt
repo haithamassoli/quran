@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_changed_since
 import com.haithamassoli.aywabayan.ui.resources.bookmark_move_here
 import com.haithamassoli.aywabayan.ui.resources.bookmark_moved
 import com.haithamassoli.aywabayan.ui.resources.bookmark_name_own
@@ -13,6 +14,7 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_place_here
 import com.haithamassoli.aywabayan.ui.resources.bookmark_take_off
 import com.haithamassoli.aywabayan.ui.resources.bookmark_taken_off
 import com.haithamassoli.aywabayan.ui.resources.bookmark_undo
+import com.haithamassoli.aywabayan.ui.resources.bookmark_undo_failed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -27,11 +29,13 @@ import org.jetbrains.compose.resources.stringResource
 internal class BookmarkChange(
     val bookmark: Bookmark,
     val takenOff: Boolean,
-    /** Puts it back where it was, unless it was changed since. */
-    val undo: suspend () -> Unit,
+    /** Puts it back where it was, unless it was changed since (`false`); `null` when it could not. */
+    val undo: suspend () -> Boolean?,
 )
 
-/** What a tap does with the bookmark: «ضع الفاصل الأحمر هنا», «انقل … إلى هنا», or «أزل …» when it is [here] already. */
+/**
+ * What a tap does with the bookmark: «ضع الفاصل الأحمر هنا», «انقل … إلى هنا», or «أزل …» when it is [here] already.
+ */
 @Composable
 internal fun BookmarkSlot.actionHere(here: Boolean): String {
     val action =
@@ -66,7 +70,13 @@ internal fun rememberBookmarkNotice(): (BookmarkChange) -> Unit {
             notices?.scope?.launch {
                 val said = if (change.takenOff) Res.string.bookmark_taken_off else Res.string.bookmark_moved
                 val called = change.bookmark.called()
-                notices.say(getString(said, called), getString(Res.string.bookmark_undo), change.undo)
+                notices.say(getString(said, called), getString(Res.string.bookmark_undo)) {
+                    when (change.undo()) {
+                        true -> Unit
+                        false -> notices.say(getString(Res.string.bookmark_changed_since))
+                        null -> notices.say(getString(Res.string.bookmark_undo_failed))
+                    }
+                }
             }
         }
     }

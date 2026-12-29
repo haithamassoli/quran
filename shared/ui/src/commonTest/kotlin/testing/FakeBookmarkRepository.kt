@@ -66,7 +66,11 @@ internal class FakeBookmarkRepository(
         id: Long,
         before: BookmarkPlacement?,
         after: BookmarkPlacement?,
-    ) = change(id) { if (it.placement == after) it.copy(placement = before) else it }
+    ): Boolean {
+        val untouched = state.value.any { it.id == id && it.placement == after }
+        change(id) { if (untouched) it.copy(placement = before) else it }
+        return untouched
+    }
 
     override suspend fun create(
         name: String?,

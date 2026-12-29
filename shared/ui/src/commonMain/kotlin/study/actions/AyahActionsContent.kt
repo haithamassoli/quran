@@ -74,10 +74,10 @@ import org.jetbrains.compose.resources.stringResource
  * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, a row of tiles
  * («استمع»، «المفضلة»، «ملاحظة»), then the «تفسير الآية» card.
  *
- * As in the Ayah app, the bookmark card offers the bookmark placed last («انقل الفاصل الأصفر إلى هنا») and «فاصل آخر…», which
- * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
- * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
- * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
+ * As in the Ayah app, the bookmark card offers the bookmark placed last («انقل الفاصل الأصفر إلى هنا») and «فاصل آخر…»,
+ * which turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
+ * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with «فاصل
+ * جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
  *
  * @param onSimilar «المتشابهات»; null for an ayah without any. It comes last: the first time, the table is read only as
  *   the sheet opens, and the row must not push the others away.

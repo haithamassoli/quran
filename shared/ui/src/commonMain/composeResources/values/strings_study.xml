@@ -49,7 +49,9 @@
     <string name="study_segment_word">الكلمة</string>
     <string name="study_segment_ayah">الآية</string>
     <string name="study_segment_page">الصفحة</string>
-    <string name="study_segment_surah">علوم السورة</string>
+    <string name="study_segment_surah">السورة</string>
+    <!-- The button of a surah's card that opens the panel there. -->
+    <string name="study_open_surah">علوم السورة</string>
     <string name="study_page_caption">الصفحة %1$s</string>
     <string name="study_surah_caption">سورة %1$s</string>
     <!-- The card of a surah: what a press on its name opens. -->

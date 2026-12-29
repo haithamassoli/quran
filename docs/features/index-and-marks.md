@@ -28,8 +28,8 @@ button for it and no swipe. The marks themselves are made in the [sheet of an ay
 ## «الفواصل»
 
 - A new install has four bookmarks, none of them placed. An unplaced one is listed and opens nothing.
-- A bookmark marks one ayah, or one tafsir of an ayah. Placing it elsewhere moves it, which the web can
-  [undo](ayah.md#the-sheet).
+- A bookmark marks one ayah, or one tafsir of an ayah. Placing it elsewhere moves it, which can be
+  [undone](ayah.md#the-sheet).
 - Without a name it is called after its colour. Several may share a colour.
 - «تحرير» deletes a bookmark, or a place of «آخر القراءات», at once and without asking. Rows open nothing meanwhile.
 

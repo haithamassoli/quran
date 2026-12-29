@@ -26,14 +26,14 @@ interface BookmarkRepository {
 
     /**
      * Undoes a [place] or an [unplace] that took the bookmark [id] from [before] to [after] (`null` for no place): it
-     * is again where it was, since when it was. Does nothing when the bookmark is no longer at [after], as after a
-     * newer move here or on another device: an undo tapped late never takes back more than it says.
+     * is again where it was, since when it was. Does nothing, and returns `false`, when the bookmark is no longer at
+     * [after], as after a newer move here or on another device: an undo tapped late never takes back more than it says.
      */
     suspend fun putBack(
         id: Long,
         before: BookmarkPlacement?,
         after: BookmarkPlacement?,
-    )
+    ): Boolean
 
     /** Adds an unplaced bookmark and returns its id. A blank [name] names it after its colour. */
     suspend fun create(

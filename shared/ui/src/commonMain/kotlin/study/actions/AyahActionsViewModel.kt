@@ -119,18 +119,20 @@ internal class AyahActionsViewModel(
         }
     }
 
-    /** Runs when the reader asks for it, which may be long after this view model was cleared. */
+    /**
+     * Runs when the reader asks for it, which may be long after this view model was cleared. `false` when the bookmark
+     * was changed since, `null` when it could not be written.
+     */
     private suspend fun putBack(
         id: Long,
         before: BookmarkPlacement,
         after: BookmarkPlacement?,
-    ) {
+    ): Boolean? =
         writes.withLock {
             attemptOrNull({ bookmarkRepository.putBack(id, before, after) }) { e ->
                 log.e(e) { "Could not put bookmark $id back" }
             }
         }
-    }
 
     /** Creates a bookmark (from «فاصل جديد…») and places it on this ayah, then calls [onDone] as [toggleBookmark]. */
     fun createBookmark(

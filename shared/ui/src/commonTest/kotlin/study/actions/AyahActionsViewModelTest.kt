@@ -173,8 +173,9 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             viewModel.toggleBookmark(RED_ID, told::add) {}
             assertEquals(listOf(false, true), told.map { it.takenOff })
-            told.last().undo()
+            assertEquals(true, told.last().undo())
             assertEquals(ayah, bookmarks.placed[RED_ID])
+            assertEquals(false, told.last().undo(), "it is no longer where that tap left it")
         }
 
     @Test

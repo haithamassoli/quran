@@ -31,7 +31,7 @@ internal interface BookmarkDao {
 
     /**
      * Gives the bookmark a former place, or none, while it is still the one of [placedAtNow] (`null` for none). One
-     * statement, so that nothing moves the bookmark between the check and the write.
+     * statement, so that nothing moves the bookmark between the check and the write. Returns how many it changed.
      */
     @Query(
         "UPDATE bookmarks SET surah = :surah, ayah = :ayah, placed_at = :placedAt, source = :source " +
@@ -44,7 +44,7 @@ internal interface BookmarkDao {
         placedAt: Long?,
         source: String?,
         placedAtNow: Long?,
-    )
+    ): Int
 
     @Query("UPDATE bookmarks SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(

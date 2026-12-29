@@ -99,7 +99,9 @@ export function useSlotName() {
   return (slot: Slot) => slot.name || t("bookmark", { color: t(`color.${slot.color}`) });
 }
 
-/** The bookmark within a sentence: «الفاصل الأحمر», or «فاصل «ختمتي»» with the name kept apart in its own direction. */
+/**
+ * The bookmark within a sentence: «الفاصل الأحمر», or «الفاصل «ختمتي»» with the name kept apart in its own direction.
+ */
 function useSlotPhrase() {
   const t = useTranslations("Navigation");
   return ({ name, color }: Slot) =>

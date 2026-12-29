@@ -111,7 +111,7 @@
       "purple": "البنفسجي"
     },
     "bookmark": "الفاصل {color}",
-    "bookmarkNamed": "فاصل «{name}»",
+    "bookmarkNamed": "الفاصل «{name}»",
     "putHere": "ضع {name} هنا",
     "moveHere": "انقل {name} إلى هنا",
     "takeOff": "أزل {name}",

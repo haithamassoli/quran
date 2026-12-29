@@ -32,6 +32,9 @@
     <string name="bookmark_moved">نُقل %1$s</string>
     <string name="bookmark_taken_off">أُزيل %1$s</string>
     <string name="bookmark_undo">تراجع</string>
+    <!-- After «تراجع», when it was not put back. -->
+    <string name="bookmark_changed_since">تغيّر موضع الفاصل بعد ذلك، فبقي كما هو.</string>
+    <string name="bookmark_undo_failed">تعذّر إرجاع الفاصل. حاول مرة أخرى.</string>
     <string name="bookmark_other">فاصل آخر…</string>
     <string name="bookmark_new">فاصل جديد…</string>
 
