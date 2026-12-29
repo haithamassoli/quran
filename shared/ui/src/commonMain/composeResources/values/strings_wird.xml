@@ -164,6 +164,11 @@
     <string name="wird_ahead_surahs">%1$s %2$s – %3$s %4$s</string>
     <string name="wird_ahead_page">ص %1$s</string>
     <string name="wird_ahead_pages">ص %1$s–%2$s</string>
+    <!-- A khatma that cannot end by its day any more -->
+    <string name="wird_late_title">موعد ختمتك</string>
+    <string name="wird_late_line">بمقدار %1$s في اليوم تختم %2$s، بعد موعدك بـ%3$s.</string>
+    <string name="wird_late_sheet">كيف تدرك ختمتك؟</string>
+    <string name="wird_late_note">ما قرأته لا يتغيّر.</string>
     <string name="wird_khatma_plan">خطة الختمة</string>
     <string name="wird_khatma_in">أختم في</string>
     <string name="wird_khatma_length">عدد الأيام</string>
@@ -190,6 +195,7 @@
     <string name="wird_last_week">الأسبوع الماضي</string>
     <string name="wird_range">%1$s إلى %2$s</string>
     <string name="wird_earlier">الفترة السابقة</string>
+    <string name="wird_later">الفترة التالية</string>
     <string name="wird_commitment">التزامك</string>
     <string name="wird_commitment_days">التزامك: %1$s من %2$s</string>
     <string name="wird_share">أنجزت %1$s من المقدار المطلوب</string>

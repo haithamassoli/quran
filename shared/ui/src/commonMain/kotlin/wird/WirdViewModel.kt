@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.erased
 import com.haithamassoli.aywabayan.core.wird.goalOn
+import com.haithamassoli.aywabayan.core.wird.khatmaLate
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.today
@@ -44,6 +45,9 @@ internal class WirdShown(
     val today: Int = record.today(local)
     val on = wirdOn(record, today, today)
     val khatma = khatmaView(record, today)
+
+    /** The khatma when it cannot end by its day any more. */
+    val late = khatmaLate(record, today)
 
     /** The wirds in force, and a khatma that begins on a day to come or has just ended. */
     val wirds: List<WirdOne> =

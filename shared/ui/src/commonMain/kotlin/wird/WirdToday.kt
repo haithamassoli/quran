@@ -78,6 +78,7 @@ internal fun WirdTodayRest(
 ) {
     if (now.wirds.isEmpty()) return
     val main = now.on.main
+    now.late?.let { late -> LateKhatma(late, now.today) { open(WirdSheet.Late) } }
     if (LocalWindowShape.current.wide && main != null && !now.on.paused) HifzCard { WirdWeek(now, main.one, open) }
     OtherWirds(now, send, doors, open)
     ReminderOffer(now)
