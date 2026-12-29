@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_add_to
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_open
+import com.haithamassoli.aywabayan.ui.resources.wird_not_begun_of
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
 import com.haithamassoli.aywabayan.ui.resources.wird_rest
 import com.haithamassoli.aywabayan.ui.resources.wird_surah_check
@@ -99,17 +100,19 @@ internal fun OtherWirds(
 internal fun WirdStand.line(): String =
     when (state) {
         WirdState.DUE, WirdState.PART, WirdState.MISSED -> progressText(value, target, pages)
-        WirdState.OPEN -> counted(value, formsOf(pages))
+        WirdState.OPEN if value > 0 -> counted(value, formsOf(pages))
+        WirdState.OPEN -> unread()
         else -> detail()
     }
 
 @Composable
-private fun HifzToday.line(quiet: Boolean): String =
+internal fun HifzToday.line(quiet: Boolean): String =
     when {
         paused || quiet -> stringResource(Res.string.wird_pause)
         total == 0 -> stringResource(Res.string.wird_rest)
         done == total -> stringResource(Res.string.wird_hifz_done)
         minutes == 0 -> stringResource(Res.string.wird_hifz_open)
+        done == 0 -> stringResource(Res.string.wird_not_begun_of, counted(minutes, MinuteForms))
         else -> stringResource(Res.string.wird_hifz_left, counted(minutes, MinuteForms))
     }
 

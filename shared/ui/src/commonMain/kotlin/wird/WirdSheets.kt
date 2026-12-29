@@ -36,6 +36,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_back_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.wird_by_hand
 import com.haithamassoli.aywabayan.ui.resources.wird_day_by_hand
 import com.haithamassoli.aywabayan.ui.resources.wird_day_nothing
+import com.haithamassoli.aywabayan.ui.resources.wird_legend_missed
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
 import com.haithamassoli.aywabayan.ui.resources.wird_pause_hint
@@ -124,9 +125,12 @@ private fun WirdStand.dayLine(): String =
         // Of a day that has passed it is only known whether all of it was read.
         kind == WirdKind.SURAH && state != WirdState.DUE -> stringResource(state.said ?: Res.string.wird_rest)
 
+        // «لم تقرأ» and not «لم تبدأ بعد»: the day is over.
+        state == WirdState.MISSED && value == 0 -> stringResource(Res.string.wird_legend_missed)
+
         target > 0 -> progressText(value, target, pages)
 
-        value > 0 || state == WirdState.OPEN -> counted(value, formsOf(pages))
+        value > 0 -> counted(value, formsOf(pages))
 
         else -> stringResource(state.said ?: Res.string.wird_rest)
     }

@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_month_6
 import com.haithamassoli.aywabayan.ui.resources.wird_month_7
 import com.haithamassoli.aywabayan.ui.resources.wird_month_8
 import com.haithamassoli.aywabayan.ui.resources.wird_month_9
+import com.haithamassoli.aywabayan.ui.resources.wird_not_begun_of
 import com.haithamassoli.aywabayan.ui.resources.wird_page
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pages_two_after
@@ -84,13 +85,18 @@ internal fun formsOf(pages: Boolean): CountForms = if (pages) PageForms else Min
 /** After a preposition, where two is «دقيقتين» and «صفحتين». */
 internal fun formsAfter(pages: Boolean): CountForms = if (pages) PageFormsAfter else MinuteFormsAfter
 
-/** «١٠ من ١٥ دقيقة». */
+/** «١٠ من ١٥ دقيقة», and «لم تبدأ بعد · ١٥ دقيقة» in place of a zero, which nobody reads as a number ([unread]). */
 @Composable
 internal fun progressText(
     value: Int,
     target: Int,
     pages: Boolean,
-): String = stringResource(Res.string.wird_progress_of, value.toArabicIndicDigits(), counted(target, formsAfter(pages)))
+): String =
+    if (value == 0) {
+        stringResource(Res.string.wird_not_begun_of, counted(target, formsOf(pages)))
+    } else {
+        stringResource(Res.string.wird_progress_of, value.toArabicIndicDigits(), counted(target, formsAfter(pages)))
+    }
 
 /** The noun alone, under a number that is drawn apart from it: «دقائق» after three to ten, «دقيقة» after any other. */
 @Composable

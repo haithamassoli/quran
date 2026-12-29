@@ -50,6 +50,10 @@ import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.progress_khatma_begins
+import com.haithamassoli.aywabayan.ui.resources.progress_no_day
+import com.haithamassoli.aywabayan.ui.resources.progress_nothing
+import com.haithamassoli.aywabayan.ui.resources.progress_time
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment_days
 import com.haithamassoli.aywabayan.ui.resources.wird_earlier
@@ -243,7 +247,9 @@ private fun Figures(progress: WirdProgress) {
                     progress.asked.toArabicIndicDigits(),
                 )
             // A percentage of three days says more than they do, so few days are only counted.
-            if (percent == null) {
+            if (progress.done == 0) {
+                Figure(stringResource(Res.string.progress_no_day), stringResource(Res.string.wird_commitment))
+            } else if (percent == null) {
                 Figure(days, stringResource(Res.string.wird_commitment))
             } else {
                 Figure(
@@ -256,12 +262,13 @@ private fun Figures(progress: WirdProgress) {
                 )
             }
         }
+        val tafsir = progress.kind == WirdKind.TAFSIR
         Figure(
-            timeText(progress.minutes),
-            if (progress.kind == WirdKind.TAFSIR) {
-                stringResource(Res.string.wird_time_tafsir)
-            } else {
-                stringResource(Res.string.wird_pages_read, counted(progress.read, formsAfter(pages = true)))
+            if (progress.minutes == 0) stringResource(Res.string.progress_nothing) else timeText(progress.minutes),
+            when {
+                tafsir -> stringResource(Res.string.wird_time_tafsir)
+                progress.read == 0 -> stringResource(Res.string.progress_time)
+                else -> stringResource(Res.string.wird_pages_read, counted(progress.read, formsAfter(pages = true)))
             },
         )
     }
@@ -283,7 +290,7 @@ internal fun RowScope.Figure(
 @Composable
 private fun Compared(progress: WirdProgress) {
     val before = progress.before
-    val share = progress.share
+    val share = progress.share?.takeIf { it > 0 }
     if (before == null && share == null) return
     HifzCard {
         if (share != null) {
@@ -319,16 +326,19 @@ private fun KhatmaCard(now: WirdShown) {
     if (khatma != null && khatma.finished == null) {
         HifzCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val none = khatma.percent == 0
                 Text(
-                    stringResource(Res.string.wird_khatma),
+                    stringResource(if (none) Res.string.progress_khatma_begins else Res.string.wird_khatma),
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )
-                Text(
-                    stringResource(Res.string.wird_percent, khatma.percent.toArabicIndicDigits()),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                )
+                if (!none) {
+                    Text(
+                        stringResource(Res.string.wird_percent, khatma.percent.toArabicIndicDigits()),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
+                }
             }
             LinearProgressIndicator(
                 progress = { khatma.read / khatma.pages.toFloat() },

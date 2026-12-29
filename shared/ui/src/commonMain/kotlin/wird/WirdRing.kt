@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -19,10 +21,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
+import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.painterResource
@@ -72,6 +81,42 @@ internal fun SmallRing(
             gapSize = 0.dp,
         )
         content()
+    }
+}
+
+/**
+ * What stands in the ring of [stand]: what was read, a check once that is all of it, or what is to be read in place of a
+ * zero ([unread]).
+ */
+@Composable
+internal fun StandMark(
+    stand: WirdStand,
+    icon: Dp,
+    text: TextStyle,
+    width: Dp,
+) {
+    val tint = MaterialTheme.colorScheme.primary
+    when {
+        stand.state == WirdState.DONE -> {
+            Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(icon), tint)
+        }
+
+        stand.value == 0 -> {
+            val turned = if (stand.kind == WirdKind.TAFSIR) Modifier.mirroredInRtl() else Modifier
+            Icon(painterResource(stand.kind.icon), null, Modifier.size(icon).then(turned), tint)
+        }
+
+        else -> {
+            Text(
+                stand.value.toArabicIndicDigits(),
+                Modifier.widthIn(max = width),
+                color = AyWaBayanThemeTokens.colors.text,
+                style = text,
+                maxLines = 1,
+                // The ring does not grow with the text of the system.
+                autoSize = LargestFirst(smallest = 8.sp, largest = text.fontSize),
+            )
+        }
     }
 }
 

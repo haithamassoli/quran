@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_ring
 import com.haithamassoli.aywabayan.ui.resources.ic_check
+import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -156,7 +157,10 @@ internal fun <T> JoinedRows(
     }
 }
 
-/** How much of today's portion is done. A plan that hides its counts keeps the ring alone. */
+/**
+ * How much of today's portion is done, the sign of «حفظي» while that is nothing: a zero in this font is a small dot. A
+ * plan that hides its counts keeps the ring alone.
+ */
 @Composable
 internal fun PortionRing(
     done: Int,
@@ -185,6 +189,8 @@ internal fun PortionRing(
         )
         if (done == total && total > 0) {
             Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(size * CHECK_SHARE), tint = color)
+        } else if (done == 0 && !quiet) {
+            Icon(painterResource(Res.drawable.ic_pages_map), null, Modifier.size(size * SIGN_SHARE), tint = color)
         } else if (!quiet) {
             val style =
                 if (size >= 60.dp) {
@@ -235,3 +241,4 @@ private const val TRACK_ALPHA = 0.2f
 private const val RING_PARTS = 10
 private const val COUNT_SHARE = 0.62f
 private const val CHECK_SHARE = 0.33f
+private const val SIGN_SHARE = 0.4f
