@@ -30,7 +30,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
 import com.haithamassoli.aywabayan.ui.resources.wird_add_to
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
@@ -86,7 +86,7 @@ internal fun OtherWirds(
                 shape = joinedShape(others.size, count),
                 leading = {
                     val share = if (hifz.total == 0) 0f else hifz.done / hifz.total.toFloat()
-                    RingedIcon(share, Res.drawable.ic_pages_map)
+                    RingedIcon(share, Res.drawable.ic_hifz)
                 },
             )
         }

@@ -18,8 +18,8 @@ import com.haithamassoli.aywabayan.ui.navigation.WirdPlansRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_paused_title
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
+import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.settings_hifz_cycle
 import com.haithamassoli.aywabayan.ui.resources.settings_hifz_plan
 import com.haithamassoli.aywabayan.ui.resources.settings_hifz_start
@@ -51,7 +51,7 @@ internal fun PlanRows(
             // Without a line until the record is read: «ابدأ» would be wrong for who has begun.
             summary = wird?.let { it.asked() ?: stringResource(Res.string.settings_wird_start) },
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-            icon = Res.drawable.ic_menu_book,
+            icon = Res.drawable.ic_wird,
             onClick = { open(if (wird?.current.isNullOrEmpty()) WirdRoute() else WirdPlansRoute) },
         )
     }
@@ -64,7 +64,7 @@ internal fun PlanRows(
                     if (it.started) it.plan.asked() else stringResource(Res.string.settings_hifz_start)
                 },
             shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            icon = Res.drawable.ic_pages_map,
+            icon = Res.drawable.ic_hifz,
             onClick = { open(if (record?.started == true) HifzPlanRoute else HifzRoute()) },
         )
     }

@@ -38,8 +38,8 @@ import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
+import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.progress_activity
 import com.haithamassoli.aywabayan.ui.resources.progress_all
 import com.haithamassoli.aywabayan.ui.resources.progress_khatma_left
@@ -231,10 +231,10 @@ private fun Plans(
 ) {
     SectionTitle(Res.string.progress_plans)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        PlanRow(Res.string.wird_title, now.wirdLine(), Res.drawable.ic_menu_book, joinedShape(0, 2)) {
+        PlanRow(Res.string.wird_title, now.wirdLine(), Res.drawable.ic_wird, joinedShape(0, 2)) {
             open(now.wirdRoute)
         }
-        PlanRow(Res.string.hifz_title, now.hifzLine(), Res.drawable.ic_pages_map, joinedShape(1, 2)) {
+        PlanRow(Res.string.hifz_title, now.hifzLine(), Res.drawable.ic_hifz, joinedShape(1, 2)) {
             open(now.hifzRoute)
         }
     }
