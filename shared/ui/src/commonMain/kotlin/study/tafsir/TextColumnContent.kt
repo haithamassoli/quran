@@ -134,7 +134,7 @@ private fun ColumnList(
                 }
 
                 is TafsirRow.SurahTitle -> {
-                    SurahTitle(row.surah, scale)
+                    SurahTitle(rows.pageOf(index), row.surah, scale, presses)
                 }
 
                 is TafsirRow.Basmala -> {

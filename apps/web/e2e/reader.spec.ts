@@ -1052,7 +1052,7 @@ test("an offline download in a tab older than the site keeps all the code of the
 async function installReader(page: Page) {
   await page.evaluate(async () => {
     const cache = await caches.open("aywabayan-reader-v1");
-    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "15" } }));
+    await cache.put("/", new Response("installed", { headers: { "X-Aywabayan-Shell": "16" } }));
   });
 }
 

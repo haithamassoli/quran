@@ -34,6 +34,7 @@ import {
   loadSharePage,
   loadSimilarSheet,
   loadStudySheet,
+  loadSurahInfo,
   loadTafsirPage,
   loadTafsirPicker,
   loadTajweedKey,
@@ -68,6 +69,7 @@ function part<Props extends object>(
 export const IndexDrawer = part(loadIndexDrawer);
 export const SearchSheet = part(loadSearchSheet);
 export const AyahSheet = part(loadAyahSheet);
+export const SurahInfo = part(loadSurahInfo);
 export const StudySheet = part(loadStudySheet);
 export const TafsirPicker = part(loadTafsirPicker);
 export const TajweedKey = part(loadTajweedKey);

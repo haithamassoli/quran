@@ -33,7 +33,8 @@ import kotlinx.coroutines.withContext
 /**
  * State of [StudyPanelSheet], opened on a long-pressed word of a page: the Surah app's study panel with its four
  * segments (الكلمة، الآية، الصفحة، علوم السورة). The arrows step through the unit of the open segment. Each panel
- * opens on الكلمة; the tabs picked last are remembered for the session ([StudySession]).
+ * opens on الكلمة, or on [open] from the card of a surah; the tabs picked last are remembered for the session
+ * ([StudySession]).
  *
  * Owns the [player] of the word's recitation and releases it when the panel closes (the sheet scopes this view
  * model to itself, see [rememberSheetViewModelStoreOwner]).
@@ -50,13 +51,14 @@ internal class StudyPanelViewModel(
     private val session: StudySession,
     logger: Logger,
     private val textDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    open: StudySegment = StudySegment.WORD,
 ) : ViewModel(),
     StudyPanelActions {
     private val log = logger.withTag("StudyPanel")
     private val content = MutableStateFlow(StudyPanelContent(start))
 
     /** Kept by this panel only, unlike the tabs: the next long-pressed word opens on الكلمة again. */
-    private val segment = MutableStateFlow(StudySegment.WORD)
+    private val segment = MutableStateFlow(open)
     private var ayahJob: Job? = null
     private var pageJob: Job? = null
     private var surahJob: Job? = null

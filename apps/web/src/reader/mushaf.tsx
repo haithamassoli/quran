@@ -83,6 +83,11 @@ interface Props {
   highlight?: (key: number) => string | undefined;
   onAyah?: (ayah: Ayah, page: ReaderPage) => void;
   onWord?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
+  /**
+   * The surah's name, on its banner and at the top of the page, opens its card. A [tap] of a finger or a mouse is told
+   * apart from a long press and the keyboard. Without it the names are only read.
+   */
+  onSurah?: (surah: number, page: ReaderPage, tap: boolean) => void;
   onToggle?: () => void;
   /**
    * Ordinary reading and tajweed: each ayah number gets a target that reaches into the free space beside it
@@ -191,6 +196,7 @@ function MushafPage({
   highlight,
   onAyah,
   onWord,
+  onSurah,
   onToggle,
   reach,
   practice,
@@ -210,6 +216,23 @@ function MushafPage({
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
   const pageLabel = t("page", { page: formatNumber(page.page) });
   const reaching = Boolean(reach && !practice);
+  /** The presses of the name of a surah, on the banner and at the top of the page; none while memorizing. */
+  const surahPress =
+    onSurah && !practice
+      ? (surah: number) => ({
+          "aria-label": t("surahInfo", { name: name(surah) }),
+          "aria-haspopup": "dialog" as const,
+          ...press(
+            () => onSurah(surah, page, false),
+            undefined,
+            () => true,
+            () => {
+              onSurah(surah, page, true);
+              return true;
+            },
+          ),
+        })
+      : undefined;
   // The page's plain font, while it is still registered; a page whose font was evicted since draws its images.
   const plainLines = practice ? undefined : preparedLines(page);
   const plain = plainLines && cachedPlainPage(page.page);
@@ -231,7 +254,18 @@ function MushafPage({
     >
       <header className="flex items-center justify-between">
         <span>{catalog.juz[page.juz - 1]?.name}</span>
-        <span>{page.surahs.map(name).join("، ")}</span>
+        <span>
+          {surahPress
+            ? page.surahs.map((surah, i) => (
+                <Fragment key={surah}>
+                  {i > 0 && "، "}
+                  <button type="button" className="surah-name" {...surahPress(surah)}>
+                    {name(surah)}
+                  </button>
+                </Fragment>
+              ))
+            : page.surahs.map(name).join("، ")}
+        </span>
       </header>
       <div className="mushaf-lines">
         {page.lines.map(({ line, empty, image }) => {
@@ -280,6 +314,15 @@ function MushafPage({
                 <span
                   className="chapter"
                   style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
+                />
+              )}
+              {frame && surahPress && (
+                // Over the banner and under the letters, which are drawn as on any other line.
+                <button
+                  type="button"
+                  className="chapter-press"
+                  style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
+                  {...surahPress(frame.surah)}
                 />
               )}
               {colours?.line(line - 1) ??

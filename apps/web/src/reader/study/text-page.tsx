@@ -30,6 +30,8 @@ export interface TextPageProps {
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
   onScale: (next: number) => void;
   onAyah: (ayah: Ayah, page: ReaderPage) => void;
+  /** The name of a surah was pressed, in the text or on the page beside it (mushaf.tsx `onSurah`). */
+  onSurah?: (surah: number, page: ReaderPage, tap: boolean) => void;
   /** A tap beside the words of the page next to the text, in the mode whose bars hide. */
   onToggle?: () => void;
   /** The tint of a marked ayah on the page beside the text: the reader's bookmarks, stars and notes. */
@@ -71,6 +73,7 @@ export function TextPage({
   scale,
   onScale,
   onAyah,
+  onSurah,
   onToggle,
   highlight,
   stays,
@@ -153,6 +156,7 @@ export function TextPage({
             voice={voice}
             highlight={highlight}
             onAyah={onAyah}
+            onSurah={onSurah}
             onToggle={onToggle}
           />
         </div>

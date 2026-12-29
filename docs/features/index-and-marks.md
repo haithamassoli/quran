@@ -16,7 +16,8 @@ button for it and no swipe. The marks themselves are made in the [sheet of an ay
 
 ## Where a row leads
 
-- To the page. The web also points out the ayah of a mark there; the phones only open the page.
+- To the page. The button in the row of a surah opens its [card](reader.md#the-card-of-a-surah) instead.
+- The web also points out the ayah of a mark there; the phones only open the page.
 - A mark on a tafsir names its book and opens that tafsir instead. The page turns to the ayah as well, so that the
   reader is there when the tafsir closes.
 - Every surah and quarter with an ayah on the page counts as current, so several rows can be. A juz that begins inside

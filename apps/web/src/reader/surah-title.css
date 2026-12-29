@@ -1,4 +1,4 @@
-/* The title on a surah's cover (artwork.tsx), wherever a cover is shown. */
+/* The calligraphic title of a surah (surah-title.ts). */
 @font-face {
   font-family: QuranTitles;
   src: url("/api/mushaf/fonts/quran_titles.ttf") format("truetype");

@@ -4,8 +4,10 @@ paths:
   - "shared/ui/src/commonMain/kotlin/reader/Reader{Bars,BottomBar,Toolbar,Rails}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/{PagesInMode,MushafPager,MushafPageView,AyahNumberNodes}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/{PageRoom,CompactSpread,RailTools,SurahCard,PageSlider}.kt"
+  - "shared/ui/src/commonMain/kotlin/reader/Surah{Presses,Request,Sheets}.kt"
+  - "shared/ui/src/commonMain/kotlin/study/SurahInfo{Sheet,ViewModel}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/{DisplaySheet,SystemBars,VolumeButtons,DoNotDisturbHost}.kt"
-  - "shared/ui/src/commonMain/kotlin/reader/rendering/{PageDrawing,PageGeometry,PageHitTest,PageGuide}.kt"
+  - "shared/ui/src/commonMain/kotlin/reader/rendering/{PageDrawing,PageGeometry,PageHitTest,PageGuide,SurahPlace}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/rendering/{SavedMarks,HighlightOutlines}.kt"
   - "shared/ui/src/commonMain/kotlin/designsystem/WindowShape.kt"
   - "shared/ui/src/commonMain/kotlin/designsystem/components/{ModalSheet,SheetColumns}.kt"
@@ -14,7 +16,7 @@ paths:
   - "shared/ui/src/androidMain/kotlin/designsystem/WindowShape.android.kt"
   - "shared/ui/src/iosMain/kotlin/{reader/SystemBars.ios,designsystem/IosFold}.kt"
   - "apps/android/src/main/kotlin/com/haithamassoli/aywabayan/reading/AndroidDoNotDisturb.kt"
-  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-slider*}.tsx"
+  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-slider*,surah-info}.tsx"
   - "apps/web/src/reader/{window-shape,turns,marker-target,word-press,chrome-parts}.ts"
   - "apps/web/src/reader/reader.css"
 ---
@@ -63,6 +65,19 @@ The layout follows the window's size and fold, never the device's name.
   study, any other tap the bars.
 - TalkBack and VoiceOver offer the sheet and the study as actions of each ayah number, except while memorizing.
 
+## The card of a surah
+
+A tap or a long press on a surah's name, over its first ayah or at the top of the page, opens a card: where it was
+revealed, its ayahs, its place in the order of revelation and its aim in a sentence. From there it is recited from its
+first ayah, or «علوم السورة» opens in the [study](ayah.md).
+
+- The names in the [text mushaf](text-mushaf.md) and the [tafsir mode](tafsir.md) open it too, and so does the button of
+  each surah in the [index](index-and-marks.md).
+- The names on the page do not answer while memorizing, and the card from the index offers no recitation then.
+- While the page scrolls by itself a tap on a name is for the bars, and a long press opens the card. On Android and iOS
+  the same holds for the page beside its text.
+- On the web without a connection the card may come without the aim.
+
 ## Bars, slider and «العرض»
 
 - On the phones the bars stay until the reader has hidden them once, and leave by themselves at later launches. On the
@@ -103,6 +118,7 @@ The layout follows the window's size and fold, never the device's name.
 - Fold or turn the phone while an ayah of the left page is recited: the single page is that one.
 - Turn a phone on its side while memorizing: the page does not become 604.
 - On an iPad on its side, open an ayah of each of the two pages: the sheet never covers it.
+- On page 604, open the card of each of the three surahs by its name at the top: each opens its own.
 - With a hardware keyboard, close a sheet and the search: the arrows turn the page again.
 - On iOS, pull a long sheet down by its content: it follows, and a flick closes it.
 - Take the Do Not Disturb access away: the switch shows off, and turns on again once it is back.

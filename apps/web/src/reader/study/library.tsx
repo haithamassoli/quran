@@ -9,12 +9,14 @@ import { ChoiceGroup } from "../choice-group";
 import { reference } from "../navigation/common";
 import type { useLibrary } from "../navigation/library";
 import type { Ayah, Catalog, Passage, ReaderPage } from "../types";
+import { useWordPress } from "../word-press";
 import { type BookText, loadBook } from "./books";
 import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { sortShelved } from "./shelves";
+import { SurahHeading } from "./surah-heading";
 import { present } from "./text";
 import { revealRow, TextPage, type TextPageProps, tinted } from "./text-page";
 
@@ -255,6 +257,7 @@ export function TafsirPage({
   catalog,
   tafsir,
   onAyah,
+  onSurah,
   onPick,
   selected,
   last,
@@ -277,6 +280,7 @@ export function TafsirPage({
   | "repeatTo"
   | "scale"
   | "onScale"
+  | "onSurah"
 > & {
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
   library: ReturnType<typeof useLibrary>;
@@ -285,6 +289,7 @@ export function TafsirPage({
   onPick: () => void;
 }) {
   const t = useTranslations("Study");
+  const press = useWordPress();
   const { selected: books } = tafsir;
   const ids = books.map(({ book }) => book).join(",");
   const props = {
@@ -299,6 +304,7 @@ export function TafsirPage({
     scale,
     onScale,
     onAyah,
+    onSurah,
     highlight: library.highlight,
   };
   if (!ids)
@@ -330,6 +336,17 @@ export function TafsirPage({
               data-zoom-anchor=""
               className="py-5 [contain-intrinsic-size:auto_280px] [content-visibility:auto]"
             >
+              {ayah.ayah === 1 && (
+                <SurahHeading
+                  surah={ayah.surah}
+                  name={catalog.surahs[ayah.surah - 1]?.name ?? ""}
+                  {...press(
+                    () => onSurah?.(ayah.surah, page, false),
+                    undefined,
+                    () => true,
+                  )}
+                />
+              )}
               {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
                 <p className="quran-font mb-2 text-center text-[1.8em] leading-[2]">{basmala}</p>
               )}

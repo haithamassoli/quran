@@ -90,11 +90,13 @@ describe("the offline reader", () => {
       "13",
       // Kept by a tab from before a deployment, without the messages and the search that the new shell asks for.
       "14",
+      // Without the card of a surah and what it says.
+      "15",
     ]) {
       shell = shellOf(older);
       expect(await hasOfflineReader(), older).toBe(false);
     }
-    shell = shellOf("15");
+    shell = shellOf("16");
     expect(await hasOfflineReader()).toBe(true);
   });
 

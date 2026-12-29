@@ -4,6 +4,7 @@ import { formatNumber } from "@/lib/format";
 import { basmala, opensWithBasmala } from "../basmala";
 import type { Catalog, ReaderPage } from "../types";
 import { printedWords, textWord, type VoiceMark } from "../voice-position";
+import { SurahHeading } from "./surah-heading";
 import { tinted } from "./text-page";
 
 /** Scrolls to each word the voice follow is sure of as it is heard, once: a scroll by hand is left alone until the next. */
@@ -55,7 +56,6 @@ export const PageText = memo(function PageText({
   numbered,
 }: PageTextProps) {
   const t = useFirstTranslations("Reader");
-  const m = useFirstTranslations("TextMushaf");
   const name = (surah: number) => catalog.surahs[surah - 1]?.name ?? "";
   const label = t("page", { page: formatNumber(page.page) });
   const heard = voice && textWord(voice.key);
@@ -77,11 +77,7 @@ export const PageText = memo(function PageText({
         const similar = new Set(marks?.(ayah.key).map(textWord));
         return (
           <Fragment key={ayah.key}>
-            {ayah.ayah === 1 && (
-              <h2 className="surah-title" data-zoom-anchor="">
-                {m("surah", { name: name(ayah.surah) })}
-              </h2>
-            )}
+            {ayah.ayah === 1 && <SurahHeading surah={ayah.surah} name={name(ayah.surah)} />}
             {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
               <p className="basmala" data-zoom-anchor="">
                 {basmala}

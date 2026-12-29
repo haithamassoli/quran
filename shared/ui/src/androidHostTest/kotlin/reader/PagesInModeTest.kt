@@ -135,6 +135,7 @@ internal class PagesInModeTest : MainDispatcherTest() {
                     onTap = {},
                     onOpenTafsirPicker = {},
                     onOpenSimilar = null,
+                    onOpenSurah = { _, _ -> },
                     viewModel = viewModel,
                 )
             }

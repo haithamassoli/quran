@@ -72,6 +72,7 @@ const firstKeys = {
     "previousSurah",
     "nextSurah",
     "ayahActions",
+    "surahInfo",
     "tipTitle",
     "tipClose",
     "tipStudy",

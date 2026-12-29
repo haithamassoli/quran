@@ -67,6 +67,7 @@ import {
   SharePage,
   SimilarSheet,
   StudySheet,
+  SurahInfo,
   TafsirPage,
   TafsirPicker,
   TajweedKey,
@@ -92,7 +93,7 @@ import { split, useSplit } from "./split";
 import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import { loadText } from "./study/page-text";
-import type { StudyChoices } from "./study/tabs";
+import type { Segment, StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
 import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, Passage, ReaderPage, Word } from "./types";
@@ -335,6 +336,8 @@ type AyahOverlay = {
   ayah: Ayah;
   source: ReaderPage;
   word?: Word;
+  /** What the word panel opens on, for a card of a surah that leads to «علوم السورة». */
+  segment?: Segment;
   book?: number;
   /** A passage of that [book] to scroll to and flash: a row of «التظليلات» or a search result. */
   passage?: Passage;
@@ -345,7 +348,8 @@ type AyahOverlay = {
  * mode, `display` the «العرض» button, `share` the share button of the ayah actions. Shared from the word panel's
  * «خيارات الآية», the share sheet opens over the panel, which stays [over] it as it was for the way back. So does
  * Settings under `hifz-plan` and `wird-edit`, the two rows of its «خطتي», and under `progress`, «تقدّمي», which stays
- * in its turn under `wird-progress` and `hifz-progress`, the two that it leads to. `hifz-tests` is «حفظي» on its tests.
+ * in its turn under `wird-progress` and `hifz-progress`, the two that it leads to; and the index under the card of a
+ * surah opened from it. `hifz-tests` is «حفظي» on its tests.
  */
 type Overlay =
   | "index"
@@ -368,6 +372,7 @@ type Overlay =
   | "progress"
   | "tajweed-key"
   | AyahOverlay
+  | { type: "surah"; surah: number; source: ReaderPage; over?: "index" }
   | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
   | { type: "share"; ayah: Ayah; source: ReaderPage; over?: AyahOverlay };
 
@@ -397,6 +402,7 @@ const sheets: Record<
   "tajweed-key": TajweedKey,
   ayah: AyahSheet,
   study: StudySheet,
+  surah: SurahInfo,
   similar: SimilarSheet,
   share: SharePage,
 };
@@ -753,7 +759,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
    * takes the player, a change of mode or leaving the reader voids it while the player and the dock are on their way:
    * a recitation never starts behind the memorization or after the reader is gone, nor plays without its pause.
    */
-  function listen(ayah = page.ayahs[0]) {
+  function listen(ayah: Pick<Ayah, "surah" | "ayah" | "page"> | undefined = page.ayahs[0]) {
     close();
     if (!ayah) return;
     voice.end();
@@ -1118,13 +1124,33 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   );
   const coarse = useCoarsePointer();
   // The open sheet, when it is one about an ayah.
-  const sheet = typeof overlay === "object" ? overlay : undefined;
+  const sheet = typeof overlay === "object" && overlay.type !== "surah" ? overlay : undefined;
+  const surahInfo = typeof overlay === "object" && overlay.type === "surah" ? overlay : undefined;
   // The ayah whose sheet is open keeps the tint of a selected one on the page beside it.
   const studied = sheet?.ayah.key;
   // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
   // at the left, and the sheet of an ayah on it goes to the right.
   const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
-  const nav = { catalog, page, library, goTo: visit, openTafsir, onClose: close };
+  const nav = {
+    catalog,
+    page,
+    library,
+    goTo: visit,
+    openTafsir,
+    onSurah: (surah: number) => open({ type: "surah", surah, source: page, over: "index" }),
+    onClose: close,
+  };
+  /** «علوم السورة» in the word panel, on the first word of the surah that [source] has, or else of the surah. */
+  function studySurah(surah: number, source: ReaderPage) {
+    const show = (from: ReaderPage) => {
+      const word = from.words.find((item) => item.surah === surah);
+      const ayah = from.ayahs.find(({ key }) => word && key === Math.floor(word.key / 1000));
+      if (word && ayah) open({ type: "study", ayah, word, source: from, segment: "surah" });
+      return Boolean(word && ayah);
+    };
+    const start = catalog.surahs[surah - 1]?.page;
+    if (!show(source) && start) wishFor(loadText(start), show);
+  }
   // «تقدّمي» stays mounted under the plan it led to, and Settings under it, as under a plan opened from its rows.
   const onProgress =
     overlay === "progress" || overlay === "wird-progress" || overlay === "hifz-progress";
@@ -1149,6 +1175,9 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     },
     onSimilar: (word: Word, ayah: Ayah, source: ReaderPage) =>
       open({ type: "similar", word, ayah, source }),
+    // While the page scrolls by itself a tap is for the bars, as on any other part of it.
+    onSurah: (surah: number, source: ReaderPage, tap: boolean) =>
+      tap && auto && !auto.paused ? toggle() : open({ type: "surah", surah, source }),
     onToggle: toggle,
   });
   // The lines under the words `onSimilar` is about. A reader who recites to the microphone is not told what sets the
@@ -1400,6 +1429,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               tafsir={tafsir}
               library={library}
               onAyah={onAyah}
+              onSurah={presses.onSurah}
               onPick={() => open("picker")}
             />
           ) : mode === "text" ? (
@@ -1617,7 +1647,25 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       )}
       {overlay === "tajweed-key" && <TajweedKey pages={inView} onClose={close} />}
       <TwoPages value={spread}>
-        {overlay === "index" && <IndexDrawer {...nav} />}
+        {(overlay === "index" || surahInfo?.over) && <IndexDrawer {...nav} />}
+        {surahInfo && (
+          <SurahInfo
+            catalog={catalog}
+            surah={surahInfo.surah}
+            onStudy={() => studySurah(surahInfo.surah, surahInfo.source)}
+            onListen={
+              mode === "practice"
+                ? undefined
+                : () =>
+                    listen({
+                      surah: surahInfo.surah,
+                      ayah: 1,
+                      page: catalog.surahs[surahInfo.surah - 1]?.page ?? surahInfo.source.page,
+                    })
+            }
+            onClose={surahInfo.over ? () => open("index") : close}
+          />
+        )}
         {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
         {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
         {study && (
@@ -1626,6 +1674,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             catalog={catalog}
             ayah={study.ayah}
             word={study.word}
+            segment={study.segment}
             book={study.book}
             passage={study.passage}
             library={library}

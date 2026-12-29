@@ -10,15 +10,13 @@
  * Nothing about the artwork is stored: it comes from the surah's number, its palette and the pack's title font,
  * and without that font (offline before it was cached, or no glyph in the catalog) from the plain name.
  */
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import { formatNumber } from "@/lib/format";
 import { cookie } from "../cookie";
+import { loadTitle, type SurahTitle, titleFont, titleGlyph, useSurahTitle } from "../surah-title";
 import type { Catalog } from "../types";
 import { mix, surahPalette } from "./palettes";
-import "./artwork.css";
 
-/** The font-face of artwork.css for the pack's `quran_titles.ttf`. */
-const titleFont = "QuranTitles";
 /** The widest the title may be inside the medallion, and the heights of the title and the number. */
 const titleWidth = 56;
 const titleMiddle = 47;
@@ -34,58 +32,7 @@ const medallion = cookie(34.6, 1.5);
 /** The scalloped circle of Material's nine-sided cookie: the shape the native screen clips the artwork to. */
 const frame = cookie(46, 4);
 
-/** How a surah is named on its artwork: the calligraphic glyph of the title font, or the plain name in bold. */
-export interface ArtworkTitle {
-  text: string;
-  calligraphy: boolean;
-}
-
-function glyphOf(catalog: Catalog, surah: number) {
-  const code = catalog.surahs[surah - 1]?.title;
-  return code ? String.fromCodePoint(code) : undefined;
-}
-
-function plainTitle(catalog: Catalog, surah: number): ArtworkTitle {
-  return { text: catalog.surahs[surah - 1]?.name ?? "", calligraphy: false };
-}
-
-/** The title once its font is ready, so a glyph is never drawn as an empty box. */
-async function loadTitle(catalog: Catalog, surah: number): Promise<ArtworkTitle> {
-  const glyph = glyphOf(catalog, surah);
-  if (!glyph || !document.fonts) return plainTitle(catalog, surah);
-  try {
-    const faces = await document.fonts.load(`20px ${titleFont}`, glyph);
-    if (faces.length > 0) return { text: glyph, calligraphy: true };
-  } catch {
-    // The font could not load (offline before it was cached): the plain name says the same.
-  }
-  return plainTitle(catalog, surah);
-}
-
-/** The title as far as the font already allows, without waiting. */
-function readyTitle(catalog: Catalog, surah: number): ArtworkTitle {
-  const glyph = glyphOf(catalog, surah);
-  const ready = glyph && document.fonts?.check(`20px ${titleFont}`, glyph);
-  return ready ? { text: glyph, calligraphy: true } : plainTitle(catalog, surah);
-}
-
-/** The title of [surah], the plain name first when the title font is not loaded yet. */
-function useArtworkTitle(catalog: Catalog, surah: number): ArtworkTitle {
-  const [loaded, setLoaded] = useState<{ surah: number; title: ArtworkTitle }>();
-  useEffect(() => {
-    let current = true;
-    void loadTitle(catalog, surah).then((title) => {
-      if (current) setLoaded({ surah, title });
-    });
-    return () => {
-      current = false;
-    };
-  }, [catalog, surah]);
-  // Never the previous surah's title over the new number and colours while the new one loads.
-  return loaded?.surah === surah ? loaded.title : readyTitle(catalog, surah);
-}
-
-function fontOf(title: ArtworkTitle, size: number) {
+function fontOf(title: SurahTitle, size: number) {
   if (title.calligraphy) return `${size}px ${titleFont}`;
   return `bold ${size}px ${getComputedStyle(document.body).fontFamily}`;
 }
@@ -93,7 +40,7 @@ function fontOf(title: ArtworkTitle, size: number) {
 let measuring: CanvasRenderingContext2D | null | undefined;
 
 /** The title's size on a [side]-wide artwork: the largest that keeps it inside the medallion. */
-function titleSize(title: ArtworkTitle, side: number): number {
+function titleSize(title: SurahTitle, side: number): number {
   const size = side * (title.calligraphy ? 0.2 : 0.15);
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return size;
@@ -116,7 +63,7 @@ export function SurahArtwork({
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const title = useArtworkTitle(catalog, surah);
+  const title = useSurahTitle(catalog, surah);
   const { base, mid, accent } = surahPalette(surah);
   const size = titleSize(title, 100);
   return (
@@ -176,7 +123,7 @@ export function SurahArtwork({
 function paintArtwork(
   context: CanvasRenderingContext2D,
   surah: number,
-  title: ArtworkTitle,
+  title: SurahTitle,
   side: number,
 ) {
   const { base, mid, accent } = surahPalette(surah);
@@ -226,7 +173,7 @@ export async function artworkImage(catalog: Catalog, surah: number, side: number
   paintArtwork(context, surah, title, side);
   const url = canvas.toDataURL("image/png");
   // A plain-name image is replaced once the title font arrives.
-  if (title.calligraphy || !glyphOf(catalog, surah)) {
+  if (title.calligraphy || !titleGlyph(catalog, surah)) {
     images.set(key, url);
     if (images.size > 3) images.delete(images.keys().next().value as string);
   }

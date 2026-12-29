@@ -52,6 +52,13 @@
     <string name="study_segment_surah">علوم السورة</string>
     <string name="study_page_caption">الصفحة %1$s</string>
     <string name="study_surah_caption">سورة %1$s</string>
+    <!-- The card of a surah: what a press on its name opens. -->
+    <string name="surah_info">بطاقة السورة</string>
+    <string name="surah_info_of">بطاقة سورة %1$s</string>
+    <string name="surah_info_revelation">النزول</string>
+    <string name="surah_info_goal">مقصد السورة</string>
+    <string name="surah_info_study_summary">أسماؤها ونزولها وفضائلها</string>
+    <string name="surah_info_listen">استمع إلى السورة</string>
     <string name="study_back">السابق</string>
     <string name="study_back_to_word">العودة إلى دراسة الكلمة</string>
     <string name="study_forward">التالي</string>

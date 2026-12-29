@@ -11,6 +11,7 @@
  */
 import { loadMessages } from "@/i18n/full";
 import { modeMenu, pageSlider } from "./chrome-parts";
+import { readData } from "./data";
 import { loadMediaSession, loadPlayer } from "./features";
 import { askedFirst, type Code } from "./opening";
 import { pagesSettled, whenOpened } from "./pages";
@@ -24,6 +25,7 @@ import {
   SearchSheet,
   SettingsSheet,
   StudySheet,
+  SurahInfo,
   TafsirPage,
   TafsirPicker,
 } from "./parts";
@@ -37,6 +39,9 @@ const next = [
   IndexDrawer.ask,
   SearchSheet.ask,
   AyahSheet.ask,
+  SurahInfo.ask,
+  // What it says: a card that opens with it does not grow under the finger.
+  () => readData("texts/surahs"),
   StudySheet.ask,
   TafsirPage.ask,
   TafsirPicker.ask,

@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,10 +43,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
 import com.haithamassoli.aywabayan.ui.resources.index_quarter_subtitle
 import com.haithamassoli.aywabayan.ui.resources.index_surah_subtitle
 import com.haithamassoli.aywabayan.ui.resources.index_title
+import com.haithamassoli.aywabayan.ui.resources.surah_info_of
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The السور tab: the list switch on top, then the surah or the quarter index. */
@@ -52,6 +58,7 @@ internal fun IndexTabContent(
     state: IndexUiState,
     quranFont: FontFamily,
     onNavigateToPage: (Int) -> Unit,
+    onOpenSurahInfo: (Int) -> Unit,
 ) {
     var kind by rememberSaveable { mutableStateOf(IndexListKind.SURAHS) }
     // One scroll position per list, so switching back and forth keeps both.
@@ -73,11 +80,11 @@ internal fun IndexTabContent(
                 is IndexUiState.Ready -> {
                     when (kind) {
                         IndexListKind.SURAHS -> {
-                            IndexRows(state.surahs, surahListState, quranFont, onNavigateToPage)
+                            IndexRows(state.surahs, surahListState, quranFont, onNavigateToPage, onOpenSurahInfo)
                         }
 
                         IndexListKind.QUARTERS -> {
-                            IndexRows(state.quarters, quarterListState, quranFont, onNavigateToPage)
+                            IndexRows(state.quarters, quarterListState, quranFont, onNavigateToPage, onOpenSurahInfo)
                         }
                     }
                 }
@@ -92,6 +99,7 @@ private fun IndexRows(
     listState: LazyListState,
     quranFont: FontFamily,
     onNavigateToPage: (Int) -> Unit,
+    onOpenSurahInfo: (Int) -> Unit,
 ) {
     ScrollToCurrentRow(list, listState)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
@@ -105,7 +113,11 @@ private fun IndexRows(
                 }
 
                 is IndexRow.SurahRow -> {
-                    SurahRow(row, onClick = { onNavigateToPage(row.surah.startPage) })
+                    SurahRow(
+                        row,
+                        onClick = { onNavigateToPage(row.surah.startPage) },
+                        onOpenInfo = { onOpenSurahInfo(row.surah.number) },
+                    )
                 }
 
                 is IndexRow.QuarterRow -> {
@@ -181,6 +193,7 @@ private fun JuzHeader(
 private fun SurahRow(
     row: IndexRow.SurahRow,
     onClick: () -> Unit,
+    onOpenInfo: () -> Unit,
 ) {
     val surah = row.surah
     IndexRowLayout(
@@ -194,6 +207,17 @@ private fun SurahRow(
                 surah.revelationPlace.localizedLabel(),
             ),
         onClick = onClick,
+        // The button's own margin already keeps its icon from the edge.
+        endPadding = 4.dp,
+        trailing = {
+            IconButton(onOpenInfo, shapes = IconButtonDefaults.shapes()) {
+                Icon(
+                    painterResource(Res.drawable.ic_info),
+                    stringResource(Res.string.surah_info_of, surah.nameArabic),
+                    tint = AyWaBayanThemeTokens.colors.tint,
+                )
+            }
+        },
     )
 }
 
@@ -260,11 +284,13 @@ private fun IndexRowLayout(
     title: @Composable () -> Unit,
     subtitle: String,
     onClick: () -> Unit,
-    endPadding: Dp = 16.dp,
+    endPadding: Dp,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         onClick = onClick,
         leadingContent = badge,
+        trailingContent = trailing,
         supportingContent = {
             Text(
                 text = subtitle,

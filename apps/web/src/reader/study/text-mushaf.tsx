@@ -25,8 +25,8 @@ export interface TextMushafProps extends TextPageProps {
  * and the basmala above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and a pinch
  * changes; the text keeps a comfortable line on a wide window, so larger text wraps into more lines rather than longer
  * ones. It answers to the presses of the drawn page (word-press.ts): a word opens its study, a number the ayah's
- * sheet, and a tap elsewhere hides or shows the bars. The reader scrolls it in `.reader-text`, under the bars and clear
- * of the rails: one page, or a column of them all.
+ * sheet, the surah's title its card, and a tap elsewhere hides or shows the bars. The reader scrolls it in
+ * `.reader-text`, under the bars and clear of the rails: one page, or a column of them all.
  */
 export function TextMushaf(props: TextMushafProps) {
   const { page, catalog, voice, column, repeatFrom, repeatTo } = props;
@@ -61,15 +61,27 @@ function Presses({
   onAyah,
   onWord,
   onSimilar,
+  onSurah,
   onToggle,
   children,
-}: Pick<TextMushafProps, "page" | "onAyah" | "onWord" | "onSimilar" | "onToggle"> & {
+}: Pick<TextMushafProps, "page" | "onAyah" | "onWord" | "onSimilar" | "onSurah" | "onToggle"> & {
   children: ReactNode;
 }) {
   const press = useWordPress();
-  function open(target: Element, study = onWord) {
+  function sourceOf(target: Element) {
     const number = Number(target.closest<HTMLElement>("[data-page]")?.dataset.page);
-    const source = page.page === number ? page : pageText(number);
+    return page.page === number ? page : pageText(number);
+  }
+  /** Opens the card of the surah whose title [target] is; false when it is none. */
+  function openSurah(target: Element, tap: boolean) {
+    const surah = Number(target.closest<HTMLElement>("[data-surah]")?.dataset.surah);
+    const source = surah ? sourceOf(target) : undefined;
+    if (source) onSurah?.(surah, source, tap);
+    return Boolean(surah);
+  }
+  function open(target: Element, study = onWord) {
+    if (openSurah(target, false)) return;
+    const source = sourceOf(target);
     const row = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
     const ayah = source?.ayahs.find((item) => item.key === row);
     if (!source || !ayah) return;
@@ -82,8 +94,13 @@ function Presses({
     (target) => open(target),
     onToggle,
     (target) =>
-      target.closest("[data-ayah]") ? true : target.closest("[data-word]") ? undefined : false,
+      target.closest("[data-ayah],[data-surah]")
+        ? true
+        : target.closest("[data-word]")
+          ? undefined
+          : false,
     (target) => {
+      if (openSurah(target, true)) return true;
       const marked = target.closest("[data-similar]") !== null;
       if (marked) open(target, onSimilar);
       return marked;
@@ -91,10 +108,12 @@ function Presses({
   );
   const pressed = (event: MouseEvent) => {
     // A button of its own, such as the one that asks for a page again, is not a tap on the text.
-    const control = (event.target as Element).closest("button:not([data-word],[data-ayah])");
+    const control = (event.target as Element).closest(
+      "button:not([data-word],[data-ayah],[data-surah])",
+    );
     if (!control) handlers.onClick(event);
   };
-  // The keyboard's way in are the words and the numbers, buttons whose clicks end here.
+  // The keyboard's way in are the words, the numbers and the surah's title, buttons whose clicks end here.
   return (
     <div className="text-presses" {...{ ...handlers, onClick: pressed }}>
       {children}

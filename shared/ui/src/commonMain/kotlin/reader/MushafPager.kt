@@ -70,6 +70,7 @@ import kotlin.math.abs
  * @param followed the word the reader is reciting ([VoiceFollow.following]), tinted on its page and kept in view
  *   there. Asked by the pages as they draw, so that none is composed again for a word.
  * @param similar the words underlined on every page ([MushafPageView]).
+ * @param surahs what a press on a surah's name does ([MushafPageView]).
  */
 @Composable
 internal fun MushafPager(
@@ -92,6 +93,7 @@ internal fun MushafPager(
     onTapMarker: ((PageSelection) -> Unit)? = null,
     followed: (() -> WordRef?)? = null,
     similar: SimilarMarks? = null,
+    surahs: SurahPresses? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
@@ -131,6 +133,7 @@ internal fun MushafPager(
                     followed = followed,
                     revealFollowed = { position.shows(index) && !position.moving },
                     similar = similar,
+                    surahs = surahs,
                 )
             }
         }
@@ -144,11 +147,10 @@ internal fun MushafPager(
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->
-                val wide = fitsSpread(LocalWindowShape.current)
-                when {
-                    !position.spread -> SideMargins(margin, onTap) { content(index, null, it) }
-                    wide -> FacingPages(margin, onTap) { side, room -> content(index * 2 + side, null, room) }
-                    else -> CompactFacingPages(margin) { side, half, room -> content(index * 2 + side, half, room) }
+                if (position.spread) {
+                    Spread(margin, onTap) { side, half, room -> content(index * 2 + side, half, room) }
+                } else {
+                    SideMargins(margin, onTap) { content(index, null, it) }
                 }
             }
         } else {
@@ -229,6 +231,20 @@ private fun SideMargins(
     // The page takes its own taps first; only those in the margins reach this one.
     val taps = if (margin > 0.dp) Modifier.pointerInput(Unit) { detectTapGestures { currentOnTap() } } else Modifier
     Box(modifier.fillMaxSize().then(taps).padding(horizontal = margin)) { content(railsOver(margin, margin)) }
+}
+
+/** Two facing pages, as the window has room for them. Side 0, the odd page, is on the right. */
+@Composable
+private fun Spread(
+    margin: Dp,
+    onTap: () -> Unit,
+    page: @Composable (side: Int, facing: FacingSide?, covered: PaddingValues) -> Unit,
+) {
+    if (fitsSpread(LocalWindowShape.current)) {
+        FacingPages(margin, onTap) { side, room -> page(side, null, room) }
+    } else {
+        CompactFacingPages(margin, page)
+    }
 }
 
 /**
@@ -324,6 +340,7 @@ private fun PageContent(
     followed: (() -> WordRef?)?,
     revealFollowed: () -> Boolean,
     similar: SimilarMarks?,
+    surahs: SurahPresses?,
 ) {
     // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
     // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
@@ -373,6 +390,7 @@ private fun PageContent(
         followed = followed,
         revealFollowed = revealFollowed,
         similar = similar,
+        surahs = surahs,
     )
 }
 

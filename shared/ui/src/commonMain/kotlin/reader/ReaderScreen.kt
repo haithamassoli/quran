@@ -241,6 +241,8 @@ private fun Reader(
                         onOpenTafsir(key, source, annotation)
                     }
                 },
+                // Over the index, which stays where it is: a reader may look at one surah after another.
+                onOpenSurahInfo = { panels.surah = SurahRequest(it) },
             )
         },
     ) {
@@ -272,6 +274,7 @@ private fun Reader(
                         onTap = onTap,
                         onOpenTafsirPicker = onOpenTafsirPicker,
                         onOpenSimilar = panels.similarOpener(reciting = voice.running),
+                        onOpenSurah = panels::openSurah,
                     )
                 }
                 ReaderControls(
@@ -352,6 +355,22 @@ private fun Reader(
         onSimilar = panels.similarOpener(),
         mode = mode.linkMode,
         place = readerSheetPlace(position, practicing, longPressed?.page),
+    )
+    // What the card leads to is on the page, which the index it was opened from would cover.
+    val leaveIndex = { scope.launch { drawerState.close() } }
+    SurahSheets(
+        panels,
+        onOpenTafsir = { ayah ->
+            leaveIndex()
+            onOpenTafsir(ayah, null, null)
+        },
+        onListen =
+            { ayah: AyahKey ->
+                leaveIndex()
+                sessions.listen(ayah)
+            }.takeUnless { practicing },
+        mode = mode.linkMode,
+        place = readerSheetPlace(position, practicing, panels.surah?.page),
     )
     ReadingSimilarSheet(panels, readerSheetPlace(position, practicing, panels.similar?.page))
 }

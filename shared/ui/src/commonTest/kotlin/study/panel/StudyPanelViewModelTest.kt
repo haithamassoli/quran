@@ -54,7 +54,18 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     private fun viewModel(
         repository: FakeStudyRepository = study,
         start: StudyFocus = StudyFocus(word, page = 594),
-    ) = StudyPanelViewModel(start, repository, downloaded, mushaf, player, session, logger, Dispatchers.Unconfined)
+        open: StudySegment = StudySegment.WORD,
+    ) = StudyPanelViewModel(
+        start,
+        repository,
+        downloaded,
+        mushaf,
+        player,
+        session,
+        logger,
+        Dispatchers.Unconfined,
+        open,
+    )
 
     @Test
     fun opensOnTheWordWithEveryPartLoaded() =
@@ -69,6 +80,17 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             assertEquals(WordTab.MEANING, wordPart.selected)
             assertEquals(listOf("one", "two"), assertIs<Loadable.Ready<PagePart>>(state.page).value.benefits)
             assertEquals(90, assertIs<Loadable.Ready<SurahPart>>(state.surah).value.study.surah)
+        }
+
+    @Test
+    fun theCardOfASurahOpensItsStudyThisTimeOnly() =
+        runTest {
+            val fromCard = viewModel(start = StudyFocus(WordRef(ayah, 1), page = 594), open = StudySegment.SURAH)
+            assertEquals(StudySegment.SURAH, fromCard.state.value.segment)
+            // Its arrows go from surah to surah at once.
+            fromCard.goBack()
+            assertEquals(AyahKey(89, 1), fromCard.state.value.focus.ayah)
+            assertEquals(StudySegment.WORD, viewModel().state.value.segment)
         }
 
     @Test

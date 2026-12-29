@@ -34,6 +34,7 @@ export const loadImportDump = () => import("./study/quranpedia").then((m) => m.i
 export const loadIndexDrawer = localized(() => import("./navigation").then((m) => m.IndexDrawer));
 export const loadSearchSheet = localized(() => import("./navigation").then((m) => m.SearchSheet));
 export const loadAyahSheet = localized(() => import("./navigation").then((m) => m.AyahSheet));
+export const loadSurahInfo = localized(() => import("./surah-info").then((m) => m.SurahInfo));
 export const loadTextMushaf = () => import("./study/text-mushaf").then((m) => m.TextMushaf);
 export const loadTajweedKey = localized(() => import("./tajweed/key").then((m) => m.TajweedKey));
 export const loadDisplaySheet = localized(() => import("./display").then((m) => m.DisplaySheet));

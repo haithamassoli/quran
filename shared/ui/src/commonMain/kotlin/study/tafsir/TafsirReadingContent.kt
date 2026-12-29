@@ -306,7 +306,7 @@ private fun TafsirRows(
                     }
 
                     is TafsirRow.SurahTitle -> {
-                        SurahTitle(row.surah, scale)
+                        SurahTitle(page, row.surah, scale, presses)
                     }
 
                     is TafsirRow.Basmala -> {

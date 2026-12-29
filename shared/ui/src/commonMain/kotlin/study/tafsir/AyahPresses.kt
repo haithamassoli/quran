@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomActions
+import com.haithamassoli.aywabayan.ui.reader.SurahPresses
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_study_words
 import com.haithamassoli.aywabayan.ui.resources.reader_toggle_bars
@@ -34,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
  * What a press on the text of an ayah does, given its page. The tafsir mode has [actions] alone, on a long press
  * anywhere on the ayah. The text mushaf answers as the drawn page does: a long press on a word studies it ([study]), a
  * tap on the ayah's number opens its actions, one on an underlined word its similar passages ([similar]), and any other
- * tap shows or hides the bars ([tap]).
+ * tap shows or hides the bars ([tap]). In both, a surah's title opens its card ([surahs]).
  */
 @Immutable
 internal class AyahPresses(
@@ -42,6 +43,7 @@ internal class AyahPresses(
     val study: ((page: Int, word: WordRef) -> Unit)? = null,
     val tap: (() -> Unit)? = null,
     val similar: SimilarMarks? = null,
+    val surahs: SurahPresses? = null,
 )
 
 /**
