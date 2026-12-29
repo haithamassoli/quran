@@ -41,7 +41,7 @@ import {
 import { readable } from "@/reader/backup/readable";
 import { currentTab, whileUnchanged } from "@/reader/backup/tabs";
 import { writeAll } from "@/reader/backup/write";
-import { hifzKey } from "@/reader/hifz/store";
+import { hifzKey } from "@/reader/hifz/present";
 import { type Favorites, favoriteKeys, isVoiceId } from "@/reader/listening/favorites";
 import {
   defaultSlots,

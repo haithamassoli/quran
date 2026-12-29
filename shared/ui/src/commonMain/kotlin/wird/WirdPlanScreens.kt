@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_end_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_end_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_end_yes
 import com.haithamassoli.aywabayan.ui.resources.wird_open
+import com.haithamassoli.aywabayan.ui.resources.wird_paused
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_title
 import com.haithamassoli.aywabayan.ui.resources.wird_week_sum
 import org.jetbrains.compose.resources.stringResource
@@ -91,6 +92,30 @@ internal fun AddWirdRow(
         shape = shape,
         leading = { IconTile(Res.drawable.ic_add) },
     )
+}
+
+/**
+ * «القراءة: ١٥ دقيقة في اليوم», the names alone when there are several, that they are paused, or `null` when there is none.
+ */
+@Composable
+internal fun WirdShown.asked(): String? {
+    val names = current.map { it.name() }
+    val rate = record.khatma?.rate
+    val one =
+        when (val only = current.singleOrNull()) {
+            null -> null
+
+            // What it asks of a day: the list of wirds says how far it is.
+            WirdOne(WirdKind.KHATMA) -> rate?.let { stringResource(Res.string.wird_a_day, counted(it, PageForms)) }
+
+            else -> asks(only)
+        }
+    return when {
+        names.isEmpty() -> null
+        on.paused -> stringResource(Res.string.wird_paused)
+        one != null -> "${names.single()}: $one"
+        else -> names.joinToString("، ")
+    }
 }
 
 /** What a wird asks of a week, in a line: «١٥ دقيقة في اليوم», «٣ س و١٥ د في الأسبوع». */

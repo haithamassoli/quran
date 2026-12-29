@@ -20,6 +20,7 @@ backup.
 
 ## The directory and its search
 
+- Over the sections stands the card of [«تقدّمي»](progress.md), except in the settings of the memorization on the web.
 - A window with room for two panes shows the sections and, beside them, the rows of one. Elsewhere a section is a
   page, and Back returns to the directory as it was.
 - «الإشعارات والأذان», «أدوات الشاشة الرئيسية» and «إدارة التنزيلات» are screens of their own in every window. The web
@@ -27,7 +28,7 @@ backup.
 - A build that names no server for accounts shows no trace of «الحساب والمزامنة», nor on the web of «الإشعارات».
 - From the memorization it opens on «الحفظ والورد»; on the web that section is then all there is.
 - «ابحث في الإعدادات» only leads to a place: it opens the section and lights the row, and never changes a setting. It
-  also finds a few screens outside the settings, such as the tests of «حفظي».
+  also finds a few screens outside the settings, such as «تقدّمي» and the tests of «حفظي».
 - It must not find a row this device does not show. A new setting goes into the Kotlin list that all share, with the
   other words readers use for it, then into the catalogs of the phones and of the web.
 

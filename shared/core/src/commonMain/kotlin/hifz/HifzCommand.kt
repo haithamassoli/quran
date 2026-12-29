@@ -314,7 +314,7 @@ private fun HifzRecord.tested(test: HifzTest): HifzRecord {
     )
 }
 
-private const val KEPT_DAYS = 400
+internal const val KEPT_DAYS = 400
 private const val KEPT_TESTS = 100
 private const val FAIR_SAMPLE = 8
 private const val FASTEST_PAGE = 40

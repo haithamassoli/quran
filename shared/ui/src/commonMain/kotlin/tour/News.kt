@@ -154,7 +154,7 @@ private fun NewsSheet(
 
 private val Items =
     listOf(
-        NewsItem(Res.string.wird_title, Res.string.news_wird, Res.drawable.ic_history, WirdRoute),
+        NewsItem(Res.string.wird_title, Res.string.news_wird, Res.drawable.ic_history, WirdRoute()),
         NewsItem(Res.string.hifz_title, Res.string.news_hifz, Res.drawable.ic_pages_map, HifzRoute()),
     )
 private val AccountItem =

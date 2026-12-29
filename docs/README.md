@@ -35,6 +35,7 @@ change.
 | [recitation.md](features/recitation.md) | «سمّع»: reciting to the microphone |
 | [hifz.md](features/hifz.md) | «حفظي»: what is memorized and what to review today |
 | [wird.md](features/wird.md) | «وردي»: the daily reading |
+| [progress.md](features/progress.md) | «تقدّمي»: what the two come to, the days of a year, what was finished |
 | [reminders.md](features/reminders.md) | Prayer times, adhan, adhkar and reminders |
 | [widgets.md](features/widgets.md) | Widgets and Live Activities |
 

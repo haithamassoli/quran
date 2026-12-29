@@ -17,12 +17,7 @@ import { recordStore, useKept } from "../record";
 import { pack } from "../similar/ids";
 import { subscribeTo } from "../stored";
 import type { Answer, Command, HifzRecord, Marking, Request, Test, TestKind, View } from "./model";
-
-/**
- * The record of memorization in the browser (record.ts). It has a key of its own, apart from the options of
- * memorization: it is the one thing here a reader cannot make again.
- */
-export const hifzKey = "aywabayan.hifz";
+import { hifzKey } from "./present";
 
 /** The first record: what the reader recited whole before there was one. */
 function seedFrom(pages: Record<number, PageResult> = {}) {
@@ -36,7 +31,7 @@ function seedFrom(pages: Record<number, PageResult> = {}) {
   );
 }
 
-// Until there is a record, a page recited meanwhile belongs to its seed.
+// The record of memorization in the browser (record.ts). Until there is one, a page recited meanwhile belongs to its seed.
 const store = recordStore(hifzKey, readHifz, seedFrom, () => practicePreferences().pages);
 export const { keepUnreadable } = store;
 /** The book as it is now, for what happens outside a render. */

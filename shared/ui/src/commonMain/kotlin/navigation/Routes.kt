@@ -85,10 +85,15 @@ internal data class DownloadsRoute(
     val tafsirs: Boolean = false,
 ) : Route
 
-/** «حفظي», the hub of the memorization, on today's portion or on its [tests]. */
+/** «تقدّمي»: «وردي» and «حفظي» together, from the card in Settings. */
+@Serializable
+internal data object ProgressRoute : Route
+
+/** «حفظي», the hub of the memorization, on today's portion, on its [tests] or on its [progress]. */
 @Serializable
 internal data class HifzRoute(
     val tests: Boolean = false,
+    val progress: Boolean = false,
 ) : Route
 
 /** «أين أنت من الحفظ؟» again, for a reader who starts over. */
@@ -129,9 +134,11 @@ internal data class HifzSimilarRoute(
     val surah: Int? = null,
 ) : Route
 
-/** «وردي», the hub of the daily portions. */
+/** «وردي», the hub of the daily portions, on today's or on its [progress]. */
 @Serializable
-internal data object WirdRoute : Route
+internal data class WirdRoute(
+    val progress: Boolean = false,
+) : Route
 
 /** «تعديل الأوراد»: the wirds there are, the way to add one, and their reminder. */
 @Serializable
@@ -173,6 +180,7 @@ internal val navSavedStateConfiguration =
                     subclass(RemindersRoute::class, RemindersRoute.serializer())
                     subclass(WidgetsRoute::class, WidgetsRoute.serializer())
                     subclass(DownloadsRoute::class, DownloadsRoute.serializer())
+                    subclass(ProgressRoute::class, ProgressRoute.serializer())
                     subclass(HifzRoute::class, HifzRoute.serializer())
                     subclass(HifzStartRoute::class, HifzStartRoute.serializer())
                     subclass(HifzKnownRoute::class, HifzKnownRoute.serializer())

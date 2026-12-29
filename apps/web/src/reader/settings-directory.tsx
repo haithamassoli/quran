@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   BookOpenText,
+  ChartNoAxesColumn,
   CircleHelp,
   ClipboardCheck,
   Cloud,
@@ -41,6 +42,7 @@ const icons: Record<SectionId | PlaceId, LucideIcon> = {
   RECITER: Headphones,
   SPEED: Headphones,
   TAFSIRS: BookOpenText,
+  PROGRESS: ChartNoAxesColumn,
 };
 
 /** Without a server of accounts (src/account/present.ts) or of reminders there is no section for them. */
@@ -73,10 +75,10 @@ export function SettingsDirectory({
           {group.map((section) => {
             const { title, summary } = sections[section];
             return (
-              <Row
+              <SettingsRow
                 key={section}
                 id={section}
-                icon={icons[section]}
+                icon={section}
                 title={t(title)}
                 detail={t(summary)}
                 pressed={chosen && chosen === section}
@@ -117,10 +119,10 @@ export function SettingsResults({
                     .join(" · "),
                 };
           return (
-            <Row
+            <SettingsRow
               key={id}
               id={id}
-              icon={icons[icon]}
+              icon={icon}
               title={t(title)}
               detail={way}
               onClick={() => onOpen(id)}
@@ -141,22 +143,24 @@ export function SettingsResults({
   );
 }
 
-function Row({
+export function SettingsRow({
   id,
-  icon: Icon,
+  icon,
   title,
   detail,
   pressed,
   onClick,
 }: {
   id: TargetId;
-  icon: LucideIcon;
+  /** Whose icon it has: a setting has the one of its section. */
+  icon: SectionId | PlaceId;
   title: string;
   detail: string;
   /** Whether it is the section shown beside the list; absent where the row opens a page. */
   pressed?: boolean;
   onClick: () => void;
 }) {
+  const Icon = icons[icon];
   return (
     <button
       type="button"

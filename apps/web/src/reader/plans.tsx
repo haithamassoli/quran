@@ -8,7 +8,7 @@ import { useWird, type Wird } from "./wird/store";
 import { goalSummary, useWirdWords, type WirdWords } from "./wird/words";
 
 /** «القراءة: ١٥ دقيقة في اليوم», the names of several, whose amounts would not fit, or that they are paused. */
-function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
+export function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
   const { t, amount } = words;
   const wirds = wirdsOf(record);
   const [only] = wirds;

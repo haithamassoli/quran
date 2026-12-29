@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
@@ -57,16 +58,16 @@ internal fun SmallRing(
     share: Float,
     size: Dp,
     stroke: Dp,
+    track: Color = MaterialTheme.colorScheme.surfaceVariant,
     content: @Composable () -> Unit = {},
 ) {
-    val scheme = MaterialTheme.colorScheme
     val shown by animateFloatAsState(share.coerceIn(0f, 1f), MaterialTheme.motionScheme.slowSpatialSpec())
     Box(Modifier.size(size).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
             progress = { shown.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxSize(),
-            color = scheme.primary,
-            trackColor = scheme.surfaceVariant,
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = track,
             strokeWidth = stroke,
             gapSize = 0.dp,
         )

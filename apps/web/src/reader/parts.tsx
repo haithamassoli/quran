@@ -25,6 +25,8 @@ import {
   loadMemorizedScope,
   loadNews,
   loadPractice,
+  loadProgressCard,
+  loadProgressScreen,
   loadRecitationDock,
   loadReminderRows,
   loadSearchSheet,
@@ -76,6 +78,7 @@ export const SharePage = part(loadSharePage);
 export const SimilarSheet = part(loadSimilarSheet);
 export const Hifz = part(loadHifz);
 export const WirdSheet = part(loadWirdSheet);
+export const ProgressScreen = part(loadProgressScreen);
 export const DownloadOffer = part(loadDownloadOffer);
 export const Tour = part(loadTour);
 export const News = part(loadNews);
@@ -94,3 +97,5 @@ export const MemorizationRows = part(loadMemorizationRows, Loading);
 export const ReminderRows = part(loadReminderRows, Loading);
 export const BackupRows = part(loadBackupRows, Loading);
 export const MemorizedScope = part(loadMemorizedScope);
+// Settings keeps its place meanwhile (progress/progress.css).
+export const ProgressCard = part(loadProgressCard);

@@ -267,8 +267,9 @@ private fun Figures(progress: WirdProgress) {
     }
 }
 
+/** A number in large, over what it counts. */
 @Composable
-private fun RowScope.Figure(
+internal fun RowScope.Figure(
     value: String,
     line: String,
 ) {

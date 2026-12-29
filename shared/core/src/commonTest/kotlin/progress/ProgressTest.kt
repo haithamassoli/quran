@@ -1,0 +1,166 @@
+package com.haithamassoli.aywabayan.core.progress
+
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.HifzState
+import com.haithamassoli.aywabayan.core.hifz.HifzUnit
+import com.haithamassoli.aywabayan.core.hifz.KEPT_DAYS
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdDay
+import com.haithamassoli.aywabayan.core.wird.WirdFinished
+import com.haithamassoli.aywabayan.core.wird.WirdKhatma
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
+import com.haithamassoli.aywabayan.core.wird.WirdTaps
+import com.haithamassoli.aywabayan.core.wird.WirdUnit
+import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.erased
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** 2026-12-19, the first day of a week here. */
+private const val SATURDAY = 20_806
+
+private fun WirdRecord.goal(
+    kind: WirdKind,
+    from: Int = SATURDAY,
+) = after(WirdCommand.Goal(kind, WirdUnit.MINUTES, List(7) { 10 }), from)
+
+private fun WirdRecord.read(
+    day: Int,
+    minutes: Int = 0,
+    tafsir: Int = 0,
+) = after(WirdCommand.Add(day, minutes = minutes, tafsir = tafsir), day)
+
+private fun known(
+    juz: Int,
+    since: Int?,
+) = MushafUnits.ofJuz(juz).map { HifzUnit(it.id, it.firstAyah, it.lastAyah, HifzState(since = since)) }
+
+class ProgressTest {
+    @Test
+    fun aDayIsKeptWithEveryWirdOfItDoneAndTodayIsNotMissedYet() {
+        val record =
+            WirdRecord()
+                .goal(WirdKind.READING)
+                .goal(WirdKind.TAFSIR)
+                .read(SATURDAY, minutes = 10, tafsir = 10)
+                .read(SATURDAY + 1, minutes = 10)
+                .read(SATURDAY + 3, minutes = 10)
+        val today = progressFigures(record, HifzRecord(), ProgressSpan.WEEK, SATURDAY + 3)
+        // Sunday lacks its tafsir and Monday both; today still waits for its tafsir.
+        assertEquals(1 to 3, today.done to today.asked)
+        assertNull(today.commitment)
+        assertEquals(40, today.minutes)
+
+        val later = progressFigures(record, HifzRecord(), ProgressSpan.ALL, SATURDAY + 7)
+        assertEquals(1 to 7, later.done to later.asked)
+        assertEquals(14, later.commitment)
+    }
+
+    @Test
+    fun theDaysRecitedAreNotToldOnceTheRecordHasDroppedSomeOfThem() {
+        val today = SATURDAY + 100
+        val full = HifzRecord(active = (today - KEPT_DAYS + 1..today).toList())
+        val before = WirdRecord().goal(WirdKind.READING, from = today - KEPT_DAYS - 50)
+        assertNull(progressFigures(before, full, ProgressSpan.ALL, today).recited)
+        assertEquals(3, progressFigures(before, full, ProgressSpan.WEEK, today).recited)
+        // The first day that is left is not the first there was.
+        assertNull(progressFigures(WirdRecord(), full, ProgressSpan.ALL, today).recited)
+    }
+
+    @Test
+    fun readingIsNoFigureForWhoOnlyMemorizes() {
+        val figures = progressFigures(WirdRecord(), HifzRecord(active = listOf(SATURDAY)), ProgressSpan.WEEK, SATURDAY)
+        assertNull(figures.minutes)
+        assertNull(figures.pages)
+        assertEquals(1, figures.recited)
+    }
+
+    @Test
+    fun whatHasNoMinuteOrNoPageIsStillReading() {
+        fun of(day: WirdDay) =
+            progressFigures(WirdRecord(days = listOf(day)), HifzRecord(), ProgressSpan.WEEK, SATURDAY)
+        val short = of(WirdDay(SATURDAY, seconds = 30, pages = 1))
+        assertEquals(0 to 1, short.minutes to short.pages)
+        assertTrue(short.read)
+        assertTrue(of(WirdDay(SATURDAY, handSurahs = setOf(18))).read)
+        assertFalse(of(WirdDay(SATURDAY - 7, seconds = 600, pages = 4)).read)
+    }
+
+    @Test
+    fun aDayThatCannotBeDoesNotHoldUpTheFigures() {
+        val hifz = HifzRecord(active = listOf(Int.MIN_VALUE, SATURDAY))
+        val wird = WirdRecord(days = listOf(WirdDay(Int.MIN_VALUE, seconds = 60), WirdDay(SATURDAY, seconds = 120)))
+        val figures = progressFigures(wird, hifz, ProgressSpan.ALL, SATURDAY)
+        assertEquals(2, figures.minutes)
+        assertEquals(1, figures.recited)
+    }
+
+    @Test
+    fun aWirdBegunOnADayTakesNothingFromHowTheOthersWent() {
+        val record = WirdRecord().goal(WirdKind.READING, from = SATURDAY - 7).goal(WirdKind.TAFSIR)
+        val missed = progressFigures(record, HifzRecord(), ProgressSpan.WEEK, SATURDAY + 1)
+        assertEquals(0 to 1, missed.done to missed.asked)
+        val done = progressFigures(record.read(SATURDAY, minutes = 10), HifzRecord(), ProgressSpan.WEEK, SATURDAY + 1)
+        assertEquals(1 to 1, done.done to done.asked)
+    }
+
+    @Test
+    fun aDayOfActivityCountsReadingAndRecitingTogether() {
+        val today = SATURDAY + 4
+        val record =
+            WirdRecord()
+                .goal(WirdKind.READING)
+                .read(SATURDAY, minutes = 3)
+                .read(SATURDAY + 1, minutes = 5, tafsir = 5)
+                .read(SATURDAY + 2, minutes = 40)
+                .after(WirdCommand.Add(SATURDAY + 4, surahs = listOf(18)), SATURDAY + 4)
+        val days = activeDays(record, HifzRecord(active = listOf(SATURDAY + 1, SATURDAY + 2, SATURDAY + 3)), 2, today)
+        assertEquals(SATURDAY - 7, days.first().day)
+        assertEquals(today, days.last().day)
+        assertEquals(listOf(1, 3, 3, 1, 1), days.takeLast(5).map { it.level })
+        assertTrue(days.take(7).all { it.level == 0 && !it.recited })
+    }
+
+    @Test
+    fun milestonesAreWholeKhatmasAndWhatWasMemorizedInTheApp() {
+        val wird =
+            WirdRecord(
+                khatmas =
+                    listOf(
+                        WirdFinished(SATURDAY - 90, SATURDAY - 60, 604),
+                        WirdFinished(SATURDAY - 59, SATURDAY - 50, 20),
+                    ),
+                khatma = WirdKhatma(SATURDAY - 40, read = (1..604).toSet(), finished = SATURDAY),
+            )
+        val unfinished = known(29, SATURDAY - 2).dropLast(1)
+        val juz = known(30, SATURDAY - 20).dropLast(1) + known(30, SATURDAY - 10).last()
+        val hifz = HifzRecord(units = known(1, since = null) + unfinished + juz)
+        assertEquals(
+            listOf(
+                Milestone(MilestoneKind.KHATMA, SATURDAY, 2),
+                Milestone(MilestoneKind.JUZ, SATURDAY - 10, 30),
+                Milestone(MilestoneKind.KHATMA, SATURDAY - 60, 1),
+            ),
+            milestones(wird, hifz),
+        )
+        val all = HifzRecord(units = (1..29).flatMap { known(it, since = null) } + juz)
+        assertEquals(
+            listOf(Milestone(MilestoneKind.QURAN, SATURDAY - 10), Milestone(MilestoneKind.JUZ, SATURDAY - 10, 30)),
+            milestones(WirdRecord(), all),
+        )
+    }
+
+    @Test
+    fun thereIsNothingToShowBeforeTheReaderBegins() {
+        assertFalse(hasProgress(WirdRecord(), HifzRecord()))
+        val erased = WirdRecord(days = listOf(WirdDay(SATURDAY, seconds = 60, taps = WirdTaps(pages = 1)))).erased()
+        assertFalse(hasProgress(erased, HifzRecord()))
+        assertTrue(hasProgress(WirdRecord().goal(WirdKind.READING), HifzRecord()))
+        assertTrue(hasProgress(WirdRecord(), HifzRecord(started = true)))
+    }
+}

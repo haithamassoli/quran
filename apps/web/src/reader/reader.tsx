@@ -60,6 +60,7 @@ import {
   MemorizationSheet,
   News,
   Practice,
+  ProgressScreen,
   RecitationDock,
   SearchSheet,
   SettingsSheet,
@@ -343,7 +344,8 @@ type AyahOverlay = {
  * What opens over the reader. Each sheet's file says what it shows; `tajweed-key` is the palette beside the tajweed
  * mode, `display` the «العرض» button, `share` the share button of the ayah actions. Shared from the word panel's
  * «خيارات الآية», the share sheet opens over the panel, which stays [over] it as it was for the way back. So does
- * Settings under `hifz-plan` and `wird-edit`, the two rows of its «خطتي». `hifz-tests` is «حفظي» on its tests.
+ * Settings under `hifz-plan` and `wird-edit`, the two rows of its «خطتي», and under `progress`, «تقدّمي», which stays
+ * in its turn under `wird-progress` and `hifz-progress`, the two that it leads to. `hifz-tests` is «حفظي» on its tests.
  */
 type Overlay =
   | "index"
@@ -359,8 +361,11 @@ type Overlay =
   | "hifz"
   | "hifz-tests"
   | "hifz-plan"
+  | "hifz-progress"
   | "wird"
   | "wird-edit"
+  | "wird-progress"
+  | "progress"
   | "tajweed-key"
   | AyahOverlay
   | { type: "similar"; ayah: Ayah; source: ReaderPage; word?: Word }
@@ -384,8 +389,11 @@ const sheets: Record<
   hifz: Hifz,
   "hifz-tests": Hifz,
   "hifz-plan": Hifz,
+  "hifz-progress": Hifz,
   wird: WirdSheet,
   "wird-edit": WirdSheet,
+  "wird-progress": WirdSheet,
+  progress: ProgressScreen,
   "tajweed-key": TajweedKey,
   ayah: AyahSheet,
   study: StudySheet,
@@ -557,6 +565,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     setKnocks(knocks + 1);
     open(door);
   });
+  // From a hub that may have Settings under it, on whatever section led there.
+  const openReminders = () => {
+    setKnocks(knocks + 1);
+    open("reminders");
+  };
   useEffect(() => {
     const told = ({ data }: MessageEvent) => {
       if (isDoor(data?.door)) openDoor(data.door);
@@ -825,6 +838,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   function leaveSettings(way: Way) {
     if (way === "WIRD") open("wird-edit");
     else if (way === "HIFZ_PLAN") open("hifz-plan");
+    else if (way === "PROGRESS") open("progress");
     else if (way === "TESTS") open("hifz-tests");
     else if (way === "TAFSIRS") open("picker");
     else {
@@ -1111,8 +1125,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // at the left, and the sheet of an ayah on it goes to the right.
   const beside = (source: ReaderPage) => (spread && source.page % 2 === 0 ? "right" : "left");
   const nav = { catalog, page, library, goTo: visit, openTafsir, onClose: close };
-  // Settings stays mounted under a plan opened from it.
-  const onPlan = overlay === "hifz-plan" || overlay === "wird-edit";
+  // «تقدّمي» stays mounted under the plan it led to, and Settings under it, as under a plan opened from its rows.
+  const onProgress =
+    overlay === "progress" || overlay === "wird-progress" || overlay === "hifz-progress";
+  const onSettings = onProgress || overlay === "hifz-plan" || overlay === "wird-edit";
+  // Over memorization Settings has its section alone, unless another one was asked for: all of it then stays, on the
+  // way to what it leads to and back, until it closes.
+  const [allSettings, setAllSettings] = useState(false);
+  const asksSection = overlay === "account" || overlay === "reminders";
+  const keepsAll = asksSection || (allSettings && (overlay === "settings" || onSettings));
+  if (keepsAll !== allSettings) setAllSettings(keepsAll);
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study = sheet?.type === "study" ? sheet : sheet?.type === "share" ? sheet.over : undefined;
   // The presses of the drawn page and of the text mushaf alike.
@@ -1480,11 +1502,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           }}
         />
       )}
-      {(overlay === "settings" || overlay === "account" || overlay === "reminders" || onPlan) &&
-        (mode === "practice" && overlay !== "account" && overlay !== "reminders" ? (
+      {(overlay === "settings" || asksSection || onSettings) &&
+        (mode === "practice" && !keepsAll ? (
           <MemorizationSheet onClose={close} onLeave={leaveSettings} />
         ) : (
           <SettingsSheet
+            // Kept under what it led to, and made anew for a section that is asked for from there.
             key={knocks}
             catalog={catalog}
             preferences={preferences}
@@ -1509,12 +1532,35 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           onClose={close}
         />
       )}
-      {(overlay === "hifz" || overlay === "hifz-tests" || overlay === "hifz-plan") && (
+      {onProgress && (
+        <ProgressScreen
+          onBack={() => open("settings")}
+          onClose={close}
+          onWird={() => open("wird-progress")}
+          onHifz={() => open("hifz-progress")}
+        />
+      )}
+      {(overlay === "hifz" ||
+        overlay === "hifz-tests" ||
+        overlay === "hifz-plan" ||
+        overlay === "hifz-progress") && (
         <Hifz
           catalog={catalog}
-          first={overlay === "hifz-tests" ? "tests" : undefined}
-          onBack={overlay === "hifz-plan" ? () => open("settings") : undefined}
-          onReminders={() => open("reminders")}
+          first={
+            overlay === "hifz-tests"
+              ? "tests"
+              : overlay === "hifz-progress"
+                ? "progress"
+                : undefined
+          }
+          onBack={
+            overlay === "hifz-plan"
+              ? () => open("settings")
+              : overlay === "hifz-progress"
+                ? () => open("progress")
+                : undefined
+          }
+          onReminders={openReminders}
           onClose={close}
           onRead={(n, key) => {
             if (mode === "practice") leaveSession();
@@ -1546,10 +1592,17 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           }}
         />
       )}
-      {(overlay === "wird" || overlay === "wird-edit") && (
+      {(overlay === "wird" || overlay === "wird-edit" || overlay === "wird-progress") && (
         <WirdSheet
-          onBack={overlay === "wird-edit" ? () => open("settings") : undefined}
-          onReminders={() => open("reminders")}
+          first={overlay === "wird-progress" ? "progress" : undefined}
+          onBack={
+            overlay === "wird-edit"
+              ? () => open("settings")
+              : overlay === "wird-progress"
+                ? () => open("progress")
+                : undefined
+          }
+          onReminders={openReminders}
           onClose={close}
           onRead={(n, toTafsir) => {
             // In a view whose time counts for the wird, lent and not kept as the reader’s own.

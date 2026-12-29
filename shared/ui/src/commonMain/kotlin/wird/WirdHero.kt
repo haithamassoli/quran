@@ -130,7 +130,7 @@ private fun HeroText(
 
 /** What stands in place of a zero, which in this font is a small dot that nobody reads as a number. */
 @Composable
-private fun WirdStand.unread(): String =
+internal fun WirdStand.unread(): String =
     if (state == WirdState.DONE || state == WirdState.REST) detail() else stringResource(Res.string.wird_not_begun)
 
 /** What stands under [unread]: how much is asked for, where something is. */

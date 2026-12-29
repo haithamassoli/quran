@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.restingSwitch
+import com.haithamassoli.aywabayan.ui.progress.levelColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,6 +182,18 @@ class ThemeModeColorsTest {
         }
     }
 
+    /** On the card of «النشاط», and on the tinted card in Settings, whose empty days are of the plain one. */
+    @Test
+    fun theLevelsOfADayAreToldApartOnEveryBackground() {
+        for ((where, app) in everyBackground()) {
+            for (none in with(app.tokens) { listOf(selection, secondaryGroupedBackground) }) {
+                levelColors(app.scheme, none).zipWithNext().forEachIndexed { level, (less, more) ->
+                    assertContrast(LEVELS, more, less, "Level ${level + 1}, $where")
+                }
+            }
+        }
+    }
+
     /** The app in every theme, on each background the reader can choose for it, with what to call it in a failure. */
     private fun everyBackground() =
         OrnamentStyle.entries.flatMap { style ->
@@ -217,6 +230,9 @@ class ThemeModeColorsTest {
     private companion object {
         /** WCAG AA for text. */
         const val TEXT = 4.5f
+
+        /** Between two levels of a day, which lie beside each other: a step seen, and not one of text on its ground. */
+        const val LEVELS = 1.2f
 
         /** WCAG AA for the edge of a control. */
         const val CONTROL = 3f

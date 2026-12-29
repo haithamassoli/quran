@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
 import com.haithamassoli.aywabayan.ui.hifz.HifzDoors
 import com.haithamassoli.aywabayan.ui.hifz.HifzScreen
+import com.haithamassoli.aywabayan.ui.hifz.HifzSection
 import com.haithamassoli.aywabayan.ui.hifz.KnownPicks
 import com.haithamassoli.aywabayan.ui.hifz.KnownScreen
 import com.haithamassoli.aywabayan.ui.hifz.PlanScreen
@@ -48,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
 import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
+import com.haithamassoli.aywabayan.ui.progress.ProgressScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
@@ -140,11 +142,15 @@ internal fun AyWaBayanNavDisplay(
     NewsEffect(newsDue, atMushaf = { backStack.size == 1 }, onClose = onNewsClose, onOpen = backStack::open)
 }
 
-/** The settings and the two hubs are out of the reading: the store's review prompt a reading earned may show there. */
+/**
+ * The settings, «تقدّمي» and the two hubs are out of the reading: the store's review prompt a reading earned may show
+ * there.
+ */
 @Composable
 private fun LeftPageEffect(backStack: NavBackStack<NavKey>) {
     val top = backStack.lastOrNull()
-    ReviewRestEffect(resting = top is SettingsRoute || top is HifzRoute || top == WirdRoute)
+    val resting = top is SettingsRoute || top is ProgressRoute || top is HifzRoute || top is WirdRoute
+    ReviewRestEffect(resting)
 }
 
 private fun appEntries(backStack: NavBackStack<NavKey>) =
@@ -167,7 +173,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute()) },
                 onOpenHifz = { tests -> backStack.openHub(HifzRoute(tests)) },
-                onOpenWird = { backStack.openHub(WirdRoute) },
+                onOpenWird = { backStack.openHub(WirdRoute()) },
             )
         }
         entry<TafsirRoute> { route ->
@@ -233,11 +239,20 @@ private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<N
         if (page == null) RemindersScreen(doors, setting) else RemindersPageScreen(page, doors.back, setting)
     }
     entry<WidgetsRoute> { route -> WidgetsScreen(doors.back, restoreSetting(route.setting)) }
+    entry<ProgressRoute> { ProgressScreen(doors.back, doors.open) }
 }
 
 private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {
     val doors = HifzDoors(back = { backStack.pop() }, open = { backStack.add(it) }, read = { AppShortcuts.open(it.id) })
-    entry<HifzRoute> { route -> HifzScreen(doors, route.tests) }
+    entry<HifzRoute> { route ->
+        val first =
+            when {
+                route.tests -> HifzSection.TESTS
+                route.progress -> HifzSection.PROGRESS
+                else -> HifzSection.TODAY
+            }
+        HifzScreen(doors, first)
+    }
     entry<HifzStartRoute> { StartScreen(doors.back) { backStack.add(questionAfter(it)) } }
     entry<HifzKnownRoute> { route ->
         KnownScreen(route.path, doors.back, { picks ->
@@ -272,7 +287,7 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             hifz = { backStack.openHub(HifzRoute()) },
             made = { while (backStack.last().run { this is WirdAddRoute || this is WirdCustomRoute }) backStack.pop() },
         )
-    entry<WirdRoute> { WirdScreen(doors) }
+    entry<WirdRoute> { route -> WirdScreen(doors, route.progress) }
     entry<WirdPlansRoute> { WirdPlansScreen(doors) }
     entry<WirdAddRoute> { WirdAddScreen(doors) }
     entry<WirdCustomRoute> { route -> WirdCustomScreen(doors, template = route.template, remind = route.remind) }
@@ -319,7 +334,7 @@ private fun AppShortcutEffect(
             }
 
             AppShortcut.WIRD -> {
-                backStack.openHub(WirdRoute)
+                backStack.openHub(WirdRoute())
                 AppShortcuts.consume(chosen)
             }
 

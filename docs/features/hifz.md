@@ -103,7 +103,8 @@ What holds in every test:
 - «تذكير بورد الحفظ» is off at first ([reminders](reminders.md)). «سمّعها», which recites a page
   from the map of «تقدّمي», is on the web alone.
 - «إخفاء الأعداد والدرجات» hides the counts of the portion and of what is memorized, and the scores, also in
-  «أدوات الحفظ» and during the portion. The minutes left and the reasons keep their numbers.
+  «أدوات الحفظ», in [«تقدّمي» of the settings](progress.md) and during the portion. The minutes left and the reasons
+  keep their numbers.
 
 ## Check
 
