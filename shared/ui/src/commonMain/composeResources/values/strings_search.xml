@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_open">البحث</string>
-    <string name="search_hint">ابحث أو أدخل رقم صفحة</string>
+    <string name="search_hint">سورة، أو البقرة ٢٥٥، أو كلمة، أو صفحة</string>
+    <!-- The same field for a screen reader, which hears what it is for too. -->
+    <string name="search_field">البحث: %1$s</string>
+    <!-- The place a query names in full: «انتقل إلى الآية · الصفحة ٤٢». -->
+    <string name="search_place_line">%1$s · %2$s</string>
+    <string name="search_place_ayah">انتقل إلى الآية</string>
+    <string name="search_place_page">انتقل إلى الصفحة</string>
+    <string name="search_place_start">انتقل إلى بدايته</string>
+    <string name="search_place_hizb">الحزب %1$s</string>
     <string name="search_close">إغلاق البحث</string>
     <string name="search_all">الكل</string>
     <string name="search_clear">محو طلب البحث</string>
