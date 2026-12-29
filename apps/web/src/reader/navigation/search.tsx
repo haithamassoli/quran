@@ -59,8 +59,9 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
     if (!found) return;
     const { page, key } = found;
     if (typeof page === "number") return props.goTo(page, key);
-    // Looked up for a mushaf downloaded long ago: the reader may have closed the search by the time it is there.
-    void page?.then((page) => page && input.current && props.goTo(page, key));
+    // Looked up for a mushaf downloaded long ago: the reader may have closed the search, or asked for something else,
+    // by the time it is there.
+    void page?.then((page) => page && input.current?.value === query && props.goTo(page, key));
   }
   return (
     <Sheet

@@ -192,12 +192,12 @@ internal class SearchViewModel(
 
     /**
      * What the keyboard's search key opens: the page of a number alone, or the place the query names. Read from the
-     * query itself, as the results may still be on their way.
+     * query itself, as the results may still be on their way. Nothing once the query was changed meanwhile.
      */
     suspend fun submitted(): SearchHit? {
         val query = mutableQuery.value
         return QuranSearch.pageNumberOf(query)?.let { SearchHit.Page(it, surahNames = emptyList()) }
-            ?: placeOf(query)?.let { hitOf(it) }
+            ?: placeOf(query)?.let { hitOf(it) }?.takeIf { mutableQuery.value == query }
     }
 
     // Arabic-Indic digits also lie in the Arabic block, including while typing an incomplete reference.
