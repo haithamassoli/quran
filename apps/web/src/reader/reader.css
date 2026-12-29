@@ -35,6 +35,8 @@
   --scrim: #40280d33;
   /* Behind a sheet's cards. */
   --sheet: var(--muted);
+  /* A choice of a row of choices that is not taken, on a card (segmented.tsx). */
+  --resting: var(--muted);
   /* Around what floats over the page in the page's own colour, on the white and the black background (papers.css). */
   --edge: transparent;
   /*
@@ -48,6 +50,11 @@
   --frame: url("/api/mushaf/frames/green/page.webp");
 }
 [data-theme="dark"] {
+  /* As the native sheets: the page's own dark, for the cards to stand out on. */
+  --sheet: var(--background);
+  /* Which it would run into without a line, beside it. */
+  --sheet-edge: var(--border);
+  --resting: var(--track);
   --ink: #dedfe1;
   --section: #29292d;
   --selection: #303540;
@@ -153,7 +160,7 @@
   background: var(--sheet);
   color: var(--foreground);
   box-shadow:
-    0 0 0 1px var(--edge),
+    0 0 0 1px var(--sheet-edge, var(--edge)),
     0 1rem 5rem #0002;
   padding-bottom: env(safe-area-inset-bottom);
   animation: rise 0.28s var(--gentle);
@@ -1841,7 +1848,7 @@ body:has(.reader) > footer {
   min-height: 2.75rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
-  background: var(--choice, var(--muted));
+  background: var(--choice, var(--resting));
   font-size: 0.925rem;
   transition:
     border-radius 0.2s var(--spatial),
