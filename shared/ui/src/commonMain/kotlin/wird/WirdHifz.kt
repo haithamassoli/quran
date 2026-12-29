@@ -41,7 +41,6 @@ import com.haithamassoli.aywabayan.ui.hifz.amountText
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.firstDays
 import com.haithamassoli.aywabayan.ui.hifz.joinedShape
-import com.haithamassoli.aywabayan.ui.hifz.partsText
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.HifzGoalRoute
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
@@ -89,7 +88,7 @@ internal fun HifzOffers(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         offers.forEachIndexed { index, offer ->
             HifzRow(
-                partsText(offer.template.scope),
+                aimText(offer.template.scope),
                 offer.line(memorizing.today),
                 onClick = { if (offer.set) doors.open(HifzGoalRoute()) else choose(offer.template) },
                 shape = joinedShape(index, count),
