@@ -357,9 +357,22 @@ type AyahOverlay = {
   press?: Press;
 };
 
-/** A press on the page that opened a sheet, one object for each, and whether it was in the left half of the window. */
+/** A press on the page that opened a sheet, one object for each. */
 interface Press {
+  /** In the left half of the window. */
   left: boolean;
+  /** The page leaves no room at its left: a sheet at that edge stands over a part of it. */
+  tight: boolean;
+}
+
+/** The narrowest a sheet beside the page is (reader.css `--beside-page`). */
+const BESIDE_REM = 26;
+
+/** A press at [x] on the page [n]. */
+function pressOn(n: number, x: number): Press {
+  const page = document.querySelector(`[data-page="${n}"]`)?.getBoundingClientRect();
+  const room = BESIDE_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return { left: x < innerWidth / 2, tight: page !== undefined && page.left < room };
 }
 
 /**
@@ -1220,7 +1233,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // Steady for the page that stands beside the tafsir, as the presses below are for the others.
   const { onAyah } = useSteady({
     onAyah: (ayah: Ayah, source: ReaderPage = page) => {
-      const press = { left: pressedAt.current < innerWidth / 2 };
+      const press = pressOn(source.page, pressedAt.current);
       // The tafsirs open beside the page go on to the ayah pressed, in the book chosen there.
       if (sheet?.type === "study" && !sheet.word && panelBeside())
         open({ type: "study", ayah, source, press, book: sheet.book });
@@ -1249,10 +1262,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // The ayah whose sheet is open keeps the tint of a selected one on the page beside it.
   const studied = sheet?.ayah.key;
   // A sheet stands at the left edge, away from the rails that open most of them; of two facing pages, the even one is
-  // at the left, and the sheet of an ayah on it goes to the right. So does that of an ayah pressed in a text that has
-  // the left half (study/text-page.tsx).
+  // at the left, and the sheet of an ayah on it goes to the right. So does that of what was pressed in the left half,
+  // in a text that has it (study/text-page.tsx) or on a page as wide as the sheet would cover.
   const beside = ({ source, press }: Pick<AyahOverlay, "source" | "press">) =>
-    (spread ? source.page % 2 === 0 : shape.spread && showsText(mode) && press?.left)
+    (
+      spread
+        ? source.page % 2 === 0
+        : press?.left && (press.tight || (shape.spread && showsText(mode)))
+    )
       ? "right"
       : "left";
   const nav = {
@@ -1295,7 +1312,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     },
     onWord: (word: Word, ayah: Ayah, source: ReaderPage) => {
       studyTip.dismiss();
-      const press = { left: pressedAt.current < innerWidth / 2 };
+      const press = pressOn(source.page, pressedAt.current);
       open({ type: "study", ayah, word, source, press });
     },
     onSimilar: (word: Word, ayah: Ayah, source: ReaderPage) =>
@@ -1304,7 +1321,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         word,
         ayah,
         source,
-        press: { left: pressedAt.current < innerWidth / 2 },
+        press: pressOn(source.page, pressedAt.current),
       }),
     // While the page scrolls by itself a tap is for the bars, as on any other part of it.
     onSurah: (surah: number, source: ReaderPage, tap: boolean) =>
