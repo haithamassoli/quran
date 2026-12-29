@@ -65,6 +65,7 @@
   color-scheme: dark;
   background: var(--sheet);
   color: var(--pearl);
+  scrollbar-color: color-mix(in oklab, var(--pearl) 60%, transparent) transparent;
 }
 .reader-sheet.listening-sheet::backdrop {
   background: rgb(0 0 0 / 0.45);
@@ -99,6 +100,8 @@
   padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
   color: var(--pearl);
   background: #050a10;
+  /* The one of the page (globals.css) would be brown on the scene by day. */
+  scrollbar-color: color-mix(in oklab, var(--pearl) 60%, transparent) transparent;
   transition:
     --surah-base 0.8s ease-in-out,
     --surah-mid 0.8s ease-in-out,
