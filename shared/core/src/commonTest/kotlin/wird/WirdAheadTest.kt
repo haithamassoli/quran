@@ -101,6 +101,27 @@ class WirdAheadTest {
         assertNull(khatmaLate(record.after(WirdCommand.Pause(9), SATURDAY + 18), SATURDAY + 18))
     }
 
+    /** Ten pages a day, and twenty at most to catch up: what today read beyond that is off the days after it. */
+    @Test
+    fun aLongReadingBringsALateKhatmaBackByItself() {
+        fun WirdRecord.reads(
+            pages: Int,
+            day: Int,
+        ) = after(WirdCommand.Add(day, pages), day)
+
+        val behind = khatma(WirdKhatmaPlan(end = SATURDAY + 9), last = 100).reads(56, SATURDAY)
+        assertNotNull(khatmaLate(behind, SATURDAY + 8))
+        assertNull(khatmaLate(behind.reads(35, SATURDAY + 8), SATURDAY + 8))
+        // The same of what is read on a day of rest.
+        val weekdays = WirdKhatmaPlan(end = SATURDAY + 19, weekdays = (0..4).toSet())
+        val resting = khatma(weekdays, last = 150).reads(45, SATURDAY + 1)
+        assertNotNull(khatmaLate(resting, SATURDAY + 14))
+        assertNull(khatmaLate(resting.reads(10, SATURDAY + 14), SATURDAY + 14))
+        // Three pages left on the last day are no more a day than ten.
+        val last = khatma(WirdKhatmaPlan(end = SATURDAY + 9), last = 100).reads(77, SATURDAY)
+        assertNull(assertNotNull(khatmaLate(last.reads(20, SATURDAY + 9), SATURDAY + 9)).raise)
+    }
+
     @Test
     fun aRecordWithQuartersIsReadBackAndAnImpossibleOneIsMadePossible() {
         val record = khatma(WirdKhatmaPlan(quarters = 2))
