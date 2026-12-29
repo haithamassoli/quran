@@ -10,11 +10,14 @@
 
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
+import type * as encoding from "../encoding.js";
 import type * as http from "../http.js";
 import type * as join from "../join.js";
 import type * as phone from "../phone.js";
+import type * as push from "../push.js";
 import type * as sync from "../sync.js";
 import type * as testing from "../testing.js";
+import type * as vapid from "../vapid.js";
 
 import type {
   ApiFromModules,
@@ -25,11 +28,14 @@ import type {
 declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
+  encoding: typeof encoding;
   http: typeof http;
   join: typeof join;
   phone: typeof phone;
+  push: typeof push;
   sync: typeof sync;
   testing: typeof testing;
+  vapid: typeof vapid;
 }>;
 
 /**

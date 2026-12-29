@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { type ActionCtx, httpAction, internalMutation } from "./_generated/server";
+import { encoded } from "./encoding";
 
 /**
  * The way back into a phone's app from the provider's page in the browser: Google on an iPhone, Apple on Android, and
@@ -14,12 +15,6 @@ import { type ActionCtx, httpAction, internalMutation } from "./_generated/serve
 const lifetime = 3 * 60 * 1000;
 /** Debug and beta builds are installed beside the released app. */
 const schemes = ["aywabayan", "aywabayan-debug", "aywabayan-beta"];
-
-const encoded = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
 
 export const keep = internalMutation({
   args: { code: v.string(), challenge: v.string(), token: v.string() },
