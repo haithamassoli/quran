@@ -53,7 +53,7 @@ private fun ahead(
 @Serializable
 data class WirdWay(
     val command: WirdCommand.Plan,
-    /** Pages a day. */
+    /** Pages on the next day of reading. */
     val rate: Int,
     val end: Int,
 )
@@ -73,7 +73,8 @@ data class WirdLate(
 
 /**
  * `null` while the khatma can still be finished by its day: what is missed is spread over the days left by itself
- * ([MOST_CATCHING_UP]), and the reader has nothing to decide until that is no longer enough.
+ * ([MOST_CATCHING_UP]), and the reader has nothing to decide until that is no longer enough. `null` as well for one
+ * without a day of reading to come ([lastDay]), which no other day would finish.
  */
 fun khatmaLate(
     record: WirdRecord,
@@ -89,8 +90,8 @@ fun khatmaLate(
     val late = days * most < khatma.left + ofToday
     // Pages of today are read already: the days after it have the rest.
     val from = if (readToday > 0) today + 1 else today
-    val later = record.lastDay(from, ceilDiv(khatma.left, khatma.rate))
-    return record.finishingBy(later, today)?.takeIf { late }?.let { move ->
+    val later = record.lastDay(from, ceilDiv(khatma.left, khatma.rate))?.takeIf { late }
+    return later?.let { record.finishingBy(it, today) }?.let { move ->
         val raise = if (days == 0) null else record.finishingBy(end, today)
         WirdLate(khatma.rate, end, raise?.takeIf { it.rate in khatma.rate + 1..MOST_PAGES }, move)
     }
@@ -106,7 +107,12 @@ private fun WirdRecord.finishingBy(
         WirdCommand.Plan(
             WirdKhatmaPlan(end = by, weekdays = amounts.indices.filter { amounts[it] > 0 }.toSet()),
         )
-    return after(command, today).khatma?.let { WirdWay(command, it.rate, by) }
+    val after = after(command, today)
+    val khatma = after.khatma ?: return null
+    // Not the rate of the plan, which today is one of the days of: once it was read, the days after it have the rest.
+    val from = if (readOn(today).khatma > 0) today + 1 else today
+    val next = (from..by).firstOrNull { after.khatmaDays.asks(it) } ?: today
+    return WirdWay(command, khatma.portion(after.readOn(next), after.khatmaDays), by)
 }
 
 /** Three juz a day, as in the quickest khatma that is offered. */

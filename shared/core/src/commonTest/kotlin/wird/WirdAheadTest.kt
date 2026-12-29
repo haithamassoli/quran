@@ -60,6 +60,26 @@ class WirdAheadTest {
     }
 
     @Test
+    fun aLongReadingBringsTheEndOfAKhatmaInQuartersForward() {
+        val juz = WirdKhatmaPlan(quarters = 8)
+        val long = khatma(juz).after(WirdCommand.Add(SATURDAY, 81), SATURDAY)
+        assertEquals(khatmaAhead(long, SATURDAY, 40).last().day, khatmaView(long, SATURDAY)?.expected)
+        // The same on a day of rest.
+        val rested = khatma(juz.copy(weekdays = (1..6).toSet())).after(WirdCommand.Add(SATURDAY, 61), SATURDAY)
+        assertEquals(khatmaAhead(rested, SATURDAY, 40).last().day, khatmaView(rested, SATURDAY)?.expected)
+    }
+
+    @Test
+    fun theAmountALateKhatmaIsRaisedToIsWhatTheNextDaysAskFor() {
+        val record =
+            khatma(
+                WirdKhatmaPlan(end = SATURDAY + 29),
+            ).after(WirdCommand.Add(SATURDAY + 18, 42), SATURDAY + 18)
+        val raise = assertNotNull(assertNotNull(khatmaLate(record, SATURDAY + 18)).raise)
+        assertEquals(raise.rate, record.after(raise.command, SATURDAY + 18).left(SATURDAY + 19))
+    }
+
+    @Test
     fun thePreviewIsWhatTheDaysThenAskFor() {
         val plans =
             listOf(WirdKhatmaPlan(rate = 7), WirdKhatmaPlan(end = SATURDAY + 40), WirdKhatmaPlan(quarters = 3))

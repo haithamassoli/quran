@@ -111,7 +111,7 @@ private fun WirdRecord.khatmaOutlook(
         pages = true,
         target = target,
         end = end,
-        days = end - from + 1,
+        days = end?.let { it - from + 1 },
         prayer = prayerPages(target),
         at = khatma.next.takeIf { it > khatma.first },
         changes = current != null && !new,
@@ -123,34 +123,42 @@ private fun WirdRecord.khatmaOutlook(
 /** [today], or the day the wirds come back when they are paused until one. */
 private fun WirdRecord.backOn(today: Int): Int = pauseOn(today)?.until ?: today
 
-/** The day a [khatma] read in quarters ends on when each day from [today] on is read. */
+/** The day a [khatma] read in quarters ends on when each day from [today] on is read; `null` as in [lastDay]. */
 internal fun WirdRecord.lastByQuarters(
     khatma: WirdKhatma,
     today: Int,
-): Int {
-    val quarters = khatma.quarters ?: return today
-    var day = maxOf(today, khatma.from)
-    // What today read is of its own portion: the day goes on from where it began.
-    var page = khatma.first + khatma.read.size - readOn(day).khatma
-    while (true) {
-        if (khatmaDays.asks(day)) page += Quarters.pagesFrom(page, quarters)
-        if (page > khatma.last) return day
-        day++
+): Int? {
+    val quarters = khatma.quarters ?: return null
+    val day = maxOf(today, khatma.from)
+    val read = khatma.first + khatma.read.size
+    // What today read is of its own portion, which goes on from where the day began. What it read beyond that, or on a
+    // day of rest, is off the days after it.
+    var page = if (khatmaDays.asks(day)) read - readOn(day).khatma else read
+    return if (read > khatma.last) {
+        day
+    } else {
+        readingDays(day).firstOrNull {
+            page = maxOf(page + Quarters.pagesFrom(page, quarters), read)
+            page > khatma.last
+        }
     }
 }
 
-/** The last of [days] days of reading, the first of them on or after [from]. */
+/**
+ * The last of [days] days of reading, the first of them on or after [from]; `null` when there are not as many. A khatma
+ * can have no day to come: given up on one device and read on another, it is kept, and its days have ended.
+ */
 internal fun WirdRecord.lastDay(
     from: Int,
     days: Int,
-): Int {
-    var day = from
-    var left = days
-    while (true) {
-        if (khatmaDays.asks(day)) left--
-        if (left <= 0) return day
-        day++
-    }
+): Int? = if (days <= 0) from else readingDays(from).elementAtOrNull(days - 1)
+
+/** The days from [from] on that the khatma asks for something: without an end, unless its last goal asks for nothing. */
+private fun WirdRecord.readingDays(from: Int): Sequence<Int> {
+    val settled = maxOf(from, khatmaDays.maxOfOrNull { it.from } ?: from)
+    val goesOn = (settled until settled + DAYS_IN_WEEK).any { khatmaDays.asks(it) }
+    val days = if (goesOn) generateSequence(from) { it + 1 } else (from until settled).asSequence()
+    return days.filter { khatmaDays.asks(it) }
 }
 
 private inline fun firstDay(

@@ -5,6 +5,8 @@ import com.haithamassoli.aywabayan.core.backup.BookmarkColorBackup
 import com.haithamassoli.aywabayan.core.backup.BookmarkPlacementBackup
 import com.haithamassoli.aywabayan.core.backup.SavedBackup
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzGoal
+import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
@@ -12,7 +14,9 @@ import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
 import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.HifzTarget
 import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.aimedAt
 import com.haithamassoli.aywabayan.core.hifz.scopeRequest
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -22,12 +26,15 @@ import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.erased
+import com.haithamassoli.aywabayan.core.wird.khatmaLate
+import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -373,6 +380,67 @@ class SyncEngineTest {
                 ?.read,
         )
         assertEquals(3, phone.today.khatma)
+    }
+
+    @Test
+    fun aKhatmaGivenUpOnOneDeviceAndReadOnTheOtherIsKeptWithoutADayToEndOn() {
+        for (plan in listOf(WirdKhatmaPlan(quarters = 8), WirdKhatmaPlan(end = TODAY + 9), WirdKhatmaPlan(rate = 4))) {
+            val server = Server()
+            val phone = Device(server)
+            val tablet = Device(server)
+            phone.wird(WirdCommand.Khatma(plan, from = TODAY))
+            meet(phone, tablet)
+            tablet.wird(WirdCommand.End(WirdKind.KHATMA))
+            phone.read(100, 1, 2, 3)
+            meet(phone, tablet)
+            assertSame(phone, tablet)
+            val wird = phone.record.wird
+            assertEquals(3, wird.khatma?.read?.size, "$plan")
+            assertNull(khatmaView(wird, TODAY)?.expected, "$plan")
+            assertNull(khatmaLate(wird, TODAY + 5), "$plan")
+        }
+    }
+
+    @Test
+    fun aPortionInQuartersOnOneDeviceTakesThePlaceOfADayOnTheOther() {
+        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(end = TODAY + 29), from = TODAY))
+        meet(phone, tablet)
+        phone.wird(WirdCommand.Plan(WirdKhatmaPlan(quarters = 8)))
+        tablet.read(100, 1, 2)
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        val khatma = assertNotNull(tablet.record.wird.khatma)
+        assertEquals(listOf(null, 8, 20), listOf(khatma.end, khatma.quarters, khatma.rate))
+    }
+
+    @Test
+    fun ofAnExamSetHereAndAJuzToMemorizeSetThereOneIsLeft() {
+        meet(phone, tablet)
+        val target = HifzTarget(HifzScope(juzs = listOf(30)))
+        phone.hifz(
+            HifzCommand.Plan(
+                phone.record.hifz.plan
+                    .copy(minutes = 45),
+            ),
+        )
+        meet(phone, tablet)
+        phone.hifz(
+            HifzCommand.Plan(
+                phone.record.hifz.plan
+                    .aimedAt(target),
+            ),
+        )
+        val exam = HifzGoal(HifzGoalKind.EXAM, TODAY + 30)
+        tablet.hifz(
+            HifzCommand.Plan(
+                tablet.record.hifz.plan
+                    .copy(goal = exam),
+            ),
+        )
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        val plan = phone.record.hifz.plan
+        assertEquals(1, listOfNotNull(plan.goal, plan.target).size)
     }
 
     @Test
