@@ -29,8 +29,10 @@ internal fun WirdRecord.askedOn(
     today: Int,
 ): Int =
     if (khatma == null || read.day < maxOf(today, khatma.from)) {
+        // Found by halves: «تقدّمي» asks this of every day of years, and from the latest day on it would go through them.
+        val before = days.binarySearchBy(read.day) { it.day }.let { if (it < 0) -(it + 1) else it }
         read.asked.takeIf { it > 0 }
-            ?: days.lastOrNull { it.day < read.day && it.asked > 0 }?.asked
+            ?: days.subList(0, before).lastOrNull { it.asked > 0 }?.asked
             ?: khatma?.rate
             ?: 1
     } else {
