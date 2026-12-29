@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.resources.plans_move
 import com.haithamassoli.aywabayan.ui.resources.plans_move_line
 import com.haithamassoli.aywabayan.ui.resources.plans_raise
 import com.haithamassoli.aywabayan.ui.resources.plans_raise_line
+import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 /** One way to bring a late plan back in order: what changes, [from] and [to], what stays ([line]), and [adopt] it. */
@@ -55,14 +56,21 @@ internal fun raiseWay(
     adopt: () -> Unit,
 ) = WayOut(stringResource(Res.string.plans_raise), from, to, stringResource(Res.string.plans_raise_line, day), adopt)
 
-/** A later day, for the same [amount]. */
+/** A later day, for the same [amount]. A year both days are in is said once, or the two would not fit a line. */
 @Composable
 internal fun moveWay(
-    from: String,
-    to: String,
+    from: Int,
+    to: Int,
+    today: Int,
     amount: String,
     adopt: () -> Unit,
-) = WayOut(stringResource(Res.string.plans_move), from, to, stringResource(Res.string.plans_move_line, amount), adopt)
+) = WayOut(
+    stringResource(Res.string.plans_move),
+    dateText(from, today = to),
+    dateText(to, today),
+    stringResource(Res.string.plans_move_line, amount),
+    adopt,
+)
 
 /** The ways out of being late, each with what it comes to: nothing changes before one of them is adopted. */
 @Composable

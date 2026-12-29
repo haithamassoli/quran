@@ -77,7 +77,7 @@ internal fun LateSheet(
         }
     val move =
         late.move.let {
-            moveWay(end, dateText(it.end, today), counted(it.rate, formsAfter(pages = true))) { send(it.command) }
+            moveWay(late.end, it.end, today, counted(it.rate, formsAfter(pages = true))) { send(it.command) }
         }
     WaysOutSheet(
         stringResource(Res.string.wird_late_sheet),

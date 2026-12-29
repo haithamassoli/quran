@@ -492,9 +492,9 @@
     <string name="hifz_aim_when_late">بمقدارك الآن تتمّه في %1$s، بعد موعدك %2$s.</string>
     <string name="hifz_aim_late_one">بيوم</string>
     <string name="hifz_aim_late_two">بيومين</string>
-    <string name="hifz_aim_late_few">بـ %1$s أيام</string>
-    <string name="hifz_aim_late_many">بـ %1$s يومًا</string>
-    <string name="hifz_aim_late_other">بـ %1$s يوم</string>
+    <string name="hifz_aim_late_few">بـ%1$s أيام</string>
+    <string name="hifz_aim_late_many">بـ%1$s يومًا</string>
+    <string name="hifz_aim_late_other">بـ%1$s يوم</string>
     <string name="hifz_ways_title">كيف تدرك هدفك؟</string>
     <string name="hifz_ways_line">ما حفظته لا يتغيّر.</string>
     <!-- «من صفر إلى ٨ أسطر», for a plan with nothing new: the digit alone is a small dot -->

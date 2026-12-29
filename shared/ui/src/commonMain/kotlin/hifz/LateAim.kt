@@ -61,7 +61,7 @@ internal fun LateSheet(
             },
             late.move?.let { moved ->
                 val end = moved.target?.by ?: return@let null
-                moveWay(date, dateText(end, now.today), counted(lines, LineForms)) { adopt(moved) }
+                moveWay(day, end, now.today, counted(lines, LineForms)) { adopt(moved) }
             },
         ),
         close,
