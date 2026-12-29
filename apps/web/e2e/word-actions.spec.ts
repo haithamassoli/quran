@@ -181,6 +181,8 @@ test("a share page still on its way does not open over the word that the reader 
   await tipSeen(page);
   await reader(page);
   const chunks = await holdChunks(page);
+  // Too low for a panel beside the page: this one is modal, and says by itself what it waits for.
+  await page.setViewportSize({ width: 1280, height: 560 });
   await page.goto("/surah/1");
   const sheet = await openWord(page);
   chunks.start();
@@ -274,12 +276,14 @@ test.describe("Escape steps back one page when the focused control goes away", (
 
 test("a press on the backdrop closes the whole sheet from the ayah actions", async ({ page }) => {
   await tipSeen(page);
+  // Too low for the panel to leave the page in use beside it.
+  await page.setViewportSize({ width: 1280, height: 560 });
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
   await button(sheet, "خيارات الآية").click();
   await expect(button(sheet, "نسخ الآية")).toBeVisible();
-  // The corner of the window away from the sheet, which stands at the left edge.
+  // The corner of the window, away from the sheet.
   await page.mouse.click(1275, 5);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -608,8 +612,7 @@ test("on a wide window the sheets of the page leave it in sight, on the side awa
   await sheet.getByRole("button", { name: /تفسير الآية/ }).click();
   await expect(sheet).toHaveAccessibleName(/تفسير/);
   expect(await clear(1)).toBe(true);
-  // A press on the page closes it, and the number has the focus back.
-  await page.mouse.click(1200, 450);
+  await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(number(1)).toBeFocused();
 
@@ -622,6 +625,94 @@ test("on a wide window the sheets of the page leave it in sight, on the side awa
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   }
+});
+
+test("beside the page a panel leaves it in use: a press goes on in its place, the keys turn the page", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
+  await reader(page);
+  // A page alone in the middle, turned by the arrows.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  await button(sheet, "الآية").click();
+  // Another word, in the segment that was chosen, and the focus in the panel, which a screen reader then names.
+  await page.locator("[data-page='1'] [data-word='1002001']").click();
+  await expect(sheet).toHaveAccessibleName("نموذج: ٢");
+  await expect(sheet).toBeFocused();
+  await expect(button(sheet, "الآية")).toHaveAttribute("aria-pressed", "true");
+  // The arrows are the page's only once the focus is there. A press on the blank of the page turns nothing.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/surah\/1/);
+  const line = await page.locator("[data-page='1'] [data-ayah='1001']").boundingBox();
+  if (!line) throw new Error("the page is not laid out");
+  await page.mouse.click(line.x, line.y + 200);
+  await expect(sheet).toHaveAccessibleName("نموذج: ٢");
+  await expect(page).toHaveURL(/surah\/1/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/page\/3/);
+  await expect(sheet).toHaveAccessibleName("نموذج: ٢");
+  // The number of an ayah has its sheet there, and Escape gives the focus back to it.
+  const number = page.locator("[data-page='3'] [data-ayah='1001']");
+  await number.click();
+  await expect(sheet).toHaveAccessibleName("نموذج: ١");
+  await expect(button(sheet, "إضافة إلى المفضلة")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(number).toBeFocused();
+});
+
+test("a word pressed beside the panel is not replaced by the next word that was on its way", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  const { release } = await hold(page, 2);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page, 1002001);
+  await button(sheet, "التالي").click();
+  await expect(button(sheet, "خيارات الآية")).toBeDisabled();
+  await page.locator("[data-page='1'] [data-word='1001001']").click();
+  await expect(button(sheet, "خيارات الآية")).toBeEnabled();
+  const answer = page.waitForResponse("**/api/mushaf/page/2");
+  release();
+  await answer;
+  await expect(page.locator("[data-page='2'] [data-word]").first()).toBeAttached();
+  await expect(sheet.getByText("أولى", { exact: true })).toBeVisible();
+  await expect(sheet).toHaveAccessibleName("نموذج: ١");
+});
+
+test("a note being written stays on top while the window turns and its panel becomes modal", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto("/surah/1");
+  await page.locator("[data-page='1'] [data-ayah='1001']").click();
+  const panel = page.getByRole("dialog", { name: "نموذج: ١" });
+  await expect(panel).toHaveAttribute("data-free");
+  await button(panel, "إضافة ملاحظة").click();
+  const note = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
+  await note.fill("مسودة");
+  for (const size of [
+    { width: 820, height: 1180 },
+    { width: 1180, height: 820 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.locator("dialog[data-free]")).toHaveCount(size.width > size.height ? 1 : 0);
+    // A click, which a dialog over the note would take.
+    await note.click();
+    await expect(note).toBeFocused();
+    await expect(note).toHaveValue("مسودة");
+  }
+  await page.keyboard.press("Escape");
+  await expect(note).toHaveCount(0);
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a moved bookmark goes back from the notice, inside a sheet and over the page", async ({

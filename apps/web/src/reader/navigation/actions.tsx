@@ -42,15 +42,29 @@ export interface AyahActionsProps {
 }
 
 /** The ayah sheet opened from the page: the ayah's reference over its actions. */
-export function AyahSheet({ beside, ...props }: AyahActionsProps & { beside: Beside }) {
+export function AyahSheet({
+  beside,
+  press,
+  free,
+  ...props
+}: AyahActionsProps & {
+  beside: Beside;
+  /** The press on the page that opened it, and whether it leaves the page in use (sheet.tsx). */
+  press?: object;
+  free: boolean;
+}) {
   return (
     <Sheet
       title={reference(props.catalog, props.ayah.key)}
       beside={beside}
+      press={press}
+      free={free}
       onClose={props.onClose}
       actions={<AyahHeaderActions {...props} />}
     >
-      <AyahActions {...props} />
+      {/* Another ayah pressed beside the sheet starts it anew: neither the list of bookmarks nor a text of the last one
+          is left in it. */}
+      <AyahActions key={props.ayah.key} {...props} />
     </Sheet>
   );
 }

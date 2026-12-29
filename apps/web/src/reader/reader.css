@@ -224,7 +224,7 @@
 }
 /*
  * A sheet that belongs to the page (sheet.tsx `beside`), on a window that shows two pages (window-shape.ts, the same
- * query): at the left edge over its whole height, or at the right one away from a left page, under the light scrim
+ * query): at the left edge over its whole height, or at the right one away from a left page, over the light scrim
  * of the index drawer, so that the page can be read beside it.
  */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
@@ -253,6 +253,25 @@
   }
   .reader-sheet[data-beside]::backdrop {
     background: #00000029;
+  }
+  /* One that leaves the page in use (sheet.tsx `free`) is not modal, and stands over the reader by its place alone. */
+  .reader-sheet[data-free] {
+    position: fixed;
+    inset: 0;
+    box-shadow:
+      0 0 0 1px var(--edge),
+      0 0 1.5rem #0000001f;
+  }
+  /* In the place of another: only what it says changes. */
+  .reader-sheet[data-free][data-instead] {
+    animation: none;
+  }
+  /* The row of a recitation, and the tools of a passage of the tafsir, keep clear of it: they are in use as the page is. */
+  body:has(> .reader-sheet[data-free]) .reader-foot.session {
+    padding-inline-end: calc(var(--beside-page) + 0.5rem);
+  }
+  body:has(> .reader-sheet[data-free][data-beside="right"]) .reader-foot.session {
+    padding-inline: calc(var(--beside-page) + 0.5rem) max(var(--float-margin), var(--rail-room));
   }
 }
 /*

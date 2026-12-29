@@ -112,6 +112,9 @@ interface Props {
   /** The word panel's way to the ayah actions. */
   bridge: Bridge;
   beside: Beside;
+  /** The press on the page that opened it, and whether it leaves the page in use (sheet.tsx). */
+  press?: object;
+  free: boolean;
 }
 
 export function StudySheet({
@@ -130,6 +133,8 @@ export function StudySheet({
   onChoices,
   bridge,
   beside,
+  press,
+  free,
 }: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
@@ -150,11 +155,15 @@ export function StudySheet({
           onChoices={onChoices}
           bridge={bridge}
           beside={beside}
+          press={press}
+          free={free}
         />
       ) : (
         <Sheet
           title={t("title", { reference: reference(catalog, ayah.key) })}
           beside={beside}
+          press={press}
+          free={free}
           onClose={onClose}
         >
           <div className="p-4">
@@ -252,8 +261,11 @@ function StudyPanel({
   onChoices,
   bridge,
   beside,
+  press,
+  free,
 }: {
   catalog: Catalog;
+  /** What the panel opens on, and goes to with the next [press]. */
   initial: Focus;
   opensOn?: Segment;
   onClose: () => void;
@@ -265,6 +277,8 @@ function StudyPanel({
   onChoices: (choices: StudyChoices) => void;
   bridge: Bridge;
   beside: Beside;
+  press?: object;
+  free: boolean;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
@@ -281,6 +295,21 @@ function StudyPanel({
   const scrolled = useRef<number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
+  // A word pressed beside the panel, in the segment that is open. What the last one still waits for does not come over it.
+  const [shown, setShown] = useState(press);
+  if (shown !== press) {
+    setShown(press);
+    setFocus(initial);
+    showActions(undefined);
+    setBusy(false);
+    setFailed(false);
+  }
+  const moves = useRef(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each press ends the moves of the one before.
+  useLayoutEffect(() => {
+    moves.current++;
+    scrolled.current = undefined;
+  }, [press]);
   useLayoutEffect(() => {
     const scroller = text.current;
     if (actions) {
@@ -315,10 +344,12 @@ function StudyPanel({
   async function move(step: number) {
     const target = destination(step);
     if (!target || busy) return;
+    const own = ++moves.current;
     setBusy(true);
     setFailed(false);
     try {
       const next = target === page.page ? page : await readData<ReaderPage>(`page/${target}`);
+      if (own !== moves.current) return;
       const at = step === 1 ? 0 : -1;
       let nextWord: Word | undefined;
       if (segment === "page") nextWord = next.words[0];
@@ -343,9 +374,9 @@ function StudyPanel({
         bridge.onMove(nextWord, nextAyah, next);
       } else setFailed(true);
     } catch {
-      setFailed(true);
+      if (own === moves.current) setFailed(true);
     } finally {
-      setBusy(false);
+      if (own === moves.current) setBusy(false);
     }
   }
   const similar = bridge.onSimilar;
@@ -363,6 +394,8 @@ function StudyPanel({
     <Sheet
       title={actions ? reference(catalog, actions.ayah.key) : title}
       beside={beside}
+      press={press}
+      free={free}
       onClose={onClose}
       back={
         actions

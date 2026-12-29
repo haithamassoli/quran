@@ -94,8 +94,19 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
 - In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
-  left page, and the page beside it stays readable. «العرض» stands off the text whose size it sets. The memorization's
-  sheets stand over its panel.
+  left page, and the page beside it stays readable. The web leaves that page in use beside an ayah, a word or a tafsir
+  (not while memorizing): see [below](#beside-a-panel-on-the-web). «العرض» stands off the text whose size it sets. The
+  memorization's sheets stand over its panel.
+
+### Beside a panel, on the web
+
+- A press on another word or number goes on in the same panel. Beside a tafsir a number shows the tafsir of that ayah,
+  from the same book. The panel changes its edge only when it would cover what was pressed.
+- A press on the rest of the page is for the bars, and leaves the panel open. So does turning the page. Going to an ayah
+  closes it.
+- The keys turn the page once the reader has pressed it, and are the panel's while the focus is there. Escape closes
+  the panel from both.
+- Turning the window makes the panel modal or frees the page again. A note being written stays on top, with its text.
 
 ## The phone while reading
 
@@ -128,4 +139,5 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 - On page 604, open the card of each of the three surahs by its name at the top: each opens its own.
 - With a hardware keyboard, close a sheet and the search: the arrows turn the page again.
 - On iOS, pull a long sheet down by its content: it follows, and a flick closes it.
+- On the web, write half a note beside the page and turn a tablet: Escape then closes the note alone.
 - Take the Do Not Disturb access away: the switch shows off, and turns on again once it is back.

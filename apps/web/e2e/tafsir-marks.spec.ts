@@ -48,6 +48,8 @@ test("copying the ayah and a tafsir puts their text on the clipboard and says so
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await reader(page);
+  // A phone, where the sheets are modal.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
   await button(page, "نسخ الآية").click();
@@ -144,6 +146,8 @@ test("a tafsir's star that cannot be saved says so", async ({ page }) => {
     };
   });
   await reader(page);
+  // A phone, where the sheet is modal and says it by itself.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
   await page.getByRole("button", { name: /^تفسير الآية/ }).click();

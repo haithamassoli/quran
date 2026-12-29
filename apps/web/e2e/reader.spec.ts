@@ -1291,6 +1291,8 @@ test("a sheet asked for before a note was opened never takes the place of what i
 }) => {
   await reader(page);
   const chunks = await holdChunks(page);
+  // A phone, where the sheets are modal and say it by themselves.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   // The sheet of the ayah loads now, with the editor of its note: only the tafsirs wait below.
   await page.locator("[data-page='1'] [data-ayah]").click();
@@ -1298,7 +1300,7 @@ test("a sheet asked for before a note was opened never takes the place of what i
   chunks.start();
   await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
-  // Said in the sheet: a modal one hides the rest of the page from a screen reader.
+  // Said in the sheet: it hides the rest of the page from a screen reader.
   await expect(coming(page.getByRole("dialog"))).toHaveCount(1);
   await button(page, "إضافة ملاحظة").click();
   await page.locator("textarea").fill("ملاحظة للاختبار");
@@ -1314,6 +1316,8 @@ test("a sheet says that what was asked for from it is on its way, beside somethi
 }) => {
   await reader(page);
   const chunks = await holdChunks(page);
+  // A phone, where the sheets are modal and say it by themselves.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   const sheet = page.getByRole("dialog");
   // Settings and the sheet of the ayah are here before anything is held.
