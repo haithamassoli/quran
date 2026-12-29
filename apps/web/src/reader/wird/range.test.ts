@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dailyPlan, portionOf } from "./khatma";
+import { askedOf, dailyPlan, portionOf } from "./khatma";
 import { pagesOf, type Range, rangeOf } from "./range";
 
 it("finds again the part of the mushaf a khatma was planned for", () => {
@@ -25,7 +25,15 @@ it("edits an amount in the largest whole unit without saving its page estimate i
   ] as const) {
     const portion = portionOf({ quarters: size, rate: Math.round(size * 2.5) });
     expect(portion).toEqual({ unit, count });
-    expect(dailyPlan(portion, 604)).toEqual({ quarters: size });
+    expect(dailyPlan(portion)).toEqual({ quarters: size });
   }
-  expect(dailyPlan(portionOf({ rate: 20 }), 604)).toEqual({ rate: 20 });
+  expect(dailyPlan(portionOf({ rate: 20 }))).toEqual({ rate: 20 });
+});
+
+it("asks for no more a day than the part of the mushaf has", () => {
+  const juz = { unit: "juz", count: 2 } as const;
+  expect(askedOf(juz, 1, 604)).toEqual(juz);
+  expect(askedOf(juz, 582, 604)).toEqual({ unit: "juz", count: 1 });
+  // «يس» has no juz: about as many pages, as far as it has them.
+  expect(askedOf(juz, 440, 445)).toEqual({ unit: "pages", count: 6 });
 });

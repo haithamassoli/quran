@@ -27,6 +27,10 @@ object Quarters {
     /** About how many pages [quarters] are. */
     fun pages(quarters: Int): Int = (MUSHAF_PAGES * quarters + COUNT / 2) / COUNT
 
+    /** How many quarters end within [pages]. One ends where the next begins, and the last with the mushaf. */
+    fun within(pages: IntRange): Int =
+        starts.count { it in pages.first + 1..pages.last + 1 } + if (pages.last == MUSHAF_PAGES) 1 else 0
+
     /**
      * How many pages from [page] on are a day of [quarters]: up to the page the next day begins on, which it has whole
      * though the quarter may begin in the middle of it. What is left of a quarter begun before counts for one, so that

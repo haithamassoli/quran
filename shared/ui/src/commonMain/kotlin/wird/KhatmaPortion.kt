@@ -55,9 +55,7 @@ internal val KhatmaDraft.units: List<KhatmaUnit> get() = KhatmaUnit.entries.filt
 /** How many of [unit] the part of the mushaf has. */
 internal fun KhatmaDraft.most(unit: KhatmaUnit): Int {
     val size = unit.quarters ?: return last - first + 1
-    // A quarter ends where the next begins, and the last of the mushaf with it.
-    val ends = Quarters.starts.count { it in first + 1..last + 1 } + if (last == Mushaf.PAGE_COUNT) 1 else 0
-    return ends / size
+    return Quarters.within(first..last) / size
 }
 
 /**

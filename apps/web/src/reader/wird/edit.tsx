@@ -7,7 +7,7 @@ import { DayInput, Weekdays, weekOrder } from "../plan-days";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
-import { DailyPortion, dailyPlan, KhatmaDays, portionOf } from "./khatma";
+import { askedOf, DailyPortion, dailyPlan, KhatmaDays, portionOf } from "./khatma";
 import type { Command, KhatmaPlan, Kind, Outlook, PlanCommand, Unit, Week } from "./model";
 import { Halves, Stepper } from "./parts";
 import { pagesOf, RangeField, rangeOf } from "./range";
@@ -419,9 +419,7 @@ export function KhatmaEdit({
           ? "twoMonths"
           : "date",
   );
-  const [portion, setPortion] = useState(() =>
-    portionOf(offered ?? (going ? record.khatma : null)),
-  );
+  const [chosen, setPortion] = useState(() => portionOf(offered ?? (going ? record.khatma : null)));
   const [weekdays, setWeekdays] = useState<number[]>(() => {
     const on = offered?.weekdays ?? daysOf(goalOf(record, { kind: "khatma", surah: null }));
     return on.length ? on : everyDay;
@@ -438,16 +436,15 @@ export function KhatmaEdit({
   const [offeredAt, setOfferedAt] = useState(start?.type === "khatma" ? start.at : null);
   const [said, setSaid] = useState<number | null>(null);
   const at = said ?? (same(firstPage, lastPage) ? null : offeredAt) ?? placeIn(firstPage, lastPage);
-  const most = lastPage - firstPage + 1;
+  // The choice itself stays, so that looking at a surah and going back to the whole mushaf does not make it smaller.
+  const portion = askedOf(chosen, firstPage, lastPage);
   const [asking, setAsking] = useState(false);
   const begun = going !== null && same(firstPage, lastPage) && going.from <= today;
   const ramadan = by === "date" && within === "ramadan";
   // One under way goes on until the end of Ramadan rather than stopping until it comes.
   const starts = ramadan && !begun ? Math.max(first, today) : today;
   const plan: KhatmaPlan =
-    by === "date"
-      ? { end: ramadan ? last : end, weekdays }
-      : { ...dailyPlan(portion, most), weekdays };
+    by === "date" ? { end: ramadan ? last : end, weekdays } : { ...dailyPlan(portion), weekdays };
   const command: PlanCommand = same(firstPage, lastPage)
     ? { type: "plan", plan, at: at === going?.next ? null : at, from: starts }
     : { type: "khatma", plan, from: starts, at, first: firstPage, last: lastPage };
@@ -514,7 +511,8 @@ export function KhatmaEdit({
             <DailyPortion
               portion={portion}
               onChange={setPortion}
-              most={most}
+              first={firstPage}
+              last={lastPage}
               words={words}
               command={command}
               book={book}

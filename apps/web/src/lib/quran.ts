@@ -63,6 +63,7 @@ export {
   progressFiguresOf,
   progressMilestones,
   progressReportOf,
+  quartersWithin,
   quizOrder,
   type RepeatInfo,
   readBackup,

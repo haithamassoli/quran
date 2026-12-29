@@ -1,5 +1,5 @@
 import { formatNumber } from "@/lib/format";
-import { listSurahs, wirdAheadOf } from "@/lib/quran";
+import { listSurahs, quartersWithin, wirdAheadOf } from "@/lib/quran";
 import { FirstDays } from "../plan-preview";
 import { Segmented } from "../segmented";
 import type { KhatmaPlan, PlanCommand, WirdAhead, WirdRecord } from "./model";
@@ -22,13 +22,34 @@ export function portionOf(plan?: KhatmaPlan | null): Portion {
   return { unit, count: size / quarters[unit] };
 }
 
-export function dailyPlan({ unit, count }: Portion, most: number): KhatmaPlan {
-  return unit === "pages" ? { rate: Math.min(count, most) } : { quarters: count * quarters[unit] };
+export function dailyPlan({ unit, count }: Portion): KhatmaPlan {
+  return unit === "pages" ? { rate: count } : { quarters: count * quarters[unit] };
 }
 
+const PAGES = 604;
+const QUARTERS = 240;
+
+/** How many of [unit] the part of the mushaf has: a day of a juz is no portion of «يس». */
+const mostOf = (unit: Unit, first: number, last: number) =>
+  unit === "pages" ? last - first + 1 : Math.floor(quartersWithin(first, last) / quarters[unit]);
+
+/** About as much a day, counted in [unit]: 20 pages are a juz, and a juz is 20 pages. */
+function countedIn(unit: Unit, { unit: of, count }: Portion, first: number, last: number): Portion {
+  const size = of === "pages" ? (count * QUARTERS) / PAGES : count * quarters[of];
+  const next =
+    unit === of ? count : unit === "pages" ? (size * PAGES) / QUARTERS : size / quarters[unit];
+  const most = mostOf(unit, first, last);
+  return { unit, count: Math.min(Math.max(1, Math.round(next)), most) };
+}
+
+/** The portion that was chosen, as far as the part of the mushaf has as much. */
+export const askedOf = (portion: Portion, first: number, last: number) =>
+  countedIn(mostOf(portion.unit, first, last) ? portion.unit : "pages", portion, first, last);
+
 export function DailyPortion({
-  portion: { unit, count },
-  most,
+  portion,
+  first,
+  last,
   words,
   onChange,
   book,
@@ -36,41 +57,40 @@ export function DailyPortion({
   today,
 }: Pick<Wird, "book" | "today"> & {
   portion: Portion;
-  most: number;
+  first: number;
+  last: number;
   words: WirdWords;
   onChange: (portion: Portion) => void;
   command: PlanCommand;
 }) {
   const { t } = words;
+  const { unit, count } = portion;
   const pages = unit === "pages";
-  const max = pages ? most : 240 / quarters[unit];
-  const value = Math.min(count, max);
   // A juz from page one takes 21 pages. Its usual size is the rate, not the first day's portion.
   const rate = pages
-    ? value
+    ? count
     : (JSON.parse(book.after(JSON.stringify(command), today).record()) as WirdRecord).khatma?.rate;
   return (
     <div className="wird-card wird-portion flex flex-col gap-3">
       <Segmented
         label={t("khatmaByRate")}
         value={unit}
-        choices={(["pages", "quarter", "hizb", "juz"] as const).map((value) => ({
-          value,
-          label: t(`unit.${value}`),
-        }))}
-        onChange={(next) => onChange({ unit: next, count: next === "pages" ? (rate ?? 20) : 1 })}
+        choices={(["pages", "quarter", "hizb", "juz"] as const)
+          .filter((value) => mostOf(value, first, last))
+          .map((value) => ({ value, label: t(`unit.${value}`) }))}
+        onChange={(next) => onChange(countedIn(next, portion, first, last))}
       />
       <Stepper
-        value={value}
+        value={count}
         unit={
           pages
-            ? t("aDay", { amount: words.unit(value, true) })
+            ? t("aDay", { amount: words.unit(count, true) })
             : t("aboutPages", { pages: words.amountAfter(rate ?? 0, true) })
         }
-        display={pages ? undefined : t(`portion.${unit}`, words.n(value))}
+        display={pages ? undefined : t(`portion.${unit}`, words.n(count))}
         label={t(`unit.${unit}`)}
         min={1}
-        max={max}
+        max={mostOf(unit, first, last)}
         onChange={(count) => onChange({ unit, count })}
       />
     </div>

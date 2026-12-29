@@ -58,6 +58,7 @@ export {
   WirdClock,
   nextWirdSurah,
   wirdAheadOf,
+  quartersWithin,
   wirdKhatmasDone,
   wirdLateOf,
   wirdOffers,
