@@ -50,7 +50,7 @@ export function DailyPortion({
     ? value
     : (JSON.parse(book.after(JSON.stringify(command), today).record()) as WirdRecord).khatma?.rate;
   return (
-    <div className="wird-card flex flex-col gap-3">
+    <div className="wird-card wird-portion flex flex-col gap-3">
       <Segmented
         label={t("khatmaByRate")}
         value={unit}

@@ -28,7 +28,9 @@ export function FirstDays({
                 ? t("today")
                 : day === today + 1
                   ? t("tomorrow")
-                  : dayDate(day, { weekday: "long" })}
+                  : day >= today + 7
+                    ? dayDate(day, { day: "numeric", month: "long" })
+                    : dayDate(day, { weekday: "long" })}
             </span>
             <span className="flex-1 basis-24 font-semibold">{place}</span>
             {amount && <span className="text-sm text-muted-foreground">{amount}</span>}
@@ -51,6 +53,7 @@ export function Adjust({
   rate,
   end,
   amount,
+  quiet,
   raise,
   move,
 }: {
@@ -59,6 +62,7 @@ export function Adjust({
   rate: number;
   end: number;
   amount: (rate: number) => string;
+  quiet?: boolean;
   raise?: Way | null;
   move?: Way | null;
 }) {
@@ -80,7 +84,7 @@ export function Adjust({
       kind: "move",
       from: date(end),
       to: date(move.to),
-      detail: t("keepAmount", { amount: amount(rate) }),
+      detail: quiet ? t("sameAmount") : t("keepAmount", { amount: amount(rate) }),
     });
   const selected = chosen === "raise" ? raise : move;
   return (
@@ -109,7 +113,9 @@ export function Adjust({
                   />
                   <span>
                     <span className="block font-semibold">{t(kind)}</span>
-                    <span className="block text-lg font-bold">{t("change", { from, to })}</span>
+                    {(!quiet || kind !== "raise") && (
+                      <span className="block text-lg font-bold">{t("change", { from, to })}</span>
+                    )}
                     <span className="block text-sm">{detail}</span>
                   </span>
                 </label>

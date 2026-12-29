@@ -6,9 +6,9 @@ import { FirstDays } from "../plan-preview";
 import { RangeEnds } from "../plan-range";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
-import type { Aim, Goal, Plan } from "./model";
+import type { Ahead, Aim, Goal, Plan } from "./model";
 import { Section } from "./parts";
-import { amounts } from "./plan";
+import { LessonAmount } from "./plan";
 import type { Hifz } from "./store";
 import { type Bounds, boundsOf, planFor, scopeOf } from "./target";
 import type { Words } from "./words";
@@ -16,7 +16,6 @@ import type { Words } from "./words";
 const first = { surah: 67, juz: 30, pages: 1 };
 const last = { surah: 114, juz: 30, pages: 604 };
 const single = (of: Bounds["of"]) => ({ of, from: first[of], to: first[of] });
-const choices = [amounts.lines, amounts.half, amounts.page] as number[];
 
 function TargetRange({
   range,
@@ -58,37 +57,6 @@ function TargetRange({
   );
 }
 
-/** A date can give an amount between the usual choices. Keep it until the reader chooses another. */
-function Amount({
-  value,
-  initial,
-  words: { t, n },
-  set,
-}: {
-  value: number;
-  initial: number;
-  words: Words;
-  set: (value: number) => void;
-}) {
-  const options = choices.includes(initial) ? choices : [...choices, initial].sort((a, b) => a - b);
-  return (
-    <Segmented
-      label={t("newLines")}
-      value={String(value)}
-      choices={options.map((lines) => ({
-        value: String(lines),
-        label:
-          lines === amounts.half
-            ? t("amount.half")
-            : lines === amounts.page
-              ? t("amount.page")
-              : t("lines", n(lines)),
-      }))}
-      onChange={(value) => set(Number(value))}
-    />
-  );
-}
-
 export function AimPreview({
   plan,
   words,
@@ -102,20 +70,15 @@ export function AimPreview({
   const { days, target } = JSON.parse(book.aim(JSON.stringify(plan), today)) as Aim;
   if (!target) return null;
   const name = targetName(target.target.scope);
+  // A review can be due on a day without a lesson. Its measure is pages, not lines.
+  const portion = ({ day, new: lesson, lines, review }: Ahead) => ({
+    day,
+    place: lesson.length ? places(lesson) : t("aimReview"),
+    amount: plan.quiet ? undefined : lines ? t("lines", n(lines)) : t("pages", n(review)),
+  });
   return (
     <>
-      <FirstDays
-        today={today}
-        days={days.map((day) => ({
-          day: day.day,
-          place: day.new.length ? places(day.new) : t("aimReview"),
-          amount: plan.quiet
-            ? undefined
-            : day.lines
-              ? t("lines", n(day.lines))
-              : t("pages", n(day.review)),
-        }))}
-      />
+      <FirstDays today={today} days={days.map(portion)} />
       <div aria-live="polite" className="px-1">
         <p className="text-lg font-bold">
           {!target.pagesLeft
@@ -164,8 +127,7 @@ export function GoalForm({
   const [range, setRange] = useState(() => (target ? boundsOf(target.scope) : single("surah")));
   const [by, setBy] = useState<"rate" | "date">(target?.by != null ? "date" : "rate");
   const [end, setEnd] = useState(target?.by ?? today + 30);
-  const [initial] = useState(newLines || amounts.lines);
-  const [lines, setLines] = useState(initial);
+  const [lines, setLines] = useState(newLines || 3);
   const [weekdays, setWeekdays] = useState((start ?? plan).weekdays);
   const memorizing = kind === "memorize";
   // A fixed occasion replaces a target, but changing an existing occasion keeps a postponed lesson postponed.
@@ -211,7 +173,7 @@ export function GoalForm({
                   onChange={setBy}
                 />
                 {by === "rate" ? (
-                  <Amount words={words} value={lines} initial={initial} set={setLines} />
+                  <LessonAmount words={words} value={lines} onChange={setLines} />
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label htmlFor={id}>{t("aimDate")}</label>

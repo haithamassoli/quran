@@ -16,15 +16,18 @@ export function RangeEnds<T extends { from: number; to: number }>({
   const id = useId();
   const t = useTranslations("Wird");
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="@container grid gap-2">
       {(["from", "to"] as const).map((end) => (
-        <div key={end} className="flex min-w-0 flex-col gap-1">
+        <div
+          key={end}
+          className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-1 @2xs:row-start-1 @2xs:grid-cols-1"
+        >
           <label htmlFor={`${id}-${end}`} className="px-1 text-sm text-muted-foreground">
             {t(end === "from" ? "rangeFrom" : "rangeTo")}
           </label>
           <select
             id={`${id}-${end}`}
-            className="pill w-full bg-muted"
+            className="pill w-full min-w-0 bg-muted"
             value={range[end]}
             onChange={(event) => {
               const value = Number(event.target.value);

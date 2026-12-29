@@ -6,13 +6,44 @@ import { Segmented } from "../segmented";
 import type { Catalog } from "../types";
 import type { Plan } from "./model";
 import { Numbers, Rows } from "./parts";
-import { useWords } from "./words";
+import { useWords, type Words } from "./words";
 
 const minutes = [10, 20, 40];
 const cycles = [7, 10, 15, 30];
 /** A line is a line of the mushaf, and a page has fifteen. */
-export const amounts = { none: 0, lines: 3, half: 8, page: 15 } as const;
+const amounts = { none: 0, lines: 3, half: 8, page: 15 } as const;
 type Amount = keyof typeof amounts;
+
+/** A date or a lighter lesson can give an amount between the usual choices. Keep it visible when editing. */
+export function LessonAmount({
+  value,
+  words: { t, n },
+  allowNone,
+  onChange,
+}: {
+  value: number;
+  words: Words;
+  allowNone?: boolean;
+  onChange: (lines: number) => void;
+}) {
+  const [initial] = useState(value);
+  const choices = (Object.keys(amounts) as Amount[])
+    .filter((id) => allowNone || id !== "none")
+    .map((id) => ({ value: String(amounts[id]), label: t(`amount.${id}`) }));
+  if (!choices.some((option) => option.value === String(initial))) {
+    choices.push({ value: String(initial), label: t("lines", n(initial)) });
+    choices.sort((a, b) => Number(a.value) - Number(b.value));
+  }
+  return (
+    <Segmented
+      className="lesson-amount"
+      label={t("newLines")}
+      value={String(value)}
+      choices={choices}
+      onChange={(value) => onChange(Number(value))}
+    />
+  );
+}
 
 function Field({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
@@ -36,11 +67,11 @@ export function PlanFields({
   plan: Plan;
   onChange: (plan: Plan) => void;
 }) {
-  const { t, n } = useWords(catalog);
+  const words = useWords(catalog);
+  const { t, n } = words;
   const [other, setOther] = useState(!minutes.includes(plan.minutes));
   const set = (changes: Partial<Plan>) => onChange({ ...plan, ...changes });
   const maintains = plan.path === "maintain";
-  const amount = (Object.keys(amounts) as Amount[]).find((id) => amounts[id] === plan.newLines);
   const orders = ["start", "from", "backward"] as const;
   const [order, setOrder] = useState<(typeof orders)[number]>(
     plan.order === "backward" ? "backward" : plan.start > 1 ? "from" : "start",
@@ -103,15 +134,12 @@ export function PlanFields({
       </Field>
       {!maintains && (
         <Field title={t("newLines")} hint={t("newLinesHint")}>
-          <Segmented
-            label={t("newLines")}
-            value={amount}
-            choices={(Object.keys(amounts) as Amount[]).map((value) => ({
-              value,
-              label: t(`amount.${value}`),
-            }))}
+          <LessonAmount
+            words={words}
+            value={plan.newLines}
+            allowNone
             // Chosen again, it is not put off any more.
-            onChange={(value) => set({ newLines: amounts[value], newFrom: null })}
+            onChange={(newLines) => set({ newLines, newFrom: null })}
           />
         </Field>
       )}

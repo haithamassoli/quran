@@ -179,10 +179,13 @@ export function Today({
   const raise = goal?.raise ?? target?.raise;
   const move = target?.move;
   const end = goal?.goal.day ?? target?.target.by;
+  const finish =
+    target?.end != null ? dayDate(target.end, { day: "numeric", month: "long" }) : null;
   const adjust = end != null && !paused && (raise || move) && (
     <Adjust
       title={t("aimAdjust")}
       note={t("aimKeep")}
+      quiet={plan.quiet}
       rate={plan.newLines}
       end={end}
       amount={(lines) => t("lines", n(lines))}
@@ -232,12 +235,13 @@ export function Today({
               <p className="text-muted-foreground">
                 {!target.pagesLeft
                   ? t("goalKnown")
-                  : !plan.quiet && t("goalLeft", n(target.pagesLeft))}{" "}
+                  : !plan.quiet && t("aimLeft", { pages: t("goalLeft", n(target.pagesLeft)) })}{" "}
                 {target.end !== null &&
+                  finish &&
                   (target.onTime || end == null || plan.quiet
-                    ? t("aimBy", { day: dayDate(target.end, { day: "numeric", month: "long" }) })
+                    ? t("aimBy", { day: finish })
                     : t("aimLate", {
-                        day: dayDate(target.end, { day: "numeric", month: "long" }),
+                        day: finish,
                         days: t("lateDays", n(target.end - end)),
                       }))}
               </p>
