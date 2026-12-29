@@ -199,6 +199,7 @@ export const places = {
   RECITER: { title: "Audio.reciter", way: "Reader.listening" },
   SPEED: { title: "Audio.speed", way: "Reader.listening" },
   TAFSIRS: { title: "Study.picker", way: "Study.tafsir" },
+  PROGRESS: { title: "Progress.title", way: "Reader.settings" },
 } as const;
 
 interface Setting {

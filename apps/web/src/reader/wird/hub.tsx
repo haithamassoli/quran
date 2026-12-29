@@ -11,7 +11,7 @@ import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
 import { Gallery, Preview } from "./gallery";
 import { ByHand } from "./hand";
 import type { Command, Offer, Progress as Period, PlanCommand, Which } from "./model";
-import { Halves, icons, keyOf, pastWirdsOf, Tabs, wirdsOf } from "./parts";
+import { Halves, icons, keyOf, Tabs, wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { useWird } from "./store";
 import { AddWird, Today } from "./today";
@@ -43,6 +43,7 @@ export function WirdSheet({
   onHifz,
   onReminders,
   onBack,
+  first,
 }: {
   onClose: () => void;
   /** «تابع القراءة»: back to the page, or to [page]; or to the tafsir, whose time counts for its own wird. */
@@ -51,6 +52,8 @@ export function WirdSheet({
   onReminders: () => void;
   /** Opened from its row in Settings, on what the wirds ask: the way back there, which a saved change takes too. */
   onBack?: () => void;
+  /** The section it opens on. With one it is «وردي» itself from the start, and [onBack] leads out of it at any time. */
+  first?: Tab;
 }) {
   const wird = useWird();
   const { record, on, khatma, today, book, send, next } = wird;
@@ -59,15 +62,15 @@ export function WirdSheet({
   const back = useTranslations("Navigation")("back");
   const reminders = useTranslations("Reminders");
   const wirds = wirdsOf(record);
-  const [tab, setTab] = useState<Tab>("today");
+  const [tab, setTab] = useState<Tab>(first ?? "today");
   /** The screens on the way to the one shown, which is the last. */
   const [way, setWay] = useState<Screen[]>([
-    { at: onBack && wirds.length ? "wirds" : "home" } as Screen,
+    { at: onBack && !first && wirds.length ? "wirds" : "home" } as Screen,
   ]);
   const screen = way.at(-1) ?? { at: "home" };
   const go = (to: Screen) => setWay([...way, to]);
   // Until «وردي» itself was shown, a wird begun from Settings for one: from then on it is the hub as always.
-  const [editing, setEditing] = useState(onBack !== undefined);
+  const [editing, setEditing] = useState(onBack !== undefined && !first);
   const home = () => {
     setEditing(false);
     setWay([{ at: "home" }]);
@@ -76,7 +79,8 @@ export function WirdSheet({
   const sideways = useMedia(sidewaysQuery);
   const [bar, setBar] = useState<HTMLElement | null>(null);
   // With nothing to look back at there are no tabs, and the way out of «تقدّمي» would be gone.
-  const shown = pastWirdsOf(record).length > 0 ? tab : "today";
+  const begun = book.begun();
+  const shown = begun ? tab : "today";
   const place = `${way.length}-${screen.at}-${shown}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the place is what changed, not what is read.
   useEffect(() => {
@@ -94,7 +98,8 @@ export function WirdSheet({
     home();
   };
   const pagesFirst = main?.pages === true;
-  const leave = way.length > 1 ? () => setWay(way.slice(0, -1)) : editing ? onBack : undefined;
+  const leave =
+    way.length > 1 ? () => setWay(way.slice(0, -1)) : editing || first ? onBack : undefined;
   const saved = editing && onBack ? onBack : home;
   const title =
     screen.at === "hand"
@@ -159,7 +164,7 @@ export function WirdSheet({
       <div className="wird @container" data-screen={screen.at}>
         {screen.at === "home" && (
           <>
-            {pastWirdsOf(record).length > 0 && (
+            {begun && (
               <Tabs bar={bar}>
                 <Segmented
                   label={t("title")}

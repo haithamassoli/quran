@@ -19,6 +19,7 @@ import {
   AyahSheet,
   DisplaySheet,
   IndexDrawer,
+  ProgressCard,
   RecitationDock,
   SearchSheet,
   SettingsSheet,
@@ -26,6 +27,7 @@ import {
   TafsirPage,
   TafsirPicker,
 } from "./parts";
+import { mayHaveProgress } from "./progress/present";
 import { usedVoice, voiceEngine } from "./voice-follow";
 
 const next = [
@@ -44,6 +46,8 @@ const next = [
   loadPlayer,
   loadMediaSession,
   SettingsSheet.ask,
+  // With the Kotlin core: Settings then opens with the card whole, for who has something in it.
+  () => (mayHaveProgress() ? ProgressCard.ask() : Promise.resolve()),
   // Heavier than all of these together, for a reader who has used it: the tap that starts it has to find it there
   // (voice-follow.tsx).
   () => (usedVoice() ? voiceEngine.ask() : Promise.resolve()),

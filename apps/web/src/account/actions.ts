@@ -10,7 +10,7 @@ import { annotationsKey, forgetAnnotations } from "@/reader/annotations/store";
 import { stateKey } from "@/reader/aside";
 import { currentTab, replaceData } from "@/reader/backup/tabs";
 import { snapshot, undoKey } from "@/reader/backup/undo";
-import { hifzKey } from "@/reader/hifz/store";
+import { hifzKey } from "@/reader/hifz/present";
 import { favoriteKeys } from "@/reader/listening/favorites";
 import { savedKey, slotsKey } from "@/reader/navigation/library";
 import { pageKey, pageTimeKey } from "@/reader/place";

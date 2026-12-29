@@ -21,9 +21,12 @@ import {
   BackupRows,
   MemorizationRows,
   MemorizedScope,
+  ProgressCard,
   ReminderRows,
 } from "./parts";
 import { canVibrate } from "./practice/chime";
+import { mayHaveProgress, subscribeProgress } from "./progress/present";
+import { ProgressStart } from "./progress/start";
 import { pushSupported, remindersOffered } from "./reminders/present";
 import type { BooleanKey, Preferences } from "./settings";
 import {
@@ -45,6 +48,7 @@ import { ThemeChoice } from "./theme-choice";
 import { Tour } from "./tour";
 import type { Catalog } from "./types";
 import { useMedia } from "./window-shape";
+import "./progress/progress.css";
 
 /**
  * Settings, shaped by the window as on Android and iOS (native `settings/SettingsScreen.kt` and
@@ -85,6 +89,7 @@ export function SettingsSheet({
   const [undo, setUndo] = useState(false);
   const coloured = coloursPage(preferences.ornaments);
   const signedIn = useSyncExternalStore(subscribeAccount, hasAccount, () => false);
+  const progress = useSyncExternalStore(subscribeProgress, mayHaveProgress, () => false);
   useEffect(() => {
     void hasUndo().then(setUndo, () => setUndo(false));
   }, []);
@@ -188,7 +193,17 @@ export function SettingsSheet({
       {hasSearchTerm(query) ? (
         <SettingsResults results={find(query)} onOpen={open} />
       ) : (
-        <SettingsDirectory chosen={wide ? chosen : undefined} onOpen={open} />
+        <>
+          {/* Empty while the code of the card is on its way, and as high by then as it will be. */}
+          <div className="progress-place">
+            {progress ? (
+              <ProgressCard onOpen={onLeave} />
+            ) : (
+              <ProgressStart onOpen={() => onLeave("WIRD")} />
+            )}
+          </div>
+          <SettingsDirectory chosen={wide ? chosen : undefined} onOpen={open} />
+        </>
       )}
     </>
   );

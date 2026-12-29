@@ -3,6 +3,7 @@ import { dayNumber } from "../days";
 import { fakeBrowser } from "../fake-browser";
 import type { Ayah, Word } from "../types";
 import type { Answer, Command, Grade, HifzRecord } from "./model";
+import { hifzKey } from "./present";
 
 const stored = fakeBrowser();
 /** The store of a tab of its own. */
@@ -38,7 +39,7 @@ it("adds to what another tab wrote meanwhile", async () => {
 });
 
 it("copies a record it cannot read aside, before the first change takes its place", async () => {
-  const { hifzKey, hifzRecord, sendHifz } = await tab();
+  const { hifzRecord, sendHifz } = await tab();
   const unreadableKey = `${hifzKey}.unreadable`;
   stored.set(hifzKey, '{"units": broken');
   expect(hifzRecord().units).toEqual([]);

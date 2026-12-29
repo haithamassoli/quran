@@ -12,6 +12,12 @@ export const loadListening = localized(() => import("./listening").then((m) => m
 export const loadPractice = localized(() => import("./practice").then((m) => m.Practice));
 export const loadHifz = localized(() => import("./hifz/hub").then((m) => m.Hifz));
 export const loadWirdSheet = localized(() => import("./wird/hub").then((m) => m.WirdSheet));
+export const loadProgressScreen = localized(() =>
+  import("./progress/screen").then((m) => m.ProgressScreen),
+);
+export const loadProgressCard = localized(() =>
+  import("./progress/card").then((m) => m.ProgressCard),
+);
 // The count of «وردي» and its chip bring the Kotlin core: only for a reader who has a record of it.
 const loadWirdChip = localized(() => import("./wird/in-reader").then((m) => m.WirdChip));
 const loadWirdCount = localized(() => import("./wird/in-reader").then((m) => m.WirdCount));

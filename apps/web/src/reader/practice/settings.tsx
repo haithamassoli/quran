@@ -9,6 +9,7 @@ import type { SettingId } from "../settings-catalog";
 import { subscribeTo } from "../stored";
 import { ReaderSwitch } from "../switch";
 import { canVibrate } from "./chime";
+import { practiceKey } from "./present";
 import {
   type Action,
   type PageResult,
@@ -41,7 +42,7 @@ export type Preferences = Training & {
   vibration?: boolean;
 };
 
-export const practiceKey = "aywabayan.practice";
+export { practiceKey };
 export const defaults: Preferences = { color: "orange", byWord: false, seconds: 1, marks: {} };
 
 const size = (value: unknown) => Object.keys(value ?? {}).length;

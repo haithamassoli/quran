@@ -98,7 +98,7 @@ export function Hifz({
   onRead,
   onPortion,
   onRecite,
-  first = "today",
+  first,
   onBack,
   onReminders,
 }: {
@@ -111,7 +111,10 @@ export function Hifz({
   onRecite: (page: number) => void;
   /** The section it opens on. */
   first?: Tab;
-  /** Opened from its row in Settings, on the settings of the plan: the way back there. */
+  /**
+   * Opened from its row in Settings, on the settings of the plan: the way back there. With a [first] section it is
+   * «حفظي» itself from the start, and this leads out of it at any time.
+   */
   onBack?: () => void;
   onReminders: () => void;
 }) {
@@ -125,12 +128,15 @@ export function Hifz({
   const reminders = useTranslations("Reminders");
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
-  const [tab, setTab] = useState<Tab>(first);
+  const [tab, setTab] = useState<Tab>(
+    // A map of nothing is no place to begin.
+    first === "progress" && hifz.book.nothingMemorized ? "today" : (first ?? "today"),
+  );
   const [screen, go] = useState<Screen>({
-    at: !view.started ? "start" : onBack ? "plan" : "home",
+    at: !view.started ? "start" : onBack && !first ? "plan" : "home",
   });
   // Until «حفظي» itself was shown, a plan begun from Settings for one: from then on it is the hub as always.
-  const [editing, setEditing] = useState(onBack !== undefined);
+  const [editing, setEditing] = useState(onBack !== undefined && !first);
   const [draft, setDraft] = useState<Draft>(new Map());
   const [plan, setPlan] = useState<Plan>(record.plan);
   const [range, setRange] = useState<MemorizationPassage>();
@@ -153,7 +159,8 @@ export function Hifz({
     go({ at: "home" });
   };
   const up = parent(screen, view.started);
-  const leave = editing && (screen.at === "plan" || !up) ? onBack : up && (() => go(up));
+  const leave =
+    up && !(editing && screen.at === "plan") ? () => go(up) : editing || first ? onBack : undefined;
   const pages = pagesIn(draft);
 
   function choose(path: Path) {
