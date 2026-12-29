@@ -74,6 +74,8 @@
     <string name="wird_rest">يوم راحة</string>
     <!-- An amount of none, in the narrow row of a weekday -->
     <string name="wird_rest_short">راحة</string>
+    <!-- In place of a zero, which in this font is a small dot that nobody reads as a number -->
+    <string name="wird_not_begun">لم تبدأ بعد</string>
     <string name="wird_due">لم يتم بعد</string>
     <string name="wird_progress_of">%1$s من %2$s</string>
     <string name="wird_khatma_starts">تبدأ %1$s</string>

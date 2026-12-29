@@ -21,9 +21,10 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 
 ## Beginning one
 
-- The first screen is a list of ready wirds, and «أضف وردًا» in «تعديل الأوراد» opens the same list later. Each shows
-  what it comes to before it begins, and what it changes of the wirds there are. «ورد مخصص» makes one by hand, on the
-  page that also changes it afterwards.
+- The first screen is a list of ready wirds, and «أضف وردًا» opens the same list later, under the wirds of the day and
+  in «تعديل الأوراد». It is in words because the + beside a wird adds what was read. Each shows what it
+  comes to before it begins, and what it changes of the wirds there are. «ورد مخصص» makes one by hand, on the page that
+  also changes it afterwards.
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
 - What a wird comes to a prayer is a hint. A day has one portion and one reminder, not five.

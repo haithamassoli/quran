@@ -1,16 +1,19 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -39,7 +42,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The other wirds of today, and «حفظي», which keeps its own count. */
+/** The other wirds of today, «حفظي», which keeps its own count, and the way to add one. */
 @Composable
 internal fun OtherWirds(
     now: WirdShown,
@@ -49,7 +52,9 @@ internal fun OtherWirds(
 ) {
     val others = if (now.on.paused) emptyList() else now.on.stands.drop(1)
     val hifz = now.hifz
-    val count = others.size + if (hifz == null) 0 else 1
+    // A pause has one thing to do, which is to end it.
+    val adds = !now.on.paused
+    val count = others.size + (if (hifz == null) 0 else 1) + if (adds) 1 else 0
     // An empty column would still take a gap of its own in the list.
     if (count == 0) return
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
@@ -77,13 +82,15 @@ internal fun OtherWirds(
                 stringResource(Res.string.hifz_title),
                 hifz.line(now.on.paused),
                 onClick = doors.hifz,
-                shape = joinedShape(count - 1, count),
+                shape = joinedShape(others.size, count),
                 leading = {
                     val share = if (hifz.total == 0) 0f else hifz.done / hifz.total.toFloat()
                     RingedIcon(share, Res.drawable.ic_pages_map)
                 },
             )
         }
+        // In words: a + alone already stands beside each wird, for adding what was read.
+        if (adds) AddWirdRow(doors, joinedShape(count - 1, count))
     }
 }
 
@@ -132,23 +139,24 @@ internal fun SurahCheck(
     val mark = rememberSurahMark(send)
     val inApp = surah in read.surahs
     val label = stringResource(Res.string.wird_surah_check, surahTitle(surah))
-    FilledTonalIconToggleButton(
-        checked = inApp || surah in read.handSurahs,
+    val checked = inApp || surah in read.handSurahs
+    // An empty circle until then: a check in it, however faint, reads as done.
+    OutlinedIconToggleButton(
+        checked = checked,
         onCheckedChange = { mark(read.day, surah, it) },
         enabled = !inApp,
         shapes = IconButtonDefaults.toggleableShapes(),
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+        border = if (checked) null else BorderStroke(2.dp, scheme.outline),
         colors =
-            IconButtonDefaults.filledTonalIconToggleButtonColors(
-                containerColor = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
+            IconButtonDefaults.outlinedIconToggleButtonColors(
                 checkedContainerColor = scheme.primary,
                 checkedContentColor = scheme.onPrimary,
                 // Not faint: it is as done as one marked by hand.
                 disabledContainerColor = scheme.primary,
                 disabledContentColor = scheme.onPrimary,
             ),
-    ) { Icon(painterResource(Res.drawable.ic_check), label) }
+    ) { if (checked) Icon(painterResource(Res.drawable.ic_check), null) }
 }
 
 @Composable

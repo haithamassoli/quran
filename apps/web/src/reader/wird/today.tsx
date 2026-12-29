@@ -27,9 +27,25 @@ function detail(stand: Stand, words: WirdWords) {
   return t("pagesRead", { pages: words.progress(stand) });
 }
 
+/** The way to another wird, at the end of a list of those there are. */
+export function AddWird({ words, open }: { words: WirdWords; open: () => void }) {
+  return (
+    <button type="button" className="wird-row" onClick={open}>
+      <span className="wird-tile">
+        <Plus aria-hidden />
+      </span>
+      <Lines title={words.t("add")} />
+      <Lead />
+    </button>
+  );
+}
+
 /** The large ring of the main wird, with what it counts in the middle. */
 function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
-  const { t, amountAfter } = words;
+  const { t, amount, amountAfter } = words;
+  // In place of a zero, which in this font is a small dot that nobody reads as a number.
+  const none = stand.value === 0;
+  const settled = stand.state === "done" || stand.state === "rest";
   const under =
     stand.state === "done"
       ? t("done")
@@ -41,10 +57,23 @@ function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
   return (
     <Ring share={shareOf(stand)} size={208} stroke={9} wavy className="wird-hero-ring">
       <span className="text-sm font-semibold text-primary">{words.name(stand)}</span>
-      <span className="text-6xl leading-none font-bold tabular-nums">
-        {formatNumber(stand.value)}
-      </span>
-      <span className="text-sm text-muted-foreground">{under}</span>
+      {none ? (
+        <>
+          <span className="text-2xl font-bold">{settled ? under : t("notBegun")}</span>
+          {!settled && (
+            <span className="text-sm text-muted-foreground">
+              {stand.state === "open" ? t("offer.open") : amount(stand.target, stand.pages)}
+            </span>
+          )}
+        </>
+      ) : (
+        <>
+          <span className="text-6xl leading-none font-bold tabular-nums">
+            {formatNumber(stand.value)}
+          </span>
+          <span className="text-sm text-muted-foreground">{under}</span>
+        </>
+      )}
     </Ring>
   );
 }
@@ -96,6 +125,7 @@ export function Today({
   week,
   words,
   add,
+  addWird,
   openHifz,
   again,
   readOn,
@@ -109,6 +139,8 @@ export function Today({
   words: WirdWords;
   /** Adds by hand to [kind]. */
   add: (kind: Kind) => void;
+  /** To the wirds there are to begin. */
+  addWird: () => void;
   openHifz: () => void;
   /** Another khatma after a finished one. */
   again: () => void;
@@ -221,7 +253,7 @@ export function Today({
                 {on.paused ? null : surah ? (
                   <button
                     type="button"
-                    className="wird-plus"
+                    className="wird-plus wird-mark"
                     aria-label={surah.name}
                     aria-pressed={surah.marked || surah.read}
                     // Read here, there is no mark to take back.
@@ -244,6 +276,8 @@ export function Today({
             );
           })}
           <HifzRow words={words} open={openHifz} />
+          {/* In words: a + alone already stands beside each wird, for adding what was read. */}
+          {!on.paused && <AddWird words={words} open={addWird} />}
         </div>
       }
       foot={

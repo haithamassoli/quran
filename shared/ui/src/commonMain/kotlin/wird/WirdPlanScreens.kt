@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.wird
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.wird.WirdKind
@@ -26,12 +26,12 @@ import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
 import com.haithamassoli.aywabayan.ui.hifz.IconTile
 import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.navigation.WirdAddRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_add_more
@@ -59,24 +59,38 @@ internal fun WirdPlansScreen(
         return
     }
     HifzPanes(title, doors.back, foot = null, first = {
-        JoinedRows(now.current) { one, shape ->
-            HifzRow(
-                one.name(),
-                now.asks(one),
-                onClick = { doors.open(WirdEditRoute(one.kind, one.surah)) },
-                shape = shape,
-                leading = { IconTile(one.kind.icon, mirrored = one.kind == WirdKind.TAFSIR) },
-            )
+        JoinedRows(now.current + null) { one, shape ->
+            if (one == null) {
+                AddWirdRow(doors, shape)
+            } else {
+                HifzRow(
+                    one.name(),
+                    now.asks(one),
+                    onClick = { doors.open(WirdEditRoute(one.kind, one.surah)) },
+                    shape = shape,
+                    leading = { IconTile(one.kind.icon, mirrored = one.kind == WirdKind.TAFSIR) },
+                )
+            }
         }
-        SecondaryButton(
-            stringResource(Res.string.wird_add_more),
-            { doors.open(WirdAddRoute) },
-            Modifier.fillMaxWidth(),
-        )
     }, second = {
         SectionTitle(Res.string.wird_reminder_title)
         HifzGroup { WirdReminderRows() }
     })
+}
+
+/** The way to another wird, at the end of a list of those there are. */
+@Composable
+internal fun AddWirdRow(
+    doors: WirdDoors,
+    shape: Shape,
+) {
+    HifzRow(
+        stringResource(Res.string.wird_add_more),
+        line = null,
+        onClick = { doors.open(WirdAddRoute) },
+        shape = shape,
+        leading = { IconTile(Res.drawable.ic_add) },
+    )
 }
 
 /** What a wird asks of a week, in a line: «١٥ دقيقة في اليوم», «٣ س و١٥ د في الأسبوع». */
