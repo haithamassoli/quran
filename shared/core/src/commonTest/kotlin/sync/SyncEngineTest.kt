@@ -8,15 +8,16 @@ import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzGoal
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzLearned
 import com.haithamassoli.aywabayan.core.hifz.HifzPart
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
 import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTarget
-import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.aimedAt
 import com.haithamassoli.aywabayan.core.hifz.scopeRequest
@@ -329,6 +330,25 @@ class SyncEngineTest {
     }
 
     @Test
+    fun anAyahLearnedOnTwoDevicesWasLearnedOnTheFirstDay() {
+        fun lesson(
+            day: Int,
+            to: Int,
+        ) = HifzCommand.Recite(listOf(HifzRecitation(1, NOON + day, HifzStrength.STRONG, from = 1, to = to)))
+        phone.hifz(HifzCommand.Begin(HifzPlan(newLines = 3), emptyList()), TODAY - 8)
+        meet(phone, tablet)
+        phone.hifz(lesson(day = 0, to = 2), TODAY - 8)
+        tablet.hifz(lesson(day = 8, to = 5), TODAY)
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        val learned =
+            phone.record.hifz.units
+                .single()
+                .learned
+        assertEquals(listOf(HifzLearned(TODAY - 8, 1, 2), HifzLearned(TODAY, 3, 5)), learned)
+    }
+
+    @Test
     fun recitationsOnTwoDevicesAllCount() {
         phone.hifz(HifzCommand.Begin(HifzPlan(), (0..5).map { HifzKnown(it) }))
         meet(phone, tablet)
@@ -382,6 +402,26 @@ class SyncEngineTest {
                 ?.read,
         )
         assertEquals(3, phone.today.khatma)
+    }
+
+    @Test
+    fun aLateKhatmaMarkedOnTwoDevicesAsksForAllThatIsLeftOnceItIsRaised() {
+        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(end = TODAY), TODAY - 6, last = 21), TODAY - 6)
+        meet(phone, tablet)
+        phone.wird(WirdCommand.Add(TODAY, 10))
+        tablet.wird(WirdCommand.Add(TODAY, 9))
+        meet(phone, tablet)
+        assertSame(phone, tablet)
+        // Each marked the first pages there were.
+        assertEquals(10, phone.today.khatma)
+        phone.wird(assertNotNull(khatmaLate(phone.record.wird, TODAY)?.raise).command)
+        val left = wirdOn(phone.record.wird, TODAY, TODAY).stands.first().left
+        phone.wird(WirdCommand.Add(TODAY, left))
+        assertEquals(
+            TODAY,
+            phone.record.wird.khatma
+                ?.finished,
+        )
     }
 
     @Test
@@ -447,28 +487,35 @@ class SyncEngineTest {
 
     @Test
     fun theLessonOfTheDayIsOfTheTargetThatStays() {
-        phone.hifz(HifzCommand.Begin(HifzPlan(newLines = 3), emptyList()))
-        meet(phone, tablet)
-        for ((device, surah) in listOf(phone to 67, tablet to 18)) {
-            val target = HifzTarget(HifzScope(surahs = listOf(surah)))
-            device.hifz(
-                HifzCommand.Plan(
-                    device.record.hifz.plan
-                        .aimedAt(target, lines = 8),
-                ),
+        fun aim(
+            lines: Int,
+            vararg surahs: Int,
+        ): (HifzPlan) -> HifzPlan = { it.aimedAt(HifzTarget(HifzScope(surahs = surahs.toList())), lines) }
+        val changes =
+            listOf(
+                aim(8, 67) to aim(8, 18),
+                aim(15, 67) to aim(3, 67, 68),
+                // Who sets out for something needs lessons, whatever the other device had them put to.
+                aim(3, 67) to { plan: HifzPlan -> plan.copy(newLines = 0) },
             )
+        for ((here, there) in changes) {
+            for (first in listOf(true, false)) {
+                val server = Server()
+                val phone = Device(server)
+                val tablet = Device(server)
+                phone.hifz(HifzCommand.Begin(HifzPlan(newLines = 3), emptyList()))
+                meet(phone, tablet)
+                phone.hifz(HifzCommand.Plan(here(phone.record.hifz.plan)))
+                tablet.hifz(HifzCommand.Plan(there(tablet.record.hifz.plan)))
+                // The portion worked out again is one change more to exchange.
+                repeat(2) { if (first) meet(tablet, phone) else meet(phone, tablet) }
+                assertSame(phone, tablet)
+                val hifz = phone.record.hifz
+                val fresh = HifzRecord().after(HifzCommand.Begin(hifz.plan, emptyList()), TODAY)
+                assertEquals(fresh.day?.items, hifz.day?.items)
+                assertTrue(assertNotNull(hifz.day).items.any { it.part == HifzPart.NEW })
+            }
         }
-        // The portion worked out again is one change more to exchange.
-        repeat(2) { meet(tablet, phone) }
-        assertSame(phone, tablet)
-        val hifz = phone.record.hifz
-        val surah = assertNotNull(hifz.plan.target).scope.surahs.single()
-        val lessons =
-            hifz.day
-                ?.items
-                .orEmpty()
-                .filter { it.part == HifzPart.NEW }
-        assertEquals(setOf(surah), lessons.map { MushafUnits.of(it.unit)?.surah }.toSet())
     }
 
     @Test

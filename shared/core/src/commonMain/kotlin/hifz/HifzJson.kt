@@ -50,7 +50,8 @@ fun HifzRecord.repaired(): HifzRecord {
                 .distinctBy { it.id }
                 .sortedBy { it.id }
                 .map { unit ->
-                    unit.copy(before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) })
+                    val before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) }
+                    unit.told(::valid).copy(before = before?.told(::valid)?.copy(before = null))
                 },
         pairs =
             pairs
@@ -91,6 +92,10 @@ fun HifzRecord.repaired(): HifzRecord {
             ),
     )
 }
+
+/** With only the lessons that are of its own ayahs. */
+private fun HifzUnit.told(valid: (id: Int, from: Int, to: Int) -> Boolean) =
+    copy(learned = learned.filter { valid(id, it.from, it.to) })
 
 private const val MOST_MINUTES = 600
 private const val SECONDS_IN_HOUR = 3600

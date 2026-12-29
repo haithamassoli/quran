@@ -101,11 +101,11 @@ internal fun HifzRecord.lastLesson(
     }
 }
 
-/** How far the days are looked through: years, and to the day the reader chose when that is further still. */
+/** How far the days are looked through: years, and as many after the day the reader chose, for one that is late. */
 internal fun farthest(
     today: Int,
     by: Int? = null,
-): Int = maxOf(today + FARTHEST_LESSON, by ?: today)
+): Int = maxOf(today, by ?: today) + FARTHEST_LESSON
 
 /** The lines of today's lesson that are memorized already; `null` when today has none. */
 private fun HifzRecord.learnedToday(today: Int): Int? {

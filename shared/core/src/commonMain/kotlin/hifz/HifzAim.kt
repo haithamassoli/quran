@@ -32,20 +32,26 @@ fun HifzRecord.inTime(
 }
 
 /**
- * With today's lesson worked out again when it is of something else than the target: two devices set out for two things
- * apart from each other, and the sync kept the target of one with the portion of the other.
+ * With today's lesson worked out again when it is not the one the plan has: two devices set out for something apart from
+ * each other, and the sync kept the target of one with the portion of the other. A lesson begun stays while it is of the
+ * target.
  */
 internal fun HifzRecord.towardsTarget(): HifzRecord {
     val scope = plan.target?.scope
-    val lessons =
-        day
-            ?.items
-            .orEmpty()
-            .filter { it.part == HifzPart.NEW && !it.done }
-    if (scope == null || day == null || lessons.isEmpty()) return this
-    val of = scope.resolved().ids
-    return if (lessons.all { it.unit in of }) this else planned(day.day)
+    if (scope == null || day == null) return this
+    val again = planned(day.day)
+    val lessons = day.lessons
+    val stands =
+        if (lessons.any { it.done }) {
+            val of = scope.resolved().ids
+            lessons.all { it.done || it.unit in of }
+        } else {
+            lessons == again.day?.lessons
+        }
+    return if (stands) this else again
 }
+
+private val HifzDay.lessons get() = items.filter { it.part == HifzPart.NEW }
 
 /** The command that makes [plan] the reader's: the first one for who has none yet. */
 fun HifzRecord.planning(plan: HifzPlan): HifzCommand =

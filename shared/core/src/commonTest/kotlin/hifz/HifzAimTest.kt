@@ -83,6 +83,15 @@ class HifzAimTest {
     }
 
     @Test
+    fun aDayYearsAwayThatIsMissedCanStillBeMoved() {
+        val whole = HifzScope(juzs = (1..30).toList())
+        val plan = HifzPlan(weekdays = setOf(0)).aimedAt(HifzTarget(whole, SUNDAY + 12 * 365))
+        val record = begun(assertNotNull(HifzRecord().inTime(plan, SUNDAY)))
+        assertTrue(record.target().onTime)
+        assertNotNull(record.target(SUNDAY + 400).move)
+    }
+
+    @Test
     fun withoutADayNothingIsLateAndWithoutLinesThereIsNoEnd() {
         val open = begun(HifzPlan(newLines = 3).aimedAt(HifzTarget(Amma)))
         assertEquals(true, open.target(SUNDAY + 900).onTime)

@@ -90,13 +90,28 @@ internal fun HifzUnit.beyond(
         .map { HifzLearned(day, it.first, it.last) }
 }
 
+/** When each of [ayahs] was first memorized: two devices can both have had a lesson, or one of them more of it. */
+internal fun List<HifzLearned>.firstTimes(ayahs: IntRange): List<HifzLearned> =
+    ayahs
+        .mapNotNull { ayah -> filter { ayah in it.from..it.to }.minOfOrNull { it.day }?.let { ayah to it } }
+        .fold(emptyList()) { parts, (ayah, day) ->
+            val last = parts.lastOrNull()?.takeIf { it.day == day && it.to == ayah - 1 }
+            if (last == null) parts + HifzLearned(day, ayah, ayah) else parts.dropLast(1) + last.copy(to = ayah)
+        }
+
 /** Adds [result], in the place of an earlier one of the same moment. The oldest go into the base. */
 internal fun HifzUnit.with(result: HifzResult): HifzUnit {
     val all = (results.filter { it.at != result.at } + result).sortedBy { it.at }
     val old = all.dropLast(KEPT_RESULTS)
     // Recited again, the lesson before is settled.
     val open = before.takeIf { all.size == 1 }
-    return copy(base = old.fold(base, HifzState::after), results = all.takeLast(KEPT_RESULTS), before = open)
+    return copy(
+        base = old.fold(base, HifzState::after),
+        results = all.takeLast(KEPT_RESULTS),
+        before = open,
+        // What it was before is about to be forgotten, and tells when the rest of it was memorized.
+        learned = lessons,
+    )
 }
 
 private const val SHORTEST = 5

@@ -38,7 +38,12 @@ internal fun HifzRecord.knowing(known: List<HifzKnown>): HifzRecord {
             if (before == null) {
                 HifzUnit(unit.id, from, to, claimed(part.strength))
             } else {
-                before.said(part.strength).copy(from = minOf(before.from, from), to = maxOf(before.to, to))
+                // What it knew before the app is no lesson of the day the rest of it was memorized on.
+                before.said(part.strength).copy(
+                    from = minOf(before.from, from),
+                    to = maxOf(before.to, to),
+                    learned = before.lessons,
+                )
             }
     }
     return copy(units = next.values.sortedBy { it.id })
