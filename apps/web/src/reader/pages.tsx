@@ -358,6 +358,70 @@ export function revealIn(
 }
 
 /**
+ * Scrolls [el] to the words of page [n] that [wanted] picks, on the page that takes [height] pixels of it from [start]
+ * and is higher than the window. Whether the page has such words.
+ */
+function showWords(
+  el: HTMLElement,
+  { n, start, height }: { n: number; start: number; height: number },
+  wanted: (word: number) => boolean,
+  glide: boolean,
+) {
+  const lines = [...el.querySelectorAll<HTMLElement>(`[data-page="${n}"] [data-word]`)]
+    .filter((word) => wanted(Number(word.dataset.word)))
+    .map((word) => word.getBoundingClientRect());
+  if (!lines.length) return false;
+  const box = el.getBoundingClientRect();
+  const foot = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+  const top = Math.min(...lines.map((line) => line.top)) - box.top;
+  const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
+  // While it glides, what is in sight stays where it is.
+  if (glide && top >= 0 && bottom <= el.clientHeight - foot) return true;
+  const within = { top: top + el.scrollTop - start, bottom: bottom + el.scrollTop - start };
+  el.scrollTo({
+    top: start + revealIn(el.clientHeight, height, within, foot),
+    behavior:
+      glide && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+  });
+  return true;
+}
+
+const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === key;
+
+/**
+ * The page that stands on the stage by itself, the reader turning it. Enlarged it is taller than the window, and the
+ * stage scrolls: it opens at the ayah recited or selected on it and goes on with the recitation, as [Continuous] does.
+ */
+export function Alone({ page, jump, ...props }: PageProps & { page: ReaderPage; jump: number }) {
+  const here = useRef<HTMLSpanElement>(null);
+  const landed = useRef<number>(undefined);
+  const { playing, selected } = props;
+  const reveal = (key: number | undefined, glide = false) => {
+    const el = here.current?.closest<HTMLElement>(".zoomed");
+    if (!el) return false;
+    return showWords(el, { n: page.page, start: 0, height: el.scrollHeight }, ofAyah(key), glide);
+  };
+  // Once for each place asked for, when the page is drawn: its words say where the ayah is.
+  useLayoutEffect(() => {
+    if (landed.current === jump || !here.current?.parentElement?.querySelector("[data-word]"))
+      return;
+    landed.current = jump;
+    if (!reveal(playing)) reveal(selected);
+  });
+  const follow = useEffectEvent(() => reveal(playing, true));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each ayah the voice reaches, and nothing else, moves the page.
+  useEffect(() => {
+    follow();
+  }, [playing]);
+  return (
+    <>
+      <span ref={here} hidden />
+      <Slot number={page.page} page={page} load onLoaded={() => {}} {...props} />
+    </>
+  );
+}
+
+/**
  * Where the scroller goes, in slots from the first, when the window changes from one that shows pages whole to one
  * they are taller than, or back (a phone that turns): [at] the place it had, [page] the one in its middle. That page
  * stays the one read: from its top at the least, or whole.
@@ -651,26 +715,8 @@ export function Continuous({
   const reveal = (n: number, wanted: (word: number) => boolean, glide = false) => {
     const el = ref.current;
     if (!el || !tall) return false;
-    const lines = [...el.querySelectorAll<HTMLElement>(`[data-page="${n}"] [data-word]`)]
-      .filter((word) => wanted(Number(word.dataset.word)))
-      .map((word) => word.getBoundingClientRect());
-    if (!lines.length) return false;
-    const box = el.getBoundingClientRect();
-    const foot = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
-    const top = Math.min(...lines.map((line) => line.top)) - box.top;
-    const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
-    // While it glides, what is in sight stays where it is.
-    if (glide && top >= 0 && bottom <= el.clientHeight - foot) return true;
-    const start = (n - 1) * height;
-    const within = { top: top + el.scrollTop - start, bottom: bottom + el.scrollTop - start };
-    el.scrollTo({
-      top: start + revealIn(el.clientHeight, height, within, foot),
-      behavior:
-        glide && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
-    });
-    return true;
+    return showWords(el, { n, start: (n - 1) * height, height }, wanted, glide);
   };
-  const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === key;
   // After the effects that move the scroller, and again once the page they moved it to is drawn: its words say where
   // the ayah is.
   useLayoutEffect(() => {

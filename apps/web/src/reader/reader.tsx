@@ -49,7 +49,7 @@ import { hintedPage } from "./page-hint";
 import { type PageSize, useEnlarges } from "./page-size";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
-import { askForLetters, Continuous, loadPage, prefetchPage, Retry, Slot } from "./pages";
+import { Alone, askForLetters, Continuous, loadPage, prefetchPage, Retry } from "./pages";
 import {
   AutoScrollBar,
   AyahSheet,
@@ -1625,7 +1625,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                   enlarged={enlarged}
                 />
               ) : alone || !Pager ? (
-                <Slot key={page.page} number={page.page} load onLoaded={() => {}} {...mushaf} />
+                <Alone key={page.page} jump={jumps} {...mushaf} />
               ) : (
                 <>
                   <Pager
