@@ -27,7 +27,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
   also changes it afterwards.
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
-- What a wird comes to a prayer is a hint. A day has one portion and one reminder, not five.
+- What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.
 - «الحفظ» in the list leads to [«حفظي»](hifz.md), which has a portion of its own.
@@ -83,15 +83,19 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 
 - «تذكير بوردي» is off at first and offered on the screen during the first week. It is also in «تعديل الأوراد» and in
   [«الإشعارات والأذان»](reminders.md).
-- Its text gives the whole portion, not what is left. A day that is done, paused or free has none.
+- All the wirds share one reminder. Only a surah can have a time of its own, and what falls on one time comes as one
+  notification. «الكهف» comes after Fajr unless the reader chose otherwise: after Isha its day would be over. «الملك»
+  comes after Isha, whenever the others do. These times stay on the device, as the other reminders do.
+- Its text gives the whole portion, not what is left. What is done, paused or free has none. An answer to one
+  that came before a pause still counts.
 - Its buttons work with the app closed, and the reply takes its place without a sound. «قرأت من مصحفي» adds what the
-  mushaf's wirds still lack, and is missing when only tafsir is left. «إيقاف مؤقت» is for three days, and the reply
-  can make it a week. «تراجع» takes the answer back and removes the notification.
+  mushaf's wirds the notification is about still lack, and is missing when it is about tafsir alone. «إيقاف مؤقت»
+  is for three days, and the reply can make it a week. «تراجع» takes the answer back and removes the notification.
 - After midnight «قرأت من مصحفي» still counts for the day of the reminder, and «إيقاف مؤقت» starts on the new day.
 - The + of the [widget](widgets.md) adds a page or five minutes with the app closed, also after the day is done. It is
   missing while a surah leads, of which a page more says nothing. Android writes to the record at once. iOS counts
-  apart, and the app takes in the last seven days when it opens or refreshes in the background. A day completed there
-  drops that day's reminder.
+  apart, and the app takes in the last seven days when it opens or refreshes in the background. The khatma, reading or
+  tafsir completed there drops that day's reminder, unless it asks for something else too.
 - The widget and the reminder know 40 days ahead. After that they wait for the app.
 
 ## Where the web differs
@@ -112,3 +116,4 @@ The record is in the backup and [synced](../internals/sync.md): what two devices
 - A phone on its side: the ring, the week and the button are seen without scrolling, down to the 310 points Chrome
   leaves on Android. Turn the phone with a form open, or a question over it: what was chosen stays.
 - Answer the reminder with the app killed, then take the answer back.
+- «الملك» beside a khatma, with the reminder after Asr: two notifications, and an answer to one leaves the other.

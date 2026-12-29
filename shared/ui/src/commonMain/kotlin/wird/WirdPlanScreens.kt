@@ -74,7 +74,7 @@ internal fun WirdPlansScreen(
         }
     }, second = {
         SectionTitle(Res.string.wird_reminder_title)
-        HifzGroup { WirdReminderRows() }
+        HifzGroup { WirdReminderRows(now.current) }
     })
 }
 

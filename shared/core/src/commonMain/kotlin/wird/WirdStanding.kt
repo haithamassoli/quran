@@ -100,9 +100,19 @@ fun wirdOn(
 /**
  * What the reader has yet to add on [day] for the mushaf's wirds to be done: the answer to «قرأت من مصحفي». The pages of
  * the khatma come first, as they take time too, and the tafsir is not read from a mushaf. `null` when nothing is left.
+ * A paused day still has it: a notification from before the pause can be answered after it.
+ *
+ * @param asked the wirds the answer is about: a surah can have a reminder of its own.
  */
-fun WirdRecord.toComplete(day: Int): WirdCommand.Add? {
-    val stands = wirdOn(this, day, day).stands.filter { it.pending }
+fun WirdRecord.toComplete(
+    day: Int,
+    asked: (WirdStand) -> Boolean = { true },
+): WirdCommand.Add? {
+    val stands =
+        wirdOn(this, day, day).stands.filter {
+            (it.pending || it.state == WirdState.PAUSED) && it.left > 0 &&
+                asked(it)
+        }
     val khatma = stands.find { it.kind == WirdKind.KHATMA }?.left ?: 0
     val reading = stands.find { it.kind == WirdKind.READING }
     val pages = if (reading?.pages == true) maxOf(khatma, reading.left) else khatma

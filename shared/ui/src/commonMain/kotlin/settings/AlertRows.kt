@@ -86,7 +86,7 @@ private fun PlanReminders(
                 onClick = { open(WirdRoute) },
             )
         } else {
-            WirdReminderRows(Res.drawable.ic_menu_book, asksAccess = false)
+            WirdReminderRows(wird?.current.orEmpty(), Res.drawable.ic_menu_book, asksAccess = false)
         }
     }
     Setting(SettingId.PORTION_REMINDER) {

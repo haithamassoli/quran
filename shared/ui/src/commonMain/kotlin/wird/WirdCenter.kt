@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
 import com.haithamassoli.aywabayan.ui.hifz.localDays
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.isIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -108,14 +109,15 @@ class WirdCenter internal constructor(
     }
 
     /**
-     * An answer to the notification about [day], with the [undo] of the reply it was given to. `null` when there is
-     * nothing more to say and the notification can go.
+     * An answer to the notification about [part] of [day], with the [undo] of the reply it was given to. An empty part
+     * is all of the day. `null` when there is nothing more to say and the notification can go.
      */
     @Throws(Exception::class)
     suspend fun answer(
         id: String,
         day: Int,
         undo: String?,
+        part: String,
     ): WirdReply? {
         // The widget may have read some of it already.
         settle()
@@ -124,7 +126,7 @@ class WirdCenter internal constructor(
                 val record = wird.record.first()
                 val local = today()
                 // On a day lived twice on a trip, what the reminder said is of the record's own day.
-                val rest = record.toComplete(if (day == local) record.today(local) else day)
+                val rest = record.toComplete(if (day == local) record.today(local) else day) { it.isIn(part) }
                 rest?.let { send(it) }
                 words.readReply(day, rest?.let { encodeWirdCommand(it.undone()) }.orEmpty())
             }

@@ -449,7 +449,8 @@
     <string name="hifz_reminder">تذكير بورد الحفظ</string>
     <string name="hifz_reminder_hint">إشعار واحد في أيام خطتك، ما لم تتم وردك</string>
     <string name="hifz_reminder_when">موعد التذكير</string>
-    <string name="hifz_reminder_after">بعد %1$s</string>
+    <!-- PortionAlerts.kt: AFTER_PRAYER_DELAY -->
+    <string name="hifz_reminder_after">بعد %1$s بنصف ساعة</string>
     <string name="hifz_pause_hint">لا ورد حتى تعود إليها</string>
     <string name="hifz_quiet">إخفاء الأعداد والدرجات</string>
     <string name="hifz_quiet_hint">تبقى المراجعة، بلا عدّ ولا نتائج</string>

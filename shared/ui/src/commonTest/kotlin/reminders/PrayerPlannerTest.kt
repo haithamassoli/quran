@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
 import com.haithamassoli.aywabayan.ui.wird.WirdAnswer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +16,7 @@ class PrayerPlannerTest {
             listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"),
             listOf("tasbih", "istighfar", "salawat"),
             listOf("first", "second"),
-        ) { "label %1\$s" }
+        ) { if (it == Res.string.wird_alert_and) "%1\$s %2\$s" else "label %1\$s" }
 
     private val midnight = millis("2026-12-13T21:00:00Z")
 
@@ -278,6 +280,36 @@ class PrayerPlannerTest {
 
         val paused = settings.copy(wirdDays = emptyList(), quietUntil = monday + 2)
         assertEquals(1, planner(paused).events(midnight, 3).size)
+    }
+
+    @Test
+    fun aSurahIsRemindedOfAtItsOwnTimeAndTogetherWithTheOthersAtTheirs() {
+        val friday = (midnight / DAY_MILLIS).toInt() + 5
+        val parts = listOf("plans", "18", "67", "2")
+        val settings =
+            ReminderSettings(wird = true, wirdDays = parts.map { WirdAlert(friday, "<$it>", part = it) })
+
+        fun reminders(settings: ReminderSettings) = planner(settings).events(midnight, 7).map { it.wirdPart to it.body }
+        // «الكهف» before the sunset that ends its day. «الملك» after Isha, when the others are too by themselves.
+        val together = reminders(settings)
+        assertEquals(listOf("18", "plans,67,2"), together.map { it.first })
+        assertEquals("<plans> <67> <2>", together.last().second)
+        val fajr =
+            planner(settings)
+                .days(midnight, 5)
+                .last()
+                .prayers
+                .first()
+        val kahf = planner(settings).events(midnight, 7).first().atMillis
+        assertTrue(kahf > fajr.atMillis && kahf < fajr.atMillis + DAY_MILLIS / 4)
+        // The others after Asr leave «الملك» its night; the reader's own choice goes before that.
+        assertEquals(listOf("18", "plans,2", "67"), reminders(settings.copy(wirdPrayer = 2)).map { it.first })
+        val chosen = readSettings("""{"wird":true,"wirdSurahs":{"18":null,"67":{"prayer":null,"minute":300}}}""")
+        val own = reminders(chosen.copy(wirdDays = settings.wirdDays))
+        assertEquals(listOf("67", "plans,18,2"), own.map { it.first })
+        // Planned by a version that knew no parts: the whole day, answered as such.
+        val old = settings.copy(wirdDays = listOf(WirdAlert(friday, "")))
+        assertEquals(listOf(""), reminders(old).map { it.first })
     }
 
     private companion object {

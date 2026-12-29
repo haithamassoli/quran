@@ -55,7 +55,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
     @Test
     fun readingFromTheMushafDoesTheDayAndSilencesIt() =
         runTest {
-            val reply = assertNotNull(center.answer("wird.read", TODAY, null))
+            val reply = assertNotNull(center.answer("wird.read", TODAY, null, ""))
             assertTrue(wirdOn(wird.record.value, TODAY, TODAY).done)
             assertTrue(
                 TODAY !in
@@ -64,7 +64,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
             )
             assertEquals("done", host.today().state)
 
-            assertNull(center.answer("wird.undo", TODAY, reply.undo))
+            assertNull(center.answer("wird.undo", TODAY, reply.undo, ""))
             assertEquals(
                 0,
                 wird.record.value.khatma
@@ -82,7 +82,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
     @Test
     fun aPauseSilencesBothPortionsUntilItEnds() =
         runTest {
-            val first = assertNotNull(center.answer("wird.pause", TODAY, null))
+            val first = assertNotNull(center.answer("wird.pause", TODAY, null, ""))
             assertEquals(listOf(WirdAnswer.WEEK, WirdAnswer.UNDO), first.answers)
             assertEquals(
                 TODAY + 3,
@@ -90,9 +90,9 @@ internal class WirdCenterTest : MainDispatcherTest() {
                     .first()
                     .day,
             )
-            center.answer("wird.week", TODAY, first.undo)
+            center.answer("wird.week", TODAY, first.undo, "")
             assertEquals(TODAY + 7, Reminders.settings.value.quietUntil)
-            center.answer("wird.undo", TODAY, first.undo)
+            center.answer("wird.undo", TODAY, first.undo, "")
             assertNull(Reminders.settings.value.quietUntil)
             assertEquals(
                 TODAY,
@@ -124,12 +124,61 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(5, center.khatmaPage())
         }
 
+    // «الملك» has a reminder of its own after Isha: an answer to one of the two is not one to the other.
+    @Test
+    fun anAnswerIsAboutTheWirdsItsNotificationAskedFor() =
+        runTest {
+            wird.update { it.after(WirdCommand.Surah(67, (0..6).toSet()), TODAY) }
+            val today = words.alerts(wird.record.value, TODAY).filter { it.day == TODAY }
+            assertEquals(listOf("plans", "67"), today.map { it.part })
+
+            fun left() = wirdOn(wird.record.value, TODAY, TODAY).stands.filter { it.pending }.map { it.kind }
+            val reply = assertNotNull(center.answer("wird.read", TODAY, null, "67"))
+            assertEquals(listOf(WirdKind.KHATMA, WirdKind.READING), left())
+            center.answer("wird.undo", TODAY, reply.undo, "67")
+            center.answer("wird.read", TODAY, null, "plans")
+            assertEquals(listOf(WirdKind.SURAH), left())
+            center.answer("wird.read", TODAY, null, "plans,67")
+            assertEquals(emptyList(), left())
+        }
+
+    // The one of «الكهف» is still there when the one of the khatma is answered with a pause.
+    @Test
+    fun anAnswerAfterAPauseIsStillWrittenDown() =
+        runTest {
+            center.answer("wird.pause", TODAY, null, "plans")
+            val reply = assertNotNull(center.answer("wird.read", TODAY, null, "plans"))
+            assertEquals(listOf(WirdAnswer.UNDO), reply.answers)
+            assertEquals(
+                4,
+                wird.record.value.days
+                    .single()
+                    .handPages,
+            )
+        }
+
+    // It asks for nothing, so nothing else of the day may be what brings its reminder.
+    @Test
+    fun anOpenWirdIsRemindedOfBesideASurah() =
+        runTest {
+            val open =
+                WirdRecord()
+                    .after(WirdCommand.Goal(WirdKind.READING, WirdUnit.OPEN, emptyList()), TODAY)
+                    .after(WirdCommand.Surah(67, (0..6).toSet()), TODAY)
+            assertEquals(
+                listOf("plans" to "wird_alert_open", "67" to "recite_surah"),
+                words.alerts(open, TODAY).filter { it.day == TODAY }.map { it.part to it.body },
+            )
+            val read = open.after(WirdCommand.Add(TODAY, surahs = listOf(67)), TODAY)
+            assertEquals(listOf("plans"), words.alerts(read, TODAY).filter { it.day == TODAY }.map { it.part })
+        }
+
     // The widget of iOS counts apart: «قرأت من مصحفي» means what is left after its taps.
     @Test
     fun anAnswerCountsWhatTheWidgetHasNotTold() =
         runTest {
             host.taps = listOf(WirdTapped(TODAY, pages = 3, minutes = 0, tafsir = 0))
-            center.answer("wird.read", TODAY, null)
+            center.answer("wird.read", TODAY, null, "")
             assertEquals(
                 4,
                 wird.record.value.days
@@ -153,7 +202,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
             val cards = words.cards(surahs, TODAY).associateBy { it.day }
             assertEquals(listOf("surah", "surah"), listOf(TODAY, friday).map { cards.getValue(it).tap })
             assertEquals(listOf(3, 12), listOf(TODAY, friday).map { cards.getValue(it).target })
-            assertEquals(listOf(true, false), listOf(TODAY, friday).map { cards.getValue(it).alone })
+            assertEquals(listOf(true, true), listOf(TODAY, friday).map { cards.getValue(it).alone })
             // A khatma still to begin leads from its first day, though the app was not opened since.
             val later = surahs.after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), friday), TODAY)
             val ahead = words.cards(later, TODAY).associateBy { it.day }

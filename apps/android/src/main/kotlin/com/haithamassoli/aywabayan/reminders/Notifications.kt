@@ -98,9 +98,9 @@ internal suspend fun Context.showReminder(event: ReminderEvent) {
     removeLegacyChannels(manager)
     val channel = channel(event)
     manager.createNotificationChannel(channel)
-    // The wird's has one place, whatever it says, which its answers take over (WirdNotifications.kt).
+    // The wird's has a place of its own, whatever it says, which its answers take over (WirdNotifications.kt).
     val wird = event.kind == ReminderKind.WIRD
-    val tag = if (wird) WIRD_TAG else event.title
+    val tag = if (wird) wirdTag(event.wirdPart) else event.title
     val builder =
         Notification
             .Builder(this, channel.id)

@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.reading.AndroidWirdWidgets
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
@@ -27,16 +28,18 @@ import com.haithamassoli.aywabayan.ui.R as UiR
  */
 
 /**
- * The one place of the wird's notification. Not its title, as the other reminders have: a reply has another title, and
- * must take the place of the reminder it answers.
+ * The one place of the notification about [part] of the wirds. Not its title, as the other reminders have: a reply has
+ * another title, and must take the place of the reminder it answers and of no other. One of a version that knew no
+ * parts has none.
  */
-internal const val WIRD_TAG = "wird"
+internal fun wirdTag(part: String) = if (part.isEmpty()) "wird" else "wird:$part"
 
 /** Followed by the [WirdAnswer.id]: an action each, so that Android keeps a pending intent for each button. */
 internal const val WIRD_ANSWER = "com.haithamassoli.aywabayan.WIRD_ANSWER:"
 
 private const val EXTRA_DAY = "day"
 private const val EXTRA_UNDO = "undo"
+private const val EXTRA_PART = "part"
 
 /** A reply was asked for by a tap; it makes no sound, whatever the reminder's channel does. */
 private const val ANSWERED = "wird_answered"
@@ -54,11 +57,12 @@ internal data class WirdNotice(
     val day: Int,
     val answers: List<WirdAnswer>,
     val undo: String?,
+    val part: String,
 )
 
-internal fun ReminderEvent.wirdNotice() = WirdNotice(title, body, wirdDay, answers, undo = null)
+internal fun ReminderEvent.wirdNotice() = WirdNotice(title, body, wirdDay, answers, undo = null, wirdPart)
 
-internal fun WirdReply.notice() = WirdNotice(title, body, day, answers, undo.ifEmpty { null })
+internal fun WirdReply.notice(part: String) = WirdNotice(title, body, day, answers, undo.ifEmpty { null }, part)
 
 /**
  * How long the notification about [day] stays: until the end of that day where the phone is, as the reminder means it
@@ -88,8 +92,11 @@ internal suspend fun Context.addAnswers(
         val intent =
             Intent(this, ReminderReceiver::class.java)
                 .setAction(WIRD_ANSWER + answer.id)
+                // Android compares pending intents without their extras: two notifications at once would share one.
+                .setData(Uri.fromParts("wird", notice.part, null))
                 .putExtra(EXTRA_DAY, notice.day)
                 .putExtra(EXTRA_UNDO, notice.undo)
+                .putExtra(EXTRA_PART, notice.part)
         // Updated, so that the undo of the last reply is the one a tap sends.
         val tap =
             PendingIntent.getBroadcast(
@@ -111,11 +118,14 @@ internal suspend fun Context.answerWird(
     intent: Intent,
 ) {
     val koin = GlobalContext.get()
+    val part = intent.getStringExtra(EXTRA_PART).orEmpty()
     val reply =
-        koin.get<WirdCenter>().answer(answer, intent.getIntExtra(EXTRA_DAY, 0), intent.getStringExtra(EXTRA_UNDO))
+        koin
+            .get<WirdCenter>()
+            .answer(answer, intent.getIntExtra(EXTRA_DAY, 0), intent.getStringExtra(EXTRA_UNDO), part)
     koin.get<AndroidWirdWidgets>().drawn()
     val manager = getSystemService(NotificationManager::class.java)
-    if (reply == null) manager.cancel(WIRD_TAG, 0) else showWird(reply.notice())
+    if (reply == null) manager.cancel(wirdTag(part), 0) else showWird(reply.notice(part))
 }
 
 private suspend fun Context.showWird(notice: WirdNotice) {
@@ -138,10 +148,10 @@ private suspend fun Context.showWird(notice: WirdNotice) {
             .setStyle(Notification.BigTextStyle().bigText(notice.body))
             .setContentIntent(linkIntent(AppShortcut.WIRD.id))
             .setCategory(Notification.CATEGORY_REMINDER)
-            .setGroup(WIRD_TAG)
+            .setGroup(wirdTag(notice.part))
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(wirdTimeout(notice.day, System.currentTimeMillis()))
     addAnswers(builder, notice)
-    manager.notify(WIRD_TAG, 0, builder.build())
+    manager.notify(wirdTag(notice.part), 0, builder.build())
 }

@@ -216,6 +216,6 @@ private const val RAMADAN_IS_NEAR = 60
 /** The quickest khatma that is offered: three juz a day. */
 private const val DAYS_FOR_A_KHATMA = 10
 private const val FRIDAY = 5
-private const val KAHF_SURAH = 18
-private const val MULK_SURAH = 67
+const val KAHF_SURAH = 18
+const val MULK_SURAH = 67
 private const val BAQARAH_SURAH = 2

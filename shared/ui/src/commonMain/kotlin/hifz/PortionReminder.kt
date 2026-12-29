@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
+import com.haithamassoli.aywabayan.ui.reminders.ReminderTime
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.clockLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -34,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_reminder_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_reminder_when
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission
 import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
+import com.haithamassoli.aywabayan.ui.resources.wird_reminder_together
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -41,7 +43,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -57,45 +58,44 @@ internal fun PortionReminderRows(
 ) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
     ReminderRows(
-        Res.string.hifz_reminder,
-        Res.string.hifz_reminder_hint,
-        settings.run { PlanReminder(portion, portionPrayer, portionMinute) },
+        stringResource(Res.string.hifz_reminder),
+        stringResource(Res.string.hifz_reminder_hint),
+        settings.portion,
         icon,
         asksAccess,
-    ) { Reminders.save(settings.copy(portion = it.on, portionPrayer = it.prayer, portionMinute = it.minute)) }
+        { Reminders.save(settings.copy(portion = it)) },
+    ) {
+        val at = settings.run { ReminderTime(portionPrayer, if (portionPrayer == null) portionMinute else 0) }
+        TimeRow(stringResource(Res.string.hifz_reminder_when), at, reminderTimes, indented = icon != null) {
+            Reminders.save(
+                settings.copy(
+                    portionPrayer = it.prayer,
+                    portionMinute = if (it.prayer == null) it.minute else settings.portionMinute,
+                ),
+            )
+        }
+    }
 }
 
-/** Whether a plan reminds of itself, and when: after [prayer], or at the [minute] of the day without one. */
-internal data class PlanReminder(
-    val on: Boolean,
-    val prayer: Int?,
-    val minute: Int,
-)
-
 /**
- * The switch of [reminder], which unfolds when it comes and, with [asksAccess], the way to allow it where the system
+ * The switch of a reminder, which unfolds its [times] and, with [asksAccess], the way to allow it where the system
  * blocks it.
  */
 @Composable
 internal fun ReminderRows(
-    title: StringResource,
-    hint: StringResource,
-    reminder: PlanReminder,
+    title: String,
+    hint: String,
+    on: Boolean,
     icon: DrawableResource?,
     asksAccess: Boolean,
-    change: (PlanReminder) -> Unit,
+    turn: (Boolean) -> Unit,
+    times: @Composable () -> Unit,
 ) {
     val allowed by Reminders.allowed.collectAsStateWithLifecycle()
     Column {
-        SettingsSwitchRow(
-            stringResource(title),
-            stringResource(hint),
-            reminder.on,
-            { change(reminder.copy(on = it)) },
-            icon = icon,
-        )
-        Unfolding(reminder.on, spacing = ListItemDefaults.SegmentedGap) {
-            WhenRow(reminder, indented = icon != null, change)
+        SettingsSwitchRow(title, hint, on, turn, icon = icon)
+        Unfolding(on, spacing = ListItemDefaults.SegmentedGap) {
+            times()
             if (asksAccess && !allowed) {
                 SettingsRow(
                     stringResource(Res.string.reminders_permission),
@@ -108,16 +108,15 @@ internal fun ReminderRows(
     }
 }
 
-/** One list for both ways of saying when: after a prayer first, as most portions follow one, then the clock. */
+/** When [label] comes: one list for both ways of saying it, or for whatever [times] has. */
 @Composable
-private fun WhenRow(
-    reminder: PlanReminder,
+internal fun <T : ReminderTime?> TimeRow(
+    label: String,
+    at: T,
+    times: List<T>,
     indented: Boolean,
-    change: (PlanReminder) -> Unit,
+    change: (T) -> Unit,
 ) {
-    val prayers = stringArrayResource(Res.array.alert_prayers)
-    val am = stringResource(Res.string.bookmark_time_am)
-    val pm = stringResource(Res.string.bookmark_time_pm)
     SegmentedListItem(
         shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
@@ -125,27 +124,23 @@ private fun WhenRow(
         // Under a switch that has an icon, its words begin where those of the switch do.
         leadingContent = if (indented) ({ Spacer(Modifier.size(24.dp)) }) else null,
         trailingContent = {
-            Choice(
-                PortionTime(reminder.prayer, reminder.minute.takeIf { reminder.prayer == null }),
-                portionTimes,
-                { time ->
-                    val at = time.minute
-                    if (at == null) {
-                        stringResource(Res.string.hifz_reminder_after, prayers.getOrElse(time.prayer ?: 0) { "" })
-                    } else {
-                        LocalTime(at / MINUTES, at % MINUTES).clockLabel(am, pm)
-                    }
-                },
-            ) { time -> change(reminder.copy(prayer = time.prayer, minute = time.minute ?: reminder.minute)) }
+            Choice(at, times, { it?.label() ?: stringResource(Res.string.wird_reminder_together) }, change)
         },
-    ) { Text(stringResource(Res.string.hifz_reminder_when)) }
+    ) { Text(label) }
 }
 
-/** After a prayer or at a minute of the day: one of the two. */
-private data class PortionTime(
-    val prayer: Int?,
-    val minute: Int?,
-)
+/** «بعد العشاء بنصف ساعة», «٩:٠٠ م». */
+@Composable
+internal fun ReminderTime.label(): String =
+    if (prayer == null) {
+        LocalTime(minute / MINUTES, minute % MINUTES)
+            .clockLabel(stringResource(Res.string.bookmark_time_am), stringResource(Res.string.bookmark_time_pm))
+    } else {
+        stringResource(
+            Res.string.hifz_reminder_after,
+            stringArrayResource(Res.array.alert_prayers).getOrElse(prayer) { "" },
+        )
+    }
 
 private const val MINUTES = 60
 private const val HALF_HOUR = 30
@@ -153,9 +148,10 @@ private const val PRAYERS = 5
 private const val FIRST_HOUR = 4
 private const val LAST_HOUR = 23
 
-private val portionTimes =
-    List(PRAYERS) { PortionTime(it, null) } +
-        (FIRST_HOUR * MINUTES..LAST_HOUR * MINUTES step HALF_HOUR).map { PortionTime(null, it) }
+/** After a prayer first, as most portions follow one, then the clock. */
+internal val reminderTimes: List<ReminderTime> =
+    List(PRAYERS) { ReminderTime(it) } +
+        (FIRST_HOUR * MINUTES..LAST_HOUR * MINUTES step HALF_HOUR).map { ReminderTime(null, it) }
 
 /** Keeps the reminder in step with the record while the app is open, as the record cannot change otherwise. */
 @Composable

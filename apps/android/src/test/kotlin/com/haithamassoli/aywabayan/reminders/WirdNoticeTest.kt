@@ -28,11 +28,12 @@ class WirdNoticeTest {
     @Test
     fun aReplyCarriesWhatItsUndoTakesBack() {
         val reply = WirdReply("", "", listOf(WirdAnswer.WEEK, WirdAnswer.UNDO), TODAY, "resume")
-        val notice = reply.notice()
+        val notice = reply.notice("18")
         assertEquals("resume", notice.undo)
         assertEquals(TODAY, notice.day)
+        assertEquals("18", notice.part)
         // Nothing to take back: no undo travels with the buttons.
-        assertNull(WirdReply("", "", emptyList(), TODAY, "").notice().undo)
+        assertNull(WirdReply("", "", emptyList(), TODAY, "").notice("").undo)
     }
 
     private companion object {

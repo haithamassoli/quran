@@ -52,6 +52,8 @@ data class ReminderSettings(
     val wird: Boolean = false,
     val wirdPrayer: Int? = ISHA_INDEX,
     val wirdMinute: Int = DEFAULT_WIRD,
+    /** The surahs whose time the reader chose, by their number: see [surahTime]. */
+    val wirdSurahs: Map<Int, ReminderTime?> = emptyMap(),
     /** What each of the coming days asks for: a day that asks for nothing, or has it all, is not among them. */
     val wirdDays: List<WirdAlert> = emptyList(),
     /** Both portions are paused before this day, by the reader's own choice. */
@@ -63,13 +65,22 @@ data class ReminderSettings(
                 portion || wird
 }
 
-/** What the reminder of «وردي» says on [day], days since 1970-01-01. */
+/** Some time after [prayer], or at the [minute] of the day without one. */
+@Serializable
+data class ReminderTime(
+    val prayer: Int?,
+    val minute: Int = 0,
+)
+
+/** What the reminder of «وردي» says of one [part] of it on [day], days since 1970-01-01. */
 @Serializable
 data class WirdAlert(
     val day: Int,
     val body: String,
     /** Part of it is read from a mushaf, so the reader may have read it from a printed one. */
     val mushaf: Boolean = true,
+    /** The wirds it is about ([WirdStand.part]). Empty for all of the day, as versions that knew no parts saved it. */
+    val part: String = "",
 )
 
 interface ReminderHost {
@@ -115,6 +126,8 @@ data class ReminderEvent(
     val overSilent: Boolean = false,
     /** The day a [ReminderKind.WIRD] is about, which an answer given after midnight still means. */
     val wirdDay: Int = 0,
+    /** The wirds a [ReminderKind.WIRD] is about, and its answers with it. */
+    val wirdPart: String = "",
     /** What the reader can answer from the notification itself, in the order of its buttons. */
     val answers: List<WirdAnswer> = emptyList(),
 ) {
@@ -256,7 +269,7 @@ fun Reminders.tomorrow(nowMillis: Long): ReminderDay =
 
 private const val MAX_COUNT = 32
 private const val MAX_OFFSET = 30
-private const val ISHA_INDEX = 4
+internal const val ISHA_INDEX = 4
 private const val PRAYER_COUNT = 5
 private const val DEFAULT_FAJR_ANGLE = 18.0
 private const val DEFAULT_ISHA_ANGLE = 17.0
@@ -294,6 +307,7 @@ internal fun readSettings(json: String): ReminderSettings =
         )
         require(saved.iqama.size == PRAYER_COUNT && saved.iqama.all { it in 0..MAX_IQAMA })
         require(isTime(saved.portionPrayer, saved.portionMinute) && isTime(saved.wirdPrayer, saved.wirdMinute))
+        require(saved.wirdSurahs.values.all { it == null || isTime(it.prayer, it.minute) })
         saved
     } catch (_: IllegalArgumentException) {
         // A corrupt preference must not schedule alerts for a different city.

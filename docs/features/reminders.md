@@ -4,6 +4,7 @@ paths:
   - "shared/ui/src/commonMain/kotlin/reminders/Reminders.kt"
   - "shared/ui/src/commonMain/kotlin/settings/{AlertRows,LocationSheet,MethodSheet,MinutesSheet,Prayer*,Reminder*}.kt"
   - "shared/ui/src/commonMain/kotlin/hifz/PortionReminder.kt"
+  - "shared/ui/src/commonMain/kotlin/reminders/WirdTimes.kt"
   - "apps/android/src/main/kotlin/**/reminders/{Alarm*,AndroidReminders,DeviceLocation,Notifications,Reminder*}.kt"
   - "apps/ios/iosApp/{AdhanAlarms,DeviceLocation,LocalReminders,ReminderAlert,ReminderPlan}.swift"
 ---

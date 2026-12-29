@@ -25,6 +25,7 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_friday
 import com.haithamassoli.aywabayan.ui.resources.reminders_morning
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_night
+import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_title
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DayOfWeek
@@ -72,6 +73,7 @@ internal val reminderText by lazy {
                 Res.string.alert_portion,
                 Res.string.alert_portion_body,
                 Res.string.wird_alert_title,
+                Res.string.wird_alert_and,
             )
         val strings = labels.associateWith { getString(it) }
         ReminderText(

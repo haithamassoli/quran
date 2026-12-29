@@ -25,7 +25,8 @@ struct ReminderPlan: Sendable {
                     sound: event.sound,
                     delivery: ReminderDelivery(sound: event.sound, kind: event.kind, overSilent: event.overSilent),
                     link: event.link,
-                    wird: event.kind == .wird ? (Int(event.wirdDay), event.answers.map(\.id)) : nil
+                    wird: event.kind == .wird
+                        ? .init(day: Int(event.wirdDay), part: event.wirdPart, answers: event.answers.map(\.id)) : nil
                 )
             }
             return Self(alerts: alerts, widgetData: widgetSnapshot(now: now), prayers: livePrayers(now: now))
