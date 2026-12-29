@@ -16,7 +16,7 @@ paths:
   - "shared/ui/src/androidMain/kotlin/designsystem/WindowShape.android.kt"
   - "shared/ui/src/iosMain/kotlin/{reader/SystemBars.ios,designsystem/IosFold}.kt"
   - "apps/android/src/main/kotlin/com/haithamassoli/aywabayan/reading/AndroidDoNotDisturb.kt"
-  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-slider*,surah-info}.tsx"
+  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-size,page-slider*,surah-info}.tsx"
   - "apps/web/src/reader/{window-shape,turns,marker-target,word-press,chrome-parts}.ts"
   - "apps/web/src/reader/reader.css"
 ---
@@ -110,7 +110,11 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
   left arrow is always the next page.
 - On Android and iOS the keys work on a hardware keyboard, and scroll a page of text before they turn it. They are the
   page's until Tab moves to a button, and do nothing in the memorization.
-- «تكبير الصفحة» (web) exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
+- «حجم الصفحة» (web) is a button of the rails, apart from «حركة الصفحات». «صفحة كاملة» and «صفحة مكبّرة» keep the motion;
+  «صفحتان متقابلتان» needs a window with room for two and switches to «أفقية», which ends the automatic scroll.
+  - A size that would hardly change the page is not offered, and with one left there is no button.
+  - It lasts for the visit. A phone on its side opens enlarged in both motions.
+  - A change keeps the page, its place in the window and an automatic scroll.
 
 ## Check
 

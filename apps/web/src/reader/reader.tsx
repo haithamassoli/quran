@@ -15,7 +15,7 @@ import { type Address, addressPath, ayahPlace, type Place, parseAddress } from "
 import { counted, formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import { Bars, BottomToolbar, type ReaderActions } from "./chrome";
-import { askAtOnce, modeMenu as modesMenu } from "./chrome-parts";
+import { askAtOnce, modeMenu as modesMenu, sizeMenu } from "./chrome-parts";
 import { readData } from "./data";
 import {
   loadAccount,
@@ -46,6 +46,7 @@ import { type NavigationProps, useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
 import { type Code, Coming, forget, forgetLeft, keepWish, useOpening } from "./opening";
 import { hintedPage } from "./page-hint";
+import { type PageSize, useEnlarges } from "./page-size";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import { askForLetters, Continuous, loadPage, prefetchPage, Retry, Slot } from "./pages";
@@ -466,9 +467,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const [asked, setAsked] = useState(0);
   // Today's portion of «حفظي» while it is recited, page after page.
   const [portion, setPortion] = useState<Portion>();
-  const [zoomed, zoom] = useState(
-    () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
-  );
+  // Until the reader chooses one, the size that the window and the motion of the pages give (page-size.tsx).
+  const [chosenSize, setChosenSize] = useState<PageSize>();
   const [mode, change] = useState<Mode>(() => {
     if (initial.reopen === "practice") return "practice";
     // For this visit alone: the reader's own mode stays the one they chose.
@@ -525,8 +525,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const shape = useWindowShape();
   const paged = showsPages(mode);
   const vertical = prefs.vertical || auto !== null;
-  const zoomable = shape.rails && paged && !vertical;
-  const isZoomed = zoomed && zoomable;
+  // Beside rails alone: in a compact window the page has the whole width already.
+  const sizable = shape.rails && paged;
+  const [gains, sizes] = useEnlarges(sizable);
+  const enlarged =
+    sizable && gains && (chosenSize ?? (shape.low ? "enlarged" : undefined)) === "enlarged";
+  const isZoomed = enlarged && !vertical;
   // The text mushaf keeps the direction chosen while it scrolls by itself: it goes on from page to page in both.
   const column = mode === "text" && prefs.vertical;
   // The modes whose bars leave the page to the reader; the tafsir keeps them.
@@ -535,7 +539,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   const Pager = useSplit(pager, turns);
   // One page on the stage by itself: enlarged, or until the turning pages have come. The reader turns it then.
   const alone = isZoomed || (turns && !Pager);
-  const spread = shape.spread && turns && !alone;
+  const faces = shape.spread && turns && chosenSize !== "whole";
+  const spread = faces && !alone;
   const step = spread ? 2 : 1;
   const firstPage = (n: number) => n - ((n - 1) % step);
   const first = firstPage(page.page);
@@ -891,6 +896,16 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const view = covered.current ? savedMode(covered.current) : ownView();
     apply(view, view === (recall("reader-mode") || "reading"));
     remember("reader-session", "");
+  }
+  /** «حجم الصفحة»: facing pages turn, so they take «أفقية» with them; the other two keep the motion. */
+  function resize(size: PageSize) {
+    if (size === "facing") {
+      if (auto) endAuto();
+      if (prefs.vertical) preferences.toggle("vertical");
+    }
+    // The whole page is what «عمودية» shows by itself, but on a phone on its side; «أفقية» chosen later then has its two.
+    const own = size === "facing" || (size === "whole" && vertical && !shape.low);
+    setChosenSize(own ? undefined : size);
   }
   /**
    * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.
@@ -1297,6 +1312,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       </>
     );
   }
+  const pageChoices: PageSize[] = sizable
+    ? [
+        "whole",
+        ...(gains ? (["enlarged"] as const) : []),
+        ...(shape.spread ? (["facing"] as const) : []),
+      ]
+    : [];
   const actions: ReaderActions = {
     index: () => open("index"),
     search: () => open("search"),
@@ -1329,7 +1351,15 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             });
           }
         : undefined,
-    zoom: zoomable ? { zoomed: isZoomed, toggle: () => zoom(!isZoomed) } : undefined,
+    size:
+      pageChoices.length > 1
+        ? {
+            now: faces ? "facing" : enlarged ? "enlarged" : "whole",
+            choices: pageChoices,
+            choose: resize,
+            onAsk: (then) => whenHere(sizeMenu, then),
+          }
+        : undefined,
     running: docked || auto !== null || !!voice.bar,
   };
   const speed = prefs.autoSpeed;
@@ -1540,7 +1570,13 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
                 />
               )}
               {vertical ? (
-                <Continuous {...mushaf} onScrollTo={scrolledTo} jump={jumps} auto={scrolling} />
+                <Continuous
+                  {...mushaf}
+                  onScrollTo={scrolledTo}
+                  jump={jumps}
+                  auto={scrolling}
+                  enlarged={enlarged}
+                />
               ) : alone || !Pager ? (
                 <Slot key={page.page} number={page.page} load onLoaded={() => {}} {...mushaf} />
               ) : (
@@ -1564,6 +1600,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           )}
         </div>
       )}
+      {sizes}
       {voice.dialog}
       {Wird && keepsWird && (
         <Wird.WirdCount

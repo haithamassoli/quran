@@ -45,8 +45,6 @@ import {
   Search,
   Settings,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import {
   type ComponentProps,
@@ -65,10 +63,11 @@ import {
 import { IndexIcon } from "@/components/index-icon";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
-import { modeMenu } from "./chrome-parts";
+import { modeMenu, sizeMenu } from "./chrome-parts";
 import { HushTips, Tip, TipSide } from "./chrome-tip";
 import { ModeIcon } from "./mode-icon";
 import type { Mode } from "./modes";
+import { type PageSize, pageSizes } from "./page-size";
 import { PagePlace, PageSlider, type SliderProps, surahsOn } from "./page-slider";
 import { useSplit } from "./split";
 import { FocusDot } from "./tajweed/dot";
@@ -76,7 +75,7 @@ import { focusStore } from "./tajweed/focus";
 import { surahStep } from "./turns";
 import type { GoTo } from "./types";
 
-/** What the toolbar and the rails offer; `scroll` and `zoom` only where they apply. */
+/** What the toolbar and the rails offer; `scroll` and `size` only where they apply. */
 export interface ReaderActions {
   index: () => void;
   search: () => void;
@@ -96,7 +95,14 @@ export interface ReaderActions {
   listen: () => void;
   scroll?: () => void;
   voice?: () => void;
-  zoom?: { zoomed: boolean; toggle: () => void };
+  /** «حجم الصفحة», where there is more than one. */
+  size?: {
+    now: PageSize;
+    choices: PageSize[];
+    choose: (size: PageSize) => void;
+    /** As `onAsk` of the [ModeButton]. */
+    onAsk: (open: () => void) => void;
+  };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
 }
@@ -299,6 +305,47 @@ function PageNumber({ page }: { page: number }) {
     <span className="page-label" aria-hidden="true">
       {t("pageShort", { page: formatNumber(page) })}
     </span>
+  );
+}
+
+/** The size of the page, alone in its rail at the left as the mode is at the right: its icon, which opens the menu. */
+function SizeButton({
+  size: { now, choices, choose, onAsk },
+  actions,
+}: {
+  size: NonNullable<ReaderActions["size"]>;
+  actions: ReaderActions;
+}) {
+  const t = useFirstTranslations("Reader");
+  const { icon: Icon, name } = pageSizes[now];
+  const label = t("pageSize", { size: t(name) });
+  const [asked, setAsked] = useState(false);
+  const [open, setOpen] = useState(false);
+  useUnfolded(open, actions);
+  const SizeMenu = useSplit(sizeMenu, asked);
+  return SizeMenu ? (
+    <SizeMenu
+      size={now}
+      sizes={choices}
+      label={label}
+      className="icon-btn tonal"
+      asked={asked}
+      onChoose={choose}
+      onMenu={setOpen}
+    >
+      <Icon aria-hidden="true" />
+    </SizeMenu>
+  ) : (
+    <button
+      type="button"
+      className="icon-btn tonal"
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={false}
+      onClick={() => onAsk(() => setAsked(true))}
+    >
+      <Icon aria-hidden="true" />
+    </button>
   );
 }
 
@@ -667,7 +714,8 @@ export function BottomToolbar({
  * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right:
  * «الفهرس» in the corner, where the top bar has it, over «البحث» and «الإعدادات», which leave the page; below, the mode
  * alone (the [ModeButton] of a rail, and what follows it), the one coloured button of its side. At the left: «ص ١» over
- * a vertical slider, page 1 at the top, its card beside the rail; below, the tools of the toolbar and «استماع» filled.
+ * a vertical slider, page 1 at the top, its card beside the rail; below, the tools of the toolbar and «استماع» filled,
+ * and the size of the page ([SizeButton]) at the foot, across from the mode.
  * A [low] window has no room for a button each and a slider a finger can aim along: they wait behind «الأدوات».
  */
 function Rails({
@@ -710,13 +758,6 @@ function Rails({
                 {input}
               </div>
               <div ref={rail} className="reader-rail">
-                {actions.zoom && (
-                  <ChromeButton
-                    icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
-                    label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
-                    onClick={actions.zoom.toggle}
-                  />
-                )}
                 {low ? (
                   <ToolsButton
                     id={id}
@@ -757,6 +798,11 @@ function Rails({
                   </button>
                 </Tip>
               </div>
+              {actions.size && (
+                <div className="reader-rail">
+                  <SizeButton size={actions.size} actions={actions} />
+                </div>
+              )}
             </div>
           )}
         </PageSlider>

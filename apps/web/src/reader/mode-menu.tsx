@@ -1,10 +1,11 @@
-import { Check } from "lucide-react";
+import { Check, type LucideIcon } from "lucide-react";
 import { Fragment, type ReactNode, useLayoutEffect, useRef } from "react";
 import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { Tip } from "./chrome-tip";
 import { ModeIcon } from "./mode-icon";
 import { isSession, type Mode, modeList, modes } from "./modes";
+import { type PageSize, pageSizes } from "./page-size";
 
 interface MenuProps {
   label: string;
@@ -124,6 +125,37 @@ export function ModeMenu({
       groups={[
         modeList.filter((value) => !isSession(value)).map(choice),
         modeList.filter(isSession).map(choice),
+      ]}
+    />
+  );
+}
+
+/** «حجم الصفحة» of a rail: the sizes that make a difference in this window (page-size.tsx). */
+export function SizeMenu({
+  size,
+  sizes,
+  onChoose,
+  ...menu
+}: MenuProps & { size: PageSize; sizes: PageSize[]; onChoose: (size: PageSize) => void }) {
+  const t = useFirstTranslations("Reader");
+  return (
+    <ChromeMenu
+      {...menu}
+      rail
+      width="w-60"
+      groups={[
+        sizes.map((value) => {
+          const Icon: LucideIcon = pageSizes[value].icon;
+          return (
+            <Choice
+              key={value}
+              icon={<Icon aria-hidden="true" className="size-5" />}
+              name={t(pageSizes[value].name)}
+              chosen={size === value}
+              onChoose={() => onChoose(value)}
+            />
+          );
+        }),
       ]}
     />
   );

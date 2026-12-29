@@ -591,21 +591,18 @@
   display: grid;
   place-items: center;
   visibility: hidden;
+  /* An enlarged page is taller than the window: a control that takes the focus would scroll the reader down to it. */
+  overflow: clip;
   pointer-events: none;
 }
-/*
- * A phone on its side (window-shape.ts, the same query): the height would leave a small page, so the vertical pages
- * take the width between the rails, as the enlarged page of the other direction does, and are scrolled through.
- */
-@media (orientation: landscape) and (max-height: 499.98px) {
-  .continuous-probe > .mushaf {
-    width: min(100% - 2 * var(--side-room), 43rem);
-  }
-  /* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
-  .reader:not([data-voice]) [data-continuous] {
-    --pages-foot: var(--toolbar-room);
-    scroll-padding-bottom: var(--pages-foot);
-  }
+/* Enlarged (page-size.tsx), the vertical pages take the width between the rails too, and are scrolled through. */
+.continuous-probe:where([data-enlarged]) > .mushaf {
+  width: min(100% - 2 * var(--side-room), 43rem);
+}
+/* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
+.reader:not([data-voice]) [data-continuous="tall"] {
+  --pages-foot: var(--toolbar-room);
+  scroll-padding-bottom: var(--pages-foot);
 }
 .continuous-slot {
   position: absolute;
@@ -1135,7 +1132,7 @@ body:has(.reader) > footer {
 .reading-page button {
   pointer-events: auto;
 }
-/* «تكبير الصفحة»: as wide as the rails leave, scrolling down the page. */
+/* «صفحة مكبّرة» that turns: as wide as the rails leave, scrolling down the page. */
 .reader-stage.zoomed > .mushaf {
   width: min(100% - 2 * var(--side-room), 43rem);
   margin-block: 0.5rem;
@@ -1690,6 +1687,10 @@ body:has(.reader) > footer {
 .reader-rail .tools-menu {
   bottom: 0.25rem;
   inset-inline-end: calc(100% + 0.5rem);
+}
+/* From the foot of the window, past the size of the page under the tools: a phone on its side has no height to spare. */
+.reader-rail:has(+ .reader-rail) .tools-menu {
+  bottom: -3.75rem;
 }
 .tool-pill {
   display: inline-flex;

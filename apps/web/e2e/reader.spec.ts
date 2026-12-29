@@ -318,6 +318,26 @@ test("a phone on its side keeps the tools of its rail behind one button, a talle
   await expect(button(page, "العرض")).toHaveCount(1);
 });
 
+test("a phone on its side opens enlarged, and its size changes without a turn of the page", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#page-50");
+  const sheet = page.locator("[data-page='50']");
+  await expect(sheet).toBeInViewport();
+  const wide = await sheet.boundingBox();
+  await button(page, "حجم الصفحة: صفحة مكبّرة").click();
+  await page.getByRole("menuitem", { name: "صفحة كاملة" }).click();
+  await expect(sheet).toBeInViewport({ ratio: 0.9 });
+  expect((await sheet.boundingBox())?.width).toBeLessThan(wide?.width ?? 0);
+  await sliderAt(page, "٥٠");
+  // What measures the sizes is taller than the window, and gives the reader nothing to scroll.
+  expect(
+    await page.locator(".reader").evaluate((it) => it.scrollHeight - it.clientHeight),
+  ).toBeLessThanOrEqual(0);
+});
+
 test("a screen reader steps the rail's page slider off its first and its last page", async ({
   page,
 }) => {
@@ -543,10 +563,13 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
   await sliderAt(page, "٣");
   await expect(sheet(5)).not.toBeInViewport();
-  await button(page, "تكبير الصفحة").click();
-  await expect(page.locator(".mushaf")).toHaveCount(1);
-  await button(page, "عرض الصفحة كاملة").click();
-  await expect(sheet(2)).toBeVisible();
+  await button(page, "حجم الصفحة: صفحتان متقابلتان").click();
+  await page.getByRole("menuitem", { name: "صفحة مكبّرة" }).click();
+  await expect(sheet(3)).toBeInViewport();
+  await expect(sheet(4)).toHaveCount(0);
+  await button(page, "حجم الصفحة: صفحة مكبّرة").click();
+  await page.getByRole("menuitem", { name: "صفحتان متقابلتان" }).click();
+  await expect(sheet(4)).toBeInViewport({ ratio: 0.9 });
   await page.goto("/surah/1#page-604");
   await expect(sheet(603)).toBeVisible();
   await expect(sheet(604)).toBeVisible();

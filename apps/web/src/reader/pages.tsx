@@ -331,8 +331,8 @@ const GAP = 0.03;
 /**
  * The vertical view's slots: each as high as its page and a small gap, the page as large as the stage would lay it out
  * alone ([page], the probe's box, in a window [window] pixels high). A page that fits in the window never takes a slot
- * higher than it, so that it stands there whole. One that is [tall]er, on a phone on its side where the page takes the
- * width (reader.css), is scrolled through. [room] is what a slot leaves of the window, shared above the first page and
+ * higher than it, so that it stands there whole. One that is [tall]er, enlarged to the width beside the rails
+ * (page-size.tsx), is scrolled through. [room] is what a slot leaves of the window, shared above the first page and
  * below the last.
  */
 export function pageSize(window: number, page: { width: number; height: number }) {
@@ -520,7 +520,7 @@ const SETTLE_MS = 150;
 /**
  * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
  *
- * On a phone on its side a page is taller than the window. A page asked for then opens at its top, or at the ayah
+ * An [enlarged] page (page-size.tsx) is taller than the window. A page asked for then opens at its top, or at the ayah
  * selected, recited or heard on it, and the recited ayah is brought into sight as the voice goes on down the page.
  *
  * Each mounted page is a [Slot] keyed by its number, so crossing into the next page moves the window by one slot
@@ -547,11 +547,14 @@ export function Continuous({
   onScrollTo,
   jump,
   auto,
+  enlarged,
   ...props
 }: PageProps & {
   page: ReaderPage;
   onScrollTo: (n: number) => void;
   jump: number;
+  /** The page takes the width between the rails rather than the height of the window. */
+  enlarged: boolean;
   auto?: AutomaticScroll;
 }) {
   const t = useFirstTranslations("Reader");
@@ -690,7 +693,11 @@ export function Continuous({
   return (
     <>
       {/* A page as the stage would lay it out alone, invisible: its size sets the slots' (pageSize). */}
-      <div aria-hidden="true" className="continuous-probe">
+      <div
+        aria-hidden="true"
+        className="continuous-probe"
+        data-enlarged={enlarged ? "" : undefined}
+      >
         <div className="mushaf" ref={probe} />
       </div>
       <div
