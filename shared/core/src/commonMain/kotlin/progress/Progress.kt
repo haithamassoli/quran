@@ -92,7 +92,7 @@ fun hasProgress(
     hifz: HifzRecord,
 ): Boolean = wird.firstDay() != null || hifz.started || hifz.units.isNotEmpty() || hifz.active.isNotEmpty()
 
-private fun period(
+internal fun period(
     wird: WirdRecord,
     hifz: HifzRecord,
     span: ProgressSpan,

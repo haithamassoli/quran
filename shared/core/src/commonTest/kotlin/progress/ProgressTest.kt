@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.core.wird.erased
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -162,5 +163,27 @@ class ProgressTest {
         assertFalse(hasProgress(erased, HifzRecord()))
         assertTrue(hasProgress(WirdRecord().goal(WirdKind.READING), HifzRecord()))
         assertTrue(hasProgress(WirdRecord(), HifzRecord(started = true)))
+    }
+
+    @Test
+    fun aReportTellsWhatWasDoneInItsDaysAndHidesTheCountsOfWhoHidesThem() {
+        val wird = WirdRecord().goal(WirdKind.READING).read(SATURDAY, minutes = 10).read(SATURDAY + 2, minutes = 4)
+        val hifz = HifzRecord(started = true, units = known(30, SATURDAY + 1) + known(29, SATURDAY - 40))
+        val week = progressReport(wird, hifz, ProgressSpan.WEEK, SATURDAY + 3)
+        assertEquals(listOf(SATURDAY, SATURDAY + 2), week.days.map { it.day })
+        assertEquals(SATURDAY + 3, week.to)
+        val memorized = assertNotNull(week.hifz)
+        assertEquals(43, memorized.known)
+        assertEquals(23, memorized.learned)
+        assertTrue(memorized.more && memorized.places.all { it.surah in 78..114 })
+        assertTrue(progressReport(wird, hifz, ProgressSpan.YEAR, SATURDAY + 3).days.isEmpty())
+
+        val quiet =
+            progressReport(wird, hifz.copy(plan = hifz.plan.copy(quiet = true)), ProgressSpan.WEEK, SATURDAY + 3)
+        assertNull(quiet.figures.recited)
+        assertNull(quiet.hifz?.known)
+        assertNull(quiet.hifz?.learned)
+        assertEquals(memorized.places, quiet.hifz?.places)
+        assertNull(progressReport(wird, HifzRecord(), ProgressSpan.WEEK, SATURDAY).hifz)
     }
 }
