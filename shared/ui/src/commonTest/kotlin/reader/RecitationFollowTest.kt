@@ -35,12 +35,13 @@ class RecitationFollowTest {
     private val state = mutableStateOf(ListeningState(active = true, key = AyahKey(2, 69), playing = true))
     private var pages = TouchedPages(open = 8)
     private var following: Job? = null
+    private lateinit var controller: ListeningController
 
     private fun TestScope.following(
         follows: Boolean = true,
         inText: Boolean = true,
     ): ReaderListening {
-        val controller = ListeningController(TestLibrary(), backgroundScope, createPlayer = { TestPlayer() }) { it }
+        controller = ListeningController(TestLibrary(), backgroundScope, createPlayer = { TestPlayer() }) { it }
         val texts = ReaderPages(FakeReaderMushafRepository(), Logger.withTag("test"))
         val listening = ReaderListening(controller, texts, state, mutableStateOf(follows), mutableStateOf(false))
         follow(listening, inText)
@@ -54,12 +55,13 @@ class RecitationFollowTest {
     private fun TestScope.follow(
         listening: ReaderListening,
         inText: Boolean,
+        aside: Boolean = false,
     ) {
         val touched = pages
         following?.cancel()
         following =
             backgroundScope.launch {
-                listening.followVoice(touched, inText, follow = true, pageOf = { it.ayah / 10 + 3 }, onJump = {})
+                listening.followVoice(touched, inText, follow = true, { it.ayah / 10 + 3 }, { aside }, onJump = {})
             }
         settle()
     }
@@ -282,6 +284,122 @@ class RecitationFollowTest {
             assertFalse(listening.away)
         }
 
+    /** The automatic scroll and the reader's own voice: each has the page to itself from its first moment on. */
+    private val others = listOf(ReaderSessions::beginScroll, { it.follow {} })
+
+    private fun ReaderListening.sessions() =
+        ReaderSessions(ScrollSession(mutableStateOf(false)), this, VoiceFollow({ true }, {}))
+
+    @Test
+    fun anotherSessionTakesBackWhatTheVoiceStillHadToShow() =
+        runTest {
+            for (begin in others) {
+                pages = TouchedPages(open = 8)
+                hear(65)
+                val listening = following()
+                hear(66)
+                assertEquals(AyahKey(2, 66), listening.shown?.ayah)
+                begin(listening.sessions())
+                hear(66, playing = false)
+                assertNull(listening.shown)
+                // The way back is asked for, and leads to the paused ayah as ever.
+                listening.returnToAyah { _, _ -> }
+                assertEquals(AyahKey(2, 66), listening.shown?.ayah)
+            }
+        }
+
+    /** The text stands still on its page all along, and tells nothing by itself. */
+    @Test
+    fun aTextThatWasOnlyAboutToGoToTheAyahOffersTheWayBack() =
+        runTest {
+            for (begin in others) {
+                pages = TouchedPages(open = 8)
+                hear(65)
+                val listening = following()
+                backgroundScope.launch { listening.noticeRests(pages) }
+                hear(66)
+                pages.inSight = setOf(AyahKey(2, 65))
+                settle()
+                assertFalse(listening.away)
+                begin(listening.sessions())
+                settle()
+                assertTrue(listening.away)
+            }
+        }
+
+    /**
+     * The pause is told only after the page of the next ayah was found. Playing again, the voice takes the page as ever,
+     * also when it was paused too shortly to be told at all.
+     */
+    @Test
+    fun anAyahLookedUpAsAnotherSessionBeginsIsNotGoneTo() =
+        runTest {
+            for (begin in others) {
+                pages = TouchedPages(open = 8)
+                hear(69)
+                val listening = following()
+                begin(listening.sessions())
+                hear(70)
+                assertEquals(emptyList(), pages.turnedTo)
+                assertNull(listening.shown)
+
+                controller.playFrom(AyahKey(1, 1))
+                settle()
+                assertTrue(controller.state.value.playing)
+                pages.letGo(on = 9)
+                listening.onPageSettled(inText = false) { it == 10 }
+                hear(80)
+                assertEquals(listOf(10), pages.turnedTo)
+            }
+        }
+
+    @Test
+    fun aTurnThatEndsInAnotherSessionDoesNotMoveItsText() =
+        runTest {
+            for (begin in others) {
+                pages = TouchedPages(open = 8)
+                hear(69)
+                val listening = following()
+                hear(70)
+                begin(listening.sessions())
+                hear(70, playing = false)
+                pages.inSight = setOf(AyahKey(2, 72))
+                pages.finishTurn(on = 9)
+                settle()
+                assertNull(listening.shown)
+                assertTrue(listening.away, "the page is there, its ayah is not")
+            }
+        }
+
+    @Test
+    fun aRecitationAskedForJustBeforeAnotherSessionDoesNotTurnItsPage() =
+        runTest {
+            for (begin in others) {
+                pages = TouchedPages(open = 8)
+                hear(65)
+                val listening = following()
+                listening.listen(AyahKey(2, 75))
+                begin(listening.sessions())
+                hear(75, playing = false)
+                assertEquals(emptyList(), pages.turnedTo)
+            }
+        }
+
+    /** The reader's own voice is followed from one mode into another. */
+    @Test
+    fun aTextOpenedInAnotherSessionIsNotTakenToThePausedAyah() =
+        runTest {
+            for (aside in listOf(true, false)) {
+                pages = TouchedPages(open = 8)
+                hear(69)
+                val listening = following(inText = false)
+                hear(69, playing = false)
+                pages = TouchedPages(open = 8)
+                follow(listening, inText = true, aside = aside)
+                assertEquals(aside, listening.shown == null)
+            }
+        }
+
     /** Pages under a finger: a turn ends where the reader lets go of it. */
     private class TouchedPages(
         open: Int,
@@ -298,6 +416,12 @@ class RecitationFollowTest {
             turning.value = true
             open = over
             turn.cancel()
+        }
+
+        /** The turn under way comes to its end by itself. */
+        fun finishTurn(on: Int) {
+            letGo(on)
+            turn.complete(Unit)
         }
 
         fun letGo(on: Int) {

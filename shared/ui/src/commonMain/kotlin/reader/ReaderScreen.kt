@@ -143,9 +143,11 @@ private fun Reader(
             mode,
             viewModel::onPageSettled,
         )
-    scroll.StartEffect(position.autoScroll)
-    val listening = rememberReaderListening(position, viewModel.pages, mode.followsRecitation, viewModel::onJump)
+    scroll.StartEffect(position)
     val voice = rememberVoiceFollow(viewModel, mode, position)
+    val aside = { isPageTaken(scroll, voice) }
+    val listening =
+        rememberReaderListening(position, viewModel.pages, mode.followsRecitation, aside, viewModel::onJump)
     val sessions = rememberReaderSessions(scroll, listening, voice)
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null

@@ -15,8 +15,9 @@ mushaf and the text mushaf. The tafsir mode and the memorization offer neither.
 
 The scroll, the voice and a recitation each keep a row at the foot of the page until its ✕.
 
-- Starting the scroll or the voice ends the other and pauses the recitation, which the microphone would hear. A
-  recitation that starts, also from a headset or the lock screen, ends both.
+- Starting the scroll or the voice ends the other and pauses the recitation, which the microphone would hear. The page
+  no longer goes to its ayah either, not even to one it was on the way to. A recitation that starts, also from a
+  headset or the lock screen, ends both.
 - Nothing starts or resumes by itself. After a pause, a restored screen or a return to the app, only a tap does.
 
 ## «التمرير التلقائي»

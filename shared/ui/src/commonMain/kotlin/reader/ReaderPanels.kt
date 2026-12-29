@@ -127,7 +127,7 @@ internal class ReaderSessions(
     val docked get() = scroll.active || listening.ayah != null || voice.running
 
     /** The page moves by itself: the tips wait rather than cover the lines being read. */
-    val moving get() = scroll.active || voice.running
+    val moving get() = isPageTaken(scroll, voice)
 
     /**
      * Something plays, moves the page or listens, which the store's review prompt must not interrupt. Not while reading
@@ -164,7 +164,7 @@ internal class ReaderSessions(
     }
 
     fun beginScroll() {
-        listening.pause()
+        listening.giveWay()
         voice.end()
         scroll.begin()
     }
@@ -176,7 +176,7 @@ internal class ReaderSessions(
     fun follow(onStart: () -> Unit) {
         voice.request {
             scroll.end()
-            listening.pause()
+            listening.giveWay()
             onStart()
         }
     }
@@ -194,6 +194,12 @@ internal class ReaderSessions(
         voice.end()
     }
 }
+
+/** Whether the automatic scroll or the reader's own voice has the page, and not a recitation. */
+internal fun isPageTaken(
+    scroll: ScrollSession,
+    voice: VoiceFollow,
+) = scroll.active || voice.running
 
 /**
  * The row of what runs over the page, for the foot of the reader.

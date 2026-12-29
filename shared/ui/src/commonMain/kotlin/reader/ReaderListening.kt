@@ -119,6 +119,13 @@ internal class ReaderListening(
     /** The ayah the text mushaf is about to bring into view; `null` once it is, or when the reader turned away. */
     var shown by mutableStateOf<ShownAyah?>(null)
 
+    /** What a page turn under way is to show in the text once it ends; `null` when the page is no longer the voice's. */
+    var next: ShownAyah? = null
+
+    /** Counts the times another session took the page ([giveWay]). */
+    var takenOver by mutableIntStateOf(0)
+        private set
+
     /**
      * The ayah the pages were last moved for. While they still move to the next one, that it is out of sight says
      * nothing.
@@ -134,6 +141,9 @@ internal class ReaderListening(
     val ayah by derivedStateOf { this.state.key.takeIf { this.state.active } }
 
     val playing by derivedStateOf { this.state.playing }
+
+    /** [state] tells of the pause for another session only a moment later: an ayah looked up meanwhile is not gone to. */
+    private val plays get() = playing && (takenOver == 0 || controller.state.value.playing)
 
     /** The reader is on another page than the voice. */
     val away get() = page != null && !follows
@@ -197,7 +207,24 @@ internal class ReaderListening(
 
     fun close() = controller.close()
 
-    fun pause() = controller.pause()
+    /**
+     * Another session takes the page, and the recitation pauses. What it had still to show would move the page under
+     * that session, whenever its text is there. A turn under way ends on its page all the same: halfway the pager would
+     * stand between two. The reader has not gone away by this: what is in sight goes on telling that.
+     */
+    fun giveWay() {
+        controller.pause()
+        dropAsked()
+        takenOver++
+    }
+
+    /** Nothing asked for so far moves the pages any more. */
+    fun dropAsked() {
+        stepped = false
+        wanted = false
+        next = null
+        shown = null
+    }
 
     /**
      * The recited ayah is on [page]. A paused recitation moves by itself only when a sleep timer ends it and goes back
@@ -215,7 +242,7 @@ internal class ReaderListening(
         opening: Boolean = false,
     ): Boolean {
         this.page = page
-        val moves = follow && (playing || stepped || wanted)
+        val moves = follow && (plays || stepped || wanted)
         stepped = false
         follows = page != null && leaving == null && (shown || ((follows || wanted) && moves))
         wanted = false
@@ -240,24 +267,18 @@ internal class ReaderListening(
     fun onTextRests(inSight: Boolean) {
         if (page != null && shown == null) follows = inSight && leaving == null
     }
-
-    /** What was asked for [request] came to its end: the ayah is [inSight], or the reader took the text elsewhere. */
-    fun onShown(
-        request: ShownAyah,
-        inSight: Boolean,
-    ) {
-        if (shown !== request) return
-        shown = null
-        if (!inSight) follows = false
-    }
 }
 
-/** @param follow false in the tafsir mode, where the reader studies at their own pace. */
+/**
+ * @param follow false in the tafsir mode, where the reader studies at their own pace.
+ * @param aside whether another session has the page ([ReaderListening.giveWay]).
+ */
 @Composable
 internal fun rememberReaderListening(
     position: ReaderPosition,
     pages: ReaderPages,
     follow: Boolean,
+    aside: () -> Boolean,
     onJump: (Int) -> Unit,
 ): ReaderListening {
     val controller = koinInject<ListeningController>()
@@ -266,9 +287,10 @@ internal fun rememberReaderListening(
     val panel = rememberSaveable { mutableStateOf(false) }
     val listening = remember(controller, pages) { ReaderListening(controller, pages, state, following, panel) }
     val recordJump by rememberUpdatedState(onJump)
+    val isAside by rememberUpdatedState(aside)
     val inText = follow && position.textPages
     LaunchedEffect(position, follow) {
-        listening.followVoice(position, inText, follow, pages::pageOf) { recordJump(it) }
+        listening.followVoice(position, inText, follow, pages::pageOf, { isAside() }) { recordJump(it) }
     }
     if (inText) {
         LaunchedEffect(listening, position) { listening.showEachAsked(position::showInText) }
