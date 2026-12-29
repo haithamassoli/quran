@@ -65,8 +65,10 @@ say, and the reminders of «وردي» and «حفظي» follow neither.
   refresh is not guaranteed. With many adhkar a day they last two days or less.
 - On Android a reminder leaves the notifications after a quarter of an hour, that of «وردي» at the end of its day.
 - A tap opens «الإشعارات والأذان», or «وردي» or «حفظي» for theirs.
-- «الأذونات» shows what the system allows, also with every alert off. While alerts are on and cannot arrive as they
-  should, a row at the top of the page says so.
+- «الأذونات» shows what the system allows, also with every alert off. While a reminder is on and the system blocks
+  the notifications, a warning at the top of the page has «السماح», which asks or, once the system no longer lets the
+  app ask, opens its settings; «الإعدادات» says it under «الإشعارات والأذان» too. Exact alarms that are
+  not allowed get an ordinary row in that place.
 - The settings stay on the device: neither in the backup file nor synced. While reading,
   [«عدم الإزعاج أثناء القراءة»](reader.md) can silence the reminders as well.
 
@@ -101,7 +103,7 @@ worker looks up what to show.
 - «تجربة الإشعار» sounds as the real alert would. Try it on a silent phone with each switch on and off, on Android
   also with the app in the background, and on a Samsung if there is one.
 - Refuse each access (notifications, exact alarms, alarms on iOS, location), then grant it in the system's settings:
-  the page follows on return.
+  the page follows on return, and so does what «الإعدادات» says of it.
 - Choose a city in another time zone: alerts, widgets and the reminders at a fixed hour move together.
 - Turn on 32 adhkar a day on iOS: the prayers still come among the 60.
 - The adhan and the iqama within minutes of each other on Android 16 and later: both sound.

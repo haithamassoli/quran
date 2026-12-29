@@ -1,10 +1,15 @@
 package com.haithamassoli.aywabayan.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -34,6 +39,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -43,15 +49,17 @@ import com.haithamassoli.aywabayan.ui.reminders.prayerPlanner
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_location
+import com.haithamassoli.aywabayan.ui.resources.ic_warning
 import com.haithamassoli.aywabayan.ui.resources.reminders_alerts
+import com.haithamassoli.aywabayan.ui.resources.reminders_blocked
+import com.haithamassoli.aywabayan.ui.resources.reminders_blocked_allow
+import com.haithamassoli.aywabayan.ui.resources.reminders_blocked_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_ios_refresh
 import com.haithamassoli.aywabayan.ui.resources.reminders_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
-import com.haithamassoli.aywabayan.ui.resources.reminders_permission
-import com.haithamassoli.aywabayan.ui.resources.reminders_permission_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_times
 import com.haithamassoli.aywabayan.ui.resources.reminders_times_section
@@ -224,12 +232,7 @@ private fun PermissionStatus() {
     val shape = ListItemDefaults.segmentedShapes(index = 0, count = 1)
     when {
         !allowed -> {
-            SettingsRow(
-                title = stringResource(Res.string.reminders_permission),
-                summary = stringResource(Res.string.reminders_permission_hint),
-                shapes = shape,
-                onClick = Reminders::requestPermission,
-            )
+            BlockedCard()
         }
 
         !Reminders.isIos && !exact -> {
@@ -240,6 +243,32 @@ private fun PermissionStatus() {
                 onClick = Reminders::requestExactAlarms,
             )
         }
+    }
+}
+
+/** Not a row among the others, as all of them wait for it. */
+@Composable
+private fun BlockedCard() {
+    val colors = AyWaBayanThemeTokens.colors
+    val swatch = colors.bookmarkOrange
+    HifzCard(color = swatch.selection) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(24.dp), swatch.icon)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.reminders_blocked),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                Text(stringResource(Res.string.reminders_blocked_hint), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Button(
+            onClick = Reminders::requestPermission,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
+            // The text's own colour: the orange of the icon is too light under words.
+            colors = ButtonDefaults.buttonColors(containerColor = colors.text, contentColor = swatch.selection),
+        ) { Text(stringResource(Res.string.reminders_blocked_allow)) }
     }
 }
 

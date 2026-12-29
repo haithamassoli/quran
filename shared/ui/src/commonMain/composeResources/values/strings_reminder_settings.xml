@@ -66,6 +66,11 @@
     <string name="reminders_access_allowed">الإذن ممنوح</string>
     <string name="reminders_permission">السماح بالإشعارات</string>
     <string name="reminders_permission_hint">التنبيهات متوقفة حتى تسمح للتطبيق بإرسال الإشعارات.</string>
+    <!-- Over them all, while one is on and the system lets none through -->
+    <string name="reminders_blocked">الإشعارات متوقفة</string>
+    <string name="reminders_blocked_hint">لن يصلك أذان ولا تذكير حتى تسمح بها.</string>
+    <string name="reminders_blocked_allow">السماح</string>
+    <string name="reminders_blocked_summary">متوقفة: تحتاج إلى إذن</string>
     <string name="reminders_exact">السماح بالمنبّهات الدقيقة</string>
     <string name="reminders_exact_hint">قد يؤخّر الجهاز التنبيهات ما لم تسمح بها في إعدادات النظام.</string>
     <string name="reminders_ios_refresh">نجدول أقرب ٦٠ تنبيهًا. افتح التطبيق يوميًا لتجديدها، أو مرتين في اليوم إذا فعّلت تنبيهات كثيرة.</string>
