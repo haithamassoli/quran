@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdWeek
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
+import com.haithamassoli.aywabayan.core.wird.firstDay
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.khatmasDone
 import com.haithamassoli.aywabayan.core.wird.nextSurah
@@ -56,6 +57,9 @@ class WirdBook internal constructor(
         command: String,
         today: Int,
     ): WirdBook = WirdBook(record.after(json.decodeFromString(WirdCommand.serializer(), command), today))
+
+    /** Whether there is a wird or a reading to look back at, the wird of it given up or not. */
+    fun begun(): Boolean = record.firstDay() != null
 
     /** The day to ask about when the calendar says [today]: a day lived twice on a trip is the later one. */
     fun today(today: Int): Int = record.today(today)

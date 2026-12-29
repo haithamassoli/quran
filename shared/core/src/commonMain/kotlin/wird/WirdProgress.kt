@@ -130,7 +130,7 @@ private fun before(
     return (previous.first..minOf(same, previous.last)).sumOf(valueOn)
 }
 
-private fun periodOf(
+internal fun periodOf(
     span: WirdSpan,
     ago: Int,
     today: Int,
@@ -152,10 +152,11 @@ private fun periodOf(
     }
 
 /** The first day the record knows of: a reading, or a goal. */
-private fun WirdRecord.firstDay(): Int? =
+internal fun WirdRecord.firstDay(): Int? =
     (WirdKind.entries.map(::goals) + surahs.values)
         .mapNotNull { it.firstOrNull()?.from }
-        .plus(listOfNotNull(days.firstOrNull()?.day))
+        // What an erased record leaves of a day is no reading.
+        .plus(listOfNotNull(days.firstOrNull { it != WirdDay(it.day, taps = it.taps) }?.day))
         .minOrNull()
 
 /** Seconds the reader takes for a page of the mushaf, from the last month of reading. */
