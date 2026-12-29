@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { counted, formatNumber } from "@/lib/format";
 import { listSurahs, progressReportOf } from "@/lib/quran";
 import type { Hifz } from "../hifz/store";
+import { scopeWords } from "../hifz/words";
 import { Segmented } from "../segmented";
 import { Halves } from "../wird/parts";
 import type { Wird } from "../wird/store";
@@ -204,16 +205,7 @@ function goalText(
   },
 ) {
   if (target) {
-    const { juzs, surahs: chosen, pages: ranges } = target.target.scope;
-    const names = [
-      ...juzs.map((juz) => words.hifz("juz", { number: formatNumber(juz) })),
-      ...chosen.map((surah) => words.hifz("surahName", { name: surahName(surah) })),
-      ...ranges.map(({ first, last }) => words.hifz("pageRange", { range: range(first, last) })),
-    ];
-    const what =
-      names.length > 2
-        ? words.hifz("andMore", { names: names.slice(0, 2).join("، ") })
-        : names.join("، ");
+    const what = scopeWords(words.hifz, surahName).targetName(target.target.scope);
     if (!target.pagesLeft) return `${what}، ${t("goalDone")}`;
     const left = known !== null && t("goalLeft", { pages: pages(target.pagesLeft) });
     const by = target.target.by !== null && t("goalBy", { date: date(target.target.by) });

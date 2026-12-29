@@ -28,25 +28,25 @@ import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.report_app
-import com.haithamassoli.aywabayan.ui.resources.report_ayah
-import com.haithamassoli.aywabayan.ui.resources.report_done
-import com.haithamassoli.aywabayan.ui.resources.report_goal
-import com.haithamassoli.aywabayan.ui.resources.report_heading
-import com.haithamassoli.aywabayan.ui.resources.report_hifz
-import com.haithamassoli.aywabayan.ui.resources.report_known
-import com.haithamassoli.aywabayan.ui.resources.report_learned
-import com.haithamassoli.aywabayan.ui.resources.report_more
-import com.haithamassoli.aywabayan.ui.resources.report_name
-import com.haithamassoli.aywabayan.ui.resources.report_notes
-import com.haithamassoli.aywabayan.ui.resources.report_pages
-import com.haithamassoli.aywabayan.ui.resources.report_period
-import com.haithamassoli.aywabayan.ui.resources.report_places
-import com.haithamassoli.aywabayan.ui.resources.report_reading
-import com.haithamassoli.aywabayan.ui.resources.report_recited
-import com.haithamassoli.aywabayan.ui.resources.report_spots
-import com.haithamassoli.aywabayan.ui.resources.report_teacher
-import com.haithamassoli.aywabayan.ui.resources.report_time
+import com.haithamassoli.aywabayan.ui.resources.progress_report_app
+import com.haithamassoli.aywabayan.ui.resources.progress_report_ayah
+import com.haithamassoli.aywabayan.ui.resources.progress_report_done
+import com.haithamassoli.aywabayan.ui.resources.progress_report_goal
+import com.haithamassoli.aywabayan.ui.resources.progress_report_heading
+import com.haithamassoli.aywabayan.ui.resources.progress_report_hifz
+import com.haithamassoli.aywabayan.ui.resources.progress_report_known
+import com.haithamassoli.aywabayan.ui.resources.progress_report_learned
+import com.haithamassoli.aywabayan.ui.resources.progress_report_more
+import com.haithamassoli.aywabayan.ui.resources.progress_report_name
+import com.haithamassoli.aywabayan.ui.resources.progress_report_notes
+import com.haithamassoli.aywabayan.ui.resources.progress_report_pages
+import com.haithamassoli.aywabayan.ui.resources.progress_report_period
+import com.haithamassoli.aywabayan.ui.resources.progress_report_places
+import com.haithamassoli.aywabayan.ui.resources.progress_report_reading
+import com.haithamassoli.aywabayan.ui.resources.progress_report_recited
+import com.haithamassoli.aywabayan.ui.resources.progress_report_spots
+import com.haithamassoli.aywabayan.ui.resources.progress_report_teacher
+import com.haithamassoli.aywabayan.ui.resources.progress_report_time
 import com.haithamassoli.aywabayan.ui.wird.dateText
 import com.haithamassoli.aywabayan.ui.wird.timeText
 import org.jetbrains.compose.resources.stringResource
@@ -67,15 +67,15 @@ internal fun ReportPage(
         ) {
             Head(report)
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Blank(Res.string.report_name, Modifier.weight(1f))
-                Blank(Res.string.report_teacher, Modifier.weight(1f))
+                Blank(Res.string.progress_report_name, Modifier.weight(1f))
+                Blank(Res.string.progress_report_teacher, Modifier.weight(1f))
             }
             report.hifz?.let { Hifz(it, report) }
             Reading(report.figures)
             if (report.days.isNotEmpty()) ReportDays(report)
             Spacer(Modifier.weight(1f))
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Blank(Res.string.report_notes, Modifier.fillMaxWidth())
+                Blank(Res.string.progress_report_notes, Modifier.fillMaxWidth())
                 Rule(Ink.line)
             }
         }
@@ -94,15 +94,15 @@ private fun Head(report: ProgressReport) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Words(
-                    stringResource(Res.string.report_heading),
+                    stringResource(Res.string.progress_report_heading),
                     Modifier.semantics { heading() },
                     22.sp,
                     weight = FontWeight.Bold,
                 )
                 val from = dateText(report.from, report.to)
-                Words(stringResource(Res.string.report_period, from, yearText(report.to)), color = Ink.quiet)
+                Words(stringResource(Res.string.progress_report_period, from, yearText(report.to)), color = Ink.quiet)
             }
-            Words(stringResource(Res.string.report_app), color = Ink.accent, weight = FontWeight.Bold)
+            Words(stringResource(Res.string.progress_report_app), color = Ink.accent, weight = FontWeight.Bold)
         }
         Rule(Ink.accent, thick = true)
     }
@@ -116,28 +116,39 @@ private fun yearText(day: Int): String = dateText(day, today = 0)
 private fun Hifz(
     hifz: ReportHifz,
     report: ProgressReport,
-) = Part(Res.string.report_hifz) {
+) = Part(Res.string.progress_report_hifz) {
     Figures(
         listOfNotNull(
-            hifz.known?.let { Res.string.report_known to counted(it, PageForms) }.takeIf { hifz.known != 0 },
-            hifz.learned?.let { Res.string.report_learned to counted(it, PageForms) }.takeIf { hifz.learned != 0 },
+            hifz.known?.let { Res.string.progress_report_known to counted(it, PageForms) }.takeIf { hifz.known != 0 },
+            hifz.learned?.let { Res.string.progress_report_learned to counted(it, PageForms) }.takeIf {
+                hifz.learned !=
+                    0
+            },
             report.figures.recited
                 ?.takeIf { it > 0 }
-                ?.let { Res.string.report_recited to counted(it, DayFormsSubject) },
+                ?.let { Res.string.progress_report_recited to counted(it, DayFormsSubject) },
         ),
     )
     if (hifz.places.isNotEmpty()) {
         val places = hifz.places.map { it.text() }.joinToString("، ")
-        Line(Res.string.report_places, if (hifz.more) stringResource(Res.string.report_more, places) else places)
+        Line(
+            Res.string.progress_report_places,
+            if (hifz.more) stringResource(Res.string.progress_report_more, places) else places,
+        )
     }
     val counts = hifz.known != null
-    (hifz.target?.text(report.to, counts) ?: hifz.goal?.text(report.to))?.let { Line(Res.string.report_goal, it) }
+    (
+        hifz.target?.text(
+            report.to,
+            counts,
+        ) ?: hifz.goal?.text(report.to)
+    )?.let { Line(Res.string.progress_report_goal, it) }
     if (hifz.spots.isNotEmpty()) {
         val spots =
             hifz.spots.map {
-                stringResource(Res.string.report_ayah, surahName(it.surah), it.ayah.toArabicIndicDigits())
+                stringResource(Res.string.progress_report_ayah, surahName(it.surah), it.ayah.toArabicIndicDigits())
             }
-        Line(Res.string.report_spots, spots.joinToString("، "))
+        Line(Res.string.progress_report_spots, spots.joinToString("، "))
     }
 }
 
@@ -145,10 +156,10 @@ private fun Hifz(
 private fun Reading(figures: ProgressFigures) {
     val shown =
         listOfNotNull(
-            figures.pages?.takeIf { it > 0 }?.let { Res.string.report_pages to counted(it, PageForms) },
-            figures.minutes?.takeIf { it > 0 }?.let { Res.string.report_time to timeText(it) },
+            figures.pages?.takeIf { it > 0 }?.let { Res.string.progress_report_pages to counted(it, PageForms) },
+            figures.minutes?.takeIf { it > 0 }?.let { Res.string.progress_report_time to timeText(it) },
             // Of how many is left out: it would count the days that were missed.
-            figures.done.takeIf { it > 0 }?.let { Res.string.report_done to counted(it, DayFormsSubject) },
+            figures.done.takeIf { it > 0 }?.let { Res.string.progress_report_done to counted(it, DayFormsSubject) },
         )
-    if (shown.isNotEmpty()) Part(Res.string.report_reading) { Figures(shown) }
+    if (shown.isNotEmpty()) Part(Res.string.progress_report_reading) { Figures(shown) }
 }

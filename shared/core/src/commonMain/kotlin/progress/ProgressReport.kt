@@ -29,7 +29,7 @@ data class ProgressReport(
     val figures: ProgressFigures,
     /** `null` for who memorizes nothing. */
     val hifz: ReportHifz?,
-    /** The days of a week with something on them. A longer span has none: they would not fit on the page. */
+    /** The days of a week that have something to say. A longer span has none: they would not fit on the page. */
     val days: List<ActiveDay>,
 )
 
@@ -72,9 +72,12 @@ fun progressReport(
         to = today,
         figures = if (hifz.plan.quiet) figures.copy(recited = null) else figures,
         hifz = if (hifz.started || hifz.units.isNotEmpty()) hifz.report(period, today) else null,
-        days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.level > 0 } else emptyList(),
+        days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.says } else emptyList(),
     )
 }
+
+/** A surah marked as read elsewhere has neither time nor pages: its row would be empty. */
+private val ActiveDay.says get() = minutes > 0 || pages > 0 || recited
 
 private fun HifzRecord.report(
     period: IntRange,

@@ -34,11 +34,11 @@ import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
 import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
-import com.haithamassoli.aywabayan.ui.resources.report_failed
-import com.haithamassoli.aywabayan.ui.resources.report_hint
-import com.haithamassoli.aywabayan.ui.resources.report_nothing
-import com.haithamassoli.aywabayan.ui.resources.report_share
-import com.haithamassoli.aywabayan.ui.resources.report_title
+import com.haithamassoli.aywabayan.ui.resources.progress_report_failed
+import com.haithamassoli.aywabayan.ui.resources.progress_report_hint
+import com.haithamassoli.aywabayan.ui.resources.progress_report_nothing
+import com.haithamassoli.aywabayan.ui.resources.progress_report_share
+import com.haithamassoli.aywabayan.ui.resources.progress_report_title
 import com.haithamassoli.aywabayan.ui.resources.wird_month
 import com.haithamassoli.aywabayan.ui.resources.wird_week
 import com.haithamassoli.aywabayan.ui.resources.wird_year
@@ -78,12 +78,12 @@ internal fun ReportScreen(
         }
     }
     HifzPanes(
-        stringResource(Res.string.report_title),
+        stringResource(Res.string.progress_report_title),
         back,
         foot = {
-            if (failed) Quiet(stringResource(Res.string.report_failed))
+            if (failed) Quiet(stringResource(Res.string.progress_report_failed))
             PrimaryButton(
-                stringResource(Res.string.report_share),
+                stringResource(Res.string.progress_report_share),
                 { report?.let(share) },
                 enabled = report != null && !report.empty && !busy,
                 icon = Res.drawable.ic_study_share,
@@ -93,7 +93,17 @@ internal fun ReportScreen(
             ConnectedChoices(Spans.map { stringResource(it) }, span.ordinal, {
                 viewModel.choose(ProgressSpan.entries[it])
             })
-            Quiet(stringResource(if (report?.empty == true) Res.string.report_nothing else Res.string.report_hint))
+            Quiet(
+                stringResource(
+                    if (report?.empty ==
+                        true
+                    ) {
+                        Res.string.progress_report_nothing
+                    } else {
+                        Res.string.progress_report_hint
+                    },
+                ),
+            )
         },
         second = { if (report != null && !report.empty) Preview(report, layer) },
         footFirst = true,

@@ -56,11 +56,11 @@ import com.haithamassoli.aywabayan.ui.resources.progress_nothing_known
 import com.haithamassoli.aywabayan.ui.resources.progress_pages
 import com.haithamassoli.aywabayan.ui.resources.progress_plans
 import com.haithamassoli.aywabayan.ui.resources.progress_recited
+import com.haithamassoli.aywabayan.ui.resources.progress_report_title
 import com.haithamassoli.aywabayan.ui.resources.progress_start
 import com.haithamassoli.aywabayan.ui.resources.progress_time
 import com.haithamassoli.aywabayan.ui.resources.progress_title
 import com.haithamassoli.aywabayan.ui.resources.progress_wird_start
-import com.haithamassoli.aywabayan.ui.resources.report_title
 import com.haithamassoli.aywabayan.ui.resources.settings_hifz_start
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment_days
@@ -146,7 +146,7 @@ private fun Progress(
         foot = null,
         actions = {
             IconButton({ open(ProgressReportRoute) }) {
-                Icon(painterResource(Res.drawable.ic_study_share), stringResource(Res.string.report_title))
+                Icon(painterResource(Res.drawable.ic_study_share), stringResource(Res.string.progress_report_title))
             }
         },
         first = {

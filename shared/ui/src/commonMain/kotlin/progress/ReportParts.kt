@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.rememberAppFont
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.report_line
+import com.haithamassoli.aywabayan.ui.resources.progress_report_line
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,7 +73,7 @@ internal fun Line(
     label: StringResource,
     said: String,
 ) {
-    val name = stringResource(Res.string.report_line, stringResource(label))
+    val name = stringResource(Res.string.progress_report_line, stringResource(label))
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(name) }
