@@ -35,6 +35,13 @@ private class SearchEntry(
     val arabic: String = ArabicNormalizer.normalize(surah.nameArabic).withoutSpaces()
     val name: String = surah.nameTransliterated.foldLatin().withoutSpaces()
     val meaning: String = surah.nameEnglish.foldLatin()
+
+    /** Without the article before the hyphen: `baqarah`, `nisa`. */
+    val bareName: String =
+        surah.nameTransliterated
+            .substringAfter('-')
+            .foldLatin()
+            .withoutSpaces()
 }
 
 private val entries: List<SearchEntry> by lazy { Surahs.all.map(::SearchEntry) }
@@ -54,6 +61,19 @@ private fun searchLatin(query: String): List<SurahInfo> {
     if (needle.isEmpty()) return Surahs.all
     val compact = needle.withoutSpaces()
     return entries.filter { compact in it.name || needle in it.meaning }.map(SearchEntry::surah)
+}
+
+/** The number of the surah called exactly [name], with or without «سورة» and its article, or `null`. */
+internal fun surahNamed(name: String): Int? {
+    val arabic = ArabicNormalizer.normalize(name).withoutLeadingWord(SURAH_WORDS_ARABIC).withoutSpaces()
+    val latin = name.foldLatin().withoutLeadingWord(SURAH_WORDS_LATIN).withoutSpaces()
+    return entries
+        .singleOrNull { entry ->
+            arabic == entry.arabic ||
+                arabic == entry.arabic.removePrefix("ال") ||
+                (latin.isNotEmpty() && (latin == entry.name || latin == entry.bareName))
+        }?.surah
+        ?.number
 }
 
 /** Lower-cases, drops apostrophe-like marks and turns every other non-alphanumeric run into one space. */

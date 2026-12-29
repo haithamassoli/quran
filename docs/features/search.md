@@ -20,7 +20,8 @@ have searches of their own.
 
 - **A number**: the page, the surah, the juz and the hizb of that number, as far as each exists. The keyboard's search
   key, or Enter, opens the page at once.
-- **A reference** such as `2:255`: that ayah alone.
+- **A place named in full**, such as `2:255`, `البقرة ٢٥٥`, `صفحة ٥٠`, `جزء عم` or `حزب ٥`: that place alone, not the
+  words in the text or in the tafsirs. The search key opens it at once. A place that does not exist is searched as text.
 - **Latin letters**: surahs only, by their transliterated name or its English meaning. The results still name them in
   Arabic alone.
 - **Arabic words**: surahs, the ayahs with the text anywhere, also inside a word, then «الموضوعات» and «في التفاسير».

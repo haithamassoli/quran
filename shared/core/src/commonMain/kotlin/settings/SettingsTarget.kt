@@ -116,7 +116,7 @@ enum class SettingId(
         "logo",
     ),
 
-    VERTICAL_SCROLL(SettingsSection.READING, "سكرول", "سحب", "تقليب", "حركة الصفحات", "أفقي", "scroll"),
+    VERTICAL_SCROLL(SettingsSection.READING, "سكرول", "سحب", "تقليب", "التمرير العمودي", "scroll"),
     COMPACT_SPREAD(SettingsSection.READING, "صفحتين", "صفحة مزدوجة", "أفقي", "عرضي", "landscape"),
     VOLUME_BUTTONS(SettingsSection.READING, "مفاتيح الصوت", "زر", "تقليب", "volume"),
     KEEP_AWAKE(SettingsSection.READING, "قفل الشاشة", "انطفاء", "إطفاء", "إغلاق الشاشة", "سكون", "إضاءة"),
