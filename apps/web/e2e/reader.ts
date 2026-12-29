@@ -88,10 +88,11 @@ export async function similar(page: Page, table: string, cards: string) {
   );
 }
 
-export async function reader(page: Page) {
+/** The whole of it, answered in the [context] that [mushaf] speaks of. */
+export async function reader(page: Page, context: Page | BrowserContext = page) {
   // Without any of the synthetic page's ayahs.
   await similar(page, "1\t2:58:1-5/2.3,7:161:1-6/2.3.4\tضابط\n", "0");
-  await mushaf(page, texts);
+  await mushaf(page, texts, context);
 }
 
 /**

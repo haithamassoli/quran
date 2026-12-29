@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { reader } from "./reader";
 
-// The worker shows the reminders and must be there to subscribe; the synthetic pages do not go through it.
+// The worker shows the reminders and must be there to subscribe. From the second visit on it asks for the pages too.
 test.use({ serviceWorkers: "allow" });
 
 interface Plan {
@@ -11,8 +11,9 @@ interface Plan {
 
 test("a reader turns the prayers on and off, and the server learns of the times alone", async ({
   page,
+  context,
 }) => {
-  await reader(page);
+  await reader(page, context);
   const told: Plan[] = [];
   await page.route("**/api/mutation", (route) => {
     told.push(route.request().postDataJSON());
