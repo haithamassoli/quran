@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.reader.rendering.OpenedAyah
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.TintedAyahs
 import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
@@ -78,6 +79,7 @@ internal fun PagesInMode(
     // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened,
     // else the one being recited.
     val selection = longPressed ?: foundAyah ?: recited()
+    val opened = remember(foundAyah) { foundAyah?.let { OpenedAyah(it.hit.ayah) } }
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val similar = viewModel.similarIn(mode, onOpenSimilar)
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
@@ -104,7 +106,13 @@ internal fun PagesInMode(
             practice = practice,
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
-            tinted = { page -> TintedAyahs(selection?.takeIf { it.page == page }?.hit?.span, repeated()) },
+            tinted = { page ->
+                TintedAyahs(
+                    selection?.takeIf { it.page == page }?.hit?.span,
+                    repeated(),
+                    opened.takeIf { foundAyah?.page == page },
+                )
+            },
             onTap = onTap,
             onLongPress = onLongPress,
             logger = logger,

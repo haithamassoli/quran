@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.reader.rendering.FollowedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.HighlightOutlines
 import com.haithamassoli.aywabayan.ui.reader.rendering.ListenColors
+import com.haithamassoli.aywabayan.ui.reader.rendering.OpenedAyah
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
@@ -76,6 +77,7 @@ import com.haithamassoli.aywabayan.ui.similar.SimilarMarks
 import com.haithamassoli.aywabayan.ui.similar.rememberMarkedRuns
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.
@@ -189,6 +191,7 @@ internal fun MushafPageView(
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val reveal = remember { BringIntoViewRequester() }
         val followedBox = rememberFollowedBox(page, followed, geometry, revealFollowed) { reveal.bringIntoView(it) }
+        RevealOpened(page, tinted.opened, geometry, revealFollowed) { reveal.bringIntoView(it) }
         val similarRuns = rememberMarkedRuns(page?.page, similar)
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
@@ -456,6 +459,32 @@ internal fun Density.facingGeometry(
         gutter = facing.gutter.roundToPx(),
         outerMargin = facing.outerMargin.roundToPx(),
     )
+
+/**
+ * Brings the first line of the [opened] ayah into view with [show], once the page is on screen and at rest: on a phone on
+ * its side the page is taller than the window, and would open on its top with the ayah out of sight.
+ */
+@Composable
+private fun RevealOpened(
+    page: ReaderPage?,
+    opened: OpenedAyah?,
+    geometry: PageGeometry,
+    reveal: () -> Boolean,
+    show: suspend (Rect) -> Unit,
+) {
+    val revealNow by rememberUpdatedState(reveal)
+    val currentShow by rememberUpdatedState(show)
+    LaunchedEffect(page, opened, geometry) {
+        if (page == null || opened == null || opened.shown) return@LaunchedEffect
+        val word =
+            page.page.lines
+                .firstNotNullOfOrNull { line -> line.words.firstOrNull { it.word.ayah == opened.ayah } }
+        val box = page.page.followedBox(word?.word) ?: return@LaunchedEffect
+        snapshotFlow { revealNow() }.first { it }
+        currentShow(geometry.followedArea(box))
+        opened.shown = true
+    }
+}
 
 /**
  * Where this page prints [followed], its line brought into view by [show] while [reveal] says the page is on screen. A

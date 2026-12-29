@@ -42,8 +42,7 @@ The layout follows the window's size and fold, never the device's name.
 | Folding phone bent like a laptop | Page above the fold, controls below | By size alone |
 
 - «صفحتان في الوضع الأفقي» (Android and iOS, off at first) gives a phone on its side two pages. Not on tablets.
-- «عمودية» and the memorization show one page in every window, on the web beside the panel of the memorization in a
-  landscape one. On Android and iOS the scrolling page stops growing at the width its image is sharp at, so a tablet
+- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at the width its image is sharp at, so a tablet
   on its side shows most of a page, clear of the rails.
 
 ## What a layout change must keep
@@ -60,7 +59,8 @@ The layout follows the window's size and fold, never the device's name.
 ## Marks and presses
 
 - One tint wins on an ayah: just opened, then recited, bookmark, note, star, topic.
-- An ayah opened by a link or a search hides the bars, because a tap to hide them would clear its highlight.
+- An ayah opened by a link or a search is scrolled to where the page is taller than the window, and hides the bars: a
+  tap to hide them would clear its highlight.
 - «التفصيل الموضوعي» (off at first) shades the topics, in the plain and the tajweed mushaf alone.
 - A tap on an ayah number opens the [ayah sheet](ayah.md), a long press on a word (or a mouse click, on the web) its
   study, any other tap the bars.
@@ -75,14 +75,12 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 - The names in the [text mushaf](text-mushaf.md) and the [tafsir mode](tafsir.md) open it too, and so does the button of
   each surah in the [index](index-and-marks.md).
 - The names on the page do not answer while memorizing, and the card from the index offers no recitation then.
-- While the page scrolls by itself a tap on a name is for the bars, and only a long press opens the card.
+- While the page scrolls by itself only a long press on a name opens the card.
 - On the web without a connection the card may come without the aim.
 
 ## Bars, slider and «العرض»
 
 - **The menu of the modes holds how the page looks, «الأدوات» what the reader does.** A new feature goes by that rule.
-  On the phones the button says «الأدوات» only where the longest name of a surah leaves it room, and while no ring of
-  «وردي» stands beside it.
 - On the phones the bars stay until the reader has hidden them once, and leave by themselves at later launches. On the
   web they do so on touch screens. The tafsir mode keeps them.
 - The slider opens a page only when let go. On the phones it names the juz that starts on a page: on 121 and 201, one
@@ -94,11 +92,12 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
 - In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
-  left page, and the page beside it stays readable. The web leaves that page in use beside an ayah, a word or a tafsir
-  (not while memorizing): see [below](#beside-a-panel-on-the-web). «العرض» stands off the text whose size it sets. The
+  left page, and the page beside it stays readable, on the web [in use too](#beside-a-panel-on-the-web). «العرض» stands off the text whose size it sets. The
   memorization's sheets stand over its panel.
 
 ### Beside a panel, on the web
+
+This is for the panels of an ayah, a word and a tafsir, and not while memorizing.
 
 - A press on another word or number goes on in the same panel. Beside a tafsir a number shows the tafsir of that ayah,
   from the same book. The panel changes its edge only when it would cover what was pressed.
