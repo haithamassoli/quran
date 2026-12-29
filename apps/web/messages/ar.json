@@ -111,6 +111,16 @@
       "purple": "البنفسجي"
     },
     "bookmark": "الفاصل {color}",
+    "bookmarkNamed": "فاصل «{name}»",
+    "putHere": "ضع {name} هنا",
+    "moveHere": "انقل {name} إلى هنا",
+    "takeOff": "أزل {name}",
+    "placedNow": "الآن: {place}",
+    "notPlaced": "لم يوضع بعد",
+    "bookmarkMoved": "نُقل {name}",
+    "bookmarkTakenOff": "أُزيل {name}",
+    "bookmarkChanged": "تغيّر موضع الفاصل بعد ذلك، فبقي كما هو.",
+    "undo": "تراجع",
     "remove": "حذف {name}",
     "rename": "تعديل {name}",
     "other": "فاصل آخر…",
@@ -367,8 +377,6 @@
     "getMore": "تحميل المزيد من التفاسير",
     "loading": "جارٍ التحميل",
     "storageFailed": "يتعذّر الوصول إلى تخزين المتصفّح.",
-    "quickBookmarkPlace": "وضع {name} على هذه الآية",
-    "quickBookmarkRemove": "إزالة {name} من هذه الآية",
     "returnToWord": "العودة إلى دراسة الكلمة"
   },
   "Annotations": {

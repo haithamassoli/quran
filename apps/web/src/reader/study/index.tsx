@@ -6,9 +6,9 @@ import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { AyahActions, AyahHeaderActions } from "../navigation/actions";
-import { useSlotName } from "../navigation/bookmarks";
+import { useSlotAction, useToggleSlot } from "../navigation/bookmarks";
 import { reference, StorageError } from "../navigation/common";
-import { isOn, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
+import { isOn, lastUsedSlot, type useLibrary } from "../navigation/library";
 import { type Beside, Sheet } from "../sheet";
 import type { Ayah, Catalog, Passage, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
@@ -186,10 +186,10 @@ interface Focus {
 
 /**
  * The last used bookmark, put on the ayah or taken off it in one press (navigation/library.ts [toggledOn]); the panel
- * stays open. Once pressed, the panel keeps offering that same bookmark, even when taking it off makes another one
- * the last used: [pinned] is that bookmark's id, which the panel holds for its whole visit (native pins it the same
- * way), since this button leaves with the segments that have no ayah of their own. Its state is what was saved: a
- * save that failed leaves it as it was, and the panel says why.
+ * stays open, and what was moved can be put back from the notice. Once pressed, the panel keeps offering that same
+ * bookmark, even when taking it off makes another one the last used: [pinned] is that bookmark's id, which the panel
+ * holds for its whole visit (native pins it the same way), since this button leaves with the segments that have no ayah
+ * of their own. Its state is what was saved: a save that failed leaves it as it was, and the panel says why.
  */
 function QuickBookmark({
   ayah,
@@ -204,14 +204,13 @@ function QuickBookmark({
   pinned?: number;
   onPin: (id: number) => void;
 }) {
-  const t = useTranslations("Study");
-  const slotName = useSlotName();
+  const action = useSlotAction();
+  const toggle = useToggleSlot(library);
   const slot = library.slots.find((item) => item.id === pinned) ?? lastUsedSlot(library.slots);
   // No bookmark at all: «فاصل آخر…» of «خيارات الآية» makes one.
   if (!slot) return null;
   const on = isOn(slot, ayah.key);
-  const label = t(on ? "quickBookmarkRemove" : "quickBookmarkPlace", { name: slotName(slot) });
-  const color = `var(--bookmark-${slot.color})`;
+  const label = action(slot, ayah.key);
   // The bookmark's hue in both states, so the reader knows which bookmark a tap moves: outlined while it is
   // elsewhere, filled once it marks this ayah. The icon's shade is the one that keeps 3:1 (navigation/bookmarks.css).
   const ink = `var(--bookmark-${slot.color}-ink)`;
@@ -225,11 +224,13 @@ function QuickBookmark({
       aria-label={label}
       title={label}
       style={{
-        backgroundColor: on ? `color-mix(in srgb, ${color} 20%, transparent)` : "var(--secondary)",
+        backgroundColor: on
+          ? `color-mix(in srgb, var(--bookmark-${slot.color}) 20%, transparent)`
+          : undefined,
       }}
       onClick={() => {
         onPin(slot.id);
-        library.saveSlot(toggledOn(slot, ayah));
+        toggle(slot, ayah);
       }}
     >
       <Bookmark aria-hidden="true" color={ink} fill={on ? ink : "none"} />

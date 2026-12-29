@@ -7,6 +7,7 @@ import {
   lastUsedSlot,
   marksOf,
   placeOn,
+  putBack,
   recordPage,
   type Slot,
   savedMark,
@@ -157,6 +158,32 @@ describe("the bookmark offered at once on an ayah", () => {
     expect(isOn(onTafsir, 2005)).toBe(false);
     expect(toggledOn(onTafsir, ayah, undefined, 2).placed).toEqual({ key: 2005, page: 3, at: 2 });
     expect(toggledOn(onTafsir, ayah, 0).placed).toBeUndefined();
+  });
+});
+
+describe("a bookmark put back where it was", () => {
+  const before: Slot = {
+    id: 2,
+    name: "",
+    color: "green",
+    placed: { key: 1007, page: 1, at: 300, book: 1 },
+  };
+  const other: Slot = { id: 1, name: "", color: "red" };
+  const moved = toggledOn(before, { page: 3, key: 2005 }, undefined, 400);
+
+  it("has its tafsir and its time again, and keeps the name given to it since", () => {
+    expect(putBack([other, { ...moved, name: "ختمتي" }], moved, before)).toEqual([
+      other,
+      { ...before, name: "ختمتي" },
+    ]);
+    const taken = toggledOn(before, { page: 1, key: 1007 }, 1);
+    expect(putBack([taken], taken, before)).toEqual([before]);
+  });
+
+  it("stays where it is once it was moved again, or is gone", () => {
+    const again = toggledOn(moved, { page: 4, key: 2020 }, undefined, 500);
+    expect(putBack([again], moved, before)).toBeUndefined();
+    expect(putBack([other], moved, before)).toBeUndefined();
   });
 });
 

@@ -18,9 +18,9 @@ import { hasCards } from "../similar/cards";
 import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
 import type { Ayah, Catalog } from "../types";
-import { NewSlot, SlotButton, SlotEditor } from "./bookmarks";
+import { NewSlot, SlotButton, SlotEditor, useToggleSlot } from "./bookmarks";
 import { reference, rowClass, StorageError } from "./common";
-import { lastUsedSlot, marksOf, type NavigationProps, type Slot, toggledOn } from "./library";
+import { lastUsedSlot, marksOf, type NavigationProps, type Slot } from "./library";
 import { NoteEditor } from "./saved";
 import { MarkTiles, NoteText, Tile, Tiles } from "./tiles";
 
@@ -125,8 +125,9 @@ export function AyahActions({
   const { favorite, note } = marksOf(library.saved, ayah.key);
   const last = lastUsedSlot(library.slots);
   const slots = all ? library.slots : last ? [last] : [];
+  const toggle = useToggleSlot(library);
   function place(slot: Slot) {
-    if (library.saveSlot(toggledOn(slot, ayah))) onClose();
+    if (toggle(slot, ayah)) onClose();
   }
 
   return (
@@ -153,7 +154,7 @@ export function AyahActions({
                 key={slot.id}
                 catalog={catalog}
                 slot={slot}
-                quick={!all}
+                on={ayah}
                 onClick={() => place(slot)}
               />
             ))}

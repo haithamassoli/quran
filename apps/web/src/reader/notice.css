@@ -30,6 +30,10 @@
   align-items: center;
   gap: 1rem;
 }
+/* Between the rails there is no toolbar at the foot, unless a recitation or another session has it. */
+.reader[data-rails]:not(:has(.reader-session)) > .notice[data-action] {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
 .notice-action {
   min-height: 2.75rem;
   padding-inline: 1rem;

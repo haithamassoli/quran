@@ -79,13 +79,13 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   // The reference shows once, in the bar; the heading is left to screen readers and names the dialog.
   await expect.poll(() => shown(sheet, "نموذج: ١")).toBe(1);
   await expect(sheet).toHaveAccessibleName("نموذج: ١");
-  const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  const place = button(sheet, "ضع الفاصل الأحمر هنا");
   // On the page under the panel, which is drawn again only for what is given to it anew (mushaf.tsx).
   const marked = (ayah: number) => page.locator(`[data-page='1'] [data-ayah='${ayah}'] svg`);
   await expect(place).toHaveAttribute("aria-pressed", "false");
   await expect(marked(1001)).toHaveCount(0);
   await place.click();
-  const remove = button(sheet, "إزالة الفاصل الأحمر من هذه الآية");
+  const remove = button(sheet, "أزل الفاصل الأحمر");
   await expect(remove).toHaveAttribute("aria-pressed", "true");
   await expect(marked(1001)).toHaveCount(1);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
@@ -98,8 +98,8 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await place.click();
   await button(sheet, "التالي").click();
   await expect.poll(() => shown(sheet, "نموذج: ٢")).toBe(1);
-  await button(sheet, "وضع الفاصل الأحمر على هذه الآية").click();
-  await expect(button(sheet, "إزالة الفاصل الأحمر من هذه الآية")).toBeVisible();
+  await button(sheet, "انقل الفاصل الأحمر إلى هنا").click();
+  await expect(button(sheet, "أزل الفاصل الأحمر")).toBeVisible();
   await expect(marked(1002)).toHaveCount(1);
   await expect(marked(1001)).toHaveCount(0);
   const slots = JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]");
@@ -126,8 +126,8 @@ test("the quick bookmark keeps the one it took off when the panel comes back fro
   await page.goto("/surah/1");
   const sheet = await openWord(page);
   // Taking yellow off makes red the last used; the panel keeps offering yellow, also after another segment.
-  await button(sheet, "إزالة الفاصل الأصفر من هذه الآية").click();
-  const place = button(sheet, "وضع الفاصل الأصفر على هذه الآية");
+  await button(sheet, "أزل الفاصل الأصفر").click();
+  const place = button(sheet, "ضع الفاصل الأصفر هنا");
   await expect(place).toBeVisible();
   await button(sheet, "الصفحة").click();
   await expect(place).toHaveCount(0);
@@ -367,7 +367,7 @@ test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a boo
 
   sheet = await openWord(page);
   await button(sheet, "خيارات الآية").click();
-  await sheet.getByRole("button", { name: /^الفاصل الأحمر/ }).click();
+  await sheet.getByRole("button", { name: /^ضع الفاصل الأحمر هنا/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
 });
@@ -386,7 +386,7 @@ test("a quick bookmark that cannot be saved says so and does not show as placed"
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
-  const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  const place = button(sheet, "ضع الفاصل الأحمر هنا");
   await place.click();
   await expect(sheet.getByRole("alert")).toHaveText(
     "تعذّر حفظ التغييرات على هذا الجهاز. تحقّق من مساحة التخزين وأذونات المتصفح.",
@@ -408,11 +408,11 @@ test("while the next word loads from another page, the bookmark and «خيارا
   await page.keyboard.press("Enter");
   await expect(button(sheet, "خيارات الآية")).toBeDisabled();
   await expect(sheet).toBeFocused();
-  await expect(button(sheet, "وضع الفاصل الأحمر على هذه الآية")).toBeDisabled();
+  await expect(button(sheet, "ضع الفاصل الأحمر هنا")).toBeDisabled();
   release();
   await expect(sheet.getByText("أولى", { exact: true })).toBeVisible();
   await expect(button(sheet, "خيارات الآية")).toBeEnabled();
-  await expect(button(sheet, "وضع الفاصل الأحمر على هذه الآية")).toBeEnabled();
+  await expect(button(sheet, "ضع الفاصل الأحمر هنا")).toBeEnabled();
 });
 
 test("each panel opens on «الكلمة», and the tabs chosen in each segment come back", async ({
@@ -622,6 +622,41 @@ test("on a wide window the sheets of the page leave it in sight, on the side awa
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
   }
+});
+
+test("a moved bookmark goes back from the notice, inside a sheet and over the page", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  // On a tafsir of the second ayah.
+  const placed = { page: 1, key: 1002, at: 1000, book: 1 };
+  await page.addInitScript(
+    (slots) => localStorage.setItem("aywabayan.bookmarks", slots),
+    JSON.stringify([{ id: 0, color: "red", name: "", placed }]),
+  );
+  await reader(page);
+  // A phone, where the sheet is modal.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/surah/1");
+  await page.locator("[data-page='1'] [data-word='1001001']").focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog");
+  const place = async () =>
+    JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed;
+  const move = button(sheet, "انقل الفاصل الأحمر إلى هنا");
+  await move.click();
+  await expect(button(sheet, "أزل الفاصل الأحمر")).toBeVisible();
+  await button(sheet, "تراجع").click();
+  await expect(move).toBeVisible();
+  expect(await place()).toEqual(placed);
+
+  // From the sheet of the ayah, which closes: the notice is the page's.
+  await button(sheet, "خيارات الآية").click();
+  await sheet.getByRole("button", { name: /^انقل الفاصل الأحمر إلى هنا.*الآن: نموذج: ٢/ }).click();
+  await expect(sheet).toHaveCount(0);
+  expect((await place()).key).toBe(1001);
+  await button(page, "تراجع").click();
+  await expect.poll(place).toEqual(placed);
 });
 
 test("the study tip shows once on the page, with a mouse's words, until it is closed", async ({

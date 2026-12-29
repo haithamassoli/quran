@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { cookie } from "./cookie";
 import "./notice.css";
@@ -8,10 +9,13 @@ import "./notice.css";
  * (`designsystem/Notices.kt`): «نُسخت الآية» after a copy, or why it failed. It is a manual popover, so that it shows
  * in the top layer over the sheet a copy may leave open. A modal sheet hides everything outside it from assistive
  * technology, the popover included, so while one is open the message is read out from that sheet's own status
- * region (sheet.tsx `data-notice`) and the popover only shows it.
+ * region (sheet.tsx `data-notice`) and the popover only shows it. A message with a button is drawn inside the sheet on
+ * top instead, where the button can be pressed, and goes back to the page with it.
  */
 const noticeEvent = "aywabayan-notice";
 const withdrawal = "aywabayan-notice-withdrawn";
+/** Sent when a sheet has opened, has closed, or has become modal or free (sheet.tsx). */
+export const sheetsChanged = "aywabayan-sheets";
 const SHOWN_MS = 2600;
 /** With something to press, long enough to read it and get there. */
 const ASKING_MS = 8000;
@@ -33,8 +37,7 @@ function send(detail: Notice) {
 }
 
 /**
- * Shows [text], with a button for [action], which a message under an open sheet does not have: the sheet would keep the
- * press from it. Returns what takes the message away again, while it is still the one shown.
+ * Shows [text], with a button for [action]. Returns what takes the message away again, while it is still the one shown.
  */
 export function notify(text: string, action?: NoticeAction) {
   const notice = { text, action };
@@ -52,17 +55,23 @@ export function celebrate(text: string, line: string) {
 /** The shape a clean recitation has in its review, around the check. */
 const achieved = cookie(46, 3.5);
 
-const sheetRegion = "dialog[open] [data-notice]";
+// Not a free sheet's: the page beside it is in use, its messages too.
+const sheetRegion = "dialog[open]:not([data-free]) [data-notice]";
 
-/** Whether a sheet is open, over which a message has no button. */
+/** Whether a sheet covers the page. */
 export const underSheet = () => document.querySelector(sheetRegion) !== null;
+
+/** The status region of the open sheet, the one on top; nothing without a sheet. */
+function topRegion() {
+  // The sheet opened last is the one on top, its portal the last in the document.
+  const open = document.querySelectorAll<HTMLElement>(sheetRegion);
+  return open[open.length - 1];
+}
 
 /** Has the open sheet, the one on top, read [text] out, and no other. Answers its region; nothing without a sheet. */
 export function readInSheet(text: string) {
   for (const other of document.querySelectorAll("[data-notice]")) other.textContent = "";
-  // The sheet opened last is the one on top, its portal the last in the document.
-  const open = document.querySelectorAll<HTMLElement>(sheetRegion);
-  const region = open[open.length - 1];
+  const region = topRegion();
   if (region) region.textContent = text;
   return region;
 }
@@ -71,6 +80,10 @@ export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState<Notice>();
   const [inSheet, setInSheet] = useState(false);
+  // The sheet a message with a button is drawn in; the page without one.
+  const [host, setHost] = useState<Element>();
+  // What had the focus before the button, which goes with its press.
+  const from = useRef<EventTarget>(null);
   const hide = useRef(() => {});
   useEffect(() => {
     let timer = 0;
@@ -85,37 +98,48 @@ export function Notices() {
     const withdraw = (event: Event) => {
       if ((event as CustomEvent<Notice>).detail === shown) hide.current();
     };
+    /** Puts the message where it can be pressed now. */
+    const place = () => {
+      const region = shown && topRegion();
+      setInSheet(!!region);
+      setHost(shown?.action && region ? (region.closest("dialog") ?? undefined) : undefined);
+    };
     function show(event: Event) {
-      const popover = ref.current;
-      if (!popover) return;
       const notice = (event as CustomEvent<Notice>).detail;
-      setInSheet(!!readInSheet([notice.text, notice.line].filter(Boolean).join("، ")));
+      readInSheet([notice.text, notice.line].filter(Boolean).join("، "));
       setMessage(notice);
       shown = notice;
+      place();
       clearTimeout(timer);
-      // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one.
-      if (popover.showPopover) {
-        // Shown again, it rises above a sheet opened since the last message.
-        if (popover.matches(":popover-open")) popover.hidePopover();
-        popover.showPopover();
-      }
       timer = window.setTimeout(hide.current, notice.action ? ASKING_MS : SHOWN_MS);
     }
     window.addEventListener(noticeEvent, show);
     window.addEventListener(withdrawal, withdraw);
+    window.addEventListener(sheetsChanged, place);
     return () => {
       clearTimeout(timer);
       window.removeEventListener(noticeEvent, show);
       window.removeEventListener(withdrawal, withdraw);
+      window.removeEventListener(sheetsChanged, place);
     };
   }, []);
-  const action = inSheet ? undefined : message?.action;
-  return (
+  // biome-ignore lint/correctness/useExhaustiveDependencies: [host] is where the popover is drawn, another one in each.
+  useLayoutEffect(() => {
+    const popover = ref.current;
+    // Safari 16 has none: there the message stands over the page, but under a sheet, while there is one. A sheet that
+    // closes takes the popover along before the message moves out of it.
+    if (!message || !popover?.showPopover || !popover.isConnected) return;
+    // Shown again, it rises above a sheet opened since the last message.
+    if (popover.matches(":popover-open")) popover.hidePopover();
+    popover.showPopover();
+  }, [message, host]);
+  const action = message?.action;
+  const notice = (
     <div
       ref={ref}
       popover="manual"
       role={inSheet ? undefined : "status"}
-      aria-hidden={inSheet || undefined}
+      aria-hidden={(inSheet && !action) || undefined}
       className="notice"
       data-achievement={message?.line ? "" : undefined}
       data-action={action ? "" : undefined}
@@ -131,15 +155,21 @@ export function Notices() {
           </p>
         </div>
       ) : (
-        message?.text
+        message?.text && <span className="min-w-0 wrap-anywhere">{message.text}</span>
       )}
       {action && (
         <button
           type="button"
           className="notice-action"
+          onFocus={(e) => {
+            from.current = e.relatedTarget;
+          }}
           onClick={() => {
             hide.current();
             action.act();
+            const before = from.current;
+            if (before instanceof HTMLElement && before.isConnected)
+              before.focus({ preventScroll: true });
           }}
         >
           {action.label}
@@ -147,6 +177,7 @@ export function Notices() {
       )}
     </div>
   );
+  return host ? createPortal(notice, host) : notice;
 }
 
 /**

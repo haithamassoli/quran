@@ -5,11 +5,12 @@ import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
+import { notify } from "../notice";
 import { Sheet } from "../sheet";
 import { useBookName } from "../study/choices";
 import type { Ayah, Catalog } from "../types";
 import { reference, rowClass, StorageError, surahNames } from "./common";
-import { colors, type NavigationProps, placeOn, type Slot } from "./library";
+import { colors, isOn, type NavigationProps, placeOn, type Slot, toggledOn } from "./library";
 import { placedAt } from "./saved";
 
 export function SlotEditor({
@@ -98,21 +99,69 @@ export function useSlotName() {
   return (slot: Slot) => slot.name || t("bookmark", { color: t(`color.${slot.color}`) });
 }
 
+/** The bookmark within a sentence: «الفاصل الأحمر», or «فاصل «ختمتي»» with the name kept apart in its own direction. */
+function useSlotPhrase() {
+  const t = useTranslations("Navigation");
+  return ({ name, color }: Slot) =>
+    name
+      ? t("bookmarkNamed", { name: `\u2068${name}\u2069` })
+      : t("bookmark", { color: t(`color.${color}`) });
+}
+
+/** What a press on a bookmark does to it on the ayah [key], or on its tafsir [book]. */
+export function useSlotAction() {
+  const t = useTranslations("Navigation");
+  const phrase = useSlotPhrase();
+  return (slot: Slot, key: number, book?: number) =>
+    t(isOn(slot, key, book) ? "takeOff" : slot.placed ? "moveHere" : "putHere", {
+      name: phrase(slot),
+    });
+}
+
+/**
+ * Puts a bookmark on an ayah or on its tafsir [book], or takes it off there. One that was somewhere says so in a notice
+ * whose «تراجع» puts it back. Answers whether it was kept.
+ */
+export function useToggleSlot(library: NavigationProps["library"]) {
+  const t = useTranslations("Navigation");
+  const phrase = useSlotPhrase();
+  return (slot: Slot, ayah: Ayah, book?: number) => {
+    const moved = toggledOn(slot, ayah, book);
+    if (!library.saveSlot(moved)) return false;
+    if (slot.placed) {
+      const text = t(moved.placed ? "bookmarkMoved" : "bookmarkTakenOff", { name: phrase(slot) });
+      const act = () => {
+        const undone = library.restoreSlot(moved, slot);
+        if (undone !== "restored")
+          notify(t(undone === "failed" ? "storageError" : "bookmarkChanged"));
+      };
+      // Once the sheet of the press has closed, if it does: the notice belongs to what is under it.
+      setTimeout(() => notify(text, { label: t("undo"), act }));
+    }
+    return true;
+  };
+}
+
 export function SlotButton({
   catalog,
   slot,
   onClick,
-  quick,
+  on,
 }: {
   catalog: Catalog;
   slot: Slot;
   onClick?: () => void;
-  quick?: boolean;
+  /** The ayah, or the tafsir of it, the press puts the bookmark on: the row then says what the press does. */
+  on?: { key: number; book?: number };
 }) {
   const t = useTranslations("Navigation");
   const bookName = useBookName(catalog);
-  const slotName = useSlotName();
+  const action = useSlotAction();
   const { placed, color, name } = slot;
+  const place = placed && [
+    reference(catalog, placed.key),
+    t("page", { page: formatNumber(placed.page) }),
+  ];
   return (
     <button
       type="button"
@@ -127,13 +176,18 @@ export function SlotButton({
         fill={placed ? `var(--bookmark-${color})` : "none"}
       />
       <span className="min-w-0">
-        <bdi className="block truncate font-medium">
-          {quick ? slotName(slot) : name || t(`color.${color}`)}
-        </bdi>
-        {placed && (
+        {on ? (
+          <span className="block font-medium wrap-anywhere">{action(slot, on.key, on.book)}</span>
+        ) : (
+          <bdi className="block truncate font-medium">{name || t(`color.${color}`)}</bdi>
+        )}
+        {(place || on) && (
           <span className="block text-sm text-muted-foreground">
-            {placedAt(placed.at)} · {reference(catalog, placed.key)} ·{" "}
-            {t("page", { page: formatNumber(placed.page) })}
+            {!place
+              ? t("notPlaced")
+              : on
+                ? t("placedNow", { place: place.join(" · ") })
+                : [placedAt(placed.at), ...place].join(" · ")}
           </span>
         )}
         {placed?.book !== undefined && (

@@ -436,7 +436,7 @@ function QuoteSheet({ sheet }: { sheet: SheetState }) {
 
 const UNDO_MS = 5000;
 
-/** «حُذفت الملاحظة» with «تراجع», in the toolbar's place: the reader's notice cannot hold a button a modal can reach. */
+/** «حُذفت الملاحظة» with «تراجع», in the toolbar's place. */
 function UndoNotice({ undo }: { undo: Undo }) {
   const t = useTranslations("Annotations");
   const storageError = useStorageError();

@@ -13,7 +13,7 @@ test("a downloaded file restores a bookmark and note on a clean reader and can b
   }
   await page.goto("/");
   await page.locator("[data-page='1'] [data-ayah]").click();
-  await button("الفاصل الأحمر").click();
+  await page.getByRole("button", { name: /^ضع الفاصل الأحمر هنا/ }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.locator("[data-page='1'] [data-ayah]").click();
   await button("إضافة ملاحظة").click();
@@ -60,7 +60,7 @@ test("a downloaded file restores a bookmark and note on a clean reader and can b
   await button("تراجع").click();
   await expect(page.getByText("أُعيدت بياناتك كما كانت قبل الاستيراد.")).toBeVisible();
   await page.locator("[data-page='1'] [data-ayah]").click();
-  await expect(button("الفاصل الأحمر")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^ضع الفاصل الأحمر هنا/ })).toBeVisible();
   await expect(button("إضافة ملاحظة")).toBeVisible();
   await page.keyboard.press("Escape");
   await settings();

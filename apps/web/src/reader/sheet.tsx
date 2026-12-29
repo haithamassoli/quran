@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useFirstTranslations } from "@/i18n/use-first";
+import { sheetsChanged } from "./notice";
 import { forget } from "./opening";
 import { pointerDown } from "./pointers";
 
@@ -119,9 +120,11 @@ export function Sheet({
     if (dialog) sheets.push(dialog);
     // What was asked for before must not open in its place: a note may be half written by then.
     forget();
+    window.dispatchEvent(new Event(sheetsChanged));
     return () => {
       if (dialog && sheets.includes(dialog)) sheets.splice(sheets.indexOf(dialog), 1);
       dialog?.close();
+      window.dispatchEvent(new Event(sheetsChanged));
       const now = document.activeElement;
       if (opener instanceof HTMLElement && opener.isConnected && (!now || now === document.body))
         opener.focus({ preventScroll: true });
