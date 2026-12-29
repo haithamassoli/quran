@@ -1,8 +1,10 @@
 import { type MouseEvent, type ReactNode, useRef } from "react";
+import type { TextLink } from "../listening/follow";
 import { type AutomaticScroll, useAutoScroll } from "../pages";
 import type { Ayah, ReaderPage, Word } from "../types";
 import { useWordPress } from "../word-press";
 import { pageText } from "./page-text";
+import { type Recited, useRecitedInView } from "./recited";
 import { TextColumn } from "./text-column";
 import { revealRow, TextPage, type TextPageProps } from "./text-page";
 import { PageText, type PageTextProps, useHeardInView } from "./text-rows";
@@ -17,6 +19,8 @@ export interface TextMushafProps extends TextPageProps {
   /** The words with a line under them, and a tap on one of them, as on the drawn page. */
   marks?: (key: number) => number[];
   onSimilar: (word: Word, ayah: Ayah, page: ReaderPage) => void;
+  /** How the text goes along with the ayah of «استماع» (recited.ts). */
+  following: TextLink;
 }
 
 /**
@@ -31,6 +35,7 @@ export interface TextMushafProps extends TextPageProps {
 export function TextMushaf(props: TextMushafProps) {
   const { page, catalog, voice, column, repeatFrom, repeatTo } = props;
   const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
+  const recited = { ayah: props.playing, ...props.following };
   const text = { page, catalog, playing, repeatFrom, repeatTo, voice, marks: props.marks };
   return (
     <TextPage mode="text" stays={column} {...props}>
@@ -45,9 +50,17 @@ export function TextMushaf(props: TextMushafProps) {
               scale={props.scale}
               auto={props.auto}
               onScrollTo={props.onScrollTo}
+              recited={recited}
             />
           ) : (
-            <OnePage {...text} selected={selected} last={last} panes={panes} auto={props.auto} />
+            <OnePage
+              {...text}
+              selected={selected}
+              last={last}
+              panes={panes}
+              auto={props.auto}
+              recited={recited}
+            />
           )}
         </Presses>
       )}
@@ -124,11 +137,17 @@ function Presses({
 function OnePage({
   panes,
   auto,
+  recited,
   ...text
-}: Omit<PageTextProps, "article"> & { panes: boolean; auto?: AutomaticScroll }) {
+}: Omit<PageTextProps, "article"> & {
+  panes: boolean;
+  auto?: AutomaticScroll;
+  recited: Recited;
+}) {
   const article = useRef<HTMLElement>(null);
   useAutoScroll(article, auto, undefined, panes);
   useHeardInView(article, text.voice);
+  useRecitedInView(article, recited, panes, text.page);
   return (
     <PageText {...text} article={article} advance={Boolean(auto?.next)} onSelected={revealRow} />
   );

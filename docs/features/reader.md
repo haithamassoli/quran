@@ -74,8 +74,7 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 - The names in the [text mushaf](text-mushaf.md) and the [tafsir mode](tafsir.md) open it too, and so does the button of
   each surah in the [index](index-and-marks.md).
 - The names on the page do not answer while memorizing, and the card from the index offers no recitation then.
-- While the page scrolls by itself a tap on a name is for the bars, and a long press opens the card. On Android and iOS
-  the same holds for the page beside its text.
+- While the page scrolls by itself a tap on a name is for the bars, and only a long press opens the card.
 - On the web without a connection the card may come without the aim.
 
 ## Bars, slider and «العرض»

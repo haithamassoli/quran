@@ -20,6 +20,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +72,7 @@ import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.repeat_and_speed
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,21 +82,48 @@ import org.koin.compose.koinInject
  * The recitation over the mushaf. The page turns with it while the reader stays on the page being recited. Turning
  * away never stops it and it never pulls the reader back: the bar offers the way back instead. Wherever the voice and
  * the reader meet again, on the page the reader opened or the voice reached, the page follows once more.
+ *
+ * In the text mushaf the recited ayah itself is followed ([shown]): a page there may be longer than the screen, so a
+ * reader who scrolls it out of sight has turned away as much as one who turns the page.
  */
 @Stable
 internal class ReaderListening(
     private val controller: ListeningController,
     private val pages: ReaderPages,
     state: State<ListeningState>,
-    following: MutableState<Boolean>,
+    follows: MutableState<Boolean>,
     panel: MutableState<Boolean>,
 ) {
     val state by state
-    private var following by following
+
+    /** The page goes along with the voice. */
+    var follows by follows
+
+    /**
+     * The reader is on the way to a place they asked for ([leave]). Until they are there nothing counts as meeting the
+     * voice: the pages they leave may still show its ayah.
+     */
+    var leaving: Departure? = null
 
     /** «التكرار» and the speed are open over the bar ([RepeatPanel]). */
     var panelOpen by panel
     private var stepped = false
+
+    /** The reader asked for the ayah to come: wherever they are now, they go to it. */
+    var wanted = false
+
+    /** Counts the times the ayah already being heard is asked for again: only the reader may have moved since. */
+    var asked by mutableIntStateOf(0)
+        private set
+
+    /** The ayah the text mushaf is about to bring into view; `null` once it is, or when the reader turned away. */
+    var shown by mutableStateOf<ShownAyah?>(null)
+
+    /**
+     * The ayah the pages were last moved for. While they still move to the next one, that it is out of sight says
+     * nothing.
+     */
+    var located by mutableStateOf<AyahKey?>(null)
 
     /** The page of the recited ayah; null until it is looked up. */
     var page by mutableStateOf<Int?>(null)
@@ -107,7 +136,7 @@ internal class ReaderListening(
     val playing by derivedStateOf { this.state.playing }
 
     /** The reader is on another page than the voice. */
-    val away get() = page != null && !following
+    val away get() = page != null && !follows
 
     /** The recited ayah, drawn on its page as a selected one. */
     val selection: PageSelection?
@@ -130,7 +159,10 @@ internal class ReaderListening(
     }
 
     fun listen(from: AyahKey) {
-        following = true
+        leaving = null
+        follows = true
+        wanted = true
+        if (from == ayah) asked++
         controller.playFrom(from)
     }
 
@@ -142,20 +174,25 @@ internal class ReaderListening(
 
     /** The controls of the recitation, for the foot of the page. */
     fun controls(
-        navigateToPage: (Int) -> Unit,
+        navigateTo: (page: Int, ayah: AyahKey) -> Unit,
         openListening: () -> Unit,
     ): SessionControls? {
         if (ayah == null) return null
-        val returnToAyah = {
-            following = true
-            page?.let(navigateToPage)
-            Unit
-        }
         return SessionControls(
             listening = true,
             opened = { panelOpen },
             close = { panelOpen = false },
-        ) { ListeningBar(this, returnToAyah, openListening, it) }
+        ) { ListeningBar(this, { returnToAyah(navigateTo) }, openListening, it) }
+    }
+
+    /** «عُد إلى موضع التلاوة»: to the page of the recited ayah, and in a text to the ayah itself. */
+    fun returnToAyah(navigateTo: (page: Int, ayah: AyahKey) -> Unit) {
+        val ayah = ayah ?: return
+        leaving = null
+        follows = true
+        val page = page ?: return
+        navigateTo(page, ayah)
+        shown = ShownAyah(ayah)
     }
 
     fun close() = controller.close()
@@ -166,23 +203,52 @@ internal class ReaderListening(
      * The recited ayah is on [page]. A paused recitation moves by itself only when a sleep timer ends it and goes back
      * to the start of the surah: the reader stays.
      *
-     * @param shown whether that page is on screen: beside another one it is not the current page.
+     * @param shown whether that page is on screen: beside another one it is not the current page. In the text mushaf,
+     *   whether the ayah is.
+     * @param opening the reader has just opened on these pages: a paused ayah is gone to as well.
      * @return whether the reader goes along to it.
      */
     fun locate(
         page: Int?,
         shown: Boolean,
         follow: Boolean,
+        opening: Boolean = false,
     ): Boolean {
         this.page = page
-        val moves = follow && (playing || stepped)
+        val moves = follow && (playing || stepped || wanted)
         stepped = false
-        following = page != null && (shown || (following && moves))
-        return following && follow
+        follows = page != null && leaving == null && (shown || ((follows || wanted) && moves))
+        wanted = false
+        if (!follows) this.shown = null
+        return follows && (moves || (opening && follow))
     }
 
-    fun onPageSettled(shows: (Int) -> Boolean) {
-        page?.let { following = shows(it) }
+    /**
+     * The pages came to rest. The page of the recitation is where the reader meets it again, but in the text mushaf only
+     * its ayah is ([inText]): on its page alone nothing changes until the text tells ([onTextRests]).
+     */
+    fun onPageSettled(
+        inText: Boolean,
+        shows: (Int) -> Boolean,
+    ) {
+        val met = shows(page ?: return)
+        if (!met || !inText) follows = met && leaving == null
+        if (!met) shown = null
+    }
+
+    /** The text came to rest with the recited ayah in sight or out of it. Not while it is on its way there. */
+    fun onTextRests(inSight: Boolean) {
+        if (page != null && shown == null) follows = inSight && leaving == null
+    }
+
+    /** What was asked for [request] came to its end: the ayah is [inSight], or the reader took the text elsewhere. */
+    fun onShown(
+        request: ShownAyah,
+        inSight: Boolean,
+    ) {
+        if (shown !== request) return
+        shown = null
+        if (!inSight) follows = false
     }
 }
 
@@ -200,15 +266,13 @@ internal fun rememberReaderListening(
     val panel = rememberSaveable { mutableStateOf(false) }
     val listening = remember(controller, pages) { ReaderListening(controller, pages, state, following, panel) }
     val recordJump by rememberUpdatedState(onJump)
+    val inText = follow && position.textPages
     LaunchedEffect(position, follow) {
-        snapshotFlow { listening.ayah }.collect { ayah ->
-            val page = ayah?.let { pages.pageOf(it) }
-            val shown = page != null && position.shows(page - 1)
-            if (listening.locate(page, shown, follow) && page != null) {
-                // The next ayah waits for the turn to finish. A finger on the page ends the turn, and only the turn.
-                launch { position.follow(page - 1) { recordJump(page) } }.join()
-            }
-        }
+        listening.followVoice(position, inText, follow, pages::pageOf) { recordJump(it) }
+    }
+    if (inText) {
+        LaunchedEffect(listening, position) { listening.showEachAsked(position::showInText) }
+        LaunchedEffect(listening, position) { listening.noticeRests(position) }
     }
     LaunchedEffect(listening) {
         // Ended from the lock screen, or gone on to a selected recitation, which has nothing to repeat.
@@ -216,11 +280,14 @@ internal fun rememberReaderListening(
             if (!it) listening.panelOpen = false
         }
     }
-    LaunchedEffect(position) {
+    LaunchedEffect(position, inText) {
         // The page a layout opens on is not a turn of the reader.
         snapshotFlow { position.settledPage }
             .drop(1)
-            .collect { listening.onPageSettled { page -> position.shows(page - 1) } }
+            // One text scrolls past its pages without turning any: there the ayah tells
+            // ([ReaderListening.onTextRests]).
+            .filter { position.column == null }
+            .collect { listening.onPageSettled(inText) { page -> position.shows(page - 1) } }
     }
     return listening
 }

@@ -65,6 +65,18 @@ class ReaderPositionTest {
     }
 
     @Test
+    fun onlyARunningScrollTakesTheTapsOfTheSurahsNames() {
+        val position = ReaderPosition(ReadingAnchor(4), vertical = false, textPages = true)
+        position.textPage.pager = position.pager
+        val scroll = assertNotNull(position.autoScroll)
+        assertTrue(position.namesTakeTaps)
+        scroll.start()
+        assertFalse(position.namesTakeTaps)
+        scroll.stop()
+        assertTrue(position.namesTakeTaps, "paused, its bar still open")
+    }
+
+    @Test
     fun aPlaceSavedBeforeAnUpdateOpensAfterIt() {
         assertEquals(stopped, anchorSaver.restore(listOf(322, 321, 600)), "1.4.0")
         assertEquals(stopped.copy(inText = true), anchorSaver.restore(listOf(322, 321, 600, 1)), "1.5.0")

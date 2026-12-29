@@ -111,6 +111,8 @@ export function TextPage({
     if (!key) return;
     // A word on the page would open its study; here it points at its ayah in the text.
     if (word) event.stopPropagation();
+    // The text goes there for the reader, not for a recitation it may be on its way to (recited.ts).
+    content.current?.closest(".text-pane")?.dispatchEvent(new Event("chosen"));
     press(key);
   }
 

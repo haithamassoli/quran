@@ -143,12 +143,12 @@ internal class ReaderSessions(
 
     fun controls(
         autoScroll: AutoScroll?,
-        navigateToPage: (Int) -> Unit,
+        returnToAyah: (page: Int, ayah: AyahKey) -> Unit,
         openListening: () -> Unit,
     ): SessionControls? =
         voiceControls()
             ?: scroll.controls(autoScroll)
-            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
+            ?: listening.controls(returnToAyah) { openListeningMode(openListening) }
 
     private fun voiceControls(): SessionControls? =
         if (voice.running) SessionControls(listening = false) { VoiceFollowBar(voice) } else null

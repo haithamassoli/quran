@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -20,7 +21,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.study.tafsir.ColumnPlace
 import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumn
+import com.haithamassoli.aywabayan.ui.study.tafsir.shows
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlin.math.abs
 
 /**
@@ -39,9 +47,9 @@ internal class ReaderPosition(
     vertical: Boolean,
     pace: MutableIntState = mutableIntStateOf(AutoScroll.NORMAL),
     val spread: Boolean = false,
-    textPages: Boolean = false,
+    val textPages: Boolean = false,
     private val onJump: (ReadingAnchor) -> Unit = {},
-) {
+) : RecitedPages {
     private val step = if (spread) 2 else 1
     val pager = PagerState(currentPage = initial.page / step) { Mushaf.PAGE_COUNT / step }
 
@@ -93,19 +101,95 @@ internal class ReaderPosition(
     /** The page on screen, or the facing pair, as printed. */
     val pages: IntRange get() = (currentPage / step * step + 1).let { it until it + step }
 
+    /**
+     * Whether a tap on a surah's name is for the name. Only while the page scrolls by itself is it for the bars, whose
+     * controls a reader then reaches for without aiming.
+     */
+    val namesTakeTaps get() = autoScroll?.playing != true
+
+    override val turns get() = column == null
+
+    /**
+     * The text beside the page turns after it or before it ([rememberPagerInStep]): they rest on one page. Between a drag
+     * and the snap that ends it the pager stands still too, but between two pages.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override suspend fun rest() {
+        if (column != null) return
+        snapshotFlow {
+            val beside = textPage.pager ?: pager
+            val still = !moving && !beside.isScrollInProgress
+            if (still) beside.currentPage == pager.currentPage && pager.isSnapped && beside.isSnapped else null
+        }.mapLatest { atRest ->
+            // Wherever else they may be left, the recitation does not wait for ever.
+            if (atRest == false) delay(SNAP_MILLIS)
+            atRest
+        }.first { it != null }
+    }
+
     val moving get() = column?.moving ?: list?.isScrollInProgress ?: pager.isScrollInProgress
 
     /** Whether page [index] is the current one, one of the current pair, or on screen in the text [column]. */
-    fun shows(index: Int) = column?.shows(index + 1) ?: (index / step == currentPage / step)
+    override fun shows(index: Int) = column?.shows(index + 1) ?: (index / step == currentPage / step)
+
+    /** The text on screen, while it is one; `null` until it is laid out. */
+    private val text get() = (column?.list ?: textPage.list)?.takeIf { it.layoutInfo.visibleItemsInfo.isNotEmpty() }
+
+    /** Whether some of [ayah] is in sight in the text on screen; `null` while none is laid out to tell it. */
+    override fun showsInText(ayah: AyahKey): Boolean? = text?.shows(ayah)
+
+    /**
+     * Emits each time the text on screen comes to rest, whoever moved it: scrolled somewhere else, or laid out on a page
+     * that was turned to, once the turn is over.
+     */
+    override fun textRests(): Flow<Unit> =
+        snapshotFlow {
+            text
+                ?.takeUnless { it.isScrollInProgress || textPage.pager?.isScrollInProgress == true }
+                ?.let { TextRest(it, it.firstVisibleItemIndex, it.firstVisibleItemScrollOffset) }
+        }.filterNotNull().map {}
+
+    private val PagerState.isSnapped get() = abs(currentPageOffsetFraction) < SNAPPED
+
+    private data class TextRest(
+        val list: LazyListState,
+        val row: Int,
+        val offset: Int,
+    )
+
+    /**
+     * Brings the recited [ayah] into view in the text, once whatever moves the text is done with it.
+     *
+     * @return false when the reader's own scroll left the ayah out of sight, or their jump came before the text was
+     *   there: it is not gone to.
+     */
+    override suspend fun showInText(ayah: AyahKey): Boolean {
+        val moving = text?.takeIf { it.isScrollInProgress }
+        if (moving != null) {
+            snapshotFlow { moving.isScrollInProgress }.first { !it }
+            if (!moving.shows(ayah)) return false
+        }
+        return if (column != null) {
+            column.follow(ayah)
+        } else {
+            textPage.show(ayah)
+            true
+        }
+    }
 
     suspend fun turn(forward: Boolean) {
         val target = (currentPage / step + if (forward) 1 else -1) * step
         if (target in 0 until Mushaf.PAGE_COUNT) jump(target)
     }
 
-    /** Moves along with the recitation: a neighbouring page turns, a farther one is jumped to. */
-    suspend fun follow(
+    /**
+     * Moves along with the recitation: a neighbouring page turns, a farther one is jumped to.
+     *
+     * @param ayah the recited one, where the text [column] opens after a jump.
+     */
+    override suspend fun follow(
         index: Int,
+        ayah: AyahKey?,
         onJump: () -> Unit,
     ) {
         val distance = abs(index / step - currentPage / step)
@@ -116,11 +200,11 @@ internal class ReaderPosition(
 
             distance > 1 -> {
                 onJump()
-                jump(index)
+                jump(index, ayah)
             }
 
-            // The column scrolls on to the recited word by itself (rememberFollowedInColumn): the next page comes up
-            // from below as its text is reached.
+            // The column scrolls on to the recited word or ayah by itself (rememberFollowedInColumn, showInText): the
+            // next page comes up from below as its text is reached.
             column != null -> {}
 
             list != null -> {
@@ -179,6 +263,12 @@ internal class ReaderPosition(
                 )
             }
         }
+    }
+
+    private companion object {
+        /** Of a page: less than a pixel or two of a snap that was rounded. */
+        const val SNAPPED = 0.01f
+        const val SNAP_MILLIS = 500L
     }
 }
 
@@ -252,4 +342,18 @@ internal fun rememberReaderPosition(
         }
     }
     return position
+}
+
+/**
+ * Waits for the pages of the mode last [asked] for. A link that changes the mode has done so before it goes to its
+ * place, and [position] for the new [mode] comes only with the next composition.
+ */
+@Composable
+internal fun openPages(
+    position: ReaderPosition,
+    mode: ReaderMode,
+    asked: () -> ReaderMode,
+): suspend () -> OpenPages {
+    val open by rememberUpdatedState(mode to OpenPages(position, mode.followsRecitation && position.textPages))
+    return { snapshotFlow { open }.first { (openMode) -> openMode == asked() }.second }
 }

@@ -93,6 +93,7 @@ import { split, useSplit } from "./split";
 import { useSteady } from "./steady";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import { loadText } from "./study/page-text";
+import { textSight } from "./study/recited";
 import type { Segment, StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
 import { readingKey } from "./turns";
@@ -475,7 +476,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   );
   const { waiting, waitFor, wishFor, whenHere } = useOpening();
   // For what runs once some code is here: the page may have turned since it was asked for.
-  const latest = useSteady({ apply });
+  const latest = useSteady({ apply, arrived });
   const [auto, setAuto] = useState<Auto>(null);
   const [modeMenu, setModeMenu] = useState(false);
   // What the toolbar opens above itself, the card of the surahs or the tools.
@@ -610,8 +611,18 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // A portion of «حفظي» is not written into the address: what was graded is in the record, and a reload goes back to
   // reading.
   const reciting = useRef(false);
-  // What the latest request came from, while its page is loading (openPage).
-  const coming = useRef<"jump" | "follow" | "scroll">(undefined);
+  // The place [pending] goes back to when the page on its way is called off.
+  const stood = useRef(pending.current);
+  // What the latest request came from, while its page is loading, whether the reader asked for that very place
+  // (openPage), and where the pages came to rest in the meantime.
+  const coming = useRef<{ how: "jump" | "follow" | "scroll"; asked: boolean; passed?: number }>(
+    undefined,
+  );
+  // How many pages the reader has asked for or scrolled to: a place still being looked up gives way to a later one, not
+  // to a page the voice turned to.
+  const choices = useRef(0);
+  // The requests that are over, their page here or not: whose the page is now is asked again (listening/follow.ts).
+  const [settled, settle] = useState(0);
   // The jumps that arrived, which the continuous view follows even to the page the reader already has.
   const [jumps, setJumps] = useState(0);
   const touch = useRef({ x: 0, y: 0 });
@@ -639,16 +650,22 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     repeatFrom: repeat && repeat.fromSurah * 1000 + repeat.fromAyah,
     repeatTo: repeat && repeat.toSurah * 1000 + repeat.toAyah,
   };
-  // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
+  // The page turns with the recited ayah in the mushaf, and the text mushaf scrolls to it; the tafsir only marks it.
   const following = useFollowRecitation({
     recitation,
     docked,
     page: page.page,
     shown: (n) => firstPage(n) === first,
-    follow: paged && !voice.bar && !auto,
-    view: `${mode}:${step}`,
+    follow: (paged || mode === "text") && !voice.bar && !auto,
+    text: mode === "text" ? textSight : undefined,
+    view: `${mode}:${step}:${column}`,
     // The voice turns the page behind whatever is open: a note being written keeps its draft.
-    goTo: (n) => openPage(n, undefined, "follow"),
+    settled,
+    going: () => coming.current !== undefined && coming.current.how !== "follow",
+    stay: () => {
+      if (coming.current) backToStood();
+    },
+    goTo: (n, signal, asked) => openPage(n, undefined, asked ? "return" : "follow", signal),
   });
   const toggle = () => {
     select(undefined);
@@ -799,10 +816,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   /**
    * Writes where the reader is into the address, so that it can be copied, reloaded and returned to: the place a link
    * opened, else the page or the ayah that was asked for, and the mode when it is not plain reading. A `push` leaves
-   * the place before it to the browser's Back.
+   * the place before it to the browser's Back. A page still on its way to the voice is not where they are: it may not come.
    */
   function write(how: "push" | "replace", value = mode) {
-    const [n, key] = pending.current;
+    const [n, key] = (coming.current?.how === "follow" ? stood : pending).current;
     const saved = recall("reader-mode");
     // Plain reading is what an address without a mode opens, but for someone who reads otherwise.
     const plain = value === "reading" && (!saved || saved === "reading");
@@ -871,18 +888,28 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
    * leaves the reader where it is, the dock offering the way back. The continuous view reports the page its scroll
    * settled on (`scroll`): that page failing is the view's own to show and retry (pages.tsx `Slot`), where the reader
    * may already have scrolled on, so it never takes the whole reader over. Resolves false when this request failed.
-   * A `visit` is a jump to a place chosen from a list or a search, which Back returns from.
+   * A `visit` is a jump to a place chosen from a list or a search, which Back returns from, and a `return` a turn of the
+   * recitation's that the reader asked for. What the reader asked for keeps the page from the moment they ask: neither
+   * the recitation nor a scroll replaces it before it has arrived or failed.
    */
   function openPage(
     n: number,
     key: number | undefined,
-    by: "visit" | "jump" | "follow" | "scroll",
+    by: "visit" | "jump" | "return" | "follow" | "scroll",
     signal?: AbortSignal,
   ): Promise<boolean> {
-    const how = by === "visit" ? "jump" : by;
+    const how = by === "visit" ? "jump" : by === "return" ? "follow" : by;
+    const asked = by !== "follow" && by !== "scroll";
     if (n < 1 || n > 604) return Promise.resolve(true);
+    // Neither the voice nor a scroll takes the place of one the reader asked for.
+    if (coming.current?.asked && !asked) return Promise.resolve(true);
+    if (how !== "follow" || asked) choices.current++;
+    // Where the pages stand if the way back does not come, also when it is asked for again; a jump leaves it.
+    const before = by === "return" ? coming.current : undefined;
+    const passed = before?.how === "scroll" ? pending.current[0] : before?.passed;
+    // From here on, and not once the page is in: the voice may reach another page first.
+    if (how !== "follow") following.leave(how);
     const target: Parameters<GoTo> = [n, key];
-    const before = pending.current;
     pending.current = target;
     // A turn abandoned while its page loads (the scroll or the voice ended) hands the keys back the page they were
     // on, or the next arrow would skip the page that never came. The voice also aborts a turn that already arrived,
@@ -891,11 +918,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     signal?.addEventListener(
       "abort",
       () => {
-        if (loading && pending.current === target) pending.current = before;
+        if (loading && pending.current === target) backToStood();
       },
       { once: true },
     );
-    coming.current = how;
+    coming.current = { how, asked, passed };
+    const inColumn = column;
     if (how !== "follow") setError(undefined);
     // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
     if (how === "jump") close();
@@ -903,39 +931,70 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       (next) => {
         loading = false;
         if (signal?.aborted || pending.current !== target) return true;
-        coming.current = undefined;
-        if (by === "visit" && (n !== page.page || key !== selected)) {
-          // The entry left behind may be the home page's, whose address does not say which page was open.
-          window.history.replaceState(ownEntry(page.page, selected), "", location.href);
-          place.current = undefined;
-          write("push");
-        } else {
-          place.current = undefined;
-          write("replace");
-        }
-        document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
-        setPage(next);
-        enter(undefined);
-        // Turned by the voice, or to a page asked for before what waits to open now.
-        if (how !== "scroll") keepWish(n);
-        // The text column stays where it is while the voice goes on in it (it keeps the recited line in view itself),
-        // and starts again at a page it does not hold, or that the recitation's dock led back to.
-        const held = voice.bar && document.querySelector(`.text-column [data-page="${n}"]`);
-        if (how === "jump" || (how === "follow" && column && !held)) setJumps((value) => value + 1);
-        if (how === "follow") return true;
-        select(key);
-        if (key) show(false);
+        latest.arrived(next, target, by, inColumn);
         return true;
       },
       () => {
         loading = false;
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
-        coming.current = undefined;
+        if (how === "follow") backToStood();
+        else {
+          coming.current = undefined;
+          stood.current = target;
+          settle((value) => value + 1);
+        }
         if (how === "jump") setError(target);
         return false;
       },
     );
+  }
+  /**
+   * The page of the latest request ([openPage]) is here. The reader may have chosen another mode or direction since: it
+   * opens in the one of now. [inColumn] says whether the text column was there when it was asked for.
+   */
+  function arrived(
+    next: ReaderPage,
+    target: Parameters<GoTo>,
+    by: Parameters<typeof openPage>[2],
+    inColumn: boolean,
+  ) {
+    const [n, key] = target;
+    coming.current = undefined;
+    stood.current = target;
+    settle((value) => value + 1);
+    if (by === "visit" && (n !== page.page || key !== selected)) {
+      // The entry left behind may be the home page's, whose address does not say which page was open.
+      window.history.replaceState(ownEntry(page.page, selected), "", location.href);
+      place.current = undefined;
+      write("push");
+    } else {
+      place.current = undefined;
+      write("replace");
+    }
+    document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
+    setPage(next);
+    enter(undefined);
+    // Turned by the voice, or to a page asked for before what waits to open now.
+    if (by !== "scroll") keepWish(n);
+    // The text column stays where it is while a voice goes on in it (it keeps what is recited in view itself) and for
+    // the page it scrolled to, and starts again at a page it does not hold or that other pages had scrolled to.
+    const background = by === "follow" || by === "return";
+    const held = document.querySelector(`.text-column [data-page="${n}"]`);
+    const stays = background ? held : inColumn;
+    if (by === "visit" || by === "jump" || (column && !stays)) setJumps((value) => value + 1);
+    if (background) return;
+    select(key);
+    if (key) show(false);
+  }
+  /** The page on its way is not wanted any more: the keys and the address go on from where the reader is. */
+  function backToStood() {
+    // The pages stand where the reader scrolled them in the meantime.
+    const rested = coming.current?.passed;
+    pending.current = stood.current;
+    coming.current = undefined;
+    settle((value) => value + 1);
+    if (rested) void openPage(rested, undefined, "scroll");
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
   const visit: GoTo = (n, key) => void openPage(n, key, "visit");
@@ -975,10 +1034,10 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     if (entry) return go(entry);
     const address = parseAddress(location);
     if (!address) return;
-    const token = pending.current;
+    const token = choices.current;
     const lookup = locate(address.place, catalog).catch(() => undefined);
     wishFor(lookup, (found) => {
-      if (token === pending.current) go(found, address.mode);
+      if (token === choices.current) go(found, address.mode);
     });
   });
   useEffect(() => {
@@ -1005,7 +1064,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
   // on: the scroller goes to that page once it arrives.
   const scrolledTo = (n: number) => {
     // Back on the page the reader has, only a page scrolled to before and still on its way is to be called off.
-    if (coming.current === "jump" || (n === page.page && coming.current !== "scroll")) return;
+    if (coming.current?.asked) {
+      coming.current.passed = n === page.page ? undefined : n;
+      return;
+    }
+    if (n === page.page && coming.current?.how !== "scroll") return;
     // The other views say so while they scroll; the turning pages only here, at rest.
     forgetLeft();
     void openPage(n, undefined, "scroll");
@@ -1061,7 +1124,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         else show(true);
       }
       if (mode === "listening" || auto || portion) return;
-      const at = firstPage(pending.current[0]);
+      // A page the voice is turning to is not one the reader has turned to.
+      const at = firstPage((coming.current?.how === "follow" ? stood : pending).current[0]);
       const turn = readingKey(e);
       const across = e.key === "ArrowLeft" || e.key === "ArrowRight";
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
@@ -1450,6 +1514,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
               column={column}
               onScrollTo={scrolledTo}
               marks={marks}
+              following={following.text}
               {...presses}
             />
           ) : (

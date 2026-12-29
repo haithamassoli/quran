@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.wird.countsTouches
 import com.haithamassoli.aywabayan.ui.wird.rememberWirdDoor
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -143,7 +144,7 @@ private fun Reader(
             viewModel::onPageSettled,
         )
     scroll.StartEffect(position.autoScroll)
-    val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
+    val listening = rememberReaderListening(position, viewModel.pages, mode.followsRecitation, viewModel::onJump)
     val voice = rememberVoiceFollow(viewModel, mode, position)
     val sessions = rememberReaderSessions(scroll, listening, voice)
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
@@ -169,16 +170,18 @@ private fun Reader(
     SystemBarsVisibilityEffect(systemBarsShown(barsVisible, practicing, panels.searching, indexOpen, windowShape))
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
-    val navigateToPage: (Int) -> Unit = { page ->
+    val navigateTo: (Int, AyahKey?) -> Job = { page, ayah ->
         viewModel.onJump(page)
+        position.aim(page - 1, ayah)
+        scope.launch { position.jump(page - 1, ayah) }
+    }
+    val opened = openPages(position, mode) { ReaderMode.current(viewModel.pageMode.value, panels.practicing) }
+    val navigateToPage: (Int) -> Unit = { page ->
         // A search result is pointed out before the jump to its page.
-        val found =
-            viewModel.foundAyah.value
-                ?.takeIf { it.page == page }
-                ?.hit
-                ?.ayah
-        position.aim(page - 1, found)
-        scope.launch { position.jump(page - 1, found) }
+        val found = viewModel.foundAyah.value?.takeIf { it.page == page }
+        val departure = listening.leave()
+        val jump = navigateTo(page, found?.hit?.ayah)
+        scope.launch { listening.arrive(departure, jump, position, opened) }
     }
 
     // From the mode menu, in the top bar and in the side rails.
@@ -289,7 +292,12 @@ private fun Reader(
                         viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.playing,
                     obscured = overlays.obscured,
                     popups = popups,
-                    session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
+                    session =
+                        sessions.controls(
+                            position.autoScroll,
+                            { page, ayah -> navigateTo(page, ayah) },
+                            onOpenListening,
+                        ),
                     actions =
                         ReaderActions(
                             index = { scope.launch { drawerState.open() } },
@@ -356,17 +364,19 @@ private fun Reader(
         mode = mode.linkMode,
         place = readerSheetPlace(position, practicing, longPressed?.page),
     )
-    // What the card leads to is on the page, which the index it was opened from would cover.
-    val leaveIndex = { scope.launch { drawerState.close() } }
+    // What the card leads to would be under the index it was opened from.
     SurahSheets(
         panels,
         onOpenTafsir = { ayah ->
-            leaveIndex()
-            onOpenTafsir(ayah, null, null)
+            // Shut before the tafsir opens, as from the index itself.
+            scope.launch {
+                drawerState.snapTo(DrawerValue.Closed)
+                onOpenTafsir(ayah, null, null)
+            }
         },
         onListen =
             { ayah: AyahKey ->
-                leaveIndex()
+                scope.launch { drawerState.close() }
                 sessions.listen(ayah)
             }.takeUnless { practicing },
         mode = mode.linkMode,

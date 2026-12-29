@@ -117,7 +117,7 @@ internal fun PagesInMode(
             onTapMarker = if (textPages || practice != null) null else ({ viewModel.select(it, fromPage = true) }),
             followed = followed,
             similar = similar,
-            surahs = rememberPageSurahs(onOpenSurah, practice, taps = !moving && !textPages),
+            surahs = rememberPageSurahs(onOpenSurah, practice, taps = position.namesTakeTaps),
         )
     }
     if (textPages) {
@@ -127,7 +127,7 @@ internal fun PagesInMode(
             beside = besidePage,
             selectedAyahs = selection?.hit?.span,
             foundAyah = foundAyah?.hit?.ayah,
-            presses = rememberAyahPresses(viewModel, inText, onTap, similar, onOpenSurah, surahTaps = !moving),
+            presses = rememberAyahPresses(viewModel, inText, onTap, similar, onOpenSurah, position.namesTakeTaps),
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
             followed = followed.takeIf { inText },
@@ -153,8 +153,8 @@ private fun pageMargin(
 /**
  * What a press on a surah's name does on the drawn page: nothing while memorizing, whose own presses reveal the words.
  *
- * @param taps not while the page moves by itself, when a tap anywhere is for its controls, nor beside the text, where
- *   it stays a tap on the page.
+ * @param taps whether a tap does it too ([ReaderPosition.namesTakeTaps]). Beside the text as well, where every other
+ *   tap is for the bars.
  */
 @Composable
 private fun rememberPageSurahs(

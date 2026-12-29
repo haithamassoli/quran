@@ -134,7 +134,11 @@ internal sealed interface TafsirRow {
     data class Ayah(
         val ayah: TafsirPageAyah,
     ) : TafsirRow {
-        override val key: String get() = "ayah:${ayah.key}"
+        override val key: String get() = keyOf(ayah.key)
+
+        companion object {
+            fun keyOf(ayah: AyahKey): String = "ayah:$ayah"
+        }
     }
 
     /** A row of the tafsirs under an ayah, which the text mushaf has none of. */

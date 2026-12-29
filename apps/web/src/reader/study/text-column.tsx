@@ -4,7 +4,9 @@ import { forgetLeft } from "../opening";
 import { type AutomaticScroll, Retry, useAutoScroll } from "../pages";
 import type { Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
+import { watchFingers } from "./fingers";
 import { loadText, pageText } from "./page-text";
+import { type Recited, useRecitedInView } from "./recited";
 import { revealRow, tinted } from "./text-page";
 import { PageText, useHeardInView } from "./text-rows";
 
@@ -68,6 +70,7 @@ export function TextColumn({
   scale,
   auto,
   onScrollTo,
+  recited,
 }: {
   page: ReaderPage;
   catalog: Catalog;
@@ -86,6 +89,7 @@ export function TextColumn({
   scale: number;
   auto?: AutomaticScroll;
   onScrollTo: (page: number) => void;
+  recited: Recited;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [pages, setPages] = useState([page]);
@@ -301,8 +305,8 @@ export function TextColumn({
       fit();
       note();
     };
-    const touched = (e: TouchEvent) => {
-      touching = e.touches.length > 0;
+    const touched = (now: boolean) => {
+      touching = now;
       if (touching) taken();
       else settleSoon();
     };
@@ -324,8 +328,8 @@ export function TextColumn({
     scroller.addEventListener("wheel", taken, { passive: true });
     // Sent by the reader's keys (reader.tsx).
     scroller.addEventListener("glide", glide);
-    const touches = ["touchstart", "touchend", "touchcancel"] as const;
-    for (const type of touches) scroller.addEventListener(type, touched, { passive: true });
+    const watch = new AbortController();
+    watchFingers(scroller, watch.signal, touched);
     resized.observe(content);
     resized.observe(scroller);
     return () => {
@@ -337,7 +341,7 @@ export function TextColumn({
       scroller.removeEventListener("scroll", scrolled);
       scroller.removeEventListener("wheel", taken);
       scroller.removeEventListener("glide", glide);
-      for (const type of touches) scroller.removeEventListener(type, touched);
+      watch.abort();
     };
   }, [panes]);
 
@@ -351,6 +355,8 @@ export function TextColumn({
     }
     opened.current = true;
   }, [selected]);
+  // After the selected ayah: the recited one goes first.
+  useRecitedInView(root, recited, panes, pages, (n) => aim.current(n));
 
   const retry = <Retry retry={() => again.current()} />;
   const own = (key: number | undefined, of: ReaderPage) =>

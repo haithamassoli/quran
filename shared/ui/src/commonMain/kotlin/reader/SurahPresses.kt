@@ -19,8 +19,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.surahPlaces
  * What a press on a surah's name does, on the drawn page and over the text of its ayahs: both open its card
  * ([com.haithamassoli.aywabayan.ui.study.SurahInfoSheet]).
  *
- * @param tap `null` where a tap on the page is for the bars wherever it lands: while the page moves by itself, whose
- *   controls a reader reaches for without aiming, and on the drawn page beside its text.
+ * @param tap `null` where a tap on the page is for the bars wherever it lands ([ReaderPosition.namesTakeTaps]).
  */
 @Immutable
 internal class SurahPresses(

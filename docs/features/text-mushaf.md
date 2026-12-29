@@ -24,8 +24,9 @@ the [drawn page](reader.md) has. The pinch that sizes its text also sizes the [t
 - It answers to the presses of the drawn page: a word, an ayah's number, an underlined word, and any other tap for the
   bars.
 - Bookmarks, stars, notes and topics do not show in the text. The ayah just opened and the recited ayah do.
-- A recitation from «استماع» marks its ayah and does not turn the pages. The [automatic scroll and the
-  voice](automatic-scroll.md) do move them.
+- The text goes with a recitation from «استماع»: it moves only when the recited ayah leaves the screen, in both
+  directions and beside the page. A reader who scrolled or turned away is left there, and «عُد إلى موضع التلاوة» brings
+  the ayah back. The [automatic scroll and the voice](automatic-scroll.md) come before it.
 - Al-Fatihah and at-Tawbah have no basmala under their name: in the first it is ayah 1, the second has none.
 - On the web the text is fetched as it is read: without a connection the next visit opens on «المصحف».
 
@@ -37,7 +38,7 @@ neither crosses the fold, in both directions. A phone on its side has the text a
 
 - The two turn together, whichever the reader moves.
 - On Android and iOS a long press on the page takes the text to that ayah; a tap there is for the bars. On the web a
-  click on a word or a number does it.
+  click on a word or a number does it. A surah's name opens its [card](reader.md#the-card-of-a-surah) there too.
 
 ## The size
 
@@ -62,4 +63,5 @@ neither crosses the fold, in both directions. A phone on its side has the text a
   although another reaches the middle of the screen.
 - On the web, scroll «عمودية» upwards fast, and turn the device in the middle of a page: the text does not jump as
   pages join above it.
+- Play a recitation with «عمودية» and scroll away while it goes on to the next ayah and the next page: the text stays.
 - On the web, lose the connection while scrolling: the page that is missing offers «إعادة المحاولة» in its place.
