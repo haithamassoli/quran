@@ -1112,6 +1112,12 @@ body:has(.reader) > footer {
     translate 0.35s var(--spatial),
     opacity 0.2s;
 }
+.practice-turning {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
 .practice-row[inert] {
   translate: 0 50%;
   opacity: 0;
@@ -1133,6 +1139,112 @@ body:has(.reader) > footer {
 .reader-stage.zoomed > .mushaf {
   width: min(100% - 2 * var(--side-room), 43rem);
   margin-block: 0.5rem;
+}
+/*
+ * The memorization with its controls beside the page (window-shape.ts `besideQuery`), a panel at the left that holds
+ * everything the rows under and over the page do, in the same elements: a take and the words shown go on when the phone
+ * is turned.
+ */
+.practice[data-side] {
+  display: grid;
+  flex: 1;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(15.5rem, 24vw, 20rem);
+  min-height: 0;
+  padding-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+  padding-inline: env(safe-area-inset-right) max(0.75rem, env(safe-area-inset-left));
+}
+.practice[data-side]::before {
+  content: "";
+  grid-area: 1 / 2 / -1 / 3;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.practice[data-side] > .practice-stage {
+  grid-area: 1 / 1 / -1 / 2;
+  margin-block: calc(-1 * max(0.75rem, env(safe-area-inset-top)))
+    calc(-1 * max(0.75rem, env(safe-area-inset-bottom)));
+  padding-block: 0.75rem;
+}
+.practice[data-side] > .practice-stage > .mushaf {
+  width: min(100% - 2rem, 58.7cqh, 43rem);
+}
+.practice[data-side] > :is(.reader-top, .hifz-session-bar) {
+  position: static;
+  grid-area: 1 / 2;
+  z-index: 1;
+  height: auto;
+  padding: 0.5rem 0.5rem 0;
+  background: none;
+  box-shadow: none;
+}
+.practice[data-side] > .practice-foot {
+  z-index: 1;
+  grid-area: 2 / 2;
+  /* Safe: what does not fit, with large text, is scrolled to. */
+  align-items: safe flex-end;
+  min-height: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  overflow-y: auto;
+}
+.practice[data-side] .practice-bar {
+  position: static;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.practice[data-side] .practice-row {
+  margin-top: 0.5rem;
+}
+/* A take has the panel to itself. */
+.practice[data-side] .practice-row[inert] {
+  display: none;
+}
+.practice[data-side] .practice-main,
+.practice[data-side] .practice-tools {
+  width: 100%;
+}
+.practice[data-side] .practice-main {
+  min-height: 3.75rem;
+  border-radius: 1.25rem;
+  font-size: 1.0625rem;
+}
+.practice[data-side] .practice-tools {
+  color: var(--foreground);
+}
+/* In the panel's own colour, a step darker: a card's would be lost on it by night. */
+.practice[data-side] :is(.practice-tools, .practice-bar > .bg-secondary) {
+  background: var(--chip);
+}
+.practice[data-side] .practice-turning {
+  justify-content: space-between;
+  width: 100%;
+}
+.practice[data-side] .take-bar {
+  flex-wrap: wrap;
+}
+.practice[data-side] .take-bar > .primary-btn,
+.practice[data-side] .take-bar > .pill {
+  flex: 1;
+}
+/* A phone on its side: the page takes the width that is left, and is scrolled through. */
+@media (max-height: 499.98px) {
+  .practice[data-side] > .practice-stage {
+    align-items: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .practice[data-side] > .practice-stage > .mushaf {
+    width: min(100% - 2rem, 43rem);
+  }
+  .practice[data-side] > .practice-stage .word {
+    touch-action: pan-y;
+  }
 }
 
 /* The controls (chrome.tsx). They slide and fade over the page; a transition reverses midway. */

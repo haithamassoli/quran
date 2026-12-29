@@ -643,7 +643,7 @@ export function Recitation({
     ? "again"
     : note && (note.event ? noteLabel(reportNote(note.word.key, note.kind)) : "due");
   const bar = (
-    <div className="flex w-full min-w-0 items-center gap-2.5">
+    <div className="take-bar flex w-full min-w-0 items-center gap-2.5">
       {/* An indicator, not the level of the voice. The status beside it says the same in words. */}
       <span aria-hidden="true" className="take-tile" data-listening={listening ? "" : undefined}>
         <i />

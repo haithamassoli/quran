@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import type { Grade, Recitation as Recorded } from "../hifz/model";
@@ -21,8 +21,9 @@ import { useQuiet, useSendHifz } from "../hifz/store";
 import { faultsIn } from "../hifz/take";
 import { useTwins } from "../hifz/twins";
 import { Mushaf } from "../mushaf";
-import { loadPage, Retry, useLineImages } from "../pages";
+import { loadPage, Retry, revealIn, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage, Word } from "../types";
+import { besideQuery, useMedia } from "../window-shape";
 import { canVibrate } from "./chime";
 import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
@@ -175,6 +176,10 @@ export function Practice(props: Props) {
  * While today's portion is recited ([Props.portion]) the page has only that around it: hidden are the words of the
  * step, not those before and after it, and the grades stand under the page, or beside it in a wide window.
  *
+ * In a landscape window the same controls stand in a panel at the left (window-shape.ts `besideQuery`), all of them and
+ * always, and the page has the rest; on a phone on its side it is taller than the window, and scrolls to what ＋, a take
+ * or a step of the portion comes to.
+ *
  * The reader keys this component by page, and by the step of a portion. Only saved progress and preferences survive a
  * page turn. */
 function Page({
@@ -199,6 +204,8 @@ function Page({
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
   const reader = useTranslations("Reader");
+  const side = useMedia(besideQuery);
+  const stage = useRef<HTMLDivElement>(null);
   const [tools, setTools] = useState<"tools" | "review">();
   const [listening, setListening] = useState(false);
   const hints = useRef<(key: number) => boolean>(() => false);
@@ -330,9 +337,32 @@ function Page({
   function change(show: boolean, all = false) {
     onControls(false);
     setPeeks(new Set());
+    if (!all) {
+      const next = step(words, shown, show, byWord);
+      bring(words.filter(({ key }) => shown.has(key) !== next.has(key)).map(({ key }) => key));
+    }
     setShown((prior) =>
       all ? new Set(show ? words.map((w) => w.key) : []) : step(words, prior, show, byWord),
     );
+  }
+  /** Scrolls a page taller than the window until [keys] are in sight. */
+  function bring(keys: number[], glide = true) {
+    const el = stage.current;
+    if (!el || el.scrollHeight <= el.clientHeight) return;
+    const boxes = [...el.querySelectorAll<HTMLElement>("[data-word]")]
+      .filter((word) => keys.includes(Number(word.dataset.word)))
+      .map((word) => word.getBoundingClientRect());
+    if (!boxes.length) return;
+    const from = el.getBoundingClientRect().top;
+    const top = Math.min(...boxes.map((box) => box.top)) - from;
+    const bottom = Math.max(...boxes.map((box) => box.bottom)) - from;
+    if (top >= 0 && bottom <= el.clientHeight) return;
+    const at = { top: top + el.scrollTop, bottom: bottom + el.scrollTop };
+    const still = !glide || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({
+      top: revealIn(el.clientHeight, el.scrollHeight, at, 0),
+      behavior: still ? "instant" : "smooth",
+    });
   }
   /** The eye is one of the controls over the page: they stay for its second tap. */
   function toggleWhole() {
@@ -375,7 +405,16 @@ function Page({
   const whole = words.length > 0 && words.every((w) => shown.has(w.key));
   const last = page.page >= 604;
   const turns = useTurns(whole && !last);
-  const floating = controls && !reciting;
+  const floating = (controls || side) && !reciting;
+  // The voice goes on down the page, and a step of the portion may begin low on it: again when the phone is turned.
+  const follow = useEffectEvent((glide: boolean) => {
+    const at = current ?? own?.[0]?.key;
+    if (at) bring([at], glide);
+  });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each word the voice comes to moves the page.
+  useEffect(() => follow(true), [current]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once the page is drawn, and as the window turns.
+  useLayoutEffect(() => follow(false), [images.ready, side]);
   // The step to grade again: the last one graded before this one.
   const earlier = portion
     ? Object.keys(portion.given)
@@ -383,8 +422,133 @@ function Page({
         .filter((i) => i < portion.index)
         .at(-1)
     : undefined;
+  const toolsDoor = (
+    <button
+      key="tools"
+      type="button"
+      className="practice-tools pill tonal"
+      onClick={() => setTools("tools")}
+    >
+      <LayoutGrid aria-hidden />
+      {training("tools")}
+    </button>
+  );
+  const turning = (
+    <div key="turning" className="practice-turning">
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t("previous")}
+        disabled={page.page <= 1}
+        onClick={() => goTo(page.page - 1)}
+      >
+        <ChevronLeft className="rtl:rotate-180" aria-hidden />
+      </button>
+      {/* The row covers the number the page prints. */}
+      <span className="text-sm font-medium">
+        {reader("page", { page: formatNumber(page.page) })}
+      </span>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label={t("next")}
+        disabled={last}
+        onClick={() => goTo(page.page + 1)}
+      >
+        <ChevronRight className="rtl:rotate-180" aria-hidden />
+      </button>
+    </div>
+  );
+  const row = !portion && (
+    <div key="row" className="practice-row practice-bar" inert={!floating}>
+      {side ? [turning, toolsDoor] : [toolsDoor, turning]}
+    </div>
+  );
+  const bar = (
+    <div key="bar" className={portion && !reciting ? "contents" : "practice-bar"}>
+      {reciting ? (
+        <Recitation
+          catalog={catalog}
+          words={own ?? words}
+          pages={[page]}
+          whole={take === "page"}
+          passage={passage}
+          auto={portion && taken}
+          onRecorded={(given) => {
+            answered.current = portion && answerTo(portion, given);
+          }}
+          onHints={(capture) => {
+            hints.current = capture;
+          }}
+          onClose={() => {
+            if (portion && answered.current) {
+              onPortion(advanced(portion, answered.current));
+              return;
+            }
+            setTake(undefined);
+            setCurrent(undefined);
+            setWarnings(new Map());
+          }}
+          onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
+          onTint={setCurrent}
+          onWarnings={setWarnings}
+        />
+      ) : portion ? (
+        <PortionPanel
+          catalog={catalog}
+          portion={portion}
+          learning={learning}
+          whole={whole}
+          ready={!!own && images.ready}
+          similar={twins?.others ?? []}
+          onSimilar={() => setComparison(twins?.ayah)}
+          onLearned={learned}
+          onListen={() => setListening(true)}
+          onRecite={() => recite("passage")}
+          onShow={toggleWhole}
+          onGrade={grade}
+          onBack={
+            earlier === undefined ? undefined : () => onPortion({ ...portion, index: earlier })
+          }
+        />
+      ) : (
+        <>
+          <button
+            type="button"
+            className="practice-main primary-btn"
+            disabled={!words.length}
+            onClick={() => recite("passage")}
+          >
+            <Mic aria-hidden />
+            <span className="recite-label">{t("reciteShort")}</span>
+          </button>
+          <StepButton
+            show
+            byWord={byWord}
+            change={change}
+            turn={turns ? () => goTo(page.page + 1) : undefined}
+          />
+          <StepButton show={false} byWord={byWord} change={change} />
+          {!side && (
+            <button
+              type="button"
+              className={controls ? "icon-btn tonal" : "icon-btn plain"}
+              aria-label={t("more")}
+              aria-expanded={controls}
+              onClick={() => onControls(!controls)}
+            >
+              <Ellipsis aria-hidden />
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
   return (
-    <div className={portion ? "hifz-session" : "contents"}>
+    <div
+      className={portion ? "practice hifz-session" : side ? "practice" : "contents"}
+      data-side={side ? "" : undefined}
+    >
       {portion && (
         <PortionBar catalog={catalog} portion={portion} quiet={quiet} onExit={onPortionEnd} />
       )}
@@ -397,7 +561,7 @@ function Page({
               <X aria-hidden />
             </button>
             {/* As wide as the second button at the other end, so the name stands in the middle of the bar. */}
-            <span className="icon-btn invisible" aria-hidden />
+            {!side && <span className="icon-btn invisible" aria-hidden />}
             <p className="min-w-0 flex-1 truncate text-center font-medium">{reader("practice")}</p>
             <button
               type="button"
@@ -418,6 +582,7 @@ function Page({
         </div>
       )}
       <div
+        ref={stage}
         className="practice-stage grid min-h-0 flex-1 touch-none place-items-center pt-[env(safe-area-inset-top)] select-none"
         data-entering={leaveWords ? "" : undefined}
         {...(reciting
@@ -463,114 +628,8 @@ function Page({
       </div>
       <div className="practice-foot flex shrink-0 justify-center px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="relative w-full max-w-lg">
-          {!portion && (
-            <div className="practice-row practice-bar" inert={!floating}>
-              <button type="button" className="pill tonal" onClick={() => setTools("tools")}>
-                <LayoutGrid aria-hidden />
-                {training("tools")}
-              </button>
-              <button
-                type="button"
-                className="icon-btn ms-auto"
-                aria-label={t("previous")}
-                disabled={page.page <= 1}
-                onClick={() => goTo(page.page - 1)}
-              >
-                <ChevronLeft className="rtl:rotate-180" aria-hidden />
-              </button>
-              {/* The row covers the number the page prints. */}
-              <span className="text-sm font-medium">
-                {reader("page", { page: formatNumber(page.page) })}
-              </span>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t("next")}
-                disabled={last}
-                onClick={() => goTo(page.page + 1)}
-              >
-                <ChevronRight className="rtl:rotate-180" aria-hidden />
-              </button>
-            </div>
-          )}
-          <div className={portion && !reciting ? "contents" : "practice-bar"}>
-            {reciting ? (
-              <Recitation
-                catalog={catalog}
-                words={own ?? words}
-                pages={[page]}
-                whole={take === "page"}
-                passage={passage}
-                auto={portion && taken}
-                onRecorded={(given) => {
-                  answered.current = portion && answerTo(portion, given);
-                }}
-                onHints={(capture) => {
-                  hints.current = capture;
-                }}
-                onClose={() => {
-                  if (portion && answered.current) {
-                    onPortion(advanced(portion, answered.current));
-                    return;
-                  }
-                  setTake(undefined);
-                  setCurrent(undefined);
-                  setWarnings(new Map());
-                }}
-                onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
-                onTint={setCurrent}
-                onWarnings={setWarnings}
-              />
-            ) : portion ? (
-              <PortionPanel
-                catalog={catalog}
-                portion={portion}
-                learning={learning}
-                whole={whole}
-                ready={!!own && images.ready}
-                similar={twins?.others ?? []}
-                onSimilar={() => setComparison(twins?.ayah)}
-                onLearned={learned}
-                onListen={() => setListening(true)}
-                onRecite={() => recite("passage")}
-                onShow={toggleWhole}
-                onGrade={grade}
-                onBack={
-                  earlier === undefined
-                    ? undefined
-                    : () => onPortion({ ...portion, index: earlier })
-                }
-              />
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="primary-btn"
-                  disabled={!words.length}
-                  onClick={() => recite("passage")}
-                >
-                  <Mic aria-hidden />
-                  <span className="recite-label">{t("reciteShort")}</span>
-                </button>
-                <StepButton
-                  show
-                  byWord={byWord}
-                  change={change}
-                  turn={turns ? () => goTo(page.page + 1) : undefined}
-                />
-                <StepButton show={false} byWord={byWord} change={change} />
-                <button
-                  type="button"
-                  className={controls ? "icon-btn tonal" : "icon-btn plain"}
-                  aria-label={t("more")}
-                  aria-expanded={controls}
-                  onClick={() => onControls(!controls)}
-                >
-                  <Ellipsis aria-hidden />
-                </button>
-              </>
-            )}
-          </div>
+          {/* Over the bar, or under it in the panel. By their keys, so that a take goes on when the phone is turned. */}
+          {side ? [bar, row] : [row, bar]}
         </div>
       </div>
       {choice && (

@@ -42,8 +42,9 @@ The layout follows the window's size and fold, never the device's name.
 | Folding phone bent like a laptop | Page above the fold, controls below | By size alone |
 
 - «صفحتان في الوضع الأفقي» (Android and iOS, off at first) gives a phone on its side two pages. Not on tablets.
-- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at
-  the width its image is sharp at, so a tablet on its side shows most of a page, clear of the rails.
+- «عمودية» and the memorization show one page in every window, on the web beside the panel of the memorization in a
+  landscape one. On Android and iOS the scrolling page stops growing at the width its image is sharp at, so a tablet
+  on its side shows most of a page, clear of the rails.
 
 ## What a layout change must keep
 

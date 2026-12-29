@@ -1133,12 +1133,12 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (e.key === " " && focus?.closest("button,a,summary,[role=button]")) return;
       if (turn === "next" || turn === "previous") {
         const forward = turn === "next";
-        if (((paged && vertical) || column) && !across) {
+        if (((paged && vertical) || column || practicing) && !across) {
           // The vertical pages scroll a window at a time, smoothly, as the browser does in its own scroller; with
           // the focus in it the browser does it already.
           const scroller =
             document.querySelector<HTMLElement>(".text-pane") ??
-            document.querySelector<HTMLElement>("[data-continuous],.reader-text");
+            document.querySelector<HTMLElement>("[data-continuous],.reader-text,.practice-stage");
           if (!scroller || (focus && scroller.contains(focus))) return;
           e.preventDefault();
           const by = e.key.startsWith("Arrow") ? 0.1 : 1;

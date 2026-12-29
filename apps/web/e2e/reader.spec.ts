@@ -562,7 +562,9 @@ async function trainingPage(page: Page) {
   await enterPractice(page);
 }
 
+/** Upright, with the controls in rows under and over the page; the panel beside it has a test of its own. */
 async function enterPractice(page: Page) {
+  await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto("/surah/1");
   await button(page, "الوضع: المصحف").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
@@ -646,6 +648,31 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await button(page, "أدوات الحفظ").click();
   await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
+});
+
+test("a phone turned while memorizing keeps the words shown, and scrolls a wider page beside its controls", async ({
+  page,
+}) => {
+  await reader(page);
+  await enterPractice(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  const sheet = page.locator(".practice-stage > .mushaf");
+  const upright = await sheet.boundingBox();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator(".ink")).toHaveCount(1);
+  await expect
+    .poll(async () => (await sheet.boundingBox())?.width)
+    .toBeGreaterThan(upright?.width ?? 0);
+  // Nothing hides beside the page, whose foot the keys reach.
+  await controlsShown(page, true);
+  await expect(button(page, "أدوات الحفظ")).toBeInViewport({ ratio: 1 });
+  const stage = page.locator(".practice-stage");
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => stage.evaluate((it) => it.scrollTop)).toBeGreaterThan(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".ink")).toHaveCount(1);
 });
 
 test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
@@ -871,6 +898,8 @@ test("listen and repeat takes its passage from the page, hides its words and ste
   const from = screen.getByRole("slider", { name: "بداية المقطع" });
   const to = screen.getByRole("slider", { name: "نهاية المقطع" });
   await expect(to).toHaveAttribute("aria-valuetext", "الآية ٣");
+  // The page glides back to the passage first: a trial waits until the handle stands still.
+  await from.click({ trial: true });
   // Dragged from the first line to the second, and by the key that goes on in the text, as far as the other end.
   const start = await from.boundingBox();
   const line = await screen.locator(".mushaf-row").nth(1).boundingBox();
