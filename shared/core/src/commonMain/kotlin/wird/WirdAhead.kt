@@ -4,12 +4,16 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlinx.serialization.Serializable
 
-/** What the khatma asks of a [day] to come: pages [first] to [last], and the ayahs they begin and end with. */
+/**
+ * What the khatma asks of a [day] to come: [pages] from [first] to [last], and the ayahs they begin and end with. They
+ * are fewer than the pages between the two when some of those were read already.
+ */
 @Serializable
 data class WirdAhead(
     val day: Int,
     val first: Int,
     val last: Int,
+    val pages: Int,
     val fromSurah: Int,
     val fromAyah: Int,
     val toSurah: Int,
@@ -31,7 +35,7 @@ fun khatmaAhead(
         val left = after.stand(WirdKind.KHATMA, after.readOn(day), day).takeIf { it.pending }?.left ?: 0
         val pages = (khatma.first..khatma.last).filter { it !in khatma.read }.take(left)
         if (pages.isNotEmpty()) {
-            days += ahead(day, pages.first(), pages.last())
+            days += ahead(day, pages)
             after = after.after(WirdCommand.Add(day, pages.size), day)
         }
         day++
@@ -41,12 +45,11 @@ fun khatmaAhead(
 
 private fun ahead(
     day: Int,
-    first: Int,
-    last: Int,
+    pages: List<Int>,
 ): WirdAhead {
-    val from = MushafUnits.ofPage(first).first()
-    val to = MushafUnits.ofPage(last).last()
-    return WirdAhead(day, first, last, from.surah, from.firstAyah, to.surah, to.lastAyah)
+    val from = MushafUnits.ofPage(pages.first()).first()
+    val to = MushafUnits.ofPage(pages.last()).last()
+    return WirdAhead(day, pages.first(), pages.last(), pages.size, from.surah, from.firstAyah, to.surah, to.lastAyah)
 }
 
 /** One way to bring a late khatma back in order, and what it comes to. */

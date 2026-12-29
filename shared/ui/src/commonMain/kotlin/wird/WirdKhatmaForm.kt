@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.hifz.FirstDays
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.NumberRow
+import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.juzName
@@ -140,12 +141,13 @@ private fun WirdAhead.place(): String {
     }
 }
 
+/** «ص ١–١٠», and «١٠ صفحات» when some between the two were read already: the range would ask for them again. */
 @Composable
 private fun WirdAhead.pages(): String =
-    if (first == last) {
-        stringResource(Res.string.wird_ahead_page, first.toArabicIndicDigits())
-    } else {
-        stringResource(Res.string.wird_ahead_pages, first.toArabicIndicDigits(), last.toArabicIndicDigits())
+    when {
+        first == last -> stringResource(Res.string.wird_ahead_page, first.toArabicIndicDigits())
+        pages <= last - first -> counted(pages, PageForms)
+        else -> stringResource(Res.string.wird_ahead_pages, first.toArabicIndicDigits(), last.toArabicIndicDigits())
     }
 
 /** What it is of, the mushaf or a part of it, on which days, and the page it goes on from. */

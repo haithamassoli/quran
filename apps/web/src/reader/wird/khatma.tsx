@@ -112,7 +112,7 @@ export function KhatmaDays({
   return (
     <FirstDays
       today={today}
-      days={days.map(({ day, first, last, fromSurah, fromAyah, toSurah, toAyah }) => ({
+      days={days.map(({ day, first, last, pages, fromSurah, fromAyah, toSurah, toAyah }) => ({
         day,
         place:
           fromSurah !== toSurah
@@ -120,10 +120,16 @@ export function KhatmaDays({
             : fromAyah === toAyah
               ? ayah(fromSurah, fromAyah)
               : `${ayah(fromSurah, fromAyah)}–${formatNumber(toAyah)}`,
-        amount: words.t("pageRange", {
-          range:
-            first === last ? formatNumber(first) : `${formatNumber(first)}–${formatNumber(last)}`,
-        }),
+        // A range would ask again for the pages between the two that were read already.
+        amount:
+          pages <= last - first
+            ? words.amount(pages, true)
+            : words.t("pageRange", {
+                range:
+                  first === last
+                    ? formatNumber(first)
+                    : `${formatNumber(first)}–${formatNumber(last)}`,
+              }),
       }))}
     />
   );

@@ -189,6 +189,10 @@ class WirdAheadTest {
         assertEquals(4, wirdOn(record, SATURDAY, SATURDAY).stands.first().target)
         val days = khatmaAhead(record, SATURDAY + 1, 4).map { it.first to it.last }
         assertEquals(listOf(1 to 4, 5 to 6, 7 to 7, 9 to 10), days)
+        // A day that goes on past it does not count it.
+        val ten = record.after(WirdCommand.Plan(WirdKhatmaPlan(rate = 10)), SATURDAY + 1)
+        val past = khatmaAhead(ten, SATURDAY + 1, 2).map { Triple(it.first, it.last, it.pages) }
+        assertEquals(listOf(Triple(1, 11, 10), Triple(12, 21, 10)), past)
         val juz =
             khatma(
                 WirdKhatmaPlan(quarters = 1),

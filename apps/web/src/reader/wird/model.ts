@@ -184,6 +184,8 @@ export interface WirdAhead {
   /** Pages. */
   first: number;
   last: number;
+  /** How many to read: fewer than from first to last when some between them were read already. */
+  pages: number;
   fromSurah: number;
   fromAyah: number;
   toSurah: number;
