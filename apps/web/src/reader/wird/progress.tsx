@@ -159,10 +159,14 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
 }
 
 /** What is left of the khatma under way, and the day it ends at this pace beside the one it was to end on. */
-function khatmaLine({ left, expected, end }: KhatmaView, { t, n, amount, dayMonth }: WirdWords) {
+function khatmaLine(
+  { left, expected, end }: KhatmaView,
+  today: number,
+  { t, n, amount, date }: WirdWords,
+) {
   const rest = t("khatmaLeft", { pages: amount(left, true) });
   if (expected === null) return rest;
-  const day = dayMonth(expected);
+  const day = date(expected, today);
   if (end === null || end === expected) return `${rest} ${t("khatmaExpected", { day })}`;
   const days = t("lateDays", n(Math.abs(end - expected)));
   return `${rest} ${t(expected < end ? "khatmaEarly" : "khatmaLate", { day, days })}`;
@@ -347,7 +351,7 @@ export function Progress({
             <i style={{ width: `${khatma.percent}%` }} />
           </div>
           <p className="text-sm text-muted-foreground">
-            {khatma.finished === null && khatmaLine(khatma, words)}
+            {khatma.finished === null && khatmaLine(khatma, today, words)}
           </p>
         </section>
       )}

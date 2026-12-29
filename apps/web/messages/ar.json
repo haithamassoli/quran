@@ -1725,6 +1725,7 @@
     "change": "من {from} إلى {to}",
     "keepDate": "يبقى الموعد {day}.",
     "keepAmount": "يبقى المقدار {amount} في اليوم.",
+    "newAmount": "المقدار {amount} في اليوم.",
     "amma": "جزء عمّ",
     "surahRange": "من سورة {first} إلى سورة {last}",
     "aimScope": {

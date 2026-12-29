@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { DayInput, dayDate, Weekdays } from "../plan-days";
+import { DayInput, dateNear, Weekdays } from "../plan-days";
 import { FirstDays } from "../plan-preview";
 import { RangeEnds } from "../plan-range";
 import { NumberField } from "../practice/fields";
@@ -86,7 +86,7 @@ export function AimPreview({
           {!target.pagesLeft
             ? t("goalKnown")
             : target.end !== null
-              ? t("aimEnd", { name, day: dayDate(target.end, { day: "numeric", month: "long" }) })
+              ? t("aimEnd", { name, day: dateNear(target.end, today) })
               : t(plan.paused ? "paused" : "aimName", { name })}
         </p>
         {target.pagesLeft > 0 && (

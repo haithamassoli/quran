@@ -486,7 +486,7 @@ export function KhatmaEdit({
               />
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={id} className="text-sm text-muted-foreground">
-                  {words.day(ramadan ? last : end)}
+                  {words.day(ramadan ? last : end, today)}
                 </label>
                 <DayInput
                   id={id}
@@ -569,9 +569,9 @@ export function KhatmaEdit({
               ? t("dropsPlace")
               : outlook?.end != null
                 ? plan.quarters
-                  ? t("khatmaEnd", { day: words.day(outlook.end) })
+                  ? t("khatmaEnd", { day: words.day(outlook.end, today) })
                   : t("khatmaBy", {
-                      day: words.day(outlook.end),
+                      day: words.day(outlook.end, today),
                       pages: words.amountAfter(outlook.target, true),
                     })
                 : null

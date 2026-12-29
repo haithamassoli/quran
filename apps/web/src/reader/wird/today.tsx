@@ -245,13 +245,14 @@ export function Today({
               <p className="text-sm text-muted-foreground">
                 {t("lateBy", {
                   amount: words.amountAfter(late.rate, true),
-                  day: words.dayMonth(late.move.end),
+                  day: words.date(late.move.end, today),
                   days: t("lateDays", words.n(late.move.end - late.end)),
                 })}
               </p>
               <Adjust
                 title={t("adjustKhatma")}
                 note={t("keepsReading")}
+                today={today}
                 rate={late.rate}
                 end={late.end}
                 amount={(value) => words.amountAfter(value, true)}
@@ -261,7 +262,7 @@ export function Today({
                     adopt: adopt(late.raise),
                   }
                 }
-                move={{ to: late.move.end, adopt: adopt(late.move) }}
+                move={{ to: late.move.end, rate: late.move.rate, adopt: adopt(late.move) }}
               />
             </section>
           )}

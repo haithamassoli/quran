@@ -1,7 +1,7 @@
 import { CircleCheck, Moon, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { dayDate } from "../plan-days";
+import { dateNear } from "../plan-days";
 import { Adjust } from "../plan-preview";
 import { recall, remember } from "../settings";
 import { pairKeys } from "../similar/ids";
@@ -181,12 +181,12 @@ export function Today({
   const raise = goal?.raise ?? target?.raise;
   const move = target?.move;
   const end = goal?.goal.day ?? target?.target.by;
-  const finish =
-    target?.end != null ? dayDate(target.end, { day: "numeric", month: "long" }) : null;
+  const finish = target?.end != null ? dateNear(target.end, today) : null;
   const adjust = end != null && !paused && (raise || move) && (
     <Adjust
       title={t("aimAdjust")}
       note={t("aimKeep")}
+      today={today}
       rate={plan.newLines}
       end={end}
       amount={(lines) => t("lines", n(lines))}

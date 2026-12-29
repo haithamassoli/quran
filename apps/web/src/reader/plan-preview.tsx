@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Section } from "./hifz/parts";
-import { dayDate } from "./plan-days";
+import { dateNear, dayDate } from "./plan-days";
 import { Sheet } from "./sheet";
 
 /** The first portions the plan really asks for, which need not be on consecutive days. */
@@ -29,7 +29,7 @@ export function FirstDays({
                 : day === today + 1
                   ? t("tomorrow")
                   : day >= today + 7
-                    ? dayDate(day, { day: "numeric", month: "long" })
+                    ? dateNear(day, today)
                     : dayDate(day, { weekday: "long" })}
             </span>
             <span className="flex-1 basis-24 font-semibold">{place}</span>
@@ -50,6 +50,7 @@ interface Way {
 export function Adjust({
   title,
   note,
+  today,
   rate,
   end,
   amount,
@@ -58,16 +59,17 @@ export function Adjust({
 }: {
   title: string;
   note: string;
+  today: number;
   rate: number;
   end: number;
   amount: (rate: number) => string;
   raise?: Way | null;
-  move?: Way | null;
+  /** [rate]: what the later day leaves for a day, when it is not as much as before. */
+  move?: (Way & { rate?: number }) | null;
 }) {
   const t = useTranslations("Hifz");
   const name = useId();
   const [chosen, choose] = useState<"raise" | "move">();
-  const date = (day: number) => dayDate(day, { day: "numeric", month: "long" });
   if (!raise && !move) return null;
   const ways: { kind: "raise" | "move"; from: string; to: string; detail: string }[] = [];
   if (raise)
@@ -75,14 +77,17 @@ export function Adjust({
       kind: "raise",
       from: formatNumber(rate),
       to: amount(raise.to),
-      detail: t("keepDate", { day: date(end) }),
+      detail: t("keepDate", { day: dateNear(end, today) }),
     });
   if (move)
     ways.push({
       kind: "move",
-      from: date(end),
-      to: date(move.to),
-      detail: t("keepAmount", { amount: amount(rate) }),
+      // A year both days are in is said once.
+      from: dateNear(end, move.to),
+      to: dateNear(move.to, today),
+      detail: t((move.rate ?? rate) === rate ? "keepAmount" : "newAmount", {
+        amount: amount(move.rate ?? rate),
+      }),
     });
   const selected = chosen === "raise" ? raise : move;
   return (

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { counted, formatNumber } from "@/lib/format";
-import { dayDate } from "../plan-days";
+import { dateNear } from "../plan-days";
 import { placeName } from "../similar/card";
 import type { Catalog } from "../types";
 import type { Item, Run, Scope, Strength, Suggestion, Test } from "./model";
@@ -98,11 +98,7 @@ export function useWords(catalog: Catalog) {
       t(`reason.${reason}`, counted(count)),
     /** «اليوم», «أمس», or the date. */
     day: (day: number, today: number) =>
-      day === today
-        ? t("today")
-        : day === today - 1
-          ? t("yesterday")
-          : dayDate(day, { day: "numeric", month: "long" }),
+      day === today ? t("today") : day === today - 1 ? t("yesterday") : dateNear(day, today),
     parts,
     about,
     /** A finished test: its own name, or what it was about, with its kind where that says more. */
