@@ -338,6 +338,58 @@ test("a phone on its side opens enlarged, and its size changes without a turn of
   ).toBeLessThanOrEqual(0);
 });
 
+for (const motion of ["turning", "vertical"])
+  test(`an ayah chosen in the text is in sight on the enlarged page that comes late (${motion})`, async ({
+    page,
+  }) => {
+    await mushaf(page, {
+      page: (id) => {
+        const own = pageOf(id);
+        // At the foot of the page, out of a low window that shows its beginning.
+        const words = own.words.map((word) => ({ ...word, line: 15 }));
+        return {
+          ...own,
+          lines: lines(15),
+          words,
+          markers: [{ key: 1001, line: 15, x: 0.3, y: 0.5 }],
+        };
+      },
+      ...texts,
+    });
+    if (motion === "turning") await turning(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/surah/1/1?mode=text");
+    // The drawn page has nothing to be drawn with until the reader has been in its mode for a while.
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    await page.route("**/api/mushaf/lines/**", async (route) => {
+      await arrived;
+      await route.fallback();
+    });
+    await button(page, "الوضع: المصحف النصي").click();
+    await page.getByRole("menuitem", { name: "المصحف", exact: true }).click();
+    const word = page.locator("[data-page='1'] [data-word='1001001']");
+    await expect(page.locator(".page-placeholder").first()).toBeVisible();
+    await expect(word).toHaveCount(0);
+    // As it is drawn, not when something else happens to draw the reader again.
+    const place = page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const look = () => {
+            const word = document.querySelector("[data-page='1'] [data-word='1001001']");
+            if (word) requestAnimationFrame(() => resolve(word.getBoundingClientRect().bottom));
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    arrive();
+    expect(await place).toBeLessThanOrEqual(390);
+    await expect(word).toBeInViewport({ ratio: 1 });
+  });
+
 test("a screen reader steps the rail's page slider off its first and its last page", async ({
   page,
 }) => {

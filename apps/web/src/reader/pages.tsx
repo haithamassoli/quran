@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -395,13 +396,15 @@ const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === k
 export function Alone({ page, jump, ...props }: PageProps & { page: ReaderPage; jump: number }) {
   const here = useRef<HTMLSpanElement>(null);
   const landed = useRef<number>(undefined);
+  const [, drawn] = useReducer((times: number) => times + 1, 0);
   const { playing, selected } = props;
   const reveal = (key: number | undefined, glide = false) => {
     const el = here.current?.closest<HTMLElement>(".zoomed");
     if (!el) return false;
     return showWords(el, { n: page.page, start: 0, height: el.scrollHeight }, ofAyah(key), glide);
   };
-  // Once for each place asked for, when the page is drawn: its words say where the ayah is.
+  // Once for each place asked for, when the page is drawn: its words say where the ayah is. A page that was still
+  // coming draws itself alone, and says so ([drawn]).
   useLayoutEffect(() => {
     if (landed.current === jump || !here.current?.parentElement?.querySelector("[data-word]"))
       return;
@@ -416,7 +419,7 @@ export function Alone({ page, jump, ...props }: PageProps & { page: ReaderPage; 
   return (
     <>
       <span ref={here} hidden />
-      <Slot number={page.page} page={page} load onLoaded={() => {}} {...props} />
+      <Slot number={page.page} page={page} load onLoaded={drawn} {...props} />
     </>
   );
 }
@@ -630,6 +633,7 @@ export function Continuous({
   const restore = useRef<number | null>(null);
   // The page that has just been asked for, or that the window turned on, until it has been brought to its ayah.
   const landing = useRef<number>(undefined);
+  const [, drawn] = useReducer((times: number) => times + 1, 0);
   // The reader's place in pages from the first, the part of a page scrolled included, the page in the middle of the
   // window there, and the scroller's height it was read at. A scroller that grows taller near the end has its position cut short by the browser before the
   // resize is measured: the scroll that reports it is not the reader's, and leaves this place alone.
@@ -808,8 +812,12 @@ export function Continuous({
                   number={n}
                   page={page}
                   load={!flinging && (around || n === center)}
-                  // A page the reader could not load, retried here: the reader takes it once it has come.
-                  onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
+                  onLoaded={() => {
+                    // Its ayah is still to be brought into sight, which this view does as it is drawn.
+                    if (n === landing.current) drawn();
+                    // A page the reader could not load, retried here: the reader takes it once it has come.
+                    if (n === target.current && n !== page.page) onScrollTo(n);
+                  }}
                   {...props}
                 />
               </div>
