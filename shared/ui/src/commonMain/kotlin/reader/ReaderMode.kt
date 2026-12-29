@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -43,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.data.settings.PageMode
-import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -51,12 +49,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemCo
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.hifz_summary
-import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
-import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
@@ -65,6 +59,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_text_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
+import com.haithamassoli.aywabayan.ui.resources.practice_summary
 import com.haithamassoli.aywabayan.ui.resources.reader_mode
 import com.haithamassoli.aywabayan.ui.resources.reader_mode_current
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
@@ -73,8 +68,6 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode
 import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode_summary
-import com.haithamassoli.aywabayan.ui.resources.wird_summary
-import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
@@ -110,7 +103,7 @@ internal enum class ReaderMode(
         directional = true,
         saved = PageMode.TAFSIR,
     ),
-    PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off),
+    PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off, summary = Res.string.practice_summary),
     LISTENING(Res.string.listening_mode, Res.drawable.ic_headphones),
     ;
 
@@ -207,7 +200,7 @@ internal fun ModeTitle(
                 }
                 Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(rotation))
             }
-            ModeMenu(open, mode, { open = false }, actions, select = select)
+            ModeMenu(open, mode, { open = false }, select = select)
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(actions.tajweedKey)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
@@ -258,7 +251,7 @@ internal fun ModeRailButton(
                     }
                 }
             }
-            ModeMenu(open, mode, { open = false }, actions, beside = true, select)
+            ModeMenu(open, mode, { open = false }, beside = true, select)
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(tools.closingBefore(actions.tajweedKey))
         if (mode == ReaderMode.TAFSIR) {
@@ -269,17 +262,15 @@ internal fun ModeRailButton(
 }
 
 /**
- * The six modes, the one in use ticked, under the title of the top bar or [beside] its button in a rail.
- *
- * «وردي» and «حفظي» follow them, except on a phone on its side: the six fill its height, and a row below them would only
- * show by scrolling. There «وردي» is behind ⋯ and «حفظي» among the tools of the memorization.
+ * The four views and, apart from them, the two sessions, the one in use ticked, under the title of the top bar or
+ * [beside] its button in a rail. It says how the page looks and nothing else: what the reader does is behind
+ * «الأدوات» ([barTools]).
  */
 @Composable
 private fun ModeMenu(
     open: Boolean,
     selected: ReaderMode,
     dismiss: () -> Unit,
-    actions: ReaderActions,
     beside: Boolean = false,
     select: (ReaderMode) -> Unit,
 ) {
@@ -288,6 +279,7 @@ private fun ModeMenu(
     DropdownMenuPopup(
         expanded = open,
         onDismissRequest = dismiss,
+        // On the lowest phones on their side the last session is reached by scrolling.
         modifier = Modifier.verticalScroll(rememberScrollState()),
         popupPositionProvider =
             if (beside) {
@@ -296,48 +288,26 @@ private fun ModeMenu(
                 MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below)
             },
     ) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
-            ReaderMode.entries.forEachIndexed { index, mode ->
-                val chosen = mode == selected
-                SelectableDropdownMenuItem(
-                    selected = chosen,
-                    colors = itemColors,
-                    onClick = {
-                        dismiss()
-                        if (!chosen) select(mode)
-                    },
-                    text = { Text(stringResource(mode.label)) },
-                    supportingText = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
-                    shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),
-                    leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
-                    trailingContent = { MenuCheck(chosen) },
-                )
-            }
-        }
-        if (!LocalWindowShape.current.sideways) {
-            // Apart from the modes: they are screens of their own, and nothing of the page changes with them.
-            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        val (views, sessions) = ReaderMode.entries.partition { it.saved != null }
+        listOf(views, sessions).forEachIndexed { group, modes ->
+            if (group > 0) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
-                DropdownMenuItem(
-                    onClick = {
-                        dismiss()
-                        actions.wird.open()
-                    },
-                    text = { Text(stringResource(Res.string.wird_title)) },
-                    supportingText = { Text(stringResource(Res.string.wird_summary)) },
-                    shape = MenuDefaults.leadingItemShape,
-                    leadingIcon = { Icon(painterResource(Res.drawable.ic_history), null, tint = colors.text) },
-                )
-                DropdownMenuItem(
-                    onClick = {
-                        dismiss()
-                        actions.hifz(false)
-                    },
-                    text = { Text(stringResource(Res.string.hifz_title)) },
-                    supportingText = { Text(stringResource(Res.string.hifz_summary)) },
-                    shape = MenuDefaults.trailingItemShape,
-                    leadingIcon = { Icon(painterResource(Res.drawable.ic_pages_map), null, tint = colors.text) },
-                )
+                modes.forEachIndexed { index, mode ->
+                    val chosen = mode == selected
+                    SelectableDropdownMenuItem(
+                        selected = chosen,
+                        colors = itemColors,
+                        onClick = {
+                            dismiss()
+                            if (!chosen) select(mode)
+                        },
+                        text = { Text(stringResource(mode.label)) },
+                        supportingText = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
+                        shapes = MenuDefaults.itemShape(index, modes.size),
+                        leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
+                        trailingContent = { MenuCheck(chosen) },
+                    )
+                }
             }
         }
     }

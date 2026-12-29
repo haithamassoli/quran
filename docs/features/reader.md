@@ -80,6 +80,9 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 
 ## Bars, slider and «العرض»
 
+- **The menu of the modes holds how the page looks, «الأدوات» what the reader does.** A new feature goes by that rule.
+  On the phones the button says «الأدوات» only where the longest name of a surah leaves it room, and while no ring of
+  «وردي» stands beside it.
 - On the phones the bars stay until the reader has hidden them once, and leave by themselves at later launches. On the
   web they do so on touch screens. The tafsir mode keeps them.
 - The slider opens a page only when let go. On the phones it names the juz that starts on a page: on 121 and 201, one

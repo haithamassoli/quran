@@ -54,7 +54,7 @@ and the card.
 ## Offered once
 
 - **«ما الجديد»** is for a reader who finished the tour in a version that did not have it yet; a new reader never sees
-  it. It waits for a launch that leads nowhere else.
+  it. It waits for a launch that leads nowhere else. On the phones it tells only the editions the reader missed.
 - **A newer version** in the store is offered after the pack and the tour, only by the published app: never in a debug
   build, nor on Android in one that Google Play did not install. Declining puts that version off for three days; a
   newer one is offered at once. On Android it downloads while the reader reads. iOS offers one only once it has been

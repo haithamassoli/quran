@@ -16,8 +16,7 @@ paths:
 # «وردي», the daily reading
 
 A daily portion of reading, of a khatma or of tafsir, or a surah on days of its own, counted while the reader reads.
-On the phones it opens from the menu of the modes (⋯ on a phone on its side), on the web from «الأدوات» or the rail.
-Once there is a wird, a small ring in the reader's bars opens it too.
+It opens from «الأدوات» or the rail. Once there is a wird, a small ring in the reader's bars opens it too.
 
 ## Beginning one
 

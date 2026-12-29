@@ -2,7 +2,7 @@
 <resources>
     <!-- «وردي»: the daily portions of reading, khatma and tafsir, and how they went (the package `wird`) -->
     <string name="wird_title">وردي</string>
-    <string name="wird_summary">قراءتك وختمتك وتقدّمك</string>
+    <string name="wird_summary">قراءتك وختمتك</string>
     <string name="wird_today">اليوم</string>
     <string name="wird_progress">تقدّمي</string>
     <string name="wird_reading">القراءة</string>

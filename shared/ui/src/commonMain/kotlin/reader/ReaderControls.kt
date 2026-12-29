@@ -58,9 +58,7 @@ internal fun BoxScope.ReaderControls(
     val chrome = readerChrome(shape)
     val openSettings = { onOpenSettings(null) }
     val stopScroll: () -> Unit = { position.autoScroll?.stop() }
-    val title: @Composable () -> Unit = {
-        ModeTitle(mode, onOpenTafsirPicker, selectMode, actions, stopScroll, popups)
-    }
+    val title: @Composable () -> Unit = { ModeTitle(mode, onOpenTafsirPicker, selectMode, actions, stopScroll, popups) }
     val shown = barsVisible && practice == null
     if (chrome == ReaderChrome.BARS) {
         ReaderTopBar(shown, actions.index, openSearch, openSettings, Modifier.align(Alignment.TopCenter), title)
@@ -76,6 +74,7 @@ internal fun BoxScope.ReaderControls(
             openSearch = openSearch,
             openSettings = openSettings,
             onNavigateToPage = navigateToPage,
+            popups = popups,
         ) { tools ->
             ModeRailButton(mode, onOpenTafsirPicker, selectMode, actions, stopScroll, tools, popups)
         }
@@ -109,6 +108,7 @@ internal fun BoxScope.ReaderControls(
             actions,
             session,
             navigateToPage,
+            popups,
             header.takeIf { chrome == ReaderChrome.TABLETOP },
             if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier,
         )
@@ -129,6 +129,7 @@ private fun BoxScope.ReadingFoot(
     actions: ReaderActions,
     session: SessionControls?,
     navigateToPage: (Int) -> Unit,
+    popups: ReaderPopups,
     header: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -148,6 +149,7 @@ private fun BoxScope.ReadingFoot(
             guide = pageGuide,
             actions = actions,
             onNavigateToPage = navigateToPage,
+            popups = popups,
             modifier = Modifier.align(Alignment.BottomCenter).then(lowerHalf).then(modifier),
             session = session,
             header = header,

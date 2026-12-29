@@ -175,7 +175,7 @@ private fun Modifier.unmeasuredWithoutWidth(): Modifier =
         }
     }
 
-/** The pages one under the other («التمرير العمودي», and while the pages scroll by themselves). */
+/** The pages one under the other («عمودية», and while the pages scroll by themselves). */
 @Composable
 private fun PageList(
     list: LazyListState,

@@ -11,12 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_history
-import com.haithamassoli.aywabayan.ui.resources.wird_title
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.wird.WirdChip
-import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 
 /** The tools of the rails [chrome] shows. Rails that hide take the open tools with them: they come back closed. */
 @Composable
@@ -26,23 +24,17 @@ internal fun rememberRailTools(
     actions: ReaderActions,
 ): RailTools {
     val shape = LocalWindowShape.current
-    val folded = chrome == ReaderChrome.COVER_RAILS || shape.sideways || tooLowToStack(shape)
+    val folded = chrome == ReaderChrome.COVER_RAILS || foldsTools(shape)
     val open = remember(folded) { mutableStateOf(false) }
     LaunchedEffect(visible) { if (!visible) open.value = false }
-    // Folded rails belong to low windows, whose mode menu leaves «وردي» out too: it joins what ⋯ opens.
-    val wird = actions.wird.takeIf { folded }?.let { BarTool(Res.drawable.ic_history, Res.string.wird_title, it.open) }
-    val items = listOfNotNull(wird) + barTools(actions)
-    return RailTools(items, actions.wird.takeUnless { folded }, folded, open, LocalLayoutDirection.current)
+    return RailTools(barTools(actions), folded, open, LocalLayoutDirection.current)
 }
 
 /**
  * The tools of the rails: a button each, or with [folded] one button, ⋯, that opens them all beside it.
- *
- * @param items the automatic scroll and following the voice, where the mode offers them, and the display.
  */
 internal class RailTools(
     private val items: List<BarTool>,
-    private val wird: WirdDoor?,
     private val folded: Boolean,
     opened: MutableState<Boolean>,
     private val direction: LayoutDirection,
@@ -67,10 +59,12 @@ internal class RailTools(
     @Composable
     fun Buttons() {
         if (folded) {
-            ToolsButton(items, open) { open = !open }
+            ToolsButton(open) { open = !open }
         } else {
-            wird?.let { WirdChip(it) }
-            items.forEach { ToolbarButton(it.icon, it.label, it.onClick) }
+            items.forEach { tool ->
+                val ring = tool.ring?.takeIf { it.stand.value != null }
+                if (ring != null) WirdChip(ring) else ToolbarButton(tool.icon, tool.label, tool.onClick)
+            }
         }
     }
 
@@ -88,3 +82,12 @@ internal class RailTools(
         }
     }
 }
+
+/**
+ * A window whose left rail is too low for a button for each tool over a slider a finger can aim along: a phone on its
+ * side, a low window on a tablet. The tools wait behind ⋯ there.
+ */
+internal fun foldsTools(shape: WindowShape): Boolean = shape.size.height < OpenToolsHeight || tooLowToStack(shape)
+
+/** A rail with a button for each of them, in all the height between the system bars. */
+private val OpenToolsHeight = 540.dp
