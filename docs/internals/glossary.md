@@ -21,6 +21,7 @@ not translations of each other: «وردي» is `wird`, but «حفظي» is `hif
 | «تتبّع قراءتي» | voice follow | the page follows the reader's voice and judges nothing |
 | «حفظي» | `hifz` | the record of what is memorized, its plan, today's portion and the tests |
 | «وردي» | `wird` | the daily reading, the khatma, the daily tafsir and the surahs on days of their own |
+| «تقدّمي» in «الإعدادات» | `progress` | what «وردي» and «حفظي» come to; each has a section of that name for itself |
 | «وضع الاستماع» | `listening` | plays a recitation without the page |
 | «تلاوات مختارة» | `Excerpt`, `excerpts` | single recordings, listened to beside the reciters |
 | «استمع وردّد» | `ListenSession`, `practice/listen` | repeats a passage over the page, to learn it |
