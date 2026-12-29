@@ -501,8 +501,8 @@ export function KhatmaEdit({
               {ramadan && !begun && (
                 <p className="text-sm text-muted-foreground">
                   {t("khatmaRamadanHint", {
-                    first: words.dayMonth(first),
-                    last: words.dayMonth(last),
+                    first: words.date(first, last),
+                    last: words.date(last, today),
                   })}
                 </p>
               )}

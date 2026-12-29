@@ -101,8 +101,8 @@ export function Gallery({
                   detail={
                     template === "ramadan"
                       ? t("offerLine.ramadan", {
-                          first: words.dayMonth(first),
-                          last: words.dayMonth(last),
+                          first: words.date(first, last),
+                          last: words.date(last, today),
                         })
                       : t(`offerLine.${template}`)
                   }

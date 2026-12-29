@@ -78,7 +78,7 @@ function Calendar({ period, today, words, pick, picked }: Days) {
               data-state={bar.value > 0 && bar.state !== "done" ? "part" : bar.state}
               data-today={bar.day === today ? "" : undefined}
               aria-pressed={picked === bar.day}
-              aria-label={`${words.dayMonth(bar.day)}: ${t(`state.${bar.state}`)}`}
+              aria-label={`${words.date(bar.day, today)}: ${t(`state.${bar.state}`)}`}
               onClick={() => pick(bar.day)}
             >
               {formatNumber(i + 1)}
@@ -216,8 +216,8 @@ export function Progress({
       ? t("range", {
           first: sameMonth
             ? formatNumber(new Date(period.first * 86400000).getUTCDate())
-            : words.dayMonth(period.first),
-          last: words.dayMonth(period.last),
+            : words.date(period.first, today),
+          last: words.date(period.last, today),
         })
       : span === "month"
         ? words.year(period.first)
