@@ -226,6 +226,27 @@
 .reminders-access {
   margin-block-end: 0.5rem;
 }
+/* Nothing under it arrives until the reader has seen to it. */
+.reminders-warning {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.reminders-warning p {
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.reminders-warning .primary-btn {
+  grid-column: 1 / -1;
+  min-height: 3rem;
+  background: var(--on-tertiary-container);
+  color: var(--tertiary-container);
+}
 /* Today's five times, side by side also on a narrow phone. */
 .reminders-times {
   display: grid;

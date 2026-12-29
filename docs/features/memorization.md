@@ -31,10 +31,13 @@ it, and the record of what is memorized, with what to review today, is [«حفظ
 
 ## The page and its controls
 
-- It is always one page of the printed mushaf, and it never changes its size or place: not when controls come or go,
-  nor when a take starts or ends.
+- It is always one page of the printed mushaf, and it never changes its size or place while the window stays the
+  same: not when controls come or go, nor when a take starts or ends.
 - A tap on the text is a hint, so the slim bar under the page always stays. The other controls come with
   «بقية أزرار الحفظ» or a tap off the text, and leave as the reader goes on.
+- On the web a landscape window has the controls in a panel at the left, where they stay. On a phone on its side the
+  page takes the rest of the width and scrolls: a finger that moves up or down there reveals nothing, one that moves
+  across the words does.
 - With two panes, on a phone on its side or bent like a laptop, nothing hides and nothing crosses the fold. Folding or
   turning keeps the page, the revealed words, a take and the open sheet.
 - The phones draw the page without a node per word. A screen reader reaches the card of a word through an action of ＋,

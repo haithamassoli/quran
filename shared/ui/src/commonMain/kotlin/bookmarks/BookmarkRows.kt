@@ -45,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_name_orange
 import com.haithamassoli.aywabayan.ui.resources.bookmark_name_purple
 import com.haithamassoli.aywabayan.ui.resources.bookmark_name_red
 import com.haithamassoli.aywabayan.ui.resources.bookmark_name_yellow
+import com.haithamassoli.aywabayan.ui.resources.bookmark_now_at
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
@@ -100,6 +101,7 @@ internal fun BookmarkSlot.fullTitle(): String = name ?: stringResource(color.ful
  * @param onClick `null` makes the row inert (an empty colour in the drawer, which has nowhere to go).
  * @param leading drawn before the icon, e.g. the delete control while the list is edited.
  * @param trailing drawn at the end, e.g. the edit control while the list is edited.
+ * @param subtitle what stands under the title of a placed bookmark.
  */
 @Composable
 internal fun BookmarkRow(
@@ -109,6 +111,7 @@ internal fun BookmarkRow(
     modifier: Modifier = Modifier,
     leading: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
+    subtitle: @Composable (PlacedBookmark) -> Unit = { BookmarkSubtitle(it) },
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val placed = slot.placed
@@ -126,7 +129,7 @@ internal fun BookmarkRow(
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
-            if (placed != null) BookmarkSubtitle(placed)
+            if (placed != null) subtitle(placed)
         }
         trailing()
     }
@@ -184,31 +187,46 @@ internal fun BookmarkIcon(
 private fun BookmarkSubtitle(placed: PlacedBookmark) {
     val colors = AyWaBayanThemeTokens.colors
     val time = rememberTimeText(placed.placedAt)
-    val reference = placed.key.arabicReference()
-    val location =
-        if (placed.page == null) {
-            reference
-        } else {
-            stringResource(Res.string.bookmark_location, reference, placed.page.toArabicIndicDigits())
-        }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(text = time, fontSize = 13.sp, color = colors.text, maxLines = 1)
-            Text(text = location, fontSize = 13.sp, color = colors.secondaryText, maxLines = 1)
+            Text(text = placed.location(), fontSize = 13.sp, color = colors.secondaryText, maxLines = 1)
         }
-        // A bookmark on a tafsir names it, on a line of its own: a book's name can be long.
-        placed.source?.let { source ->
-            rememberTafsirTitles().of(source)?.let { title ->
-                Text(
-                    text = title,
-                    fontSize = 13.sp,
-                    color = colors.tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+        MarkedTafsir(placed)
     }
+}
+
+/** «الآن: البقرة: ٦٦ - الصفحة ١٠», and the tafsir it marks: the place a tap would take the bookmark from. */
+@Composable
+internal fun BookmarkPlace(placed: PlacedBookmark) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = stringResource(Res.string.bookmark_now_at, placed.location()),
+            fontSize = 13.sp,
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+        )
+        MarkedTafsir(placed)
+    }
+}
+
+/** «البقرة: ٦٦ - الصفحة ١٠», without the page when it cannot be read. */
+@Composable
+private fun PlacedBookmark.location(): String {
+    val reference = key.arabicReference()
+    return page?.let { stringResource(Res.string.bookmark_location, reference, it.toArabicIndicDigits()) } ?: reference
+}
+
+/** A bookmark on a tafsir names it, on a line of its own: a book's name can be long. */
+@Composable
+private fun MarkedTafsir(placed: PlacedBookmark) {
+    val title = placed.source?.let { rememberTafsirTitles().of(it) } ?: return
+    Text(
+        text = title,
+        fontSize = 13.sp,
+        color = AyWaBayanThemeTokens.colors.tint,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**

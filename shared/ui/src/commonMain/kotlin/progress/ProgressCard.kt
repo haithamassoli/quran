@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,23 +24,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
-import com.haithamassoli.aywabayan.core.wird.WirdKind
-import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
-import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
 import com.haithamassoli.aywabayan.ui.hifz.Chevron
 import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PortionRing
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
@@ -52,7 +44,6 @@ import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.navigation.WirdRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_paused_title
-import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.progress_khatma
 import com.haithamassoli.aywabayan.ui.resources.progress_khatma_begins
@@ -63,21 +54,17 @@ import com.haithamassoli.aywabayan.ui.resources.progress_today
 import com.haithamassoli.aywabayan.ui.resources.wird_done
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz
 import com.haithamassoli.aywabayan.ui.resources.wird_hifz_done
-import com.haithamassoli.aywabayan.ui.resources.wird_hifz_left
-import com.haithamassoli.aywabayan.ui.resources.wird_hifz_open
 import com.haithamassoli.aywabayan.ui.resources.wird_paused
 import com.haithamassoli.aywabayan.ui.resources.wird_percent
 import com.haithamassoli.aywabayan.ui.settings.DirectoryRow
 import com.haithamassoli.aywabayan.ui.wird.DAYS_IN_WEEK
 import com.haithamassoli.aywabayan.ui.wird.SmallRing
-import com.haithamassoli.aywabayan.ui.wird.icon
+import com.haithamassoli.aywabayan.ui.wird.StandMark
 import com.haithamassoli.aywabayan.ui.wird.line
 import com.haithamassoli.aywabayan.ui.wird.name
 import com.haithamassoli.aywabayan.ui.wird.one
 import com.haithamassoli.aywabayan.ui.wird.progressText
 import com.haithamassoli.aywabayan.ui.wird.share
-import com.haithamassoli.aywabayan.ui.wird.unread
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -151,37 +138,11 @@ private fun Card(
 private fun TodayRing(today: ProgressToday?) {
     if (today is ProgressToday.Wird) {
         val track = AyWaBayanThemeTokens.colors.secondaryGroupedBackground
-        SmallRing(today.stand.share, RingSize, 6.dp, track) { RingContent(today.stand) }
+        SmallRing(today.stand.share, RingSize, 6.dp, track) {
+            StandMark(today.stand, 26.dp, MaterialTheme.typography.titleLargeEmphasized, width = 38.dp)
+        }
     } else if (today is ProgressToday.Hifz && !today.portion.paused) {
         PortionRing(today.portion.done, today.portion.total, today.quiet, RingSize)
-    }
-}
-
-/** What was read, a check once that is all of it, or what is to be read in place of a zero. */
-@Composable
-private fun RingContent(stand: WirdStand) {
-    val tint = MaterialTheme.colorScheme.primary
-    when {
-        stand.state == WirdState.DONE -> {
-            Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(26.dp), tint)
-        }
-
-        stand.value == 0 -> {
-            val turned = if (stand.kind == WirdKind.TAFSIR) Modifier.mirroredInRtl() else Modifier
-            Icon(painterResource(stand.kind.icon), null, Modifier.size(24.dp).then(turned), tint)
-        }
-
-        else -> {
-            val style = MaterialTheme.typography.titleLargeEmphasized
-            Text(
-                stand.value.toArabicIndicDigits(),
-                Modifier.widthIn(max = 38.dp),
-                style = style,
-                maxLines = 1,
-                // The ring does not grow with the text of the system.
-                autoSize = LargestFirst(smallest = 10.sp, largest = style.fontSize),
-            )
-        }
     }
 }
 
@@ -194,13 +155,11 @@ private fun ProgressToday.line(): String =
 
         is ProgressToday.Wird -> {
             val line =
-                when {
-                    stand.value == 0 -> stand.unread()
-
-                    // With others left: «أتممت وردك» is of all of them.
-                    stand.state == WirdState.DONE -> progressText(stand.value, stand.target, stand.pages)
-
-                    else -> stand.line()
+                // With others left: «أتممت وردك» is of all of them.
+                if (stand.state == WirdState.DONE && stand.value > 0) {
+                    progressText(stand.value, stand.target, stand.pages)
+                } else {
+                    stand.line()
                 }
             if (done) {
                 stringResource(Res.string.wird_done)
@@ -211,19 +170,23 @@ private fun ProgressToday.line(): String =
 
         is ProgressToday.Hifz -> {
             when {
-                portion.paused -> stringResource(Res.string.hifz_paused_title)
-                portion.done == portion.total -> stringResource(Res.string.wird_hifz_done)
-                else -> stringResource(Res.string.progress_today, stringResource(Res.string.wird_hifz), left())
+                portion.paused -> {
+                    stringResource(Res.string.hifz_paused_title)
+                }
+
+                portion.done == portion.total -> {
+                    stringResource(Res.string.wird_hifz_done)
+                }
+
+                else -> {
+                    stringResource(
+                        Res.string.progress_today,
+                        stringResource(Res.string.wird_hifz),
+                        portion.line(false),
+                    )
+                }
             }
         }
-    }
-
-@Composable
-private fun ProgressToday.Hifz.left(): String =
-    if (portion.minutes == 0) {
-        stringResource(Res.string.wird_hifz_open)
-    } else {
-        stringResource(Res.string.wird_hifz_left, counted(portion.minutes, MinuteForms))
     }
 
 /** From Saturday to Friday. A picture of the week and no more: the screen says what was done on each day. */

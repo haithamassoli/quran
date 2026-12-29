@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -43,17 +44,25 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.follow_voice
+import com.haithamassoli.aywabayan.ui.resources.hifz_summary
+import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
 import com.haithamassoli.aywabayan.ui.resources.ic_page_appearance
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
+import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_display
+import com.haithamassoli.aywabayan.ui.resources.wird_summary
+import com.haithamassoli.aywabayan.ui.resources.wird_title
+import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 
@@ -61,8 +70,7 @@ import org.jetbrains.compose.resources.StringResource
  * The bottom bar, a toolbar floating over the foot of the page beside its own play button, as Material 3 Expressive
  * pairs a floating toolbar with a FAB. The toolbar holds two buttons only: at the right the page and its surah
  * («٣٨٥ · القصص»), which opens a card above the bar with the surahs on either side and the page slider; at the left
- * ⋯, which opens the tools with their names (the automatic scroll, the voice follow and the display). Where only one
- * tool is left, as in the tafsir mode, its own icon takes the place of ⋯. «استماع» is the play button at the left
+ * «الأدوات», which opens what the reader does with their names ([barTools]). «استماع» is the play button at the left
  * end. The index is in the top bar, so this one row is all that covers the page.
  *
  * What runs over the page (the recitation, the automatic scroll, the voice follow) floats as its own row above the
@@ -86,6 +94,7 @@ internal fun BoxScope.ReaderBottomBar(
     guide: PageGuide?,
     actions: ReaderActions,
     onNavigateToPage: (Int) -> Unit,
+    popups: ReaderPopups,
     modifier: Modifier = Modifier,
     session: SessionControls? = null,
     header: (@Composable () -> Unit)? = null,
@@ -99,6 +108,7 @@ internal fun BoxScope.ReaderBottomBar(
     val unfolded = last.unfolded
     val controls = last.session
     var open by remember { mutableStateOf(BarMenu.NONE) }
+    popups.Track(open == BarMenu.TOOLS)
     // A bar that hides takes what it opened with it: it comes back closed.
     LaunchedEffect(visible) { if (!visible) open = BarMenu.NONE }
     if (open != BarMenu.NONE) ClosedByTapOrBack { open = BarMenu.NONE }
@@ -118,14 +128,15 @@ internal fun BoxScope.ReaderBottomBar(
             ) {
                 Column(Modifier.widthIn(max = MaxBarWidth).fillMaxWidth()) {
                     val room = if (header == null) Modifier else Modifier.withoutHeight()
-                    val tools = barTools(actions)
                     Box(room.fillMaxWidth()) {
                         SurahCard(open == BarMenu.SURAH, currentPage, guide, onNavigateToPage)
                         ToolsMenu(
                             open == BarMenu.TOOLS,
-                            tools,
+                            barTools(actions),
                             { open = BarMenu.NONE },
-                            Modifier.align(Alignment.BottomEnd),
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .heightIn(max = menuRoom(if (session != null) sessionBarHeight() + BarGap else 0.dp)),
                         )
                     }
                     SessionPill(controls)
@@ -135,7 +146,6 @@ internal fun BoxScope.ReaderBottomBar(
                             header = header,
                             page = currentPage(),
                             guide = guide,
-                            tools = tools,
                             open = open,
                             onOpen = {
                                 session?.close()
@@ -149,6 +159,19 @@ internal fun BoxScope.ReaderBottomBar(
             }
         }
     }
+}
+
+/**
+ * How tall what the toolbar opens may be: up to the status bar, over the toolbar and the [row] of a session. In the
+ * tabletop pose the toolbar stands in the lower half, so the upper one is always free above it.
+ */
+@Composable
+private fun menuRoom(row: Dp): Dp {
+    val shape = LocalWindowShape.current
+    val edges = railEdges()
+    val foot =
+        tabletopSplit(shape)?.controlsStart ?: (shape.size.height - edges.bottom - FloatingBarMargin - ToolbarHeight)
+    return foot - row - edges.top
 }
 
 /** A message keeps clear of a session's row over the toolbar, whose buttons it would cover. */
@@ -198,15 +221,32 @@ private class LastShown {
     var session: SessionControls? = null
 }
 
-/** One of the tools behind ⋯, in the order the menu and a tall rail list them from the top. */
+/**
+ * One of the tools behind «الأدوات», in the order the menu and a tall rail list them from the top.
+ *
+ * @param summary a line under the name, for a screen of its own rather than something done on the page. In the menu
+ *   such a tool stands out in the container colours.
+ * @param ring what the button of a tall rail is while the reader has a wird: its ring.
+ */
 internal class BarTool(
     val icon: DrawableResource,
     val label: StringResource,
     val onClick: () -> Unit,
+    val summary: StringResource? = null,
+    val ring: WirdDoor? = null,
 )
 
+/** What the reader does, in every mode and window; how the page looks is in the menu of the modes ([ModeTitle]). */
 internal fun barTools(actions: ReaderActions): List<BarTool> =
     listOfNotNull(
+        BarTool(Res.drawable.ic_hifz, Res.string.hifz_title, { actions.hifz(false) }, Res.string.hifz_summary),
+        BarTool(
+            Res.drawable.ic_wird,
+            Res.string.wird_title,
+            actions.wird.open,
+            Res.string.wird_summary,
+            ring = actions.wird,
+        ),
         actions.scroll?.let { BarTool(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) },
         actions.follow?.let { BarTool(Res.drawable.ic_recite, Res.string.follow_voice, it) },
         // Last, so that it is the nearest to the finger that opened the menu.

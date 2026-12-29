@@ -136,6 +136,16 @@ export interface Offer extends Which {
   set: boolean;
 }
 
+/**
+ * What [template] offers by now, a new khatma from the page [at]: another tab or device can have begun a khatma since
+ * the offer was opened, which then keeps its place. Nothing once it is not offered any more.
+ */
+export function offerNow(offers: Offer[], template: Offer["template"], at?: number) {
+  const offer = offers.find((one) => one.template === template);
+  if (offer?.command.type !== "khatma" || at === undefined) return offer;
+  return { ...offer, command: { ...offer.command, at } };
+}
+
 /** What a plan comes to, told before the reader begins it. */
 export interface Outlook extends Which {
   /** The first day it asks for something. */

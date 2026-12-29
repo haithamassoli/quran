@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -20,6 +21,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsMatch
 import com.haithamassoli.aywabayan.core.settings.SettingsPlace
@@ -29,8 +31,10 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.reminders_blocked_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_search_none
 import com.haithamassoli.aywabayan.ui.resources.settings_search_none_hint
 import org.jetbrains.compose.resources.DrawableResource
@@ -81,8 +85,9 @@ private fun SectionRow(
     count: Int,
     onClick: () -> Unit,
 ) {
+    val summary = section.summaryNow()
     if (selected == null) {
-        DirectoryRow(section.icon, section.title, section.summary, index, count, onClick)
+        DirectoryRow(section.icon, section.title, summary, index, count, onClick)
     } else {
         SegmentedListItem(
             selected = selected,
@@ -92,9 +97,18 @@ private fun SectionRow(
             colors = sectionColors(),
             verticalAlignment = Alignment.CenterVertically,
             leadingContent = { Icon(painterResource(section.icon), null) },
-            supportingContent = { Text(stringResource(section.summary)) },
+            supportingContent = { Text(stringResource(summary)) },
         ) { RowTitle(section.title) }
     }
+}
+
+/** What is in the section, or that its alerts are on and the system lets none through. */
+@Composable
+private fun SettingsSection.summaryNow(): StringResource {
+    if (this != SettingsSection.NOTIFICATIONS) return summary
+    val settings by Reminders.settings.collectAsStateWithLifecycle()
+    val allowed by Reminders.allowed.collectAsStateWithLifecycle()
+    return if (settings.enabled && !allowed) Res.string.reminders_blocked_summary else summary
 }
 
 /** A row of the directory that opens a page or a screen. */

@@ -243,7 +243,14 @@ export function Library({
       </BookContent>
     </>
   );
-  return annotated ? <AnnotationLayer surface="sheet">{content}</AnnotationLayer> : content;
+  return annotated ? (
+    // Beside the page another ayah can take the place of this one: a selection of its passages must not outlive it.
+    <AnnotationLayer surface="sheet" scope={ayah.key}>
+      {content}
+    </AnnotationLayer>
+  ) : (
+    content
+  );
 }
 
 /**

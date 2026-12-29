@@ -16,7 +16,7 @@ paths:
   - "shared/ui/src/androidMain/kotlin/designsystem/WindowShape.android.kt"
   - "shared/ui/src/iosMain/kotlin/{reader/SystemBars.ios,designsystem/IosFold}.kt"
   - "apps/android/src/main/kotlin/com/haithamassoli/aywabayan/reading/AndroidDoNotDisturb.kt"
-  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-slider*,surah-info}.tsx"
+  - "apps/web/src/reader/{reader,pager,pages,mushaf,chrome*,mode-*,display,sheet,page-size,page-slider*,surah-info}.tsx"
   - "apps/web/src/reader/{window-shape,turns,marker-target,word-press,chrome-parts}.ts"
   - "apps/web/src/reader/reader.css"
 ---
@@ -59,7 +59,8 @@ The layout follows the window's size and fold, never the device's name.
 ## Marks and presses
 
 - One tint wins on an ayah: just opened, then recited, bookmark, note, star, topic.
-- An ayah opened by a link or a search hides the bars, because a tap to hide them would clear its highlight.
+- An ayah opened by a link or a search is scrolled to where the page is taller than the window, and hides the bars: a
+  tap to hide them would clear its highlight.
 - «التفصيل الموضوعي» (off at first) shades the topics, in the plain and the tajweed mushaf alone.
 - A tap on an ayah number opens the [ayah sheet](ayah.md), a long press on a word (or a mouse click, on the web) its
   study, any other tap the bars.
@@ -74,11 +75,12 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 - The names in the [text mushaf](text-mushaf.md) and the [tafsir mode](tafsir.md) open it too, and so does the button of
   each surah in the [index](index-and-marks.md).
 - The names on the page do not answer while memorizing, and the card from the index offers no recitation then.
-- While the page scrolls by itself a tap on a name is for the bars, and only a long press opens the card.
+- While the page scrolls by itself only a long press on a name opens the card.
 - On the web without a connection the card may come without the aim.
 
 ## Bars, slider and «العرض»
 
+- **The menu of the modes holds how the page looks, «الأدوات» what the reader does.** A new feature goes by that rule.
 - On the phones the bars stay until the reader has hidden them once, and leave by themselves at later launches. On the
   web they do so on touch screens. The tafsir mode keeps them.
 - The slider opens a page only when let go. On the phones it names the juz that starts on a page: on 121 and 201, one
@@ -90,8 +92,20 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
 - In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
-  left page, and the page beside it stays readable. «العرض» stands off the text whose size it sets. The memorization's
-  sheets stand over its panel.
+  left page, and the page beside it stays readable, on the web [in use too](#beside-a-panel-on-the-web). «العرض» stands
+  off the text whose size it sets. The memorization's sheets stand over its panel.
+
+### Beside a panel, on the web
+
+This is for the panels of an ayah, a word and a tafsir, and not while memorizing.
+
+- A press on another word or number goes on in the same panel. Beside a tafsir a number shows the tafsir of that ayah,
+  from the same book. The panel changes its edge only when it would cover what was pressed.
+- A press on the rest of the page is for the bars, and leaves the panel open. So does turning the page. Going to an ayah
+  closes it.
+- The keys turn the page once the reader has pressed it, and are the panel's while the focus is there. Escape closes
+  the panel from both.
+- Turning the window makes the panel modal or frees the page again. A note being written stays on top, with its text.
 
 ## The phone while reading
 
@@ -109,7 +123,11 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
   left arrow is always the next page.
 - On Android and iOS the keys work on a hardware keyboard, and scroll a page of text before they turn it. They are the
   page's until Tab moves to a button, and do nothing in the memorization.
-- «تكبير الصفحة» (web) exists only beside rails and with «أفقية». There a phone on its side opens enlarged.
+- «حجم الصفحة» (web) is a button of the rails, apart from «حركة الصفحات». «صفحة كاملة» and «صفحة مكبّرة» keep the
+  motion; «صفحتان متقابلتان» needs a window with room for two and switches to «أفقية», which ends the automatic scroll.
+  - A size that would hardly change the page is not offered, and with one left there is no button.
+  - It lasts for the visit. A phone on its side opens enlarged in both motions.
+  - A change keeps the page, its place in the window and an automatic scroll.
 
 ## Check
 
@@ -120,4 +138,5 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 - On page 604, open the card of each of the three surahs by its name at the top: each opens its own.
 - With a hardware keyboard, close a sheet and the search: the arrows turn the page again.
 - On iOS, pull a long sheet down by its content: it follows, and a flick closes it.
+- On the web, write half a note beside the page and turn a tablet: Escape then closes the note alone.
 - Take the Do Not Disturb access away: the switch shows off, and turns on again once it is back.

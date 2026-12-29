@@ -44,7 +44,8 @@ const standing = ({ surah, ayah, reader, excerpt, phase, repeat }: RecitationSta
 
 /**
  * Says that a repeat is complete, once the reader can see it: the voice may have stopped behind another tab, on the
- * lock screen or under a sheet, which would keep the press from the message. In the mushaf from the dock and in the listening screen from itself: whichever is shown.
+ * lock screen or under a sheet, which the reader is busy with. In the mushaf from the dock and in the listening screen
+ * from itself: whichever is shown.
  */
 export function useRepeatNotice(player: Player) {
   const t = useTranslations("Repeat");

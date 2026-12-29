@@ -2,7 +2,7 @@
 <resources>
     <!-- «حفظي»: the record of memorization, its daily portion, its map and its tests (the package `hifz`) -->
     <string name="hifz_title">حفظي</string>
-    <string name="hifz_summary">وردك ومراجعتك واختباراتك</string>
+    <string name="hifz_summary">مراجعتك ودرسك واختباراتك</string>
     <!-- Counted nouns. Days and lines follow a preposition, so their two is «يومين», but for days that are the
          subject («التزامك: يومان من ٧») -->
     <string name="hifz_days_one">يوم</string>

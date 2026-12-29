@@ -30,6 +30,9 @@ surah. The share page makes a picture or a text of one ayah or several.
 
 - Placing a bookmark, copying, listening and opening the tafsir close it. The star and the note leave it open.
 - A tap on a bookmark that is already on the ayah takes it off. One on a tafsir of the ayah moves to the ayah itself.
+- **A bookmark never loses its place in silence.** The row says before the tap what it does and which place it takes it
+  from, and a notice after it offers «تراجع», also over a panel that stays open. That brings back the place, its tafsir
+  and its time, unless the bookmark was changed since. A first place is not told.
 - «المتشابهات» needs an entry in the scholars' table. That is known a moment later, so it stands last and moves
   nothing.
 - Neither «استمع» nor «المتشابهات» may be offered over the memorization: they would give the answer.
@@ -38,8 +41,8 @@ What a mark is and where it is listed is in [index-and-marks.md](index-and-marks
 
 ## The study of a word
 
-- It opens on «الكلمة», and from the [card of a surah](reader.md#the-card-of-a-surah) on «علوم السورة». The arrows
-  step by what is open: a word (on into the next ayah), an ayah, a page or a surah. The mushaf follows.
+- It opens on «الكلمة», and from the [card of a surah](reader.md#the-card-of-a-surah) on «السورة». The arrows step by
+  what is open: a word (on into the next ayah), an ayah, a page or a surah. The mushaf follows.
 - Only tabs with something to show are there. The tab, the tafsir and the book of i'rab picked last stay until the app
   or the web page is closed, also past an ayah that lacks them.
 - On the phones «التفسير» is there only when a downloaded tafsir has text for the ayah. المختصر has a tab of its own.
@@ -72,5 +75,6 @@ What a mark is and where it is listed is in [index-and-marks.md](index-and-marks
 - Pick a tab, step to an ayah without it, then on: the tab is back.
 - From the panel open «خيارات الآية», then the share page, and go back twice: tab and scroll are as they were.
 - Tap the header's bookmark twice quickly: it is as it was, and no other bookmark moved.
+- Move a bookmark from a tafsir to an ayah of another page and undo it after turning the page: it is on that tafsir.
 - Lengthen a range as a picture until the warning shows.
 - Save a picture for the first time on iOS and on Android 8 or 9: they ask for access. Refuse it once.

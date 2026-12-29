@@ -17,10 +17,10 @@ import com.haithamassoli.aywabayan.ui.navigation.WirdRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.alert_prayers
 import com.haithamassoli.aywabayan.ui.resources.hifz_reminder
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_star
+import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.reminders_all
 import com.haithamassoli.aywabayan.ui.resources.reminders_none
 import com.haithamassoli.aywabayan.ui.resources.reminders_short_after_prayer
@@ -82,11 +82,11 @@ private fun PlanReminders(
                 title = stringResource(Res.string.wird_reminder),
                 summary = stringResource(Res.string.settings_wird_start),
                 shapes = ListItemDefaults.shapes(),
-                icon = Res.drawable.ic_menu_book,
+                icon = Res.drawable.ic_wird,
                 onClick = { open(WirdRoute()) },
             )
         } else {
-            WirdReminderRows(wird?.current.orEmpty(), Res.drawable.ic_menu_book, asksAccess = false)
+            WirdReminderRows(wird?.current.orEmpty(), Res.drawable.ic_wird, asksAccess = false)
         }
     }
     Setting(SettingId.PORTION_REMINDER) {
@@ -95,11 +95,11 @@ private fun PlanReminders(
                 title = stringResource(Res.string.hifz_reminder),
                 summary = stringResource(Res.string.settings_hifz_start),
                 shapes = ListItemDefaults.shapes(),
-                icon = Res.drawable.ic_pages_map,
+                icon = Res.drawable.ic_hifz,
                 onClick = { open(HifzRoute()) },
             )
         } else {
-            PortionReminderRows(Res.drawable.ic_pages_map, asksAccess = false)
+            PortionReminderRows(Res.drawable.ic_hifz, asksAccess = false)
         }
     }
 }

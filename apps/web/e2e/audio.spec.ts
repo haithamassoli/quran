@@ -398,7 +398,7 @@ for (const [vertical, width, height] of [
     );
     const goTo = async (ayah: number) => {
       await button(page, "البحث").click();
-      await page.getByRole("textbox").fill(`1:${ayah}`);
+      await page.getByRole("textbox").fill("نتيجة");
       await page.getByText(`نتيجة ${ayah}`).click();
       await expect(page.getByRole("textbox")).toHaveCount(0);
     };
@@ -611,10 +611,8 @@ test("the ayah a sleep timer stops before is not scrolled to", async ({ page }) 
   await button(page, "نموذج: ١، وضع الاستماع").click();
   await button(page, "مؤقّت النوم").click();
   await button(page, "ربع ساعة").click();
-  // Out of the listening screen, to the plain page, and back to the text.
+  // Out of the listening screen, back to the text it covered.
   await page.keyboard.press("Escape");
-  await button(page, "المصحف").click();
-  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
   await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });
   await page.clock.setFixedTime(Date.now() + 3_600_000);
   await recite(page, 9.9);
@@ -840,8 +838,8 @@ test("another direction of the pages does not take back a reader who left the vo
   await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
   await button(page, "الإعدادات").click();
   await button(page, "القراءة والصفحات").click();
-  await page.locator("label", { hasText: "التمرير العمودي" }).click();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).not.toBeChecked();
+  await page.getByRole("radio", { name: "أفقية" }).click();
+  await expect(page.getByRole("radio", { name: "أفقية" })).toBeChecked();
   await atRest(page);
   await expect(page.locator(".text-column")).toHaveCount(0);
   await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });

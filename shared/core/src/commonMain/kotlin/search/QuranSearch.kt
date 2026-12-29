@@ -48,7 +48,8 @@ data class QuranSearchResult(
  *
  * - A number (ASCII or Arabic-Indic digits) names the page, the surah, the juz and the hizb with that number,
  *   as far as each exists: `2` finds page 2, Al-Baqarah, juz 2 and hizb 2.
- * - `surah:ayah` (`2:255`, `٢:٢٥٥`) names that ayah.
+ * - A query that names one place in full (`2:255`, «البقرة ٢٥٥», «صفحة ٥٠», «جزء عم») finds that place alone
+ *   ([placeOf]).
  * - Other text finds the surahs whose Arabic or Latin name, or English meaning, contains it ([searchSurahs]), and,
  *   when it holds Arabic letters, the ayahs whose text contains it. Ayah text is compared after
  *   [ArabicNormalizer], so tashkeel and the spelling variants of alef, yeh and teh marbuta do not matter: `رحمة`
@@ -69,11 +70,11 @@ class QuranSearch(
     fun search(query: String): QuranSearchResult {
         val trimmed = query.trim()
         val number = trimmed.withAsciiDigits().toSmallIntOrNull()
-        val reference = AyahKey.parse(trimmed)
+        val place = placeOf(trimmed)
         return when {
             trimmed.isEmpty() -> QuranSearchResult.EMPTY
             number != null -> searchNumber(number)
-            reference != null -> QuranSearchResult(ayahs = listOfNotNull(byKey[reference]))
+            place != null -> searchPlace(place)
             else -> QuranSearchResult(surahs = searchSurahsByName(trimmed), ayahs = searchText(trimmed))
         }
     }
@@ -96,6 +97,14 @@ class QuranSearch(
             hizb = number.takeIf { it in 1..HIZB_COUNT },
         )
 
+    private fun searchPlace(place: PlaceQuery): QuranSearchResult =
+        when (place) {
+            is PlaceQuery.Ayah -> QuranSearchResult(ayahs = listOfNotNull(byKey[place.key]))
+            is PlaceQuery.Page -> QuranSearchResult(page = place.number)
+            is PlaceQuery.Juz -> QuranSearchResult(juz = place.number)
+            is PlaceQuery.Hizb -> QuranSearchResult(hizb = place.number)
+        }
+
     /** The ayahs containing [query]; none for a query without Arabic letters, which can only name a surah. */
     private fun searchText(query: String): List<SearchableAyah> {
         val needle = if (query.any(ArabicNormalizer::isArabic)) ArabicNormalizer.normalize(query) else ""
@@ -103,9 +112,6 @@ class QuranSearch(
     }
 
     companion object {
-        private const val JUZ_COUNT = 30
-        private const val HIZB_COUNT = 60
-
         /**
          * The page a query names when it is a page number alone (`50`, `٥٠`), or `null`: what the keyboard's
          * search key opens straight away, read from the query itself rather than from results that may still be
@@ -119,3 +125,6 @@ class QuranSearch(
                 ?.takeIf(Mushaf::isValidPage)
     }
 }
+
+internal const val JUZ_COUNT = 30
+internal const val HIZB_COUNT = 60

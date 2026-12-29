@@ -42,6 +42,9 @@ const Tile = ({ children }: { children: ReactNode }) => (
   <span className="wird-tile">{children}</span>
 );
 
+export const offersOf = (book: Wird["book"], today: number) =>
+  JSON.parse(wirdOffers(book, today)) as Offer[];
+
 /**
  * The wirds to begin with one choice, in groups. shared/core has them (`WirdTemplate`) and says which the reader has
  * already; one of those opens to be changed, as beginning it again would do nothing.
@@ -63,7 +66,7 @@ export function Gallery({
 }) {
   const { t } = words;
   const { view } = useHifz();
-  const offers = JSON.parse(wirdOffers(book, today)) as Offer[];
+  const offers = offersOf(book, today);
   const [first, last] = nextRamadan(today) as [number, number];
   const sections = groups.map((group) => (
     <Section key={group} title={t(`group.${group}`)}>
@@ -135,12 +138,18 @@ export function Preview({
   offer: { template, command },
   wird: { book, today },
   words,
+  page,
+  startAt,
   begin,
   customize,
 }: {
   offer: Offer;
   wird: Wird;
   words: WirdWords;
+  /** The page being read. */
+  page: number;
+  /** Has the khatma of the offer start at a page. */
+  startAt: (page: number) => void;
   begin: () => void;
   customize: () => void;
 }) {
@@ -178,12 +187,35 @@ export function Preview({
       form
       footFirst
       first={
-        <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <span className="wird-tile large">
-            <Icon aria-hidden />
-          </span>
-          <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
-        </div>
+        <>
+          <div className="flex flex-col items-center gap-3 py-4 text-center">
+            <span className="wird-tile large">
+              <Icon aria-hidden />
+            </span>
+            <h3 className="text-2xl font-bold">{t(`offer.${template}`)}</h3>
+          </div>
+          {/* One under way goes on from its own page. */}
+          {command.type === "khatma" && page > 1 && (
+            <fieldset className="wird-starts">
+              <legend>{t("startsAt")}</legend>
+              {[1, page].map((start) => (
+                <label key={start}>
+                  <input
+                    type="radio"
+                    name="starts"
+                    className="sr-only"
+                    checked={(command.at ?? 1) === start}
+                    onChange={() => startAt(start)}
+                  />
+                  <span>{t("startsPage", { page: formatNumber(start) })}</span>
+                  <small>
+                    {start === 1 ? words.name({ kind: "surah", surah: 1 }) : t("startsHere")}
+                  </small>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </>
       }
       second={
         <>

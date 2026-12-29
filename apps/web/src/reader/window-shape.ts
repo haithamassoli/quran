@@ -7,6 +7,13 @@ export const spreadQuery =
 /** A phone on its side, or any window as short: a sheet lays its content out in two halves (reader.css, wird.css). */
 export const sidewaysQuery = "(max-height: 479.98px) and (min-width: 560.02px)";
 
+/**
+ * The memorization has its controls beside the page rather than under it: a phone on its side, whose height they would
+ * take from the page, and any other landscape window with the width for both (reader.css and hifz.css `[data-side]`).
+ */
+export const besideQuery =
+  "(orientation: landscape) and (max-height: 499.98px), (orientation: landscape) and (min-width: 40rem)";
+
 export function useMedia(query: string) {
   return useSyncExternalStore(
     (change) => {

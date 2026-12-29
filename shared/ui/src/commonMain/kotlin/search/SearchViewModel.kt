@@ -8,9 +8,11 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.search.PlaceQuery
 import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.core.search.QuranSearchResult
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
+import com.haithamassoli.aywabayan.core.search.placeOf
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
@@ -47,10 +49,17 @@ internal sealed interface SearchUiState {
     /** The text could not be read (the data pack is broken). */
     data object Failed : SearchUiState
 
-    /** The groups that found something, in display order; empty when nothing matched. */
+    /**
+     * The groups that found something, in display order; empty when nothing matched.
+     *
+     * @param place what the query names in full, found alone: there are no groups with it.
+     */
     data class Results(
         val sections: List<SearchSection>,
-    ) : SearchUiState
+        val place: SearchHit? = null,
+    ) : SearchUiState {
+        val isEmpty: Boolean get() = sections.isEmpty() && place == null
+    }
 }
 
 /**
@@ -115,7 +124,7 @@ internal sealed interface SearchHit {
  * The reader's search ([QuranSearch]): pages, surahs, ajza', ayahs and quarters found by one field.
  *
  * Only an Arabic text query needs the whole mushaf. Start that read during the typing pause and keep it
- * for the lifetime of the reader. A page number, a reference or a Latin name needs at most one ayah.
+ * for the lifetime of the reader. A page number, a place named in full or a Latin name needs at most one ayah.
  * Each query waits for typing to pause ([TYPING_DEBOUNCE]) and runs on [searchDispatcher].
  *
  * The same words are looked for in the tafsirs ([tafsirs]), with a state of their own.
@@ -151,6 +160,11 @@ internal class SearchViewModel(
                     emit(SearchUiState.Idle)
                     return@transformLatest
                 }
+                val place = placeOf(query)
+                if (place != null) {
+                    emit(hitOf(place)?.let { SearchUiState.Results(emptyList(), it) } ?: SearchUiState.Failed)
+                    return@transformLatest
+                }
                 val fullText = needsFullText(query)
                 if (fullText && !index.isCompleted) emit(SearchUiState.Loading)
                 val ready = if (fullText) awaitIndex() else navigationIndex(query)
@@ -176,11 +190,44 @@ internal class SearchViewModel(
         mutableQuery.value = text
     }
 
-    /** The page the keyboard's search key opens for the current query, if it is a page number alone. */
-    fun submittedPage(): Int? = QuranSearch.pageNumberOf(mutableQuery.value)
+    /**
+     * What the keyboard's search key opens: the page of a number alone, or the place the query names. Read from the
+     * query itself, as the results may still be on their way. Nothing once the query was changed meanwhile.
+     */
+    suspend fun submitted(): SearchHit? {
+        val query = mutableQuery.value
+        return QuranSearch.pageNumberOf(query)?.let { SearchHit.Page(it, surahNames = emptyList()) }
+            ?: placeOf(query)?.let { hitOf(it) }?.takeIf { mutableQuery.value == query }
+    }
 
     // Arabic-Indic digits also lie in the Arabic block, including while typing an incomplete reference.
-    private fun needsFullText(query: String): Boolean = query.any { ArabicNormalizer.isArabic(it) && !it.isDigit() }
+    private fun needsFullText(query: String): Boolean =
+        query.any { ArabicNormalizer.isArabic(it) && !it.isDigit() } && placeOf(query) == null
+
+    /** [place] with what its row says of it; `null` when it could not be read. */
+    private suspend fun hitOf(place: PlaceQuery): SearchHit? =
+        logger.loadOrNull("the place searched for") {
+            when (place) {
+                is PlaceQuery.Ayah -> {
+                    search.searchableAyah(place.key)?.let(SearchHit::Ayah)
+                }
+
+                is PlaceQuery.Page -> {
+                    mushaf.surahs().pageHit(place.number)
+                }
+
+                is PlaceQuery.Juz -> {
+                    mushaf.juzs().find { it.number == place.number }?.let {
+                        SearchHit.Juz(it, search.searchableAyah(it.start)?.text)
+                    }
+                }
+
+                // Its quarters are in the order of the mushaf: the first is where it starts.
+                is PlaceQuery.Hizb -> {
+                    mushaf.quarters().find { it.hizb == place.number }?.let(SearchHit::Quarter)
+                }
+            }
+        }
 
     private fun fullIndex(): Deferred<SearchIndex?> =
         viewModelScope.async(start = CoroutineStart.LAZY) { readIndex { search.searchableAyahs() } }
@@ -190,7 +237,7 @@ internal class SearchViewModel(
         if (index.isCompleted) awaitIndex()?.let { return it }
         return readIndex { juzs ->
             val number = QuranSearch.pageNumberOf(query)
-            val key = AyahKey.parse(query) ?: juzs.firstOrNull { it.number == number }?.start
+            val key = juzs.firstOrNull { it.number == number }?.start
             listOfNotNull(key?.let { search.searchableAyah(it) })
         }
     }
@@ -215,6 +262,9 @@ internal class SearchViewModel(
     }
 }
 
+private fun List<SurahEntry>.pageHit(page: Int): SearchHit.Page =
+    SearchHit.Page(page, filter { page in it.startPage..it.endPage }.map { it.nameArabic })
+
 /** The search with what it needs to describe its hits: the index tables. */
 private class SearchIndex(
     private val search: QuranSearch,
@@ -230,15 +280,12 @@ private class SearchIndex(
 
     private fun QuranSearchResult.toSections(): List<SearchSection> =
         listOfNotNull(
-            section(SearchSectionKind.PAGES, listOfNotNull(page?.let(::pageHit))),
+            section(SearchSectionKind.PAGES, listOfNotNull(page?.let(this@SearchIndex.surahs::pageHit))),
             section(SearchSectionKind.SURAHS, surahs.mapNotNull { surahByNumber[it.number] }.map(SearchHit::Surah)),
             section(SearchSectionKind.JUZ, listOfNotNull(juz?.let(::juzHit))),
             section(SearchSectionKind.AYAHS, ayahs.map(SearchHit::Ayah)),
             section(SearchSectionKind.QUARTERS, hizb?.let(::quarterHits).orEmpty()),
         )
-
-    private fun pageHit(page: Int): SearchHit.Page =
-        SearchHit.Page(page, surahs.filter { page in it.startPage..it.endPage }.map { it.nameArabic })
 
     private fun juzHit(number: Int): SearchHit.Juz? =
         juzs.firstOrNull { it.number == number }?.let { SearchHit.Juz(it, search.ayah(it.start)?.text) }

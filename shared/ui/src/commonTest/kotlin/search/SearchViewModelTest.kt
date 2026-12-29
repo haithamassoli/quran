@@ -31,9 +31,10 @@ internal class SearchViewModelTest : MainDispatcherTest() {
             searchDispatcher = UnconfinedTestDispatcher(testScheduler),
         )
 
+    /** The place the query named, or the one hit of the one group. */
     private fun SearchUiState.onlyHit(): SearchHit {
         val results = assertIs<SearchUiState.Results>(this)
-        return results.sections
+        return results.place ?: results.sections
             .single()
             .hits
             .single()
@@ -181,10 +182,11 @@ internal class SearchViewModelTest : MainDispatcherTest() {
                 assertEquals(300, awaitItem().onlyHit().page)
                 gate.complete(Unit)
                 expectNoEvents()
-                type(viewModel, "٢:٢٥٥")
-                assertEquals(42, awaitItem().onlyHit().page)
+                type(viewModel, "٢")
+                assertIs<SearchUiState.Results>(awaitItem())
             }
             assertEquals(1, search.reads)
+            // Juz 2 is described from the text that was read.
             assertEquals(emptyList(), search.lookups)
         }
 
@@ -267,15 +269,41 @@ internal class SearchViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun theSearchKeyOpensAPageNumberAtOnce() =
+    fun aPlaceInWordsIsFoundAloneWithoutTheTextOrTheTafsirs() =
         runTest {
             val viewModel = viewModel()
-            // Before the typing pause and before any result: the page comes from the query itself.
-            viewModel.onQueryChange("٥٠")
-            assertEquals(50, viewModel.submittedPage())
+            viewModel.state.test {
+                skipItems(1)
+                viewModel.tafsirs.state.test {
+                    assertEquals(TafsirSearchUiState.Idle, awaitItem())
+                    type(viewModel, "البقرة ٢٥٥")
+                    expectNoEvents()
+                }
+                assertEquals(AyahKey(2, 255), assertIs<SearchHit.Ayah>(expectMostRecentItem().onlyHit()).ayah.key)
+                type(viewModel, "الجزء ٢")
+                assertEquals("«سيقول السفهاء من الناس»", assertIs<SearchHit.Juz>(awaitItem().onlyHit()).text)
+                type(viewModel, "حزب ١")
+                assertEquals(1, assertIs<SearchHit.Quarter>(awaitItem().onlyHit()).quarter.number)
+                assertEquals(0, search.reads)
+            }
+        }
+
+    @Test
+    fun theSearchKeyOpensThePlaceAtOnce() =
+        runTest {
+            val viewModel = viewModel()
+            // Before the typing pause and before any result: the place comes from the query itself.
+            val pages = mapOf("٥٠" to 50, "صفحة ٦" to 6, "البقرة ٢٥٥" to 42, "جزء ٣" to 42, "حزب ٢" to 11)
+            for ((query, page) in pages) {
+                viewModel.onQueryChange(query)
+                assertEquals(page, viewModel.submitted()?.page, query)
+            }
+            // Pointed out on its page.
+            viewModel.onQueryChange("٢:٢٥٥")
+            assertIs<SearchHit.Ayah>(viewModel.submitted())
 
             viewModel.onQueryChange("رحمة")
-            assertEquals(null, viewModel.submittedPage())
+            assertEquals(null, viewModel.submitted())
         }
 
     private companion object {

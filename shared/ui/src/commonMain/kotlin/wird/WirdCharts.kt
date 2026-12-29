@@ -162,6 +162,7 @@ private fun BarLabel(
 @Composable
 private fun WirdBar.said(pages: Boolean): String? =
     when {
+        state == WirdState.MISSED && value == 0 -> stringResource(Res.string.wird_legend_missed)
         target > 0 -> progressText(value, target, pages)
         value > 0 -> counted(value, formsOf(pages))
         else -> state.said?.let { stringResource(it) }

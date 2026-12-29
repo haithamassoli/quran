@@ -104,7 +104,7 @@ internal fun PagesInMode(
             practice = practice,
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
-            tinted = { page -> TintedAyahs(selection?.takeIf { it.page == page }?.hit?.span, repeated()) },
+            tinted = rememberTints(selection, repeated, foundAyah),
             onTap = onTap,
             onLongPress = onLongPress,
             logger = logger,
@@ -137,6 +137,23 @@ internal fun PagesInMode(
         )
     } else {
         mushaf(Modifier, pageLongPress)
+    }
+}
+
+/** What each page tints: the [selection], the ayahs [repeated], and the one [found] by a search or a link. */
+@Composable
+private fun rememberTints(
+    selection: PageSelection?,
+    repeated: () -> ClosedRange<AyahKey>?,
+    found: PageSelection?,
+): (page: Int) -> TintedAyahs {
+    val opened = rememberOpenedAyah(found)
+    return { page ->
+        TintedAyahs(
+            selection?.takeIf { it.page == page }?.hit?.span,
+            repeated(),
+            opened?.takeIf { it.page == page },
+        )
     }
 }
 

@@ -189,6 +189,7 @@ internal fun MushafPageView(
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val reveal = remember { BringIntoViewRequester() }
         val followedBox = rememberFollowedBox(page, followed, geometry, revealFollowed) { reveal.bringIntoView(it) }
+        RevealOpened(page, tinted.opened, geometry, revealFollowed) { reveal.bringIntoView(it) }
         val similarRuns = rememberMarkedRuns(page?.page, similar)
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier

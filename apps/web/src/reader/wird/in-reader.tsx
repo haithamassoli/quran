@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { celebrate } from "../notice";
 import { type Shown, useWirdCount } from "./count";
-import { shareOf } from "./parts";
+import { icons, shareOf } from "./parts";
 import { Ring } from "./ring";
 import { useWird } from "./store";
 import { useWirdWords } from "./words";
@@ -23,7 +23,7 @@ export function WirdCount(props: Shown) {
 
 /**
  * The main wird as a small ring and what it counted, «١٠ د», in the toolbar; in a rail ([rail]) the ring alone with
- * the number in it. It opens «وردي».
+ * the number in it. Until there is something to count the ring holds the icon of its kind. It opens «وردي».
  */
 export function WirdChip({
   rail,
@@ -44,9 +44,17 @@ export function WirdChip({
     stand.state === "done"
       ? t("chipDone")
       : t("chip", {
-          amount: stand.target ? words.progress(stand) : words.amount(stand.value, stand.pages),
+          amount:
+            stand.state === "rest"
+              ? t("rest")
+              : !stand.value
+                ? words.notBegun(stand.target > 0 && words.amount(stand.target, stand.pages))
+                : stand.target
+                  ? words.progress(stand)
+                  : words.amount(stand.value, stand.pages),
         });
   const share = shareOf(stand);
+  const Icon = icons[stand.kind];
   return rail ? (
     <button
       type="button"
@@ -56,13 +64,25 @@ export function WirdChip({
       onClick={onOpen}
     >
       <Ring share={share} size={34} stroke={3}>
-        <span className="text-[0.7rem] leading-none font-bold">{formatNumber(stand.value)}</span>
+        {stand.value ? (
+          <span className="text-[0.7rem] leading-none font-bold">{formatNumber(stand.value)}</span>
+        ) : (
+          <Icon aria-hidden className="size-4" />
+        )}
       </Ring>
     </button>
   ) : (
     <button type="button" className="wird-chip" aria-label={label} title={label} onClick={onOpen}>
-      <Ring share={share} size={22} stroke={3} />
-      <span>{words.short(stand.value, stand.pages)}</span>
+      {stand.value ? (
+        <>
+          <Ring share={share} size={22} stroke={3} />
+          <span>{words.short(stand.value, stand.pages)}</span>
+        </>
+      ) : (
+        <Ring share={share} size={32} stroke={3}>
+          <Icon aria-hidden className="size-4" />
+        </Ring>
+      )}
     </button>
   );
 }

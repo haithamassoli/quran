@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
-import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
+import com.haithamassoli.aywabayan.ui.bookmarks.actionHere
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
@@ -20,8 +20,6 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
-import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_place
-import com.haithamassoli.aywabayan.ui.resources.study_quick_bookmark_remove
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +86,7 @@ private fun BookmarkToggle(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val swatch = colors.bookmark(bookmark.color)
-    val name = bookmark.fullTitle()
+    val action = bookmark.actionHere(bookmarked)
     FilledTonalIconToggleButton(
         checked = bookmarked,
         onCheckedChange = { onToggle() },
@@ -104,11 +102,7 @@ private fun BookmarkToggle(
     ) {
         Icon(
             painter = painterResource(if (bookmarked) Res.drawable.ic_bookmark else Res.drawable.ic_bookmark_outline),
-            contentDescription =
-                stringResource(
-                    if (bookmarked) Res.string.study_quick_bookmark_remove else Res.string.study_quick_bookmark_place,
-                    name,
-                ),
+            contentDescription = action,
         )
     }
 }

@@ -44,8 +44,8 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_copy
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_refresh
 import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_sun_dawn
@@ -184,7 +184,7 @@ internal fun ColumnScope.WirdGallery(
                     stringResource(Res.string.wird_start_hifz),
                     onClick = doors.hifz,
                     shape = joinedShape(count - 1, count),
-                    leading = { IconTile(Res.drawable.ic_pages_map) },
+                    leading = { IconTile(Res.drawable.ic_hifz) },
                 )
             }
         }

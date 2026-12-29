@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.designsystem.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.toSize
+import com.haithamassoli.aywabayan.ui.designsystem.SheetNotices
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -95,7 +97,10 @@ internal fun ModalSheet(
     ) {
         SystemBack(onBack)
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
-        Column(Modifier.sheetEdge(containerColor).nestedScroll(bodyFling), content = content)
+        Box(Modifier.sheetEdge(containerColor).nestedScroll(bodyFling)) {
+            Column(content = content)
+            SheetNotices()
+        }
     }
 }
 

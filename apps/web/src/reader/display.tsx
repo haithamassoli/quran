@@ -1,8 +1,8 @@
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
+import { MotionChoice } from "./motion-choice";
 import { OrnamentsChoice } from "./ornaments/choice";
-import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { SimilarScope } from "./similar/scope";
@@ -58,17 +58,10 @@ export function DisplaySheet({
         {scale !== "tafsirScale" && (
           <Row column>
             <Legend>{t("direction")}</Legend>
-            <Segmented
-              label={t("direction")}
-              value={prefs.vertical || (scrolling && !scale) ? "vertical" : "horizontal"}
-              choices={[
-                { value: "horizontal", label: t("horizontal") },
-                { value: "vertical", label: t("verticalChoice") },
-              ]}
-              onChange={(choice) => {
-                endScroll();
-                if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
-              }}
+            <MotionChoice
+              preferences={preferences}
+              vertical={prefs.vertical || (scrolling && !scale)}
+              onChoose={endScroll}
             />
           </Row>
         )}

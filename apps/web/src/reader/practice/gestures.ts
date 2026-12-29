@@ -19,6 +19,8 @@ interface Stroke {
   boxes?: { rect: DOMRect; key: number }[];
   hit?: HTMLElement;
   held?: boolean;
+  /** A finger that scrolls a page taller than the window: the browser takes it over, and no word shows meanwhile. */
+  scrolls?: boolean;
   away: boolean;
 }
 
@@ -94,12 +96,19 @@ export function useGestures({
 
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
     const s = stroke.current;
-    if (!s || s.id !== e.pointerId || s.held) return;
+    if (!s || s.id !== e.pointerId || s.held || s.scrolls) return;
     const point = { x: e.clientX, y: e.clientY };
     if (!s.boxes) {
       if (Math.hypot(point.x - s.point.x, point.y - s.point.y) < 7) return;
       clearTimeout(press.current);
       previous.current = undefined;
+      // Up and down it scrolls there, and across it shows the words.
+      const { scrollHeight, clientHeight } = e.currentTarget;
+      const across = Math.abs(point.x - s.point.x) > Math.abs(point.y - s.point.y);
+      if (e.pointerType !== "mouse" && scrollHeight > clientHeight && !across) {
+        s.scrolls = true;
+        return;
+      }
       // Measure once per drag, including short words between consecutive pointer samples.
       s.boxes = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("[data-word]"), (el) => ({
         key: Number(el.dataset.word),
@@ -124,7 +133,7 @@ export function useGestures({
     cancel(e);
     // The click after pointerup would light-dismiss a dialog opened during the gesture.
     if (s.held && s.hit?.dataset.ayah) heldAyah.current = Number(s.hit.dataset.ayah);
-    else if (!s.boxes && !s.held) {
+    else if (!s.boxes && !s.held && !s.scrolls) {
       if (s.away) away();
       else tap(s.hit);
     }

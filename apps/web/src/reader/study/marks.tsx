@@ -1,9 +1,15 @@
 import { Bookmark, Copy, Ellipsis, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { NewSlot, SlotButton, SlotEditor, useSlotName } from "../navigation/bookmarks";
+import {
+  NewSlot,
+  SlotButton,
+  SlotEditor,
+  useSlotName,
+  useToggleSlot,
+} from "../navigation/bookmarks";
 import { reference, StorageError } from "../navigation/common";
-import { marksOf, type Slot, slotOn, toggledOn, type useLibrary } from "../navigation/library";
+import { marksOf, type Slot, slotOn, type useLibrary } from "../navigation/library";
 import { NoteEditor } from "../navigation/saved";
 import { MarkTiles, NoteText, Tile, Tiles } from "../navigation/tiles";
 import { notify, useCopy } from "../notice";
@@ -197,8 +203,9 @@ function TafsirActions(props: SheetProps) {
   const t = useTranslations("Navigation");
   const [editor, setEditor] = useState<"note" | "slot">();
   const { ayah, book } = target;
+  const toggle = useToggleSlot(library);
   function place(slot: Slot) {
-    if (library.saveSlot(toggledOn(slot, ayah, book))) onClose();
+    if (toggle(slot, ayah, book)) onClose();
   }
   return (
     <Sheet title={marks.heading} onClose={onClose}>
@@ -206,7 +213,13 @@ function TafsirActions(props: SheetProps) {
         {library.error && <StorageError />}
         <div className="divide-y rounded-2xl bg-card">
           {library.slots.map((slot) => (
-            <SlotButton key={slot.id} catalog={catalog} slot={slot} onClick={() => place(slot)} />
+            <SlotButton
+              key={slot.id}
+              catalog={catalog}
+              slot={slot}
+              on={{ key: ayah.key, book }}
+              onClick={() => place(slot)}
+            />
           ))}
           <NewSlot onClick={() => setEditor("slot")} />
         </div>

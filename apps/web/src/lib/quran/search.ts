@@ -1,4 +1,19 @@
-import { normalizeArabic, searchSurahs } from "@aywabayan/core";
+import { getQueryPlace, normalizeArabic, searchSurahs } from "@aywabayan/core";
+
+/** A place of the mushaf that a query names in full, which the search opens rather than looks for. */
+export type QueryPlace =
+  | { kind: "ayah"; surah: number; ayah: number }
+  | { kind: "page" | "juz" | "hizb"; number: number };
+
+/** «البقرة ٢٥٥», «صفحة ٥٠», «جزء عم»; `undefined` for a text to search for, and for a number alone. */
+export function queryPlace(query: string): QueryPlace | undefined {
+  const place = getQueryPlace(query);
+  if (!place) return undefined;
+  const { kind, number, ayah } = place;
+  return kind === "ayah"
+    ? { kind, surah: number, ayah }
+    : { kind: kind as "page" | "juz" | "hizb", number };
+}
 
 /** True when the query still contains something to search for once diacritics and tatweel are gone. */
 export function hasSearchTerm(query: string): boolean {

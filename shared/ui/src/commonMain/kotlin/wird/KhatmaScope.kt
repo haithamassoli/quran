@@ -20,7 +20,7 @@ internal fun KhatmaDraft.over(
     to: Int = from,
 ): KhatmaDraft {
     val pages = scope.pages(from, to)
-    return copy(scope = scope, from = from, to = to, first = pages.first, last = pages.last, at = null)
+    return copy(scope = scope, from = from, to = to, first = pages.first, last = pages.last, at = null, start = null)
 }
 
 /** What [scope] starts with when it is chosen: the last juz, by its number or by its surahs, as most readers begin there. */

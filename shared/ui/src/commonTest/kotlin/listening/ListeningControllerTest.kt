@@ -588,7 +588,8 @@ class ListeningControllerTest {
             val voice = restored.state.value.reciter
             player.end()
             runCurrent()
-            assertEquals(2, restored.state.value.key.surah)
+            // The voice was drawn by lot, and not every one has recorded surah 2.
+            assertEquals(voice.surahAfter(1), restored.state.value.key.surah)
             assertEquals(voice, restored.state.value.reciter)
         }
 

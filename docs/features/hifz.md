@@ -16,8 +16,8 @@ the words of a page is [the memorization mode](memorization.md), and [«سمّع
 microphone, for a page of the portion and for the answer of a test. [Its design](../internals/memorization.md) has the
 reasons: the unit, the grades, the round, why nothing is ever overdue.
 
-It opens from the menu of the modes, «الأدوات» in «وضع الحفظ», the settings, the widget, the app icon's shortcut and
-its reminder; on the web from «الأدوات», the rail or the settings.
+It opens from «الأدوات», in «وضع الحفظ» too, or the rail, and from the settings; on the phones also from the widget,
+the app icon's shortcut and its reminder.
 
 ## Reaching each state
 

@@ -1162,8 +1162,17 @@ label.hifz-row:hover {
     min-height: 2.75rem;
   }
 }
-/* Beside the page where there is room for both: it is as large as in reading then. */
-@media (min-width: 60rem), (orientation: landscape) and (min-width: 40rem) {
+/* Beside the page, in the panel of the memorization (reader.css), which has room for it. */
+.practice.hifz-session[data-side] {
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 24vw, 22rem);
+}
+.hifz-session[data-side] .hifz-panel {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+/* A large window held upright has the room as well. */
+@media (min-width: 60rem) and (orientation: portrait) {
   .hifz-session {
     display: grid;
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(17rem, 22rem);

@@ -63,8 +63,8 @@ import com.haithamassoli.aywabayan.ui.resources.search_open
  *   key or the tafsir picker after it), the one coloured button of its side.
  * - At the left: the page, «ص ١» over a vertical page slider, page 1 at the top; below, under the left thumb, the
  *   tools of the toolbar ([barTools]) and «استماع» last, filled as there. A phone on its side is too low for a button
- *   each and a slider a finger can aim along, so they wait behind ⋯ ([ToolsMenu]), as in the toolbar. While the
- *   slider is dragged, its preview card shows beside the rails, over the page rather than over them.
+ *   each and a slider a finger can aim along ([foldsTools]), so they wait behind ⋯ ([ToolsMenu]), as in the toolbar.
+ *   While the slider is dragged, its preview card shows beside the rails, over the page rather than over them.
  *
  * A cover screen is too narrow for both sides: they stack at its right edge, clear of the rounded corners
  * ([coverBand]), what opens above and what moves through the mushaf below, under the right thumb, the tools behind ⋯.
@@ -86,6 +86,7 @@ internal fun ReaderRails(
     openSearch: () -> Unit,
     openSettings: () -> Unit,
     onNavigateToPage: (Int) -> Unit,
+    popups: ReaderPopups,
     modeButton: @Composable (tools: RailTools) -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
@@ -94,6 +95,7 @@ internal fun ReaderRails(
     val height = shape.size.height
     var previewPage by remember { mutableStateOf<Int?>(null) }
     val tools = rememberRailTools(chrome, visible, actions)
+    popups.Track(tools.open)
     val between = shape.size.width - railRoom(edges.left) - railRoom(edges.right)
     val parts =
         RailParts(

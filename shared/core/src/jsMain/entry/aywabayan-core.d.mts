@@ -86,6 +86,7 @@ export {
   RepeatInfo,
   resolveTafsirSegments,
   weaknessDue,
+  getQueryPlace,
   getSurah,
   getSurahs,
   normalizeArabic,

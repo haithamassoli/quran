@@ -33,7 +33,7 @@ function morphListen(dock: boolean, update: () => void) {
     fab.hasAttribute("data-gone") === dock ||
     // The bars hidden: the toolbar is inert, out of sight.
     fab.parentElement?.closest("[inert]") ||
-    document.querySelector("dialog[open]")
+    document.querySelector("dialog[open]:not([data-free])")
   );
   // The focus on what goes («استماع», or the dock with its «إنهاء التلاوة») goes to the button that comes, the same
   // control in its new place, rather than to nothing; with or without the flight.

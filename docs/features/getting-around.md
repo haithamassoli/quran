@@ -45,8 +45,8 @@ and the card.
 - The last page, and the view: «المصحف», «المصحف المجوّد», «المصحف النصي» or «وضع التفسير». Choose «المصحف» before you
   check the mushaf.
 - «وضع الحفظ» or «وضع الاستماع», if it was left open; the listening is paused.
-- Leaving those two returns to the view they covered. On the web it returns to «المصحف», unless a link had opened
-  them.
+- Leaving those two returns to the view they covered, also after a restart or a reload. On the web a view that needs the
+  connection gives way to «المصحف» while there is none, and stays the one remembered.
 - A mode that came with a link is for that visit: it is not remembered.
 - On the web the text mushaf and the tafsir mode open again only online, and a session only at `/` or on a reload: a
   link to a place ends it.
@@ -54,7 +54,7 @@ and the card.
 ## Offered once
 
 - **«ما الجديد»** is for a reader who finished the tour in a version that did not have it yet; a new reader never sees
-  it. It waits for a launch that leads nowhere else.
+  it. It waits for a launch that leads nowhere else. On the phones it tells only the editions the reader missed.
 - **A newer version** in the store is offered after the pack and the tour, only by the published app: never in a debug
   build, nor on Android in one that Google Play did not install. Declining puts that version off for three days; a
   newer one is offered at once. On Android it downloads while the reader reads. iOS offers one only once it has been

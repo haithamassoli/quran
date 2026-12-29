@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.ui.reader.OpenedAyah
 
 /** Neighbouring ayahs of one surah highlighted together: from [first] to its ayah [last], the same for one ayah. */
 @Immutable
@@ -16,11 +17,15 @@ internal data class AyahSpan(
     operator fun contains(ayah: AyahKey): Boolean = ayah.surah == first.surah && ayah.ayah in first.ayah..last
 }
 
-/** What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. */
+/**
+ * What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. An
+ * ayah the reader has just [opened] here is also brought into view.
+ */
 @Immutable
 internal data class TintedAyahs(
     val selected: AyahSpan?,
     val repeated: ClosedRange<AyahKey>?,
+    val opened: OpenedAyah? = null,
 )
 
 /** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */

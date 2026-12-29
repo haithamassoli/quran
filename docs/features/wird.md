@@ -16,8 +16,7 @@ paths:
 # «وردي», the daily reading
 
 A daily portion of reading, of a khatma or of tafsir, or a surah on days of its own, counted while the reader reads.
-On the phones it opens from the menu of the modes (⋯ on a phone on its side), on the web from «الأدوات» or the rail.
-Once there is a wird, a small ring in the reader's bars opens it too.
+It opens from «الأدوات» or the rail. Once there is a wird, a small ring in the reader's bars opens it too.
 
 ## Beginning one
 
@@ -28,6 +27,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
 - What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
+- A new khatma begins on page 1. Its preview offers the page being read as well, unless that is page 1.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.
 - «الحفظ» in the list leads to [«حفظي»](hifz.md), which has a portion of its own.
@@ -38,6 +38,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 - Nothing is counted or kept before there is a wird.
 - The mushaf in any of its views counts as reading, the tafsir as tafsir. It has to be in plain sight: a sheet over
   it, a recitation that plays, the memorization and the listening mode stop the count.
+- On the web a panel beside the page does not cover it. A word or tafsir in it counts as tafsir on its page alone.
 - The count goes on for some minutes after the last touch, longest during automatic scroll, which is itself no sign of
   a reader.
 - A page is read after some seconds on it, fewer for a fast reader. Two facing pages share the time.

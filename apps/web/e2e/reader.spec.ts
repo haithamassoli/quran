@@ -15,6 +15,8 @@ import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+// «الأدوات», named «إغلاق» while it is open.
+const toolsButton = (page: Page) => page.locator(".tools-btn");
 // The page the slider is on. The rails' slider holds it negated, page 1 at its top (page-slider.tsx): its text says it.
 const sliderAt = (page: Page, n: string) =>
   expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", `الصفحة ${n}`);
@@ -104,8 +106,9 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
   await expect(page.locator(".ink")).toHaveCount(0);
   await button(page, "إظهار الآية التالية").click();
   await expect(page.locator(".ink")).toHaveCount(1);
+  // Out of the session, the view it covered is back.
   await page.keyboard.press("Escape");
-  await expect(button(page, "الوضع: المصحف")).toBeVisible();
+  await expect(button(page, "الوضع: وضع التفسير")).toBeVisible();
 });
 
 test("the continuous reader positions the current page inside the viewport", async ({ page }) => {
@@ -114,7 +117,7 @@ test("the continuous reader positions the current page inside the viewport", asy
   // The vertical pages are the default, and Settings says so.
   await button(page, "الإعدادات").click();
   await button(page, "القراءة والصفحات").click();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "عمودية" })).toBeChecked();
   await button(page, "إغلاق").click();
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
   await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();
@@ -271,13 +274,13 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   await expect(chip).toBeFocused();
   await expect(chip).toHaveAttribute("aria-expanded", "false");
 
-  const tools = button(page, "الأدوات");
+  const tools = toolsButton(page);
   await tools.click();
   await expect(tools).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(button(page, "حفظي")).toBeFocused();
+  await expect(page.getByRole("button", { name: /^حفظي/ })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(button(page, "حفظي")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^حفظي/ })).toHaveCount(0);
   await expect(tools).toBeFocused();
   // Tab out of the toolbar, past its tools and «استماع», closes the menu: the scrim keeps only the pointer away.
   await tools.click();
@@ -296,7 +299,7 @@ test("a phone on its side keeps the tools of its rail behind one button, a talle
   await reader(page);
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/#page-1");
-  const tools = button(page, "الأدوات");
+  const tools = toolsButton(page);
   await expect(button(page, "العرض")).toHaveCount(0);
   await tools.click();
   await expect(button(page, "التمرير التلقائي")).toBeInViewport({ ratio: 1 });
@@ -314,6 +317,78 @@ test("a phone on its side keeps the tools of its rail behind one button, a talle
   await expect(tools).toHaveCount(0);
   await expect(button(page, "العرض")).toHaveCount(1);
 });
+
+test("a phone on its side opens enlarged, and its size changes without a turn of the page", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/#page-50");
+  const sheet = page.locator("[data-page='50']");
+  await expect(sheet).toBeInViewport();
+  const wide = await sheet.boundingBox();
+  await button(page, "حجم الصفحة: صفحة مكبّرة").click();
+  await page.getByRole("menuitem", { name: "صفحة كاملة" }).click();
+  await expect(sheet).toBeInViewport({ ratio: 0.9 });
+  expect((await sheet.boundingBox())?.width).toBeLessThan(wide?.width ?? 0);
+  await sliderAt(page, "٥٠");
+  // What measures the sizes is taller than the window, and gives the reader nothing to scroll.
+  expect(
+    await page.locator(".reader").evaluate((it) => it.scrollHeight - it.clientHeight),
+  ).toBeLessThanOrEqual(0);
+});
+
+for (const motion of ["turning", "vertical"])
+  test(`an ayah chosen in the text is in sight on the enlarged page that comes late (${motion})`, async ({
+    page,
+  }) => {
+    await mushaf(page, {
+      page: (id) => {
+        const own = pageOf(id);
+        // At the foot of the page, out of a low window that shows its beginning.
+        const words = own.words.map((word) => ({ ...word, line: 15 }));
+        return {
+          ...own,
+          lines: lines(15),
+          words,
+          markers: [{ key: 1001, line: 15, x: 0.3, y: 0.5 }],
+        };
+      },
+      ...texts,
+    });
+    if (motion === "turning") await turning(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/surah/1/1?mode=text");
+    // The drawn page has nothing to be drawn with until the reader has been in its mode for a while.
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    await page.route("**/api/mushaf/lines/**", async (route) => {
+      await arrived;
+      await route.fallback();
+    });
+    await button(page, "الوضع: المصحف النصي").click();
+    await page.getByRole("menuitem", { name: "المصحف", exact: true }).click();
+    const word = page.locator("[data-page='1'] [data-word='1001001']");
+    await expect(page.locator(".page-placeholder").first()).toBeVisible();
+    await expect(word).toHaveCount(0);
+    // As it is drawn, not when something else happens to draw the reader again.
+    const place = page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const look = () => {
+            const word = document.querySelector("[data-page='1'] [data-word='1001001']");
+            if (word) requestAnimationFrame(() => resolve(word.getBoundingClientRect().bottom));
+            else requestAnimationFrame(look);
+          };
+          look();
+        }),
+    );
+    arrive();
+    expect(await place).toBeLessThanOrEqual(390);
+    await expect(word).toBeInViewport({ ratio: 1 });
+  });
 
 test("a screen reader steps the rail's page slider off its first and its last page", async ({
   page,
@@ -371,7 +446,7 @@ test("retrying a failed search jump keeps the selected ayah", async ({ page }) =
   await page.route("**/api/mushaf/page/50", (route) => route.abort(), { times: 1 });
   await page.goto("/surah/1");
   await button(page, "البحث").click();
-  await page.getByRole("textbox").fill("١:١");
+  await page.getByRole("textbox").fill("نتيجة");
   await page.getByText("نتيجة البحث").click();
   await button(page, "إعادة المحاولة").click();
   await expect(page.locator("[data-page='50']")).toBeVisible();
@@ -540,10 +615,13 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
   await sliderAt(page, "٣");
   await expect(sheet(5)).not.toBeInViewport();
-  await button(page, "تكبير الصفحة").click();
-  await expect(page.locator(".mushaf")).toHaveCount(1);
-  await button(page, "عرض الصفحة كاملة").click();
-  await expect(sheet(2)).toBeVisible();
+  await button(page, "حجم الصفحة: صفحتان متقابلتان").click();
+  await page.getByRole("menuitem", { name: "صفحة مكبّرة" }).click();
+  await expect(sheet(3)).toBeInViewport();
+  await expect(sheet(4)).toHaveCount(0);
+  await button(page, "حجم الصفحة: صفحة مكبّرة").click();
+  await page.getByRole("menuitem", { name: "صفحتان متقابلتان" }).click();
+  await expect(sheet(4)).toBeInViewport({ ratio: 0.9 });
   await page.goto("/surah/1#page-604");
   await expect(sheet(603)).toBeVisible();
   await expect(sheet(604)).toBeVisible();
@@ -560,7 +638,9 @@ async function trainingPage(page: Page) {
   await enterPractice(page);
 }
 
+/** Upright, with the controls in rows under and over the page; the panel beside it has a test of its own. */
 async function enterPractice(page: Page) {
+  await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto("/surah/1");
   await button(page, "الوضع: المصحف").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
@@ -644,6 +724,31 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await button(page, "أدوات الحفظ").click();
   await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
+});
+
+test("a phone turned while memorizing keeps the words shown, and scrolls a wider page beside its controls", async ({
+  page,
+}) => {
+  await reader(page);
+  await enterPractice(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  const sheet = page.locator(".practice-stage > .mushaf");
+  const upright = await sheet.boundingBox();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator(".ink")).toHaveCount(1);
+  await expect
+    .poll(async () => (await sheet.boundingBox())?.width)
+    .toBeGreaterThan(upright?.width ?? 0);
+  // Nothing hides beside the page, whose foot the keys reach.
+  await controlsShown(page, true);
+  await expect(button(page, "أدوات الحفظ")).toBeInViewport({ ratio: 1 });
+  const stage = page.locator(".practice-stage");
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => stage.evaluate((it) => it.scrollTop)).toBeGreaterThan(100);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".ink")).toHaveCount(1);
 });
 
 test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
@@ -869,6 +974,8 @@ test("listen and repeat takes its passage from the page, hides its words and ste
   const from = screen.getByRole("slider", { name: "بداية المقطع" });
   const to = screen.getByRole("slider", { name: "نهاية المقطع" });
   await expect(to).toHaveAttribute("aria-valuetext", "الآية ٣");
+  // The page glides back to the passage first: a trial waits until the handle stands still.
+  await from.click({ trial: true });
   // Dragged from the first line to the second, and by the key that goes on in the text, as far as the other end.
   const start = await from.boundingBox();
   const line = await screen.locator(".mushaf-row").nth(1).boundingBox();
@@ -1236,6 +1343,8 @@ test("a sheet asked for before a note was opened never takes the place of what i
 }) => {
   await reader(page);
   const chunks = await holdChunks(page);
+  // A phone, where the sheets are modal and say it by themselves.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   // The sheet of the ayah loads now, with the editor of its note: only the tafsirs wait below.
   await page.locator("[data-page='1'] [data-ayah]").click();
@@ -1243,7 +1352,7 @@ test("a sheet asked for before a note was opened never takes the place of what i
   chunks.start();
   await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
-  // Said in the sheet: a modal one hides the rest of the page from a screen reader.
+  // Said in the sheet: it hides the rest of the page from a screen reader.
   await expect(coming(page.getByRole("dialog"))).toHaveCount(1);
   await button(page, "إضافة ملاحظة").click();
   await page.locator("textarea").fill("ملاحظة للاختبار");
@@ -1259,6 +1368,8 @@ test("a sheet says that what was asked for from it is on its way, beside somethi
 }) => {
   await reader(page);
   const chunks = await holdChunks(page);
+  // A phone, where the sheets are modal and say it by themselves.
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   const sheet = page.getByRole("dialog");
   // Settings and the sheet of the ayah are here before anything is held.
@@ -1360,7 +1471,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await reader(page);
-    const tools = button(page, "الأدوات");
+    const tools = toolsButton(page);
     await openStill(page, tools);
     await tools.tap();
     const scroll = button(page, "التمرير التلقائي");

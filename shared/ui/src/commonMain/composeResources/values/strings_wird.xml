@@ -2,7 +2,7 @@
 <resources>
     <!-- «وردي»: the daily portions of reading, khatma and tafsir, and how they went (the package `wird`) -->
     <string name="wird_title">وردي</string>
-    <string name="wird_summary">قراءتك وختمتك وتقدّمك</string>
+    <string name="wird_summary">قراءتك وختمتك</string>
     <string name="wird_today">اليوم</string>
     <string name="wird_progress">تقدّمي</string>
     <string name="wird_reading">القراءة</string>
@@ -46,6 +46,10 @@
     <string name="wird_fact_from">البداية</string>
     <string name="wird_fact_end">الختام</string>
     <string name="wird_fact_length">المدة</string>
+    <!-- Where a new khatma begins -->
+    <string name="wird_starts">تبدأ من</string>
+    <string name="wird_starts_here">حيث تقرأ الآن</string>
+    <string name="wird_from_page">من الصفحة %1$s إلى آخر المصحف</string>
     <string name="wird_on_day">يوم %1$s</string>
     <string name="wird_note_changes">يحل محل وردك الحالي.</string>
     <string name="wird_note_keeps">تبقى في صفحة %1$s وتتغيّر الخطة.</string>
@@ -76,6 +80,8 @@
     <string name="wird_rest_short">راحة</string>
     <!-- In place of a zero, which in this font is a small dot that nobody reads as a number -->
     <string name="wird_not_begun">لم تبدأ بعد</string>
+    <!-- And how much is asked for, in a row: «لم تبدأ بعد · ١٥ دقيقة» -->
+    <string name="wird_not_begun_of">لم تبدأ بعد · %1$s</string>
     <string name="wird_due">لم يتم بعد</string>
     <string name="wird_progress_of">%1$s من %2$s</string>
     <string name="wird_khatma_starts">تبدأ %1$s</string>

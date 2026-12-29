@@ -74,7 +74,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What was found: the groups under each other, the best of the long ones, or the one chosen in the row of chips.
+ * What was found: the place the query names, or the groups under each other, the best of the long ones, or the one
+ * chosen in the row of chips.
  *
  * A choice among the groups of the mushaf ends with the results it was made on: other words start with everything
  * visible. «في التفاسير» stays while the words are refined, with its filters, which only show there and so only count
@@ -84,11 +85,12 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun ResultList(
-    sections: List<SearchSection>,
+    found: SearchUiState.Results,
     search: TafsirSearch,
     actions: ResultActions,
     side: Dp,
 ) {
+    val sections = found.sections
     val tafsirs = search.collect()
     var mushafKind by remember(sections) { mutableStateOf<SearchSectionKind?>(null) }
     var inTafsirs by rememberSaveable { mutableStateOf(false) }
@@ -101,10 +103,10 @@ internal fun ResultList(
     }
     Column(Modifier.fillMaxSize()) {
         if (kinds.size > 1 || tafsirs.searched) KindChips(kinds, shown, side, select)
-        if (kinds.isEmpty()) {
-            ResultMessage(stringResource(Res.string.search_no_results))
-        } else {
-            Groups(sections, shown, tafsirs, search, actions, side, select)
+        when {
+            found.place != null -> FoundPlace(found.place, side, actions.open)
+            kinds.isEmpty() -> ResultMessage(stringResource(Res.string.search_no_results))
+            else -> Groups(sections, shown, tafsirs, search, actions, side, select)
         }
     }
 }
@@ -133,11 +135,7 @@ private fun Groups(
     LazyColumn(
         state = list,
         modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            WindowInsets.navigationBars
-                .union(WindowInsets.ime)
-                .add(WindowInsets(left = side, right = side))
-                .asPaddingValues(),
+        contentPadding = resultInsets(side),
     ) {
         sections.filter { all || it.kind == shown }.forEach { section ->
             section(section, short = all && tafsirs.searched, hafs, actions.open, select)
@@ -161,6 +159,14 @@ private fun Groups(
         }
     }
 }
+
+/** The room under results for the keyboard and the navigation bar, and [side] beside them. */
+@Composable
+internal fun resultInsets(side: Dp): PaddingValues =
+    WindowInsets.navigationBars
+        .union(WindowInsets.ime)
+        .add(WindowInsets(left = side, right = side))
+        .asPaddingValues()
 
 @Composable
 private fun KindChips(

@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -331,8 +332,8 @@ const GAP = 0.03;
 /**
  * The vertical view's slots: each as high as its page and a small gap, the page as large as the stage would lay it out
  * alone ([page], the probe's box, in a window [window] pixels high). A page that fits in the window never takes a slot
- * higher than it, so that it stands there whole. One that is [tall]er, on a phone on its side where the page takes the
- * width (reader.css), is scrolled through. [room] is what a slot leaves of the window, shared above the first page and
+ * higher than it, so that it stands there whole. One that is [tall]er, enlarged to the width beside the rails
+ * (page-size.tsx), is scrolled through. [room] is what a slot leaves of the window, shared above the first page and
  * below the last.
  */
 export function pageSize(window: number, page: { width: number; height: number }) {
@@ -355,6 +356,72 @@ export function revealIn(
 ) {
   const free = window - foot - (bottom - top);
   return Math.max(0, Math.min(slot - window, top - Math.max(free / 2, window / 8)));
+}
+
+/**
+ * Scrolls [el] to the words of page [n] that [wanted] picks, on the page that takes [height] pixels of it from [start]
+ * and is higher than the window. Whether the page has such words.
+ */
+function showWords(
+  el: HTMLElement,
+  { n, start, height }: { n: number; start: number; height: number },
+  wanted: (word: number) => boolean,
+  glide: boolean,
+) {
+  const lines = [...el.querySelectorAll<HTMLElement>(`[data-page="${n}"] [data-word]`)]
+    .filter((word) => wanted(Number(word.dataset.word)))
+    .map((word) => word.getBoundingClientRect());
+  if (!lines.length) return false;
+  const box = el.getBoundingClientRect();
+  const foot = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+  const top = Math.min(...lines.map((line) => line.top)) - box.top;
+  const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
+  // While it glides, what is in sight stays where it is.
+  if (glide && top >= 0 && bottom <= el.clientHeight - foot) return true;
+  const within = { top: top + el.scrollTop - start, bottom: bottom + el.scrollTop - start };
+  el.scrollTo({
+    top: start + revealIn(el.clientHeight, height, within, foot),
+    behavior:
+      glide && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
+  });
+  return true;
+}
+
+const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === key;
+
+/**
+ * The page that stands on the stage by itself, the reader turning it. Enlarged it is taller than the window, and the
+ * stage scrolls: it opens at the ayah recited or selected on it and goes on with the recitation, as [Continuous] does.
+ */
+export function Alone({ page, jump, ...props }: PageProps & { page: ReaderPage; jump: number }) {
+  const here = useRef<HTMLSpanElement>(null);
+  const landed = useRef<number>(undefined);
+  const [, drawn] = useReducer((times: number) => times + 1, 0);
+  const { playing, selected } = props;
+  const reveal = (key: number | undefined, glide = false) => {
+    const el = here.current?.closest<HTMLElement>(".zoomed");
+    if (!el) return false;
+    return showWords(el, { n: page.page, start: 0, height: el.scrollHeight }, ofAyah(key), glide);
+  };
+  // Once for each place asked for, when the page is drawn: its words say where the ayah is. A page that was still
+  // coming draws itself alone, and says so ([drawn]).
+  useLayoutEffect(() => {
+    if (landed.current === jump || !here.current?.parentElement?.querySelector("[data-word]"))
+      return;
+    landed.current = jump;
+    if (!reveal(playing)) reveal(selected);
+  });
+  const follow = useEffectEvent(() => reveal(playing, true));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each ayah the voice reaches, and nothing else, moves the page.
+  useEffect(() => {
+    follow();
+  }, [playing]);
+  return (
+    <>
+      <span ref={here} hidden />
+      <Slot number={page.page} page={page} load onLoaded={drawn} {...props} />
+    </>
+  );
 }
 
 /**
@@ -520,7 +587,7 @@ const SETTLE_MS = 150;
 /**
  * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
  *
- * On a phone on its side a page is taller than the window. A page asked for then opens at its top, or at the ayah
+ * An [enlarged] page (page-size.tsx) is taller than the window. A page asked for then opens at its top, or at the ayah
  * selected, recited or heard on it, and the recited ayah is brought into sight as the voice goes on down the page.
  *
  * Each mounted page is a [Slot] keyed by its number, so crossing into the next page moves the window by one slot
@@ -547,11 +614,14 @@ export function Continuous({
   onScrollTo,
   jump,
   auto,
+  enlarged,
   ...props
 }: PageProps & {
   page: ReaderPage;
   onScrollTo: (n: number) => void;
   jump: number;
+  /** The page takes the width between the rails rather than the height of the window. */
+  enlarged: boolean;
   auto?: AutomaticScroll;
 }) {
   const t = useFirstTranslations("Reader");
@@ -563,6 +633,7 @@ export function Continuous({
   const restore = useRef<number | null>(null);
   // The page that has just been asked for, or that the window turned on, until it has been brought to its ayah.
   const landing = useRef<number>(undefined);
+  const [, drawn] = useReducer((times: number) => times + 1, 0);
   // The reader's place in pages from the first, the part of a page scrolled included, the page in the middle of the
   // window there, and the scroller's height it was read at. A scroller that grows taller near the end has its position cut short by the browser before the
   // resize is measured: the scroll that reports it is not the reader's, and leaves this place alone.
@@ -648,26 +719,8 @@ export function Continuous({
   const reveal = (n: number, wanted: (word: number) => boolean, glide = false) => {
     const el = ref.current;
     if (!el || !tall) return false;
-    const lines = [...el.querySelectorAll<HTMLElement>(`[data-page="${n}"] [data-word]`)]
-      .filter((word) => wanted(Number(word.dataset.word)))
-      .map((word) => word.getBoundingClientRect());
-    if (!lines.length) return false;
-    const box = el.getBoundingClientRect();
-    const foot = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
-    const top = Math.min(...lines.map((line) => line.top)) - box.top;
-    const bottom = Math.max(...lines.map((line) => line.bottom)) - box.top;
-    // While it glides, what is in sight stays where it is.
-    if (glide && top >= 0 && bottom <= el.clientHeight - foot) return true;
-    const start = (n - 1) * height;
-    const within = { top: top + el.scrollTop - start, bottom: bottom + el.scrollTop - start };
-    el.scrollTo({
-      top: start + revealIn(el.clientHeight, height, within, foot),
-      behavior:
-        glide && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant",
-    });
-    return true;
+    return showWords(el, { n, start: (n - 1) * height, height }, wanted, glide);
   };
-  const ofAyah = (key?: number) => (word: number) => Math.floor(word / 1000) === key;
   // After the effects that move the scroller, and again once the page they moved it to is drawn: its words say where
   // the ayah is.
   useLayoutEffect(() => {
@@ -690,7 +743,11 @@ export function Continuous({
   return (
     <>
       {/* A page as the stage would lay it out alone, invisible: its size sets the slots' (pageSize). */}
-      <div aria-hidden="true" className="continuous-probe">
+      <div
+        aria-hidden="true"
+        className="continuous-probe"
+        data-enlarged={enlarged ? "" : undefined}
+      >
         <div className="mushaf" ref={probe} />
       </div>
       <div
@@ -755,8 +812,12 @@ export function Continuous({
                   number={n}
                   page={page}
                   load={!flinging && (around || n === center)}
-                  // A page the reader could not load, retried here: the reader takes it once it has come.
-                  onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
+                  onLoaded={() => {
+                    // Its ayah is still to be brought into sight, which this view does as it is drawn.
+                    if (n === landing.current) drawn();
+                    // A page the reader could not load, retried here: the reader takes it once it has come.
+                    if (n === target.current && n !== page.page) onScrollTo(n);
+                  }}
                   {...props}
                 />
               </div>

@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.designsystem
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -11,8 +12,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,15 +40,33 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The app's one place for short messages such as «نُسخ التفسير»: the snackbar host `App` draws over every screen,
  * and a scope that lives as long as the app. A message outlives the sheet that sent it: the sheet closes as the text
- * is copied, and the reader sees the message over the page instead.
+ * is copied, and the reader sees the message over the page instead. A sheet that stays open shows it itself
+ * ([SheetNotices]).
  */
 @Stable
 internal class Notices(
-    private val host: SnackbarHostState,
+    val host: SnackbarHostState,
     val scope: CoroutineScope,
 ) {
     /** How much higher than usual the messages stand: the reader's bars at the foot of the page may be two rows. */
     var raised by mutableStateOf(0.dp)
+
+    /** The same in a sheet, for one whose controls stay at its foot. */
+    var raisedInSheet by mutableStateOf(0.dp)
+
+    /** The open sheets, the topmost last. Each is a window over the app's, whose messages would show behind it. */
+    private val sheets = mutableStateListOf<Any>()
+
+    /** Whether the messages show in the window of [sheet], or over the app's screens for `null`: in one place only. */
+    fun showIn(sheet: Any?): Boolean = sheets.lastOrNull() == sheet
+
+    fun sheetOpened(sheet: Any) {
+        sheets += sheet
+    }
+
+    fun sheetClosed(sheet: Any) {
+        sheets -= sheet
+    }
 
     /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
     fun say(message: String) {
@@ -122,21 +143,46 @@ internal fun ProvideNotices(content: @Composable () -> Unit) {
     val notices = remember(host, scope) { Notices(host, scope) }
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalNotices provides notices, content = content)
-        SnackbarHost(
-            hostState = host,
-            modifier =
+        if (notices.showIn(null)) {
+            NoticeHost(
+                notices,
                 Modifier
                     .align(Alignment.BottomCenter)
                     .safeDrawingPadding()
                     .padding(bottom = AboveBottomBar + notices.raised),
-        ) { data ->
-            val line = (data.visuals as? NoticeVisuals)?.line
-            val around = Modifier.padding(12.dp)
-            if (line == null) {
-                Notice(data.visuals.message, around, data.visuals.actionLabel, data::performAction)
-            } else {
-                AchievementNotice(data.visuals.message, line, around)
-            }
+            )
+        }
+    }
+}
+
+/** Draws the messages at the foot of a sheet while it is the topmost, over its content and in its own window. */
+@Composable
+internal fun BoxScope.SheetNotices() {
+    val notices = LocalNotices.current ?: return
+    val sheet = remember { Any() }
+    DisposableEffect(notices, sheet) {
+        notices.sheetOpened(sheet)
+        onDispose { notices.sheetClosed(sheet) }
+    }
+    if (!notices.showIn(sheet)) return
+    // As tall as the sheet and no taller: a message must not make a short sheet grow.
+    Box(Modifier.matchParentSize(), Alignment.BottomCenter) {
+        NoticeHost(notices, Modifier.safeDrawingPadding().padding(bottom = notices.raisedInSheet))
+    }
+}
+
+@Composable
+private fun NoticeHost(
+    notices: Notices,
+    modifier: Modifier = Modifier,
+) {
+    SnackbarHost(notices.host, modifier) { data ->
+        val line = (data.visuals as? NoticeVisuals)?.line
+        val around = Modifier.padding(12.dp)
+        if (line == null) {
+            Notice(data.visuals.message, around, data.visuals.actionLabel, data::performAction)
+        } else {
+            AchievementNotice(data.visuals.message, line, around)
         }
     }
 }

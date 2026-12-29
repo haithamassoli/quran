@@ -45,8 +45,6 @@ import {
   Search,
   Settings,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import {
   type ComponentProps,
@@ -65,10 +63,11 @@ import {
 import { IndexIcon } from "@/components/index-icon";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { formatNumber } from "@/lib/format";
-import { modeMenu } from "./chrome-parts";
+import { modeMenu, sizeMenu } from "./chrome-parts";
 import { HushTips, Tip, TipSide } from "./chrome-tip";
 import { ModeIcon } from "./mode-icon";
 import type { Mode } from "./modes";
+import { type PageSize, pageSizes } from "./page-size";
 import { PagePlace, PageSlider, type SliderProps, surahsOn } from "./page-slider";
 import { useSplit } from "./split";
 import { FocusDot } from "./tajweed/dot";
@@ -76,7 +75,7 @@ import { focusStore } from "./tajweed/focus";
 import { surahStep } from "./turns";
 import type { GoTo } from "./types";
 
-/** What the toolbar and the rails offer; `scroll` and `zoom` only where they apply. */
+/** What the toolbar and the rails offer; `scroll` and `size` only where they apply. */
 export interface ReaderActions {
   index: () => void;
   search: () => void;
@@ -96,7 +95,14 @@ export interface ReaderActions {
   listen: () => void;
   scroll?: () => void;
   voice?: () => void;
-  zoom?: { zoomed: boolean; toggle: () => void };
+  /** «حجم الصفحة», where there is more than one. */
+  size?: {
+    now: PageSize;
+    choices: PageSize[];
+    choose: (size: PageSize) => void;
+    /** As `onAsk` of the [ModeButton]. */
+    onAsk: (open: () => void) => void;
+  };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
 }
@@ -302,10 +308,53 @@ function PageNumber({ page }: { page: number }) {
   );
 }
 
+/** The size of the page, alone in its rail at the left as the mode is at the right: its icon, which opens the menu. */
+function SizeButton({
+  size: { now, choices, choose, onAsk },
+  actions,
+}: {
+  size: NonNullable<ReaderActions["size"]>;
+  actions: ReaderActions;
+}) {
+  const t = useFirstTranslations("Reader");
+  const { icon: Icon, name } = pageSizes[now];
+  const label = t("pageSize", { size: t(name) });
+  const [asked, setAsked] = useState(false);
+  const [open, setOpen] = useState(false);
+  useUnfolded(open, actions);
+  const SizeMenu = useSplit(sizeMenu, asked);
+  return SizeMenu ? (
+    <SizeMenu
+      size={now}
+      sizes={choices}
+      label={label}
+      className="icon-btn tonal"
+      asked={asked}
+      onChoose={choose}
+      onMenu={setOpen}
+    >
+      <Icon aria-hidden="true" />
+    </SizeMenu>
+  ) : (
+    <button
+      type="button"
+      className="icon-btn tonal"
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={false}
+      onClick={() => onAsk(() => setAsked(true))}
+    >
+      <Icon aria-hidden="true" />
+    </button>
+  );
+}
+
 interface Tool {
   key: "hifz" | "wird" | "scroll" | "voice" | "display";
   icon: LucideIcon;
   label: string;
+  /** A line under a name that does not say what it holds: the two plans of the reader, which stand out by it. */
+  summary?: string;
   onClick: () => void;
 }
 
@@ -316,8 +365,20 @@ interface Tool {
 function useTools(actions: ReaderActions): Tool[] {
   const t = useFirstTranslations("Reader");
   const tools: Tool[] = [
-    { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
-    { key: "wird", icon: BookOpenCheck, label: t("wird"), onClick: actions.wird },
+    {
+      key: "hifz",
+      icon: CalendarCheck,
+      label: t("hifz"),
+      summary: t("hifzSummary"),
+      onClick: actions.hifz,
+    },
+    {
+      key: "wird",
+      icon: BookOpenCheck,
+      label: t("wird"),
+      summary: t("wirdSummary"),
+      onClick: actions.wird,
+    },
   ];
   if (actions.scroll)
     tools.push({
@@ -446,7 +507,8 @@ function Scrim({
 
 /**
  * «الأدوات» of the toolbar and of a low rail: [tools] as labelled buttons stacked above the toolbar or beside the rail,
- * which pop in from the bottom one.
+ * which pop in from the bottom one. In the toolbar its name stands beside ⋯ where there is room for it (reader.css
+ * `.tools-name`).
  */
 function ToolsButton({
   id,
@@ -464,14 +526,16 @@ function ToolsButton({
   trigger: Ref<HTMLButtonElement>;
 }) {
   const t = useFirstTranslations("Reader");
+  // The name that shows, so that it is the one a voice command can say.
+  const name = t(open ? "close" : "tools");
   return (
     <span className="tools-anchor">
-      <Tip label={t("tools")}>
+      <Tip label={name}>
         <button
           ref={trigger}
           type="button"
           className="icon-btn plain tools-btn"
-          aria-label={t("tools")}
+          aria-label={name}
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={onToggle}
@@ -482,15 +546,17 @@ function ToolsButton({
           ) : (
             <Ellipsis key="open" aria-hidden="true" className="turns-in" />
           )}
+          <span className="tools-name">{name}</span>
         </button>
       </Tip>
       {open && (
         <fieldset id={id} className="tools-menu" aria-label={t("tools")}>
-          {tools.map(({ key, icon: Icon, label, onClick }, i) => (
+          {tools.map(({ key, icon: Icon, label, summary, onClick }, i) => (
             <button
               key={key}
               type="button"
               className="tool-pill"
+              data-plan={summary ? "" : undefined}
               // The lowest pops first, nearest the button.
               style={{ "--order": tools.length - 1 - i } as CSSProperties}
               onClick={() => {
@@ -499,7 +565,10 @@ function ToolsButton({
               }}
             >
               <Icon aria-hidden="true" />
-              {label}
+              <span className="text-start">
+                {label}
+                {summary && <small>{summary}</small>}
+              </span>
             </button>
           ))}
         </fieldset>
@@ -645,7 +714,8 @@ export function BottomToolbar({
  * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right:
  * «الفهرس» in the corner, where the top bar has it, over «البحث» and «الإعدادات», which leave the page; below, the mode
  * alone (the [ModeButton] of a rail, and what follows it), the one coloured button of its side. At the left: «ص ١» over
- * a vertical slider, page 1 at the top, its card beside the rail; below, the tools of the toolbar and «استماع» filled.
+ * a vertical slider, page 1 at the top, its card beside the rail; below, the tools of the toolbar and «استماع» filled,
+ * and the size of the page ([SizeButton]) at the foot, across from the mode.
  * A [low] window has no room for a button each and a slider a finger can aim along: they wait behind «الأدوات».
  */
 function Rails({
@@ -688,13 +758,6 @@ function Rails({
                 {input}
               </div>
               <div ref={rail} className="reader-rail">
-                {actions.zoom && (
-                  <ChromeButton
-                    icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
-                    label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
-                    onClick={actions.zoom.toggle}
-                  />
-                )}
                 {low ? (
                   <ToolsButton
                     id={id}
@@ -708,7 +771,7 @@ function Rails({
                     onChoose={close}
                   />
                 ) : (
-                  tools.map(({ key, ...tool }) =>
+                  tools.map(({ key, summary, ...tool }) =>
                     // The chip stands for «وردي» where there is one: it opens it too.
                     key === "wird" && actions.wirdChip ? (
                       <span key={key} className="contents">
@@ -735,6 +798,11 @@ function Rails({
                   </button>
                 </Tip>
               </div>
+              {actions.size && (
+                <div className="reader-rail">
+                  <SizeButton size={actions.size} actions={actions} />
+                </div>
+              )}
             </div>
           )}
         </PageSlider>

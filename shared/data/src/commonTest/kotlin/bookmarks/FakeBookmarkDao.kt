@@ -32,6 +32,27 @@ internal class FakeBookmarkDao(
     override suspend fun unplace(id: Long) =
         change(id) { it.copy(surah = null, ayah = null, placedAt = null, source = null) }
 
+    override suspend fun putBack(
+        id: Long,
+        surah: Int?,
+        ayah: Int?,
+        placedAt: Long?,
+        source: String?,
+        surahNow: Int?,
+        ayahNow: Int?,
+        placedAtNow: Long?,
+        sourceNow: String?,
+    ): Int {
+        val untouched =
+            rows.value.any {
+                it.id == id && it.surah == surahNow && it.ayah == ayahNow &&
+                    it.placedAt == placedAtNow && it.source == sourceNow
+            }
+        if (!untouched) return 0
+        change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt, source = source) }
+        return 1
+    }
+
     override suspend fun edit(
         id: Long,
         name: String?,

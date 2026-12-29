@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.data.account.AccountRepository
 import com.haithamassoli.aywabayan.data.account.AccountState
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -36,11 +37,13 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.account_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_cloud
-import com.haithamassoli.aywabayan.ui.resources.ic_history
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
+import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.news_account
 import com.haithamassoli.aywabayan.ui.resources.news_hifz
 import com.haithamassoli.aywabayan.ui.resources.news_title
+import com.haithamassoli.aywabayan.ui.resources.news_tools
+import com.haithamassoli.aywabayan.ui.resources.news_tools_title
 import com.haithamassoli.aywabayan.ui.resources.news_wird
 import com.haithamassoli.aywabayan.ui.resources.wird_title
 import kotlinx.coroutines.delay
@@ -57,15 +60,15 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 internal object News {
     /** Raised, with the rows of [NewsSheet] changed, by a version whose news is worth stopping a reader for. */
-    const val EDITION = 1
+    const val EDITION = 2
 }
 
-/** One line of the news: what came, and the screen it is on. */
+/** One line of the news: what came, and the screen it is on, or `null` where the line says where to look. */
 private class NewsItem(
     val title: StringResource,
     val line: StringResource,
     val icon: DrawableResource,
-    val route: Route,
+    val route: Route?,
 )
 
 /**
@@ -124,10 +127,22 @@ private fun NewsSheet(
     onClose: () -> Unit,
     onOpen: (Route) -> Unit,
     accounts: AccountRepository = koinInject(),
+    settings: SettingsRepository = koinInject(),
 ) {
     val account by accounts.state.collectAsStateWithLifecycle()
-    // Not to a reader who has an account, nor in a build without a server for one.
-    val items = if (account == AccountState.SignedOut) Items + AccountItem else Items
+    val seen by settings.newsSeen.collectAsStateWithLifecycle(null)
+    val items =
+        when {
+            seen == null -> return
+
+            // What the first edition told is not news a second time.
+            seen != 0 -> listOf(MovedItem)
+
+            // Not to a reader who has an account, nor in a build without a server for one.
+            account == AccountState.SignedOut -> Items + AccountItem
+
+            else -> Items
+        }
     ModalSheet(
         onDismiss = onClose,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
@@ -143,7 +158,7 @@ private fun NewsSheet(
                 HifzRow(
                     stringResource(item.title),
                     stringResource(item.line),
-                    onClick = { onOpen(item.route) },
+                    onClick = item.route?.let { route -> { onOpen(route) } },
                     shape = shape,
                     leading = { IconTile(item.icon) },
                 )
@@ -154,9 +169,12 @@ private fun NewsSheet(
 
 private val Items =
     listOf(
-        NewsItem(Res.string.wird_title, Res.string.news_wird, Res.drawable.ic_history, WirdRoute()),
-        NewsItem(Res.string.hifz_title, Res.string.news_hifz, Res.drawable.ic_pages_map, HifzRoute()),
+        NewsItem(Res.string.wird_title, Res.string.news_wird, Res.drawable.ic_wird, WirdRoute()),
+        NewsItem(Res.string.hifz_title, Res.string.news_hifz, Res.drawable.ic_hifz, HifzRoute()),
     )
+
+/** «حفظي» and «وردي» left the menu of the modes, where a reader of the first edition learnt to open them. */
+private val MovedItem = NewsItem(Res.string.news_tools_title, Res.string.news_tools, Res.drawable.ic_hifz, null)
 private val AccountItem =
     NewsItem(
         Res.string.account_title,

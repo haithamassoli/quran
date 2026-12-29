@@ -27,7 +27,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_next_run
 import com.haithamassoli.aywabayan.ui.resources.hifz_summary
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
@@ -68,7 +68,7 @@ internal fun HifzToolCard(
             val size = if (compact) 44.dp else 60.dp
             if (items.isEmpty()) {
                 Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(Res.drawable.ic_pages_map), null, Modifier.size(size / 2))
+                    Icon(painterResource(Res.drawable.ic_hifz), null, Modifier.size(size / 2))
                 }
             } else {
                 PortionRing(

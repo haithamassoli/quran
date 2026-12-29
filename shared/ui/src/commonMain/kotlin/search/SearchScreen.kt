@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -77,7 +78,9 @@ import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.search_clear
 import com.haithamassoli.aywabayan.ui.resources.search_close
 import com.haithamassoli.aywabayan.ui.resources.search_failed
+import com.haithamassoli.aywabayan.ui.resources.search_field
 import com.haithamassoli.aywabayan.ui.resources.search_hint
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -133,6 +136,7 @@ internal fun ReaderSearch(
     // The field keeps its own text once shown; this only seeds it with the last query when the search reopens.
     val query by viewModel.query.collectAsStateWithLifecycle()
     val paneWidth = searchPaneWidth(LocalWindowShape.current)
+    val scope = rememberCoroutineScope()
     // One tree for one pane and two, the pane always in the same place in it: when a folding phone opens or closes
     // under an open search, the field keeps its text, its focus and the results their filter.
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -149,10 +153,7 @@ internal fun ReaderSearch(
             state = state,
             tafsirs = viewModel.tafsirs,
             onQueryChange = viewModel::onQueryChange,
-            onSubmit = {
-                // «أدخل رقم صفحة»: a page number and the keyboard's search key go straight to that page.
-                viewModel.submittedPage()?.let { onOpen(SearchHit.Page(it, surahNames = emptyList())) }
-            },
+            onSubmit = { scope.launch { viewModel.submitted()?.let(onOpen) } },
             onClose = onClose,
             onOpen = onOpen,
             destinations = destinations,
@@ -202,7 +203,7 @@ private fun SearchPane(
     Column(modifier.consumeTouches()) {
         val current = state()
         SearchField(
-            hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
+            hasResults = current is SearchUiState.Results && !current.isEmpty,
             field = field,
             edges = edges,
             side = side,
@@ -233,7 +234,7 @@ private fun SearchPane(
 
                 is SearchUiState.Results -> {
                     ResultList(
-                        current.sections,
+                        current,
                         tafsirs,
                         ResultActions(onOpen, destinations, search = field::setTextAndPlaceCursorAtEnd),
                         side,
@@ -277,6 +278,8 @@ private fun SearchField(
     }
 
     val hint = stringResource(Res.string.search_hint)
+    // The hint names what the field takes and not what it is for, which the eye has from the button that opened it.
+    val label = stringResource(Res.string.search_field, hint)
     val motion = MaterialTheme.motionScheme
     val scheme = MaterialTheme.colorScheme
     // The reader controls expansion so an empty query can still reveal the page under the scrim.
@@ -297,7 +300,7 @@ private fun SearchField(
                 .padding(horizontal = 12.dp + side, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics {
-                    contentDescription = hint
+                    contentDescription = label
                     // The field is always expanded, even before it has suggestions to announce.
                     if (!hasResults) stateDescription = ""
                 },

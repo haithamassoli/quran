@@ -60,14 +60,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * A wird by the reader's own measure, all of it on one page: «ورد مخصص», filled in from [template] when there is one, or
- * the wird of [one] to change. What it comes to stands at the foot, over the button that saves it.
+ * A wird by the reader's own measure, all of it on one page: «ورد مخصص», filled in from [template] when there is one,
+ * or the wird of [one] to change; a new khatma goes on from the page [at]. What it comes to stands at the foot, over
+ * the button that saves it.
  */
 @Composable
 internal fun WirdCustomScreen(
     doors: WirdDoors,
     one: WirdOne? = null,
     template: WirdTemplate? = null,
+    at: Int? = null,
     remind: Boolean = false,
     viewModel: WirdViewModel = koinViewModel(),
 ) {
@@ -77,7 +79,7 @@ internal fun WirdCustomScreen(
         HifzScaffold(title, doors.back) {}
         return
     }
-    var draft by rememberSerializable { mutableStateOf(draftOf(now, one, template)) }
+    var draft by rememberSerializable { mutableStateOf(draftOf(now, one, template, at)) }
     val command = draft.command(now)
     val outlook = remember(now, command) { wirdOutlook(now.record, command, now.today) }
     val then = if (one == null) doors.made else doors.back

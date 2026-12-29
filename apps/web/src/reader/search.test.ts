@@ -18,9 +18,19 @@ describe("page shortcuts", () => {
     expect(parseSearchQuery("1").page).toBe(1);
     expect(parseSearchQuery("١۲3").page).toBe(123);
   });
-  it("requests ayah results only for Arabic text and references", () => {
+  it("requests ayah results only for Arabic text that names no place", () => {
     expect(parseSearchQuery("البقرة").needsText).toBe(true);
-    for (const query of [" ٥٠ ", "۶۰۴", "1", "١۲3", "cow", "2:1234"]) {
+    for (const query of [
+      " ٥٠ ",
+      "۶۰۴",
+      "1",
+      "١۲3",
+      "cow",
+      "2:1234",
+      "2:10",
+      "البقرة ١٠",
+      "صفحة ٥٠",
+    ]) {
       expect(parseSearchQuery(query).needsText).toBe(false);
     }
   });
@@ -41,9 +51,9 @@ describe("mushaf lookup", () => {
     expect(last.ayahs[0]?.text).toBe("نصّ تجريبيّ");
     expect(last.ayahs[0]).not.toHaveProperty("normalized");
   });
-  it.each(["2:10", "٢ : ١٠", "۲:۱۰"])("accepts a reference written as %s", (query) => {
+  it.each(["2:10", "٢ : ١٠", "۲:۱۰", "البقرة ١٠"])("finds the ayah %s names, alone", (query) => {
     const search = parseSearchQuery(query);
-    expect(search.needsText).toBe(true);
+    expect(search.place).toEqual({ kind: "ayah", surah: 2, ayah: 10 });
     expect(searchAyahs(entries, search.text, 0).ayahs.map((a) => a.key)).toEqual([2010]);
     expect(searchAyahs(entries, query, 0).ayahs.map((a) => a.key)).toEqual([2010]);
   });

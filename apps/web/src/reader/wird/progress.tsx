@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { wirdKhatmasDone } from "@/lib/quran";
@@ -182,7 +183,8 @@ export function Progress({
   sideways: boolean;
 }) {
   const { book, record, khatma, today } = wird;
-  const { t, amountAfter } = words;
+  const { t, amount, amountAfter } = words;
+  const all = useTranslations("Progress");
   const past = pastWirdsOf(record);
   const [which, setWhich] = useState<Which>(main ?? past[0] ?? { kind: "reading", surah: null });
   const { kind, surah } = which;
@@ -262,38 +264,53 @@ export function Progress({
       <div className="grid grid-cols-2 gap-2">
         <Figure
           value={
-            period.commitment !== null
-              ? t("percent", { value: formatNumber(period.commitment) })
-              : period.asked
-                ? t("progressOf", {
-                    value: formatNumber(period.done),
-                    target: formatNumber(period.asked),
-                  })
-                : "—"
+            period.asked && !period.done
+              ? t("noDay")
+              : period.commitment !== null
+                ? t("percent", { value: formatNumber(period.commitment) })
+                : period.asked
+                  ? t("progressOf", {
+                      value: formatNumber(period.done),
+                      target: formatNumber(period.asked),
+                    })
+                  : "—"
           }
           label={
-            period.asked
-              ? t("commitmentDays", {
-                  done: formatNumber(period.done),
-                  // «من يوم» and «من يومين» would hide the number the reader compares with.
-                  asked:
-                    period.asked > 2
-                      ? t("daysCount", words.n(period.asked))
-                      : formatNumber(period.asked),
-                })
-              : t("noDays")
+            period.asked && !period.done
+              ? all("commitment")
+              : period.asked
+                ? t("commitmentDays", {
+                    done: formatNumber(period.done),
+                    // «من يوم» and «من يومين» would hide the number the reader compares with.
+                    asked:
+                      period.asked > 2
+                        ? t("daysCount", words.n(period.asked))
+                        : formatNumber(period.asked),
+                  })
+                : t("noDays")
           }
         />
         <Figure
-          value={words.time(period.minutes)}
+          // Pages turned in less than a minute are told alone.
+          value={
+            period.minutes
+              ? words.time(period.minutes)
+              : period.read
+                ? amount(period.read, true)
+                : t("legend.missed")
+          }
           label={
             kind === "tafsir"
               ? t("timeTafsir")
-              : t("pagesRead", { pages: amountAfter(period.read, true) })
+              : !period.read
+                ? all("time")
+                : period.minutes
+                  ? t("pagesRead", { pages: amountAfter(period.read, true) })
+                  : all("pages")
           }
         />
       </div>
-      {period.share !== null && (
+      {period.share !== null && period.share > 0 && (
         <p className="wird-card text-sm">
           {t("share", { percent: t("percent", { value: formatNumber(period.share) }) })}
         </p>
@@ -312,7 +329,11 @@ export function Progress({
           <div className="flex items-baseline justify-between gap-2">
             <h4 className="font-semibold">{t("kind.khatma")}</h4>
             <span className="text-sm font-semibold text-primary">
-              {t("percent", { value: formatNumber(khatma.percent) })}
+              {khatma.percent
+                ? t("percent", { value: formatNumber(khatma.percent) })
+                : khatma.read
+                  ? words.progress({ value: khatma.read, target: khatma.pages, pages: true })
+                  : t("notBegun")}
             </span>
           </div>
           <div

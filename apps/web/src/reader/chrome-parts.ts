@@ -1,5 +1,5 @@
 /**
- * What the controls (chrome.tsx) take from the component library: the tooltips, the menu of the modes and the page
+ * What the controls (chrome.tsx) take from the component library: the tooltips, the menus of the modes and the page
  * slider, 81 KB beside the 10 KB of the controls themselves. A phone held upright shows none of them before a tap, so
  * there the controls are drawn with the page, and these come once it is whole (preload.ts), or with the tap that asks
  * for them. When the controls were loaded in one piece with them, they shared a slow connection with the font of the
@@ -13,6 +13,7 @@ import { railsQuery } from "./window-shape";
 
 export const tooltip = split(() => import("./tooltip").then((m) => m.Tooltip));
 export const modeMenu = split(() => import("./mode-menu").then((m) => m.ModeMenu));
+export const sizeMenu = split(() => import("./mode-menu").then((m) => m.SizeMenu));
 export const pageSlider = split(() => import("./page-slider-input").then((m) => m.PageSliderInput));
 
 /** Asks for what the controls show at once in this window; resolves without delay when that is nothing. */
@@ -22,6 +23,7 @@ export async function askAtOnce() {
   await Promise.all([
     mouse && tooltip.ask(),
     mouse && modeMenu.ask(),
+    mouse && sizeMenu.ask(),
     (mouse || rails) && pageSlider.ask(),
   ]);
   return true;

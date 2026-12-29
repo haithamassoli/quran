@@ -228,6 +228,20 @@ export function toggledOn(slot: Slot, ayah: Location, book?: number, at = Date.n
   return { ...slot, placed: isOn(slot, ayah.key, book) ? undefined : placeOn(ayah, book, at) };
 }
 
+/**
+ * [slots] with the bookmark [moved] back where it was, [before] it was placed or taken off: the tafsir it was on and
+ * the time it was placed come back too, and with that time the bookmark used last. Nothing when it has been placed or
+ * taken off since, or is gone: a sync can give its number to another bookmark. A name or a colour given to it since
+ * stays.
+ */
+export function putBack(slots: Slot[], moved: Slot, before: Slot): Slot[] | undefined {
+  const now = slots.find((slot) => slot.id === moved.id);
+  const [a, b] = [now?.placed, moved.placed];
+  if (!now || (moved.uid && now.uid !== moved.uid)) return undefined;
+  if (a?.key !== b?.key || a?.book !== b?.book || a?.at !== b?.at) return undefined;
+  return slots.map((slot) => (slot === now ? { ...slot, placed: before.placed } : slot));
+}
+
 export function upsertAyah(items: Saved[], entry: Saved) {
   return [entry, ...items.filter((item) => !sameItem(item, entry))];
 }
@@ -279,6 +293,17 @@ export function useLibrary(page: number) {
     );
   }
 
+  /** Undoes the placing or the taking off that made [before] into [moved] ([putBack]). */
+  function restoreSlot(moved: Slot, before: Slot): "restored" | "changed" | "failed" {
+    let changed = false;
+    const kept = slots.save((rows) => {
+      const back = putBack(rows, moved, before);
+      changed = !back;
+      return back ?? rows;
+    });
+    return !kept ? "failed" : changed ? "changed" : "restored";
+  }
+
   const tints = highlights(slots.items, saved.items);
   return {
     slots: slots.items,
@@ -289,6 +314,7 @@ export function useLibrary(page: number) {
     saveAyah,
     removeAyah,
     saveSlot,
+    restoreSlot,
     removeSlot: (slot: Slot) => slots.save((rows) => rows.filter((row) => row.id !== slot.id)),
     forget: (reading: Reading) =>
       history.save((rows) => rows.filter((row) => !sameReading(row, reading))),

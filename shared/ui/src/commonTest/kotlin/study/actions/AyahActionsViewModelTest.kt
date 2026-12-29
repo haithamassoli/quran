@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.GREEN
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.PURPLE
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.RED
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.YELLOW
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkChange
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.RED_ID
@@ -154,6 +155,27 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             assertEquals(mapOf(YELLOW_ID to ayah), bookmarks.placed)
             assertEquals(4, bookmarks.all.size)
+        }
+
+    @Test
+    fun aMoveAndARemovalAreToldWithTheirWayBackAndAFirstPlaceIsNot() =
+        runTest {
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(GREEN_ID to AyahKey(1, 1)))
+            val viewModel = viewModel(bookmarks = bookmarks)
+            val told = mutableListOf<BookmarkChange>()
+
+            viewModel.toggleBookmark(RED_ID, told::add) {}
+            assertEquals(0, told.size, "nothing was lost")
+
+            viewModel.toggleBookmark(GREEN_ID, told::add) {}
+            told.single().undo()
+            assertEquals(AyahKey(1, 1), bookmarks.placed[GREEN_ID])
+
+            viewModel.toggleBookmark(RED_ID, told::add) {}
+            assertEquals(listOf(false, true), told.map { it.takenOff })
+            assertEquals(true, told.last().undo())
+            assertEquals(ayah, bookmarks.placed[RED_ID])
+            assertEquals(false, told.last().undo(), "it is no longer where that tap left it")
         }
 
     @Test

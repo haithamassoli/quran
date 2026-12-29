@@ -230,10 +230,10 @@ internal val RailWidth = 56.dp
 internal val RailGap = 4.dp
 
 /**
- * Below this the side rails no longer fit in the lower part of the window: the left rail's page number and four
+ * Below this the side rails no longer fit in the lower part of the window: the left rail's page number and six
  * buttons, with room for a slider a finger can still aim along.
  */
-private val RailNeededHeight = 390.dp
+private val RailNeededHeight = 470.dp
 
 /** The rounded corners of a cover screen cut this far into its height. */
 private val CornerClearance = 60.dp

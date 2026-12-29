@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,31 +38,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.morphingShapes
-import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
-import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.ic_unfold_less
 import com.haithamassoli.aywabayan.ui.resources.ic_unfold_more
@@ -72,7 +68,6 @@ import com.haithamassoli.aywabayan.ui.resources.reader_listen
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_surah_picker
 import com.haithamassoli.aywabayan.ui.resources.reader_tools
-import com.haithamassoli.aywabayan.ui.resources.reader_tools_close
 import com.haithamassoli.aywabayan.ui.wird.WirdChip
 import com.haithamassoli.aywabayan.ui.wird.WirdDoor
 import org.jetbrains.compose.resources.DrawableResource
@@ -91,7 +86,6 @@ internal fun SharedTransitionScope.ToolbarRow(
     header: (@Composable () -> Unit)?,
     page: Int,
     guide: PageGuide?,
-    tools: List<BarTool>,
     open: BarMenu,
     onOpen: (BarMenu) -> Unit,
     wird: WirdDoor,
@@ -106,7 +100,7 @@ internal fun SharedTransitionScope.ToolbarRow(
         ) {
             header?.let { items -> Box(Modifier.padding(horizontal = 4.dp)) { items() } }
             Row(
-                Modifier.fillMaxWidth().height(ToolbarHeight).padding(start = 8.dp, end = 8.dp),
+                Modifier.fillMaxWidth().height(ToolbarHeight).padding(horizontal = ToolbarPadding),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -121,7 +115,9 @@ internal fun SharedTransitionScope.ToolbarRow(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     WirdChip(wird)
-                    ToolsButton(tools, open == BarMenu.TOOLS) { onOpen(BarMenu.TOOLS) }
+                    // The ring takes the room of the name.
+                    val named = wird.stand.value == null && roomForToolsName()
+                    ToolsButton(open == BarMenu.TOOLS, named) { onOpen(BarMenu.TOOLS) }
                 }
             }
         }
@@ -199,8 +195,8 @@ private fun SurahButton(
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(pageName, surah).joinToString("، ")
                 opens(open, onClick)
-            }.padding(start = 14.dp, end = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            }.padding(start = SurahStart, end = SurahEnd),
+        horizontalArrangement = Arrangement.spacedBy(SurahGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(digits, color = content, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1)
@@ -224,7 +220,7 @@ private fun SurahButton(
 }
 
 /** A screen reader says whether what the button opens is [open], and the action closes it again. */
-private fun SemanticsPropertyReceiver.opens(
+internal fun SemanticsPropertyReceiver.opens(
     open: Boolean,
     onClick: () -> Unit,
 ) {
@@ -246,142 +242,61 @@ private fun FoldArrows(
         Icon(
             painterResource(if (shown) Res.drawable.ic_unfold_less else Res.drawable.ic_unfold_more),
             contentDescription = null,
-            Modifier.size(20.dp),
+            Modifier.size(FoldArrowsSize),
             tint = tint,
         )
     }
 }
 
 /** An icon grows from [scale] of its size as the one before it shrinks to it. */
-private fun MotionScheme.iconSwap(scale: Float): ContentTransform =
+internal fun MotionScheme.iconSwap(scale: Float): ContentTransform =
     (fadeIn(fastEffectsSpec()) + scaleIn(fastSpatialSpec(), initialScale = scale))
         .togetherWith(fadeOut(fastEffectsSpec()) + scaleOut(fastSpatialSpec(), targetScale = scale))
 
 internal val SurahButtonHeight = 48.dp
+private val ToolbarPadding = 8.dp
+private val SurahStart = 14.dp
+private val SurahGap = 8.dp
+private val SurahEnd = 10.dp
+private val FoldArrowsSize = 20.dp
 
 /** Room for «الممتحنة» at the largest text size before the name fades out, leaving the ⋯ its place. */
 private val SurahNameWidth = 120.dp
 
-/** ⋯, which opens the tools, and ✕ while they show; a lone tool shows itself instead. */
-@Composable
-internal fun ToolsButton(
-    tools: List<BarTool>,
-    open: Boolean,
-    onClick: () -> Unit,
-) {
-    tools.singleOrNull()?.let { tool ->
-        ToolbarButton(tool.icon, tool.label, tool.onClick)
-        return
-    }
-    val scheme = MaterialTheme.colorScheme
-    val colors = AyWaBayanThemeTokens.colors
-    val motion = MaterialTheme.motionScheme
-    val name = stringResource(if (open) Res.string.reader_tools_close else Res.string.reader_tools)
-    LabelledOnLongPress(name) {
-        IconButton(
-            onClick = onClick,
-            modifier = Modifier.semantics { opens(open, onClick) },
-            shapes = IconButtonDefaults.shapes(),
-            colors =
-                if (open) {
-                    IconButtonDefaults.iconButtonColors(scheme.primaryContainer, scheme.onPrimaryContainer)
-                } else {
-                    IconButtonDefaults.iconButtonColors(contentColor = colors.text)
-                },
-        ) {
-            AnimatedContent(open, transitionSpec = { motion.iconSwap(scale = 0.5f) }) { closing ->
-                Icon(
-                    painterResource(if (closing) Res.drawable.ic_study_close else Res.drawable.ic_more_horiz),
-                    contentDescription = name,
-                    Modifier.size(24.dp),
-                )
-            }
-        }
-    }
-}
-
 /**
- * The tools with their names, stacked above the left end of the bar as Material's FAB menu stacks its items, or beside
- * the rail that holds ⋯. They pop in from the bottom, the nearest first, and choosing one closes the menu.
- *
- * @param fromRight ⋯ is at their right, in the rails of a cover screen; otherwise at their left.
+ * Whether the toolbar holds «الأدوات» in words beside the longest name of a surah, at the reader's text size. Asked of
+ * the longest and not of the one on the page, so that the name does not come and go as the pages turn.
  */
 @Composable
-internal fun ToolsMenu(
-    visible: Boolean,
-    tools: List<BarTool>,
-    close: () -> Unit,
-    modifier: Modifier = Modifier,
-    fromRight: Boolean = false,
-) {
-    val motion = MaterialTheme.motionScheme
-    val origin = if (fromRight) MenuOriginRight else MenuOriginLeft
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier,
-        enter = fadeIn(),
-        exit = fadeOut(motion.fastEffectsSpec()),
-    ) {
-        Column(
-            Modifier.padding(bottom = BarGap),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = if (fromRight) AbsoluteAlignment.Right else AbsoluteAlignment.Left,
-        ) {
-            tools.forEachIndexed { index, tool ->
-                val fromBottom = tools.size - 1 - index
-                MenuItem(
-                    tool,
-                    onClick = {
-                        close()
-                        tool.onClick()
-                    },
-                    modifier =
-                        Modifier.animateEnterExit(
-                            enter =
-                                fadeIn(tween(MENU_FADE_MILLIS, delayMillis = fromBottom * MENU_STAGGER_MILLIS)) +
-                                    scaleIn(motion.fastSpatialSpec(), initialScale = 0.7f, origin),
-                            exit =
-                                fadeOut(motion.fastEffectsSpec()) +
-                                    scaleOut(motion.fastSpatialSpec(), targetScale = 0.85f, origin),
-                        ),
-                )
+private fun roomForToolsName(): Boolean {
+    val measurer = rememberTextMeasurer()
+    val type = MaterialTheme.typography
+    val density = LocalDensity.current
+    val label = stringResource(Res.string.reader_tools)
+    val bar = minOf(LocalWindowShape.current.size.width - FloatingBarMargin * 2, MaxBarWidth)
+    val words =
+        remember(measurer, type, density, label) {
+            fun width(
+                text: String,
+                style: TextStyle,
+            ) = with(density) {
+                measurer
+                    .measure(text, style, maxLines = 1)
+                    .size.width
+                    .toDp()
             }
+            val surah = LongSurahs.maxOf { width(it, type.bodyLarge) }.coerceAtMost(SurahNameWidth)
+            width(LAST_PAGE.toArabicIndicDigits(), type.titleMediumEmphasized) + surah +
+                width(SURAH_SEPARATOR.trim(), type.bodyMedium) + width(label, type.labelLarge)
         }
-    }
+    val surahButton = SurahStart + SurahGap * 3 + FoldArrowsSize + SurahEnd
+    return words + surahButton + ToolsNameRoom <= bar - ToolbarHeight - BarGap - ToolbarPadding * 2
 }
 
-private const val MENU_FADE_MILLIS = 160
-private const val MENU_STAGGER_MILLIS = 45
+private const val LAST_PAGE = 604
 
-/** The menu grows from its bottom corner on the side of ⋯. */
-private val MenuOriginLeft = TransformOrigin(0.1f, 1f)
-private val MenuOriginRight = TransformOrigin(0.9f, 1f)
-
-@Composable
-private fun MenuItem(
-    tool: BarTool,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    Row(
-        modifier
-            .heightIn(min = MenuItemHeight)
-            .shadow(ToolbarElevation, CircleShape)
-            .clip(CircleShape)
-            .background(colors.quranBars)
-            .edged(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 16.dp, end = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painterResource(tool.icon), contentDescription = null, Modifier.size(22.dp), tint = colors.text)
-        Text(stringResource(tool.label), color = colors.text, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-private val MenuItemHeight = 52.dp
+/** The widest names in the app's font. */
+private val LongSurahs = listOf("المطففين", "المنافقون")
 
 /**
  * An icon alone, in the text colour: the toolbar leaves the colour to its main action. The rails also give the

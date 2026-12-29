@@ -26,7 +26,7 @@
     <string name="tour_study_word_body">لتعرف معناها وإعرابها</string>
 
     <string name="tour_wird">اجعل لك وردًا كل يوم</string>
-    <string name="tour_wird_body">اختر من «وردي» قراءة أو ختمة أو تفسيرًا، ويُحسب وقتك وصفحاتك وأنت تقرأ.</string>
+    <string name="tour_wird_body">اختر قراءة أو ختمة أو تفسيرًا، ويُحسب وأنت تقرأ. تجد «وردي» و«حفظي» في «الأدوات» أسفل الشاشة.</string>
 
     <string name="tour_memorize">اختبر حفظك في «وضع\u00A0الحفظ»</string>
     <string name="tour_memorize_body">المس موضع الكلمة المخفية لتلمحها، والمسه مرتين لتعلّمها للمراجعة.</string>
@@ -52,5 +52,8 @@
     <string name="news_title">ما الجديد</string>
     <string name="news_wird">ورد يومي للقراءة أو الختمة أو التفسير، يُحسب وأنت تقرأ.</string>
     <string name="news_hifz">خطة للحفظ والمراجعة، ووردها اليومي على قدر وقتك.</string>
+    <!-- «حفظي» and «وردي», the title, for a reader who knew them in the menu of the modes -->
+    <string name="news_tools_title">حفظي ووردي</string>
+    <string name="news_tools">تجدهما الآن في «الأدوات» أسفل الشاشة.</string>
     <string name="news_account">سجّل الدخول لتجد علاماتك وحفظك ووردك على كل أجهزتك.</string>
 </resources>

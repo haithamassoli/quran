@@ -35,6 +35,8 @@
   --scrim: #40280d33;
   /* Behind a sheet's cards. */
   --sheet: var(--muted);
+  /* A choice of a row of choices that is not taken, on a card (segmented.tsx). */
+  --resting: var(--muted);
   /* Around what floats over the page in the page's own colour, on the white and the black background (papers.css). */
   --edge: transparent;
   /*
@@ -48,6 +50,11 @@
   --frame: url("/api/mushaf/frames/green/page.webp");
 }
 [data-theme="dark"] {
+  /* As the native sheets: the page's own dark, for the cards to stand out on. */
+  --sheet: var(--background);
+  /* Which it would run into without a line, beside it. */
+  --sheet-edge: var(--border);
+  --resting: var(--track);
   --ink: #dedfe1;
   --section: #29292d;
   --selection: #303540;
@@ -153,7 +160,7 @@
   background: var(--sheet);
   color: var(--foreground);
   box-shadow:
-    0 0 0 1px var(--edge),
+    0 0 0 1px var(--sheet-edge, var(--edge)),
     0 1rem 5rem #0002;
   padding-bottom: env(safe-area-inset-bottom);
   animation: rise 0.28s var(--gentle);
@@ -217,7 +224,7 @@
 }
 /*
  * A sheet that belongs to the page (sheet.tsx `beside`), on a window that shows two pages (window-shape.ts, the same
- * query): at the left edge over its whole height, or at the right one away from a left page, under the light scrim
+ * query): at the left edge over its whole height, or at the right one away from a left page, over the light scrim
  * of the index drawer, so that the page can be read beside it.
  */
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
@@ -246,6 +253,25 @@
   }
   .reader-sheet[data-beside]::backdrop {
     background: #00000029;
+  }
+  /* One that leaves the page in use (sheet.tsx `free`) is not modal, and stands over the reader by its place alone. */
+  .reader-sheet[data-free] {
+    position: fixed;
+    inset: 0;
+    box-shadow:
+      0 0 0 1px var(--edge),
+      0 0 1.5rem #0000001f;
+  }
+  /* In the place of another: only what it says changes. */
+  .reader-sheet[data-free][data-instead] {
+    animation: none;
+  }
+  /* The row of a recitation, and the tools of a passage of the tafsir, keep clear of it: they are in use as the page is. */
+  body:has(> .reader-sheet[data-free]) .reader-foot.session {
+    padding-inline-end: calc(var(--beside-page) + 0.5rem);
+  }
+  body:has(> .reader-sheet[data-free][data-beside="right"]) .reader-foot.session {
+    padding-inline: calc(var(--beside-page) + 0.5rem) max(var(--float-margin), var(--rail-room));
   }
 }
 /*
@@ -341,7 +367,7 @@
   .reader-sheet:not(.drawer) {
     max-height: calc(100dvh - 1rem);
   }
-  .reader-sheet:has(.sheet-split, .tour) {
+  .reader-sheet:has(.sheet-split, .tour, .study-panel) {
     width: min(52rem, 100vw - 2rem);
   }
   /* Not a drawer's: it starts at the window's top, which would clip the focus ring of its close button. */
@@ -404,6 +430,10 @@
     grid-column: 1;
     grid-row: 2;
     align-self: start;
+  }
+  /* A pane scrolls: its cards keep their height, and none runs under the next. */
+  .sheet-split > .sheet-pane > * {
+    flex-shrink: 0;
   }
   /* One pane only (the ayah's full list of bookmarks): the whole width. */
   .sheet-split[data-single] {
@@ -584,21 +614,18 @@
   display: grid;
   place-items: center;
   visibility: hidden;
+  /* An enlarged page is taller than the window: a control that takes the focus would scroll the reader down to it. */
+  overflow: clip;
   pointer-events: none;
 }
-/*
- * A phone on its side (window-shape.ts, the same query): the height would leave a small page, so the vertical pages
- * take the width between the rails, as the enlarged page of the other direction does, and are scrolled through.
- */
-@media (orientation: landscape) and (max-height: 499.98px) {
-  .continuous-probe > .mushaf {
-    width: min(100% - 2 * var(--side-room), 43rem);
-  }
-  /* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
-  .reader:not([data-voice]) [data-continuous] {
-    --pages-foot: var(--toolbar-room);
-    scroll-padding-bottom: var(--pages-foot);
-  }
+/* Enlarged (page-size.tsx), the vertical pages take the width between the rails too, and are scrolled through. */
+.continuous-probe:where([data-enlarged]) > .mushaf {
+  width: min(100% - 2 * var(--side-room), 43rem);
+}
+/* The row at the foot of a recitation or of the automatic scroll floats over them; the voice's shrinks the stage. */
+.reader:not([data-voice]) [data-continuous="tall"] {
+  --pages-foot: var(--toolbar-room);
+  scroll-padding-bottom: var(--pages-foot);
 }
 .continuous-slot {
   position: absolute;
@@ -1105,6 +1132,12 @@ body:has(.reader) > footer {
     translate 0.35s var(--spatial),
     opacity 0.2s;
 }
+.practice-turning {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
 .practice-row[inert] {
   translate: 0 50%;
   opacity: 0;
@@ -1122,10 +1155,116 @@ body:has(.reader) > footer {
 .reading-page button {
   pointer-events: auto;
 }
-/* «تكبير الصفحة»: as wide as the rails leave, scrolling down the page. */
+/* «صفحة مكبّرة» that turns: as wide as the rails leave, scrolling down the page. */
 .reader-stage.zoomed > .mushaf {
   width: min(100% - 2 * var(--side-room), 43rem);
   margin-block: 0.5rem;
+}
+/*
+ * The memorization with its controls beside the page (window-shape.ts `besideQuery`), a panel at the left that holds
+ * everything the rows under and over the page do, in the same elements: a take and the words shown go on when the phone
+ * is turned.
+ */
+.practice[data-side] {
+  display: grid;
+  flex: 1;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(15.5rem, 24vw, 20rem);
+  min-height: 0;
+  padding-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+  padding-inline: env(safe-area-inset-right) max(0.75rem, env(safe-area-inset-left));
+}
+.practice[data-side]::before {
+  content: "";
+  grid-area: 1 / 2 / -1 / 3;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.practice[data-side] > .practice-stage {
+  grid-area: 1 / 1 / -1 / 2;
+  margin-block: calc(-1 * max(0.75rem, env(safe-area-inset-top)))
+    calc(-1 * max(0.75rem, env(safe-area-inset-bottom)));
+  padding-block: 0.75rem;
+}
+.practice[data-side] > .practice-stage > .mushaf {
+  width: min(100% - 2rem, 58.7cqh, 43rem);
+}
+.practice[data-side] > :is(.reader-top, .hifz-session-bar) {
+  position: static;
+  grid-area: 1 / 2;
+  z-index: 1;
+  height: auto;
+  padding: 0.5rem 0.5rem 0;
+  background: none;
+  box-shadow: none;
+}
+.practice[data-side] > .practice-foot {
+  z-index: 1;
+  grid-area: 2 / 2;
+  /* Safe: what does not fit, with large text, is scrolled to. */
+  align-items: safe flex-end;
+  min-height: 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  overflow-y: auto;
+}
+.practice[data-side] .practice-bar {
+  position: static;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.practice[data-side] .practice-row {
+  margin-top: 0.5rem;
+}
+/* A take has the panel to itself. */
+.practice[data-side] .practice-row[inert] {
+  display: none;
+}
+.practice[data-side] .practice-main,
+.practice[data-side] .practice-tools {
+  width: 100%;
+}
+.practice[data-side] .practice-main {
+  min-height: 3.75rem;
+  border-radius: 1.25rem;
+  font-size: 1.0625rem;
+}
+.practice[data-side] .practice-tools {
+  color: var(--foreground);
+}
+/* In the panel's own colour, a step darker: a card's would be lost on it by night. */
+.practice[data-side] :is(.practice-tools, .practice-bar > .bg-secondary) {
+  background: var(--chip);
+}
+.practice[data-side] .practice-turning {
+  justify-content: space-between;
+  width: 100%;
+}
+.practice[data-side] .take-bar {
+  flex-wrap: wrap;
+}
+.practice[data-side] .take-bar > .primary-btn,
+.practice[data-side] .take-bar > .pill {
+  flex: 1;
+}
+/* A phone on its side: the page takes the width that is left, and is scrolled through. */
+@media (max-height: 499.98px) {
+  .practice[data-side] > .practice-stage {
+    align-items: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .practice[data-side] > .practice-stage > .mushaf {
+    width: min(100% - 2rem, 43rem);
+  }
+  .practice[data-side] > .practice-stage .word {
+    touch-action: pan-y;
+  }
 }
 
 /* The controls (chrome.tsx). They slide and fade over the page; a transition reverses midway. */
@@ -1214,6 +1353,14 @@ body:has(.reader) > footer {
   padding-inline: 0.75rem;
   border-radius: 0.75rem;
   font-size: 1rem;
+}
+/* The menu opens with its first item under the keys: in the colour of the chosen one, two would look chosen. */
+.mode-item[data-highlighted]:not([data-chosen]) {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.mode-item[data-highlighted]:not([data-chosen]),
+.mode-item[data-highlighted]:not([data-chosen]) > * {
+  color: var(--foreground);
 }
 .mode-item[data-chosen] {
   background: var(--primary-container);
@@ -1316,6 +1463,7 @@ body:has(.reader) > footer {
   gap: 0.5rem;
   width: 100%;
   max-width: 40rem;
+  container: toolbar / inline-size;
 }
 .reader-toolbar {
   display: flex;
@@ -1535,6 +1683,23 @@ body:has(.reader) > footer {
 .tools-anchor {
   display: inline-flex;
 }
+/*
+ * The name beside ⋯: where the row is wide enough for it next to the longest name of a surah, whichever shows, so that
+ * it does not come and go as the pages turn, and no ring of «وردي» takes the room.
+ */
+.tools-name {
+  display: none;
+}
+@container toolbar (width >= 22.5rem) {
+  .reader-toolbar:not(:has(.wird-chip)) .tools-btn {
+    width: auto;
+    padding-inline: 0.75rem 1rem;
+    font-weight: 500;
+  }
+  .reader-toolbar:not(:has(.wird-chip)) .tools-name {
+    display: inline;
+  }
+}
 .tools-btn[aria-expanded="true"] {
   background: var(--primary-container);
   color: var(--on-primary-container);
@@ -1553,6 +1718,10 @@ body:has(.reader) > footer {
 .reader-rail .tools-menu {
   bottom: 0.25rem;
   inset-inline-end: calc(100% + 0.5rem);
+}
+/* From the foot of the window, past the size of the page under the tools: a phone on its side has no height to spare. */
+.reader-rail:has(+ .reader-rail) .tools-menu {
+  bottom: -3.75rem;
 }
 .tool-pill {
   display: inline-flex;
@@ -1581,6 +1750,59 @@ body:has(.reader) > footer {
 .tool-pill svg {
   width: 1.375rem;
   height: 1.375rem;
+  flex-shrink: 0;
+}
+/* The reader's two plans, over what runs on the page. */
+.tool-pill[data-plan] {
+  height: 3.75rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tool-pill[data-plan]:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--primary-container));
+}
+.tool-pill[data-plan]:has(+ :not([data-plan])) {
+  margin-block-end: 0.375rem;
+}
+.tool-pill small {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+/* The lowest phones on their side have no room for the second lines. */
+@media (height < 21.5rem) {
+  .tool-pill[data-plan] {
+    height: 3.25rem;
+  }
+  .tool-pill small {
+    display: none;
+  }
+}
+/* Nor does a phone with the browser's text at its largest, which needs lower buttons too. */
+@media (height < 20rem), (height < 28rem) and (orientation: portrait) {
+  .tools-menu {
+    gap: 0.25rem;
+  }
+  .tool-pill,
+  .tool-pill[data-plan] {
+    height: 2.75rem;
+  }
+  .tool-pill small {
+    display: none;
+  }
+}
+/* On its side, text at its largest leaves no room for all of them even so: they scroll. */
+@media (height < 20rem) and (orientation: landscape) {
+  .tools-menu {
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .tool-pill {
+    flex: none;
+  }
 }
 .page-label {
   min-width: 2.25rem;
@@ -1841,7 +2063,7 @@ body:has(.reader) > footer {
   min-height: 2.75rem;
   padding-inline: 0.5rem;
   border-radius: 0.5rem;
-  background: var(--choice, var(--muted));
+  background: var(--choice, var(--resting));
   font-size: 0.925rem;
   transition:
     border-radius 0.2s var(--spatial),

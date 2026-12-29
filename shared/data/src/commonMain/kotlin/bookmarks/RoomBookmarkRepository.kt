@@ -19,14 +19,33 @@ internal class RoomBookmarkRepository(
         id: Long,
         key: AyahKey,
         source: String?,
-    ) {
+    ): BookmarkPlacement {
         require(source == null || source.isNotBlank())
-        dao.place(id, key.surah, key.ayah, clock.now().toEpochMilliseconds(), source)
+        val placedAt = clock.now().toEpochMilliseconds()
+        dao.place(id, key.surah, key.ayah, placedAt, source)
+        return BookmarkPlacement(key, Instant.fromEpochMilliseconds(placedAt), source)
     }
 
     override suspend fun unplace(id: Long) {
         dao.unplace(id)
     }
+
+    override suspend fun putBack(
+        id: Long,
+        before: BookmarkPlacement?,
+        after: BookmarkPlacement?,
+    ): Boolean =
+        dao.putBack(
+            id,
+            surah = before?.key?.surah,
+            ayah = before?.key?.ayah,
+            placedAt = before?.placedAt?.toEpochMilliseconds(),
+            source = before?.source,
+            surahNow = after?.key?.surah,
+            ayahNow = after?.key?.ayah,
+            placedAtNow = after?.placedAt?.toEpochMilliseconds(),
+            sourceNow = after?.source,
+        ) > 0
 
     override suspend fun create(
         name: String?,

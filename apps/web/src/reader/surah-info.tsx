@@ -12,7 +12,7 @@ import "./surah-info.css";
  * The card of a surah: where it was revealed, its ayahs, its place in the order of revelation and its aim in a
  * sentence, with the ways to hear it and to study it. The surah's name opens it wherever it is written: on the banner
  * and at the top of a page (mushaf.tsx), above its first ayah in the text (study/surah-heading.tsx), and beside its row
- * in the index. The long texts, its names, its revelation and its virtues, stay in «علوم السورة».
+ * in the index. The long texts, its names, its revelation and its virtues, stay in the word panel.
  *
  * What the catalog has is there at once. The rest is one small file for all the surahs: without it, offline before it
  * was kept, the card is whole without it, and says nothing of it.

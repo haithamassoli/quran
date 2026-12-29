@@ -45,7 +45,7 @@ export function AnnotationLayer({
   children,
 }: {
   surface: string;
-  /** What lets go of the selection when it changes: the tafsir mode's page. */
+  /** What lets go of the selection when it changes: the tafsir mode's page, the ayah of the study sheet. */
   scope?: number;
   children: ReactNode;
 }) {
@@ -436,7 +436,7 @@ function QuoteSheet({ sheet }: { sheet: SheetState }) {
 
 const UNDO_MS = 5000;
 
-/** «حُذفت الملاحظة» with «تراجع», in the toolbar's place: the reader's notice cannot hold a button a modal can reach. */
+/** «حُذفت الملاحظة» with «تراجع», in the toolbar's place. */
 function UndoNotice({ undo }: { undo: Undo }) {
   const t = useTranslations("Annotations");
   const storageError = useStorageError();

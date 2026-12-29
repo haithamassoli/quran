@@ -14,6 +14,8 @@
     <string name="reader_tools">الأدوات</string>
     <!-- The same button as ✕ while the tools show. -->
     <string name="reader_tools_close">إغلاق الأدوات</string>
+    <!-- The same button while its name shows. -->
+    <string name="reader_tools_close_short">إغلاق</string>
     <!-- The page and surah button of the toolbar, and the card it opens: the surah before and after the page. -->
     <string name="reader_surah_picker">الانتقال إلى سورة أو صفحة</string>
     <string name="reader_previous_surah">السورة السابقة: %1$s</string>

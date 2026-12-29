@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { server } from "@/account/present";
 import { Chevron } from "./link-row";
+import { useHeldBack } from "./reminders/permission";
 import { remindersOffered } from "./reminders/present";
 import { SearchField } from "./search-field";
 import {
@@ -68,6 +69,7 @@ export function SettingsDirectory({
   onOpen: (section: SectionId) => void;
 }) {
   const t = useTranslations();
+  const heldBack = useHeldBack();
   return (
     <nav className="settings-sections" aria-label={t("Settings.sections")}>
       {shownGroups.map((group) => (
@@ -80,7 +82,7 @@ export function SettingsDirectory({
                 id={section}
                 icon={section}
                 title={t(title)}
-                detail={t(summary)}
+                detail={t(section === "NOTIFICATIONS" && heldBack ? "Reminders.heldBack" : summary)}
                 pressed={chosen && chosen === section}
                 onClick={() => onOpen(section)}
               />

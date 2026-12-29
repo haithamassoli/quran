@@ -53,7 +53,7 @@ test("a surah and a khatma of one juz are begun, the surah marked as read and th
   await sheet(page).getByText("أجزاء", { exact: true }).click();
   await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("582");
   await press(page, "حفظ");
-  await expect(sheet(page).getByText("لم تبدأ بعد")).toBeVisible();
+  await expect(sheet(page).getByText("لم تبدأ بعد", { exact: true })).toBeVisible();
   // Beside another wird, the surah has a check of its own.
   const mark = sheet(page).getByRole("button", { name: "قرأت سورة الملك" });
   await mark.click();
@@ -97,7 +97,7 @@ test("on a phone on its side the day, its button and the week are seen without s
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "الأدوات", exact: true }).click();
-  await page.getByRole("button", { name: "وردي", exact: true }).click();
+  await page.getByRole("button", { name: /^وردي/ }).click();
   await press(page, /^صفحتان كل يوم/);
   await expect(sheet(page).getByRole("button", { name: "ابدأ", exact: true })).toBeInViewport({
     ratio: 1,
@@ -123,4 +123,23 @@ test("on a phone on its side the day, its button and the week are seen without s
     await expect(sheet(page).getByText("٣", { exact: true })).toBeVisible();
     await expect(save).toBeInViewport({ ratio: 1 });
   }
+});
+
+test("a new khatma begins at the page being read when the reader chooses it", async ({ page }) => {
+  await reader(page);
+  await page.goto("/page/50?open=wird");
+  await press(page, /^ختمة في شهر/);
+  await expect(sheet(page).getByRole("radio", { name: /^الصفحة ١/ })).toBeChecked();
+  await sheet(page).getByText("حيث تقرأ الآن").click();
+  // The page that adjusts it opens on the same choice, and going back keeps it.
+  await press(page, "تخصيص");
+  await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("50");
+  await press(page, "رجوع");
+  await expect(sheet(page).getByRole("radio", { name: /^الصفحة ٥٠/ })).toBeChecked();
+  await press(page, "ابدأ");
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("aywabayan.wird") ?? "{}").khatma?.read),
+    )
+    .toBe("1-49");
 });

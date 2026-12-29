@@ -29,6 +29,27 @@ internal interface BookmarkDao {
     @Query("UPDATE bookmarks SET surah = NULL, ayah = NULL, placed_at = NULL, source = NULL WHERE id = :id")
     suspend fun unplace(id: Long)
 
+    /**
+     * Gives the bookmark a former place, or none, while it is still where [placedAtNow] and the others put it (`null` for none). One
+     * statement, so that nothing moves the bookmark between the check and the write. Returns how many it changed.
+     */
+    @Query(
+        "UPDATE bookmarks SET surah = :surah, ayah = :ayah, placed_at = :placedAt, source = :source " +
+            "WHERE id = :id AND placed_at IS :placedAtNow AND surah IS :surahNow AND ayah IS :ayahNow " +
+            "AND source IS :sourceNow",
+    )
+    suspend fun putBack(
+        id: Long,
+        surah: Int?,
+        ayah: Int?,
+        placedAt: Long?,
+        source: String?,
+        surahNow: Int?,
+        ayahNow: Int?,
+        placedAtNow: Long?,
+        sourceNow: String?,
+    ): Int
+
     @Query("UPDATE bookmarks SET name = :name, color = :color WHERE id = :id")
     suspend fun edit(
         id: Long,

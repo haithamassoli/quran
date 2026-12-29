@@ -6,9 +6,11 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkPlacement
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkChange
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
@@ -86,7 +88,9 @@ internal class AyahActionsViewModel(
 
     /**
      * Places the bookmark [id] on this ayah or tafsir, or takes it off when it marks it already, then calls [onDone].
-     * A bookmark on the ayah moves to its tafsir, and the other way round.
+     * A bookmark on the ayah moves to its tafsir, and the other way round. [onChanged] is told of a place the
+     * bookmark lost, also when this view model was cleared meanwhile: the place is lost all the same.
+     *
      * The sheet closes in [onDone], which clears this view model. The write itself is not cancelled when that happens
      * earlier (only [onDone] is skipped): the word study panel keeps one of these per ayah it shows, and a reader who
      * sets the bookmark and at once steps to the next ayah clears it mid-write.
@@ -96,23 +100,39 @@ internal class AyahActionsViewModel(
      */
     fun toggleBookmark(
         id: Long,
+        onChanged: (BookmarkChange) -> Unit = {},
         onDone: () -> Unit,
     ) {
         write("change bookmark $id", onDone) {
-            val placement =
-                bookmarkRepository.bookmarks
-                    .first()
-                    .firstOrNull { it.id == id }
-                    ?.placement
-            if (placement?.key == ayah && placement.source == source) {
-                bookmarkRepository.unplace(id)
-                log.d { "Took bookmark $id off $ayah ${source.orEmpty()}" }
-            } else {
-                bookmarkRepository.place(id, ayah, source)
-                log.d { "Placed bookmark $id on $ayah ${source.orEmpty()}" }
-            }
+            val bookmark = bookmarkRepository.bookmarks.first().firstOrNull { it.id == id }
+            val before = bookmark?.placement
+            val takenOff = before?.key == ayah && before.source == source
+            val after =
+                if (takenOff) {
+                    bookmarkRepository.unplace(id)
+                    null
+                } else {
+                    bookmarkRepository.place(id, ayah, source)
+                }
+            log.d { "Bookmark $id ${if (takenOff) "taken off" else "placed on"} $ayah ${source.orEmpty()}" }
+            if (before != null) onChanged(BookmarkChange(bookmark, takenOff) { putBack(id, before, after) })
         }
     }
+
+    /**
+     * Runs when the reader asks for it, which may be long after this view model was cleared. `false` when the bookmark
+     * was changed since, `null` when it could not be written.
+     */
+    private suspend fun putBack(
+        id: Long,
+        before: BookmarkPlacement,
+        after: BookmarkPlacement?,
+    ): Boolean? =
+        writes.withLock {
+            attemptOrNull({ bookmarkRepository.putBack(id, before, after) }) { e ->
+                log.e(e) { "Could not put bookmark $id back" }
+            }
+        }
 
     /** Creates a bookmark (from «فاصل جديد…») and places it on this ayah, then calls [onDone] as [toggleBookmark]. */
     fun createBookmark(
