@@ -81,7 +81,8 @@ Once there is a wird, a small ring in the reader's bars opens it too.
 
 ## Reminder and widget (phones only)
 
-- «تذكير بوردي» is off at first and offered on the screen during the first week. It is also in «تعديل الأوراد» and in
+- «تذكير بوردي» is off at first and offered with each ready wird while it is («ذكّرني به», and «ذكّرني بأورادي» beside
+  others, which it turns on for as well), and on the screen during the first week. It is also in «تعديل الأوراد» and in
   [«الإشعارات والأذان»](reminders.md).
 - All the wirds share one reminder. Only a surah can have a time of its own, and what falls on one time comes as one
   notification. «الكهف» comes after Fajr unless the reader chose otherwise: after Isha its day would be over. «الملك»

@@ -232,6 +232,10 @@
     <!-- When a surah has a time of its own -->
     <string name="wird_reminder_hint_surahs">يسكت إذا أتممته، وللسور موعدها</string>
     <string name="wird_reminder_together">مع بقية الأوراد</string>
+    <!-- Among the facts of a wird that is not begun yet -->
+    <string name="wird_reminder_offer">ذكّرني به</string>
+    <!-- The same beside other wirds, which it turns on for as well -->
+    <string name="wird_reminder_offers">ذكّرني بأورادي</string>
     <string name="wird_alert_title">حان وردك</string>
     <string name="wird_alert_reading">%1$s من القراءة</string>
     <string name="wird_alert_khatma">%1$s من ختمتك</string>

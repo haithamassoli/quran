@@ -87,3 +87,6 @@ internal fun WirdReminderRows(
 
 /** When the reader would be reminded of a wird of this [surah], or of any other. */
 internal fun ReminderSettings.timeOf(surah: Int?): ReminderTime = surah?.let(::surahTime) ?: wirdTime
+
+/** Turns the reminder of the wirds on, at the times it has. */
+internal fun remindOfWirds() = Reminders.save(Reminders.settings.value.copy(wird = true))
