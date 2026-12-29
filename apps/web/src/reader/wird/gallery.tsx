@@ -218,7 +218,7 @@ export function Preview({
     ],
     command.type === "surah" && ["days", words.days(command.weekdays)],
     prayer !== null && ["prayer", amount(prayer, true)],
-    from !== today && ["starts", words.day(from)],
+    from !== today && ["starts", words.day(from, today)],
     end !== null && ["ends", words.date(end, today)],
     days !== null && ["length", t("daysCount", words.n(days))],
   ].filter((fact) => fact !== false) as [Parameters<typeof factName>[0], string][];

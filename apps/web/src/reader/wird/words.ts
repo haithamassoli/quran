@@ -56,8 +56,8 @@ export function useWirdWords() {
     /** «ثلاثة أسابيع», or the days of a quicker one. */
     every: (days: number) =>
       days < 14 ? t("daysCount", counted(days)) : t("weeksCount", counted(Math.round(days / 7))),
-    /** «الأحد ٢٧ ديسمبر». */
-    day: (day: number, today = day) => dateNear(day, today, { weekday: "long" }),
+    /** «الأحد ٢٧ ديسمبر», with its year when that is not the one of [today]. */
+    day: (day: number, today: number) => dateNear(day, today, { weekday: "long" }),
     /** «٢٧ ديسمبر». */
     dayMonth: (day: number) => dayDate(day, { day: "numeric", month: "long" }),
     /** «٢٧ ديسمبر», with its year when that is not this one. */

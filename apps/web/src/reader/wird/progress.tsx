@@ -139,7 +139,7 @@ function DayDetail({ wird, day, words }: { wird: Wird; day: number; words: WirdW
     .join(" و");
   return (
     <section className="wird-card" aria-live="polite">
-      <h4 className="font-semibold">{words.day(day)}</h4>
+      <h4 className="font-semibold">{words.day(day, wird.today)}</h4>
       {read.length ? (
         <ul className="mt-1 text-sm">
           {read.map((stand) => (

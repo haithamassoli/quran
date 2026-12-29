@@ -307,7 +307,7 @@ export function WirdSheet({
                             ? t("backAny")
                             : days === 1
                               ? t("backTomorrow")
-                              : t("backOn", { day: words.day(today + days) })
+                              : t("backOn", { day: words.day(today + days, today) })
                         }
                       />
                       <Lead />

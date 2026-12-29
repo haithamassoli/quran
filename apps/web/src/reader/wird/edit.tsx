@@ -368,7 +368,7 @@ export function SurahEdit({
             outlook &&
             t("surahEach", {
               pages: amount(outlook.target, true),
-              day: outlook.from === today ? t("surahToday") : words.day(outlook.from),
+              day: outlook.from === today ? t("surahToday") : words.day(outlook.from, today),
             })
           }
           // A surah is read in one sitting more often than after each prayer.

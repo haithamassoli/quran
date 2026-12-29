@@ -197,7 +197,7 @@ export function Today({
               <p className="mt-1 text-muted-foreground">
                 {on.until === null
                   ? t("pausedOpen")
-                  : t("pausedUntil", { day: words.day(on.until) })}
+                  : t("pausedUntil", { day: words.day(on.until, today) })}
               </p>
               <button
                 type="button"
@@ -220,7 +220,7 @@ export function Today({
             <div className="py-6 text-center">
               <h3 className="text-2xl font-bold">{t("kind.khatma")}</h3>
               <p className="mt-1 text-muted-foreground">
-                {t("khatmaStarts", { day: words.day(khatma.from) })}
+                {t("khatmaStarts", { day: words.day(khatma.from, today) })}
               </p>
             </div>
           ) : next ? (
@@ -229,7 +229,7 @@ export function Today({
                 {words.name({ kind: "surah", surah: next.surah })}
               </h3>
               <p className="mt-1 text-muted-foreground">
-                {t("surahNext", { day: words.day(next.day) })}
+                {t("surahNext", { day: words.day(next.day, today) })}
               </p>
             </div>
           ) : null}

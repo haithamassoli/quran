@@ -100,13 +100,17 @@ internal fun AddWirdRow(
 @Composable
 internal fun WirdShown.asked(): String? {
     val names = current.map { it.name() }
-    val rate = record.khatma?.rate
+    // In what it was planned: a juz a day is not the same pages every day.
+    val portion = record.khatma?.run { khatmaPortion(rate, quarters) }
     val one =
         when (val only = current.singleOrNull()) {
             null -> null
 
             // What it asks of a day: the list of wirds says how far it is.
-            WirdOne(WirdKind.KHATMA) -> rate?.let { stringResource(Res.string.wird_a_day, counted(it, PageForms)) }
+            WirdOne(
+                WirdKind.KHATMA,
+            ),
+            -> portion?.run { stringResource(Res.string.wird_a_day, counted(count, unit.forms)) }
 
             else -> asks(only)
         }
