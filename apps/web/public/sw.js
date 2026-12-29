@@ -166,7 +166,9 @@ async function dueReminders(here) {
   const at = (time) => events.filter((event) => event.at === time);
   const times = events.map((event) => event.at);
   const due = times.findLast((time) => time <= now && time > now - late && time > shown);
-  const time = due ?? times.find((time) => time > Math.max(now, shown) && time < now + early);
+  // Right after a reminder this is its push once more, and not the next one's before its time.
+  const ahead = shown > now - early ? 0 : early;
+  const time = due ?? times.find((time) => time > Math.max(now, shown) && time < now + ahead);
   if (time !== undefined) {
     await cache.put(shownPath, new Response(JSON.stringify(time)));
     return { events: at(time) };

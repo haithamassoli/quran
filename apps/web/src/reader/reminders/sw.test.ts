@@ -58,6 +58,12 @@ it("shows what is due, every reminder of the time, and each once with a sound", 
   // The push service delivered it twice.
   expect(await push(noon + 3000)).toEqual(["0 silently", "1 silently"]);
   expect(await push(noon + 5 * minute)).toEqual(["2"]);
+
+  // One minute before the adhan, twice, and the adhan.
+  const close = worker([noon, noon + minute]);
+  expect(await close(noon + 1000)).toEqual(["0"]);
+  expect(await close(noon + 5000)).toEqual(["0 silently"]);
+  expect(await close(noon + minute)).toEqual(["1"]);
 });
 
 it("goes by the clock of the server when that of the device is wrong", async () => {

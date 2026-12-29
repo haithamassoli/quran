@@ -63,12 +63,15 @@ test("a reader turns the prayers on and off, and the server learns of the times 
   expect(args.times.length).toBeGreaterThan(190);
   expect(args.times.every((at) => at > Date.now() - 60_000)).toBe(true);
 
-  // The visit after finds everything as it was, and has nothing new to tell.
+  // The visit after finds everything as it was, and tells the server again in case it lost the plan.
   await page.goto("/?open=reminders");
   await expect(all).toBeChecked();
-  await section.getByRole("button", { name: "العشاء" }).click();
   await expect.poll(() => told.length).toBe(2);
-  expect(told[1]?.args.times.length).toBeLessThan(args.times.length);
+  expect(told[1]?.args.endpoint).toBe(args.endpoint);
+  expect(told[1]?.args.times.length).toBeGreaterThan(190);
+  await section.getByRole("button", { name: "العشاء" }).click();
+  await expect.poll(() => told.length).toBe(3);
+  expect(told[2]?.args.times.length).toBeLessThan(args.times.length);
 
   for (const name of ["الفجر", "الظهر", "العصر", "المغرب"])
     await section.getByRole("button", { name, exact: true }).click();

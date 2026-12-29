@@ -132,6 +132,9 @@ async function stop() {
   if (sent.endpoint) await tell(sent.endpoint, []).catch(() => {});
 }
 
+/** Whether this page has told the server. One that gave the browser up says so to nobody: each visit tells it again. */
+let told = false;
+
 async function make() {
   const book = await loadBook();
   const settings = readReminders(book);
@@ -149,6 +152,7 @@ async function make() {
   // Within the day the plan loses the times that passed, and a full one gets as many at its end, which can wait.
   const known = cut ? left?.slice(0, -1) : left;
   const same =
+    told &&
     sent?.endpoint === endpoint &&
     sent.day === day &&
     known &&
@@ -163,6 +167,7 @@ async function make() {
   const clock = await tell(endpoint, times);
   await cache.put(clockPath, new Response(JSON.stringify(clock - (asked + Date.now()) / 2)));
   localStorage.setItem(sentKey, JSON.stringify({ endpoint, day, times }));
+  told = true;
 }
 
 /** Makes the plan anew, one tab at a time. */
