@@ -16,6 +16,10 @@
     text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     scroll-padding-block-start: 5rem;
+    /* Of the theme's quiet text, so that it does not call from beside the mushaf. Less than 75% falls under 3:1 on the
+       darker surfaces of the light themes. The colour is inherited as computed here: a part of the page with colours
+       of its own (listening.css) has to set it again. */
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 75%, transparent) transparent;
   }
 
   body {
