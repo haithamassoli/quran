@@ -1,14 +1,18 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,9 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.reminders.wirdTime
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdOffer
@@ -30,6 +38,7 @@ import com.haithamassoli.aywabayan.core.wird.offers
 import com.haithamassoli.aywabayan.core.wird.wirdOutlook
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
@@ -41,8 +50,10 @@ import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.label
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.WirdCustomRoute
+import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.wird_a_day
 import com.haithamassoli.aywabayan.ui.resources.wird_begin
 import com.haithamassoli.aywabayan.ui.resources.wird_customize
@@ -52,9 +63,12 @@ import com.haithamassoli.aywabayan.ui.resources.wird_fact_end
 import com.haithamassoli.aywabayan.ui.resources.wird_fact_from
 import com.haithamassoli.aywabayan.ui.resources.wird_fact_length
 import com.haithamassoli.aywabayan.ui.resources.wird_fact_prayer
+import com.haithamassoli.aywabayan.ui.resources.wird_from_page
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_hint_surahs
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_offer
 import com.haithamassoli.aywabayan.ui.resources.wird_reminder_offers
+import com.haithamassoli.aywabayan.ui.resources.wird_starts
+import com.haithamassoli.aywabayan.ui.resources.wird_starts_here
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.days
@@ -74,14 +88,14 @@ internal fun ChosenWird(
         WirdPreview(
             now,
             offer,
-            begin = { remind ->
+            begin = { command, remind ->
                 close()
                 if (remind) remindOfWirds()
-                send(offer.command)
+                send(command)
             },
-            customize = { remind ->
+            customize = { at, remind ->
                 close()
-                doors.open(WirdCustomRoute(offer.template, remind))
+                doors.open(WirdCustomRoute(offer.template, remind, at))
             },
             close,
         )
@@ -93,37 +107,52 @@ internal fun ChosenWird(
 private fun WirdPreview(
     now: WirdShown,
     offer: WirdOffer,
-    begin: (remind: Boolean) -> Unit,
-    customize: (remind: Boolean) -> Unit,
+    begin: (WirdCommand, remind: Boolean) -> Unit,
+    customize: (at: Int?, remind: Boolean) -> Unit,
     close: () -> Unit,
 ) {
-    val outlook = remember(now, offer) { wirdOutlook(now.record, offer.command, now.today) } ?: return
+    // On the page the reader has open rather than on the first.
+    var here by rememberSaveable { mutableStateOf(false) }
+    val at = now.page.takeIf { here }
+    val command = offer.command.startingAt(at)
+    val outlook = remember(now, command) { wirdOutlook(now.record, command, now.today) } ?: return
     var remind by rememberSaveable { mutableStateOf(false) }
     // Under the facts, a phone on its side would not show the buttons.
     val sideways = LocalWindowShape.current.sideways
+    // A khatma under way keeps its page.
+    val starts: @Composable () -> Unit = {
+        if (offer.command is WirdCommand.Khatma && now.page > 1) KhatmaStart(now.page, here) { here = it }
+    }
     val act =
         @Composable {
             outlook.note()?.let { Quiet(it) }
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PrimaryButton(
                     stringResource(Res.string.wird_begin),
-                    { begin(remind) },
+                    { begin(command, remind) },
                     Modifier.weight(1f).fillMaxHeight(),
                 )
                 SecondaryButton(
                     stringResource(Res.string.wird_customize),
-                    { customize(remind) },
+                    { customize(at, remind) },
                     Modifier.fillMaxHeight(),
                 )
             }
         }
     WirdSheetFrame(
         offer.template.title(),
-        offer.template.line(now.today),
+        // The pages and days in the line of a khatma are those of the whole mushaf.
+        at?.let { stringResource(Res.string.wird_from_page, it.toArabicIndicDigits()) }
+            ?: offer.template.line(now.today),
         close,
-        lead = { if (sideways) act() },
+        lead = {
+            if (sideways) {
+                starts()
+                act()
+            }
+        },
     ) {
-        val facts = outlook.facts(offer.command, now.today)
+        val facts = outlook.facts(command, now.today)
         if (facts.isNotEmpty()) {
             HifzGroup {
                 for ((label, value) in facts) {
@@ -136,8 +165,60 @@ private fun WirdPreview(
                 }
             }
         }
+        if (!sideways) starts()
         RemindOffer(now, offer, remind) { remind = it }
         if (!sideways) act()
+    }
+}
+
+private fun WirdCommand.startingAt(page: Int?): WirdCommand =
+    if (this is WirdCommand.Khatma && page != null) copy(at = page) else this
+
+/** Where a new khatma begins: on the first page, or on [page], where the reader is now. */
+@Composable
+private fun KhatmaStart(
+    page: Int,
+    here: Boolean,
+    choose: (here: Boolean) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(Res.string.wird_starts)
+        Row(
+            Modifier.height(IntrinsicSize.Min).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val part = Modifier.weight(1f).fillMaxHeight()
+            StartChoice(1, surahTitle(1), !here, { choose(false) }, part)
+            StartChoice(page, stringResource(Res.string.wird_starts_here), here, { choose(true) }, part)
+        }
+    }
+}
+
+@Composable
+private fun StartChoice(
+    page: Int,
+    line: String,
+    chosen: Boolean,
+    choose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        selected = chosen,
+        onClick = choose,
+        modifier = modifier.semantics { role = Role.RadioButton },
+        shape = MaterialTheme.shapes.largeIncreased,
+        color = if (chosen) scheme.primaryContainer else AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        contentColor = AyWaBayanThemeTokens.colors.text,
+        border = if (chosen) BorderStroke(2.dp, scheme.primary) else null,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(Res.string.reader_page_number, page.toArabicIndicDigits()),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(line, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 

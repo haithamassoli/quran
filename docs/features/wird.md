@@ -29,6 +29,7 @@ Once there is a wird, a small ring in the reader's bars opens it too.
   reader has takes the place of its amount; a khatma under way keeps its page.
 - On the web a new khatma can start at the page being read; the beginning of the mushaf is chosen at first.
 - What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
+- A new khatma begins on page 1. On the phones its preview offers the page being read as well, unless that is page 1.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.
 - «الحفظ» in the list leads to [«حفظي»](hifz.md), which has a portion of its own.

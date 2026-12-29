@@ -148,11 +148,15 @@ internal data object WirdPlansRoute : Route
 @Serializable
 internal data object WirdAddRoute : Route
 
-/** «ورد مخصص», filled in from [template] when the reader came from one, and with the reminder if they asked for it. */
+/**
+ * «ورد مخصص», filled in from [template] when the reader came from one, with the page [at] they would begin that khatma
+ * on, and with the reminder if they asked for it.
+ */
 @Serializable
 internal data class WirdCustomRoute(
     val template: WirdTemplate? = null,
     val remind: Boolean = false,
+    val at: Int? = null,
 ) : Route
 
 /** The same page for a wird there is; [surah] says which of the surahs. */

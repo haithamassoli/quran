@@ -78,11 +78,12 @@ internal data class KhatmaDraft(
     val plan get() = WirdKhatmaPlan(end.takeIf { dated }, rate, weekdays)
 }
 
-/** The wird of [one] as it is, or what [template] offers, or a new one to fill in. */
+/** The wird of [one] as it is, or what [template] offers, a khatma from the page [at], or a new one to fill in. */
 internal fun draftOf(
     now: WirdShown,
     one: WirdOne?,
     template: WirdTemplate?,
+    at: Int? = null,
 ): WirdDraft {
     val record = now.record
     val today = now.today
@@ -95,7 +96,8 @@ internal fun draftOf(
             goalDraft(record.goalOn(WirdKind.TAFSIR, today), WirdKind.TAFSIR),
         )
     val command = record.offers(today).find { it.template == template }?.command
-    return if (command == null) draft else draft.taking(command, today)
+    val taken = if (command == null) draft else draft.taking(command, today)
+    return taken.copy(khatma = taken.khatma.copy(at = at))
 }
 
 private fun WirdDraft.taking(

@@ -29,6 +29,22 @@ class WirdDraftTest {
         }
     }
 
+    /** «تخصيص» keeps the page chosen in the preview, and a khatma under way its own. */
+    @Test
+    fun aNewKhatmaBeginsOnThePageChosen() {
+        val now = shown()
+        val saved = draftOf(now, null, WirdTemplate.MONTH, at = 50).command(now)
+        val offer = now.record.offers(TODAY).first { it.template == WirdTemplate.MONTH }
+        assertEquals((offer.command as WirdCommand.Khatma).copy(at = 50), saved)
+        assertEquals(
+            50,
+            now.record
+                .after(saved, TODAY)
+                .khatma
+                ?.next,
+        )
+    }
+
     @Test
     fun lookingAtAnotherPartOfTheMushafDoesNotMoveTheKhatma() {
         val record =

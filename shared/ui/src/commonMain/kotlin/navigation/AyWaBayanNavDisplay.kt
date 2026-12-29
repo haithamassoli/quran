@@ -290,7 +290,9 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
     entry<WirdRoute> { route -> WirdScreen(doors, route.progress) }
     entry<WirdPlansRoute> { WirdPlansScreen(doors) }
     entry<WirdAddRoute> { WirdAddScreen(doors) }
-    entry<WirdCustomRoute> { route -> WirdCustomScreen(doors, template = route.template, remind = route.remind) }
+    entry<WirdCustomRoute> { route ->
+        WirdCustomScreen(doors, template = route.template, at = route.at, remind = route.remind)
+    }
     entry<WirdEditRoute> { route -> WirdCustomScreen(doors, WirdOne(route.kind, route.surah)) }
 }
 

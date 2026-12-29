@@ -46,6 +46,10 @@
     <string name="wird_fact_from">البداية</string>
     <string name="wird_fact_end">الختام</string>
     <string name="wird_fact_length">المدة</string>
+    <!-- Where a new khatma begins -->
+    <string name="wird_starts">تبدأ من</string>
+    <string name="wird_starts_here">حيث تقرأ الآن</string>
+    <string name="wird_from_page">من الصفحة %1$s إلى آخر المصحف</string>
     <string name="wird_on_day">يوم %1$s</string>
     <string name="wird_note_changes">يحل محل وردك الحالي.</string>
     <string name="wird_note_keeps">تبقى في صفحة %1$s وتتغيّر الخطة.</string>

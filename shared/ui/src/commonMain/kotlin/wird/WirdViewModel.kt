@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
@@ -36,6 +37,8 @@ internal class WirdShown(
     local: Int,
     /** Today's portion of «حفظي», once there is a plan. */
     val hifz: HifzToday?,
+    /** The page the reader has open under these screens, where a new khatma can begin. */
+    val page: Int = 1,
 ) {
     val today: Int = record.today(local)
     val on = wirdOn(record, today, today)
@@ -59,13 +62,14 @@ internal class WirdShown(
 internal class WirdViewModel(
     private val wird: WirdRepository,
     hifz: HifzRepository,
+    settings: SettingsRepository,
     private val logger: Logger,
 ) : ViewModel() {
     /** `null` until the record has been read. */
     val state: StateFlow<WirdShown?> =
-        combine(wird.record, hifz.record, localDays()) { record, memorized, day ->
+        combine(wird.record, hifz.record, localDays(), settings.lastPage) { record, memorized, day, page ->
             val portion = memorized.takeIf { it.started }?.on(day)?.let { hifzView(it, day).today }
-            WirdShown(record, day, portion)
+            WirdShown(record, day, portion, page ?: 1)
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of the wird" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
