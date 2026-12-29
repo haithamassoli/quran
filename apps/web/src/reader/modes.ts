@@ -23,14 +23,14 @@ interface ModeInfo {
   icon: LucideIcon;
   saved?: boolean;
   directional?: boolean;
-  summary?: "textSummary";
+  summary?: "textSummary" | "practiceSummary";
 }
 export const modes: Record<Mode, ModeInfo> = {
   reading: { icon: BookOpen, saved: true },
   tajweed: { icon: TajweedMushaf, saved: true },
   text: { icon: ALargeSmall, saved: true, summary: "textSummary" },
   tafsir: { icon: BookOpenText, saved: true, directional: true },
-  practice: { icon: EyeOff },
+  practice: { icon: EyeOff, summary: "practiceSummary" },
   listening: { icon: Headphones },
 };
 

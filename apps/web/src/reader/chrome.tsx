@@ -306,6 +306,8 @@ interface Tool {
   key: "hifz" | "wird" | "scroll" | "voice" | "display";
   icon: LucideIcon;
   label: string;
+  /** A line under a name that does not say what it holds: the two plans of the reader, which stand out by it. */
+  summary?: string;
   onClick: () => void;
 }
 
@@ -316,8 +318,20 @@ interface Tool {
 function useTools(actions: ReaderActions): Tool[] {
   const t = useFirstTranslations("Reader");
   const tools: Tool[] = [
-    { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
-    { key: "wird", icon: BookOpenCheck, label: t("wird"), onClick: actions.wird },
+    {
+      key: "hifz",
+      icon: CalendarCheck,
+      label: t("hifz"),
+      summary: t("hifzSummary"),
+      onClick: actions.hifz,
+    },
+    {
+      key: "wird",
+      icon: BookOpenCheck,
+      label: t("wird"),
+      summary: t("wirdSummary"),
+      onClick: actions.wird,
+    },
   ];
   if (actions.scroll)
     tools.push({
@@ -446,7 +460,8 @@ function Scrim({
 
 /**
  * «الأدوات» of the toolbar and of a low rail: [tools] as labelled buttons stacked above the toolbar or beside the rail,
- * which pop in from the bottom one.
+ * which pop in from the bottom one. In the toolbar its name stands beside ⋯ where there is room for it (reader.css
+ * `.tools-name`).
  */
 function ToolsButton({
   id,
@@ -464,14 +479,16 @@ function ToolsButton({
   trigger: Ref<HTMLButtonElement>;
 }) {
   const t = useFirstTranslations("Reader");
+  // The name that shows, so that it is the one a voice command can say.
+  const name = t(open ? "close" : "tools");
   return (
     <span className="tools-anchor">
-      <Tip label={t("tools")}>
+      <Tip label={name}>
         <button
           ref={trigger}
           type="button"
           className="icon-btn plain tools-btn"
-          aria-label={t("tools")}
+          aria-label={name}
           aria-expanded={open}
           aria-controls={open ? id : undefined}
           onClick={onToggle}
@@ -482,15 +499,17 @@ function ToolsButton({
           ) : (
             <Ellipsis key="open" aria-hidden="true" className="turns-in" />
           )}
+          <span className="tools-name">{name}</span>
         </button>
       </Tip>
       {open && (
         <fieldset id={id} className="tools-menu" aria-label={t("tools")}>
-          {tools.map(({ key, icon: Icon, label, onClick }, i) => (
+          {tools.map(({ key, icon: Icon, label, summary, onClick }, i) => (
             <button
               key={key}
               type="button"
               className="tool-pill"
+              data-plan={summary ? "" : undefined}
               // The lowest pops first, nearest the button.
               style={{ "--order": tools.length - 1 - i } as CSSProperties}
               onClick={() => {
@@ -499,7 +518,10 @@ function ToolsButton({
               }}
             >
               <Icon aria-hidden="true" />
-              {label}
+              <span className="text-start">
+                {label}
+                {summary && <small>{summary}</small>}
+              </span>
             </button>
           ))}
         </fieldset>
@@ -708,7 +730,7 @@ function Rails({
                     onChoose={close}
                   />
                 ) : (
-                  tools.map(({ key, ...tool }) =>
+                  tools.map(({ key, summary, ...tool }) =>
                     // The chip stands for «وردي» where there is one: it opens it too.
                     key === "wird" && actions.wirdChip ? (
                       <span key={key} className="contents">

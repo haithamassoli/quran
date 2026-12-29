@@ -15,6 +15,8 @@ import { silence, silentClip } from "./silent-clip";
 import { holdChunks, watchRecitation } from "./watch-recitation";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+// «الأدوات», named «إغلاق» while it is open.
+const toolsButton = (page: Page) => page.locator(".tools-btn");
 // The page the slider is on. The rails' slider holds it negated, page 1 at its top (page-slider.tsx): its text says it.
 const sliderAt = (page: Page, n: string) =>
   expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", `الصفحة ${n}`);
@@ -271,13 +273,13 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   await expect(chip).toBeFocused();
   await expect(chip).toHaveAttribute("aria-expanded", "false");
 
-  const tools = button(page, "الأدوات");
+  const tools = toolsButton(page);
   await tools.click();
   await expect(tools).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(button(page, "حفظي")).toBeFocused();
+  await expect(page.getByRole("button", { name: /^حفظي/ })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(button(page, "حفظي")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^حفظي/ })).toHaveCount(0);
   await expect(tools).toBeFocused();
   // Tab out of the toolbar, past its tools and «استماع», closes the menu: the scrim keeps only the pointer away.
   await tools.click();
@@ -296,7 +298,7 @@ test("a phone on its side keeps the tools of its rail behind one button, a talle
   await reader(page);
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/#page-1");
-  const tools = button(page, "الأدوات");
+  const tools = toolsButton(page);
   await expect(button(page, "العرض")).toHaveCount(0);
   await tools.click();
   await expect(button(page, "التمرير التلقائي")).toBeInViewport({ ratio: 1 });
@@ -1360,7 +1362,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await reader(page);
-    const tools = button(page, "الأدوات");
+    const tools = toolsButton(page);
     await openStill(page, tools);
     await tools.tap();
     const scroll = button(page, "التمرير التلقائي");

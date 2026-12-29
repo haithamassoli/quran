@@ -97,7 +97,7 @@ test("on a phone on its side the day, its button and the week are seen without s
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await page.goto("/");
   await page.getByRole("button", { name: "الأدوات", exact: true }).click();
-  await page.getByRole("button", { name: "وردي", exact: true }).click();
+  await page.getByRole("button", { name: /^وردي/ }).click();
   await press(page, /^صفحتان كل يوم/);
   await expect(sheet(page).getByRole("button", { name: "ابدأ", exact: true })).toBeInViewport({
     ratio: 1,

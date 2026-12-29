@@ -59,6 +59,7 @@ const firstKeys = {
     "tajweed",
     "text",
     "textSummary",
+    "practiceSummary",
     "tajweedKey",
     "voiceFollow",
     "autoScroll",
@@ -78,7 +79,9 @@ const firstKeys = {
     "tipStudy",
     "tipStudyMouse",
     "hifz",
+    "hifzSummary",
     "wird",
+    "wirdSummary",
   ],
   VoiceFollow: ["intro", "start", "end", "preparing", "uncertain", "locked"],
   Tajweed: [
