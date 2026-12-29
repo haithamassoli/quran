@@ -171,8 +171,8 @@ done
 mark launched
 
 # 2. The start page through search.
-# The field by its placeholder, which is also its accessibility label (strings_search.xml, search_hint).
-search_field='label="سورة، أو البقرة ٢٥٥، أو كلمة، أو صفحة"'
+# The field by its accessibility label: its placeholder after what it is for (strings_search.xml, search_field).
+search_field='label="البحث: سورة، أو البقرة ٢٥٥، أو كلمة، أو صفحة"'
 # The bars may start hiding between the wait and the tap, so a tap that opened no field is tried again.
 opened=0
 for _ in 1 2 3 4 5; do
