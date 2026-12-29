@@ -37,8 +37,7 @@ private class AndroidBackupFiles(
         content: ByteArray,
         fileName: String,
     ) {
-        // Only the file being shared stays in cache/backup, which the FileProvider exposes: it holds the reader's
-        // notes, so an older one is not kept around.
+        // To cache/backup, which the FileProvider exposes. It holds the reader's notes: shareFile clears old ones.
         context.shareFile(content, fileName, type = JSON, directory = BACKUP_DIRECTORY)
     }
 

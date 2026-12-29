@@ -29,7 +29,7 @@ private class AndroidPdfSharer(
         name: String,
     ) {
         val pdf = withContext(Dispatchers.Default) { pdfOf(page.asAndroidBitmap()) }
-        // One file at a time in cache/shared, as the picture of an ayah (ImageSharer.android.kt).
+        // In cache/shared, as the picture of an ayah (ImageSharer.android.kt).
         context.shareFile(pdf, "$name.pdf", type = "application/pdf", directory = "shared")
     }
 

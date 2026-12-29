@@ -49,8 +49,8 @@ private class AndroidImageSharer(
         name: String,
         caption: String?,
     ) {
-        // One image at a time in cache/shared, which the FileProvider exposes: the one shared before is no longer
-        // needed. A long range makes a PNG of several MB, which shareFile writes off the main thread.
+        // In cache/shared, which the FileProvider exposes. A long range makes a PNG of several MB, which shareFile writes
+        // off the main thread.
         context.shareFile(png, "$name.png", type = PNG, directory = SHARED_DIRECTORY, label = name, text = caption)
     }
 

@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 @Composable
 internal actual fun rememberTextSharer(): (text: String) -> Unit {
@@ -31,7 +32,8 @@ private fun Context.shareText(text: String) {
 
 /**
  * Opens the system chooser with an `ACTION_SEND` of [content] as [fileName], which the receiving app reads through
- * this app's FileProvider. The file is written to [directory] in the cache, where only the one being shared stays.
+ * this app's FileProvider. The file is written to [directory] in the cache, in a folder of its own: an app that opens
+ * the one before late still finds it, and not another in its place. What is older than a day goes.
  * [label] names it in the clip data, and [text] goes with it, as the caption of an image.
  */
 internal suspend fun Context.shareFile(
@@ -46,8 +48,11 @@ internal suspend fun Context.shareFile(
         withContext(Dispatchers.IO) {
             val folder = File(cacheDir, directory)
             if (!folder.isDirectory && !folder.mkdirs()) throw IOException("Cannot create $folder")
-            folder.listFiles()?.forEach { it.delete() }
-            val file = File(folder, fileName).apply { writeBytes(content) }
+            val now = System.currentTimeMillis()
+            folder.listFiles()?.filter { it.lastModified() < now - KEPT_MILLIS }?.forEach { it.deleteRecursively() }
+            val own = File(folder, UUID.randomUUID().toString())
+            if (!own.mkdir()) throw IOException("Cannot create $own")
+            val file = File(own, fileName).apply { writeBytes(content) }
             FileProvider.getUriForFile(this@shareFile, "$packageName$AUTHORITY_SUFFIX", file)
         }
     val send =
@@ -60,6 +65,8 @@ internal suspend fun Context.shareFile(
     send.clipData = ClipData.newRawUri(label, uri)
     startFromHere(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
 }
+
+private const val KEPT_MILLIS = 24 * 60 * 60 * 1000L
 
 /** The FileProvider is declared under the package name with this suffix in the app's manifest. */
 private const val AUTHORITY_SUFFIX = ".share"

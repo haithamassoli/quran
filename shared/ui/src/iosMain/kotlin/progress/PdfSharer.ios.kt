@@ -15,6 +15,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
+import platform.Foundation.NSUUID
 import platform.Foundation.writeToURL
 import platform.UIKit.UIGraphicsPDFRenderer
 import platform.UIKit.UIImage
@@ -34,12 +35,13 @@ private class IosPdfSharer(
         page: ImageBitmap,
         name: String,
     ) {
-        // A file's URL and not the data: the receiving app then keeps the name. Only the last one stays.
+        // A file's URL and not the data: the receiving app then keeps the name.
         val url =
             withContext(Dispatchers.Default) {
                 val manager = NSFileManager.defaultManager
-                val folder = NSTemporaryDirectory() + "report"
-                manager.removeItemAtPath(folder, error = null)
+                // A folder of its own: an app that opens the one before late finds it, and not another in its place.
+                // The system empties the temporary directory.
+                val folder = "${NSTemporaryDirectory()}report/${NSUUID().UUIDString}"
                 manager.createDirectoryAtPath(
                     folder,
                     withIntermediateDirectories = true,
