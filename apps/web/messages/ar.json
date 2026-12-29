@@ -1724,7 +1724,6 @@
     "move": "أخّر الموعد",
     "change": "من {from} إلى {to}",
     "keepDate": "يبقى الموعد {day}.",
-    "sameAmount": "يبقى مقدارك اليومي كما هو.",
     "keepAmount": "يبقى المقدار {amount} في اليوم.",
     "amma": "جزء عمّ",
     "surahRange": "من سورة {first} إلى سورة {last}",

@@ -53,7 +53,6 @@ export function Adjust({
   rate,
   end,
   amount,
-  quiet,
   raise,
   move,
 }: {
@@ -62,7 +61,6 @@ export function Adjust({
   rate: number;
   end: number;
   amount: (rate: number) => string;
-  quiet?: boolean;
   raise?: Way | null;
   move?: Way | null;
 }) {
@@ -84,7 +82,7 @@ export function Adjust({
       kind: "move",
       from: date(end),
       to: date(move.to),
-      detail: quiet ? t("sameAmount") : t("keepAmount", { amount: amount(rate) }),
+      detail: t("keepAmount", { amount: amount(rate) }),
     });
   const selected = chosen === "raise" ? raise : move;
   return (
@@ -113,9 +111,7 @@ export function Adjust({
                   />
                   <span>
                     <span className="block font-semibold">{t(kind)}</span>
-                    {(!quiet || kind !== "raise") && (
-                      <span className="block text-lg font-bold">{t("change", { from, to })}</span>
-                    )}
+                    <span className="block text-lg font-bold">{t("change", { from, to })}</span>
                     <span className="block text-sm">{detail}</span>
                   </span>
                 </label>

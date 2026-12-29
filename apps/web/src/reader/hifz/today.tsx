@@ -187,7 +187,6 @@ export function Today({
     <Adjust
       title={t("aimAdjust")}
       note={t("aimKeep")}
-      quiet={plan.quiet}
       rate={plan.newLines}
       end={end}
       amount={(lines) => t("lines", n(lines))}

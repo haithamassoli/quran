@@ -89,7 +89,7 @@ export function AimPreview({
               ? t("aimEnd", { name, day: dayDate(target.end, { day: "numeric", month: "long" }) })
               : t(plan.paused ? "paused" : "aimName", { name })}
         </p>
-        {!plan.quiet && target.pagesLeft > 0 && (
+        {target.pagesLeft > 0 && (
           <p className="text-sm text-muted-foreground">
             {t("aimDaily", { amount: t("lines", n(plan.newLines)) })}
           </p>
