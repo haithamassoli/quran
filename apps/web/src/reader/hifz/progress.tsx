@@ -1,4 +1,5 @@
 import { BookOpen, Mic, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { placeName } from "../similar/card";
@@ -44,6 +45,7 @@ export function Progress({
 }) {
   const words = useWords(catalog);
   const { t, n } = words;
+  const all = useTranslations("Progress");
   const { totals, pages, spots } = view;
   const { quiet } = record.plan;
   const [test] = record.tests;
@@ -52,7 +54,7 @@ export function Progress({
       <div className="space-y-4">
         <section className="hifz-hero">
           <h3 className="text-3xl leading-tight font-bold">
-            {quiet ? t("known") : t("pages", n(totals.known))}
+            {quiet ? t("known") : totals.known ? t("pages", n(totals.known)) : all("nothingKnown")}
           </h3>
           {totals.roundDays > 0 && <p>{t("round", n(totals.roundDays))}</p>}
           {totals.known > 0 && (

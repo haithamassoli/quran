@@ -16,12 +16,13 @@ const among = (runs: string, number: number) =>
     return number >= from && number <= to;
   });
 
-/** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», done, a day of rest, or what an open one counted. */
+/** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», that it is not begun, done, a day of rest, or what an open one counted. */
 function detail(stand: Stand, words: WirdWords) {
-  const { t } = words;
+  const { t, amount } = words;
   if (stand.state === "done") return t("done");
   if (stand.state === "rest") return t("rest");
   if (stand.state === "paused") return t("paused");
+  if (!stand.value) return words.notBegun(stand.target > 0 && amount(stand.target, stand.pages));
   if (stand.state === "open")
     return `${t(stand.pages ? "openPages" : "openMinutes")}: ${formatNumber(stand.value)}`;
   return t("pagesRead", { pages: words.progress(stand) });
@@ -43,7 +44,7 @@ export function AddWird({ words, open }: { words: WirdWords; open: () => void })
 /** The large ring of the main wird, with what it counts in the middle. */
 function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
   const { t, amount, amountAfter } = words;
-  // In place of a zero, which in this font is a small dot that nobody reads as a number.
+  // In place of a zero (words.ts).
   const none = stand.value === 0;
   const settled = stand.state === "done" || stand.state === "rest";
   const under =
@@ -90,7 +91,9 @@ function HifzRow({ words, open }: { words: WirdWords; open: () => void }) {
     : finished
       ? t("hifzDone")
       : minutes > 0
-        ? t("hifzLeft", { amount: amount(minutes, false) })
+        ? done
+          ? t("hifzLeft", { amount: amount(minutes, false) })
+          : words.notBegun(amount(minutes, false))
         : t("hifzOpen");
   return (
     <button type="button" className="wird-row" onClick={open}>

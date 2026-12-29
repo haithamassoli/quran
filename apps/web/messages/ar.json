@@ -2199,6 +2199,7 @@
     "timeTafsir": "وقت التفسير",
     "pagesRead": "قرأت {pages}",
     "noDays": "لا أيام مطلوبة بعد",
+    "noDay": "ولا يوم",
     "moreThan": "أكثر من الفترة السابقة بـ{amount}",
     "lessThan": "أقل من الفترة السابقة بـ{amount}",
     "sameAs": "مثل الفترة السابقة",

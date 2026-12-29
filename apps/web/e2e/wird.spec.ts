@@ -53,7 +53,7 @@ test("a surah and a khatma of one juz are begun, the surah marked as read and th
   await sheet(page).getByText("أجزاء", { exact: true }).click();
   await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("582");
   await press(page, "حفظ");
-  await expect(sheet(page).getByText("لم تبدأ بعد")).toBeVisible();
+  await expect(sheet(page).getByText("لم تبدأ بعد", { exact: true })).toBeVisible();
   // Beside another wird, the surah has a check of its own.
   const mark = sheet(page).getByRole("button", { name: "قرأت سورة الملك" });
   await mark.click();

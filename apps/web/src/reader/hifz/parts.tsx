@@ -1,4 +1,4 @@
-import { Check, ChevronRight, CircleHelp, Minus, X } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, Minus, Star, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "../segmented";
@@ -217,7 +217,10 @@ export function Numbers({
   );
 }
 
-/** How much of the day is done. [hidden]: the arc alone, for a reader the counts trouble. */
+/**
+ * How much of the day is done, or the sign of «حفظي» before any is: a zero in this font is a small dot. [hidden]: the arc
+ * alone, for a reader the counts trouble.
+ */
 export function Ring({
   done,
   total,
@@ -243,11 +246,14 @@ export function Ring({
           transform="rotate(-90 52 52)"
         />
       )}
-      {!hidden && (
-        <text x="52" y="60" textAnchor="middle">
-          {`${formatNumber(done)}/${formatNumber(total)}`}
-        </text>
-      )}
+      {!hidden &&
+        (done > 0 ? (
+          <text x="52" y="60" textAnchor="middle">
+            {`${formatNumber(done)}/${formatNumber(total)}`}
+          </text>
+        ) : (
+          <Star x="36" y="36" width="32" height="32" />
+        ))}
     </svg>
   );
 }

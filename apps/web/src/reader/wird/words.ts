@@ -23,6 +23,9 @@ export function useWirdWords() {
   /** «من دقيقتين», «قرأت صفحتين»: the amount after a word that governs it. */
   const amountAfter = (value: number, pages: boolean) =>
     value === 2 ? t(pages ? "twoPages" : "twoMinutes") : amount(value, pages);
+  /** «١٠ من ٢٠ صفحة». */
+  const progress = ({ value, target, pages }: Pick<Stand, "value" | "target" | "pages">) =>
+    t("progressOf", { value: formatNumber(value), target: amountAfter(target, pages) });
   const surah = (number: number) =>
     t("surahName", { name: surahs[number - 1]?.nameArabic ?? formatNumber(number) });
   return {
@@ -40,9 +43,9 @@ export function useWirdWords() {
             .join("، "),
     amount,
     amountAfter,
-    /** «١٠ من ٢٠ صفحة». */
-    progress: ({ value, target, pages }: Pick<Stand, "value" | "target" | "pages">) =>
-      t("progressOf", { value: formatNumber(value), target: amountAfter(target, pages) }),
+    progress,
+    /** «لم تبدأ بعد · ٢٠ صفحة»: in place of a zero, which in this font is a small dot that nobody reads as a number. */
+    notBegun: (asked: string | false) => [t("notBegun"), asked].filter(Boolean).join(" · "),
     /** The noun alone, under a number drawn apart from it. */
     unit: (value: number, pages: boolean) =>
       t(pages ? "pagesUnit" : "minutesUnit", { count: value }),

@@ -308,11 +308,13 @@ export function WirdSheet({
                       detail={
                         which.kind === "khatma"
                           ? khatma &&
-                            words.progress({
-                              value: khatma.read,
-                              target: khatma.pages,
-                              pages: true,
-                            })
+                            (khatma.read
+                              ? words.progress({
+                                  value: khatma.read,
+                                  target: khatma.pages,
+                                  pages: true,
+                                })
+                              : words.notBegun(words.amount(khatma.pages, true)))
                           : goalSummary(record, which, words)
                       }
                     />
