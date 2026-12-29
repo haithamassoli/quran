@@ -218,8 +218,8 @@ export function Numbers({
 }
 
 /**
- * How much of the day is done, or the sign of «حفظي» before any is: a zero in this font is a small dot. [hidden]: the arc
- * alone, for a reader the counts trouble.
+ * How much of the day is done, or the sign of «حفظي» before any is: a zero in this font is a small dot. [hidden]: the
+ * arc alone, for a reader the counts trouble.
  */
 export function Ring({
   done,

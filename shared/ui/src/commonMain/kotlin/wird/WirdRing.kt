@@ -85,8 +85,8 @@ internal fun SmallRing(
 }
 
 /**
- * What stands in the ring of [stand]: what was read, a check once that is all of it, or what is to be read in place of a
- * zero ([unread]).
+ * What stands in the ring of [stand]: what was read, a check once that is all of it, or what is to be read in place of
+ * a zero ([unread]).
  */
 @Composable
 internal fun StandMark(

@@ -21,8 +21,8 @@ const enlarges = (whole: number, enlarged: number) => enlarged >= whole * WORTH;
 
 /**
  * Whether the enlarged page is noticeably wider than the whole one in this window, measured on the two as reader.css
- * lays them out, and what measures them, for the reader to draw while there is a size to choose ([asked]). True until they
- * are measured, before the first paint.
+ * lays them out, and what measures them, for the reader to draw while there is a size to choose ([asked]). True until
+ * they are measured, before the first paint.
  */
 export function useEnlarges(asked: boolean): [boolean, ReactNode] {
   const [worth, setWorth] = useState(true);

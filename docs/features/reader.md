@@ -42,8 +42,8 @@ The layout follows the window's size and fold, never the device's name.
 | Folding phone bent like a laptop | Page above the fold, controls below | By size alone |
 
 - «صفحتان في الوضع الأفقي» (Android and iOS, off at first) gives a phone on its side two pages. Not on tablets.
-- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at the width its image is sharp at, so a tablet
-  on its side shows most of a page, clear of the rails.
+- «عمودية» and the memorization show one page in every window. On Android and iOS the scrolling page stops growing at
+  the width its image is sharp at, so a tablet on its side shows most of a page, clear of the rails.
 
 ## What a layout change must keep
 
@@ -92,8 +92,8 @@ first ayah, or «علوم السورة» opens in the [study](ayah.md).
 
 - On Android and iOS a pull closes a sheet, from its header or from content scrolled to the top.
 - In landscape from 900 × 600 a sheet about the page stands in the left half, or in the right one for an ayah of the
-  left page, and the page beside it stays readable, on the web [in use too](#beside-a-panel-on-the-web). «العرض» stands off the text whose size it sets. The
-  memorization's sheets stand over its panel.
+  left page, and the page beside it stays readable, on the web [in use too](#beside-a-panel-on-the-web). «العرض» stands
+  off the text whose size it sets. The memorization's sheets stand over its panel.
 
 ### Beside a panel, on the web
 
@@ -123,8 +123,8 @@ This is for the panels of an ayah, a word and a tafsir, and not while memorizing
   left arrow is always the next page.
 - On Android and iOS the keys work on a hardware keyboard, and scroll a page of text before they turn it. They are the
   page's until Tab moves to a button, and do nothing in the memorization.
-- «حجم الصفحة» (web) is a button of the rails, apart from «حركة الصفحات». «صفحة كاملة» and «صفحة مكبّرة» keep the motion;
-  «صفحتان متقابلتان» needs a window with room for two and switches to «أفقية», which ends the automatic scroll.
+- «حجم الصفحة» (web) is a button of the rails, apart from «حركة الصفحات». «صفحة كاملة» and «صفحة مكبّرة» keep the
+  motion; «صفحتان متقابلتان» needs a window with room for two and switches to «أفقية», which ends the automatic scroll.
   - A size that would hardly change the page is not offered, and with one left there is no button.
   - It lasts for the visit. A phone on its side opens enlarged in both motions.
   - A change keeps the page, its place in the window and an automatic scroll.

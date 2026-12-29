@@ -36,8 +36,8 @@ interface SheetProps {
   beside?: Beside;
   /**
    * For a sheet the page opened: which press did, a new object for each. The sheet that is open already then shows the
-   * content of the next press in its place: from its beginning, at the edge [beside] asks for by now, and with the focus,
-   * so that a screen reader names it.
+   * content of the next press in its place: from its beginning, at the edge [beside] asks for by now, and with the
+   * focus, so that a screen reader names it.
    */
   press?: object;
   /**
@@ -242,8 +242,8 @@ export function Sheet({
   // and Escape is not one, so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a
   // note's editor) is on top and takes its own Escape. Listening on the window lets a field that empties itself on
   // Escape go first. A free sheet closes with it too, which a browser does by itself only for a modal one, but a menu
-  // opened from the bars beside it goes before it. So does the upper one of two: sheets shown again as the window turned
-  // are one group to Chrome, which would close them all at once.
+  // opened from the bars beside it goes before it. So does the upper one of two: sheets shown again as the window
+  // turned are one group to Chrome, which would close them all at once.
   const onEscape = useEffectEvent((e: KeyboardEvent) => {
     if (e.key !== "Escape" || e.defaultPrevented || sheets.at(-1) !== ref.current) return;
     if (e.isComposing) return;

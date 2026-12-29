@@ -16,7 +16,10 @@ const among = (runs: string, number: number) =>
     return number >= from && number <= to;
   });
 
-/** What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», that it is not begun, done, a day of rest, or what an open one counted. */
+/**
+ * What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», that it is not begun, done, a day of rest, or what an open
+ * one counted.
+ */
 function detail(stand: Stand, words: WirdWords) {
   const { t, amount } = words;
   if (stand.state === "done") return t("done");

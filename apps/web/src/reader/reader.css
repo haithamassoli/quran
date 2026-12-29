@@ -1684,8 +1684,8 @@ body:has(.reader) > footer {
   display: inline-flex;
 }
 /*
- * The name beside ⋯: where the row is wide enough for it next to the longest name of a surah, whichever shows, so that it
- * does not come and go as the pages turn, and no ring of «وردي» takes the room.
+ * The name beside ⋯: where the row is wide enough for it next to the longest name of a surah, whichever shows, so that
+ * it does not come and go as the pages turn, and no ring of «وردي» takes the room.
  */
 .tools-name {
   display: none;

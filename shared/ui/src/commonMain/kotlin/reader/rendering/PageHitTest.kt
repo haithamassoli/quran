@@ -18,8 +18,8 @@ internal data class AyahSpan(
 }
 
 /**
- * What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. An ayah
- * the reader has just [opened] here is also brought into view.
+ * What a page tints: the [selected] ayahs, and more lightly the ones a recitation repeats around the ayah heard. An
+ * ayah the reader has just [opened] here is also brought into view.
  */
 @Immutable
 internal data class TintedAyahs(

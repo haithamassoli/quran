@@ -321,8 +321,8 @@ button.wird-row:hover {
   font-weight: 600;
 }
 /*
- * Where a new khatma starts: two choices side by side, under what the plan comes to. On a phone on its side they stay in
- * the other column, under the name alone, so that they and the plan are seen together.
+ * Where a new khatma starts: two choices side by side, under what the plan comes to. On a phone on its side they stay
+ * in the other column, under the name alone, so that they and the plan are seen together.
  */
 .wird-halves:has(.wird-starts) > .wird-half {
   display: contents;

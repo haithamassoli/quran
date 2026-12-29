@@ -919,7 +919,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       if (auto) endAuto();
       if (prefs.vertical) preferences.toggle("vertical");
     }
-    // The whole page is what «عمودية» shows by itself, but on a phone on its side; «أفقية» chosen later then has its two.
+    // The whole page is what «عمودية» shows by itself, but on a phone on its side; «أفقية» chosen later then has its
+    // two.
     const own = size === "facing" || (size === "whole" && vertical && !shape.low);
     setChosenSize(own ? undefined : size);
   }

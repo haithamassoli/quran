@@ -58,8 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * ⋯, which opens the tools, and ✕ while they show.
  *
- * @param named «الأدوات» stands beside the icon, : three dots alone do
- *   not say what is behind them.
+ * @param named «الأدوات» stands beside the icon: three dots alone do not say what is behind them.
  */
 @Composable
 internal fun ToolsButton(

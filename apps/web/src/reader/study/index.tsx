@@ -286,16 +286,17 @@ function StudyPanel({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pinned, pin] = useState<number>();
-  // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the
-  // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand, since not
-  // every browser gives it back to what was hidden. The actions keep the ayah and page they were opened for: a note being written
-  // there must be saved on that ayah whatever the panel underneath does.
+  // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the way
+  // back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand, since not
+  // every browser gives it back to what was hidden. The actions keep the ayah and page they were opened for: a note
+  // being written there must be saved on that ayah whatever the panel underneath does.
   const [actions, showActions] = useState<{ ayah: Ayah; page: ReaderPage }>();
   const text = useRef<HTMLDivElement>(null);
   const scrolled = useRef<number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
-  // A word pressed beside the panel, in the segment that is open. What the last one still waits for does not come over it.
+  // A word pressed beside the panel, in the segment that is open. What the last one still waits for does not come over
+  // it.
   const [shown, setShown] = useState(press);
   if (shown !== press) {
     setShown(press);
