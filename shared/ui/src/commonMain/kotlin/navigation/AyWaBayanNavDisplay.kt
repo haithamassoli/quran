@@ -50,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.progress.ProgressScreen
+import com.haithamassoli.aywabayan.ui.progress.ReportScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
@@ -240,6 +241,7 @@ private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<N
     }
     entry<WidgetsRoute> { route -> WidgetsScreen(doors.back, restoreSetting(route.setting)) }
     entry<ProgressRoute> { ProgressScreen(doors.back, doors.open) }
+    entry<ProgressReportRoute> { ReportScreen(doors.back) }
 }
 
 private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {

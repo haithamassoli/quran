@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,11 +35,13 @@ import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.joinedShape
+import com.haithamassoli.aywabayan.ui.navigation.ProgressReportRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_hifz
+import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.ic_wird
 import com.haithamassoli.aywabayan.ui.resources.progress_activity
 import com.haithamassoli.aywabayan.ui.resources.progress_all
@@ -57,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.resources.progress_start
 import com.haithamassoli.aywabayan.ui.resources.progress_time
 import com.haithamassoli.aywabayan.ui.resources.progress_title
 import com.haithamassoli.aywabayan.ui.resources.progress_wird_start
+import com.haithamassoli.aywabayan.ui.resources.report_title
 import com.haithamassoli.aywabayan.ui.resources.settings_hifz_start
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment_days
@@ -140,6 +144,11 @@ private fun Progress(
         title,
         back,
         foot = null,
+        actions = {
+            IconButton({ open(ProgressReportRoute) }) {
+                Icon(painterResource(Res.drawable.ic_study_share), stringResource(Res.string.report_title))
+            }
+        },
         first = {
             val shown = figures(now, figures)
             // None for who only memorizes and hides the numbers of it: a span would then change nothing. One that has no
