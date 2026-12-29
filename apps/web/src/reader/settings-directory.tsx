@@ -1,5 +1,6 @@
 import {
   Archive,
+  Bell,
   BookOpen,
   BookOpenText,
   CircleHelp,
@@ -13,6 +14,7 @@ import {
 import { useTranslations } from "next-intl";
 import { server } from "@/account/present";
 import { Chevron } from "./link-row";
+import { remindersOffered } from "./reminders/present";
 import { SearchField } from "./search-field";
 import {
   isPlace,
@@ -32,6 +34,7 @@ const icons: Record<SectionId | PlaceId, LucideIcon> = {
   APPEARANCE: Palette,
   READING: BookOpen,
   MEMORIZATION: EyeOff,
+  NOTIFICATIONS: Bell,
   BACKUP: Archive,
   HELP: CircleHelp,
   TESTS: ClipboardCheck,
@@ -40,8 +43,10 @@ const icons: Record<SectionId | PlaceId, LucideIcon> = {
   TAFSIRS: BookOpenText,
 };
 
-/** Without a server of accounts (src/account/present.ts) there is no section for them. */
-const shownGroups: SectionId[][] = sectionGroups.filter(([first]) => first !== "ACCOUNT" || server);
+/** Without a server of accounts (src/account/present.ts) or of reminders there is no section for them. */
+const shownGroups: SectionId[][] = sectionGroups
+  .filter(([first]) => first !== "ACCOUNT" || server)
+  .map((group) => group.filter((section) => section !== "NOTIFICATIONS" || remindersOffered));
 
 /** Over the sections and what replaces them while it holds a query. */
 export function SettingsSearchField(props: { query: string; onQuery: (query: string) => void }) {

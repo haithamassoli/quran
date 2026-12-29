@@ -207,6 +207,8 @@ jobs:
     env:
       NEXT_PUBLIC_CONVEX_URL: https://accounts.invalid
       NEXT_PUBLIC_CONVEX_SITE_URL: https://site.accounts.invalid
+      # The public half of a pair that signs nothing: with it the build has reminders, for e2e/reminders.spec.ts.
+      NEXT_PUBLIC_VAPID_PUBLIC_KEY: BO1qGMoDNrxxsd-dvA5Pgwwp2PVsc63CnLheC2cM5Qch5Pd9mdjtrJkN8DFHb52PQehYthlqY-8eNdhLqYUsBH0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -19,7 +19,8 @@ what it shows without a data pack. The reader itself is in [reader.md](reader.md
 
 ## Offline
 
-There are two layers, and only a production build has either.
+There are two layers, and only a production build has either. The same service worker shows the
+[reminders](reminders.md#on-the-web).
 
 - **Every visitor** gets the service worker, which keeps one page: «لا يوجد اتصال بالإنترنت», shown at the address
   that failed. It has to work without its scripts.

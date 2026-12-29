@@ -9,6 +9,7 @@ import { dueAyahs } from "../practice/progress";
 import { usePracticeSettings } from "../practice/settings";
 import { SimilarSheet } from "../practice/similar";
 import { WeakSpots } from "../practice/weak";
+import { remindersOffered } from "../reminders/present";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
@@ -99,6 +100,7 @@ export function Hifz({
   onRecite,
   first = "today",
   onBack,
+  onReminders,
 }: {
   catalog: Catalog;
   onClose: () => void;
@@ -111,6 +113,7 @@ export function Hifz({
   first?: Tab;
   /** Opened from its row in Settings, on the settings of the plan: the way back there. */
   onBack?: () => void;
+  onReminders: () => void;
 }) {
   const hifz = useHifz();
   const { record, view, today, send } = hifz;
@@ -119,6 +122,7 @@ export function Hifz({
   const words = useWords(catalog);
   const { t, n } = words;
   const back = useTranslations("Navigation")("back");
+  const reminders = useTranslations("Reminders");
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
   const [tab, setTab] = useState<Tab>(first);
@@ -365,6 +369,14 @@ export function Hifz({
                     />
                   </label>
                 ))}
+                {remindersOffered && (
+                  <Row
+                    title={reminders("portion")}
+                    detail={reminders("portionHint")}
+                    end={<Lead />}
+                    onClick={onReminders}
+                  />
+                )}
               </Rows>
               <button
                 type="button"

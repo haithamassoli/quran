@@ -1,0 +1,77 @@
+import { expect, test } from "@playwright/test";
+import { reader } from "./reader";
+
+// The worker shows the reminders and must be there to subscribe; the synthetic pages do not go through it.
+test.use({ serviceWorkers: "allow" });
+
+interface Plan {
+  path: string;
+  args: { endpoint: string; times: number[] };
+}
+
+test("a reader turns the prayers on and off, and the server learns of the times alone", async ({
+  page,
+}) => {
+  await reader(page);
+  const told: Plan[] = [];
+  await page.route("**/api/mutation", (route) => {
+    told.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: { status: "success", value: Date.now() },
+      headers: { "access-control-allow-origin": "*" },
+    });
+  });
+  // Playwright's Chromium has no push service behind it, and says no to notifications whatever it is told.
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    Object.defineProperty(Notification, "permission", { get: () => "granted" });
+    let subscription: object | null = null;
+    const endpoint = "https://fcm.googleapis.com/fcm/send/reader";
+    PushManager.prototype.getSubscription = async () => subscription as PushSubscription | null;
+    PushManager.prototype.subscribe = async (options) => {
+      subscription = {
+        endpoint,
+        options: {
+          ...options,
+          applicationServerKey: Uint8Array.from(options?.applicationServerKey as Uint8Array).buffer,
+        },
+        unsubscribe: async () => {
+          subscription = null;
+          return true;
+        },
+      };
+      return subscription as PushSubscription;
+    };
+  });
+  // As a notification opens it.
+  await page.goto("/?open=reminders");
+  const section = page.getByRole("dialog");
+  await expect(section.getByRole("button", { name: "المظهر والألوان" })).toBeVisible();
+  test.skip(
+    (await section.getByRole("button", { name: "الإشعارات" }).count()) === 0,
+    "This build has no key for the reminders (NEXT_PUBLIC_VAPID_PUBLIC_KEY).",
+  );
+  await expect(page).toHaveURL("/");
+
+  const all = section.getByRole("switch", { name: "الصلوات الخمس" });
+  await all.click();
+  await expect.poll(() => told.length).toBe(1);
+  const { path, args } = told[0] as Plan;
+  expect(path).toBe("push:plan");
+  expect(Object.keys(args).sort()).toEqual(["endpoint", "times"]);
+  // Five a day for forty days, but for those of today that passed, and the word that they ended.
+  expect(args.times.length).toBeGreaterThan(190);
+  expect(args.times.every((at) => at > Date.now() - 60_000)).toBe(true);
+
+  // The visit after finds everything as it was, and has nothing new to tell.
+  await page.goto("/?open=reminders");
+  await expect(all).toBeChecked();
+  await section.getByRole("button", { name: "العشاء" }).click();
+  await expect.poll(() => told.length).toBe(2);
+  expect(told[1]?.args.times.length).toBeLessThan(args.times.length);
+
+  for (const name of ["الفجر", "الظهر", "العصر", "المغرب"])
+    await section.getByRole("button", { name, exact: true }).click();
+  await expect.poll(() => told.at(-1)?.args).toEqual({ endpoint: args.endpoint, times: [] });
+  await expect.poll(() => page.evaluate(() => caches.has("aywabayan-reminders-v1"))).toBe(false);
+});

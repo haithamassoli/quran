@@ -404,7 +404,7 @@ test("the settings and the tools lead to the plans and to the tests", async ({ p
   await expect(hub(page)).toHaveCount(0);
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
   await search.fill("ختمة");
-  await results.getByRole("button", { name: "وردي" }).click();
+  await results.getByRole("button", { name: /^وردي/ }).click();
   await expect(wird).toHaveAccessibleDescription("القراءة: ١٥ دقيقة في اليوم");
   await wird.click();
   await page.getByRole("button", { name: /^القراءة/ }).click();

@@ -6,14 +6,16 @@ import { ornamentNames, ornamentStyles } from "./ornaments";
  * `SettingsSection` and `SettingId` in shared/core, which adds the other words readers use for each of them, so a
  * query finds the same thing here and on the phones. A row carries its name in `data-setting`, where a result leads.
  *
- * The web has no notifications, no widgets and no list of downloads: the offline copy of the mushaf is about reading,
- * and is there. The section of the account is shown where the build names a server for it (src/account/present.ts).
+ * The web has no widgets and no list of downloads: the offline copy of the mushaf is about reading, and is there. The
+ * sections of the account and of the notifications are shown where the build names a server for them
+ * (src/account/present.ts, reminders/present.ts).
  */
 export const sections = {
   ACCOUNT: { title: "Account.title", summary: "Account.summary" },
   APPEARANCE: { title: "Settings.appearance", summary: "Settings.appearanceSummary" },
   READING: { title: "Settings.reading", summary: "Settings.readingSummary" },
   MEMORIZATION: { title: "Settings.memorization", summary: "Settings.memorizationSummary" },
+  NOTIFICATIONS: { title: "Reminders.title", summary: "Reminders.summary" },
   BACKUP: { title: "Backup.title", summary: "Settings.backupSummary" },
   HELP: { title: "Settings.help", summary: "Settings.helpSummary" },
 } as const;
@@ -21,7 +23,7 @@ export const sections = {
 /** The directory's groups, parted by a gap: the account, how the app looks and works, the reader's data, help. */
 export const sectionGroups = [
   ["ACCOUNT"],
-  ["APPEARANCE", "READING", "MEMORIZATION"],
+  ["APPEARANCE", "READING", "MEMORIZATION", "NOTIFICATIONS"],
   ["BACKUP"],
   ["HELP"],
 ] as const satisfies SectionId[][];
@@ -126,6 +128,59 @@ export const settings = {
       "Practice.group.qalqalah",
     ],
   },
+  PRAYER_ALERTS: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.all",
+    summary: "Reminders.allHint",
+  },
+  BEFORE_ADHAN: { section: "NOTIFICATIONS", title: "Reminders.before" },
+  IQAMA_ALERT: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.iqamaAlert",
+    summary: "Reminders.iqamaAlertHint",
+  },
+  MORNING: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.morning",
+    summary: "Reminders.morningHint",
+  },
+  EVENING: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.evening",
+    summary: "Reminders.eveningHint",
+  },
+  AFTER_PRAYER: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.afterPrayer",
+    summary: "Reminders.afterPrayerHint",
+  },
+  THROUGH_DAY: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.throughDay",
+    summary: "Reminders.throughDayHint",
+  },
+  NIGHT: { section: "NOTIFICATIONS", title: "Reminders.night", summary: "Reminders.nightHint" },
+  FRIDAY: { section: "NOTIFICATIONS", title: "Reminders.friday", summary: "Reminders.fridayHint" },
+  WIRD_REMINDER: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.wird",
+    summary: "Reminders.wirdHint",
+  },
+  PORTION_REMINDER: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.portion",
+    summary: "Reminders.portionHint",
+  },
+  LOCATION: { section: "NOTIFICATIONS", title: "Reminders.location" },
+  METHOD: { section: "NOTIFICATIONS", title: "Reminders.method" },
+  HANAFI: { section: "NOTIFICATIONS", title: "Reminders.hanafi", summary: "Reminders.hanafiHint" },
+  ADJUST: { section: "NOTIFICATIONS", title: "Reminders.adjust", summary: "Reminders.adjustHint" },
+  IQAMA_TIMES: {
+    section: "NOTIFICATIONS",
+    title: "Reminders.iqamaTimes",
+    summary: "Reminders.iqamaTimesHint",
+  },
+  JUMUAH: { section: "NOTIFICATIONS", title: "Reminders.jumuah", summary: "Reminders.jumuahHint" },
   BACKUP_EXPORT: { section: "BACKUP", title: "Backup.export", summary: "Backup.exportSummary" },
   BACKUP_IMPORT: { section: "BACKUP", title: "Backup.import", summary: "Backup.importSummary" },
   BACKUP_UNDO: { section: "BACKUP", title: "Backup.undo", summary: "Backup.undoSummary" },
@@ -173,8 +228,9 @@ export const isPlace = (id: TargetId): id is PlaceId => id in places;
 /**
  * What the search looks through: each section, then its settings, and the places outside. [offline] and [undo] say
  * whether this browser keeps the mushaf and whether there is an import to undo, [accounts] whether this site has
- * accounts and [signedIn] whether the reader has one here, [coloured] whether the «السمة» gives the page a colour and
- * [vibrates] whether the device can vibrate, so that no result leads to a row that is not there.
+ * accounts and [signedIn] whether the reader has one here, [coloured] whether the «السمة» gives the page a colour,
+ * [vibrates] whether the device can vibrate, [reminders] whether this site can send them and [pushes] whether this
+ * browser takes them, so that no result leads to a row that is not there.
  */
 export function settingsEntries(
   text: (key: SettingsText) => string,
@@ -185,6 +241,8 @@ export function settingsEntries(
     vibrates,
     accounts,
     signedIn,
+    reminders,
+    pushes,
   }: {
     offline: boolean;
     undo: boolean;
@@ -192,6 +250,8 @@ export function settingsEntries(
     vibrates: boolean;
     accounts: boolean;
     signedIn: boolean;
+    reminders: boolean;
+    pushes: boolean;
   },
 ): SettingsEntry<TargetId>[] {
   const rows = (Object.keys(settings) as SettingId[]).filter(
@@ -200,9 +260,12 @@ export function settingsEntries(
       (id !== "BACKUP_UNDO" || undo) &&
       (id !== "CREAM_BACKGROUND" || coloured) &&
       (id !== "VIBRATION" || vibrates) &&
-      (settings[id].section !== "ACCOUNT" || (accounts && signedIn)),
+      (settings[id].section !== "ACCOUNT" || (accounts && signedIn)) &&
+      (settings[id].section !== "NOTIFICATIONS" || (reminders && pushes)),
   );
-  const shown = (Object.keys(sections) as SectionId[]).filter((id) => id !== "ACCOUNT" || accounts);
+  const shown = (Object.keys(sections) as SectionId[]).filter(
+    (id) => (id !== "ACCOUNT" || accounts) && (id !== "NOTIFICATIONS" || reminders),
+  );
   const own = shown.flatMap((section) => {
     const { title, summary } = sections[section];
     const whole = { id: section, title: text(title), section: "", summary: text(summary) };

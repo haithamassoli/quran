@@ -1,25 +1,30 @@
 ---
 paths:
-  - "shared/ui/src/commonMain/kotlin/reminders/{AlarmSwitch,DailyAlerts,DeviceLocator,PortionAlerts,Prayer*}.kt"
-  - "shared/ui/src/commonMain/kotlin/reminders/Reminders.kt"
+  - "shared/core/src/commonMain/kotlin/reminders/*.kt"
+  - "shared/core/src/jsMain/kotlin/js/Reminders.kt"
+  - "shared/ui/src/commonMain/kotlin/reminders/{AlarmSwitch,DeviceLocator,Planner,Reminders}.kt"
   - "shared/ui/src/commonMain/kotlin/settings/{AlertRows,LocationSheet,MethodSheet,MinutesSheet,Prayer*,Reminder*}.kt"
   - "shared/ui/src/commonMain/kotlin/hifz/PortionReminder.kt"
-  - "shared/ui/src/commonMain/kotlin/reminders/WirdTimes.kt"
   - "apps/android/src/main/kotlin/**/reminders/{Alarm*,AndroidReminders,DeviceLocation,Notifications,Reminder*}.kt"
   - "apps/ios/iosApp/{AdhanAlarms,DeviceLocation,LocalReminders,ReminderAlert,ReminderPlan}.swift"
+  - "apps/web/src/reader/reminders/*"
+  - "apps/web/src/app/api/prayer-cities/route.ts"
+  - "apps/web/public/sw.js"
+  - "packages/backend/convex/{push,vapid}.ts"
 ---
 
 # Prayer times, adhan and reminders
 
-Notifications for the prayers, the adhkar, «وردي» and «حفظي», all planned on the phone. Android and iOS only:
-«الإعدادات» › «الإشعارات والأذان». Everything is off at first; the first one turned on asks for the notification
-access.
+Notifications for the prayers, the adhkar, «وردي» and «حفظي», all planned on the reader's own device:
+«الإعدادات» › «الإشعارات والأذان», on the web «الإشعارات». Everything is off at first; the first one turned on asks for
+the notification access. The rules of the times are written once, in `shared/core`; what is different in a browser is
+under [On the web](#on-the-web).
 
 ## Prayer times
 
 - They are calculated, in the time zone of the chosen place and not of the phone. The reminders at a fixed hour follow
   that zone too. Amman is the place until the reader chooses one.
-- «موقع الجهاز» asks for the approximate location, and only when tapped. After that the place is looked up again when
+- «موقع الجهاز» (on the web «موقعي الحالي») asks for the approximate location, and only when tapped. After that the place is looked up again when
   the app opens and the last fix is some hours old. A city chosen meanwhile wins over a fix still on its way.
 - «تلقائي» takes the method of the country. For «موقع الجهاز» that is the country of the nearest city in the phone's
   own time zone, so that a border town keeps its own.
@@ -65,8 +70,32 @@ say, and the reminders of «وردي» and «حفظي» follow neither.
 - The settings stay on the device: neither in the backup file nor synced. While reading,
   [«عدم الإزعاج أثناء القراءة»](reader.md) can silence the reminders as well.
 
+## On the web
+
+A site cannot wake itself once it is closed, so the plan has two halves. What each reminder says stays in the browser,
+and the server ([accounts-server.md](../operations/accounts-server.md#the-reminders-of-the-site)) gets the times alone,
+with the address the browser's push service gave it. At each time it sends a push without any content, and the service
+worker looks up what to show.
+
+- No account is needed, and what the server has of a browser goes when the last reminder is turned off, when the
+  browser refuses a push, or when the plan ends.
+- The plan is 40 days, made anew at each visit and whenever a choice, «وردي» or «حفظي» changes. A reader who stays away
+  longer gets one last notification that says the reminders stopped.
+- What was done on another device is known here only once this browser has synced: until then it still reminds.
+- A browser that changes its push address, which is rare, gets no reminders until the next visit.
+- Every push has to show something, or the browser takes the permission back. One that finds nothing due shows the last
+  reminder again without a sound.
+- The browser decides on the sound and on silence, so the sounds, the clips and both switches for a silenced phone are
+  missing. So are the buttons of the notification of «وردي».
+- An iPhone or iPad gives pushes only to a site on the Home Screen: in Safari the section says how to put it there. Any
+  browser without them gets a sentence in the place of the rows.
+- A build without a server or its key has no such section, and neither has the development server a service worker to
+  receive a push.
+
 ## Check
 
+- On the web, with a production build and a deployment of your own: turn a prayer on, close the site, and wait for it.
+  A tap opens the site, or goes to the window that is open. Then turn everything off: the row is gone from `browsers`.
 - «تجربة الإشعار» sounds as the real alert would. Try it on a silent phone with each switch on and off, on Android
   also with the app in the background, and on a Samsung if there is one.
 - Refuse each access (notifications, exact alarms, alarms on iOS, location), then grant it in the system's settings:

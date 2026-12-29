@@ -26,6 +26,7 @@ import {
   loadNews,
   loadPractice,
   loadRecitationDock,
+  loadReminderRows,
   loadSearchSheet,
   loadSettingsSheet,
   loadSharePage,
@@ -90,5 +91,6 @@ export const AutoScrollBar = part(loadAutoScrollBar);
 // The sections of Settings with code of their own, and a choice that one of the others has for some readers.
 export const AccountSection = part(() => loadAccount().then((m) => m.AccountSection), Loading);
 export const MemorizationRows = part(loadMemorizationRows, Loading);
+export const ReminderRows = part(loadReminderRows, Loading);
 export const BackupRows = part(loadBackupRows, Loading);
 export const MemorizedScope = part(loadMemorizedScope);

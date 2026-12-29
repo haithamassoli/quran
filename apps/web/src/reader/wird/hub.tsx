@@ -1,7 +1,8 @@
-import { Pause, SlidersHorizontal } from "lucide-react";
+import { Bell, Pause, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Lead, Lines, Rows } from "../hifz/parts";
+import { remindersOffered } from "../reminders/present";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { sidewaysQuery, useMedia } from "../window-shape";
@@ -40,12 +41,14 @@ export function WirdSheet({
   onClose,
   onRead,
   onHifz,
+  onReminders,
   onBack,
 }: {
   onClose: () => void;
   /** «تابع القراءة»: back to the page, or to [page]; or to the tafsir, whose time counts for its own wird. */
   onRead: (page?: number, tafsir?: boolean) => void;
   onHifz: () => void;
+  onReminders: () => void;
   /** Opened from its row in Settings, on what the wirds ask: the way back there, which a saved change takes too. */
   onBack?: () => void;
 }) {
@@ -54,6 +57,7 @@ export function WirdSheet({
   const words = useWirdWords();
   const { t } = words;
   const back = useTranslations("Navigation")("back");
+  const reminders = useTranslations("Reminders");
   const wirds = wirdsOf(record);
   const [tab, setTab] = useState<Tab>("today");
   /** The screens on the way to the one shown, which is the last. */
@@ -313,6 +317,17 @@ export function WirdSheet({
               })}
               <AddWird words={words} open={() => go({ at: "gallery" })} />
             </Rows>
+            {remindersOffered && (
+              <Rows>
+                <button type="button" className="wird-row" onClick={onReminders}>
+                  <span className="wird-tile">
+                    <Bell aria-hidden />
+                  </span>
+                  <Lines title={reminders("wird")} detail={reminders("wirdHint")} />
+                  <Lead />
+                </button>
+              </Rows>
+            )}
           </div>
         )}
         {edited?.kind === "khatma" ? (

@@ -6,7 +6,8 @@ paths:
 
 # The server of the accounts
 
-`packages/backend` is a Convex deployment: sign-in with Apple and Google (Better Auth) and the exchange of the sync.
+`packages/backend` is a Convex deployment: sign-in with Apple and Google (Better Auth), the exchange of the sync, and
+the [pushes of the site’s reminders](#the-reminders-of-the-site), which need no account.
 The rules of the sync are in [sync.md](../internals/sync.md).
 
 ## The deployment holds readers' data
@@ -39,9 +40,31 @@ of the deployment. For the same reason nobody can sign in on a preview of the si
 | `APPLE_SERVICE_ID`, `APPLE_CLIENT_SECRET`, `APPLE_BUNDLE_IDS` | The Services ID, its secret, the apps' bundle ids |
 | `APPLE_BUNDLE_SECRETS` | `bundle=secret`, by commas: to revoke Apple's access when an iPhone's account is deleted |
 | `SIGN_IN_TEST` | `1` lets `testing:session` make a session. Only on a deployment of your own, never where readers are |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | The pair that signs the pushes of the site |
 
 **Apple's secrets last six months at most.** `packages/backend/scripts/apple-client-secret.mjs` makes the next ones;
 its first lines have the command. Once one has expired, nobody can sign in with Apple on the web.
+
+## The reminders of the site
+
+The table `browsers` has the address of each browser with reminders and the times to wake it at, up to 40 days ahead,
+and nothing about whom or what they are for ([reminders.md](../features/reminders.md#on-the-web)). A reminder costs two
+function calls.
+
+They need one pair of keys. Make it once: with another pair every reader has to open the site before their next reminder
+comes. From `packages/backend`, on the deployment the site uses:
+
+```sh
+npx convex deploy                         # or `npx convex dev --once` for a development deployment
+node scripts/vapid-keys.mjs > .env.vapid
+npx convex env set VAPID_PUBLIC_KEY "$(sed -n 's/^VAPID_PUBLIC_KEY=//p' .env.vapid)"
+npx convex env set VAPID_PRIVATE_KEY "$(sed -n 's/^VAPID_PRIVATE_KEY=//p' .env.vapid)"
+rm .env.vapid                             # the deployment keeps both
+```
+
+Then give the site the public one as `NEXT_PUBLIC_VAPID_PUBLIC_KEY` ([web-deployment.md](web-deployment.md)) and deploy
+it. Until then the site has no section for them. Taking the variable away hides the section again, and the plans that
+readers have end by themselves.
 
 ## Trying the sync without a Google or Apple account
 

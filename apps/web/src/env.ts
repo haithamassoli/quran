@@ -29,6 +29,14 @@ export const env = createEnv({
      */
     NEXT_PUBLIC_CONVEX_URL: z.url().optional(),
     NEXT_PUBLIC_CONVEX_SITE_URL: z.url().optional(),
+    /**
+     * The public half of the keys that deployment signs its pushes with (packages/backend/scripts/vapid-keys.mjs).
+     * Without it, or without the deployment, the site has no reminders. Read in src/reader/reminders/present.ts.
+     */
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^B[\w-]{86}$/)
+      .optional(),
   },
   runtimeEnv: {
     QURAN_ASSETS_URL: process.env.QURAN_ASSETS_URL,
@@ -36,6 +44,7 @@ export const env = createEnv({
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
     NEXT_PUBLIC_CONVEX_SITE_URL: process.env.NEXT_PUBLIC_CONVEX_SITE_URL,
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
   },
   emptyStringAsUndefined: true,
 });
