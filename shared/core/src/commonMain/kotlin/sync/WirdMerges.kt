@@ -128,8 +128,8 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
         val added = minOf(of(mine) - of(before), of(theirs) - of(before)).coerceAtLeast(0)
         return (count(of) - minOf(twice, added)).coerceAtLeast(0)
     }
-    val taken =
-        threeWay(base?.now?.khatma.orEmpty(), local.now?.khatma.orEmpty(), remote.now?.khatma.orEmpty())
+    val taken = threeWay(base?.taken.orEmpty(), local.taken, remote.taken)
+    val takenTwice = ((local.taken - base?.taken.orEmpty()) intersect (remote.taken - base?.taken.orEmpty())).size
     val read =
         WirdDay(
             day = mine.day,
@@ -141,7 +141,12 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
             handTafsir = count { it.handTafsir }.coerceAtMost(MINUTES_IN_DAY),
             pace = if (theirs.pace == before.pace) mine.pace else theirs.pace,
             // By its pages where both know them: ten marked by hand here and nine there are the same ones of the khatma.
-            khatma = if (local.toldKhatma && remote.toldKhatma) taken.size else pages(twice + confirmed) { it.khatma },
+            khatma =
+                if (local.tellsTaken && remote.tellsTaken) {
+                    taken.size
+                } else {
+                    pages(maxOf(twice + confirmed, takenTwice)) { it.khatma }
+                },
             hand = hand - seen,
             asked = maxOf(mine.asked, theirs.asked),
             // Half of one read on each device is all of it.
@@ -152,5 +157,7 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
     return WirdDayRow(read, WirdNow(seen, ahead, taken).takeUnless { local.now == null && remote.now == null })
 }
 
-/** Whether it is told which pages the day took for the khatma: an older app only kept how many. */
-private val WirdDayRow.toldKhatma get() = now?.khatma.orEmpty().size == read.khatma
+private val WirdDayRow.taken get() = (now ?: WirdNow()).taken(read)
+
+/** Whether it is told which pages the day took for the khatma: the app before this one only kept how many. */
+private val WirdDayRow.tellsTaken get() = taken.size == read.khatma

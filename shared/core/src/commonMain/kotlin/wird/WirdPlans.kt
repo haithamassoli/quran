@@ -93,7 +93,10 @@ private fun WirdRecord.without(
     now = now.copy(ahead = emptySet(), khatma = now.khatma - gone),
     days =
         days.map {
-            val khatma = if (it.day == today) (it.khatma - gone.size).coerceAtLeast(0) else it.khatma
+            // Those of the days before are none of today's.
+            val taken = now.taken(it)
+            val undone = if (taken.size == it.khatma) gone.count(taken::contains) else gone.size
+            val khatma = if (it.day == today) (it.khatma - undone).coerceAtLeast(0) else it.khatma
             it.copy(khatma = khatma, hand = emptySet())
         },
 )

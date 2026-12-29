@@ -171,7 +171,10 @@ data class WirdNow(
     /** The pages of the day that were new to the khatma, those marked by hand too: [WirdDay.khatma] is how many. */
     @Serializable(PagesSerializer::class)
     val khatma: Set<Int> = emptySet(),
-)
+) {
+    /** Those of [day], the latest one: what it was marked by hand is known as well from before the app kept the others. */
+    internal fun taken(day: WirdDay): Set<Int> = khatma + day.hand
+}
 
 /** No portion from the day [from] until the day [until], or until the reader comes back when that is `null`. */
 @Serializable

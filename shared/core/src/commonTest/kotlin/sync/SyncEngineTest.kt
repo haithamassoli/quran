@@ -25,6 +25,7 @@ import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaPlan
 import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdNow
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
@@ -406,22 +407,30 @@ class SyncEngineTest {
 
     @Test
     fun aLateKhatmaMarkedOnTwoDevicesAsksForAllThatIsLeftOnceItIsRaised() {
-        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(end = TODAY), TODAY - 6, last = 21), TODAY - 6)
-        meet(phone, tablet)
-        phone.wird(WirdCommand.Add(TODAY, 10))
-        tablet.wird(WirdCommand.Add(TODAY, 9))
-        meet(phone, tablet)
-        assertSame(phone, tablet)
-        // Each marked the first pages there were.
-        assertEquals(10, phone.today.khatma)
-        phone.wird(assertNotNull(khatmaLate(phone.record.wird, TODAY)?.raise).command)
-        val left = wirdOn(phone.record.wird, TODAY, TODAY).stands.first().left
-        phone.wird(WirdCommand.Add(TODAY, left))
-        assertEquals(
-            TODAY,
-            phone.record.wird.khatma
-                ?.finished,
-        )
+        for (before in listOf(0, 1)) {
+            val server = Server()
+            val phone = Device(server)
+            val tablet = Device(server)
+            phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(end = TODAY), TODAY - 6, last = 21), TODAY - 6)
+            // As the app before this one kept it: how many pages, and not which.
+            phone.wird(WirdCommand.Add(TODAY, before))
+            phone.record = phone.record.run { copy(wird = wird.copy(now = WirdNow())) }
+            meet(phone, tablet)
+            phone.wird(WirdCommand.Add(TODAY, 10 - before))
+            tablet.wird(WirdCommand.Add(TODAY, 9 - before))
+            meet(phone, tablet)
+            assertSame(phone, tablet)
+            // Each marked the first pages there were.
+            assertEquals(10, phone.today.khatma)
+            phone.wird(assertNotNull(khatmaLate(phone.record.wird, TODAY)?.raise).command)
+            val left = wirdOn(phone.record.wird, TODAY, TODAY).stands.first().left
+            phone.wird(WirdCommand.Add(TODAY, left))
+            assertEquals(
+                TODAY,
+                phone.record.wird.khatma
+                    ?.finished,
+            )
+        }
     }
 
     @Test
@@ -491,12 +500,14 @@ class SyncEngineTest {
             lines: Int,
             vararg surahs: Int,
         ): (HifzPlan) -> HifzPlan = { it.aimedAt(HifzTarget(HifzScope(surahs = surahs.toList())), lines) }
+        val exam = HifzGoal(HifzGoalKind.EXAM, TODAY + 30)
         val changes =
             listOf(
                 aim(8, 67) to aim(8, 18),
                 aim(15, 67) to aim(3, 67, 68),
                 // Who sets out for something needs lessons, whatever the other device had them put to.
                 aim(3, 67) to { plan: HifzPlan -> plan.copy(newLines = 0) },
+                aim(3, 67) to { plan: HifzPlan -> plan.copy(goal = exam, newLines = 0) },
             )
         for ((here, there) in changes) {
             for (first in listOf(true, false)) {
@@ -513,7 +524,12 @@ class SyncEngineTest {
                 val hifz = phone.record.hifz
                 val fresh = HifzRecord().after(HifzCommand.Begin(hifz.plan, emptyList()), TODAY)
                 assertEquals(fresh.day?.items, hifz.day?.items)
-                assertTrue(assertNotNull(hifz.day).items.any { it.part == HifzPart.NEW })
+                val asks =
+                    hifz.day
+                        ?.items
+                        .orEmpty()
+                        .any { it.part == HifzPart.NEW }
+                assertEquals(hifz.plan.newLines > 0, asks)
             }
         }
     }

@@ -201,6 +201,12 @@ class WirdAheadTest {
                 read.after(WirdCommand.Read(SATURDAY + 1, 60, 0, pages), SATURDAY + 1)
             }
         assertEquals(2, again.left(SATURDAY + 1))
+        // Set to page 3 after that, the day has the rest of its quarter: page 8 was of the day before.
+        val at =
+            record
+                .after(WirdCommand.Read(SATURDAY + 1, 60, 0, listOf(1)), SATURDAY + 1)
+                .after(WirdCommand.Plan(WirdKhatmaPlan(quarters = 1), at = 3), SATURDAY + 1)
+        assertEquals(2, at.left(SATURDAY + 1))
         // In order, the end of the day does not move along with the reader.
         val begun =
             khatma(
@@ -223,6 +229,15 @@ class WirdAheadTest {
         assertEquals(khatmaAhead(read, SATURDAY, 40).last().day, khatmaView(read, SATURDAY)?.expected)
         val pages = khatma(WirdKhatmaPlan(rate = 3), last = 21).after(WirdCommand.Pause(7), SATURDAY)
         assertEquals(SATURDAY + 13, khatmaView(pages, SATURDAY)?.expected)
+    }
+
+    @Test
+    fun aNewDayToFinishByTellsWhatTheDaysAfterAPortionReadAskFor() {
+        val record = khatma(WirdKhatmaPlan(rate = 5), last = 21).after(WirdCommand.Add(SATURDAY, 17), SATURDAY)
+        val plan = WirdCommand.Plan(WirdKhatmaPlan(end = SATURDAY + 2))
+        val outlook = assertNotNull(wirdOutlook(record, plan, SATURDAY))
+        assertEquals(listOf(SATURDAY + 1, SATURDAY + 2, 2), listOf(outlook.from, outlook.end, outlook.target))
+        assertEquals(2, record.after(plan, SATURDAY).khatma?.rate)
     }
 
     @Test

@@ -11,7 +11,7 @@ import com.haithamassoli.aywabayan.core.util.ceilDiv
 internal fun WirdRecord.portion(read: WirdDay): Int {
     val khatma = khatma ?: return 0
     // What its quarters need: which pages the day took, and not only how many.
-    val taken = if (days.lastOrNull()?.day == read.day) now.khatma else emptySet()
+    val taken = if (days.lastOrNull()?.day == read.day) now.taken(read) else emptySet()
     return khatma.portion(read, khatmaDays, taken)
 }
 
