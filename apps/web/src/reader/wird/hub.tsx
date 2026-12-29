@@ -1,4 +1,4 @@
-import { Pause, Plus, SlidersHorizontal } from "lucide-react";
+import { Pause, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Lead, Lines, Rows } from "../hifz/parts";
@@ -13,7 +13,7 @@ import type { Command, Offer, Progress as Period, PlanCommand, Which } from "./m
 import { Halves, icons, keyOf, pastWirdsOf, Tabs, wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { useWird } from "./store";
-import { Today } from "./today";
+import { AddWird, Today } from "./today";
 import { goalSummary, useWirdWords } from "./words";
 import "../plan.css";
 import "./wird.css";
@@ -190,6 +190,7 @@ export function WirdSheet({
                     pages: kind === "khatma" || pagesFirst,
                   })
                 }
+                addWird={() => go({ at: "gallery" })}
                 openHifz={onHifz}
                 again={() => go({ at: "custom" })}
                 readOn={onRead}
@@ -310,15 +311,8 @@ export function WirdSheet({
                   </button>
                 );
               })}
+              <AddWird words={words} open={() => go({ at: "gallery" })} />
             </Rows>
-            <button
-              type="button"
-              className="pill tonal wird-main"
-              onClick={() => go({ at: "gallery" })}
-            >
-              <Plus aria-hidden className="size-5" />
-              {t("add")}
-            </button>
           </div>
         )}
         {edited?.kind === "khatma" ? (

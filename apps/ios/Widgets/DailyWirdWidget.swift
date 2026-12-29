@@ -36,7 +36,7 @@ struct AddWird: AppIntent {
         let after = day.withTaps()
         WidgetCenter.shared.reloadTimelines(ofKind: DailyWirdFace.kind)
         // The app would drop the reminder only when it next plans them: a wird done here must not ring tonight.
-        // The reminder of a day with another wird to read stays.
+        // One that asks for another wird too stays, and so does that of a surah.
         if after.finished, !before.finished, day.alone {
             let center = UNUserNotificationCenter.current()
             let pending = WirdActions.pending(on: today, among: await center.pendingNotificationRequests())

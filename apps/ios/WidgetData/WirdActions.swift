@@ -6,11 +6,15 @@ import UserNotifications
 /// the unit tests compile this file without the framework. The answers are the ids of `WirdAnswer`.
 enum WirdActions {
     static let kind = "wird"
+    /// The part of all the wirds but the surahs (`WirdTimes.kt`), which have reminders of their own.
+    static let plans = "plans"
+    private static let prefix = "wird:"
 
     private enum Key {
         static let kind = "kind"
         static let day = "wirdDay"
         static let undo = "undo"
+        static let part = "wirdPart"
         /// An answered notification, put back in place without a sound: `willPresent` shows it in the list alone.
         static let quiet = "quiet"
     }
@@ -18,7 +22,7 @@ enum WirdActions {
     /// One category per list of answers, so the buttons follow the event: «قرأت من مصحفي» and «إيقاف مؤقت», or the
     /// pause alone. None without answers.
     static func category(for answers: [String]) -> String {
-        answers.isEmpty ? "" : "wird:" + answers.joined(separator: ",")
+        answers.isEmpty ? "" : prefix + answers.joined(separator: ",")
     }
 
     /// The categories for every list of answers a notification of the wird can offer, `titles` by answer.
@@ -35,46 +39,54 @@ enum WirdActions {
         })
     }
 
-    /// Marks `content` as the wird's of `day`, with its buttons and what an «تراجع» among them takes back.
-    static func mark(_ content: UNMutableNotificationContent, day: Int, answers: [String], undo: String = "") {
+    /// What a notification is about: `part` of the wirds of `day`, its buttons, and what an «تراجع» among them takes
+    /// back. No part for one an earlier version planned, which is about them all.
+    struct Mark: Equatable, Sendable {
+        let day: Int
+        let part: String
+        let answers: [String]
+        var undo = ""
+    }
+
+    static func mark(_ content: UNMutableNotificationContent, _ mark: Mark) {
         content.userInfo[Key.kind] = kind
-        content.userInfo[Key.day] = day
-        content.userInfo[Key.undo] = undo
-        content.categoryIdentifier = category(for: answers)
+        content.userInfo[Key.day] = mark.day
+        content.userInfo[Key.undo] = mark.undo
+        content.userInfo[Key.part] = mark.part
+        content.categoryIdentifier = category(for: mark.answers)
     }
 
-    /// The day a notification of the wird is about; nil for any other notification.
-    static func day(of info: [AnyHashable: Any]) -> Int? {
-        guard info[Key.kind] as? String == kind else { return nil }
-        return info[Key.day] as? Int
-    }
-
-    static func undo(of info: [AnyHashable: Any]) -> String? {
-        (info[Key.undo] as? String).flatMap { $0.isEmpty ? nil : $0 }
+    /// What a notification of the wird is about; nil for any other notification.
+    static func mark(of content: UNNotificationContent) -> Mark? {
+        let info = content.userInfo
+        guard info[Key.kind] as? String == kind, let day = info[Key.day] as? Int else { return nil }
+        return Mark(
+            day: day,
+            part: info[Key.part] as? String ?? "",
+            answers: content.categoryIdentifier.dropFirst(prefix.count).split(separator: ",").map(String.init),
+            undo: info[Key.undo] as? String ?? ""
+        )
     }
 
     static func isQuiet(_ info: [AnyHashable: Any]) -> Bool { info[Key.quiet] as? Bool ?? false }
 
     /// What takes the place of an answered notification: no sound, nothing that lights the screen.
-    static func reply(
-        title: String,
-        body: String,
-        answers: [String],
-        day: Int,
-        undo: String
-    ) -> UNMutableNotificationContent {
+    static func reply(title: String, body: String, _ mark: Mark) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = nil
         content.interruptionLevel = .passive
-        mark(content, day: day, answers: answers, undo: undo)
+        Self.mark(content, mark)
         content.userInfo[Key.quiet] = true
         return content
     }
 
-    /// The pending reminders of the wird of `day`, to drop once it is done.
+    /// The pending reminders of `day` that ask for no surah, to drop once the rest is done.
     static func pending(on day: Int, among requests: [UNNotificationRequest]) -> [String] {
-        requests.filter { Self.day(of: $0.content.userInfo) == day }.map(\.identifier)
+        requests.filter { request in
+            guard let mark = mark(of: request.content), mark.day == day else { return false }
+            return mark.part == plans || mark.part.isEmpty
+        }.map(\.identifier)
     }
 }

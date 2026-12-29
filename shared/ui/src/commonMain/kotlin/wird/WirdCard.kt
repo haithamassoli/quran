@@ -14,7 +14,8 @@ package com.haithamassoli.aywabayan.ui.wird
  * @property step how much of it one tap adds.
  * @property tapped the taps of this day, in units of [tap], that [value] already includes. A widget that counts its own
  * taps shows [value] and those after it.
- * @property alone nothing but this wird is still to be read that day: once it is done, so is the day.
+ * @property alone nothing but this wird is still to be read that day of those reminded of together, which the surahs are
+ * not: once it is done, that reminder has nothing to ask for.
  */
 data class WirdCardDay(
     val day: Int,

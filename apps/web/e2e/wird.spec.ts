@@ -47,14 +47,13 @@ test("a surah and a khatma of one juz are begun, the surah marked as read and th
   await press(page, "تراجع");
   await expect(sheet(page).getByText("أتممت وردك")).toHaveCount(0);
 
-  await press(page, "تعديل الأوراد");
   await press(page, "أضف وردًا");
   await press(page, /^ختمة في شهر/);
   await press(page, "تخصيص");
   await sheet(page).getByText("أجزاء", { exact: true }).click();
   await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("582");
   await press(page, "حفظ");
-  await expect(sheet(page).getByText("من صفحة واحدة")).toBeVisible();
+  await expect(sheet(page).getByText("لم تبدأ بعد")).toBeVisible();
   // Beside another wird, the surah has a check of its own.
   const mark = sheet(page).getByRole("button", { name: "قرأت سورة الملك" });
   await mark.click();

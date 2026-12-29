@@ -68,6 +68,7 @@ internal fun WirdCustomScreen(
     doors: WirdDoors,
     one: WirdOne? = null,
     template: WirdTemplate? = null,
+    remind: Boolean = false,
     viewModel: WirdViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
@@ -80,6 +81,10 @@ internal fun WirdCustomScreen(
     val command = draft.command(now)
     val outlook = remember(now, command) { wirdOutlook(now.record, command, now.today) }
     val then = if (one == null) doors.made else doors.back
+    val save = {
+        if (remind) remindOfWirds()
+        viewModel.send(command, then)
+    }
     // Out here, as the foot is another one when the phone is turned.
     var asking by rememberSaveable { mutableStateOf(false) }
     HifzPanes(
@@ -101,7 +106,7 @@ internal fun WirdCustomScreen(
             CustomFoot(
                 outlook?.let { { Comes(now, draft, it, changed = one == null) } },
                 draft.complete,
-            ) { if (outlook?.drops == true) asking = true else viewModel.send(command, then) }
+            ) { if (outlook?.drops == true) asking = true else save() }
         },
         first = { DraftPart(now, draft, one, second = false) { draft = it } },
         second = {
@@ -115,7 +120,7 @@ internal fun WirdCustomScreen(
             }
         },
     )
-    if (asking) AskToDrop({ asking = false }) { viewModel.send(command, then) }
+    if (asking) AskToDrop({ asking = false }, save)
 }
 
 /** What the wird comes to over the button that saves it, or beside it on a phone on its side, which has no height. */

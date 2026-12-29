@@ -50,7 +50,9 @@ import com.haithamassoli.aywabayan.ui.resources.wird_due
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_done
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_missed
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_part
+import com.haithamassoli.aywabayan.ui.resources.wird_not_begun
 import com.haithamassoli.aywabayan.ui.resources.wird_of_minutes
+import com.haithamassoli.aywabayan.ui.resources.wird_offer_open
 import com.haithamassoli.aywabayan.ui.resources.wird_open
 import com.haithamassoli.aywabayan.ui.resources.wird_open_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_open_pages
@@ -105,22 +107,40 @@ private fun HeroText(
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 textAlign = TextAlign.Center,
             )
-            val style = MaterialTheme.typography.displayLargeEmphasized
+            val none = main.value == 0
+            val style = MaterialTheme.typography.run { if (none) headlineMediumEmphasized else displayLargeEmphasized }
             Text(
-                main.value.toArabicIndicDigits(),
+                if (none) main.unread() else main.value.toArabicIndicDigits(),
                 style = style,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = style.fontSize),
-            )
-            Text(
-                main.detail(),
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-                style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = style.fontSize),
             )
+            (if (none) main.asked() else main.detail())?.let {
+                Text(
+                    it,
+                    color = AyWaBayanThemeTokens.colors.secondaryText,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }
+
+/** What stands in place of a zero, which in this font is a small dot that nobody reads as a number. */
+@Composable
+private fun WirdStand.unread(): String =
+    if (state == WirdState.DONE || state == WirdState.REST) detail() else stringResource(Res.string.wird_not_begun)
+
+/** What stands under [unread]: how much is asked for, where something is. */
+@Composable
+private fun WirdStand.asked(): String? =
+    when (state) {
+        WirdState.DONE, WirdState.REST -> null
+        WirdState.OPEN -> stringResource(Res.string.wird_offer_open)
+        else -> counted(target, formsOf(pages))
+    }
 
 /** What stands under the number: what it is of, or why it is of nothing. */
 @Composable

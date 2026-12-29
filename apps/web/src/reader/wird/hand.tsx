@@ -36,7 +36,8 @@ export function ByHand({
   const [unit, setUnit] = useState<keyof typeof first>(start);
   const [value, setValue] = useState<number>(first[start]);
   const pages = unit === "pages";
-  const complete = tafsir ? null : book.toComplete(today);
+  // A pause asks for nothing, though what is read in it still counts.
+  const complete = tafsir || on.paused ? null : book.toComplete(today);
   const { handPages, handMinutes, handTafsir } = on.read;
   const added = tafsir
     ? handTafsir

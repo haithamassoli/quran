@@ -13,7 +13,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.surahName
+import com.haithamassoli.aywabayan.ui.reminders.PLANS
 import com.haithamassoli.aywabayan.ui.reminders.WirdAlert
+import com.haithamassoli.aywabayan.ui.reminders.part
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_alert_and
@@ -90,7 +92,7 @@ internal class WirdWords(
                 tap = tap,
                 step = step,
                 tapped = tapped,
-                alone = on.stands.none { it.pending && it != stand },
+                alone = on.stands.none { it.pending && it != stand && it.surah == null },
             )
         }
     }
@@ -107,22 +109,27 @@ internal class WirdWords(
     /** «سورة الكهف». */
     private suspend fun named(surah: Int) = say(Res.string.recite_surah, surahName(surah))
 
-    /** What each of the coming days asks for, while it has not got it. */
+    /** What each of the coming days asks for, while it has not got it, each surah apart: it may have its own time. */
     suspend fun alerts(
         record: WirdRecord,
         local: Int,
     ): List<WirdAlert> {
         val today = record.today(local)
-        return (local..local + DAYS_AHEAD).mapNotNull { day ->
+        return (local..local + DAYS_AHEAD).flatMap { day ->
             val on = wirdOn(record, if (day == local) today else day, today)
-            val pending = on.stands.filter { it.pending }
-            val open = on.stands.any { it.state == WirdState.OPEN && it.value == 0 }
-            when {
-                on.paused -> null
-                pending.isNotEmpty() -> WirdAlert(day, asked(pending), pending.any { it.kind != WirdKind.TAFSIR })
-                open && !on.done -> WirdAlert(day, say(Res.string.wird_alert_open), mushaf = false)
-                else -> null
-            }
+            if (on.paused) return@flatMap emptyList()
+            val pending = on.stands.filter { it.pending }.groupBy { it.part }
+            val plans = on.stands.filter { it.surah == null }
+            // An open wird asks for nothing, so it speaks only where no other of the plans does or did.
+            val open =
+                PLANS !in pending && plans.none { it.state == WirdState.DONE } &&
+                    plans.any { it.state == WirdState.OPEN && it.value == 0 }
+            listOfNotNull(
+                WirdAlert(day, say(Res.string.wird_alert_open), mushaf = false, PLANS).takeIf { open },
+            ) +
+                pending.map { (part, stands) ->
+                    WirdAlert(day, asked(stands), stands.any { it.kind != WirdKind.TAFSIR }, part)
+                }
         }
     }
 

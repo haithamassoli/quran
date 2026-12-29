@@ -287,8 +287,17 @@ button.wird-row:hover {
   min-width: 0;
   text-align: start;
 }
-.wird-plus[aria-pressed="true"] {
+/* An empty circle until the surah is read: a check in it, however faint, reads as done. */
+.wird-mark {
+  border: 2px solid var(--muted-foreground);
   border-radius: 999px;
+  background: none;
+}
+.wird-mark:not([aria-pressed="true"]) svg {
+  visibility: hidden;
+}
+.wird-plus[aria-pressed="true"] {
+  border-color: transparent;
   background: var(--primary);
   color: var(--primary-foreground);
 }

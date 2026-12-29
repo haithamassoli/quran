@@ -144,10 +144,9 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         let info = request.content.userInfo
         let link = info["link"] as? String
         let action = response.actionIdentifier
-        if let day = WirdActions.day(of: info), action != UNNotificationDefaultActionIdentifier,
+        if let mark = WirdActions.mark(of: request.content), action != UNNotificationDefaultActionIdentifier,
            action != UNNotificationDismissActionIdentifier {
-            let undo = WirdActions.undo(of: info)
-            return await answerWird(action, day: day, undo: undo, replacing: request.identifier, link: link)
+            return await answerWird(action, to: mark, replacing: request.identifier, link: link)
         }
         await MainActor.run {
             guard let link else { return Reminders.shared.open() }
@@ -157,15 +156,21 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
 
     /// A button of a notification of «وردي», maybe in a process the system started for it alone. Everything is awaited:
     /// the system may end the process once this returns.
-    private func answerWird(_ id: String, day: Int, undo: String?, replacing identifier: String, link: String?) async {
+    private func answerWird(
+        _ id: String,
+        to mark: WirdActions.Mark,
+        replacing identifier: String,
+        link: String?
+    ) async {
         AppStart.run()
         do {
-            let reply = try await WirdAccess.shared.center().answer(id: id, day: Int32(day), undo: undo)
+            let reply = try await WirdAccess.shared.center().answer(
+                id: id, day: Int32(mark.day), undo: mark.undo, part: mark.part
+            )
             if let reply {
-                let content = WirdActions.reply(
-                    title: reply.title, body: reply.body, answers: reply.answers.map(\.id), day: Int(reply.day),
-                    undo: reply.undo
-                )
+                let content = WirdActions.reply(title: reply.title, body: reply.body, .init(
+                    day: Int(reply.day), part: mark.part, answers: reply.answers.map(\.id), undo: reply.undo
+                ))
                 // A tap on the reply opens «وردي» as one on the reminder did.
                 if let link { content.userInfo["link"] = link }
                 // The same identifier: the reply takes the place of the notification it answers.
@@ -178,15 +183,6 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         }
         // The answer saved the settings, which plans the reminders again (`save`).
         await settled()
-    }
-
-    /// Takes in what the widget of «وردي» counted, so that a wird completed there does not ring.
-    private func settleWird() async {
-        do {
-            try await WirdAccess.shared.center().settle()
-        } catch {
-            reminderLog.error("Could not take in the taps of the wird's widget: \(error)")
-        }
     }
 
     /// Serialise changes across permission dialogs, foreground and background refresh, and rapid edits.
@@ -301,6 +297,15 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
 }
 
 private extension LocalReminders {
+    /// Takes in what the widget of «وردي» counted, so that a wird completed there does not ring.
+    func settleWird() async {
+        do {
+            try await WirdAccess.shared.center().settle()
+        } catch {
+            reminderLog.error("Could not take in the taps of the wird's widget: \(error)")
+        }
+    }
+
     /// What the settings show of the alarms and the cards. The first pass runs while the first page is drawn, so the
     /// services are reached off the main thread.
     func reportAccess() async {

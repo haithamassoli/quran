@@ -12,10 +12,10 @@ export const Lead = () => (
 );
 
 /** The name of a card, and under it what it leads to or how it stands. */
-export const Lines = ({ title, detail }: { title: ReactNode; detail: ReactNode }) => (
+export const Lines = ({ title, detail }: { title: ReactNode; detail?: ReactNode }) => (
   <span className="min-w-0 flex-1">
     <span className="block font-semibold">{title}</span>
-    <span className="block text-sm text-muted-foreground">{detail}</span>
+    {detail != null && <span className="block text-sm text-muted-foreground">{detail}</span>}
   </span>
 );
 

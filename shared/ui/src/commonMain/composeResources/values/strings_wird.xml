@@ -74,6 +74,8 @@
     <string name="wird_rest">يوم راحة</string>
     <!-- An amount of none, in the narrow row of a weekday -->
     <string name="wird_rest_short">راحة</string>
+    <!-- In place of a zero, which in this font is a small dot that nobody reads as a number -->
+    <string name="wird_not_begun">لم تبدأ بعد</string>
     <string name="wird_due">لم يتم بعد</string>
     <string name="wird_progress_of">%1$s من %2$s</string>
     <string name="wird_khatma_starts">تبدأ %1$s</string>
@@ -227,6 +229,13 @@
     <string name="wird_reminder_title">التذكير</string>
     <string name="wird_reminder">تذكير بوردي</string>
     <string name="wird_reminder_hint">مرة في اليوم، ويسكت إذا أتممته</string>
+    <!-- When a surah has a time of its own -->
+    <string name="wird_reminder_hint_surahs">يسكت إذا أتممته، وللسور موعدها</string>
+    <string name="wird_reminder_together">مع بقية الأوراد</string>
+    <!-- Among the facts of a wird that is not begun yet -->
+    <string name="wird_reminder_offer">ذكّرني به</string>
+    <!-- The same beside other wirds, which it turns on for as well -->
+    <string name="wird_reminder_offers">ذكّرني بأورادي</string>
     <string name="wird_alert_title">حان وردك</string>
     <string name="wird_alert_reading">%1$s من القراءة</string>
     <string name="wird_alert_khatma">%1$s من ختمتك</string>

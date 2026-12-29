@@ -81,11 +81,11 @@ struct WirdWidgetTests {
         #expect(defaults.object(forKey: WirdTaps.key(day: Self.sunday - 7, tap: "minutes")) == nil)
     }
 
-    private static func alert(day: Int = sunday, answers: [String]) -> ReminderAlert {
+    private static func alert(day: Int = sunday, answers: [String], part: String = "plans") -> ReminderAlert {
         ReminderAlert(
             identifier: "reminders.event.1.0", date: Date(timeIntervalSinceReferenceDate: 788_936_400),
             title: "حان وردك", body: "ربع ساعة من القراءة", sound: "default", delivery: .notification,
-            link: "wird", wird: (day, answers)
+            link: "wird", wird: .init(day: day, part: part, answers: answers)
         )
     }
 
@@ -96,7 +96,7 @@ struct WirdWidgetTests {
     @Test("A notification of the wird gets the buttons of its answers, answered in the background", arguments: offers)
     func category(answers: [String]) throws {
         let categories = WirdActions.categories(Self.offers, titles: [:])
-        let content = WirdActions.reply(title: "", body: "", answers: answers, day: 1, undo: "")
+        let content = WirdActions.reply(title: "", body: "", .init(day: 1, part: "", answers: answers))
         let reminder = Self.alert(answers: answers).request.content
         for identifier in [reminder.categoryIdentifier, content.categoryIdentifier] {
             let category = try #require(categories.first { $0.identifier == identifier })
@@ -107,28 +107,30 @@ struct WirdWidgetTests {
 
     // Once the mushaf part is read, the reminder of the day no longer offers «قرأت من مصحفي»; it is about a day,
     // which an answer after midnight still means.
-    @Test("A pending reminder of the wird is replaced when its buttons or its day change")
+    @Test("A pending reminder of the wird is replaced when its buttons, its day or its wirds change")
     func identity() {
         let pending = Self.alert(answers: ["wird.read", "wird.pause"]).request
         #expect(Self.alert(answers: ["wird.read", "wird.pause"]).matches(pending))
         #expect(!Self.alert(answers: ["wird.pause"]).matches(pending))
         #expect(!Self.alert(day: Self.sunday + 1, answers: ["wird.read", "wird.pause"]).matches(pending))
+        #expect(!Self.alert(answers: ["wird.read", "wird.pause"], part: "plans,67").matches(pending))
         #expect(WirdActions.pending(on: Self.sunday, among: [pending]) == [pending.identifier])
         #expect(WirdActions.pending(on: Self.sunday + 1, among: [pending]).isEmpty)
+        // «الملك» is still to be read when the khatma is done.
+        let surahs = ["67", "plans,67"].map { Self.alert(answers: ["wird.read"], part: $0).request }
+        #expect(WirdActions.pending(on: Self.sunday, among: surahs).isEmpty)
     }
 
     // The reply takes the place of the answered notification: it must not ring again, and its «تراجع» must carry back
     // what it undoes, for the day it was about.
     @Test("The reply to an answer is silent and carries its day and what «تراجع» takes back")
     func reply() {
-        let content = WirdActions.reply(
-            title: "سُجّل ورد اليوم", body: "تقبّل الله منك.", answers: ["wird.undo"], day: Self.sunday, undo: "{}"
-        )
+        let mark = WirdActions.Mark(day: Self.sunday, part: "18", answers: ["wird.undo"], undo: "{}")
+        let content = WirdActions.reply(title: "سُجّل ورد اليوم", body: "تقبّل الله منك.", mark)
         #expect(content.sound == nil)
         #expect(content.interruptionLevel == .passive)
         #expect(WirdActions.isQuiet(content.userInfo))
-        #expect(WirdActions.day(of: content.userInfo) == Self.sunday)
-        #expect(WirdActions.undo(of: content.userInfo) == "{}")
+        #expect(WirdActions.mark(of: content) == mark)
         #expect(!WirdActions.isQuiet(Self.alert(answers: ["wird.pause"]).request.content.userInfo))
     }
 }
