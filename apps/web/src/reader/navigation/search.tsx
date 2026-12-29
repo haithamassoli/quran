@@ -1,16 +1,18 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { Search, X } from "lucide-react";
+import { BookOpen, ChevronRight, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { hasSearchTerm, searchSurahNumbers } from "@/lib/quran";
+import { hasSearchTerm, type QueryPlace, searchSurahNumbers } from "@/lib/quran";
 import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
+import { pageOf } from "../page-of";
 import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
 import { useTafsirSearch } from "../tafsir-search/use-tafsir-search";
+import type { Catalog } from "../types";
 import {
   Entry,
   QuarterEntry,
@@ -37,9 +39,10 @@ type Group = "pages" | "surahs" | "juz" | "ayahs" | "quarters" | "topics" | "taf
 const previews = { topics: 3, tafsirs: 5 };
 
 /**
- * «البحث». On a window wide enough for two panes (an open folding phone, a tablet or a phone on its side held wide)
- * it stands at the right edge, and the page stays in sight on the left under a light scrim that closes it on a click
- * (native `search/SearchScreen.kt`); elsewhere it is a sheet over the page.
+ * «البحث». On a window wide enough for two panes (an open folding phone or a tablet on its side) it stands at the right
+ * edge, and the page stays in sight on the left under a light scrim that closes it on a click (native
+ * `search/SearchScreen.kt`); elsewhere it is a sheet over the page, a phone's whole window. The field stands in the
+ * sheet's bar, out of what scrolls: under the title, or on its row in a low window (search.css).
  */
 export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
   const t = useTranslations("Navigation");
@@ -50,17 +53,29 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
   useEffect(() => {
     input.current?.focus();
   }, []);
+  const { place } = search;
+  const found = place && placeIn(props.catalog, place);
+  function openPlace() {
+    if (!found) return;
+    const { page, key } = found;
+    if (typeof page === "number") return props.goTo(page, key);
+    // Looked up for a mushaf downloaded long ago: the reader may have closed the search by the time it is there.
+    void page?.then((page) => page && input.current && props.goTo(page, key));
+  }
   return (
-    <Sheet title={t("search")} onClose={props.onClose}>
-      <div className="search-pane">
+    <Sheet
+      title={t("search")}
+      onClose={props.onClose}
+      actions={
         <form
-          className="mx-3 my-2 flex shrink-0 items-center gap-2 rounded-2xl bg-card px-3 focus-within:ring-2 focus-within:ring-ring"
+          className="search-field"
           onSubmit={(event) => {
             event.preventDefault();
             if (search.page) props.goTo(search.page);
+            else openPlace();
           }}
         >
-          <Search className="size-5 text-muted-foreground" aria-hidden="true" />
+          <Search className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             ref={input}
             dir={typedDirection(query)}
@@ -75,7 +90,7 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("hint")}
-            aria-label={t("hint")}
+            aria-label={t("search")}
             className="min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
           />
           {query && (
@@ -92,20 +107,81 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
             </button>
           )}
         </form>
-        {hasSearchTerm(search.text) && (
-          <Results
-            key={search.text}
-            catalog={props.catalog}
-            goTo={props.goTo}
-            openTafsir={props.openTafsir}
-            tafsir={props.tafsir}
-            textOf={textOf}
-            onSearch={setQuery}
-            {...search}
-          />
+      }
+    >
+      <div className="search-pane">
+        {found ? (
+          <PlaceRow catalog={props.catalog} place={found} onClick={openPlace} />
+        ) : (
+          hasSearchTerm(search.text) && (
+            <Results
+              key={search.text}
+              catalog={props.catalog}
+              goTo={props.goTo}
+              openTafsir={props.openTafsir}
+              tafsir={props.tafsir}
+              textOf={textOf}
+              onSearch={setQuery}
+              {...search}
+            />
+          )
         )}
       </div>
     </Sheet>
+  );
+}
+
+interface FoundPlace {
+  /** What it is called; the page alone goes by its number. */
+  name?: string;
+  page: ReturnType<typeof pageOf>;
+  /** The ayah to point out there. */
+  key?: number;
+  /** The first ayah of a juz or a hizb, to say where it starts. */
+  first?: number;
+}
+
+/** Where a place is, from the catalog alone: it is there before any result, and without a connection. */
+function placeIn(catalog: Catalog, place: QueryPlace): FoundPlace | undefined {
+  if (place.kind === "page") return { page: place.number };
+  if (place.kind === "ayah") {
+    const key = place.surah * 1000 + place.ayah;
+    return { name: reference(catalog, key), page: pageOf(catalog, place.surah, place.ayah), key };
+  }
+  // The catalog has the four quarters of each hizb.
+  const part =
+    place.kind === "juz" ? catalog.juz[place.number - 1] : catalog.quarters[(place.number - 1) * 4];
+  return part && { name: part.name, page: part.page, first: part.surah * 1000 + part.ayah };
+}
+
+/** The place a query names, alone: the reader said where to go, and Enter goes there. */
+function PlaceRow({
+  catalog,
+  place: { name, page, key, first },
+  onClick,
+}: {
+  catalog: Catalog;
+  place: FoundPlace;
+  onClick: () => void;
+}) {
+  const t = useTranslations("Navigation");
+  const number = typeof page === "number" ? page : undefined;
+  const pageName = number && t("page", { page: formatNumber(number) });
+  const detail = [
+    key ? t("goToAyah") : first ? reference(catalog, first) : number && surahNames(catalog, number),
+    name && pageName,
+  ];
+  return (
+    <button type="button" className="search-place" onClick={onClick}>
+      <span className="search-place-tile">
+        <BookOpen aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg leading-snug font-bold">{name ?? pageName}</span>
+        <span className="block text-sm">{detail.filter(Boolean).join(" · ")}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 rtl:rotate-180" />
+    </button>
   );
 }
 
@@ -125,7 +201,7 @@ function Results({
   textOf: ReturnType<typeof useQuarterTexts>;
   /** Searches for another text, in the field too. */
   onSearch: (text: string) => void;
-} & ReturnType<typeof parseSearchQuery>) {
+} & Omit<ReturnType<typeof parseSearchQuery>, "place">) {
   const t = useTranslations("Navigation");
   const s = useTranslations("TafsirSearch");
   const [books, setBooks] = useState<number[]>([]);

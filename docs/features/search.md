@@ -30,6 +30,7 @@ have searches of their own.
 
 ## The results
 
+- On the web the field does not move while one types: the sheet has its full height from the start.
 - The tafsirs answer on their own, after the rest and without holding it up. «الكل» shows only their first results;
   the chip of a group shows all of it.
 - The filters by book and by surah belong to «في التفاسير», and leaving that group clears them.

@@ -5,6 +5,56 @@
   flex: 1;
   min-height: 0;
 }
+/*
+ * The bar of the sheet holds the field: under the title and the ✕, or between them and in the title's place on a phone
+ * on its side. It is one element in both, so that turning the phone keeps the keyboard and the words.
+ */
+.sheet-head:has(.search-field) {
+  flex-wrap: wrap;
+  border-bottom: 0;
+}
+.search-field {
+  display: flex;
+  flex: 1 0 100%;
+  order: 1;
+  /* Large text would otherwise make it as wide as twenty letters, wider than a phone. */
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  margin-block-end: 0.25rem;
+  padding-inline: 1rem 0.375rem;
+  border-radius: 999px;
+  background: var(--card);
+}
+.search-field:focus-within {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+/* The place a query names, on the colour of a chosen thing: Enter opens it. */
+.search-place {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin: 0.5rem 0.75rem;
+  padding: 0.875rem;
+  border-radius: 1.5rem;
+  background: var(--primary-container);
+  color: var(--foreground);
+  text-align: start;
+}
+.search-place > svg {
+  color: var(--on-primary-container);
+}
+.search-place-tile {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--on-primary-container) 14%, transparent);
+  color: var(--on-primary-container);
+}
 /* The kinds of results, and under them the books and the surah once «في التفاسير» is chosen. */
 .search-chips {
   display: flex;
@@ -60,8 +110,43 @@
 [aria-expanded="true"] > .topic-chevron {
   rotate: 180deg;
 }
+/* As high from the first letter as with a long list, so that neither the sheet nor its field moves as one types. */
+.reader-sheet:has(.search-pane) {
+  height: min(90dvh, 56rem);
+}
+@media (width < 640px) {
+  .reader-sheet:has(.search-pane) {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+/* A phone on its side (sidewaysQuery in window-shape.ts): the whole window, with the field and the ✕ on one row. */
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  .reader-sheet:has(.search-pane) {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .sheet-head:has(.search-field) {
+    flex-wrap: nowrap;
+  }
+  .sheet-head:has(.search-field) > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .search-field {
+    flex: 1;
+    order: 0;
+    min-height: 3rem;
+    margin-block-end: 0;
+  }
+}
 /* A wide window: at the right from the top to the bottom, beside the page it searches, as wide as the index. */
-@media (min-width: 840px) and (orientation: landscape) {
+@media (min-width: 840px) and (min-height: 480px) and (orientation: landscape) {
   .reader-sheet:has(.search-pane) {
     margin: 0;
     margin-inline-end: auto;

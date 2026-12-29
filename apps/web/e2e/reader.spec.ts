@@ -371,7 +371,7 @@ test("retrying a failed search jump keeps the selected ayah", async ({ page }) =
   await page.route("**/api/mushaf/page/50", (route) => route.abort(), { times: 1 });
   await page.goto("/surah/1");
   await button(page, "البحث").click();
-  await page.getByRole("textbox").fill("١:١");
+  await page.getByRole("textbox").fill("نتيجة");
   await page.getByText("نتيجة البحث").click();
   await button(page, "إعادة المحاولة").click();
   await expect(page.locator("[data-page='50']")).toBeVisible();
