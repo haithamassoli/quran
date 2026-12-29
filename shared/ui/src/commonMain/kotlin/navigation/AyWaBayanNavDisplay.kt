@@ -294,6 +294,7 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             open = { backStack.add(it) },
             read = { AppShortcuts.open(it.id) },
             hifz = { backStack.openHub(HifzRoute()) },
+            aimed = backStack::openAimedHifz,
             made = { while (backStack.last().run { this is WirdAddRoute || this is WirdCustomRoute }) backStack.pop() },
         )
     entry<WirdRoute> { route -> WirdScreen(doors, route.progress) }
