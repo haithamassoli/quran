@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzGoal
 import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
 import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzPart
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
@@ -15,6 +16,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzSavedTest
 import com.haithamassoli.aywabayan.core.hifz.HifzScope
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzTarget
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.aimedAt
 import com.haithamassoli.aywabayan.core.hifz.scopeRequest
@@ -441,6 +443,32 @@ class SyncEngineTest {
         assertSame(phone, tablet)
         val plan = phone.record.hifz.plan
         assertEquals(1, listOfNotNull(plan.goal, plan.target).size)
+    }
+
+    @Test
+    fun theLessonOfTheDayIsOfTheTargetThatStays() {
+        phone.hifz(HifzCommand.Begin(HifzPlan(newLines = 3), emptyList()))
+        meet(phone, tablet)
+        for ((device, surah) in listOf(phone to 67, tablet to 18)) {
+            val target = HifzTarget(HifzScope(surahs = listOf(surah)))
+            device.hifz(
+                HifzCommand.Plan(
+                    device.record.hifz.plan
+                        .aimedAt(target, lines = 8),
+                ),
+            )
+        }
+        // The portion worked out again is one change more to exchange.
+        repeat(2) { meet(tablet, phone) }
+        assertSame(phone, tablet)
+        val hifz = phone.record.hifz
+        val surah = assertNotNull(hifz.plan.target).scope.surahs.single()
+        val lessons =
+            hifz.day
+                ?.items
+                .orEmpty()
+                .filter { it.part == HifzPart.NEW }
+        assertEquals(setOf(surah), lessons.map { MushafUnits.of(it.unit)?.surah }.toSet())
     }
 
     @Test

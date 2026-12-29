@@ -10,7 +10,7 @@ internal fun HifzRecord.goalView(today: Int): HifzGoalView? {
     val all = (goal.firstPage..goal.lastPage).flatMap(MushafUnits::ofPage)
     val left = all.sumOf { it.lines() } - all.sumOf { known[it.id]?.lines ?: 0 }
     val days = goal.day - today
-    val end = lastLesson(today, of = all.ids)
+    val end = lastLesson(today, of = all.ids, until = farthest(today, goal.day))
     // The day itself is for reciting them, not for a lesson.
     val onTime = left == 0 || (end != null && end < goal.day)
     val raise = if (onTime) null else raised(today, goal.day - 1, all.ids)
@@ -31,7 +31,7 @@ internal fun HifzRecord.targetView(today: Int): HifzTargetView? {
     val known = units.associateBy { it.id }
     val left = all.sumOf { unit -> unit.share - (known[unit.id]?.share ?: 0.0) }
     val memorized = all.all { unit -> known[unit.id]?.run { from == unit.firstAyah && to == unit.lastAyah } == true }
-    val end = if (memorized) null else lastLesson(today, of = all.ids)
+    val end = if (memorized) null else lastLesson(today, of = all.ids, until = farthest(today, target.by))
     val onTime = memorized || target.by == null || (end != null && end <= target.by)
     return HifzTargetView(
         target = target,

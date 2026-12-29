@@ -31,6 +31,22 @@ fun HifzRecord.inTime(
     return after(planning(plan), today).raised(today, by, units, least = SMALLEST_LESSON)
 }
 
+/**
+ * With today's lesson worked out again when it is of something else than the target: two devices set out for two things
+ * apart from each other, and the sync kept the target of one with the portion of the other.
+ */
+internal fun HifzRecord.towardsTarget(): HifzRecord {
+    val scope = plan.target?.scope
+    val lessons =
+        day
+            ?.items
+            .orEmpty()
+            .filter { it.part == HifzPart.NEW && !it.done }
+    if (scope == null || day == null || lessons.isEmpty()) return this
+    val of = scope.resolved().ids
+    return if (lessons.all { it.unit in of }) this else planned(day.day)
+}
+
 /** The command that makes [plan] the reader's: the first one for who has none yet. */
 fun HifzRecord.planning(plan: HifzPlan): HifzCommand =
     if (started) HifzCommand.Plan(plan) else HifzCommand.Begin(plan, emptyList())

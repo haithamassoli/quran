@@ -79,7 +79,7 @@ internal fun HifzRecord.lastLesson(
     today: Int,
     of: Set<Int>,
     lines: Int = plan.newLines,
-    until: Int = today + FARTHEST_LESSON,
+    until: Int = farthest(today),
 ): Int? {
     val days = if (lines <= 0 || plan.paused) IntRange.EMPTY else maxOf(today, plan.newFrom ?: today)..until
     val known = units.associateTo(mutableMapOf()) { it.id to it.from..it.to }
@@ -100,6 +100,12 @@ internal fun HifzRecord.lastLesson(
         order.gaps(known).none { (unit) -> unit.id in of }
     }
 }
+
+/** How far the days are looked through: years, and to the day the reader chose when that is further still. */
+internal fun farthest(
+    today: Int,
+    by: Int? = null,
+): Int = maxOf(today + FARTHEST_LESSON, by ?: today)
 
 /** The lines of today's lesson that are memorized already; `null` when today has none. */
 private fun HifzRecord.learnedToday(today: Int): Int? {

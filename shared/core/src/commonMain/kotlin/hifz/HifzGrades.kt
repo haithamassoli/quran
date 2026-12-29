@@ -72,6 +72,24 @@ private fun HifzState.widened(grade: HifzStrength): Int {
     return if (next >= REPAIRED) 0 else next
 }
 
+/**
+ * What was memorized of it in the app and when. A record from before [HifzUnit.learned] has only the day of its latest
+ * lesson, and what it was before that until it is recited again.
+ */
+internal val HifzUnit.lessons: List<HifzLearned>
+    get() = learned.ifEmpty { state.since?.let { before?.lessons.orEmpty() + beyond(before, it) }.orEmpty() }
+
+/** The ayahs it has beyond [old], as memorized on [day]. */
+internal fun HifzUnit.beyond(
+    old: HifzUnit?,
+    day: Int,
+): List<HifzLearned> {
+    if (old == null) return listOf(HifzLearned(day, from, to))
+    return listOf(from until old.from, old.to + 1..to)
+        .filterNot { it.isEmpty() }
+        .map { HifzLearned(day, it.first, it.last) }
+}
+
 /** Adds [result], in the place of an earlier one of the same moment. The oldest go into the base. */
 internal fun HifzUnit.with(result: HifzResult): HifzUnit {
     val all = (results.filter { it.at != result.at } + result).sortedBy { it.at }

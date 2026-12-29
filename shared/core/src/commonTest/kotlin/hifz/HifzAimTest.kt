@@ -116,6 +116,10 @@ class HifzAimTest {
         val less = HifzRecord().aim(paced.copy(newLines = paced.newLines - 1), SUNDAY).target!!
         assertEquals(false, less.onTime)
         assertNull(HifzRecord().inTime(plan.copy(target = HifzTarget(Amma, SUNDAY + 3)), SUNDAY))
+        // Further away than the days are looked through without a day: what is offered is still in time.
+        val saturdays = HifzPlan(weekdays = setOf(6))
+        val far = saturdays.aimedAt(HifzTarget(HifzScope(juzs = (1..30).toList()), SUNDAY + 12 * 365))
+        assertEquals(true, HifzRecord().aim(assertNotNull(HifzRecord().inTime(far, SUNDAY)), SUNDAY).target?.onTime)
     }
 
     @Test

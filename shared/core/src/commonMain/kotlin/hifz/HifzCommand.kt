@@ -181,7 +181,7 @@ fun HifzRecord.after(
 fun HifzRecord.on(today: Int): HifzRecord = if (day?.day == today || !started) this else planned(today)
 
 /** Works the portion out again, keeping what is recited. */
-private fun HifzRecord.planned(
+internal fun HifzRecord.planned(
     today: Int,
     mode: HifzDayMode? = null,
 ): HifzRecord {
@@ -270,6 +270,7 @@ private fun HifzUnit?.learning(
         else -> {
             // Its results so far are about less of it: they are part of its past, not of its new start.
             HifzUnit(id, minOf(from, ayahs.first), maxOf(to, ayahs.last), new, listOf(result), copy(before = null))
+                .run { copy(learned = this@learning.lessons + beyond(this@learning, result.day)) }
         }
     }
 }

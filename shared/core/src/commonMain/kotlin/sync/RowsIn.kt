@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.core.sync
 import com.haithamassoli.aywabayan.core.backup.MAX_REPORTS
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.repaired
+import com.haithamassoli.aywabayan.core.hifz.towardsTarget
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdNow
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
@@ -47,7 +48,7 @@ internal fun HifzRecord.changed(changes: Map<String, JsonElement?>): HifzRecord 
         started = plan.started,
         pairs = pairs.with(changes.of(Kinds.hifzPair)) { it.id }.sortedBy { it.id },
         saved = saved.with(changes.of(Kinds.hifzSaved)) { it.id }.sortedBy { it.id },
-    ).repaired()
+    ).repaired().towardsTarget()
 }
 
 internal fun WirdRecord.changed(changes: Map<String, JsonElement?>): WirdRecord {

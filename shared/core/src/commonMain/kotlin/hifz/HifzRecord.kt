@@ -62,6 +62,16 @@ data class HifzUnit(
     val results: List<HifzResult> = emptyList(),
     /** What it was before its latest lesson added ayahs to it, while that lesson can still be corrected to «not learned». */
     val before: HifzUnit? = null,
+    /** Which of its ayahs were memorized in the app, and when; read it through [lessons]. */
+    val learned: List<HifzLearned> = emptyList(),
+)
+
+/** Ayahs [from] to [to] of a unit, memorized in a lesson on [day]. */
+@Serializable
+data class HifzLearned(
+    val day: Int,
+    val from: Int,
+    val to: Int,
 )
 
 @Serializable
