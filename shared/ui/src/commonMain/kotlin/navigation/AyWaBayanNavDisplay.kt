@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
+import com.haithamassoli.aywabayan.ui.hifz.GoalScreen
 import com.haithamassoli.aywabayan.ui.hifz.HifzDoors
 import com.haithamassoli.aywabayan.ui.hifz.HifzScreen
 import com.haithamassoli.aywabayan.ui.hifz.HifzSection
@@ -267,8 +268,16 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
     entry<HifzPlanRoute> {
         PlanScreen(
             doors.back,
+            openGoal = { backStack.add(HifzGoalRoute()) },
             openKnown = { backStack.add(HifzKnownRoute()) },
             startAgain = { backStack.add(HifzStartRoute) },
+        )
+    }
+    entry<HifzGoalRoute> { route ->
+        GoalScreen(
+            route.template,
+            doors.back,
+            saved = if (route.template == null) doors.back else backStack::openAimedHifz,
         )
     }
     entry<HifzTestSetupRoute> { route ->
@@ -287,6 +296,7 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             open = { backStack.add(it) },
             read = { AppShortcuts.open(it.id) },
             hifz = { backStack.openHub(HifzRoute()) },
+            aimed = backStack::openAimedHifz,
             made = { while (backStack.last().run { this is WirdAddRoute || this is WirdCustomRoute }) backStack.pop() },
         )
     entry<WirdRoute> { route -> WirdScreen(doors, route.progress) }

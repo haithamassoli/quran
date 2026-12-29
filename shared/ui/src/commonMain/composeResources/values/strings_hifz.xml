@@ -461,6 +461,52 @@
     <string name="hifz_goal_in">بعد كم يومًا؟</string>
     <string name="hifz_goal_when">%1$s · %2$s</string>
     <string name="hifz_goal_nights">عدد الليالي</string>
+    <!-- «هدفي»: something to memorize, an exam or the taraweeh, and where the reader stands on the way to it. What is
+         memorized follows «حفظ»: «حفظ جزء عمّ» -->
+    <string name="hifz_aim_tab">حفظ</string>
+    <string name="hifz_aim_what">ماذا تحفظ؟</string>
+    <string name="hifz_aim_surah">سورة</string>
+    <string name="hifz_aim_juz">جزء</string>
+    <string name="hifz_aim_plan">الخطة</string>
+    <string name="hifz_aim_by_amount">بمقدار يومي</string>
+    <string name="hifz_aim_by_date">بموعد</string>
+    <string name="hifz_aim_memorize">حفظ %1$s</string>
+    <string name="hifz_aim_amma">جزء عمّ</string>
+    <string name="hifz_aim_juzs">الأجزاء %1$s–%2$s</string>
+    <string name="hifz_aim_surahs">السور من %1$s إلى %2$s</string>
+    <string name="hifz_aim_all">القرآن كله</string>
+    <string name="hifz_aim_end">تتمّ %1$s في %2$s</string>
+    <string name="hifz_aim_week">%1$s في اليوم، %2$s في الأسبوع</string>
+    <string name="hifz_aim_short">الوقت إلى هذا الموعد لا يكفي.</string>
+    <string name="hifz_aim_nearest">اجعل الموعد %1$s</string>
+    <string name="hifz_aim_save">احفظ الهدف</string>
+    <string name="hifz_aim_remove">أزل الهدف</string>
+    <string name="hifz_aim_review">مراجعة</string>
+    <string name="hifz_aim_done">أتممت %1$s</string>
+    <string name="hifz_aim_done_line">بارك الله لك فيه. تبقى مراجعته في وردك.</string>
+    <string name="hifz_aim_left">بقي %1$s.</string>
+    <string name="hifz_aim_left_days">بقي %1$s و%2$s.</string>
+    <string name="hifz_aim_when">تتمّه في %1$s.</string>
+    <string name="hifz_aim_when_now">بمقدارك الآن تتمّه في %1$s.</string>
+    <!-- One of the five after it follows «بعد موعدك» -->
+    <string name="hifz_aim_when_late">بمقدارك الآن تتمّه في %1$s، بعد موعدك %2$s.</string>
+    <string name="hifz_aim_late_one">بيوم</string>
+    <string name="hifz_aim_late_two">بيومين</string>
+    <string name="hifz_aim_late_few">بـ %1$s أيام</string>
+    <string name="hifz_aim_late_many">بـ %1$s يومًا</string>
+    <string name="hifz_aim_late_other">بـ %1$s يوم</string>
+    <string name="hifz_ways_title">كيف تدرك هدفك؟</string>
+    <string name="hifz_ways_line">ما حفظته لا يتغيّر.</string>
+    <!-- «من صفر إلى ٨ أسطر», for a plan with nothing new: the digit alone is a small dot -->
+    <string name="hifz_ways_zero">صفر</string>
+    <!-- The ready targets in the gallery of «وردي»: «٥ أسطر في اليوم، نحو شهرين» -->
+    <string name="hifz_offer_line">%1$s، نحو %2$s</string>
+    <string name="hifz_offer_replaces">يحلّ محلّ هدفك الحالي.</string>
+    <string name="hifz_months_one">شهر</string>
+    <string name="hifz_months_two">شهرين</string>
+    <string name="hifz_months_few">%1$s أشهر</string>
+    <string name="hifz_months_many">%1$s شهرًا</string>
+    <string name="hifz_months_other">%1$s شهر</string>
     <string name="hifz_again">ابدأ من جديد</string>
     <string name="hifz_again_hint">تجيب عن الأسئلة مرة أخرى</string>
     <string name="hifz_again_confirm">تبني خطتك من أولها. يبقى ما سمّعته في سجلك.</string>

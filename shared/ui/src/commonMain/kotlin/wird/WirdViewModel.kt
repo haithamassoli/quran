@@ -3,9 +3,10 @@ package com.haithamassoli.aywabayan.ui.wird
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
-import com.haithamassoli.aywabayan.core.hifz.hifzView
-import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.planning
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
@@ -41,6 +42,8 @@ internal class WirdShown(
     val hifz: HifzToday?,
     /** The page the reader has open under these screens, where a new khatma can begin. */
     val page: Int = 1,
+    /** What a gallery offers of «حفظي»; `null` for a screen without one. */
+    val memorizing: WirdHifz? = null,
 ) {
     val today: Int = record.today(local)
     val on = wirdOn(record, today, today)
@@ -66,7 +69,7 @@ internal class WirdShown(
 /** The record behind the screens of «وردي», worked out away from the main thread for each change of it. */
 internal class WirdViewModel(
     private val wird: WirdRepository,
-    hifz: HifzRepository,
+    private val hifz: HifzRepository,
     settings: SettingsRepository,
     open: OpenPage,
     private val logger: Logger,
@@ -74,11 +77,13 @@ internal class WirdViewModel(
     /** The page under these screens, or the last one read while the reader has not shown any. */
     private val here = combine(open.page, settings.lastPage) { shown, last -> shown ?: last }
 
+    /** Apart from the rest, as its targets simulate months of lessons, which a page that is turned does not change. */
+    private val memorizing = combine(hifz.record, localDays()) { record, day -> WirdHifz(record, day) }
+
     /** `null` until the record has been read. */
     val state: StateFlow<WirdShown?> =
-        combine(wird.record, hifz.record, localDays(), here) { record, memorized, day, page ->
-            val portion = memorized.takeIf { it.started }?.on(day)?.let { hifzView(it, day).today }
-            WirdShown(record, day, portion, page ?: 1)
+        combine(wird.record, memorizing, here) { record, memorizing, page ->
+            WirdShown(record, memorizing.today, memorizing.portion, page ?: 1, memorizing)
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of the wird" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
@@ -90,6 +95,19 @@ internal class WirdViewModel(
     ) {
         viewModelScope.launch {
             logger.attempt("save the record of the wird") { wird.update { it.after(command, localDay()) } }
+            then()
+        }
+    }
+
+    /** Sets out for what [plan] is about, as the first plan of who has none yet. */
+    fun aim(
+        plan: HifzPlan,
+        then: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            logger.attempt("save the plan of memorization") {
+                hifz.update { it.after(it.planning(plan), localDay()) }
+            }
             then()
         }
     }

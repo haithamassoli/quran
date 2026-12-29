@@ -48,6 +48,12 @@ internal fun MutableList<NavKey>.openBegunHifz() {
     openHub(HifzRoute())
 }
 
+/** To «حفظي» once a target was set out for from the ready ones: back from it leads past them, not to the page again. */
+internal fun MutableList<NavKey>.openAimedHifz() {
+    while (size > 1 && last().run { this is WirdAddRoute || this is HifzGoalRoute }) removeAt(lastIndex)
+    openHub(HifzRoute())
+}
+
 private val NavKey.asksAboutHifz: Boolean
     get() = this is HifzStartRoute || this is HifzKnownRoute || this is HifzTimeRoute || this is HifzPlanRoute
 
