@@ -28,6 +28,34 @@ private fun WirdRecord.finishedOn(missed: Set<Int> = emptySet()): Int {
     return day - 1
 }
 
+/** Plans of forty pages, a day to look at them on, and what was read on which day before. */
+private fun lateCases() =
+    listOf((0..6).toSet(), setOf(0, 2, 5)).flatMap { weekdays ->
+        listOf(3, 7, 12).flatMap { length ->
+            (SATURDAY..SATURDAY + length + 2).flatMap { today ->
+                listOf(0 to 0, 0 to 1, 0 to 15, 13 to 0, 4 to 6).map { (first, last) ->
+                    val reads = listOf(SATURDAY to first, today to last).filter { it.second > 0 }
+                    Triple(WirdKhatmaPlan(end = SATURDAY + length - 1, weekdays = weekdays), today, reads)
+                }
+            }
+        }
+    }
+
+private fun WirdRecord.firstPortion(today: Int): Int? =
+    (today..today + 60).firstNotNullOfOrNull { day ->
+        wirdOn(this, day, today).stands.firstOrNull { it.kind == WirdKind.KHATMA && it.pending }?.target
+    }
+
+private fun WirdRecord.finishedFrom(today: Int): Int {
+    var record = this
+    var day = today
+    while (record.khatma?.finished == null && day < today + 200) {
+        record = record.after(WirdCommand.Add(day, record.left(day)), day)
+        day++
+    }
+    return day - 1
+}
+
 class WirdAheadTest {
     @Test
     fun aJuzADayIsAKhatmaInThirtyDaysAndEachBeginsWhereItsJuzDoes() {
@@ -67,16 +95,6 @@ class WirdAheadTest {
         // The same on a day of rest.
         val rested = khatma(juz.copy(weekdays = (1..6).toSet())).after(WirdCommand.Add(SATURDAY, 61), SATURDAY)
         assertEquals(khatmaAhead(rested, SATURDAY, 40).last().day, khatmaView(rested, SATURDAY)?.expected)
-    }
-
-    @Test
-    fun theAmountALateKhatmaIsRaisedToIsWhatTheNextDaysAskFor() {
-        val record =
-            khatma(
-                WirdKhatmaPlan(end = SATURDAY + 29),
-            ).after(WirdCommand.Add(SATURDAY + 18, 42), SATURDAY + 18)
-        val raise = assertNotNull(assertNotNull(khatmaLate(record, SATURDAY + 18)).raise)
-        assertEquals(raise.rate, record.after(raise.command, SATURDAY + 18).left(SATURDAY + 19))
     }
 
     @Test
@@ -137,9 +155,61 @@ class WirdAheadTest {
         val resting = khatma(weekdays, last = 150).reads(45, SATURDAY + 1)
         assertNotNull(khatmaLate(resting, SATURDAY + 14))
         assertNull(khatmaLate(resting.reads(10, SATURDAY + 14), SATURDAY + 14))
-        // Three pages left on the last day are no more a day than ten.
+        // Three pages left on the last day, after twenty: with them it is read in time.
         val last = khatma(WirdKhatmaPlan(end = SATURDAY + 9), last = 100).reads(77, SATURDAY)
-        assertNull(assertNotNull(khatmaLate(last.reads(20, SATURDAY + 9), SATURDAY + 9)).raise)
+        assertEquals(23, assertNotNull(khatmaLate(last.reads(20, SATURDAY + 9), SATURDAY + 9)).raise?.rate)
+    }
+
+    /** Whatever was read and missed before: a way out says what the next day asks for, and ends when it says. */
+    @Test
+    fun aWayOutAsksForWhatItSaysAndEndsOnItsDay() {
+        var ways = 0
+        for ((plan, today, reads) in lateCases()) {
+            var record = khatma(plan, last = 40)
+            for ((day, pages) in reads) record = record.after(WirdCommand.Add(day, pages), day)
+            val late = khatmaLate(record, today) ?: continue
+            for (way in listOfNotNull(late.raise, late.move)) {
+                val after = record.after(way.command, today)
+                val name = "$plan, read $reads until $today: $way"
+                assertNull(khatmaLate(after, today), name)
+                assertEquals(way.rate, after.firstPortion(today), name)
+                assertTrue(after.finishedFrom(today) <= way.end, name)
+                ways++
+            }
+        }
+        assertTrue(ways > 50)
+    }
+
+    @Test
+    fun aPageReadAheadLeavesTheQuartersWhereTheyAre() {
+        // The quarters begin on pages 1, 5, 7 and 9: page 8 is read, and the four of the first are still to come.
+        val record = khatma(WirdKhatmaPlan(quarters = 1)).after(WirdCommand.Read(SATURDAY, 60, 0, listOf(8)), SATURDAY)
+        assertEquals(4, wirdOn(record, SATURDAY, SATURDAY).stands.first().target)
+        val days = khatmaAhead(record, SATURDAY + 1, 4).map { it.first to it.last }
+        assertEquals(listOf(1 to 4, 5 to 6, 7 to 7, 9 to 10), days)
+        // In order, the end of the day does not move along with the reader.
+        val begun =
+            khatma(
+                WirdKhatmaPlan(quarters = 1),
+            ).after(WirdCommand.Read(SATURDAY, 90, 0, listOf(1, 2)), SATURDAY)
+        assertEquals(2, begun.left(SATURDAY))
+        assertEquals(5, khatmaAhead(begun, SATURDAY + 1, 2).last().first)
+    }
+
+    @Test
+    fun theDayItEndsWaitsForAPause() {
+        val record = khatma(WirdKhatmaPlan(quarters = 1), last = 21)
+        assertEquals(SATURDAY + 7, khatmaView(record, SATURDAY)?.expected)
+        assertEquals(SATURDAY + 14, khatmaView(record.after(WirdCommand.Pause(7), SATURDAY), SATURDAY)?.expected)
+        assertNull(khatmaView(record.after(WirdCommand.Pause(), SATURDAY), SATURDAY)?.expected)
+        val pages = khatma(WirdKhatmaPlan(rate = 3), last = 21).after(WirdCommand.Pause(7), SATURDAY)
+        assertEquals(SATURDAY + 13, khatmaView(pages, SATURDAY)?.expected)
+    }
+
+    @Test
+    fun aHizbADayIsNotTheReadyWirdOfTenPages() {
+        val record = khatma(WirdKhatmaPlan(quarters = Quarters.IN_HIZB)).after(WirdCommand.Add(SATURDAY, 10), SATURDAY)
+        assertTrue(record.offers(SATURDAY + 1).none { it.template == WirdTemplate.PRAYERS && it.set })
     }
 
     @Test

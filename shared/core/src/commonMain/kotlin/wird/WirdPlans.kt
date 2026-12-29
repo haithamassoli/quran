@@ -110,9 +110,11 @@ private fun WirdRecord.scheduled(
     val end = plan.end?.coerceAtLeast(first)
     val days = end?.let { last -> (from..last).count { next.khatmaDays.asks(it) }.coerceAtLeast(1) }
     val quarters = plan.quarters?.coerceIn(1, Quarters.COUNT)?.takeIf { end == null }
+    // What was read of it on the first day is of that day's portion ([portion]), which would else be done too soon.
+    val left = khatma.left + if (next.khatmaDays.asks(from)) readOn(from).khatma else 0
     val rate =
         when {
-            days != null -> ceilDiv(khatma.left.coerceAtLeast(1), days)
+            days != null -> ceilDiv(left.coerceAtLeast(1), days)
             quarters != null -> Quarters.pages(quarters)
             else -> plan.rate
         }

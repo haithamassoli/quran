@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.plans_adopt
 import com.haithamassoli.aywabayan.ui.resources.plans_change
 import com.haithamassoli.aywabayan.ui.resources.plans_move
+import com.haithamassoli.aywabayan.ui.resources.plans_move_less
 import com.haithamassoli.aywabayan.ui.resources.plans_move_line
 import com.haithamassoli.aywabayan.ui.resources.plans_raise
 import com.haithamassoli.aywabayan.ui.resources.plans_raise_line
@@ -56,19 +57,20 @@ internal fun raiseWay(
     adopt: () -> Unit,
 ) = WayOut(stringResource(Res.string.plans_raise), from, to, stringResource(Res.string.plans_raise_line, day), adopt)
 
-/** A later day, for the same [amount]. A year both days are in is said once, or the two would not fit a line. */
+/** A later day, for the same [amount] unless it is [less]. A year both days are in is said once, or the two would not fit a line. */
 @Composable
 internal fun moveWay(
     from: Int,
     to: Int,
     today: Int,
     amount: String,
+    less: Boolean = false,
     adopt: () -> Unit,
 ) = WayOut(
     stringResource(Res.string.plans_move),
     dateText(from, today = to),
     dateText(to, today),
-    stringResource(Res.string.plans_move_line, amount),
+    stringResource(if (less) Res.string.plans_move_less else Res.string.plans_move_line, amount),
     adopt,
 )
 

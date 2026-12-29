@@ -225,7 +225,7 @@ private fun WirdRecord.with(day: WirdDay): WirdRecord {
     val asked =
         when {
             !khatmaDays.asks(day.day) -> 0
-            stands -> khatma.portion(day, khatmaDays)
+            stands -> portion(day)
             else -> day.asked
         }
     val at = days.binarySearchBy(day.day) { it.day }

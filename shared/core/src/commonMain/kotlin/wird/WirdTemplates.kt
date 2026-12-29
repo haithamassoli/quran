@@ -194,7 +194,8 @@ private fun WirdKhatma.isPlanned(
     since: Int,
 ): Boolean =
     when {
-        end == null -> plan.end == null && rate == plan.rate
+        // Ten pages after a hizb a day are no hizb: its days end with the hizb, and differ.
+        end == null -> plan.end == null && rate == plan.rate && quarters == plan.quarters
 
         // A month from the day it was planned on, which is not a month from today.
         template == WirdTemplate.MONTH -> end == plan.end || end - since + 1 == DAYS_IN_MONTH

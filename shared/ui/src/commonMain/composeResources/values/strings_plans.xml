@@ -10,4 +10,6 @@
     <string name="plans_raise_line">يبقى الموعد %1$s.</string>
     <string name="plans_move">أخّر الموعد</string>
     <string name="plans_move_line">يبقى المقدار %1$s في اليوم.</string>
+    <!-- When the later day leaves less for a day than before -->
+    <string name="plans_move_less">المقدار %1$s في اليوم.</string>
 </resources>

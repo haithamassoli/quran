@@ -53,7 +53,7 @@ private fun ahead(
 @Serializable
 data class WirdWay(
     val command: WirdCommand.Plan,
-    /** Pages on the next day of reading. */
+    /** Pages of the first day with some left to read: today, or the next day of reading once today is done. */
     val rate: Int,
     val end: Int,
 )
@@ -88,9 +88,10 @@ fun khatmaLate(
     // What today read beyond the most it can ask for, or on a day of rest, is off the days after it already.
     val ofToday = if (record.khatmaDays.asks(today)) minOf(readToday, most) else 0
     val late = days * most < khatma.left + ofToday
-    // Pages of today are read already: the days after it have the rest.
-    val from = if (readToday > 0) today + 1 else today
-    val later = record.lastDay(from, ceilDiv(khatma.left, khatma.rate))?.takeIf { late }
+    // Today still has the rest of its portion, and nothing once that is read.
+    val open = readToday < khatma.rate && record.khatmaDays.asks(today)
+    val left = khatma.left + if (open) readToday else 0
+    val later = record.lastDay(if (open) today else today + 1, ceilDiv(left, khatma.rate))?.takeIf { late }
     return later?.let { record.finishingBy(it, today) }?.let { move ->
         val raise = if (days == 0) null else record.finishingBy(end, today)
         WirdLate(khatma.rate, end, raise?.takeIf { it.rate in khatma.rate + 1..MOST_PAGES }, move)
@@ -108,11 +109,9 @@ private fun WirdRecord.finishingBy(
             WirdKhatmaPlan(end = by, weekdays = amounts.indices.filter { amounts[it] > 0 }.toSet()),
         )
     val after = after(command, today)
-    val khatma = after.khatma ?: return null
-    // Not the rate of the plan, which today is one of the days of: once it was read, the days after it have the rest.
-    val from = if (readOn(today).khatma > 0) today + 1 else today
-    val next = (from..by).firstOrNull { after.khatmaDays.asks(it) } ?: today
-    return WirdWay(command, khatma.portion(after.readOn(next), after.khatmaDays), by)
+    // Not the rate of the plan: a day that read more than its part leaves less to the days after it.
+    val next = (today..by).firstOrNull { after.stand(WirdKind.KHATMA, after.readOn(it), today).pending } ?: return null
+    return WirdWay(command, after.portion(after.readOn(next)), by)
 }
 
 /** Three juz a day, as in the quickest khatma that is offered. */
