@@ -4,18 +4,34 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.wird.WirdAhead
+import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.after
+import com.haithamassoli.aywabayan.core.wird.khatmaAhead
 import com.haithamassoli.aywabayan.core.wird.nextRamadan
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
+import com.haithamassoli.aywabayan.ui.hifz.FirstDay
+import com.haithamassoli.aywabayan.ui.hifz.FirstDays
 import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.NumberRow
+import com.haithamassoli.aywabayan.ui.hifz.Quiet
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.juzName
 import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.wird_a_day
+import com.haithamassoli.aywabayan.ui.resources.wird_ahead_ayah
+import com.haithamassoli.aywabayan.ui.resources.wird_ahead_ayahs
+import com.haithamassoli.aywabayan.ui.resources.wird_ahead_page
+import com.haithamassoli.aywabayan.ui.resources.wird_ahead_pages
+import com.haithamassoli.aywabayan.ui.resources.wird_ahead_surahs
+import com.haithamassoli.aywabayan.ui.resources.wird_fact_amount
+import com.haithamassoli.aywabayan.ui.resources.wird_in_day
+import com.haithamassoli.aywabayan.ui.resources.wird_in_day_about
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_at
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_by_date
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_by_rate
@@ -27,6 +43,8 @@ import com.haithamassoli.aywabayan.ui.resources.wird_khatma_plan
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_ramadan
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_ramadan_hint
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma_two_months
+import com.haithamassoli.aywabayan.ui.resources.wird_missed_by_date
+import com.haithamassoli.aywabayan.ui.resources.wird_missed_by_rate
 import com.haithamassoli.aywabayan.ui.resources.wird_scope
 import com.haithamassoli.aywabayan.ui.resources.wird_scope_from
 import com.haithamassoli.aywabayan.ui.resources.wird_scope_juz
@@ -35,7 +53,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_scope_to
 import com.haithamassoli.aywabayan.ui.resources.wird_scope_whole
 import org.jetbrains.compose.resources.stringResource
 
-/** A day to finish the khatma by, or so many pages a day. */
+/** A day to finish the khatma by, or so much a day, and what a day that is missed does to it. */
 @Composable
 internal fun KhatmaAmount(
     now: WirdShown,
@@ -50,19 +68,85 @@ internal fun KhatmaAmount(
             { change(draft.copy(dated = it == 0)) },
             ListItemDefaults.shapes(),
         )
-        if (draft.dated) Dates(now.today, draft, draft.waits(now), change)
+        if (draft.dated) Dates(now.today, draft, draft.waits(now), change) else Units(draft, change)
     }
-    if (!draft.dated) {
-        val most = draft.last - draft.first + 1
-        val rate = draft.rate.coerceAtMost(most)
-        WirdStepper(
-            rate,
-            stringResource(Res.string.wird_a_day, unitText(rate, pages = true)),
-            1..most,
-            coarse = false,
-        ) { change(draft.copy(rate = it)) }
+    if (!draft.dated) Portion(draft, change)
+    // As the core has it: `portion` of `WirdKhatmas.kt`.
+    Quiet(stringResource(if (draft.dated) Res.string.wird_missed_by_date else Res.string.wird_missed_by_rate))
+}
+
+/** What the days are counted in, where the part of the mushaf is long enough for more than pages. */
+@Composable
+private fun Units(
+    draft: KhatmaDraft,
+    change: (KhatmaDraft) -> Unit,
+) {
+    val units = draft.units
+    if (units.size == 1) return
+    SettingsChoicesRow(
+        stringResource(Res.string.wird_fact_amount),
+        units.map { stringResource(it.label) },
+        units.indexOf(draft.asked.unit),
+        { change(draft.countedIn(units[it])) },
+        ListItemDefaults.shapes(),
+    )
+}
+
+@Composable
+private fun Portion(
+    draft: KhatmaDraft,
+    change: (KhatmaDraft) -> Unit,
+) {
+    val portion = draft.asked
+    val unit = portion.unit
+    WirdStepper(
+        portion.count,
+        if (unit == KhatmaUnit.PAGES) {
+            stringResource(Res.string.wird_in_day)
+        } else {
+            stringResource(Res.string.wird_in_day_about, counted(portion.pages, formsAfter(pages = true)))
+        },
+        1..draft.most(unit),
+        coarse = false,
+        amount = counted(portion.count, unit.forms),
+        title = stringResource(Res.string.wird_a_day, stringResource(unit.label)),
+    ) { change(draft.copy(portion = KhatmaPortion(unit, it))) }
+}
+
+/** «أيامك الأولى» of the khatma that [command] saves. Worked out once for each: stepping changes it at every tap. */
+@Composable
+internal fun KhatmaDays(
+    now: WirdShown,
+    command: WirdCommand,
+) {
+    val today = now.today
+    val days = remember(now, command) { khatmaAhead(now.record.after(command, today), today, FIRST_DAYS) }
+    FirstDays(days.map { FirstDay(comingDay(it.day, today), it.place(), it.pages()) })
+}
+
+/** «البقرة ١٤٢–٢٥٢», «البقرة ٢٥٣ – آل عمران ٩٢». */
+@Composable
+private fun WirdAhead.place(): String {
+    val from = fromAyah.toArabicIndicDigits()
+    val to = toAyah.toArabicIndicDigits()
+    val surah = surahName(fromSurah)
+    return when {
+        fromSurah != toSurah -> stringResource(Res.string.wird_ahead_surahs, surah, from, surahName(toSurah), to)
+
+        // The ayah of the debt fills its page.
+        fromAyah == toAyah -> stringResource(Res.string.wird_ahead_ayah, surah, from)
+
+        else -> stringResource(Res.string.wird_ahead_ayahs, surah, from, to)
     }
 }
+
+@Composable
+private fun WirdAhead.pages(): String =
+    if (first == last) {
+        stringResource(Res.string.wird_ahead_page, first.toArabicIndicDigits())
+    } else {
+        stringResource(Res.string.wird_ahead_pages, first.toArabicIndicDigits(), last.toArabicIndicDigits())
+    }
 
 /** What it is of, the mushaf or a part of it, on which days, and the page it goes on from. */
 @Composable
@@ -158,3 +242,4 @@ private fun Dates(
 }
 
 private const val FARTHEST_END = 999
+private const val FIRST_DAYS = 3

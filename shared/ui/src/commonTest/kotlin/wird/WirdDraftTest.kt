@@ -103,4 +103,53 @@ class WirdDraftTest {
             assertEquals(scope.first, again.scope)
         }
     }
+
+    /** The record keeps quarters alone, so the unit is found again; a khatma saved as it was found stays as it is. */
+    @Test
+    fun aKhatmaInQuartersOpensInItsLargestUnitAndSavesTheSame() {
+        val portions =
+            mapOf(
+                3 to KhatmaPortion(KhatmaUnit.QUARTERS, 3),
+                12 to KhatmaPortion(KhatmaUnit.AHZAB, 3),
+                16 to KhatmaPortion(KhatmaUnit.AJZA, 2),
+            )
+        for ((quarters, portion) in portions) {
+            val record = WirdRecord().after(WirdCommand.Khatma(WirdKhatmaPlan(quarters = quarters), TODAY), TODAY)
+            val draft = draftOf(shown(record), WirdOne(WirdKind.KHATMA), null)
+            assertEquals(portion, draft.khatma.asked)
+            assertEquals(record, record.after(draft.command(shown(record)), TODAY))
+        }
+    }
+
+    @Test
+    fun anotherUnitAsksForAboutAsMuchAndSavesIt() {
+        val now = shown()
+        val draft = draftOf(now, null, WirdTemplate.MONTH).run { copy(khatma = khatma.copy(dated = false)) }
+        val counts = mapOf(KhatmaUnit.QUARTERS to 8, KhatmaUnit.AHZAB to 2, KhatmaUnit.AJZA to 1)
+        for ((unit, count) in counts) {
+            val khatma = draft.khatma.countedIn(unit)
+            assertEquals(KhatmaPortion(unit, count), khatma.asked)
+            assertEquals(8, khatma.plan.quarters, unit.name)
+            assertEquals(20, khatma.countedIn(KhatmaUnit.PAGES).plan.rate, unit.name)
+            assertEquals(null, khatma.countedIn(KhatmaUnit.PAGES).plan.quarters)
+            // By a day, the amount is worked out from it.
+            assertEquals(null, khatma.copy(dated = true).plan.quarters)
+        }
+    }
+
+    @Test
+    fun noPortionIsLongerThanThePartOfTheMushafAndTheChoiceComesBackWithTheWhole() {
+        val two = KhatmaPortion(KhatmaUnit.AJZA, 2)
+        val khatma = draftOf(shown(), null, WirdTemplate.MONTH).khatma.copy(dated = false, portion = two)
+        for (juz in 1..30) {
+            val one = khatma.over(KhatmaScope.JUZ, juz)
+            assertEquals(KhatmaPortion(KhatmaUnit.AJZA, 1), one.asked, "$juz")
+            assertEquals(8, one.most(KhatmaUnit.QUARTERS), "$juz")
+        }
+        // «الملك» is shorter than a hizb.
+        val mulk = khatma.over(KhatmaScope.SURAH, 67)
+        assertEquals(KhatmaPortion(KhatmaUnit.PAGES, mulk.last - mulk.first + 1), mulk.asked)
+        assertEquals(false, KhatmaUnit.AHZAB in mulk.units)
+        assertEquals(two, mulk.over(KhatmaScope.WHOLE).asked)
+    }
 }

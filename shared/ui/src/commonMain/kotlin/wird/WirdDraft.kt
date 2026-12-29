@@ -116,7 +116,7 @@ private fun KhatmaDraft.planned(
 ) = copy(
     dated = plan.end != null,
     end = plan.end ?: end,
-    rate = plan.rate,
+    portion = khatmaPortion(plan.rate, plan.quarters),
     weekdays = plan.weekdays,
     ramadan =
         from > today,
@@ -189,7 +189,7 @@ private fun khatmaDraft(now: WirdShown): KhatmaDraft {
         KhatmaDraft(
             dated = khatma == null || khatma.end != null,
             end = khatma?.end ?: (today + DAYS_IN_MONTH - 1),
-            rate = khatma?.rate ?: PAGES_IN_JUZ,
+            portion = khatmaPortion(khatma?.rate ?: PAGES_IN_JUZ, khatma?.quarters),
             weekdays =
                 days.indices
                     .filter { days[it] > 0 }
