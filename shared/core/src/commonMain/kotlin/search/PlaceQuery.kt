@@ -34,6 +34,7 @@ sealed interface PlaceQuery {
  */
 fun placeOf(query: String): PlaceQuery? {
     val text = ArabicNormalizer.normalize(query).withAsciiDigits().lowercase()
+    if (NEGATIVE.containsMatchIn(text)) return null
     val numbered = NUMBERED.matchEntire(text)?.destructured
     return if (numbered == null) namedJuz(text) else numberedPlace(numbered)
 }
@@ -69,6 +70,9 @@ private fun namedJuz(text: String): PlaceQuery.Juz? {
 
 /** A name, the number of a surah before a colon, and the last number, with whatever parts them left out. */
 private val NUMBERED = Regex("""(.*?)[\s:،,-]*(?:(?<![0-9])([0-9]{1,3})\s*:\s*)?(?<![0-9])([0-9]{1,3})""")
+
+/** The minus of a number, which the hyphen between a name and its number is not. */
+private val NEGATIVE = Regex("""(?:^|\s)-[0-9]""")
 
 // As [ArabicNormalizer] leaves them.
 private val PAGE_WORDS = setOf("صفحه", "الصفحه", "page")

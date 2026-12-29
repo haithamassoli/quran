@@ -21,6 +21,8 @@ class PlaceQueryTest {
                 "سورة البقرة آية ٢٥٥",
                 "البقرة، الآية ٢٥٥",
                 "البقرة: ٢٥٥",
+                "البقرة-٢٥٥",
+                "البقرة - ٢٥٥",
                 "البقرة ٢:٢٥٥",
                 "٢:٢٥٥",
                 "al-Baqarah 255",
@@ -44,7 +46,17 @@ class PlaceQueryTest {
     @Test
     fun aPlaceThatDoesNotExistIsText() {
         val others =
-            listOf("البقرة ٢٨٧", "البقرة ٣:٢٥٥", "صفحة ٦٠٥", "جزء ٣١", "حزب ٦١", "جزء من آية", "البقرة ٠")
+            listOf(
+                "البقرة ٢٨٧",
+                "البقرة ٣:٢٥٥",
+                "صفحة ٦٠٥",
+                "جزء ٣١",
+                "حزب ٦١",
+                "جزء من آية",
+                "البقرة ٠",
+                "صفحة -٥",
+                "-2:255",
+            )
         for (query in others) assertNull(placeOf(query), query)
     }
 
