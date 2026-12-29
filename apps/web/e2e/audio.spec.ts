@@ -398,7 +398,7 @@ for (const [vertical, width, height] of [
     );
     const goTo = async (ayah: number) => {
       await button(page, "البحث").click();
-      await page.getByRole("textbox").fill(`1:${ayah}`);
+      await page.getByRole("textbox").fill("نتيجة");
       await page.getByText(`نتيجة ${ayah}`).click();
       await expect(page.getByRole("textbox")).toHaveCount(0);
     };
