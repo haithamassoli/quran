@@ -45,6 +45,18 @@ class WirdDraftTest {
         )
     }
 
+    /** Another device began one while «تخصيص» was open: saving must not take it back to the page of the preview. */
+    @Test
+    fun aKhatmaBegunElsewhereKeepsItsPage() {
+        val draft = draftOf(shown(), null, WirdTemplate.MONTH, at = 50)
+        val record =
+            WirdRecord().after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), TODAY, at = 100), TODAY)
+        assertEquals(100, draft.khatma.page(record.khatma))
+        assertEquals(100, record.after(draft.command(shown(record)), TODAY).khatma?.next)
+        val said = draft.copy(khatma = draft.khatma.copy(at = 120))
+        assertEquals(120, record.after(said.command(shown(record)), TODAY).khatma?.next)
+    }
+
     @Test
     fun lookingAtAnotherPartOfTheMushafDoesNotMoveTheKhatma() {
         val record =

@@ -8,9 +8,16 @@ import { Sheet } from "../sheet";
 import { sidewaysQuery, useMedia } from "../window-shape";
 import { Custom } from "./custom";
 import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
-import { Gallery, Preview } from "./gallery";
+import { Gallery, offersOf, Preview } from "./gallery";
 import { ByHand } from "./hand";
-import type { Command, Offer, Progress as Period, PlanCommand, Which } from "./model";
+import {
+  type Command,
+  type Offer,
+  offerNow,
+  type Progress as Period,
+  type PlanCommand,
+  type Which,
+} from "./model";
 import { Halves, icons, keyOf, Tabs, wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { useWird } from "./store";
@@ -24,7 +31,8 @@ type Screen =
   | { at: "home" }
   /** The wirds to begin, for a reader who has one already: without any, they are the home itself. */
   | { at: "gallery" }
-  | { at: "preview"; offer: Offer }
+  /** One of them, a new khatma from the page [start]. */
+  | { at: "preview"; template: Offer["template"]; start?: number }
   /** A wird made by hand, from what an offer has. */
   | { at: "custom"; start?: PlanCommand }
   | { at: "hand"; tafsir: boolean; pages: boolean }
@@ -124,12 +132,16 @@ export function WirdSheet({
     <Gallery
       wird={wird}
       words={words}
-      pick={(offer) => go({ at: "preview", offer })}
+      pick={(offer) => go({ at: "preview", template: offer.template })}
       edit={(which) => go({ at: "edit", which })}
       openHifz={onHifz}
       custom={() => go({ at: "custom" })}
     />
   );
+  const offer =
+    screen.at === "preview"
+      ? offerNow(offersOf(book, today), screen.template, screen.start)
+      : undefined;
   const edited = screen.at === "edit" ? screen.which : null;
   return (
     <Sheet
@@ -215,26 +227,17 @@ export function WirdSheet({
             )}
           </>
         )}
-        {screen.at === "gallery" && gallery}
-        {screen.at === "preview" && (
+        {(screen.at === "gallery" || (screen.at === "preview" && !offer)) && gallery}
+        {screen.at === "preview" && offer && (
           <Preview
-            offer={screen.offer}
+            offer={offer}
             wird={wird}
             words={words}
             page={page}
             // Kept on the way to «تخصيص» and back.
-            startAt={(at) =>
-              screen.offer.command.type === "khatma" &&
-              setWay([
-                ...way.slice(0, -1),
-                {
-                  at: "preview",
-                  offer: { ...screen.offer, command: { ...screen.offer.command, at } },
-                },
-              ])
-            }
-            begin={() => begin(screen.offer.command)}
-            customize={() => go({ at: "custom", start: screen.offer.command })}
+            startAt={(start) => setWay([...way.slice(0, -1), { ...screen, start }])}
+            begin={() => begin(offer.command)}
+            customize={() => go({ at: "custom", start: offer.command })}
           />
         )}
         {screen.at === "custom" && (

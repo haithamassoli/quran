@@ -430,9 +430,11 @@ export function KhatmaEdit({
   const same = (of: number, to: number) => going?.first === of && going.last === to;
   /** Where the reader is in a part of the mushaf: on from the page of the khatma under way, when it is that part. */
   const placeIn = (of: number, to: number) => (going && same(of, to) ? going.next : of);
-  // Until the reader says another page it is the one the record knows, which another device can move meanwhile.
-  const [said, setSaid] = useState(start?.type === "khatma" ? (start.at ?? null) : null);
-  const at = said ?? placeIn(firstPage, lastPage);
+  // Until the reader says another page it is the one the record knows, which another device can move meanwhile. The
+  // page chosen in the preview is for a new khatma alone: one that another device began in the meantime keeps its own.
+  const [offeredAt, setOfferedAt] = useState(start?.type === "khatma" ? start.at : null);
+  const [said, setSaid] = useState<number | null>(null);
+  const at = said ?? (same(firstPage, lastPage) ? null : offeredAt) ?? placeIn(firstPage, lastPage);
   const most = lastPage - firstPage + 1;
   const [asking, setAsking] = useState(false);
   const begun = going !== null && same(firstPage, lastPage) && going.from <= today;
@@ -524,6 +526,7 @@ export function KhatmaEdit({
             onChange={(next) => {
               setRange(next);
               setSaid(null);
+              setOfferedAt(null);
               setAsking(false);
             }}
             words={words}
