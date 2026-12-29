@@ -37,6 +37,8 @@ data class ProgressReport(
 data class ReportHifz(
     /** Pages memorized in all; `null` when the reader hides the counts, as every number of the memorization then is. */
     val known: Int?,
+    /** Something was recited in the span, also when the days of it are not counted for the reader. */
+    val recited: Boolean,
     /** Pages memorized in the span. */
     val learned: Int?,
     /** Where they are, the latest surahs of the mushaf last. */
@@ -77,7 +79,7 @@ fun progressReport(
         from = period.first,
         to = today,
         figures = shown,
-        hifz = hifz.report(period, today).takeIf { it.says || (shown.recited ?: 0) > 0 },
+        hifz = hifz.report(period, today, recited = (figures.recited ?: 0) > 0).takeIf { it.says },
         days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.says } else emptyList(),
     )
 }
@@ -88,11 +90,12 @@ private val ActiveDay.says get() = minutes > 0 || pages > 0 || recited
 /** Whether any line of it would be on the page. */
 private val ReportHifz.says
     get() =
-        goal != null || target != null || places.isNotEmpty() || spots.isNotEmpty() || (known ?: 0) > 0
+        recited || goal != null || target != null || places.isNotEmpty() || spots.isNotEmpty() || (known ?: 0) > 0
 
 private fun HifzRecord.report(
     period: IntRange,
     today: Int,
+    recited: Boolean,
 ): ReportHifz {
     val view = hifzView(on(today), today)
     val learned = units.flatMap { it.learnedIn(period) }
@@ -101,6 +104,7 @@ private fun HifzRecord.report(
     val quiet = plan.quiet
     return ReportHifz(
         known = view.totals.known.takeUnless { quiet },
+        recited = recited,
         learned = pages.takeUnless { quiet },
         places = places.take(SHOWN_PLACES),
         more = places.size > SHOWN_PLACES,
@@ -112,19 +116,12 @@ private fun HifzRecord.report(
 
 /** The parts of it that were memorized in the [period], each as a unit of its own. */
 private fun HifzUnit.learnedIn(period: IntRange): List<HifzUnit> {
-    val ayahs = lessons.filter { it.day in period }.flatMapTo(mutableSetOf()) { it.from..it.to }
+    val then = lessons.filter { it.day in period }
     return (from..to)
-        .filter { it in ayahs }
-        .fold(mutableListOf()) { parts, ayah ->
-            val last = parts.lastOrNull()
-            if (last?.to ==
-                ayah - 1
-            ) {
-                parts[parts.lastIndex] = last.copy(to = ayah)
-            } else {
-                parts += HifzUnit(id, ayah, ayah)
-            }
-            parts
+        .filter { ayah -> then.any { ayah in it.from..it.to } }
+        .fold(emptyList()) { parts, ayah ->
+            val last = parts.lastOrNull()?.takeIf { it.to == ayah - 1 }
+            if (last == null) parts + HifzUnit(id, ayah, ayah) else parts.dropLast(1) + last.copy(to = ayah)
         }
 }
 

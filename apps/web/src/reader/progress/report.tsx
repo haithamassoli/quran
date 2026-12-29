@@ -58,7 +58,7 @@ export function ReportView({ wird, hifz, words }: Records) {
               type="button"
               className="primary-btn wird-main flex-1"
               disabled={empty}
-              onClick={() => print(`${t("heading")} ${words.wird.day(report.to)}`)}
+              onClick={() => print(`${t("heading")} ${words.wird.day(report.to, report.to)}`)}
             >
               <Printer aria-hidden className="size-5" />
               {t("print")}
@@ -126,6 +126,7 @@ function Paper({ report, words }: { report: Report; words: ProgressWords }) {
                 [t("recited"), figures.recited && count(figures.recited)],
               ]}
             />
+            {hifz.recited && figures.recited === null && <p>{t("heard")}</p>}
             <Line label={t("places")}>
               {hifz.places.length > 0 &&
                 t(hifz.more ? "more" : "list", { list: hifz.places.map(placeText).join("، ") })}

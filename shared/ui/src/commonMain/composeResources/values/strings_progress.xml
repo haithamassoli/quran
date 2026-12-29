@@ -76,6 +76,8 @@
     <string name="progress_report_places">الجديد</string>
     <string name="progress_report_goal">الهدف</string>
     <string name="progress_report_spots">للمراجعة</string>
+    <!-- In place of the days of recitation, for a reader who hides the counts -->
+    <string name="progress_report_heard">سُمِّع من المحفوظ في هذه المدة.</string>
     <!-- A label and what it says; then an ayah, some ayahs, and a list that goes on -->
     <string name="progress_report_line">%1$s:</string>
     <string name="progress_report_ayah">%1$s %2$s</string>

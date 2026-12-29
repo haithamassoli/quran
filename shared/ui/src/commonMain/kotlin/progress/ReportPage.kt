@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.ui.resources.progress_report_ayah
 import com.haithamassoli.aywabayan.ui.resources.progress_report_done
 import com.haithamassoli.aywabayan.ui.resources.progress_report_goal
 import com.haithamassoli.aywabayan.ui.resources.progress_report_heading
+import com.haithamassoli.aywabayan.ui.resources.progress_report_heard
 import com.haithamassoli.aywabayan.ui.resources.progress_report_hifz
 import com.haithamassoli.aywabayan.ui.resources.progress_report_known
 import com.haithamassoli.aywabayan.ui.resources.progress_report_learned
@@ -129,6 +130,7 @@ private fun Hifz(
                 ?.let { Res.string.progress_report_recited to counted(it, DayFormsSubject) },
         ),
     )
+    if (hifz.recited && report.figures.recited == null) Words(stringResource(Res.string.progress_report_heard))
     if (hifz.places.isNotEmpty()) {
         val places = hifz.places.map { it.text() }.joinToString("، ")
         Line(

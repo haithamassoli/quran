@@ -43,6 +43,8 @@ export interface Report {
     /** Pages; `null`, as [learned], when the reader hides the counts of the memorization. */
     known: number | null;
     learned: number | null;
+    /** Something was recited, also when the days of it are not counted for the reader. */
+    recited: boolean;
     places: { surah: number; from: number; to: number }[];
     /** There are more places than the page has room for. */
     more: boolean;
