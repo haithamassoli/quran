@@ -65,6 +65,7 @@ export function DayMark({ bar, today, words }: { bar: Bar; today: number; words:
 
 /** − the amount +, the amount large between them. */
 export function Stepper({
+  display,
   value,
   unit,
   label,
@@ -74,6 +75,7 @@ export function Stepper({
   max = 600,
 }: {
   value: number;
+  display?: string;
   /** What the amount counts, under it. */
   unit: string;
   label: string;
@@ -94,7 +96,13 @@ export function Stepper({
         <Minus aria-hidden />
       </button>
       <output className="wird-amount" aria-live="polite">
-        <span className="block text-5xl leading-tight font-bold">{formatNumber(value)}</span>
+        <span
+          className={
+            display ? "block text-2xl font-bold" : "block text-5xl leading-tight font-bold"
+          }
+        >
+          {display ?? formatNumber(value)}
+        </span>
         <span className="block text-sm text-muted-foreground">{unit}</span>
       </output>
       <button

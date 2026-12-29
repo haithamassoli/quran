@@ -143,3 +143,35 @@ test("a new khatma begins at the page being read when the reader chooses it", as
     )
     .toBe("1-49");
 });
+
+test("moving a late khatma keeps the pages already read and the new date after reopening", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.clock.setFixedTime(new Date(2026, 0, 1, 12));
+  await page.goto("/page/50?open=wird");
+  await press(page, /^ختمة في شهر/);
+  await sheet(page).getByText("حيث تقرأ الآن").click();
+  await press(page, "ابدأ");
+  const khatma = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("aywabayan.wird") ?? "{}").khatma);
+  const before = await khatma();
+  await page.clock.setFixedTime(new Date(2026, 0, 20, 12));
+  await page.goto("/page/50?open=wird");
+  const adjust = sheet(page).getByRole("button", { name: "عدّل الخطة" });
+  await adjust.click();
+  const dialog = page.getByRole("dialog", { name: "كيف تدرك ختمتك؟" });
+  await dialog.getByRole("radio", { name: /أخّر الموعد/ }).check();
+  await page.keyboard.press("Escape");
+  await expect(adjust).toBeFocused();
+  expect(await khatma()).toEqual(before);
+  await adjust.click();
+  await dialog.getByRole("radio", { name: /أخّر الموعد/ }).check();
+  await dialog.getByRole("button", { name: "اعتمد" }).click();
+  await expect(adjust).toHaveCount(0);
+  await page.goto("/page/50?open=wird");
+  await expect(sheet(page).getByText("الختمة", { exact: true })).toBeVisible();
+  expect((await khatma()).read).toBe("1-49");
+  expect((await khatma()).end).toBeGreaterThan(before.end);
+  await expect(adjust).toHaveCount(0);
+});

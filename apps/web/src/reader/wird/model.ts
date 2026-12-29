@@ -192,7 +192,8 @@ export interface WirdAhead {
 
 /** One way to bring a late khatma back in order. */
 export interface Way {
-  command: PlanCommand;
+  /** Serialized as a concrete WirdCommand.Plan, without the sealed command's type. */
+  command: Omit<Extract<PlanCommand, { type: "plan" }>, "type">;
   /** Pages a day. */
   rate: number;
   end: number;

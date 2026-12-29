@@ -1679,6 +1679,14 @@
     "startPage": "ابدأ من الصفحة",
     "goal": "هدفي",
     "goalNone": "بلا هدف",
+    "firstDays": "أيامك الأولى",
+    "adjust": "عدّل الخطة",
+    "adopt": "اعتمد",
+    "raise": "زد المقدار",
+    "move": "أخّر الموعد",
+    "change": "من {from} إلى {to}",
+    "keepDate": "يبقى الموعد {day}.",
+    "keepAmount": "يبقى المقدار {amount} في اليوم.",
     "goalKind": {
       "exam": "اختبار",
       "taraweeh": "تراويح"
@@ -2156,6 +2164,9 @@
       "khatma": "ورد الختمة"
     },
     "unit": {
+      "quarter": "أرباع",
+      "hizb": "أحزاب",
+      "juz": "أجزاء",
       "minutes": "دقائق",
       "pages": "صفحات",
       "open": "مفتوح"
@@ -2175,8 +2186,21 @@
     "endKhatmaHint": "يُنسى موضعك في هذه الختمة، ويبقى ما قرأته في تقدّمك.",
     "endYes": "أوقفه",
     "cancel": "إلغاء",
-    "khatmaByDate": "موعد أختم فيه",
-    "khatmaByRate": "صفحات في اليوم",
+    "khatmaByDate": "بموعد",
+    "khatmaByRate": "بمقدار يومي",
+    "aboutPages": "في اليوم، نحو {pages}",
+    "khatmaEnd": "تختم {day}",
+    "pageRange": "ص {range}",
+    "missByDate": "إن فاتك يوم توزّع ورده على ما بقي من الأيام، حتى ضعف وردك، ثم يتأخّر الختم.",
+    "missByRate": "إن فاتك يوم تأخّر الختم، ولا يزيد وردك.",
+    "lateBy": "بمقدارك الآن تختم في {day}، بعد موعدك بـ{days}.",
+    "adjustKhatma": "كيف تدرك ختمتك؟",
+    "keepsReading": "ما قرأته لا يتغيّر.",
+    "portion": {
+      "quarter": "{count, plural, one {ربع واحد} two {ربعان} few {{formatted} أرباع} many {{formatted} ربعًا} other {{formatted} ربع}}",
+      "hizb": "{count, plural, one {حزب واحد} two {حزبان} few {{formatted} أحزاب} many {{formatted} حزبًا} other {{formatted} حزب}}",
+      "juz": "{count, plural, one {جزء واحد} two {جزآن} few {{formatted} أجزاء} many {{formatted} جزءًا} other {{formatted} جزء}}"
+    },
     "khatmaIn": "أختم في",
     "khatmaWithin": {
       "month": "شهر",

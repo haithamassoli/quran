@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { dailyPlan, portionOf } from "./khatma";
 import { pagesOf, type Range, rangeOf } from "./range";
 
 it("finds again the part of the mushaf a khatma was planned for", () => {
@@ -14,4 +15,17 @@ it("finds again the part of the mushaf a khatma was planned for", () => {
   expect(pagesOf({ of: "surah", from: 18, to: 18 })).toEqual([293, 304]);
   // Pages no choice here makes are kept as they are.
   expect(rangeOf(10, 15)).toEqual({ of: "pages", from: 10, to: 15 });
+});
+
+it("edits an amount in the largest whole unit without saving its page estimate instead", () => {
+  for (const [size, unit, count] of [
+    [3, "quarter", 3],
+    [12, "hizb", 3],
+    [16, "juz", 2],
+  ] as const) {
+    const portion = portionOf({ quarters: size, rate: Math.round(size * 2.5) });
+    expect(portion).toEqual({ unit, count });
+    expect(dailyPlan(portion, 604)).toEqual({ quarters: size });
+  }
+  expect(dailyPlan(portionOf({ rate: 20 }), 604)).toEqual({ rate: 20 });
 });
