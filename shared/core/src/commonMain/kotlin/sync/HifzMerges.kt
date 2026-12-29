@@ -28,7 +28,12 @@ internal fun SyncKind.Both<HifzPlanRow>.mergedPlan(): HifzPlanRow {
             val value = if (mine[name] == before[name]) theirs[name] else mine[name]
             value?.let { name to it }
         }
-    return HifzPlanRow(syncJson.decodeFromJsonElement(serializer, JsonObject(fields.toMap())), started)
+    val plan = syncJson.decodeFromJsonElement(serializer, JsonObject(fields.toMap()))
+    // A goal set on one device and a target on the other: one of them can stay, and it is the one set here.
+    val both = plan.goal != null && plan.target != null
+    val here = mine["target"] != before["target"]
+    val one = if (both) plan.copy(goal = plan.goal.takeUnless { here }, target = plan.target.takeIf { here }) else plan
+    return HifzPlanRow(one, started)
 }
 
 /** Today's portion, recited here and there: what is done on either is done. */

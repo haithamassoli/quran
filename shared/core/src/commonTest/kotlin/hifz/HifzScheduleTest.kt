@@ -298,8 +298,13 @@ class HifzScheduleTest {
         val record = begun(HifzPlan(HifzPath.CONTINUE, newLines = 7, start = 22, goal = goal), juzs(1..1))
         val view = assertNotNull(hifzView(record, SUNDAY).goal)
         assertEquals(20, view.pagesLeft)
-        assertEquals(15, view.linesADay)
         assertEquals(false, view.onTime)
+        // The least that is enough, by the lessons the days will have.
+        val raise = assertNotNull(view.raise)
+        assertEquals(raise.newLines, view.linesADay)
+        assertEquals(true, hifzView(record.after(HifzCommand.Plan(raise), SUNDAY), SUNDAY).goal?.onTime)
+        val less = raise.copy(newLines = raise.newLines - 1)
+        assertEquals(false, hifzView(record.after(HifzCommand.Plan(less), SUNDAY), SUNDAY).goal?.onTime)
         assertNull(hifzView(record.on(SUNDAY + 21), SUNDAY + 21).goal)
     }
 

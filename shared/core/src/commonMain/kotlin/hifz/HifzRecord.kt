@@ -144,6 +144,11 @@ data class HifzPlan(
     /** No advice before this day. */
     val adviceFrom: Int? = null,
     val goal: HifzGoal? = null,
+    /**
+     * What the reader set out to memorize. Not a [HifzGoalKind]: a name an older app does not know would make the whole
+     * record unreadable to it, and a field is only left out. There is a [goal] or a target, never both.
+     */
+    val target: HifzTarget? = null,
     /** The counts and scores are hidden, for a reader they trouble. */
     val quiet: Boolean = false,
 )
@@ -165,6 +170,16 @@ data class HifzGoal(
     val firstPage: Int = 1,
     val lastPage: Int = 604,
     val nights: Int = 29,
+)
+
+/**
+ * Parts of the Quran to memorize, by the day [by] at the latest. Without a day it takes as long as the plan's amount
+ * makes it, and there is nothing to be late for.
+ */
+@Serializable
+data class HifzTarget(
+    val scope: HifzScope,
+    val by: Int? = null,
 )
 
 @Serializable

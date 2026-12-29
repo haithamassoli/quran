@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.core.hifz
 
-import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlin.math.ceil
 
 /** The whole view on [today]. Call it on a record that is [on] that day. */
@@ -21,6 +20,7 @@ fun hifzView(
         advice = record.advice(today, states),
         away = lastDay?.let { today - it }?.takeIf { it >= LONG_AWAY },
         goal = record.goalView(today),
+        target = record.targetView(today),
         activeDays = record.active.count { it in today - ACTIVE_WINDOW + 1..today },
         juzToTest = record.juzToTest(),
     )
@@ -92,10 +92,12 @@ private fun List<HifzUnit>.totals(
  * How much of its page a unit is. Not its lines out of fifteen: the headings of the surahs are no lines of text, and the
  * whole mushaf would come out fifteen pages short.
  */
-private val HifzUnit.share: Double get() = lines.toDouble() / MushafUnits.linesOnPage(mushaf.page)
+internal val HifzUnit.share: Double get() = lines.toDouble() / MushafUnits.linesOnPage(mushaf.page)
+
+internal val MushafUnit.share: Double get() = lines().toDouble() / MushafUnits.linesOnPage(page)
 
 /** Any part of a page counts for one. The shares of a whole page do not add up to exactly one. */
-private fun pagesOf(shares: Double) = ceil(shares - ROUNDING).toInt()
+internal fun pagesOf(shares: Double) = ceil(shares - ROUNDING).toInt()
 
 private fun HifzRecord.map(
     states: Map<Int, HifzState>,
@@ -137,23 +139,6 @@ private fun HifzRecord.spots(): List<HifzSpot> =
                 .map { (ayah, days) -> HifzSpot(unit.mushaf.surah, ayah, days.size, days.max()) }
         }.sortedWith(compareByDescending<HifzSpot> { it.times }.thenByDescending { it.last })
         .take(SHOWN_SPOTS)
-
-private fun HifzRecord.goalView(today: Int): HifzGoalView? {
-    val goal = plan.goal?.takeIf { today <= it.lastDay } ?: return null
-    val known = units.associateBy { it.id }
-    val all = (goal.firstPage..goal.lastPage).flatMap(MushafUnits::ofPage)
-    val left = all.sumOf { it.lines() } - all.sumOf { known[it.id]?.lines ?: 0 }
-    val days = goal.day - today
-    val aDay = ceilDiv(left, days.coerceAtLeast(1))
-    return HifzGoalView(
-        goal = goal,
-        daysLeft = days,
-        pagesLeft = pagesOf(goal.lastPage - goal.firstPage + 1 - all.sumOf { known[it.id]?.share ?: 0.0 }),
-        linesADay = aDay,
-        onTime = aDay == 0 || aDay <= plan.newLines * plan.weekdays.size / DAYS_IN_WEEK,
-        tonight = goal.night(1 - days).map { it.page }.distinct(),
-    )
-}
 
 internal fun HifzRecord.juzToTest(): Int? {
     val known =
