@@ -45,7 +45,7 @@ export function AnnotationLayer({
   children,
 }: {
   surface: string;
-  /** What lets go of the selection when it changes: the tafsir mode's page. */
+  /** What lets go of the selection when it changes: the tafsir mode's page, the ayah of the study sheet. */
   scope?: number;
   children: ReactNode;
 }) {
