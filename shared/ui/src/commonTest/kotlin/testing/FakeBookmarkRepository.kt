@@ -50,15 +50,23 @@ internal class FakeBookmarkRepository(
         id: Long,
         key: AyahKey,
         source: String?,
-    ) {
+    ): BookmarkPlacement {
         gate?.let {
             gate = null
             it.await()
         }
-        change(id) { it.copy(placement = BookmarkPlacement(key, tick(), source)) }
+        val placement = BookmarkPlacement(key, tick(), source)
+        change(id) { it.copy(placement = placement) }
+        return placement
     }
 
     override suspend fun unplace(id: Long) = change(id) { it.copy(placement = null) }
+
+    override suspend fun putBack(
+        id: Long,
+        before: BookmarkPlacement?,
+        after: BookmarkPlacement?,
+    ) = change(id) { if (it.placement == after) it.copy(placement = before) else it }
 
     override suspend fun create(
         name: String?,

@@ -27,11 +27,9 @@ import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkDialog
-import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkRow
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkHereRow
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
-import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
 import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
-import com.haithamassoli.aywabayan.ui.bookmarks.title
 import com.haithamassoli.aywabayan.ui.bookmarks.unusedColor
 import com.haithamassoli.aywabayan.ui.designsystem.SystemBack
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionTile
@@ -76,7 +74,7 @@ import org.jetbrains.compose.resources.stringResource
  * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, a row of tiles
  * («استمع»، «المفضلة»، «ملاحظة»), then the «تفسير الآية» card.
  *
- * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
+ * As in the Ayah app, the bookmark card offers the bookmark placed last («انقل الفاصل الأصفر إلى هنا») and «فاصل آخر…», which
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
  * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
  * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
@@ -108,12 +106,13 @@ internal fun AyahActionsContent(
         onCopy = onCopy,
     )
     val bookmarks = state.bookmarks
+    val isHere: (BookmarkSlot) -> Boolean = { it.placed?.marks(state.ayah, null) == true }
     // Around each scroll's content: clear of the header above and of the navigation bar below.
     val inside = sheetBodyPadding()
     // One for both pages: each branch with its own would find its page already there, and show it at once.
     val fade = Modifier.fadesInOn(allBookmarks)
     if (allBookmarks && bookmarks != null) {
-        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, fade)
+        AllBookmarksPage(bookmarks, isHere, onToggleBookmark, onCreateBookmark, inside, fade)
     } else {
         // On a phone on its side, the bookmarks on the right, and the rest (listening, favorite, note, tafsir) on the
         // left: every action above the fold.
@@ -122,7 +121,7 @@ internal fun AyahActionsContent(
             modifier = fade,
             columnGap = 0.dp,
             columnPadding = inside,
-            first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
+            first = { QuickBookmarkCard(bookmarks, isHere, onToggleBookmark, onOther = { allBookmarks = true }) },
             second = {
                 val listen =
                     onListen?.let {
@@ -171,10 +170,11 @@ internal fun TafsirActionsContent(
         onBack = if (allBookmarks && !allBookmarksFirst) ({ allBookmarks = false }) else null,
     ) {}
     val bookmarks = state.bookmarks
+    val isHere: (BookmarkSlot) -> Boolean = { it.placed?.marks(state.ayah, source) == true }
     val inside = sheetBodyPadding()
     val fade = Modifier.fadesInOn(allBookmarks)
     if (allBookmarks && bookmarks != null) {
-        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, fade)
+        AllBookmarksPage(bookmarks, isHere, onToggleBookmark, onCreateBookmark, inside, fade)
     } else if (!allBookmarks) {
         // As the ayah's own actions: the bookmarks on the right, the favorite, the note and the copy on the left.
         SheetColumns(
@@ -182,7 +182,7 @@ internal fun TafsirActionsContent(
             modifier = fade,
             columnGap = 0.dp,
             columnPadding = inside,
-            first = { QuickBookmarkCard(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) },
+            first = { QuickBookmarkCard(bookmarks, isHere, onToggleBookmark, onOther = { allBookmarks = true }) },
             second = {
                 val copy = stringResource(Res.string.tafsir_mark_copy)
                 SavedActions(
@@ -200,6 +200,7 @@ internal fun TafsirActionsContent(
 @Composable
 private fun AllBookmarksPage(
     bookmarks: List<BookmarkSlot>,
+    isHere: (BookmarkSlot) -> Boolean,
     onToggleBookmark: (id: Long) -> Unit,
     onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
     inside: PaddingValues,
@@ -210,7 +211,7 @@ private fun AllBookmarksPage(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(inside),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
+        GroupedCard { AllBookmarkRows(bookmarks, isHere, onToggleBookmark, onNew = { creating = true }) }
         if (creating) {
             BookmarkDialog(
                 slot = null,
@@ -229,12 +230,11 @@ private fun AllBookmarksPage(
 @Composable
 private fun AllBookmarkRows(
     bookmarks: List<BookmarkSlot>,
+    isHere: (BookmarkSlot) -> Boolean,
     onToggle: (Long) -> Unit,
     onNew: () -> Unit,
 ) {
-    bookmarks.forEach { slot ->
-        BookmarkRow(slot = slot, title = slot.title(), onClick = { onToggle(slot.id) })
-    }
+    bookmarks.forEach { slot -> BookmarkHereRow(slot, isHere(slot)) { onToggle(slot.id) } }
     BookmarkActionRow(
         title = stringResource(Res.string.bookmark_new),
         onClick = onNew,
@@ -249,6 +249,7 @@ private fun AllBookmarkRows(
 @Composable
 private fun QuickBookmarkCard(
     bookmarks: List<BookmarkSlot>?,
+    isHere: (BookmarkSlot) -> Boolean,
     onToggleBookmark: (id: Long) -> Unit,
     onOther: () -> Unit,
 ) {
@@ -256,7 +257,7 @@ private fun QuickBookmarkCard(
     val quick = bookmarks.lastUsed()
     GroupedCard {
         if (quick != null) {
-            BookmarkRow(slot = quick, title = quick.fullTitle(), onClick = { onToggleBookmark(quick.id) })
+            BookmarkHereRow(quick, isHere(quick)) { onToggleBookmark(quick.id) }
         }
         BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
     }

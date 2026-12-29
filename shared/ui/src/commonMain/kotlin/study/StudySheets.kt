@@ -38,6 +38,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
+import com.haithamassoli.aywabayan.ui.bookmarks.rememberBookmarkNotice
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
@@ -159,10 +160,11 @@ private fun AyahActionsBody(
 ) {
     val copy = rememberCopier()
     val copied = stringResource(Res.string.study_copied_ayah)
+    val say = rememberBookmarkNotice()
     val hasSimilar = rememberSimilarTable(wanted = onSimilar != null)?.of(ayah).orEmpty().isNotEmpty()
     AyahActionsContent(
         state = state,
-        onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
+        onToggleBookmark = { id -> viewModel.toggleBookmark(id, say, onDone = onDismiss) },
         onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
         onShare = onShare,
         onCopy = {
@@ -203,13 +205,14 @@ internal fun TafsirActionsSheet(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val copy = rememberCopier()
     val copied = stringResource(Res.string.tafsir_mark_copied)
+    val say = rememberBookmarkNotice()
     StudySheet(onDismiss = onDismiss) {
         TafsirActionsContent(
             state = state,
             source = target.source,
             title = target.title,
             allBookmarksFirst = allBookmarksFirst,
-            onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
+            onToggleBookmark = { id -> viewModel.toggleBookmark(id, say, onDone = onDismiss) },
             onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
             onCopy = {
                 copy(tafsirCopyText(target.key, state.ayahText, target.title, target.text), copied)
@@ -382,11 +385,12 @@ private fun rememberPanelAyahActions(
     val quick = bookmarks?.let { list -> list.firstOrNull { it.id == pinned } ?: list.lastUsed() }
     LaunchedEffect(quick?.id) { if (pinned == null) pinned = quick?.id }
     val ready = state.bookmarks != null
+    val say = rememberBookmarkNotice()
     return PanelAyahActions(
         bookmark = quick,
         bookmarked = quick?.placed?.marks(ayah, null) == true,
         canToggle = ready,
-        onToggleBookmark = { if (ready && quick != null) viewModel.toggleBookmark(quick.id, onDone = {}) },
+        onToggleBookmark = { if (ready && quick != null) viewModel.toggleBookmark(quick.id, say, onDone = {}) },
         onOpen = onOpen,
     )
 }

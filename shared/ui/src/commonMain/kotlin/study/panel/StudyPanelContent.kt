@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
@@ -229,6 +231,11 @@ private fun PanelToolbar(
     state: StudyPanelUiState,
     actions: StudyPanelActions,
 ) {
+    val notices = LocalNotices.current
+    DisposableEffect(notices) {
+        notices?.raisedInSheet = ToolbarHeight
+        onDispose { notices?.raisedInSheet = 0.dp }
+    }
     CardDivider()
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -239,6 +246,9 @@ private fun PanelToolbar(
         StepButton(Res.string.study_forward, state.canGoForward, actions::goForward)
     }
 }
+
+/** A step button and the room around it: a message in the panel keeps clear of them. */
+private val ToolbarHeight = 56.dp
 
 /** @param turned how far, in degrees, the chevron is turned from pointing forward. */
 @Composable

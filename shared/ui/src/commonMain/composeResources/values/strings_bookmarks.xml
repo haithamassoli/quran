@@ -21,7 +21,17 @@
     <string name="bookmark_remove">حذف %1$s</string>
     <string name="bookmark_edit">تعديل %1$s</string>
 
-    <!-- Ayah sheet -->
+    <!-- Ayah sheet: what a tap does with a bookmark, and what it did. Each takes the full name of the bookmark,
+         «الفاصل الأحمر», or bookmark_name_own for one the reader named. -->
+    <string name="bookmark_name_own">الفاصل «%1$s»</string>
+    <string name="bookmark_place_here">ضع %1$s هنا</string>
+    <string name="bookmark_move_here">انقل %1$s إلى هنا</string>
+    <string name="bookmark_take_off">أزل %1$s</string>
+    <!-- bookmark_location, or the ayah alone. -->
+    <string name="bookmark_now_at">الآن: %1$s</string>
+    <string name="bookmark_moved">نُقل %1$s</string>
+    <string name="bookmark_taken_off">أُزيل %1$s</string>
+    <string name="bookmark_undo">تراجع</string>
     <string name="bookmark_other">فاصل آخر…</string>
     <string name="bookmark_new">فاصل جديد…</string>
 

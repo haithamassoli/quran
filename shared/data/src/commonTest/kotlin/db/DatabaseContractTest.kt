@@ -149,6 +149,36 @@ abstract class DatabaseContractTest {
         }
 
     @Test
+    fun anUndoneMoveBringsBackTheFormerPlaceUnlessTheBookmarkHasMovedSince() =
+        runTest {
+            val clock = TestClock()
+            val repository = RoomBookmarkRepository(dao, clock)
+
+            suspend fun red() =
+                repository.bookmarks
+                    .first()
+                    .first()
+                    .placement
+            val former = repository.place(1, AyahKey(2, 66), "saadi")
+            assertEquals(former, red())
+            clock.advanceBy(1.seconds)
+            val moved = repository.place(1, AyahKey(3, 7))
+
+            repository.putBack(1, before = former, after = moved)
+            assertEquals(former, red(), "with its tafsir and its time")
+
+            repository.unplace(1)
+            repository.putBack(1, before = former, after = null)
+            assertEquals(former, red(), "taken off, then back")
+
+            clock.advanceBy(1.seconds)
+            val newer = repository.place(1, AyahKey(18, 10))
+            repository.putBack(1, before = former, after = moved)
+            repository.putBack(1, before = former, after = null)
+            assertEquals(newer, red(), "an undo of an older change")
+        }
+
+    @Test
     fun historyCarriesOnTheSessionOfAPageInsteadOfListingItTwice() =
         runTest {
             val clock = TestClock()
