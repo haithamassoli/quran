@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
@@ -116,15 +117,19 @@ internal fun <T : ReminderTime?> TimeRow(
     indented: Boolean,
     change: (T) -> Unit,
 ) {
+    val choice = @Composable {
+        Choice(at, times, { it?.label() ?: stringResource(Res.string.wird_reminder_together) }, change)
+    }
+    // Beside a time in large text the label would be left the width of one letter.
+    val below = LocalDensity.current.fontScale > MOST_BESIDE
     SegmentedListItem(
         shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
         // Under a switch that has an icon, its words begin where those of the switch do.
         leadingContent = if (indented) ({ Spacer(Modifier.size(24.dp)) }) else null,
-        trailingContent = {
-            Choice(at, times, { it?.label() ?: stringResource(Res.string.wird_reminder_together) }, change)
-        },
+        trailingContent = choice.takeUnless { below },
+        supportingContent = choice.takeIf { below },
     ) { Text(label) }
 }
 
@@ -142,6 +147,9 @@ internal fun ReminderTime.label(): String {
         )
     }
 }
+
+/** The text scale up to which a narrow phone has room for a label and its time on one line. */
+private const val MOST_BESIDE = 1.2f
 
 private const val MINUTES = 60
 private const val HALF_HOUR = 30
