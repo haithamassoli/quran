@@ -434,7 +434,9 @@ test("a juz is a draft until saved, then its lesson and target are in today", as
   await pick("بموعد");
   const date = hub(page).locator('input[type="date"]');
   await date.fill((await date.getAttribute("min")) ?? "");
-  await expect(hub(page).getByRole("button", { name: "احفظ الهدف" })).toBeDisabled();
+  // Too near for a whole juz: the nearest day that is not takes its place.
+  await press(page, /^اجعل الموعد/);
+  await expect(hub(page).getByRole("button", { name: "احفظ الهدف" })).toBeEnabled();
   await press(page, "رجوع");
   await expect(goal).toContainText("بلا هدف");
   await goal.click();

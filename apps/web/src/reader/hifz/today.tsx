@@ -60,6 +60,7 @@ export function Today({
   testJuz,
   testPairs,
   open,
+  openGoal,
 }: {
   catalog: Catalog;
   hifz: Hifz;
@@ -71,6 +72,7 @@ export function Today({
   /** Asks about similar ayahs the reader mixed. */
   testPairs: (pairs: string[]) => void;
   open: (page: number) => void;
+  openGoal: () => void;
 }) {
   const words = useWords(catalog);
   const { t, n } = words;
@@ -230,7 +232,16 @@ export function Today({
             <section className="hifz-card space-y-2">
               <p className="text-sm text-muted-foreground">{t("goal")}</p>
               <h3 className="text-xl font-bold">
-                {t("aimName", { name: words.targetName(target.target.scope) })}
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 text-start"
+                  onClick={openGoal}
+                >
+                  <span className="min-w-0 flex-1">
+                    {t("aimName", { name: words.targetName(target.target.scope) })}
+                  </span>
+                  <Lead />
+                </button>
               </h3>
               <p className="text-muted-foreground">
                 {!target.pagesLeft
@@ -269,6 +280,8 @@ export function Today({
                         }`
                       : t("goalKnown")
                 }
+                end={<Lead />}
+                onClick={openGoal}
               />
               {adjust && <div className="bg-card px-4 py-2">{adjust}</div>}
               {goal.tonight.length > 0 && (

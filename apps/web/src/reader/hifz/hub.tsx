@@ -267,6 +267,7 @@ export function Hifz({
                   testJuz={(juz) => go({ at: "test", setup: juzTest(juz, words) })}
                   testPairs={(pairs) => testSimilar(pairsRequest(pairs))}
                   open={onRead}
+                  openGoal={() => go({ at: "goal" })}
                 />
               ) : tab === "progress" ? (
                 <Progress
