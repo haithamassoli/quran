@@ -39,6 +39,16 @@ nothing of its own: a figure that is wrong here is wrong in one of the two recor
 - A khatma counts when it was of the whole mushaf. A juz takes the day its last part was memorized in the app, and has
   no milestone when all of it was known before.
 
+## «التقرير», a page to hand over
+
+- One A4 page for a teacher or a parent, from the top of «تقدّمي». The phones share it as a PDF. The web prints it, and
+  the dialog of the browser saves the PDF.
+- It is about the last 7, 30 or 365 days, not the week from Saturday: on a Saturday that would be a page about one day.
+- It says what was done and never what was missed: a day without anything has no row. Nobody is named, since the app
+  does not know who reads; the name, the teacher and the notes are lines to write on.
+- «إخفاء الأعداد والدرجات» holds here too.
+- It is dark on white in every theme, and leaves the device only when the reader shares it.
+
 ## Check
 
 - Before anything is begun the card is a row that leads to the ready wirds; from the search the screen then leads to
@@ -46,4 +56,5 @@ nothing of its own: a figure that is wrong here is wrong in one of the two recor
 - The map opens at the newest week, at its left, and a day stays chosen when the phone is turned.
 - From Settings to «تقدّمي», to «وردي» or «حفظي», and back twice.
 - A screen reader stops once at the map and has an action for the day before and the day after.
+- The report of a reader of one plan only, of both, and before anything: it has no file to share then.
 - A paused wird, a rest day, a khatma just begun, and a plan with its numbers hidden.

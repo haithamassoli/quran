@@ -27,11 +27,9 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
 - What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
-- A new khatma begins on page 1. Its preview offers the page being read as well, unless that is page 1.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.
-- «الحفظ» in the list leads to [«حفظي»](hifz.md), which has a portion of its own.
-- The ready wirds are in the shared code (`WirdTemplates.kt`) and only set what a reader could set by hand.
+- The ones under «الحفظ» are [goals of «حفظي»](goal.md), which has a portion of its own: no wird begins.
 
 ## What counts
 
@@ -50,8 +48,9 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 
 - It takes pages from where it stands up to a juz ahead. For a reader on page 100, Al-Kahf on a Friday is reading and
   not khatma. A page or two turned too fast is filled in once the reader has gone on.
-- With a day to finish by, what was missed is spread over the days left, up to twice the planned amount; beyond that
-  the end moves. With pages a day, only the end moves.
+- With a day to finish by, what was missed is spread over the days left, up to twice the planned amount. Beyond that
+  the end moves, and «موعد ختمتك» offers more a day or a later day. With an amount a day, only the end moves.
+- The amount can be quarters, ahzab or ajza'. A day then ends where its last quarter does, so its pages differ.
 - A new khatma begun on a day the last one was read starts tomorrow.
 - Ramadan is calculated and can be a day off. A new khatma waits for it; one under way goes on until the end of
   Ramadan.

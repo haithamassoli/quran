@@ -34,6 +34,7 @@ change.
 | [memorization.md](features/memorization.md) | The mode that hides the words |
 | [recitation.md](features/recitation.md) | «سمّع»: reciting to the microphone |
 | [hifz.md](features/hifz.md) | «حفظي»: what is memorized and what to review today |
+| [goal.md](features/goal.md) | «هدفي»: something to memorize, by a day or at an amount, and the ways out of being late |
 | [wird.md](features/wird.md) | «وردي»: the daily reading |
 | [progress.md](features/progress.md) | «تقدّمي»: what the two come to, the days of a year, what was finished |
 | [reminders.md](features/reminders.md) | Prayer times, adhan, adhkar and reminders |
