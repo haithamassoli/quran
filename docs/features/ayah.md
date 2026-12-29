@@ -41,8 +41,9 @@ What a mark is and where it is listed is in [index-and-marks.md](index-and-marks
 
 ## The study of a word
 
-- It opens on «الكلمة», and from the [card of a surah](reader.md#the-card-of-a-surah) on «علوم السورة». The arrows
-  step by what is open: a word (on into the next ayah), an ayah, a page or a surah. The mushaf follows.
+- It opens on «الكلمة», and from the [card of a surah](reader.md#the-card-of-a-surah) on «علوم السورة», which the web
+  calls «السورة». The arrows step by what is open: a word (on into the next ayah), an ayah, a page or a surah. The
+  mushaf follows.
 - Only tabs with something to show are there. The tab, the tafsir and the book of i'rab picked last stay until the app
   or the web page is closed, also past an ayah that lacks them.
 - On the phones «التفسير» is there only when a downloaded tafsir has text for the ayah. المختصر has a tab of its own.

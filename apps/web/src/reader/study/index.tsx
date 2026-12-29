@@ -16,6 +16,7 @@ import { Library } from "./library";
 import { Manager } from "./manager";
 import { Panel } from "./panel";
 import { type Segment, type StudyChoices, segments } from "./tabs";
+import "./panel.css";
 
 export { TafsirPage } from "./library";
 export { TafsirPicker } from "./picker";
@@ -217,7 +218,7 @@ function QuickBookmark({
   return (
     <button
       type="button"
-      className="icon-btn size-12 min-h-12 data-on:rounded-[0.9rem]"
+      className="icon-btn data-on:rounded-[0.9rem]"
       data-on={on ? "" : undefined}
       aria-pressed={on}
       disabled={disabled}
@@ -272,18 +273,17 @@ function StudyPanel({
   const [failed, setFailed] = useState(false);
   const [pinned, pin] = useState<number>();
   // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the
-  // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand,
-  // since both share the sheet's body. The actions keep the ayah and page they were opened for: a note being written
+  // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand, since not
+  // every browser gives it back to what was hidden. The actions keep the ayah and page they were opened for: a note being written
   // there must be saved on that ayah whatever the panel underneath does.
   const [actions, showActions] = useState<{ ayah: Ayah; page: ReaderPage }>();
-  const body = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLDivElement>(null);
   const scrolled = useRef<number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
   const optionsButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    const scroller = body.current;
+    const scroller = text.current;
     if (actions) {
-      scroller?.scrollTo({ top: 0 });
       backButton.current?.focus();
     } else if (scrolled.current !== undefined) {
       if (scroller) scroller.scrollTop = scrolled.current;
@@ -362,44 +362,19 @@ function StudyPanel({
   return (
     <Sheet
       title={actions ? reference(catalog, actions.ayah.key) : title}
-      // The bar under the segments shows the reference: the header would say it a second time.
-      hideTitle={!actions && bridged}
       beside={beside}
       onClose={onClose}
-      bodyRef={body}
       back={
         actions
           ? { label: t("returnToWord"), onBack: () => showActions(undefined), ref: backButton }
           : undefined
       }
-      actions={actionProps ? <AyahHeaderActions {...actionProps} /> : undefined}
-    >
-      {actionProps && <AyahActions {...actionProps} />}
-      <div className="p-4 pt-0" hidden={!!actions}>
-        {/* The segments and the ayah's actions stay at hand however far the reader has scrolled. */}
-        <div className="sticky top-0 z-10 -mx-4 bg-(--sheet) px-4 pt-4 pb-1">
-          <ChoiceGroup
-            className="flex items-center gap-0.5 rounded-full bg-secondary p-1"
-            aria-label={t("segments")}
-            disabled={busy}
-            value={segment}
-            onChange={(item) => setSegment(item as typeof segment)}
-          >
-            {segments.map((item) => (
-              <Toggle
-                key={item}
-                value={item}
-                className="min-h-10 flex-1 rounded-full px-1 text-xs font-medium whitespace-nowrap aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:text-sm"
-              >
-                {t(item)}
-              </Toggle>
-            ))}
-          </ChoiceGroup>
-          {bridged && (
-            <div className="mt-3 flex min-h-12 items-center gap-2">
-              <span className="min-w-0 flex-1 truncate ps-1 font-semibold text-primary">
-                {where}
-              </span>
+      actions={
+        actionProps ? (
+          <AyahHeaderActions {...actionProps} />
+        ) : (
+          bridged && (
+            <>
               {/* While a move is pending, the ayah shown is about to change: neither may act on it meanwhile. */}
               <QuickBookmark
                 ayah={ayah}
@@ -411,68 +386,101 @@ function StudyPanel({
               <button
                 ref={optionsButton}
                 type="button"
+                className="icon-btn"
                 disabled={busy}
-                className="pill min-h-12 bg-(--primary-container) text-(--on-primary-container) hover:bg-(--primary-container) hover:brightness-95"
+                aria-label={t("actions")}
+                title={t("actions")}
                 onClick={() => {
-                  scrolled.current = body.current?.scrollTop ?? 0;
+                  scrolled.current = text.current?.scrollTop ?? 0;
                   showActions({ ayah, page });
                 }}
               >
                 {/* "More", as on Android and iOS: a list would read as the index. */}
                 <Ellipsis aria-hidden="true" />
-                {t("actions")}
               </button>
-            </div>
-          )}
+            </>
+          )
+        )
+      }
+    >
+      {actionProps && <AyahActions {...actionProps} />}
+      <div className="study-panel" hidden={!!actions}>
+        <ChoiceGroup
+          className="study-segments"
+          aria-label={t("segments")}
+          disabled={busy}
+          value={segment}
+          onChange={(item) => setSegment(item as typeof segment)}
+        >
+          {segments.map((item) => (
+            <Toggle key={item} value={item}>
+              {t(item)}
+            </Toggle>
+          ))}
+        </ChoiceGroup>
+        <div ref={text} className="study-text overflow-y-auto">
           {bridged && library.error && <StorageError />}
+          {failed && (
+            <p role="alert" className="pb-3 text-destructive">
+              {t("failed")}
+            </p>
+          )}
+          {segment === "ayah" && (
+            <p className="quran-font mb-3 text-2xl leading-[2]">{ayah.text}</p>
+          )}
+          <Panel
+            page={page}
+            ayah={ayah}
+            word={word}
+            segment={segment}
+            tafsir={tafsir}
+            onManage={onManage}
+            choices={choices}
+            onChoices={onChoices}
+          />
         </div>
-        <div className="my-3 flex items-center justify-between gap-1">
+        <div className="study-steps">
           <button
-            className="icon-btn shrink-0"
+            className="icon-btn"
             type="button"
             disabled={!destination(-1) || busy}
             onClick={() => move(-1)}
             aria-label={t("previous")}
           >
-            <ChevronLeft className="rtl:rotate-180" size={20} />
+            <ChevronLeft className="rtl:rotate-180" />
           </button>
-          {segment === "word" ? (
-            <div className="flex flex-wrap items-center justify-center gap-1">
-              <span className="quran-font text-3xl text-primary">{word.text}</span>
-              {/* Gone while the ayah actions take the panel's place, so that its recording stops there, playing or
-                  still loading, as on Android and iOS: the panel stays mounted underneath, its player with it. */}
-              {!actions && <AudioButton key={word.key} word={word} onPlay={onWordAudio} />}
-            </div>
-          ) : (
-            // The ayah's reference is in the row above when the panel offers its actions.
-            !bridged && <span className="text-sm text-muted-foreground">{title}</span>
-          )}
+          <div className="study-step">
+            {/* Read out as the steps change it: the title of a dialog is not. */}
+            <p aria-live="polite" className="min-w-0">
+              {segment === "word" ? (
+                <>
+                  <span className="sr-only">{where}، </span>
+                  <span className="quran-font text-2xl leading-normal text-primary">
+                    {word.text}
+                  </span>
+                </>
+              ) : segment === "ayah" ? (
+                t("ayahNumber", { number: formatNumber(ayah.ayah) })
+              ) : (
+                title
+              )}
+            </p>
+            {/* Gone while the ayah actions take the panel's place, so that its recording stops there, playing or
+                still loading, as on Android and iOS: the panel stays mounted underneath, its player with it. */}
+            {segment === "word" && !actions && (
+              <AudioButton key={word.key} word={word} onPlay={onWordAudio} />
+            )}
+          </div>
           <button
-            className="icon-btn shrink-0"
+            className="icon-btn"
             type="button"
             disabled={!destination(1) || busy}
             onClick={() => move(1)}
             aria-label={t("next")}
           >
-            <ChevronRight className="rtl:rotate-180" size={20} />
+            <ChevronRight className="rtl:rotate-180" />
           </button>
         </div>
-        {failed && (
-          <p role="alert" className="text-destructive">
-            {t("failed")}
-          </p>
-        )}
-        {segment === "ayah" && <p className="quran-font mb-3 text-2xl leading-[2]">{ayah.text}</p>}
-        <Panel
-          page={page}
-          ayah={ayah}
-          word={word}
-          segment={segment}
-          tafsir={tafsir}
-          onManage={onManage}
-          choices={choices}
-          onChoices={onChoices}
-        />
       </div>
     </Sheet>
   );

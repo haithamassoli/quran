@@ -1,0 +1,87 @@
+/*
+ * The study of a word (index.tsx): what is studied at the top, the text in the middle, which scrolls alone, and the
+ * steps at the foot, so that all of them stay at hand however long the text is.
+ */
+.study-panel {
+  /* Behind the choices and the steps: a shade of the sheet in every theme. */
+  --well: color-mix(in srgb, var(--foreground) 7%, var(--sheet));
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: "segments" auto "text" minmax(0, 1fr) "steps" auto / minmax(0, 1fr);
+}
+.study-panel[hidden] {
+  display: none;
+}
+/* The same height for a short text and a long one: the steps must not move from under the finger. */
+.reader-sheet:has(.study-panel) {
+  min-height: min(28rem, 100dvh - 1rem);
+}
+.study-segments {
+  grid-area: segments;
+  display: flex;
+  /* In two rows once the text is too large for one. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0.75rem 1rem 0.5rem;
+  padding: 0.25rem;
+  border-radius: 1.625rem;
+  background: var(--well);
+}
+.study-segments > button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  font-size: max(14px, 0.875rem);
+  font-weight: 500;
+}
+.study-segments > button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.study-text {
+  grid-area: text;
+  /* For the hidden radios in it, as the body of the sheet (sheet.tsx). */
+  position: relative;
+  overscroll-behavior: contain;
+  padding: 0.25rem 1rem 1rem;
+}
+.study-steps {
+  grid-area: steps;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  margin: 0.25rem 1rem 0.75rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--well);
+}
+.study-steps > .icon-btn {
+  width: 3rem;
+  min-height: 3rem;
+  background: var(--card);
+}
+.study-step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.25rem;
+  text-align: center;
+  font-weight: 500;
+}
+/* A phone on its side (reader.css, the same query): the controls in the right half, the text in the left one. */
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  .study-panel {
+    grid-template:
+      "segments text" auto
+      ". text" minmax(0, 1fr)
+      "steps text" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

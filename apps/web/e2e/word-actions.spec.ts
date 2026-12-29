@@ -76,7 +76,7 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
-  // The reference shows once, in the bar; the heading is left to screen readers and names the dialog.
+  // The reference shows once, in the title, which names the dialog too.
   await expect.poll(() => shown(sheet, "نموذج: ١")).toBe(1);
   await expect(sheet).toHaveAccessibleName("نموذج: ١");
   const place = button(sheet, "ضع الفاصل الأحمر هنا");
@@ -145,7 +145,7 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
   await button(sheet, "الإعراب").click();
   await expect(sheet.getByText("إعراب تجريبي")).toBeVisible();
   await button(sheet, "المعنى").click();
-  const body = sheet.locator("div.overflow-y-auto").first();
+  const body = sheet.locator(".study-text");
   await body.evaluate((element) => element.scrollTo({ top: 300 }));
   const top = await body.evaluate((element) => element.scrollTop);
   expect(top).toBeGreaterThan(100);

@@ -349,7 +349,7 @@ type AyahOverlay = {
   ayah: Ayah;
   source: ReaderPage;
   word?: Word;
-  /** What the word panel opens on, for a card of a surah that leads to «علوم السورة». */
+  /** What the word panel opens on, for a card of a surah that leads to «السورة». */
   segment?: Segment;
   book?: number;
   /** A passage of that [book] to scroll to and flash: a row of «التظليلات» or a search result. */
@@ -1230,7 +1230,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     onSurah: (surah: number) => open({ type: "surah", surah, source: page, over: "index" }),
     onClose: close,
   };
-  /** «علوم السورة» in the word panel, on the first word of the surah that [source] has, or else of the surah. */
+  /** «السورة» in the word panel, on the first word of the surah that [source] has, or else of the surah. */
   function studySurah(surah: number, source: ReaderPage) {
     const show = (from: ReaderPage) => {
       const word = from.words.find((item) => item.surah === surah);

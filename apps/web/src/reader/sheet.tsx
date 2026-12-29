@@ -239,12 +239,13 @@ export function Sheet({
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
           </button>
         )}
-        {/* Hidden, the heading takes no other class: its padding would outweigh sr-only's and show a sliver of it. */}
+        {/* Very large text gives way to the buttons beside it, or the number of the ayah would be cut off its reference.
+            Hidden, the heading takes no other class: its padding would outweigh sr-only's and show a sliver of it. */}
         <h2
           className={
             hideTitle
               ? "sr-only"
-              : `min-w-0 flex-1 truncate font-semibold text-lg ${back ? "" : "ps-2"}`
+              : `min-w-0 flex-1 truncate font-semibold text-[min(1.125rem,5.5vw)] leading-7 ${back ? "" : "ps-2"}`
           }
         >
           {title}

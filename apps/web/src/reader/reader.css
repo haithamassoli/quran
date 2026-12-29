@@ -348,7 +348,7 @@
   .reader-sheet:not(.drawer) {
     max-height: calc(100dvh - 1rem);
   }
-  .reader-sheet:has(.sheet-split, .tour) {
+  .reader-sheet:has(.sheet-split, .tour, .study-panel) {
     width: min(52rem, 100vw - 2rem);
   }
   /* Not a drawer's: it starts at the window's top, which would clip the focus ring of its close button. */
@@ -411,6 +411,10 @@
     grid-column: 1;
     grid-row: 2;
     align-self: start;
+  }
+  /* A pane scrolls: its cards keep their height, and none runs under the next. */
+  .sheet-split > .sheet-pane > * {
+    flex-shrink: 0;
   }
   /* One pane only (the ayah's full list of bookmarks): the whole width. */
   .sheet-split[data-single] {

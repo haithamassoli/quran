@@ -1,6 +1,6 @@
 /**
  * The tabs the reader chose inside the word panel's segments, kept by the reader's session (reader.tsx) rather than by
- * the panel: each new panel opens on «الكلمة», or on «علوم السورة» from the card of a surah, but a tab chosen in a
+ * the panel: each new panel opens on «الكلمة», or on «السورة» from the card of a surah, but a tab chosen in a
  * segment, and the tafsir chosen in «التفسير», are there again the next time, as the native view model keeps them.
  */
 export const segments = ["word", "ayah", "page", "surah"] as const;

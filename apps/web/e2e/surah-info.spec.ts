@@ -49,7 +49,7 @@ test("the surah's name opens its card on the page, whose ways lead to its study 
 
   await page.keyboard.press("Enter");
   await card(page).getByRole("button", { name: "علوم السورة" }).click();
-  await expect(button(page, "علوم السورة")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(page, "السورة")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("أسماء تجريبية")).toBeVisible();
   await page.keyboard.press("Escape");
 
