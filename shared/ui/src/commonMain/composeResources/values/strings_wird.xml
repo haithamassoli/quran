@@ -20,7 +20,6 @@
     <string name="wird_group_reading">قراءة</string>
     <string name="wird_group_khatma">ختمة</string>
     <string name="wird_group_surahs">سور في وقتها</string>
-    <string name="wird_group_more">تفسير وحفظ</string>
     <string name="wird_offer_set">من أورادك</string>
     <string name="wird_every_day">كل يوم</string>
     <string name="wird_offer_quarter">ربع ساعة</string>
@@ -149,8 +148,26 @@
     <string name="wird_end_hint">يبقى ما قرأته في تقدّمك.</string>
     <string name="wird_end_khatma">يُنسى موضعك في هذه الختمة، ويبقى ما قرأته في تقدّمك.</string>
     <!-- The khatma's plan -->
-    <string name="wird_khatma_by_date">موعد أختم فيه</string>
-    <string name="wird_khatma_by_rate">صفحات في اليوم</string>
+    <string name="wird_khatma_by_date">بموعد</string>
+    <string name="wird_khatma_by_rate">بمقدار يومي</string>
+    <string name="wird_quarters">أرباع</string>
+    <string name="wird_ahzab">أحزاب</string>
+    <string name="wird_in_day">في اليوم</string>
+    <string name="wird_in_day_about">في اليوم، نحو %1$s</string>
+    <!-- What a missed day does: a khatma by a day asks for twice its plan at most, one by an amount for no more than it -->
+    <string name="wird_missed_by_date">ما يفوتك يتوزّع على أيامك الباقية حتى ضعف وردك، ثم يتأخّر الختم.</string>
+    <string name="wird_missed_by_rate">إن فاتك يوم تأخّر الختم، ولا يزيد وردك.</string>
+    <!-- «أيامك الأولى»: from which ayah to which, and the pages -->
+    <string name="wird_ahead_ayah">%1$s %2$s</string>
+    <string name="wird_ahead_ayahs">%1$s %2$s–%3$s</string>
+    <string name="wird_ahead_surahs">%1$s %2$s – %3$s %4$s</string>
+    <string name="wird_ahead_page">ص %1$s</string>
+    <string name="wird_ahead_pages">ص %1$s–%2$s</string>
+    <!-- A khatma that cannot end by its day any more -->
+    <string name="wird_late_title">موعد ختمتك</string>
+    <string name="wird_late_line">بمقدار %1$s في اليوم تختم %2$s، بعد موعدك %3$s.</string>
+    <string name="wird_late_sheet">كيف تدرك ختمتك؟</string>
+    <string name="wird_late_note">ما قرأته لا يتغيّر.</string>
     <string name="wird_khatma_plan">خطة الختمة</string>
     <string name="wird_khatma_in">أختم في</string>
     <string name="wird_khatma_length">عدد الأيام</string>
@@ -158,6 +175,8 @@
     <string name="wird_khatma_two_months">شهرين</string>
     <string name="wird_khatma_ramadan">رمضان</string>
     <string name="wird_khatma_by">تختم %1$s، نحو %2$s في اليوم</string>
+    <!-- «تختم ٢٧ يناير، جزء واحد في اليوم» -->
+    <string name="wird_khatma_by_portion">تختم %1$s، %2$s في اليوم</string>
     <string name="wird_khatma_ramadan_hint">من %1$s إلى %2$s، والبداية تقديرية قبل رؤية الهلال.</string>
     <string name="wird_khatma_days">أيام القراءة</string>
     <string name="wird_scope">النطاق</string>
@@ -190,8 +209,8 @@
     <string name="wird_legend_missed">لم تقرأ</string>
     <string name="wird_khatma_left">بقيت %1$s.</string>
     <string name="wird_khatma_expected">بهذه الوتيرة تختم %1$s.</string>
-    <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك بـ%2$s.</string>
-    <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك بـ%2$s.</string>
+    <string name="wird_khatma_early">بهذه الوتيرة تختم %1$s، قبل موعدك %2$s.</string>
+    <string name="wird_khatma_late">بهذه الوتيرة تختم %1$s، بعد موعدك %2$s.</string>
     <string name="wird_khatmas_done">ختمت %1$s</string>
     <string name="wird_year_minutes">دقائق القراءة في كل شهر</string>
     <string name="wird_year_pages">الصفحات في كل شهر</string>
@@ -212,6 +231,17 @@
     <string name="wird_weeks_few">%1$s أسابيع</string>
     <string name="wird_weeks_many">%1$s أسبوعًا</string>
     <string name="wird_weeks_other">%1$s أسبوع</string>
+    <!-- Quarters of a hizb, and ahzab -->
+    <string name="wird_quarters_one">ربع واحد</string>
+    <string name="wird_quarters_two">ربعان</string>
+    <string name="wird_quarters_few">%1$s أرباع</string>
+    <string name="wird_quarters_many">%1$s ربعًا</string>
+    <string name="wird_quarters_other">%1$s ربع</string>
+    <string name="wird_ahzab_one">حزب واحد</string>
+    <string name="wird_ahzab_two">حزبان</string>
+    <string name="wird_ahzab_few">%1$s أحزاب</string>
+    <string name="wird_ahzab_many">%1$s حزبًا</string>
+    <string name="wird_ahzab_other">%1$s حزب</string>
     <string name="wird_khatmas_one">ختمة واحدة</string>
     <string name="wird_khatmas_two">ختمتين</string>
     <string name="wird_khatmas_few">%1$s ختمات</string>

@@ -432,6 +432,28 @@ button.wird-row:hover {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+/* Let a long amount have the whole row when enlarged type leaves little between the two steps. */
+.wird-portion {
+  container-type: inline-size;
+}
+@container (width < 16rem) {
+  .wird-portion .segmented button {
+    padding-inline: 0.125rem;
+  }
+  .wird-portion .wird-stepper {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .wird-portion .wird-amount {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .wird-portion .wird-step {
+    flex: 1;
+    height: 2.75rem;
+  }
+}
 .wird-quick {
   min-height: 3rem;
   border-radius: 1rem;

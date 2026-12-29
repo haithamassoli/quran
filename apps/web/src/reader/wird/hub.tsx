@@ -1,14 +1,16 @@
 import { Bell, Pause, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import type { HifzOffer, Plan } from "../hifz/model";
 import { Lead, Lines, Rows } from "../hifz/parts";
 import { remindersOffered } from "../reminders/present";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
+import type { Catalog } from "../types";
 import { sidewaysQuery, useMedia } from "../window-shape";
 import { Custom } from "./custom";
 import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
-import { Gallery, offersOf, Preview } from "./gallery";
+import { Gallery, GalleryGoal, HifzPreview, offersOf, Preview } from "./gallery";
 import { ByHand } from "./hand";
 import {
   type Command,
@@ -31,6 +33,8 @@ type Screen =
   | { at: "home" }
   /** The wirds to begin, for a reader who has one already: without any, they are the home itself. */
   | { at: "gallery" }
+  | { at: "memorize"; template: HifzOffer["template"] }
+  | { at: "goal"; start?: Plan }
   /** One of them, a new khatma from the page [start]. */
   | { at: "preview"; template: Offer["template"]; start?: number }
   /** A wird made by hand, from what an offer has. */
@@ -46,6 +50,7 @@ type Screen =
  * it commands (store.ts); the reading itself is counted on the mushaf (count.ts).
  */
 export function WirdSheet({
+  catalog,
   onClose,
   onRead,
   onHifz,
@@ -54,6 +59,7 @@ export function WirdSheet({
   first,
   page,
 }: {
+  catalog: Catalog;
   /** The page being read, where a new khatma can start. */
   page: number;
   onClose: () => void;
@@ -70,6 +76,7 @@ export function WirdSheet({
   const { record, on, khatma, today, book, send, next } = wird;
   const words = useWirdWords();
   const { t } = words;
+  const goal = useTranslations("Hifz")("goal");
   const back = useTranslations("Navigation")("back");
   const reminders = useTranslations("Reminders");
   const wirds = wirdsOf(record);
@@ -113,21 +120,23 @@ export function WirdSheet({
     way.length > 1 ? () => setWay(way.slice(0, -1)) : editing || first ? onBack : undefined;
   const saved = editing && onBack ? onBack : home;
   const title =
-    screen.at === "hand"
-      ? t(screen.tafsir ? "handTafsir" : "handTitle")
-      : screen.at === "pause"
-        ? t("pause")
-        : screen.at === "wirds"
-          ? t("edit")
-          : screen.at === "gallery" || screen.at === "preview"
-            ? t("add")
-            : screen.at === "custom"
-              ? t("custom")
-              : screen.at === "edit"
-                ? screen.which.kind === "surah"
-                  ? words.name(screen.which)
-                  : t(`editKind.${screen.which.kind}`)
-                : t("title");
+    screen.at === "goal"
+      ? goal
+      : screen.at === "hand"
+        ? t(screen.tafsir ? "handTafsir" : "handTitle")
+        : screen.at === "pause"
+          ? t("pause")
+          : screen.at === "wirds"
+            ? t("edit")
+            : screen.at === "gallery" || screen.at === "preview" || screen.at === "memorize"
+              ? t("add")
+              : screen.at === "custom"
+                ? t("custom")
+                : screen.at === "edit"
+                  ? screen.which.kind === "surah"
+                    ? words.name(screen.which)
+                    : t(`editKind.${screen.which.kind}`)
+                  : t("title");
   const gallery = (
     <Gallery
       wird={wird}
@@ -135,6 +144,7 @@ export function WirdSheet({
       pick={(offer) => go({ at: "preview", template: offer.template })}
       edit={(which) => go({ at: "edit", which })}
       openHifz={onHifz}
+      pickHifz={({ set, template }) => go(set ? { at: "goal" } : { at: "memorize", template })}
       custom={() => go({ at: "custom" })}
     />
   );
@@ -240,6 +250,19 @@ export function WirdSheet({
             customize={() => go({ at: "custom", start: offer.command })}
           />
         )}
+        {screen.at === "memorize" && (
+          <HifzPreview
+            catalog={catalog}
+            words={words}
+            template={screen.template}
+            missing={gallery}
+            customize={(start) => go({ at: "goal", start })}
+            done={onHifz}
+          />
+        )}
+        {screen.at === "goal" && (
+          <GalleryGoal catalog={catalog} start={screen.start} done={onHifz} />
+        )}
         {screen.at === "custom" && (
           <Custom wird={wird} words={words} start={screen.start} done={home} bar={bar} />
         )}
@@ -284,7 +307,7 @@ export function WirdSheet({
                             ? t("backAny")
                             : days === 1
                               ? t("backTomorrow")
-                              : t("backOn", { day: words.day(today + days) })
+                              : t("backOn", { day: words.day(today + days, today) })
                         }
                       />
                       <Lead />

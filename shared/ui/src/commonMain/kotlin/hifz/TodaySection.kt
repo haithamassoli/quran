@@ -21,17 +21,21 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzCommand
 import com.haithamassoli.aywabayan.core.hifz.HifzDayMode
-import com.haithamassoli.aywabayan.core.hifz.HifzGoalKind
-import com.haithamassoli.aywabayan.core.hifz.HifzGoalView
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.hifz.HifzView
 import com.haithamassoli.aywabayan.core.hifz.pairOf
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_hint
@@ -45,12 +49,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_empty_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_empty_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_exam
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_exam_today
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_late
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_left
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
-import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_light
@@ -68,7 +66,6 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_rest_recite
 import com.haithamassoli.aywabayan.ui.resources.hifz_rest_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_resume
 import com.haithamassoli.aywabayan.ui.resources.hifz_similar_due
-import com.haithamassoli.aywabayan.ui.resources.hifz_tonight
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -86,7 +83,7 @@ internal fun ColumnScope.TodaySection(
     val quiet = now.record.plan.quiet
     if (view.welcomes && !today.paused) WelcomeBack(now, changes, doors)
     Standing(today, quiet)
-    view.goal?.let { GoalLine(it, quiet) }
+    GoalCard(now, changes, doors)
     if (today.mode == HifzDayMode.LIGHT && today.total > 0) Quiet(stringResource(Res.string.hifz_light_now))
     Runs(today, doors)
     // The same days that have a usual portion: a lighter one, or a welcome back, asks for less and not for more.
@@ -226,7 +223,7 @@ private fun Hero(
 ) {
     val scheme = MaterialTheme.colorScheme
     val finished = today.done == today.total
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -259,7 +256,7 @@ private fun Standstill(
     line: StringResource,
 ) {
     val scheme = MaterialTheme.colorScheme
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Text(stringResource(title), style = MaterialTheme.typography.titleLargeEmphasized)
         Text(stringResource(line), style = MaterialTheme.typography.bodyMedium)
     }
@@ -274,7 +271,7 @@ private fun ColumnScope.Runs(
         SectionTitle(part.label)
         JoinedRows(runs) { run, shape ->
             val done = stringResource(Res.string.hifz_done)
-            HifzRow(
+            RoundRow(
                 runPlace(run),
                 reasonText(run.reason, run.count),
                 // Only what is left: a second tap on a page already recited would grade it twice.
@@ -301,61 +298,9 @@ private fun DuePairs(
 ) {
     val (first, second) = due.firstOrNull()?.let(::pairOf) ?: return
     SectionTitle(Res.string.hifz_optional)
-    HifzRow(
+    RoundRow(
         stringResource(Res.string.hifz_similar_due),
         stringResource(Res.string.hifz_history_line, recitationPlace(first), recitationPlace(second)),
         onClick = { doors.open(HifzTestRoute(pairsTest(due))) },
     )
-}
-
-@Composable
-private fun GoalLine(
-    goal: HifzGoalView,
-    quiet: Boolean,
-) {
-    HifzCard {
-        Text(
-            when {
-                goal.tonight.isNotEmpty() -> {
-                    stringResource(Res.string.hifz_tonight, pagesText(goal.tonight))
-                }
-
-                goal.daysLeft <= 0 -> {
-                    stringResource(Res.string.hifz_goal_exam_today)
-                }
-
-                goal.goal.kind == HifzGoalKind.EXAM -> {
-                    stringResource(
-                        Res.string.hifz_goal_exam,
-                        counted(goal.daysLeft, DayForms),
-                    )
-                }
-
-                else -> {
-                    stringResource(Res.string.hifz_goal_taraweeh, counted(goal.daysLeft, DayForms))
-                }
-            },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (goal.daysLeft <= 0 || quiet) return@HifzCard
-        val left =
-            stringResource(
-                Res.string.hifz_goal_left,
-                counted(goal.pagesLeft, PageForms),
-                counted(goal.linesADay, LineForms),
-            )
-        val late = stringResource(Res.string.hifz_goal_late)
-        Hint(
-            when {
-                goal.pagesLeft == 0 -> stringResource(Res.string.hifz_goal_ready)
-                goal.onTime -> left
-                else -> "$left $late"
-            },
-        )
-    }
-}
-
-private fun pagesText(pages: List<Int>): String {
-    val first = pages.first().toArabicIndicDigits()
-    return if (pages.size == 1) first else "$first–${pages.last().toArabicIndicDigits()}"
 }

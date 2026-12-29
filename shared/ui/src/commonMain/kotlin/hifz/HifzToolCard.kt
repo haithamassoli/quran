@@ -22,6 +22,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_next_run

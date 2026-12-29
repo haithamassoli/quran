@@ -17,9 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.SimilarSlip
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
-import com.haithamassoli.aywabayan.ui.hifz.joinedShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_move
 import com.haithamassoli.aywabayan.ui.resources.similar_slip_word

@@ -95,13 +95,15 @@ sealed interface WirdCommand {
     data object Resume : WirdCommand
 }
 
-/** A khatma by the day [end], or of [rate] pages a day. */
+/** A khatma by the day [end], of [rate] pages a day, or of so many [quarters] of a hizb. */
 @Serializable
 data class WirdKhatmaPlan(
     val end: Int? = null,
     val rate: Int = PAGES_IN_JUZ,
     /** The days of the week it is read on, 0 for Sunday. */
     val weekdays: Set<Int> = (0 until DAYS_IN_WEEK).toSet(),
+    /** Quarters of a hizb a day, in place of [rate]: 8 are a juz. A day then ends where one of them does. */
+    val quarters: Int? = null,
 )
 
 /** [command] applied on the day [local] of the device. Pure: the caller stores what it returns. */
@@ -148,7 +150,9 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     val byHand = pages.filter { it in read.hand }
     // A page read again too: the khatma may have begun, or been set back, since. Nothing new to tell changes nothing.
     val offered = if (told.isEmpty()) told else now.ahead + told
-    val (khatma, fresh) = khatma.reading(offered, day)
+    val khatma = khatma.reading(offered, day)
+    // One of them can be of the day already, when the sync brought the day and the khatma is still to come.
+    val new = khatma?.read.orEmpty() - this.khatma?.read.orEmpty() - now.khatma
     val ahead = (now.ahead + told) - khatma?.read.orEmpty()
     val next =
         read.copy(
@@ -157,12 +161,12 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
             pages = read.pages + pages.size,
             handPages = (read.handPages - byHand.size).coerceAtLeast(0),
             hand = read.hand - told,
-            khatma = read.khatma + fresh,
+            khatma = read.khatma + new.size,
             surahs = read.surahs + surahsWhole(now.seen + told, told),
         )
     return copy(
         khatma = khatma?.closed(lastOfKhatma(day)),
-        now = if (latest) WirdNow(now.seen + told, ahead) else this.now,
+        now = if (latest) WirdNow(now.seen + told, ahead, now.khatma + new) else this.now,
         // Whichever day they were marked by hand on, undoing that no longer takes them back.
         days = days.map { if (it.hand.none(told::contains)) it else it.copy(hand = it.hand - told) },
     ).with(next)
@@ -190,7 +194,7 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
         )
     return copy(
         khatma = open?.run { copy(read = this.read + marked - unmarked.toSet()).closed(lastOfKhatma(day)) } ?: khatma,
-        now = now,
+        now = if (isLatest(day)) now.copy(khatma = now.khatma + marked - unmarked.toSet()) else now,
     ).with(next)
 }
 
@@ -223,7 +227,7 @@ private fun WirdRecord.with(day: WirdDay): WirdRecord {
     val asked =
         when {
             !khatmaDays.asks(day.day) -> 0
-            stands -> khatma.portion(day, khatmaDays)
+            stands -> portion(day)
             else -> day.asked
         }
     val at = days.binarySearchBy(day.day) { it.day }

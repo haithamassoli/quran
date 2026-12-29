@@ -4,6 +4,8 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.hifz.HifzExaminer
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.decimalLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -49,7 +51,7 @@ internal fun MarkRows(
 ) {
     val marking = draft.marking
     Part(Res.string.hifz_setup_marks) {
-        HifzGroup {
+        RoundGroup {
             MarkRow(Res.string.hifz_setup_prompt, PromptMarks, marking.prompt) {
                 change(draft.copy(marking = marking.copy(prompt = it)))
             }

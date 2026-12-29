@@ -1,10 +1,18 @@
 package com.haithamassoli.aywabayan.core.progress
 
+import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzState
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
 import com.haithamassoli.aywabayan.core.hifz.KEPT_DAYS
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.decodeHifz
+import com.haithamassoli.aywabayan.core.hifz.encodeHifz
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdFinished
@@ -18,6 +26,7 @@ import com.haithamassoli.aywabayan.core.wird.erased
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -162,5 +171,99 @@ class ProgressTest {
         assertFalse(hasProgress(erased, HifzRecord()))
         assertTrue(hasProgress(WirdRecord().goal(WirdKind.READING), HifzRecord()))
         assertTrue(hasProgress(WirdRecord(), HifzRecord(started = true)))
+    }
+
+    @Test
+    fun aReportTellsWhatWasDoneInItsDaysAndHidesTheCountsOfWhoHidesThem() {
+        val wird = WirdRecord().goal(WirdKind.READING).read(SATURDAY, minutes = 10).read(SATURDAY + 2, minutes = 4)
+        val hifz = HifzRecord(started = true, units = known(30, SATURDAY + 1) + known(29, SATURDAY - 40))
+        // On the next Saturday it is still about the days before it.
+        assertEquals(SATURDAY + 1, progressReport(wird, hifz, ProgressSpan.WEEK, SATURDAY + 7).from)
+        val week = progressReport(wird, hifz, ProgressSpan.WEEK, SATURDAY + 3)
+        assertEquals(listOf(SATURDAY, SATURDAY + 2), week.days.map { it.day })
+        assertEquals(SATURDAY + 3, week.to)
+        val memorized = assertNotNull(week.hifz)
+        assertEquals(43, memorized.known)
+        assertEquals(23, memorized.learned)
+        assertTrue(memorized.more && memorized.places.all { it.surah in 78..114 })
+        assertTrue(progressReport(wird, hifz, ProgressSpan.YEAR, SATURDAY + 3).days.isEmpty())
+
+        val quiet =
+            progressReport(wird, hifz.copy(plan = hifz.plan.copy(quiet = true)), ProgressSpan.WEEK, SATURDAY + 3)
+        assertNull(quiet.figures.recited)
+        assertNull(quiet.hifz?.known)
+        assertNull(quiet.hifz?.learned)
+        assertEquals(memorized.places, quiet.hifz?.places)
+        assertNull(progressReport(wird, HifzRecord(), ProgressSpan.WEEK, SATURDAY).hifz)
+        assertNull(progressReport(wird, HifzRecord(started = true), ProgressSpan.WEEK, SATURDAY).hifz)
+        // «الملك» was begun before the week, and this week only went on.
+        val page = known(29, SATURDAY - 9).first()
+        val half = page.copy(to = page.from + 3)
+        val whole = page.copy(before = half, base = page.base.copy(since = SATURDAY + 1))
+        val went =
+            progressReport(
+                wird,
+                HifzRecord(started = true, units = listOf(whole)),
+                ProgressSpan.WEEK,
+                SATURDAY + 3,
+            )
+        assertEquals(
+            half.to + 1 to page.to,
+            went.hifz
+                ?.places
+                ?.single()
+                ?.run { from to to },
+        )
+    }
+
+    @Test
+    fun aReviewLeavesWhatWasMemorizedInTheDaysOfAReport() {
+        val unit = MushafUnits.ofPage(3).first()
+
+        fun HifzRecord.recite(
+            day: Int,
+            ayahs: IntRange,
+        ): HifzRecord {
+            val at = day * 86_400_000L
+            val recitation = HifzRecitation(unit.id, at, HifzStrength.STRONG, from = ayahs.first, to = ayahs.last)
+            return after(HifzCommand.Recite(listOf(recitation)), day)
+        }
+
+        fun HifzRecord.places() =
+            progressReport(WirdRecord(), this, ProgressSpan.WEEK, SATURDAY + 9).hifz?.places?.map { it.from to it.to }
+        val begun = HifzRecord().after(HifzCommand.Begin(HifzPlan(newLines = 3), emptyList()), SATURDAY)
+        val week = listOf(10 to 16)
+        // Six to nine before the week, the others in two lessons of it, and all of them recited again.
+        val lessons = begun.recite(SATURDAY, 6..9).recite(SATURDAY + 4, 10..12).recite(SATURDAY + 6, 13..16)
+        assertEquals(week, lessons.places())
+        assertEquals(week, lessons.recite(SATURDAY + 9, 6..16).places())
+
+        // A record from before the app kept the days of its lessons.
+        fun HifzUnit.old(): HifzUnit = copy(learned = emptyList(), before = before?.old())
+        val old = begun.recite(SATURDAY, 6..9).recite(SATURDAY + 4, 10..16).run { copy(units = units.map { it.old() }) }
+        assertEquals(week, old.places())
+        assertEquals(week, old.recite(SATURDAY + 9, 6..16).places())
+        // Known before the app is not memorized in it.
+        val told = begun.after(HifzCommand.Know(listOf(HifzKnown(unit.id, from = 6, to = 9))), SATURDAY + 3)
+        assertEquals(week, told.recite(SATURDAY + 5, 10..16).recite(SATURDAY + 8, 6..16).places())
+        val all = HifzCommand.Know(listOf(HifzKnown(unit.id)))
+        assertEquals(week, begun.recite(SATURDAY + 5, 10..16).after(all, SATURDAY + 6).places())
+        // Days of ayahs the page does not have, as a broken backup could hold, are left out.
+        val broken = encodeHifz(lessons).replace("\"to\":12}", "\"to\":${Int.MAX_VALUE}}")
+        val lessonsLeft = assertNotNull(decodeHifz(broken)).units.single().learned
+        assertEquals(listOf(6 to 9, 13 to 16), lessonsLeft.map { it.from to it.to })
+    }
+
+    @Test
+    fun aReportWithoutAFigureSaysNothing() {
+        val quiet = HifzRecord(HifzPlan(quiet = true), known(29, null).take(1), started = true)
+        val seconds = WirdRecord().goal(WirdKind.READING).after(WirdCommand.Read(SATURDAY, seconds = 20), SATURDAY)
+        val report = progressReport(seconds, quiet, ProgressSpan.WEEK, SATURDAY)
+        assertNull(report.hifz)
+        assertFalse(report.figures.read)
+        assertTrue(report.days.isEmpty())
+        // What was recited is said without its days.
+        val recited = progressReport(seconds, quiet.copy(active = listOf(SATURDAY)), ProgressSpan.MONTH, SATURDAY)
+        assertEquals(true to null, recited.hifz?.recited to recited.figures.recited)
     }
 }

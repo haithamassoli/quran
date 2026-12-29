@@ -18,18 +18,18 @@ import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.surahDays
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.hifz.ConfirmDialog
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.HifzPanes
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
 import com.haithamassoli.aywabayan.ui.hifz.HifzScaffold
-import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.navigation.WirdAddRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
@@ -64,7 +64,7 @@ internal fun WirdPlansScreen(
             if (one == null) {
                 AddWirdRow(doors, shape)
             } else {
-                HifzRow(
+                RoundRow(
                     one.name(),
                     now.asks(one),
                     onClick = { doors.open(WirdEditRoute(one.kind, one.surah)) },
@@ -75,7 +75,7 @@ internal fun WirdPlansScreen(
         }
     }, second = {
         SectionTitle(Res.string.wird_reminder_title)
-        HifzGroup { WirdReminderRows(now.current) }
+        RoundGroup { WirdReminderRows(now.current) }
     })
 }
 
@@ -85,7 +85,7 @@ internal fun AddWirdRow(
     doors: WirdDoors,
     shape: Shape,
 ) {
-    HifzRow(
+    RoundRow(
         stringResource(Res.string.wird_add_more),
         line = null,
         onClick = { doors.open(WirdAddRoute) },
@@ -100,13 +100,17 @@ internal fun AddWirdRow(
 @Composable
 internal fun WirdShown.asked(): String? {
     val names = current.map { it.name() }
-    val rate = record.khatma?.rate
+    // In what it was planned: a juz a day is not the same pages every day.
+    val portion = record.khatma?.run { khatmaPortion(rate, quarters) }
     val one =
         when (val only = current.singleOrNull()) {
             null -> null
 
             // What it asks of a day: the list of wirds says how far it is.
-            WirdOne(WirdKind.KHATMA) -> rate?.let { stringResource(Res.string.wird_a_day, counted(it, PageForms)) }
+            WirdOne(
+                WirdKind.KHATMA,
+            ),
+            -> portion?.run { stringResource(Res.string.wird_a_day, counted(count, unit.forms)) }
 
             else -> asks(only)
         }

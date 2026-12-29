@@ -19,6 +19,7 @@ data class HifzView(
     /** Days since the last recitation, when the reader has been away for long. */
     val away: Int?,
     val goal: HifzGoalView?,
+    val target: HifzTargetView?,
     /** Days with a recitation, of the last thirty. */
     val activeDays: Int,
     /** A juz memorized whole and not tested yet. */
@@ -109,6 +110,27 @@ data class HifzGoalView(
     val onTime: Boolean,
     /** The pages of tonight, during the nights. */
     val tonight: List<Int>,
+    /** The plan that has them in time after all, when this one does not. The day itself is not the app's to move. */
+    val raise: HifzPlan? = null,
+)
+
+/** Where [target] stands. */
+@Serializable
+data class HifzTargetView(
+    val target: HifzTarget,
+    /** Its pages, and those of them not memorized yet. */
+    val pages: Int,
+    val pagesLeft: Int,
+    /** Days until the last one it may take, today not counted; negative once that is over. */
+    val daysLeft: Int?,
+    /** The day it is memorized on at the plan's amount; `null` when nothing is memorized a day, or not for years. */
+    val end: Int?,
+    /** Whether it is memorized in time, or has no time to be memorized in. */
+    val onTime: Boolean,
+    /** The plan with enough a day for the day chosen; `null` when that is too much, and while it is in time. */
+    val raise: HifzPlan? = null,
+    /** The plan with the day its amount leads to; `null` when it leads to none, and while it is in time. */
+    val move: HifzPlan? = null,
 )
 
 /** A page of the map, as one number: ten times the strength, and how long ago it was recited. */

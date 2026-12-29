@@ -17,6 +17,8 @@ import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.hintedGrade
 import com.haithamassoli.aywabayan.ui.designsystem.components.Notice
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.QuietButton
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_answer_again

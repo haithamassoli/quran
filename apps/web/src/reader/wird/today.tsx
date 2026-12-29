@@ -1,9 +1,10 @@
 import { BookOpen, Check, Plus, Sparkles, Star, Undo2 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
-import { wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
+import { wirdLateOf, wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
 import { Lead, Lines } from "../hifz/parts";
 import { useHifz } from "../hifz/store";
-import type { Kind, Progress, Stand } from "./model";
+import { Adjust } from "../plan-preview";
+import type { Kind, Late, Progress, Stand, Way } from "./model";
 import { DayMark, Halves, icons, keyOf, shareOf } from "./parts";
 import { Ring } from "./ring";
 import type { Wird } from "./store";
@@ -156,6 +157,11 @@ export function Today({
 }) {
   const { t } = words;
   const { book, on, khatma, today, send, next } = wird;
+  const late = JSON.parse(wirdLateOf(book, today) ?? "null") as Late | null;
+  const adopt =
+    ({ command }: Way) =>
+    () =>
+      send({ ...command, type: "plan" });
   const markOf = useSurahMark(wird, words);
   const [main, ...others] = on.stands;
   const waiting = khatma && khatma.finished === null && khatma.from > today;
@@ -191,7 +197,7 @@ export function Today({
               <p className="mt-1 text-muted-foreground">
                 {on.until === null
                   ? t("pausedOpen")
-                  : t("pausedUntil", { day: words.day(on.until) })}
+                  : t("pausedUntil", { day: words.day(on.until, today) })}
               </p>
               <button
                 type="button"
@@ -214,7 +220,7 @@ export function Today({
             <div className="py-6 text-center">
               <h3 className="text-2xl font-bold">{t("kind.khatma")}</h3>
               <p className="mt-1 text-muted-foreground">
-                {t("khatmaStarts", { day: words.day(khatma.from) })}
+                {t("khatmaStarts", { day: words.day(khatma.from, today) })}
               </p>
             </div>
           ) : next ? (
@@ -223,7 +229,7 @@ export function Today({
                 {words.name({ kind: "surah", surah: next.surah })}
               </h3>
               <p className="mt-1 text-muted-foreground">
-                {t("surahNext", { day: words.day(next.day) })}
+                {t("surahNext", { day: words.day(next.day, today) })}
               </p>
             </div>
           ) : null}
@@ -233,6 +239,33 @@ export function Today({
       second={
         <div className="flex flex-col gap-2">
           {sideways && days && <div className="wird-card">{days}</div>}
+          {late && (
+            <section className="wird-card space-y-3">
+              <h3 className="font-semibold">{t("lateTitle")}</h3>
+              <p className="text-sm text-muted-foreground">
+                {t("lateBy", {
+                  amount: words.amountAfter(late.rate, true),
+                  day: words.date(late.move.end, today),
+                  days: t("lateDays", words.n(late.move.end - late.end)),
+                })}
+              </p>
+              <Adjust
+                title={t("adjustKhatma")}
+                note={t("keepsReading")}
+                today={today}
+                rate={late.rate}
+                end={late.end}
+                amount={(value) => words.amountAfter(value, true)}
+                raise={
+                  late.raise && {
+                    to: late.raise.rate,
+                    adopt: adopt(late.raise),
+                  }
+                }
+                move={{ to: late.move.end, rate: late.move.rate, adopt: adopt(late.move) }}
+              />
+            </section>
+          )}
           {finished && (
             <section className="wird-card flex items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />

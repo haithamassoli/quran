@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -34,10 +33,10 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppSwitch
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.hifz.HifzToolCard
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
@@ -238,16 +237,6 @@ private fun FootButtons(
             ) { Text(stringResource(Res.string.practice_exit), textAlign = TextAlign.Center) }
         }
     }
-}
-
-@Composable
-internal fun SectionTitle(title: StringResource) {
-    Text(
-        stringResource(title),
-        Modifier.padding(start = 4.dp, top = 2.dp).semantics { heading() },
-        color = AyWaBayanThemeTokens.colors.secondaryText,
-        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
-    )
 }
 
 @Composable

@@ -32,12 +32,13 @@ import com.haithamassoli.aywabayan.core.wird.undone
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.Hint
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.resources.Res

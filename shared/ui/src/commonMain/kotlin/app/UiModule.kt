@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.ui.listening.SurahArtworks
 import com.haithamassoli.aywabayan.ui.listening.widgetCover
 import com.haithamassoli.aywabayan.ui.listening.widgetSink
 import com.haithamassoli.aywabayan.ui.progress.ProgressViewModel
+import com.haithamassoli.aywabayan.ui.progress.ReportViewModel
 import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.ReviewMoments
@@ -58,6 +59,7 @@ val uiModule: Module =
         viewModelOf(::HifzSessionViewModel)
         viewModelOf(::WirdViewModel)
         viewModelOf(::ProgressViewModel)
+        viewModelOf(::ReportViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::AccountViewModel)
         viewModelOf(::DownloadsViewModel)

@@ -60,3 +60,37 @@ test("the card of Settings leads to the progress, on to a plan and back the same
   await expect(card).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(1);
 });
+
+test("the report is one page for the printer, whatever is open over the reader", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    window.print = () => window.dispatchEvent(new Event("afterprint"));
+  });
+  await page.goto("/");
+  await button(page, "الإعدادات").click();
+  await button(page, "تقدّمي").click();
+  await button(page, /^ربع ساعة/).click();
+  await button(page, "ابدأ").click();
+  await button(page, "من مصحفي").click();
+  await button(page, "+٥").click();
+  await button(page, "أضف").click();
+  await button(page, "إغلاق").click();
+  await button(page, "الإعدادات").click();
+  await button(page, "تقدّمي").click();
+  await button(page, "التقرير").click();
+  const paper = page.getByRole("article", { name: "تقرير القرآن" });
+  await expect(paper).toContainText("وقت القراءة");
+  await button(page, "اطبع أو احفظ PDF").click();
+
+  // On paper only the page is left of all that is open.
+  await page.emulateMedia({ media: "print" });
+  await expect(paper).toHaveCount(1);
+  await expect(paper).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.emulateMedia({ media: "screen" });
+  await button(page, "رجوع").click();
+  await expect(page.getByRole("dialog", { name: "تقدّمي" })).toBeVisible();
+});

@@ -5,6 +5,8 @@ import com.haithamassoli.aywabayan.core.hifz.HifzItem
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzUnit
 import com.haithamassoli.aywabayan.core.hifz.KEPT_RESULTS
+import com.haithamassoli.aywabayan.core.hifz.firstTimes
+import com.haithamassoli.aywabayan.core.hifz.lessons
 import com.haithamassoli.aywabayan.core.hifz.with
 import kotlinx.serialization.json.JsonObject
 
@@ -22,14 +24,26 @@ internal fun SyncKind.Both<HifzPlanRow>.mergedPlan(): HifzPlanRow {
     val before = fields(base.plan)
     val mine = fields(local.plan)
     val theirs = fields(remote.plan)
+    // What is to be memorized and the lines it takes a day are one choice: without lessons nobody comes to its end, and an
+    // exam set on one device leaves no room for the target set on the other. It is the one made here.
+    val aimed = listOf(mine, theirs).firstOrNull { plan -> AIMS.any { plan[it] != before[it] } }
     val fields =
         (mine.keys + theirs.keys).mapNotNull { name ->
             // Absent is the default, which is a choice like another.
-            val value = if (mine[name] == before[name]) theirs[name] else mine[name]
+            val value =
+                when {
+                    aimed != null && name in AIMS + LINES -> aimed[name]
+                    mine[name] == before[name] -> theirs[name]
+                    else -> mine[name]
+                }
             value?.let { name to it }
         }
     return HifzPlanRow(syncJson.decodeFromJsonElement(serializer, JsonObject(fields.toMap())), started)
 }
+
+/** The fields of a plan that say what is to be memorized, and those that say how fast. */
+private val AIMS = setOf("goal", "target")
+private val LINES = setOf("newLines", "newFrom")
 
 /** Today's portion, recited here and there: what is done on either is done. */
 internal fun SyncKind.Both<HifzDayRow>.mergedHifzDay(): HifzDayRow {
@@ -69,5 +83,11 @@ internal fun SyncKind.Both<HifzUnit>.mergedUnit(): HifzUnit {
     val known = main.results.mapTo(mutableSetOf()) { it.at }
     val all = other.results.filter { it.at > since && it.at !in known }.fold(main, HifzUnit::with)
     val touching = other.from <= main.to + 1 && main.from <= other.to + 1
-    return if (touching) all.copy(from = minOf(main.from, other.from), to = maxOf(main.to, other.to)) else all
+    if (!touching) return all
+    val ayahs = minOf(main.from, other.from)..maxOf(main.to, other.to)
+    return all.copy(
+        from = ayahs.first,
+        to = ayahs.last,
+        learned = (main.lessons + other.lessons).firstTimes(ayahs),
+    )
 }

@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
 import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
 import com.haithamassoli.aywabayan.ui.hifz.PortionReminderRows
 import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
@@ -44,7 +44,7 @@ internal fun Alerts(
     settings: ReminderSettings,
     doors: SettingsDoors,
 ) {
-    HifzGroup {
+    RoundGroup {
         SettingsRow(
             title = stringResource(RemindersPage.PRAYER.title),
             summary = prayerSummary(settings),

@@ -56,7 +56,11 @@ fun WirdRecord.repaired(): WirdRecord =
                 }.mapValues { it.value.repaired() },
         khatma =
             khatma?.takeIf { it.first in 1..it.last && it.last <= MUSHAF_PAGES }?.run {
-                copy(rate = rate.coerceIn(1, pages), read = read.filterTo(mutableSetOf()) { it in first..last })
+                copy(
+                    rate = rate.coerceIn(1, pages),
+                    quarters = quarters?.coerceIn(1, Quarters.COUNT)?.takeIf { end == null },
+                    read = read.filterTo(mutableSetOf()) { it in first..last },
+                )
             },
         days = days.sortedBy { it.day }.distinctBy { it.day },
         pauses = pauses.filter { it.until == null || it.until > it.from }.sortedBy { it.from },

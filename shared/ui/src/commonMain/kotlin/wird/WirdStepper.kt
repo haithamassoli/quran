@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -29,9 +30,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.NumberDialog
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -46,7 +48,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A number under two large buttons. By one up to ten and by five after it where [coarse], as minutes are chosen by the
- * quarter of an hour; a tap on the number writes any other.
+ * quarter of an hour; a tap on the number writes any other, under [title]. With [amount], the number is said with its
+ * noun, as «جزء واحد» and «حزبان» have none to draw apart from it.
  */
 @Composable
 internal fun WirdStepper(
@@ -54,10 +57,12 @@ internal fun WirdStepper(
     unit: String,
     range: IntRange,
     coarse: Boolean,
+    amount: String? = null,
+    title: String = unit,
     change: (Int) -> Unit,
 ) {
     var asking by rememberSaveable { mutableStateOf(false) }
-    HifzCard {
+    RoundCard {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -75,7 +80,16 @@ internal fun WirdStepper(
                     .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(value.toArabicIndicDigits(), style = MaterialTheme.typography.displayMediumEmphasized)
+                val type = MaterialTheme.typography
+                val style = if (amount == null) type.displayMediumEmphasized else type.headlineLargeEmphasized
+                Text(
+                    amount ?: value.toArabicIndicDigits(),
+                    style = style,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    // Between the buttons a phone has no room for «١٢ حزبًا» in the largest text of the system.
+                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize),
+                )
                 Text(
                     unit,
                     color = AyWaBayanThemeTokens.colors.secondaryText,
@@ -88,7 +102,7 @@ internal fun WirdStepper(
             }
         }
     }
-    if (asking) NumberDialog(unit, value, range.last, { asking = false }) { change(it.coerceIn(range)) }
+    if (asking) NumberDialog(title, value, range.last, { asking = false }) { change(it.coerceIn(range)) }
 }
 
 /** A weekday's own amount, in one row. */

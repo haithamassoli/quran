@@ -7,6 +7,7 @@ import { DayInput, Weekdays, weekOrder } from "../plan-days";
 import { NumberField } from "../practice/fields";
 import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
+import { askedOf, DailyPortion, dailyPlan, KhatmaDays, portionOf } from "./khatma";
 import type { Command, KhatmaPlan, Kind, Outlook, PlanCommand, Unit, Week } from "./model";
 import { Halves, Stepper } from "./parts";
 import { pagesOf, RangeField, rangeOf } from "./range";
@@ -367,7 +368,7 @@ export function SurahEdit({
             outlook &&
             t("surahEach", {
               pages: amount(outlook.target, true),
-              day: outlook.from === today ? t("surahToday") : words.day(outlook.from),
+              day: outlook.from === today ? t("surahToday") : words.day(outlook.from, today),
             })
           }
           // A surah is read in one sitting more often than after each prayer.
@@ -418,7 +419,7 @@ export function KhatmaEdit({
           ? "twoMonths"
           : "date",
   );
-  const [rate, setRate] = useState(offered?.rate ?? record.khatma?.rate ?? 20);
+  const [chosen, setPortion] = useState(() => portionOf(offered ?? (going ? record.khatma : null)));
   const [weekdays, setWeekdays] = useState<number[]>(() => {
     const on = offered?.weekdays ?? daysOf(goalOf(record, { kind: "khatma", surah: null }));
     return on.length ? on : everyDay;
@@ -435,14 +436,15 @@ export function KhatmaEdit({
   const [offeredAt, setOfferedAt] = useState(start?.type === "khatma" ? start.at : null);
   const [said, setSaid] = useState<number | null>(null);
   const at = said ?? (same(firstPage, lastPage) ? null : offeredAt) ?? placeIn(firstPage, lastPage);
-  const most = lastPage - firstPage + 1;
+  // The choice itself stays, so that looking at a surah and going back to the whole mushaf does not make it smaller.
+  const portion = askedOf(chosen, firstPage, lastPage);
   const [asking, setAsking] = useState(false);
   const begun = going !== null && same(firstPage, lastPage) && going.from <= today;
   const ramadan = by === "date" && within === "ramadan";
   // One under way goes on until the end of Ramadan rather than stopping until it comes.
   const starts = ramadan && !begun ? Math.max(first, today) : today;
   const plan: KhatmaPlan =
-    by === "date" ? { end: ramadan ? last : end, weekdays } : { rate, weekdays };
+    by === "date" ? { end: ramadan ? last : end, weekdays } : { ...dailyPlan(portion), weekdays };
   const command: PlanCommand = same(firstPage, lastPage)
     ? { type: "plan", plan, at: at === going?.next ? null : at, from: starts }
     : { type: "khatma", plan, from: starts, at, first: firstPage, last: lastPage };
@@ -484,7 +486,7 @@ export function KhatmaEdit({
               />
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={id} className="text-sm text-muted-foreground">
-                  {words.day(ramadan ? last : end)}
+                  {words.day(ramadan ? last : end, today)}
                 </label>
                 <DayInput
                   id={id}
@@ -499,24 +501,27 @@ export function KhatmaEdit({
               {ramadan && !begun && (
                 <p className="text-sm text-muted-foreground">
                   {t("khatmaRamadanHint", {
-                    first: words.dayMonth(first),
-                    last: words.dayMonth(last),
+                    first: words.date(first, last),
+                    last: words.date(last, today),
                   })}
                 </p>
               )}
             </div>
           ) : (
-            <div className="wird-card flex flex-col gap-2">
-              <Stepper
-                value={Math.min(rate, most)}
-                unit={t("aDay", { amount: words.unit(Math.min(rate, most), true) })}
-                label={t("unit.pages")}
-                min={1}
-                max={most}
-                onChange={setRate}
-              />
-            </div>
+            <DailyPortion
+              portion={portion}
+              onChange={setPortion}
+              first={firstPage}
+              last={lastPage}
+              words={words}
+              command={command}
+              book={book}
+              today={today}
+            />
           )}
+          <p className="px-1 text-sm text-muted-foreground">
+            {t(by === "date" ? "missByDate" : "missByRate")}
+          </p>
         </>
       }
       second={
@@ -547,6 +552,7 @@ export function KhatmaEdit({
               onChange={setSaid}
             />
           </div>
+          <KhatmaDays book={book} today={today} command={command} words={words} />
           {going && !fresh && (
             <End
               words={words}
@@ -562,10 +568,12 @@ export function KhatmaEdit({
             asking
               ? t("dropsPlace")
               : outlook?.end != null
-                ? t("khatmaBy", {
-                    day: words.day(outlook.end),
-                    pages: words.amountAfter(outlook.target, true),
-                  })
+                ? plan.quarters
+                  ? t("khatmaEnd", { day: words.day(outlook.end, today) })
+                  : t("khatmaBy", {
+                      day: words.day(outlook.end, today),
+                      pages: words.amountAfter(outlook.target, true),
+                    })
                 : null
           }
           outlook={asking ? null : outlook}

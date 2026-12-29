@@ -88,6 +88,8 @@ data class WirdKhatma(
     val end: Int? = null,
     /** Pages a day, as planned at the start. */
     val rate: Int = PAGES_IN_JUZ,
+    /** Quarters of a hizb a day ([Quarters]), when it is planned in them; [rate] is then about as many pages. */
+    val quarters: Int? = null,
     @Serializable(PagesSerializer::class)
     val read: Set<Int> = emptySet(),
     /** The day its last page was read. */
@@ -166,7 +168,13 @@ data class WirdNow(
     /** Those of them the khatma has not come to yet: they are of it once it does. */
     @Serializable(PagesSerializer::class)
     val ahead: Set<Int> = emptySet(),
-)
+    /** The pages of the day that were new to the khatma, those marked by hand too: [WirdDay.khatma] is how many. */
+    @Serializable(PagesSerializer::class)
+    val khatma: Set<Int> = emptySet(),
+) {
+    /** Those of [day], the latest one: what it was marked by hand is known as well from before the app kept the others. */
+    internal fun taken(day: WirdDay): Set<Int> = khatma + day.hand
+}
 
 /** No portion from the day [from] until the day [until], or until the reader comes back when that is `null`. */
 @Serializable

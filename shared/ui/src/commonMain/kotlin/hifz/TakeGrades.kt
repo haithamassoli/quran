@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.components.ButtonLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.largeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.reader.ReviewHeading
@@ -39,7 +41,7 @@ internal fun TakeGrades(
         ReviewHeading(stringResource(Res.string.hifz_take_title))
         for (result in review.results) {
             val place = placeOf(result.part.item).string()
-            HifzCard {
+            RoundCard {
                 if (result.counts) {
                     Text(place, style = MaterialTheme.typography.titleSmall)
                     ConnectedChoices(

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { formatNumber } from "@/lib/format";
-import { dayDate } from "../plan-days";
+import { dateNear } from "../plan-days";
 import type { KhatmaView } from "../wird/model";
 import type { Wird } from "../wird/store";
 import { useWirdWords } from "../wird/words";
@@ -14,14 +14,6 @@ export function useProgressWords() {
   const wird = useWirdWords();
   const hifz = useTranslations("Hifz");
   const t = useTranslations("Progress");
-  /** The year only where the reader would take the day for one of this year. */
-  const date = (day: number, today: number, options: Intl.DateTimeFormatOptions) =>
-    dayDate(day, {
-      ...options,
-      day: "numeric",
-      month: "long",
-      ...(wird.year(day) === wird.year(today) ? {} : { year: "numeric" }),
-    });
   return {
     t,
     wird,
@@ -32,9 +24,9 @@ export function useProgressWords() {
         ? t("khatma", { percent: wird.t("percent", { value: formatNumber(percent) }) })
         : t("khatmaFresh"),
     /** «٣ نوفمبر». */
-    day: (day: number, today: number) => date(day, today, {}),
+    day: (day: number, today: number) => dateNear(day, today),
     /** «الثلاثاء ٣ نوفمبر». */
-    weekday: (day: number, today: number) => date(day, today, { weekday: "long" }),
+    weekday: (day: number, today: number) => dateNear(day, today, { weekday: "long" }),
   };
 }
 export type ProgressWords = ReturnType<typeof useProgressWords>;

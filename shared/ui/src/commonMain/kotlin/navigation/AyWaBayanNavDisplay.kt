@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
+import com.haithamassoli.aywabayan.ui.hifz.GoalScreen
 import com.haithamassoli.aywabayan.ui.hifz.HifzDoors
 import com.haithamassoli.aywabayan.ui.hifz.HifzScreen
 import com.haithamassoli.aywabayan.ui.hifz.HifzSection
@@ -50,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.progress.ProgressScreen
+import com.haithamassoli.aywabayan.ui.progress.ReportScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
@@ -240,6 +242,7 @@ private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<N
     }
     entry<WidgetsRoute> { route -> WidgetsScreen(doors.back, restoreSetting(route.setting)) }
     entry<ProgressRoute> { ProgressScreen(doors.back, doors.open) }
+    entry<ProgressReportRoute> { ReportScreen(doors.back) }
 }
 
 private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {
@@ -265,8 +268,16 @@ private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKe
     entry<HifzPlanRoute> {
         PlanScreen(
             doors.back,
+            openGoal = { backStack.add(HifzGoalRoute()) },
             openKnown = { backStack.add(HifzKnownRoute()) },
             startAgain = { backStack.add(HifzStartRoute) },
+        )
+    }
+    entry<HifzGoalRoute> { route ->
+        GoalScreen(
+            route.template,
+            doors.back,
+            saved = if (route.template == null) doors.back else backStack::openAimedHifz,
         )
     }
     entry<HifzTestSetupRoute> { route ->
@@ -285,6 +296,7 @@ private fun EntryProviderScope<NavKey>.wirdEntries(backStack: NavBackStack<NavKe
             open = { backStack.add(it) },
             read = { AppShortcuts.open(it.id) },
             hifz = { backStack.openHub(HifzRoute()) },
+            aimed = backStack::openAimedHifz,
             made = { while (backStack.last().run { this is WirdAddRoute || this is WirdCustomRoute }) backStack.pop() },
         )
     entry<WirdRoute> { route -> WirdScreen(doors, route.progress) }

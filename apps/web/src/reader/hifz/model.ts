@@ -20,6 +20,12 @@ export interface Goal {
   nights: number;
 }
 
+/** What the reader sets out to memorize, by [by] or without a day. A plan has this or a [Goal], not both. */
+export interface Target {
+  scope: Scope;
+  by: number | null;
+}
+
 export interface Plan {
   path: Path;
   minutes: number;
@@ -34,6 +40,7 @@ export interface Plan {
   newFrom: number | null;
   adviceFrom: number | null;
   goal: Goal | null;
+  target: Target | null;
   quiet: boolean;
 }
 
@@ -174,6 +181,46 @@ interface Totals {
   roundDays: number;
 }
 
+export interface TargetView {
+  target: Target;
+  pages: number;
+  /** 0 once it is memorized. */
+  pagesLeft: number;
+  /** `null` without a day to be ready by; below 0 once it is over. */
+  daysLeft: number | null;
+  /** The day it is memorized on at the pace of the plan; `null` when nothing new is memorized a day. */
+  end: number | null;
+  onTime: boolean;
+  /** The two ways out of being late: more lines for the same day, or a later day for the same lines. */
+  raise: Plan | null;
+  move: Plan | null;
+}
+
+/** A day to come, as the plan will ask for it. */
+export interface Ahead {
+  day: number;
+  new: { surah: number; from: number; to: number }[];
+  lines: number;
+  /** Pages, about. */
+  review: number;
+}
+
+/** What a plan comes to, told before it is saved. */
+export interface Aim {
+  target: TargetView | null;
+  days: Ahead[];
+}
+
+/** Something to set out for with one choice. */
+export interface HifzOffer {
+  template: "amma" | "mulk" | "kahf" | "baqarah";
+  plan: Plan;
+  end: number | null;
+  set: boolean;
+  /** It takes the place of another target or goal. */
+  replaces: boolean;
+}
+
 export interface View {
   started: boolean;
   today: {
@@ -197,7 +244,10 @@ export interface View {
     linesADay: number;
     onTime: boolean;
     tonight: number[];
+    /** The plan that is in time again; `null` when nothing is late, or when it takes more than is offered. */
+    raise: Plan | null;
   } | null;
+  target: TargetView | null;
   activeDays: number;
   juzToTest: number | null;
 }

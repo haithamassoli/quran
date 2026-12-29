@@ -42,6 +42,9 @@ internal fun SyncKind.Both<WirdGoalsRow>.mergedGoals(): WirdGoalsRow {
     )
 }
 
+/** What a day of it has: one of these alone, taken from the other device, would be a plan nobody made. */
+private val WirdKhatma.amount get() = Triple(end, rate, quarters)
+
 private fun WirdKhatma.same(other: WirdKhatma?) =
     other != null && from == other.from && first == other.first && last == other.last
 
@@ -56,7 +59,7 @@ internal fun SyncKind.Both<WirdKhatma>.mergedKhatma(): WirdKhatma {
         return kept
     }
     val base = base?.takeIf { local.same(it) }
-    val planned = if (base != null && (local.end != base.end || local.rate != base.rate)) local else remote
+    val planned = if (base != null && local.amount != base.amount) local else remote
     val whole = planned.copy(read = threeWay(base?.read.orEmpty(), local.read, remote.read), finished = null)
     return whole.copy(finished = if (whole.left == 0) lastDayOfReading() else null)
 }
@@ -125,6 +128,8 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
         val added = minOf(of(mine) - of(before), of(theirs) - of(before)).coerceAtLeast(0)
         return (count(of) - minOf(twice, added)).coerceAtLeast(0)
     }
+    val taken = threeWay(base?.taken.orEmpty(), local.taken, remote.taken)
+    val takenTwice = ((local.taken - base?.taken.orEmpty()) intersect (remote.taken - base?.taken.orEmpty())).size
     val read =
         WirdDay(
             day = mine.day,
@@ -135,7 +140,13 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
             handMinutes = count { it.handMinutes }.coerceAtMost(MINUTES_IN_DAY),
             handTafsir = count { it.handTafsir }.coerceAtMost(MINUTES_IN_DAY),
             pace = if (theirs.pace == before.pace) mine.pace else theirs.pace,
-            khatma = pages(twice + confirmed) { it.khatma },
+            // By its pages where both know them: ten marked by hand here and nine there are the same ones of the khatma.
+            khatma =
+                if (local.tellsTaken && remote.tellsTaken) {
+                    taken.size
+                } else {
+                    pages(maxOf(twice + confirmed, takenTwice)) { it.khatma }
+                },
             hand = hand - seen,
             asked = maxOf(mine.asked, theirs.asked),
             // Half of one read on each device is all of it.
@@ -143,5 +154,10 @@ internal fun SyncKind.Both<WirdDayRow>.mergedWirdDay(): WirdDayRow {
             handSurahs = threeWay(before.handSurahs, mine.handSurahs, theirs.handSurahs),
         )
     val ahead = local.now?.ahead.orEmpty() + remote.now?.ahead.orEmpty()
-    return WirdDayRow(read, WirdNow(seen, ahead).takeUnless { local.now == null && remote.now == null })
+    return WirdDayRow(read, WirdNow(seen, ahead, taken).takeUnless { local.now == null && remote.now == null })
 }
+
+private val WirdDayRow.taken get() = (now ?: WirdNow()).taken(read)
+
+/** Whether it is told which pages the day took for the khatma: the app before this one only kept how many. */
+private val WirdDayRow.tellsTaken get() = taken.size == read.khatma

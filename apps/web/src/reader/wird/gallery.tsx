@@ -13,11 +13,17 @@ import {
   Star,
   Sun,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { nextRamadan, wirdOffers } from "@/lib/quran";
+import { AimPreview, GoalForm } from "../hifz/goal";
+import type { HifzOffer, Plan } from "../hifz/model";
 import { Lead, Lines, Rows, Section } from "../hifz/parts";
-import { useHifz } from "../hifz/store";
+import { type Hifz, useHifz } from "../hifz/store";
+import { useWords } from "../hifz/words";
+import type { Catalog } from "../types";
+import { KhatmaDays } from "./khatma";
 import type { Kind, Offer, Which } from "./model";
 import { Halves } from "./parts";
 import { outlookOf, type Wird } from "./store";
@@ -55,6 +61,7 @@ export function Gallery({
   pick,
   edit,
   openHifz,
+  pickHifz,
   custom,
 }: {
   wird: Wird;
@@ -62,10 +69,13 @@ export function Gallery({
   pick: (offer: Offer) => void;
   edit: (which: Which) => void;
   openHifz: () => void;
+  pickHifz: (offer: HifzOffer) => void;
   custom: () => void;
 }) {
   const { t } = words;
-  const { view } = useHifz();
+  const hifz = useHifz();
+  const h = useTranslations("Hifz");
+  const targets = targetsOf(hifz);
   const offers = offersOf(book, today);
   const [first, last] = nextRamadan(today) as [number, number];
   const sections = groups.map((group) => (
@@ -91,8 +101,8 @@ export function Gallery({
                   detail={
                     template === "ramadan"
                       ? t("offerLine.ramadan", {
-                          first: words.dayMonth(first),
-                          last: words.dayMonth(last),
+                          first: words.date(first, last),
+                          last: words.date(last, today),
                         })
                       : t(`offerLine.${template}`)
                   }
@@ -105,7 +115,41 @@ export function Gallery({
               </button>
             );
           })}
-        {group === "tafsir" && !view.started && (
+      </Rows>
+    </Section>
+  ));
+  const memorization = (targets.length > 0 || !hifz.view.started) && (
+    <Section title={t("group.hifz")}>
+      <Rows>
+        {targets.map((offer) => {
+          const { plan, template, set, end } = offer;
+          const name = template === "amma" ? h("amma") : t(`offer.${template}`);
+          const detail = [
+            !plan.quiet && h("aimDaily", { amount: h("lines", words.n(plan.newLines)) }),
+            !set && end != null && t("endsOn", { day: words.date(end, today) }),
+          ]
+            .filter(Boolean)
+            .join("، ");
+          return (
+            <button
+              key={template}
+              type="button"
+              className="wird-row"
+              onClick={() => pickHifz(offer)}
+            >
+              <Tile>
+                <Star aria-hidden />
+              </Tile>
+              <Lines title={h("aimName", { name })} detail={detail || undefined} />
+              {set ? (
+                <Check role="img" aria-label={t("isSet")} className="size-5 text-primary" />
+              ) : (
+                <Plus aria-hidden className="size-5 text-primary" />
+              )}
+            </button>
+          );
+        })}
+        {!hifz.view.started && (
           <button type="button" className="wird-row" onClick={openHifz}>
             <Tile>
               <Star aria-hidden />
@@ -116,11 +160,16 @@ export function Gallery({
         )}
       </Rows>
     </Section>
-  ));
+  );
   return (
     <Halves
-      first={<div className="wird-gallery">{sections.slice(0, 2)}</div>}
-      second={<div className="wird-gallery">{sections.slice(2)}</div>}
+      first={
+        <div className="wird-gallery">
+          {memorization}
+          {sections.slice(0, memorization ? 1 : 2)}
+        </div>
+      }
+      second={<div className="wird-gallery">{sections.slice(memorization ? 1 : 2)}</div>}
       foot={
         <div className="plan-foot">
           <button type="button" className="pill tonal wird-main flex-1" onClick={custom}>
@@ -169,8 +218,8 @@ export function Preview({
     ],
     command.type === "surah" && ["days", words.days(command.weekdays)],
     prayer !== null && ["prayer", amount(prayer, true)],
-    from !== today && ["starts", words.day(from)],
-    end !== null && ["ends", words.dayMonth(end)],
+    from !== today && ["starts", words.day(from, today)],
+    end !== null && ["ends", words.date(end, today)],
     days !== null && ["length", t("daysCount", words.n(days))],
   ].filter((fact) => fact !== false) as [Parameters<typeof factName>[0], string][];
   const factName = (name: "amount" | "days" | "prayer" | "starts" | "ends" | "length") =>
@@ -227,6 +276,9 @@ export function Preview({
               </div>
             ))}
           </dl>
+          {command.type !== "surah" && command.type !== "goal" && (
+            <KhatmaDays book={book} command={command} today={today} words={words} />
+          )}
           {note && <p className="px-1 text-center text-muted-foreground">{note}</p>}
           {paused && <p className="px-1 text-center text-muted-foreground">{t("whilePaused")}</p>}
         </>
@@ -243,4 +295,89 @@ export function Preview({
       }
     />
   );
+}
+
+const targetsOf = ({ book, today }: Hifz) => JSON.parse(book.offers(today)) as HifzOffer[];
+
+/** Re-read the offer while it is open. Another tab can have set a goal, or finished memorizing it. */
+export function HifzPreview({
+  template,
+  catalog,
+  words: { t },
+  customize,
+  done,
+  missing,
+}: {
+  template: HifzOffer["template"];
+  catalog: Catalog;
+  words: WirdWords;
+  customize: (plan?: Plan) => void;
+  done: () => void;
+  missing: ReactNode;
+}) {
+  const hifz = useHifz();
+  const words = useWords(catalog);
+  const offer = targetsOf(hifz).find((one) => one.template === template);
+  if (!offer) return missing;
+  const { plan, replaces, set } = offer;
+  const name = template === "amma" ? words.t("amma") : t(`offer.${template}`);
+  return (
+    <Halves
+      form
+      footFirst
+      first={
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <span className="wird-tile large">
+            <Star aria-hidden />
+          </span>
+          <h3 className="text-2xl font-bold">{words.t("aimName", { name })}</h3>
+        </div>
+      }
+      second={
+        <>
+          <AimPreview hifz={hifz} words={words} plan={set ? hifz.record.plan : plan} />
+          {replaces && (
+            <p className="px-1 text-center text-muted-foreground">{t("replacesGoal")}</p>
+          )}
+        </>
+      }
+      foot={
+        <div className="plan-foot">
+          {!set && (
+            <button
+              className="primary-btn wird-main flex-1"
+              type="button"
+              onClick={() => {
+                if (hifz.send(JSON.parse(hifz.book.planning(JSON.stringify(plan))))) done();
+              }}
+            >
+              {t("begin")}
+            </button>
+          )}
+          <button
+            className="pill tonal wird-main flex-1"
+            type="button"
+            onClick={() => customize(set ? undefined : plan)}
+          >
+            {t("customize")}
+          </button>
+        </div>
+      }
+    />
+  );
+}
+
+/** Stay in the gallery's history until a plan is saved, so Back returns to the preview. */
+export function GalleryGoal({
+  catalog,
+  start,
+  done,
+}: {
+  catalog: Catalog;
+  start?: Plan;
+  done: () => void;
+}) {
+  const hifz = useHifz();
+  const words = useWords(catalog);
+  return <GoalForm hifz={hifz} words={words} start={start} done={done} />;
 }

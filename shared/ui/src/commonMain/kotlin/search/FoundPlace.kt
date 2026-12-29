@@ -20,10 +20,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
-import com.haithamassoli.aywabayan.ui.hifz.Chevron
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
@@ -51,7 +51,7 @@ internal fun FoundPlace(
             .padding(resultInsets(side))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        HifzCard(onClick = { open(place) }, color = scheme.primaryContainer) {
+        RoundCard(onClick = { open(place) }, color = scheme.primaryContainer) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,

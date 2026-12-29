@@ -9,6 +9,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_path_begin
@@ -49,7 +51,7 @@ internal fun StartScreen(
             style = MaterialTheme.typography.bodyLarge,
         )
         for (start in Starts) {
-            HifzRow(
+            RoundRow(
                 stringResource(start.title),
                 stringResource(start.line),
                 onClick = { choose(start.path) },

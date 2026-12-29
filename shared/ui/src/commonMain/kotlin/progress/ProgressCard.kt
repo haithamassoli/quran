@@ -30,11 +30,11 @@ import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
+import com.haithamassoli.aywabayan.ui.designsystem.components.Chevron
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.secondaryInk
-import com.haithamassoli.aywabayan.ui.hifz.Chevron
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.PortionRing
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayLetters
@@ -108,7 +108,7 @@ private fun Card(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    HifzCard(modifier, onClick, color = MaterialTheme.colorScheme.primaryContainer) {
+    RoundCard(modifier, onClick, color = MaterialTheme.colorScheme.primaryContainer) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),

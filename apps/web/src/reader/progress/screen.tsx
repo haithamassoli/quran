@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   CalendarCheck,
   CheckCheck,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,6 +25,7 @@ import { Figure, Halves } from "../wird/parts";
 import { useWird, type Wird } from "../wird/store";
 import { Activity } from "./activity";
 import type { Figures as FiguresOf, Milestone, ProgressSpan } from "./model";
+import { ReportView } from "./report";
 import { khatmaUnderWay, type ProgressWords, useProgressWords } from "./words";
 import "../plan.css";
 import "../wird/wird.css";
@@ -61,6 +63,7 @@ export function ProgressScreen({
   const [span, setSpan] = useState<ProgressSpan>("month");
   const [picked, pick] = useState<number>();
   const [all, showAll] = useState(false);
+  const [reporting, report] = useState(false);
   const { t } = words;
   const records = { wird, hifz, words };
   const milestones: Milestone[] = JSON.parse(progressMilestones(wird.book, hifz.book));
@@ -103,10 +106,32 @@ export function ProgressScreen({
       showAll={() => showAll(true)}
     />
   );
+  const begun = progressBegun(wird.book, hifz.book);
   return (
-    <Sheet title={t("title")} size="full" onClose={onClose} back={{ label: back, onBack }}>
+    <Sheet
+      title={t(reporting ? "report.title" : "title")}
+      size="full"
+      onClose={onClose}
+      back={{ label: back, onBack: reporting ? () => report(false) : onBack }}
+      actions={
+        begun &&
+        !reporting && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("report.title")}
+            title={t("report.title")}
+            onClick={() => report(true)}
+          >
+            <FileText aria-hidden />
+          </button>
+        )
+      }
+    >
       <div className="wird progress-screen @container">
-        {!progressBegun(wird.book, hifz.book) ? (
+        {reporting ? (
+          <ReportView {...records} />
+        ) : !begun ? (
           // From the search of Settings: the card leads elsewhere until there is something to show.
           <>
             <p className="text-muted-foreground">{t("start")}</p>

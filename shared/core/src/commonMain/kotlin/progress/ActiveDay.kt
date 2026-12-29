@@ -28,9 +28,15 @@ fun activeDays(
     hifz: HifzRecord,
     weeks: Int,
     today: Int,
+): List<ActiveDay> = activeDays(weekStart(today) - (weeks - 1) * DAYS_IN_WEEK..today, wird, hifz)
+
+internal fun activeDays(
+    days: IntRange,
+    wird: WirdRecord,
+    hifz: HifzRecord,
 ): List<ActiveDay> {
     val recited = hifz.active.toSet()
-    return (weekStart(today) - (weeks - 1) * DAYS_IN_WEEK..today).map { day ->
+    return days.map { day ->
         val read = wird.readOn(day)
         val seconds = read.readSeconds + read.tafsirSeconds
         val minutes = seconds / SECONDS_IN_MINUTE

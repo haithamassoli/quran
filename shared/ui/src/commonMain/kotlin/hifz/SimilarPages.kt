@@ -48,13 +48,18 @@ import com.haithamassoli.aywabayan.core.hifz.hifzSimilar
 import com.haithamassoli.aywabayan.core.hifz.pairsToAsk
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.navigation.HifzSimilarRoute
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.reader.HifzSimilarSheet
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_day_today
@@ -221,7 +226,7 @@ private fun LazyListScope.surahs(
     if (similar.surahs.isEmpty()) return
     item { SectionTitle(Res.string.hifz_similar_surahs) }
     itemsIndexed(similar.surahs, key = { _, surah -> surah.surah }) { index, surah ->
-        HifzRow(
+        RoundRow(
             surahName(surah.surah),
             if (quiet) null else counted(surah.places.size, PlaceForms),
             onClick = { open(surah.surah) },
@@ -256,7 +261,7 @@ private fun PhraseRow(
     onClick: () -> Unit,
     trailing: @Composable () -> Unit,
 ) {
-    HifzCard(onClick = onClick, shape = joinedShape(index, count)) {
+    RoundCard(onClick = onClick, shape = joinedShape(index, count)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (phrase.isNotEmpty()) {
@@ -310,7 +315,7 @@ private fun StateMark(state: HifzPairState) {
 
 @Composable
 private fun NothingSimilar() =
-    HifzCard {
+    RoundCard {
         Text(stringResource(Res.string.hifz_similar_empty), style = MaterialTheme.typography.titleMedium)
         Hint(stringResource(Res.string.hifz_similar_empty_hint))
     }

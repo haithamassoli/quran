@@ -25,7 +25,8 @@ the app icon's shortcut and its reminder.
   what is memorized, its results and the tests stay. Pages recited whole before there was a record are chosen already.
 - **Day of rest:** take today off «أيام الورد». «أريد أن أسمّع» gives a portion all the same.
 - **Paused:** «إيقاف الخطة مؤقتًا». The portion, what «اليوم» suggests and the reminder stop.
-- **Goal:** «هدفي», an exam or the nights of taraweeh. Until its last day the round goes over its pages only.
+- **Goal:** «هدفي»: [something to memorize](goal.md), an exam or the nights of taraweeh. Until the last day of an exam
+  or the taraweeh the round goes over its pages only.
 - **Short day:** «يوم خفيف» leaves out the new lesson. «أكمل بقية الورد» then brings back the rest.
 - **Finished day:** grade every item. A take that covers an item ticks it off, wherever it began.
 - **Return:** «أهلًا بعودتك» shows after 30 days without a recitation, until something is recited.

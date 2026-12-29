@@ -1,0 +1,153 @@
+/*
+ * The page of «التقرير» (report.tsx), on the screen and on paper. Its colours are those of paper and ink, whatever the
+ * theme: a printer has one white. Every size is a share of the page's width (`--pt`, a point of an A4 page of 595), so
+ * the page on the screen is the printed one made smaller.
+ */
+.report-paper {
+  container-type: inline-size;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  background: #fff;
+  color: #1c1b1a;
+  print-color-adjust: exact;
+}
+.wird .report-paper {
+  max-width: 44rem;
+  margin-inline: auto;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 14%);
+}
+.report-paper > div {
+  --pt: calc(100cqw / 595);
+  --quiet: #5c5853;
+  --line: #d5d0c9;
+  --accent: #00702e;
+  display: flex;
+  flex-direction: column;
+  gap: calc(18 * var(--pt));
+  height: 100%;
+  padding: calc(40 * var(--pt)) calc(42 * var(--pt));
+  font-size: calc(11 * var(--pt));
+  line-height: 1.6;
+}
+.report-paper b {
+  font-weight: 700;
+}
+.report-paper header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: calc(10 * var(--pt));
+  border-bottom: calc(1.5 * var(--pt)) solid var(--accent);
+}
+.report-paper header p {
+  color: var(--quiet);
+}
+.report-paper header > b {
+  color: var(--accent);
+}
+.report-paper h3 {
+  font-size: calc(22 * var(--pt));
+  font-weight: 700;
+}
+.report-paper h4 {
+  font-size: calc(14 * var(--pt));
+  font-weight: 700;
+}
+.report-paper section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--pt));
+}
+.report-blanks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(24 * var(--pt));
+}
+/* A line to write on, after what belongs there. */
+.report-blank {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(8 * var(--pt));
+}
+.report-blank i {
+  flex: 1;
+  margin-bottom: calc(3 * var(--pt));
+  border-bottom: calc(0.75 * var(--pt)) solid var(--quiet);
+}
+.report-paper dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(8 * var(--pt));
+}
+.report-paper dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: calc(8 * var(--pt)) calc(12 * var(--pt));
+  border: calc(1 * var(--pt)) solid var(--line);
+  border-radius: calc(10 * var(--pt));
+}
+.report-paper dt {
+  color: var(--quiet);
+  font-size: calc(10 * var(--pt));
+}
+.report-paper dd {
+  font-size: calc(17 * var(--pt));
+  font-weight: 700;
+}
+.report-paper table {
+  width: 100%;
+  table-layout: fixed;
+}
+.report-paper :is(th, td) {
+  padding-block: calc(6 * var(--pt));
+  border-bottom: calc(0.75 * var(--pt)) solid var(--line);
+  text-align: start;
+}
+.report-paper th {
+  font-weight: 700;
+}
+.report-paper th:first-child {
+  width: 32%;
+}
+.report-paper footer {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--pt));
+  margin-top: auto;
+}
+.report-paper footer > i {
+  border-bottom: calc(0.75 * var(--pt)) solid var(--line);
+}
+
+/* The copy for the printer. */
+.report-print {
+  display: none;
+}
+@page report {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body:has(> .report-print) > :not(.report-print) {
+    display: none;
+  }
+  html:has(.report-print),
+  body:has(> .report-print) {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+  .report-print {
+    display: block;
+    page: report;
+    width: 210mm;
+  }
+  /* A hair less than the sheet: rounded up, it would ask for a second one. */
+  .report-print .report-paper {
+    aspect-ratio: auto;
+    height: 296mm;
+  }
+}

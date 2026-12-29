@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.QuietButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.tonalColors
 import com.haithamassoli.aywabayan.ui.reader.ListeningBars
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -117,7 +121,7 @@ private fun ListeningStatus(take: AnswerTake) {
 /** The word an exam gave, until the voice is past it: its place on the card stays under the bar. */
 @Composable
 private fun ToldWord(word: String) {
-    HifzCard(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }) {
+    RoundCard(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Hint(stringResource(Res.string.hifz_answer_told))
             QuranText(word, Modifier.weight(1f))
@@ -155,7 +159,7 @@ private fun ExamStop(
     tell: () -> Unit,
 ) {
     val look = HifzStrength.WEAK.look()
-    HifzCard(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = look.fill) {
+    RoundCard(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, color = look.fill) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(if (place == 0) Res.string.hifz_answer_stop_first else Res.string.hifz_answer_stop),

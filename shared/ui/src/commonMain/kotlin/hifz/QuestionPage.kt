@@ -36,6 +36,8 @@ import com.haithamassoli.aywabayan.core.search.SimilarTable
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_ask_complete
@@ -185,7 +187,7 @@ private fun clockText(left: Duration): String {
 @Composable
 private fun TimeUp() {
     val look = HifzStrength.FAIR.look()
-    HifzCard(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = look.fill) {
+    RoundCard(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = look.fill) {
         Text(stringResource(Res.string.hifz_time_up), style = MaterialTheme.typography.titleSmall)
     }
 }

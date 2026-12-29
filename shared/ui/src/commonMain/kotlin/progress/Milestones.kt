@@ -8,10 +8,11 @@ import androidx.compose.ui.semantics.semantics
 import com.haithamassoli.aywabayan.core.progress.Milestone
 import com.haithamassoli.aywabayan.core.progress.MilestoneKind
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
-import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
+import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_all
 import com.haithamassoli.aywabayan.ui.resources.hifz_history_line
@@ -32,7 +33,6 @@ import com.haithamassoli.aywabayan.ui.resources.progress_khatma_done
 import com.haithamassoli.aywabayan.ui.resources.progress_khatma_number
 import com.haithamassoli.aywabayan.ui.resources.progress_milestones
 import com.haithamassoli.aywabayan.ui.resources.progress_quran_done
-import com.haithamassoli.aywabayan.ui.wird.dateText
 import org.jetbrains.compose.resources.stringResource
 
 /** What the reader finished, the latest first. Nothing when there is none: this is no list of what is missing. */
@@ -46,7 +46,7 @@ internal fun Milestones(
     if (milestones.isEmpty()) return
     SectionTitle(Res.string.progress_milestones)
     JoinedRows(if (all) milestones else milestones.take(FIRST_MILESTONES)) { milestone, shape ->
-        HifzRow(
+        RoundRow(
             milestone.title(),
             milestone.line(today),
             onClick = null,

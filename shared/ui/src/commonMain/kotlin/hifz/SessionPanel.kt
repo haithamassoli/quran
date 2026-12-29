@@ -40,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.hifz.LessonTwin
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.DockIcon
 import com.haithamassoli.aywabayan.ui.reader.Memorization
@@ -210,7 +213,7 @@ private fun LessonTwins(
 ) {
     val others = twins.flatMap { it.others }.distinct()
     val names = others.take(SHOWN_TWINS).map { recitationPlace(it) }.joinToString("، ")
-    HifzRow(
+    RoundRow(
         stringResource(Res.string.hifz_lesson_similar),
         if (others.size > SHOWN_TWINS) "$names…" else names,
         onClick = { compare(twins.first().ayah) },

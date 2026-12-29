@@ -36,10 +36,10 @@ import com.haithamassoli.aywabayan.core.reminders.PrayerTime
 import com.haithamassoli.aywabayan.core.reminders.ReminderDay
 import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
 import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -251,7 +251,7 @@ private fun PermissionStatus() {
 private fun BlockedCard() {
     val colors = AyWaBayanThemeTokens.colors
     val swatch = colors.bookmarkOrange
-    HifzCard(color = swatch.selection) {
+    RoundCard(color = swatch.selection) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(24.dp), swatch.icon)
             Column(Modifier.weight(1f)) {

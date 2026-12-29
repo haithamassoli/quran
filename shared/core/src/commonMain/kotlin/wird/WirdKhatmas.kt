@@ -1,43 +1,8 @@
 package com.haithamassoli.aywabayan.core.wird
 
-import com.haithamassoli.aywabayan.core.util.ceilDiv
 import kotlinx.serialization.Serializable
 
-// What a khatma asks of a day, the pages it takes, and when it ends.
-
-/**
- * The pages of the day [read]. With a day to finish by, what is left is spread over the days left, but never to more
- * than twice the plan: beyond that the finish moves instead, as a portion nobody can read is one nobody starts.
- */
-internal fun WirdKhatma.portion(
-    read: WirdDay,
-    schedule: List<WirdGoal>,
-): Int {
-    val day = read.day
-    if (day < from) return 0
-    val left = minOf(left + read.khatma, pages)
-    val days = end?.takeIf { it >= day }?.let { last -> (day..last).count { schedule.asks(it) } } ?: 0
-    val portion = if (days == 0) rate else minOf(ceilDiv(left, days), rate * MOST_CATCHING_UP)
-    return minOf(portion, left)
-}
-
-internal fun List<WirdGoal>.asks(day: Int): Boolean = (inForce(day)?.on(day) ?: 0) > 0
-
-/** What the khatma asked of a day of reading: kept with the day, and for one that was missed as on the day before it. */
-internal fun WirdRecord.askedOn(
-    read: WirdDay,
-    today: Int,
-): Int =
-    if (khatma == null || read.day < maxOf(today, khatma.from)) {
-        // Found by halves: «تقدّمي» asks this of every day of years, and from the latest day on it would go through them.
-        val before = days.binarySearchBy(read.day) { it.day }.let { if (it < 0) -(it + 1) else it }
-        read.asked.takeIf { it > 0 }
-            ?: days.subList(0, before).lastOrNull { it.asked > 0 }?.asked
-            ?: khatma?.rate
-            ?: 1
-    } else {
-        khatma.portion(read, khatmaDays)
-    }
+// The pages a khatma takes, where it stands and when it ends.
 
 /**
  * Takes the [pages] the khatma was waiting for: those from where it is up to a juz further than it has come. A reader on
@@ -47,13 +12,13 @@ internal fun WirdRecord.askedOn(
 internal fun WirdKhatma?.reading(
     pages: Collection<Int>,
     day: Int,
-): Pair<WirdKhatma?, Int> {
-    if (this == null || day < from || finished != null) return this to 0
+): WirdKhatma? {
+    if (this == null || day < from || finished != null) return this
     var after: WirdKhatma = this
     for (page in pages.sorted()) {
         if (page in after.next..minOf(after.reached() + PAGES_IN_JUZ + 1, last)) after = after.withPage(page)
     }
-    return after to after.read.size - read.size
+    return after
 }
 
 /** The furthest page read without a juz missing before it. */
@@ -136,12 +101,13 @@ private fun WirdRecord.expected(
     today: Int,
 ): Int? {
     val pace = khatmaPace(khatma, today)
-    if (khatma.finished != null || pace <= 0) return khatma.finished
-    var left = khatma.left.toDouble()
-    val start = maxOf(khatma.from, if (readOn(today).khatma > 0) today + 1 else today)
-    return (start..start + LONGEST_KHATMA).firstOrNull { day ->
-        if (khatmaDays.asks(day)) left -= pace
-        left <= ALMOST_NOTHING
+    return when {
+        khatma.finished != null || pace <= 0 || stoppedOn(today) -> khatma.finished
+
+        // As planned: the days then end with their quarters, which no pace in pages tells.
+        khatma.quarters != null && pace == khatma.rate.toDouble() -> lastByQuarters(khatma, today)
+
+        else -> lastAtPace(khatma, today, pace)
     }
 }
 
@@ -156,11 +122,8 @@ private fun WirdRecord.khatmaPace(
     return lately.sumOf { readOn(it).khatma } / scheduled.toDouble()
 }
 
-private const val MOST_CATCHING_UP = 2
 internal const val TURNED_SOON = 2
 private const val GOES_ON = 2
 private const val WHOLE = 100
 private const val DAYS_OF_PACE = 14
 private const val DAYS_TO_KNOW_PACE = 3
-private const val LONGEST_KHATMA = 3 * 366
-private const val ALMOST_NOTHING = 1e-6

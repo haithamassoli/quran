@@ -31,7 +31,12 @@ import com.haithamassoli.aywabayan.core.hifz.HifzQuestionKind
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -133,7 +138,7 @@ internal fun PlaceAnswer(
     QuranCard(row.text)
     JoinedRows(question.options) { surah, shape ->
         val right = chosen != null && surah == row.key.surah
-        HifzRow(
+        RoundRow(
             surahName(surah),
             null,
             onClick = { choose(surah == row.key.surah) }.takeIf { chosen == null },
@@ -182,7 +187,7 @@ internal fun QuranCard(
     color: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
     onClick: (() -> Unit)? = null,
 ) {
-    HifzCard(onClick = onClick, color = color) {
+    RoundCard(onClick = onClick, color = color) {
         if (title != null) Hint(title)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (badge != null) {

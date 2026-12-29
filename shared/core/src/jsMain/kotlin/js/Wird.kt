@@ -5,10 +5,12 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.reminders.WirdAsk
 import com.haithamassoli.aywabayan.core.reminders.quietUntil
 import com.haithamassoli.aywabayan.core.reminders.wirdAsks
+import com.haithamassoli.aywabayan.core.wird.WirdAhead
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
 import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdLate
 import com.haithamassoli.aywabayan.core.wird.WirdNext
 import com.haithamassoli.aywabayan.core.wird.WirdOffer
 import com.haithamassoli.aywabayan.core.wird.WirdOn
@@ -22,6 +24,8 @@ import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
 import com.haithamassoli.aywabayan.core.wird.firstDay
+import com.haithamassoli.aywabayan.core.wird.khatmaAhead
+import com.haithamassoli.aywabayan.core.wird.khatmaLate
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.khatmasDone
 import com.haithamassoli.aywabayan.core.wird.nextSurah
@@ -147,6 +151,25 @@ fun wirdOutlookOf(
 ): String? =
     wirdOutlook(book.record, json.decodeFromString(WirdCommand.serializer(), command), today)
         ?.let { json.encodeToString(WirdOutlook.serializer(), it) }
+
+/** `WirdAhead[]`: the first days of the khatma once a `WirdCommand` was sent. */
+@JsExport
+fun wirdAheadOf(
+    book: WirdBook,
+    command: String,
+    today: Int,
+    count: Int,
+): String {
+    val then = book.record.after(json.decodeFromString(WirdCommand.serializer(), command), today)
+    return json.encodeToString(ListSerializer(WirdAhead.serializer()), khatmaAhead(then, today, count))
+}
+
+/** A `WirdLate`, or `null` while the khatma can be finished by its day. */
+@JsExport
+fun wirdLateOf(
+    book: WirdBook,
+    today: Int,
+): String? = khatmaLate(book.record, today)?.let { json.encodeToString(WirdLate.serializer(), it) }
 
 /** The next day with a surah of its own: a `WirdNext`, or `null` without one. */
 @JsExport

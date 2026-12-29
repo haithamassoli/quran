@@ -90,10 +90,13 @@ private fun WirdRecord.without(
     gone: Set<Int>,
     today: Int,
 ) = copy(
-    now = now.copy(ahead = emptySet()),
+    now = now.copy(ahead = emptySet(), khatma = now.khatma - gone),
     days =
         days.map {
-            val khatma = if (it.day == today) (it.khatma - gone.size).coerceAtLeast(0) else it.khatma
+            // Those of the days before are none of today's.
+            val taken = now.taken(it)
+            val undone = if (taken.size == it.khatma) gone.count(taken::contains) else gone.size
+            val khatma = if (it.day == today) (it.khatma - undone).coerceAtLeast(0) else it.khatma
             it.copy(khatma = khatma, hand = emptySet())
         },
 )
@@ -109,8 +112,28 @@ private fun WirdRecord.scheduled(
     val first = (from until from + DAYS_IN_WEEK).first { next.khatmaDays.asks(it) }
     val end = plan.end?.coerceAtLeast(first)
     val days = end?.let { last -> (from..last).count { next.khatmaDays.asks(it) }.coerceAtLeast(1) }
-    val rate = if (days == null) plan.rate else ceilDiv(khatma.left.coerceAtLeast(1), days)
-    return next.copy(khatma = khatma.copy(end = end, rate = rate.coerceIn(1, khatma.pages)))
+    val quarters = plan.quarters?.coerceIn(1, Quarters.COUNT)?.takeIf { end == null }
+    val read = if (next.khatmaDays.asks(from)) readOn(from).khatma else 0
+    val rate =
+        when {
+            days != null -> pagesADay(khatma.left, read, days)
+            quarters != null -> Quarters.pages(quarters)
+            else -> plan.rate
+        }
+    return next.copy(khatma = khatma.copy(end = end, rate = rate.coerceIn(1, khatma.pages), quarters = quarters))
+}
+
+/**
+ * What each of [days] days takes for the [left] pages to be read, the first of which has [read] some already: they are of
+ * its portion ([portion]), which would else be done too soon. One that read more than its part leaves less to the others.
+ */
+private fun pagesADay(
+    left: Int,
+    read: Int,
+    days: Int,
+): Int {
+    val even = ceilDiv(left + read, days)
+    return if (read >= even && days > 1) ceilDiv(left, days - 1) else even
 }
 
 /** A finished khatma moves to the list when another takes its place. */
@@ -118,21 +141,3 @@ private fun WirdRecord.archived(): WirdRecord {
     val day = khatma?.finished ?: return this
     return copy(khatmas = khatmas + WirdFinished(khatma.from, day, khatma.pages))
 }
-
-internal fun WirdRecord.paused(
-    today: Int,
-    days: Int?,
-): WirdRecord {
-    val from = pauseOn(today)?.from ?: today
-    return resumed(today).run {
-        copy(
-            pauses =
-                pauses.filter { it.from != from } + WirdPause(from, days?.let { today + it }),
-        )
-    }
-}
-
-internal fun WirdRecord.resumed(today: Int): WirdRecord =
-    copy(pauses = pauses.filter { it.from < today }.map { if (today in it) it.copy(until = today) else it })
-
-fun WirdRecord.pauseOn(day: Int): WirdPause? = pauses.lastOrNull { day in it }

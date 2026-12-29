@@ -28,4 +28,4 @@ private const val SHORT_DAY = 10
 private const val USUAL_DAY = 20
 private const val MONTH = 30
 private const val FIRST_LESSON = 3
-private const val HALF_PAGE = 8
+internal const val HALF_PAGE = 8

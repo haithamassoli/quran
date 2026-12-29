@@ -26,6 +26,8 @@ import com.haithamassoli.aywabayan.core.hifz.askedWords
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.alsoBegins
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_about_ayahs
@@ -65,7 +67,7 @@ internal fun AnswerCard(
     val until = view.until(asked)
     val line = remember(posed, until) { AnswerLine(words, until) }
     FollowAnswer(follow, view.running, view.spot?.takeIf { it in line.places }?.let(line::range))
-    HifzCard {
+    RoundCard {
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AnswerPlace(posed, done)
             val after = question.kind == HifzQuestionKind.JOIN || question.kind == HifzQuestionKind.SURAHS

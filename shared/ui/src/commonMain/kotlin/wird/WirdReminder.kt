@@ -8,7 +8,7 @@ import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.reminders.ReminderTime
 import com.haithamassoli.aywabayan.core.reminders.surahTime
 import com.haithamassoli.aywabayan.core.reminders.wirdTime
-import com.haithamassoli.aywabayan.ui.hifz.HifzGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.hifz.ReminderRows
 import com.haithamassoli.aywabayan.ui.hifz.TimeRow
 import com.haithamassoli.aywabayan.ui.hifz.reminderTimes
@@ -29,7 +29,7 @@ internal fun ReminderOffer(now: WirdShown) {
     val offered = rememberSaveable { !settings.wird }
     val began =
         now.record.run { reading + tafsir + khatmaDays + surahs.values.flatten() }.minOfOrNull { it.from } ?: return
-    if (offered && !now.on.paused && now.today - began < DAYS_IN_WEEK) HifzGroup { WirdReminderRows(now.current) }
+    if (offered && !now.on.paused && now.today - began < DAYS_IN_WEEK) RoundGroup { WirdReminderRows(now.current) }
 }
 
 /**

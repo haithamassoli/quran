@@ -25,9 +25,15 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.ayahAt
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.QuietButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.reader.recitationPlace
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_finish
@@ -82,7 +88,7 @@ internal fun TestResult(
             SectionTitle(Res.string.hifz_result_questions)
             JoinedRows(run.answers) { answer, shape ->
                 val ayah = ayahAt(if (answer.missed) answer.wrong.first() else answer.question.first)
-                HifzRow(
+                RoundRow(
                     recitationPlace(ayah),
                     outcome(answer, exam = spec.marking != null),
                     onClick = { doors.read(AyahLink(ayah)) },
@@ -144,7 +150,7 @@ private fun Outcome(
     val placed = run.placed().takeIf { spec.kind == HifzTestKind.PLACEMENT }
     val quiet = now.record.plan.quiet
     val scheme = MaterialTheme.colorScheme
-    HifzCard(Modifier.fadesIn(), color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(Modifier.fadesIn(), color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Text(headline(test, placed, spec.juz, quiet), style = MaterialTheme.typography.displayMediumEmphasized)
         Text(details(spec, test, placed, quiet), style = MaterialTheme.typography.titleMedium)
         val last = if (before) previousScore(now.record.tests, test) else null

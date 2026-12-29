@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { counted, formatNumber } from "@/lib/format";
 import { listSurahs } from "@/lib/quran";
-import { dayDate, weekdayName, weekOrder } from "../plan-days";
+import { dateNear, dayDate, weekdayName, weekOrder } from "../plan-days";
 import type { Goal, Stand, Which, WirdRecord } from "./model";
 
 const surahs = listSurahs();
@@ -56,10 +56,12 @@ export function useWirdWords() {
     /** «ثلاثة أسابيع», or the days of a quicker one. */
     every: (days: number) =>
       days < 14 ? t("daysCount", counted(days)) : t("weeksCount", counted(Math.round(days / 7))),
-    /** «الأحد ٢٧ ديسمبر». */
-    day: (day: number) => dayDate(day, { weekday: "long", day: "numeric", month: "long" }),
+    /** «الأحد ٢٧ ديسمبر», with its year when that is not the one of [today]. */
+    day: (day: number, today: number) => dateNear(day, today, { weekday: "long" }),
     /** «٢٧ ديسمبر». */
     dayMonth: (day: number) => dayDate(day, { day: "numeric", month: "long" }),
+    /** «٢٧ ديسمبر», with its year when that is not this one. */
+    date: dateNear,
     /** «ديسمبر». */
     month: (day: number) => dayDate(day, { month: "long" }),
     year: (day: number) => dayDate(day, { year: "numeric" }),

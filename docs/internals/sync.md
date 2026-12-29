@@ -78,6 +78,9 @@ Nothing a reader wrote or did is lost, and of two choices that cannot both stand
 - A page read on both is one page, and so is one marked by hand on one and read in the app on the other.
 - Every install begins with the same four bookmarks, so a bookmark's id comes from its colour and name
   (`bookmarkIds`). Placed on two devices before they met, the second place becomes a bookmark of its own.
+- What is to be memorized and the lines a day are one choice, taken from one device: a target without lines would never
+  be reached. The lesson of the day is then worked out from the plan that stays, by a rule that gives the same on every
+  device: a row that is changed as it comes in is not sent back.
 - The later place in the mushaf counts. Opening the app is not reading: the page it opens on is no place until the
   reader turns to another.
 - **A record this version cannot read** is set aside, and the `SyncState` of its space is forgotten with it, so the

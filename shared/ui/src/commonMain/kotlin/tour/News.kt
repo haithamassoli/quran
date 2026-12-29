@@ -21,12 +21,12 @@ import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.data.account.AccountRepository
 import com.haithamassoli.aywabayan.data.account.AccountState
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.IconTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.hifz.HifzRow
-import com.haithamassoli.aywabayan.ui.hifz.IconTile
-import com.haithamassoli.aywabayan.ui.hifz.JoinedRows
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
@@ -155,7 +155,7 @@ private fun NewsSheet(
         ) {
             SheetTitle(stringResource(Res.string.news_title), Modifier.padding(horizontal = 4.dp))
             JoinedRows(items) { item, shape ->
-                HifzRow(
+                RoundRow(
                     stringResource(item.title),
                     stringResource(item.line),
                     onClick = item.route?.let { route -> { onOpen(route) } },

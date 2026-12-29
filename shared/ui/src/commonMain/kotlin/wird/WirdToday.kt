@@ -22,10 +22,10 @@ import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.nextSurah
 import com.haithamassoli.aywabayan.core.wird.surahPage
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.hifz.HifzCard
-import com.haithamassoli.aywabayan.ui.hifz.PrimaryButton
-import com.haithamassoli.aywabayan.ui.hifz.Quiet
-import com.haithamassoli.aywabayan.ui.hifz.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.navigation.AppLink
 import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
@@ -78,7 +78,8 @@ internal fun WirdTodayRest(
 ) {
     if (now.wirds.isEmpty()) return
     val main = now.on.main
-    if (LocalWindowShape.current.wide && main != null && !now.on.paused) HifzCard { WirdWeek(now, main.one, open) }
+    now.late?.let { late -> LateKhatma(late, now.today) { open(WirdSheet.Late) } }
+    if (LocalWindowShape.current.wide && main != null && !now.on.paused) RoundCard { WirdWeek(now, main.one, open) }
     OtherWirds(now, send, doors, open)
     ReminderOffer(now)
 }
@@ -212,7 +213,7 @@ private fun Banner(
     actions: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
-    HifzCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
         if (line != null) Text(line, style = MaterialTheme.typography.bodyLarge)
         actions()

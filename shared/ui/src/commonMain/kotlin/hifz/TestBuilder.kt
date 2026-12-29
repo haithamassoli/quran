@@ -31,8 +31,12 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ChoiceChip
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
-import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.hifz_build
 import com.haithamassoli.aywabayan.ui.resources.hifz_build_edit
@@ -287,7 +291,7 @@ private fun MixChoice(
             }
         }
         if (draft.mix != TestMix.OWN) return@Part
-        HifzCard {
+        RoundCard {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (kind in HifzQuestionKind.entries) {
                     val on = kind in draft.own
@@ -309,7 +313,7 @@ private fun DryRow(
     draft: TestDraft,
     change: (TestDraft) -> Unit,
 ) {
-    HifzGroup {
+    RoundGroup {
         SettingsSwitchRow(
             stringResource(Res.string.hifz_dry),
             stringResource(Res.string.hifz_dry_hint),

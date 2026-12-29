@@ -35,6 +35,9 @@ fun decodeHifz(text: String): HifzRecord? =
 
 /** Drops what names no place of the mushaf: nothing after this has to check. */
 fun HifzRecord.repaired(): HifzRecord {
+    // Nothing named is everything: a target that lost its parts would ask for the whole Quran.
+    val target = plan.target?.run { copy(scope = scope.repaired()) }?.takeUnless { it.scope.isEverything }
+
     fun valid(
         id: Int,
         from: Int,
@@ -47,7 +50,8 @@ fun HifzRecord.repaired(): HifzRecord {
                 .distinctBy { it.id }
                 .sortedBy { it.id }
                 .map { unit ->
-                    unit.copy(before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) })
+                    val before = unit.before?.takeIf { it.id == unit.id && valid(it.id, it.from, it.to) }
+                    unit.told(::valid).copy(before = before?.told(::valid)?.copy(before = null))
                 },
         pairs =
             pairs
@@ -79,14 +83,19 @@ fun HifzRecord.repaired(): HifzRecord {
                 secondsPerPage = plan.secondsPerPage.coerceIn(1, SECONDS_IN_HOUR),
                 cycle = plan.cycle?.coerceIn(1, DAYS_IN_YEAR),
                 newLines = plan.newLines.coerceIn(0, MOST_LINES),
+                target = target,
                 goal =
                     plan.goal?.takeIf {
-                        it.firstPage in 1..it.lastPage && it.lastPage <= MushafUnits.all.last().page &&
-                            it.nights in 1..DAYS_IN_YEAR
+                        target == null && it.nights in 1..DAYS_IN_YEAR &&
+                            it.firstPage in 1..it.lastPage && it.lastPage <= MushafUnits.all.last().page
                     },
             ),
     )
 }
+
+/** With only the lessons that are of its own ayahs. */
+private fun HifzUnit.told(valid: (id: Int, from: Int, to: Int) -> Boolean) =
+    copy(learned = learned.filter { valid(id, it.from, it.to) })
 
 private const val MOST_MINUTES = 600
 private const val SECONDS_IN_HOUR = 3600
