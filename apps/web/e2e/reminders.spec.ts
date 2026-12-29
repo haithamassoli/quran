@@ -79,3 +79,35 @@ test("a reader turns the prayers on and off, and the server learns of the times 
   await expect.poll(() => told.at(-1)?.args).toEqual({ endpoint: args.endpoint, times: [] });
   await expect.poll(() => page.evaluate(() => caches.has("aywabayan-reminders-v1"))).toBe(false);
 });
+
+test("reminders the browser holds back say so, and offer to ask only while it still can", async ({
+  page,
+  context,
+}) => {
+  await reader(page, context);
+  await page.route("**/api/mutation", (route) => route.abort());
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    let permission: NotificationPermission = "default";
+    Object.defineProperty(Notification, "permission", { get: () => permission });
+    // Closed without an answer the first time, refused the second.
+    let asked = 0;
+    Notification.requestPermission = async () => {
+      asked += 1;
+      if (asked > 1) permission = "denied";
+      return permission;
+    };
+  });
+  await page.goto("/?open=reminders");
+  const section = page.getByRole("dialog");
+  await expect(section.getByRole("button", { name: "المظهر والألوان" })).toBeVisible();
+  const door = section.getByRole("button", { name: "الإشعارات" });
+  test.skip((await door.count()) === 0, "This build has no key for the reminders.");
+  const card = section.getByRole("alert");
+  await expect(card).toHaveCount(0);
+  await section.getByRole("switch", { name: "الصلوات الخمس" }).click();
+  await expect(door).toContainText("متوقفة: تحتاج إلى إذن");
+  await card.getByRole("button", { name: "السماح" }).click();
+  await expect(card).toContainText("إعدادات المتصفح");
+  await expect(card.getByRole("button")).toHaveCount(0);
+});

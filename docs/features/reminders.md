@@ -89,6 +89,8 @@ worker looks up what to show.
   missing. So are the buttons of the notification of «وردي».
 - An iPhone or iPad gives pushes only to a site on the Home Screen: in Safari the section says how to put it there. Any
   browser without them gets a sentence in the place of the rows.
+- Reminders that are on while the browser does not let them through say so over the section and in the directory of the
+  settings. «السماح» is there only while the browser can still ask; after a refusal its own settings decide.
 - A build without a server or its key has no such section, and neither has the development server a service worker to
   receive a push.
 

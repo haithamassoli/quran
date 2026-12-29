@@ -1,61 +1,14 @@
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { LinkRow } from "../link-row";
+import { type AccessState, askAccess } from "./permission";
 import { delivery, renew } from "./plan";
-import { pushSupported } from "./present";
 
-/** Whether the reminders can come: `install` where they only do for a site on the Home Screen. */
-type AccessState = NotificationPermission | "install" | "unsupported";
-
-const changed = "aywabayan.reminders.access";
-
-/** Safari on an iPhone or an iPad has pushes for a site on the Home Screen alone. An iPad says it is a Mac. */
-const onApplePhone = () =>
-  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
-
-function access(): AccessState {
-  if (pushSupported()) return Notification.permission;
-  const installed = matchMedia("(display-mode: standalone)").matches;
-  return onApplePhone() && !installed ? "install" : "unsupported";
-}
-
-function subscribe(notify: () => void) {
-  window.addEventListener(changed, notify);
-  // The settings of the browser are another window.
-  window.addEventListener("focus", notify);
-  document.addEventListener("visibilitychange", notify);
-  let status: PermissionStatus | undefined;
-  navigator.permissions?.query({ name: "notifications" }).then(
-    (found) => {
-      status = found;
-      found.addEventListener("change", granted);
-    },
-    () => {},
-  );
-  const granted = () => {
-    notify();
-    if (access() === "granted") void renew();
-  };
-  return () => {
-    window.removeEventListener(changed, notify);
-    window.removeEventListener("focus", notify);
-    document.removeEventListener("visibilitychange", notify);
-    status?.removeEventListener("change", granted);
-  };
-}
-
-export const useAccess = () => useSyncExternalStore(subscribe, access, () => "default" as const);
-
-/** Asks for the permission, in the press that needs it, and sends the times once it is given. */
-export async function askAccess() {
-  const answer = await Notification.requestPermission();
-  window.dispatchEvent(new Event(changed));
-  if (answer === "granted") await renew();
-  return answer;
-}
-
-/** What keeps the reminders from coming, above them all: nothing below works until the reader has seen to it. */
+/**
+ * What keeps the reminders from coming, above them all: nothing below works until the reader has seen to it. The button
+ * is there only while the browser can still ask; elsewhere the line says what to do instead.
+ */
 export function Access({ access, on }: { access: AccessState; on: boolean }) {
   const t = useTranslations("Reminders");
   const sent = useSyncExternalStore(delivery.subscribe, delivery.snapshot, () => "idle" as const);
@@ -68,23 +21,19 @@ export function Access({ access, on }: { access: AccessState; on: boolean }) {
       )
     );
   if (!on) return null;
-  if (access === "default")
-    return (
-      <div className="settings-group reminders-access">
-        <LinkRow
-          title={t("permission")}
-          summary={t("permissionHint")}
-          onClick={() => void askAccess()}
-        />
-      </div>
-    );
-  const said = access === "denied" ? "blocked" : access;
+  const said = access === "denied" ? "blocked" : access === "default" ? "permission" : access;
   return (
-    <div className="settings-group reminders-access">
-      <div className="settings-row column gap-1!">
+    <div className="reminders-warning" role="alert">
+      <TriangleAlert className="size-6" aria-hidden="true" />
+      <div>
         <strong>{t(said)}</strong>
-        <small className="m-0! text-muted-foreground">{t(`${said}Hint`)}</small>
+        <p>{t(`${said}Hint`)}</p>
       </div>
+      {access === "default" && (
+        <button type="button" className="primary-btn" onClick={() => void askAccess()}>
+          {t("allow")}
+        </button>
+      )}
     </div>
   );
 }

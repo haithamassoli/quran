@@ -14,6 +14,7 @@ import { subscribeWird } from "../wird/present";
 import { wirdBook } from "../wird/store";
 import { followLocation } from "./location";
 import { type Event, isOn, type Known, type Settings } from "./model";
+import { access, subscribeAccess } from "./permission";
 import { pushKey, pushSupported, sentKey } from "./present";
 import { loadBook, readReminders, subscribeReminders, translator } from "./store";
 import { wirdAlerts } from "./words";
@@ -200,6 +201,12 @@ export function keepReminders() {
     timer = window.setTimeout(run, quiet);
   };
   for (const subscribe of [subscribeReminders, subscribeWird, subscribeHifz]) subscribe(soon);
+  let allowed = access() === "granted";
+  subscribeAccess(() => {
+    const before = allowed;
+    allowed = access() === "granted";
+    if (allowed && !before) run();
+  });
   window.addEventListener("online", () => delivery.snapshot() !== "idle" && run());
   document.addEventListener("visibilitychange", () => {
     // Nothing may run any more once the reader has left.

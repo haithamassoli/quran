@@ -15,11 +15,12 @@ import { SwitchRow } from "../switch-row";
 import { wirdsOf } from "../wird/parts";
 import { useWird } from "../wird/store";
 import { useWirdWords } from "../wird/words";
-import { Access, askAccess, Preview, useAccess } from "./access";
+import { Access, Preview } from "./access";
 import { LocationSheet, usePlaceLabel } from "./location-sheet";
 import { MethodSheet, useMethodWords } from "./method-sheet";
 import { MinutesSheet, signed } from "./minutes-sheet";
 import { isOn, type Prayer, type Settings, type Time } from "./model";
+import { askAccess, useAccess } from "./permission";
 import { keepReminders } from "./plan";
 import {
   loadBook,
