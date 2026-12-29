@@ -31,8 +31,26 @@ it("finds every section, setting and place of the web by its own title", () => {
   // The words readers look for these with, which no title says as they do.
   const first = (query: string) => find(query)[0]?.id;
   expect(
-    ["وردي", "ختمة", "حفظي", "اختبار", "حجم الخط", "حجم النص في التفسير", "تفسير"].map(first),
-  ).toEqual(["WIRD", "WIRD", "HIFZ_PLAN", "TESTS", "TEXT_SIZE", "TEXT_SIZE", "TAFSIRS"]);
+    [
+      "وردي",
+      "ختمة",
+      "حفظي",
+      "اختبار",
+      "التمرير العمودي",
+      "حجم الخط",
+      "حجم النص في التفسير",
+      "تفسير",
+    ].map(first),
+  ).toEqual([
+    "WIRD",
+    "WIRD",
+    "HIFZ_PLAN",
+    "TESTS",
+    "VERTICAL_SCROLL",
+    "TEXT_SIZE",
+    "TEXT_SIZE",
+    "TAFSIRS",
+  ]);
 });
 
 it("leads to no row this browser does not show", () => {

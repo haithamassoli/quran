@@ -840,8 +840,8 @@ test("another direction of the pages does not take back a reader who left the vo
   await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
   await button(page, "الإعدادات").click();
   await button(page, "القراءة والصفحات").click();
-  await page.locator("label", { hasText: "التمرير العمودي" }).click();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).not.toBeChecked();
+  await page.getByRole("radio", { name: "أفقية" }).click();
+  await expect(page.getByRole("radio", { name: "أفقية" })).toBeChecked();
   await atRest(page);
   await expect(page.locator(".text-column")).toHaveCount(0);
   await expect(ayahOf(page, 1001)).toBeInViewport({ ratio: 0.6 });

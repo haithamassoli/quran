@@ -13,6 +13,7 @@ import { APP_LINKS } from "@/lib/links";
 import { hasSearchTerm, settingsSearch } from "@/lib/quran";
 import { hasUndo } from "./backup/undo";
 import { LinkRow } from "./link-row";
+import { MotionChoice } from "./motion-choice";
 import { Offline, offlineSupported } from "./offline";
 import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
@@ -257,7 +258,10 @@ function SectionRows({
 }) {
   const t = useTranslations();
   const { toggle, prefs, failed } = preferences;
-  const option = (key: Exclude<BooleanKey, "similarEverywhere">, setting: SettingId) => (
+  const option = (
+    key: Exclude<BooleanKey, "vertical" | "similarEverywhere">,
+    setting: SettingId,
+  ) => (
     <SwitchRow
       setting={setting}
       title={t(`Reader.${key}`)}
@@ -291,7 +295,11 @@ function SectionRows({
       return (
         <>
           <div className="settings-group">
-            {option("vertical", "VERTICAL_SCROLL")}
+            <fieldset className="settings-row column" data-setting="VERTICAL_SCROLL">
+              <legend className="sr-only">{t("Reader.direction")}</legend>
+              <span aria-hidden="true">{t("Reader.direction")}</span>
+              <MotionChoice preferences={preferences} />
+            </fieldset>
             {option("wake", "KEEP_AWAKE")}
             {prefs.wake && failed && (
               <p role="alert" className="settings-row text-destructive text-sm">

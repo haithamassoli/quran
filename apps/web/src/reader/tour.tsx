@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { hasAccount, server } from "@/account/present";
 import { counted, formatNumber } from "@/lib/format";
+import { MotionChoice } from "./motion-choice";
 import { OrnamentsChoice } from "./ornaments/choice";
 import type { Preferences } from "./settings";
 import { dots, letters } from "./share/logo";
@@ -177,12 +178,11 @@ function Setup({ preferences }: { preferences: Preferences }) {
           <span aria-hidden="true">{t("Reader.ornaments")}</span>
           <OrnamentsChoice preferences={preferences} row />
         </fieldset>
-        <SwitchRow
-          title={t("Reader.vertical")}
-          summary={t("ScrollNav.verticalSummary")}
-          checked={prefs.vertical}
-          onChange={() => toggle("vertical")}
-        />
+        <fieldset className="settings-row column">
+          <legend className="sr-only">{t("Reader.direction")}</legend>
+          <span aria-hidden="true">{t("Reader.direction")}</span>
+          <MotionChoice preferences={preferences} />
+        </fieldset>
         <SwitchRow
           title={t("Reader.wake")}
           summary={t("ScrollNav.wakeSummary")}

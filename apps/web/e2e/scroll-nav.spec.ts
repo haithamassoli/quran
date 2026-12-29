@@ -58,13 +58,13 @@ test("settings on a wide window list the sections and show the chosen one's rows
   await expect(page.getByRole("switch", { name: "خلفية بيضاء للمظهر الفاتح" })).toBeVisible();
   await sections.getByRole("button", { name: "القراءة والصفحات" }).click();
   await expect(page.getByRole("heading", { name: "القراءة والصفحات" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "عمودية" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "خلفية بيضاء للمظهر الفاتح" })).toHaveCount(0);
 
   // A phone shows one of the two: the chosen section as a page, with a way back to the directory.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sections).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "عمودية" })).toBeVisible();
   await button(page, "العودة إلى الإعدادات").click();
   await expect(sections.getByRole("button", { name: "المظهر والألوان" })).toBeVisible();
 });

@@ -114,7 +114,7 @@ test("the continuous reader positions the current page inside the viewport", asy
   // The vertical pages are the default, and Settings says so.
   await button(page, "الإعدادات").click();
   await button(page, "القراءة والصفحات").click();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "عمودية" })).toBeChecked();
   await button(page, "إغلاق").click();
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
   await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();

@@ -64,8 +64,8 @@ export const settings = {
   },
   VERTICAL_SCROLL: {
     section: "READING",
-    title: "Reader.vertical",
-    summary: "ScrollNav.verticalSummary",
+    title: "Reader.direction",
+    options: ["Reader.horizontal", "Reader.verticalChoice"],
   },
   KEEP_AWAKE: { section: "READING", title: "Reader.wake", summary: "ScrollNav.wakeSummary" },
   TOPIC_SECTIONS: {
