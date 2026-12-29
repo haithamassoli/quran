@@ -76,10 +76,14 @@ internal sealed interface WirdSheet {
     ) : WirdSheet
 }
 
-/** «وردي»: today's portions and how they went; before there is any, the ready ones to begin with. */
+/**
+ * «وردي»: today's portions and how they went, on the second of them when it opens on its [progress]; before there is
+ * any, the ready ones to begin with.
+ */
 @Composable
 internal fun WirdScreen(
     doors: WirdDoors,
+    progress: Boolean = false,
     viewModel: WirdViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
@@ -93,7 +97,7 @@ internal fun WirdScreen(
         }
 
         else -> {
-            Hub(now, { viewModel.send(it) }, doors)
+            Hub(now, { viewModel.send(it) }, doors, if (progress) WirdSection.PROGRESS else WirdSection.TODAY)
         }
     }
 }
@@ -103,8 +107,9 @@ private fun Hub(
     now: WirdShown,
     send: (WirdCommand) -> Unit,
     doors: WirdDoors,
+    first: WirdSection,
 ) {
-    var section by rememberSaveable { mutableStateOf(WirdSection.TODAY) }
+    var section by rememberSaveable { mutableStateOf(first) }
     var sheet by rememberSerializable { mutableStateOf<WirdSheet?>(null) }
     // Out here, as turning the phone moves the parts and each would forget its own.
     var look by rememberSerializable { mutableStateOf(WirdLook()) }

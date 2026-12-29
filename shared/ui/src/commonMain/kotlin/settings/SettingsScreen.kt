@@ -55,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.navigation.DownloadsRoute
 import com.haithamassoli.aywabayan.ui.navigation.RemindersRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.navigation.WidgetsRoute
+import com.haithamassoli.aywabayan.ui.progress.ProgressCard
 import com.haithamassoli.aywabayan.ui.reader.doNotDisturbHost
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.vibrationAvailable
@@ -128,7 +129,14 @@ internal fun SettingsScreen(
     val back = step ?: doors.back
 
     val beside = section ?: DEFAULT_SECTION
-    val list: @Composable () -> Unit = { DirectoryOrResults(query, beside.takeIf { panes != null }, ::open) }
+    val list: @Composable () -> Unit = {
+        DirectoryOrResults(query, beside.takeIf { panes != null }, ::open) {
+            ProgressCard { route ->
+                focus.clearFocus()
+                doors.open(route)
+            }
+        }
+    }
     val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, doors) }
     CompositionLocalProvider(LocalSettingsReveal provides reveal) {
         if (panes != null) {
@@ -197,13 +205,14 @@ private fun SettingsSearchField(query: TextFieldState) {
     )
 }
 
-/** The sections, or what the search found as long as there is something in its field. */
+/** The [head] over the sections, or what the search found as long as there is something in its field. */
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 private fun DirectoryOrResults(
     query: TextFieldState,
     chosen: SettingsSection?,
     onOpen: (SettingsTarget) -> Unit,
+    head: @Composable () -> Unit,
 ) {
     val support = rememberSettingsSupport()
     val environment = rememberResourceEnvironment()
@@ -212,7 +221,10 @@ private fun DirectoryOrResults(
     }
     val typed = query.text.toString()
     if (typed.isBlank()) {
-        SettingsDirectory(support, chosen, onOpen)
+        Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
+            head()
+            SettingsDirectory(support, chosen, onOpen)
+        }
     } else {
         val results = remember(search, typed) { search?.find(typed) }
         // Null only until the strings are read, for a query restored with the screen.

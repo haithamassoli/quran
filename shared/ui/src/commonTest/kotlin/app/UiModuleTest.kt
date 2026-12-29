@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
+import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.hifz.HifzSessionViewModel
 import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
@@ -21,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.index.IndexViewModel
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
 import com.haithamassoli.aywabayan.ui.listening.TestPlayer
+import com.haithamassoli.aywabayan.ui.progress.ProgressViewModel
 import com.haithamassoli.aywabayan.ui.reader.ReaderViewModel
 import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
@@ -35,6 +37,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeTafsirSearchRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeWirdRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.koinApplication
@@ -60,6 +63,7 @@ internal class UiModuleTest : MainDispatcherTest() {
                     single<TafsirSearchRepository> { FakeTafsirSearchRepository() }
                     single<StudyRepository> { FakeStudyRepository() }
                     single<HifzRepository> { FakeHifzRepository() }
+                    single<WirdRepository> { FakeWirdRepository() }
                     single<DataPack> { FakeDataPack() }
                     single<DataPackFiles> { FakeDataPackFiles() }
                     single<UserDataBackup> { NoBackup }
@@ -82,6 +86,7 @@ internal class UiModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<BackupViewModel>())
         assertNotNull(koin.get<HifzViewModel>())
         assertNotNull(koin.get<HifzSessionViewModel>())
+        assertNotNull(koin.get<ProgressViewModel>())
     }
 }
 

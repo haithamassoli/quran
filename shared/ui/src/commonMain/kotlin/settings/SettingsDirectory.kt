@@ -33,6 +33,8 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.settings_search_none
 import com.haithamassoli.aywabayan.ui.resources.settings_search_none_hint
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,7 +49,7 @@ internal fun SettingsDirectory(
     chosen: SettingsSection?,
     onChoose: (SettingsSection) -> Unit,
 ) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
         // Without headings: the icons and the gaps already part the groups.
         SECTION_GROUPS
             .map {
@@ -79,38 +81,47 @@ private fun SectionRow(
     count: Int,
     onClick: () -> Unit,
 ) {
-    val shapes = ListItemDefaults.segmentedShapes(index, count)
-    val icon: @Composable () -> Unit = { Icon(painterResource(section.icon), null) }
-    val title: @Composable () -> Unit = {
-        Text(stringResource(section.title), style = MaterialTheme.typography.titleMediumEmphasized)
-    }
-    val summary: @Composable () -> Unit = { Text(stringResource(section.summary)) }
-    val modifier = Modifier.heightIn(min = SECTION_ROW_HEIGHT)
     if (selected == null) {
-        SegmentedListItem(
-            onClick = onClick,
-            shapes = shapes,
-            modifier = modifier,
-            colors = sectionColors(),
-            verticalAlignment = Alignment.CenterVertically,
-            leadingContent = icon,
-            supportingContent = summary,
-            trailingContent = { Chevron() },
-            content = title,
-        )
+        DirectoryRow(section.icon, section.title, section.summary, index, count, onClick)
     } else {
         SegmentedListItem(
             selected = selected,
             onClick = onClick,
-            shapes = shapes,
-            modifier = modifier,
+            shapes = ListItemDefaults.segmentedShapes(index, count),
+            modifier = Modifier.heightIn(min = SECTION_ROW_HEIGHT),
             colors = sectionColors(),
             verticalAlignment = Alignment.CenterVertically,
-            leadingContent = icon,
-            supportingContent = summary,
-            content = title,
-        )
+            leadingContent = { Icon(painterResource(section.icon), null) },
+            supportingContent = { Text(stringResource(section.summary)) },
+        ) { RowTitle(section.title) }
     }
+}
+
+/** A row of the directory that opens a page or a screen. */
+@Composable
+internal fun DirectoryRow(
+    icon: DrawableResource,
+    title: StringResource,
+    summary: StringResource,
+    index: Int,
+    count: Int,
+    onClick: () -> Unit,
+) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = Modifier.heightIn(min = SECTION_ROW_HEIGHT),
+        colors = sectionColors(),
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = { Icon(painterResource(icon), null) },
+        supportingContent = { Text(stringResource(summary)) },
+        trailingContent = { Chevron() },
+    ) { RowTitle(title) }
+}
+
+@Composable
+private fun RowTitle(title: StringResource) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleMediumEmphasized)
 }
 
 @Composable
@@ -202,6 +213,9 @@ private fun ResultRow(
         Text(stringResource(title))
     }
 }
+
+/** Between the groups of the directory, and from what is over them. */
+internal val GROUP_GAP = 16.dp
 
 /** Taller than a settings row, as Material's list-detail lists are: the directory is the page's main control. */
 private val SECTION_ROW_HEIGHT = 72.dp

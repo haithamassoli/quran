@@ -94,8 +94,9 @@ internal fun OtherWirds(
     }
 }
 
+/** How far it is, for a row that names it. */
 @Composable
-private fun WirdStand.line(): String =
+internal fun WirdStand.line(): String =
     when (state) {
         WirdState.DUE, WirdState.PART, WirdState.MISSED -> progressText(value, target, pages)
         WirdState.OPEN -> counted(value, formsOf(pages))

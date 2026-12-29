@@ -217,6 +217,20 @@ enum class SettingsPlace(
 
     /** The tafsirs to read, and what is downloaded of them. */
     TAFSIRS("تفسير", "كتب التفسير", "ابن كثير", "السعدي", "tafsir"),
+
+    /** «تقدّمي», over the sections of Settings. */
+    PROGRESS(
+        "إحصائيات",
+        "إحصاءات",
+        "نشاط",
+        "إنجازات",
+        "محطات",
+        "التزام",
+        "تقدم",
+        "ختمات",
+        "stats",
+        "progress",
+    ),
     ;
 
     override val keywords: List<String> = keywords.asList()

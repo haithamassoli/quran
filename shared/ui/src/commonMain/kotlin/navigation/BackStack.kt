@@ -19,7 +19,7 @@ internal fun startRoutes(
 
 /** Opens [route] over what is there; one of the hubs, which are never open twice, with [openHub]. */
 internal fun MutableList<NavKey>.open(route: Route) {
-    if (route is HifzRoute || route == WirdRoute) openHub(route) else add(route)
+    if (route is HifzRoute || route is WirdRoute) openHub(route) else add(route)
 }
 
 /** The hub on top: the one already open, without what was opened from it, or a new one. */

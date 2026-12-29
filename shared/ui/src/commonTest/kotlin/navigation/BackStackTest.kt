@@ -7,15 +7,38 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BackStackTest {
+    private val json =
+        Json {
+            serializersModule = navSavedStateConfiguration.serializersModule
+            ignoreUnknownKeys = true
+        }
+
+    private fun saved(route: String) = json.decodeFromString(PolymorphicSerializer(NavKey::class), route)
+
     @Test
     fun aScreenThatIsGoneSinceTheUpdateDoesNotStopTheAppFromOpening() {
-        val json =
-            Json {
-                serializersModule = navSavedStateConfiguration.serializersModule
-                ignoreUnknownKeys = true
-            }
         val gone = """{"type":"com.haithamassoli.aywabayan.ui.navigation.WirdGoalRoute","kind":"reading"}"""
-        assertEquals(WirdPlansRoute, json.decodeFromString(PolymorphicSerializer(NavKey::class), gone))
+        assertEquals(WirdPlansRoute, saved(gone))
+    }
+
+    /** They opened on today alone then, and named nothing. */
+    @Test
+    fun theHubsOfABackStackSavedBeforeTheyOpenedOnTheirProgressAreKept() {
+        val route = "com.haithamassoli.aywabayan.ui.navigation"
+        assertEquals(WirdRoute(), saved("""{"type":"$route.WirdRoute"}"""))
+        assertEquals(HifzRoute(tests = true), saved("""{"type":"$route.HifzRoute","tests":true}"""))
+    }
+
+    @Test
+    fun backFromTheProgressOfAHubReturnsToTheProgressOfBoth() {
+        val stack = mutableListOf<NavKey>(ReaderRoute(), SettingsRoute(), ProgressRoute)
+        stack.open(WirdRoute(progress = true))
+        // «وردي» leads to «حفظي», and a reminder of the day to its own first section.
+        stack.open(HifzRoute())
+        stack.openHub(WirdRoute())
+        assertEquals(listOf<NavKey>(ReaderRoute(), SettingsRoute(), ProgressRoute, WirdRoute()), stack)
+        stack.pop()
+        assertEquals(ProgressRoute, stack.last())
     }
 
     @Test

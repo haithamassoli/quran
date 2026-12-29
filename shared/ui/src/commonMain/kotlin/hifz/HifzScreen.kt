@@ -48,18 +48,21 @@ internal enum class HifzSection(
     TESTS(Res.string.hifz_tests),
 }
 
-/** «حفظي»: today's portion, how the memorization stands, and its tests; before there is a plan, its first question. */
+/**
+ * «حفظي»: today's portion, how the memorization stands, and its tests, opening on the [first] of them; before there is a
+ * plan, its first question.
+ */
 @Composable
 internal fun HifzScreen(
     doors: HifzDoors,
-    tests: Boolean = false,
+    first: HifzSection = HifzSection.TODAY,
     viewModel: HifzViewModel = koinViewModel(),
 ) {
     val now = viewModel.state.collectAsStateWithLifecycle().value
     when {
         now == null -> HifzScaffold(stringResource(Res.string.hifz_title), doors.back) {}
         !now.record.started -> StartScreen(doors.back) { doors.open(questionAfter(it)) }
-        else -> Hub(now, viewModel.changes, doors, if (tests) HifzSection.TESTS else HifzSection.TODAY)
+        else -> Hub(now, viewModel.changes, doors, first)
     }
 }
 

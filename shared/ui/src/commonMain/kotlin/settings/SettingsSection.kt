@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.ReadingWidth
 import com.haithamassoli.aywabayan.ui.navigation.HifzRoute
 import com.haithamassoli.aywabayan.ui.navigation.ListeningRoute
+import com.haithamassoli.aywabayan.ui.navigation.ProgressRoute
 import com.haithamassoli.aywabayan.ui.navigation.Route
 import com.haithamassoli.aywabayan.ui.navigation.TafsirManagerRoute
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -30,6 +31,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_widgets
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter
 import com.haithamassoli.aywabayan.ui.resources.listening_speed
+import com.haithamassoli.aywabayan.ui.resources.progress_title
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance
 import com.haithamassoli.aywabayan.ui.resources.settings_appearance_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_backup_summary
@@ -43,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_notifications_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_reading
 import com.haithamassoli.aywabayan.ui.resources.settings_reading_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_tests
+import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.settings_widgets
 import com.haithamassoli.aywabayan.ui.resources.settings_widgets_summary
 import com.haithamassoli.aywabayan.ui.resources.study_tab_tafsir
@@ -146,6 +149,7 @@ internal val SettingsPlace.title: StringResource
             SettingsPlace.RECITER -> Res.string.listening_reciter
             SettingsPlace.SPEED -> Res.string.listening_speed
             SettingsPlace.TAFSIRS -> Res.string.study_tafsir_manager_title
+            SettingsPlace.PROGRESS -> Res.string.progress_title
         }
 
 /** The part of the app it is in, which a result names as the way to it. */
@@ -155,6 +159,7 @@ internal val SettingsPlace.home: StringResource
             SettingsPlace.TESTS -> Res.string.hifz_title
             SettingsPlace.RECITER, SettingsPlace.SPEED -> Res.string.listening_mode
             SettingsPlace.TAFSIRS -> Res.string.study_tab_tafsir
+            SettingsPlace.PROGRESS -> Res.string.settings_title
         }
 
 internal val SettingsPlace.icon: DrawableResource
@@ -163,6 +168,7 @@ internal val SettingsPlace.icon: DrawableResource
             SettingsPlace.TESTS -> Res.drawable.ic_test
             SettingsPlace.RECITER, SettingsPlace.SPEED -> Res.drawable.ic_headphones
             SettingsPlace.TAFSIRS -> Res.drawable.ic_reader_tafsir
+            SettingsPlace.PROGRESS -> Res.drawable.ic_menu_book
         }
 
 internal val SettingsPlace.route: Route
@@ -172,6 +178,7 @@ internal val SettingsPlace.route: Route
             SettingsPlace.RECITER -> ListeningRoute(voice = true)
             SettingsPlace.SPEED -> ListeningRoute(speed = true)
             SettingsPlace.TAFSIRS -> TafsirManagerRoute
+            SettingsPlace.PROGRESS -> ProgressRoute
         }
 
 /** From the spine to the rows on each side of it: a fold is creased, and the eye needs a gap between two lists. */

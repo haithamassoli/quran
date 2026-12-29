@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- «تقدّمي»: «وردي» and «حفظي» together, from the card in Settings (the package `progress`) -->
+    <string name="progress_title">تقدّمي</string>
+    <string name="progress_start">ابدأ وردًا أو خطة حفظ، ويظهر تقدّمك هنا</string>
+    <!-- The card: «القراءة: ٩ من ١٥ دقيقة», «الختمة ٣٤٪ · المحفوظ ٤٢ صفحة» -->
+    <string name="progress_today">%1$s: %2$s</string>
+    <string name="progress_khatma">الختمة %1$s</string>
+    <!-- In place of a share of nothing: a zero in this font is a small dot that nobody reads as a number -->
+    <string name="progress_khatma_begins">الختمة في أولها</string>
+    <string name="progress_memorized">المحفوظ %1$s</string>
+    <!-- The figures. «الكل» is since the first day -->
+    <string name="progress_all">الكل</string>
+    <string name="progress_time">وقت القراءة</string>
+    <string name="progress_pages">صفحات قرأتها</string>
+    <string name="progress_recited">أيام سمّعت فيها</string>
+    <!-- In place of a zero: of what was read, and of days -->
+    <string name="progress_nothing">لم تقرأ بعد</string>
+    <string name="progress_no_day">لا يوم بعد</string>
+    <!-- The days -->
+    <string name="progress_activity">النشاط</string>
+    <string name="progress_map">خريطة الأيام</string>
+    <string name="progress_day_before">اليوم السابق</string>
+    <string name="progress_day_after">اليوم التالي</string>
+    <!-- «الثلاثاء ٢٩ ديسمبر» -->
+    <string name="progress_day">%1$s %2$s</string>
+    <!-- «١٥ دقيقة، ٥ صفحات، وسمّعت» -->
+    <string name="progress_day_and_recited">وسمّعت</string>
+    <string name="progress_day_recited">سمّعت</string>
+    <!-- Less than a minute, or a surah marked as read elsewhere, which adds no time -->
+    <string name="progress_day_read">قرأت</string>
+    <string name="progress_day_none">لا نشاط</string>
+    <!-- The ways to «وردي» and «حفظي» -->
+    <string name="progress_plans">القراءة والحفظ</string>
+    <!-- After «الختمة ٣٤٪» -->
+    <string name="progress_khatma_left">%1$s، بقيت %2$s</string>
+    <string name="progress_wird_start">ابدأ وردًا</string>
+    <string name="progress_nothing_known">لم تضف ما تحفظه بعد</string>
+    <string name="progress_known_one">صفحة واحدة محفوظة</string>
+    <string name="progress_known_two">صفحتان محفوظتان</string>
+    <string name="progress_known_few">%1$s صفحات محفوظة</string>
+    <string name="progress_known_many">%1$s صفحة محفوظة</string>
+    <!-- What was finished -->
+    <string name="progress_milestones">محطات</string>
+    <string name="progress_khatma_done">ختمت المصحف</string>
+    <!-- Which of them: in words to the tenth, then «الختمة ١١» -->
+    <string name="progress_khatma_1">الختمة الأولى</string>
+    <string name="progress_khatma_2">الختمة الثانية</string>
+    <string name="progress_khatma_3">الختمة الثالثة</string>
+    <string name="progress_khatma_4">الختمة الرابعة</string>
+    <string name="progress_khatma_5">الختمة الخامسة</string>
+    <string name="progress_khatma_6">الختمة السادسة</string>
+    <string name="progress_khatma_7">الختمة السابعة</string>
+    <string name="progress_khatma_8">الختمة الثامنة</string>
+    <string name="progress_khatma_9">الختمة التاسعة</string>
+    <string name="progress_khatma_10">الختمة العاشرة</string>
+    <string name="progress_khatma_number">الختمة %1$s</string>
+    <string name="progress_juz_done">أتممت حفظ الجزء %1$s</string>
+    <string name="progress_quran_done">أتممت حفظ القرآن</string>
+</resources>

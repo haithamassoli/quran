@@ -83,7 +83,7 @@ private fun PlanReminders(
                 summary = stringResource(Res.string.settings_wird_start),
                 shapes = ListItemDefaults.shapes(),
                 icon = Res.drawable.ic_menu_book,
-                onClick = { open(WirdRoute) },
+                onClick = { open(WirdRoute()) },
             )
         } else {
             WirdReminderRows(wird?.current.orEmpty(), Res.drawable.ic_menu_book, asksAccess = false)
