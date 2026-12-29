@@ -96,5 +96,6 @@
     <string name="report_day_pages">الصفحات</string>
     <string name="report_day_time">الوقت</string>
     <string name="report_day_recited">التسميع</string>
+    <string name="report_day_yes">نعم</string>
     <string name="report_notes">ملاحظات</string>
 </resources>

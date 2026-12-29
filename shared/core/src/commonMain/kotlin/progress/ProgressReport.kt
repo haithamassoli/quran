@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.hifz.pagesOf
 import com.haithamassoli.aywabayan.core.hifz.places
 import com.haithamassoli.aywabayan.core.hifz.share
 import com.haithamassoli.aywabayan.core.hifz.state
+import com.haithamassoli.aywabayan.core.wird.DAYS_IN_WEEK
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import kotlinx.serialization.Serializable
 
@@ -44,24 +45,34 @@ data class ReportHifz(
     val more: Boolean,
     val goal: HifzGoalView?,
     val target: HifzTargetView?,
-    /** Where the reader stumbles most. */
+    /** Where the reader stumbles most, in the order of the mushaf. */
     val spots: List<HifzSpot>,
 )
 
+/**
+ * The report of the last seven days, thirty, or year, whichever [span] is nearest: not of the week since Saturday, as
+ * «تقدّمي» counts, or who hands it over on a Saturday would have a page about one day.
+ */
 fun progressReport(
     wird: WirdRecord,
     hifz: HifzRecord,
     span: ProgressSpan,
     today: Int,
 ): ProgressReport {
-    val period = period(wird, hifz, span, today)
-    val figures = progressFigures(wird, hifz, span, today)
+    val length =
+        when (span) {
+            ProgressSpan.WEEK -> DAYS_IN_WEEK
+            ProgressSpan.MONTH -> DAYS_IN_MONTH
+            else -> DAYS_IN_YEAR
+        }
+    val period = today - length + 1..today
+    val figures = figuresIn(period, wird, hifz)
     return ProgressReport(
         from = period.first,
         to = today,
         figures = if (hifz.plan.quiet) figures.copy(recited = null) else figures,
         hifz = if (hifz.started || hifz.units.isNotEmpty()) hifz.report(period, today) else null,
-        days = if (span == ProgressSpan.WEEK) activeDays(wird, hifz, 1, today).filter { it.level > 0 } else emptyList(),
+        days = if (span == ProgressSpan.WEEK) activeDays(period, wird, hifz).filter { it.level > 0 } else emptyList(),
     )
 }
 
@@ -82,7 +93,7 @@ private fun HifzRecord.report(
         more = places.size > SHOWN_PLACES,
         goal = view.goal,
         target = view.target,
-        spots = view.spots.take(SHOWN_REPORT_SPOTS),
+        spots = view.spots.take(SHOWN_REPORT_SPOTS).sortedWith(compareBy({ it.surah }, { it.ayah })),
     )
 }
 
@@ -92,3 +103,5 @@ private operator fun IntRange.contains(day: Int?): Boolean = day != null && day 
 
 private const val SHOWN_PLACES = 6
 private const val SHOWN_REPORT_SPOTS = 5
+private const val DAYS_IN_MONTH = 30
+private const val DAYS_IN_YEAR = 365

@@ -18,11 +18,11 @@ import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.progress_day
-import com.haithamassoli.aywabayan.ui.resources.progress_day_recited
 import com.haithamassoli.aywabayan.ui.resources.report_day
 import com.haithamassoli.aywabayan.ui.resources.report_day_pages
 import com.haithamassoli.aywabayan.ui.resources.report_day_recited
 import com.haithamassoli.aywabayan.ui.resources.report_day_time
+import com.haithamassoli.aywabayan.ui.resources.report_day_yes
 import com.haithamassoli.aywabayan.ui.resources.report_days
 import com.haithamassoli.aywabayan.ui.wird.dateText
 import com.haithamassoli.aywabayan.ui.wird.timeText
@@ -56,7 +56,7 @@ private fun RowScope.DayCells(
     Words(if (day.pages > 0) counted(day.pages, PageForms) else "", Modifier.weight(1f))
     Words(if (day.minutes > 0) timeText(day.minutes) else "", Modifier.weight(1f))
     if (recites) {
-        Words(if (day.recited) stringResource(Res.string.progress_day_recited) else "", Modifier.weight(1f))
+        Words(if (day.recited) stringResource(Res.string.report_day_yes) else "", Modifier.weight(1f))
     }
 }
 

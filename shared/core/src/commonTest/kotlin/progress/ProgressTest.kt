@@ -169,6 +169,8 @@ class ProgressTest {
     fun aReportTellsWhatWasDoneInItsDaysAndHidesTheCountsOfWhoHidesThem() {
         val wird = WirdRecord().goal(WirdKind.READING).read(SATURDAY, minutes = 10).read(SATURDAY + 2, minutes = 4)
         val hifz = HifzRecord(started = true, units = known(30, SATURDAY + 1) + known(29, SATURDAY - 40))
+        // On the next Saturday it is still about the days before it.
+        assertEquals(SATURDAY + 1, progressReport(wird, hifz, ProgressSpan.WEEK, SATURDAY + 7).from)
         val week = progressReport(wird, hifz, ProgressSpan.WEEK, SATURDAY + 3)
         assertEquals(listOf(SATURDAY, SATURDAY + 2), week.days.map { it.day })
         assertEquals(SATURDAY + 3, week.to)

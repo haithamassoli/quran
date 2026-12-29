@@ -60,8 +60,16 @@ fun progressFigures(
     hifz: HifzRecord,
     span: ProgressSpan,
     today: Int,
+): ProgressFigures = figuresIn(period(wird, hifz, span, today), wird, hifz, everything = span == ProgressSpan.ALL)
+
+/** The figures of a [period] that ends today; [everything] when it goes back to the first day there is. */
+internal fun figuresIn(
+    period: IntRange,
+    wird: WirdRecord,
+    hifz: HifzRecord,
+    everything: Boolean = false,
 ): ProgressFigures {
-    val period = period(wird, hifz, span, today)
+    val today = period.last
     val read = wird.days.filter { it.day in period }
     val counted = wird.firstDay() != null
     val judged =
@@ -74,7 +82,7 @@ fun progressFigures(
     // The record keeps the latest days alone, so once it is full it may have lost some of the period; of all the days
     // it may always have, as the first it kept says nothing of those before.
     val full = hifz.active.size >= KEPT_DAYS
-    val whole = !full || (span != ProgressSpan.ALL && hifz.active.first() <= period.first)
+    val whole = !full || (!everything && hifz.active.first() <= period.first)
     return ProgressFigures(
         minutes = if (counted) read.sumOf { it.readSeconds + it.tafsirSeconds } / SECONDS_IN_MINUTE else null,
         pages = if (counted) read.sumOf { it.allPages } else null,
@@ -92,7 +100,7 @@ fun hasProgress(
     hifz: HifzRecord,
 ): Boolean = wird.firstDay() != null || hifz.started || hifz.units.isNotEmpty() || hifz.active.isNotEmpty()
 
-internal fun period(
+private fun period(
     wird: WirdRecord,
     hifz: HifzRecord,
     span: ProgressSpan,
