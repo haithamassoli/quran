@@ -69,15 +69,34 @@
     <string name="widget_wird_sample_spoken">٢ من ٥</string>
     <string name="widget_wird_sample">التالي: الكهف، ص ٢٩٨</string>
     <string name="widget_daily_wird">وردي</string>
-    <string name="widget_daily_wird_description">ما قرأته من وردك اليوم وأيام أسبوعك، وزر يضيف إليه</string>
+    <string name="widget_daily_wird_description">أوراد يومك كلها، ولكل ورد زر يضيف إليه، وأيام أسبوعك</string>
     <string name="widget_daily_wird_start">ابدأ وردك</string>
     <string name="widget_daily_wird_start_hint">قراءتك وختمتك وتقدّمك</string>
-    <!-- What a tap on the + adds, for a screen reader. A tap adds five minutes (WirdWords in shared/ui). -->
-    <string name="widget_daily_wird_add_page">أضف صفحة إلى وردك</string>
-    <string name="widget_daily_wird_add_minutes">أضف %1$s دقائق إلى وردك</string>
-    <string name="widget_daily_wird_add_tafsir">أضف %1$s دقائق إلى التفسير</string>
-    <!-- A day of the week under the ring, for a screen reader: «الأحد: تم». -->
-    <string name="widget_daily_wird_day">%1$s: %2$s</string>
+    <!-- In the settings of a placed copy: the wirds of the day, or one of them alone. -->
+    <string name="widget_daily_wird_shows">ما تعرضه هذه الأداة</string>
+    <string name="widget_daily_wird_all">أوراد اليوم</string>
+    <!-- What a button does, for a screen reader: «أضف ٥ دقائق إلى القراءة». A press is of five minutes (WirdWords in shared/ui). -->
+    <string name="widget_daily_wird_add_page">أضف صفحة إلى %1$s</string>
+    <string name="widget_daily_wird_add_minutes">أضف %1$s دقائق إلى %2$s</string>
+    <string name="widget_daily_wird_back_page">أزل صفحة من %1$s</string>
+    <string name="widget_daily_wird_back_minutes">أزل %1$s دقائق من %2$s</string>
+    <string name="widget_daily_wird_mark">علّم %1$s مقروءة</string>
+    <string name="widget_daily_wird_unmark">أزل علامة القراءة عن %1$s</string>
+    <!-- «الجمعة: سورة الكهف», what waits for another day, and «سورة الكهف: قُرئت» for a screen reader. -->
+    <string name="widget_daily_wird_pair">%1$s: %2$s</string>
+    <string name="widget_daily_wird_count">تمّ %1$s من %2$s</string>
+    <!-- «٢ من ٥ صفحات»: what was read, before the rest of the sentence from the app. -->
+    <string name="widget_daily_wird_read">%1$s %2$s</string>
+    <string name="widget_daily_wird_page">ص %1$s</string>
+    <string name="widget_daily_wird_pages">ص %1$s–%2$s</string>
+    <string name="widget_daily_wird_with_pages">%1$s، %2$s</string>
+    <!-- The wirds a widget has no room for. -->
+    <string name="widget_daily_wird_more_one">وورد آخر</string>
+    <string name="widget_daily_wird_more_two">ووردان آخران</string>
+    <string name="widget_daily_wird_more">و%1$s أخرى</string>
+    <!-- In the ring of a wird that waits for another day. -->
+    <string name="widget_daily_wird_no_count">–</string>
+    <!-- How a day of the week went, for a screen reader: «الأحد: تم» (widget_daily_wird_pair). -->
     <string name="widget_daily_wird_day_done">تم</string>
     <string name="widget_daily_wird_day_part">بعضه</string>
     <string name="widget_daily_wird_day_empty">لم يتم</string>
@@ -101,8 +120,13 @@
         <item>الخميس</item>
         <item>الجمعة</item>
     </string-array>
-    <string name="widget_daily_wird_sample_count">١٠</string>
-    <string name="widget_daily_wird_sample">من ١٥ دقيقة</string>
+    <string name="widget_daily_wird_sample_stand">تمّ ١ من ٣</string>
+    <string name="widget_daily_wird_sample_reading">القراءة</string>
+    <string name="widget_daily_wird_sample_reading_line">١٠ من ١٥ دقيقة</string>
+    <string name="widget_daily_wird_sample_khatma">الختمة</string>
+    <string name="widget_daily_wird_sample_khatma_line">٤ صفحات</string>
+    <string name="widget_daily_wird_sample_surah">سورة الملك</string>
+    <string name="widget_daily_wird_sample_surah_line">قُرئت</string>
     <string name="widget_ayah">آية اليوم</string>
     <string name="widget_ayah_description">آية تتجدّد كل يوم</string>
     <string name="widget_open_to_update">افتح آي وبيان لتحديث الأداة</string>

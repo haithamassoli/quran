@@ -28,7 +28,7 @@
     <FrameLayout
         android:layout_width="24dp"
         android:layout_height="24dp"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="2dp"
         android:importantForAccessibility="noHideDescendants">
         <!--
             Not saved: the seven cells share this id, and a launcher that restores the views' state after a change of

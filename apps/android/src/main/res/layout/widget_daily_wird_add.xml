@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What adds to a wird. A layout for each look, as before Android 12 a widget is given no colours by night.
+     WirdWidgetParts says which wird it is of, for a screen reader. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/wird_button"
+    style="@style/WidgetWirdButton"
+    tools:ignore="ContentDescription" />

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,12 +31,10 @@ import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.wird.MULK_SURAH
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
-import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
@@ -48,21 +45,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.hifz.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
-import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
-import com.haithamassoli.aywabayan.ui.resources.widgets_sample_daily_wird
 import com.haithamassoli.aywabayan.ui.resources.widgets_sample_wird
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird_next
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird_progress
-import com.haithamassoli.aywabayan.ui.resources.wird_progress_of
-import com.haithamassoli.aywabayan.ui.resources.wird_reading
-import com.haithamassoli.aywabayan.ui.resources.wird_surah_done
-import com.haithamassoli.aywabayan.ui.resources.wird_title
 import com.haithamassoli.aywabayan.ui.widgets.BookmarkCard
 import com.haithamassoli.aywabayan.ui.widgets.DailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.WirdDay
@@ -71,14 +61,9 @@ import com.haithamassoli.aywabayan.ui.widgets.cards
 import com.haithamassoli.aywabayan.ui.widgets.dailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.days
 import com.haithamassoli.aywabayan.ui.widgets.numbered
-import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
-import com.haithamassoli.aywabayan.ui.wird.WirdCardRow
-import com.haithamassoli.aywabayan.ui.wird.WirdWords
-import com.haithamassoli.aywabayan.ui.wird.surahTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -200,7 +185,7 @@ internal fun WirdPicture(palette: WidgetPalette) {
 
 /** What was done of the day, in its ring. */
 @Composable
-private fun NumberRing(
+internal fun NumberRing(
     fraction: Float,
     number: String,
     palette: WidgetPalette,
@@ -210,112 +195,6 @@ private fun NumberRing(
         FittedText(number, palette.text, 24.sp, Modifier.width(RingSide * IN_RING), centered = true, lines = 1)
     }
 }
-
-/** «وردي» as its widget four cells wide shows it: the wirds of today, each with its own button. */
-@Composable
-internal fun DailyWirdPicture(palette: WidgetPalette) {
-    val wird = koinInject<WirdRepository>()
-    val logger = koinInject<Logger>()
-    val day = rememberLocalDay()
-    val days by produceState<List<WirdCardDay>?>(null, wird, day) {
-        logger.loadOrNull("the wird") {
-            wird.record.collect { record ->
-                value = withContext(Dispatchers.Default) { WirdWords().cards(record, day).filter { it.day == day } }
-            }
-        }
-    }
-    val own = days ?: return
-    val rows = own.firstOrNull()?.rows?.filter { it.state != RESTING } ?: sampleWirds()
-    val note = own.firstOrNull()?.note.orEmpty()
-    Column(Modifier.fillMaxSize().padding(WidgetPadding)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WidgetText(stringResource(Res.string.wird_title), palette.text, 16.sp, Modifier.weight(1f))
-            val asked = rows.count { it.state != OPEN }
-            if (asked > 0) {
-                val done = rows.count { it.state == DONE }.toArabicIndicDigits()
-                val said = stringResource(Res.string.wird_progress_of, done, asked.toArabicIndicDigits())
-                WidgetText(said, palette.secondaryText, 13.sp, bold = false)
-            }
-        }
-        if (rows.isEmpty()) WidgetText(note, palette.secondaryText, 16.sp)
-        for (row in rows.take(MAX_WIRDS)) WirdRow(row, palette, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun WirdRow(
-    row: WirdCardRow,
-    palette: WidgetPalette,
-    modifier: Modifier = Modifier,
-) {
-    val done = row.state == DONE
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            WidgetText(row.name, palette.text, 14.sp)
-            val line =
-                when {
-                    done -> row.finished
-                    row.value > 0 && row.step > 0 -> "${row.value.toArabicIndicDigits()} ${row.detail}"
-                    else -> row.whole
-                }
-            WidgetText(line, palette.secondaryText, 12.sp, bold = false)
-        }
-        Box(
-            Modifier
-                .size(width = 48.dp, height = 30.dp)
-                .background(if (done) palette.tile else palette.accent, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            val icon = if (done || row.id.startsWith(SURAH)) Res.drawable.ic_check else Res.drawable.ic_add
-            Icon(
-                painterResource(icon),
-                null,
-                Modifier.size(18.dp),
-                tint = if (done) palette.accent else palette.onAccent,
-            )
-        }
-    }
-}
-
-/** A day begun, for who has no wird yet. */
-@Composable
-private fun sampleWirds(): List<WirdCardRow> {
-    val minutes = stringResource(Res.string.widgets_sample_daily_wird)
-    return listOf(
-        sampleWird("reading", stringResource(Res.string.wird_reading), "due", value = SAMPLE_READ, detail = minutes),
-        sampleWird(SURAH, surahTitle(MULK_SURAH), DONE, value = 1, detail = stringResource(Res.string.wird_surah_done)),
-    )
-}
-
-private fun sampleWird(
-    id: String,
-    name: String,
-    state: String,
-    value: Int,
-    detail: String,
-) = WirdCardRow(
-    id = id,
-    name = name,
-    state = state,
-    value = value,
-    target = SAMPLE_TARGET,
-    first = 0,
-    last = 0,
-    whole = detail,
-    detail = detail,
-    finished = detail,
-    tap = "",
-    step = 1,
-    tapped = 0,
-    byHand = 0,
-    seconds = 0,
-    pageSeconds = 0,
-    part = "",
-)
 
 @Composable
 internal fun AyahPicture(palette: WidgetPalette) {
@@ -366,13 +245,4 @@ private val RingSide = 80.dp
 
 /** The part of a ring its number can fill. */
 private const val IN_RING = 0.62f
-private const val DONE = "done"
-private const val OPEN = "open"
-private const val RESTING = "rest"
-private const val SURAH = "surah"
-
-/** As many as the widget four cells wide lists. */
-private const val MAX_WIRDS = 3
-private const val SAMPLE_READ = 10
-private const val SAMPLE_TARGET = 15
 private const val AYAH_LINE = 1.8f

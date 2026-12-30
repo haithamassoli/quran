@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The button of a wird, as widget_button but smaller than what answers to the finger, so that two rows can touch. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="200">
+    <item android:state_pressed="true">
+        <ripple android:color="@color/widget_ripple_on_accent">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="14dp" />
+                    <solid android:color="@color/widget_accent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item>
+        <ripple android:color="@color/widget_ripple_on_accent">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="28dp" />
+                    <solid android:color="@color/widget_accent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>
