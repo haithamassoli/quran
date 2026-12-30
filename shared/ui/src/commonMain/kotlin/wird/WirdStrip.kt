@@ -89,7 +89,7 @@ private fun StripDay(
         )
         // A day that asks for nothing has no ring to fill: an empty one would look like a debt.
         val track = if (agenda.whole.asked == 0) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant
-        SmallRing(agenda.share, 36.dp, 4.dp, track) {
+        SmallRing(agenda.whole.share.toFloat(), 36.dp, 4.dp, track) {
             Text(
                 dayOfMonth(agenda.day),
                 Modifier.widthIn(max = 24.dp),
@@ -102,10 +102,6 @@ private fun StripDay(
         }
     }
 }
-
-/** An open wird asks for nothing, so anything read fills the ring of a day of it alone. */
-private val WirdAgenda.share: Float
-    get() = if (whole.asked == 0) items.maxOfOrNull { it.stand.share } ?: 0f else whole.share.toFloat()
 
 /** «الأربعاء ٣٠ ديسمبر، اليوم، تم ٢ من ٤». */
 @Composable

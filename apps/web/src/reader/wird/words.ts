@@ -64,13 +64,13 @@ export function useWirdWords() {
     },
     pagesAt,
     where,
-    /** «٢٠ صفحة · ص ٣٦٢–٣٨١»: what a wird asks and where, or where alone once it is begun. */
+    /** «٢٠ صفحة · ص ٣٦٢–٣٨١»: what a wird asks and where. Once it is begun, what is left: its pages are those to read. */
     portion: (item: Item) => {
       const { target, value, pages, state } = item.stand;
       if (!target) return t("noAmount");
       const place = where(item);
       return place && value > 0 && state !== "done"
-        ? place
+        ? `${t("portionLeft", { pages: amount(target - value, pages) })} · ${place}`
         : [amount(target, pages), place].filter(Boolean).join(" · ");
     },
     amount,

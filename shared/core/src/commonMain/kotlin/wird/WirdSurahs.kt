@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.core.wird
 
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
-import kotlinx.serialization.Serializable
 
 // The wirds that are a surah on days of its own: its pages, when all of them were read, and how it stands on a day.
 
@@ -82,20 +81,6 @@ internal fun WirdRecord.stand(
     val value = if (done) size else seen.coerceAtMost(size - 1)
     return WirdStand(WirdKind.SURAH, state, pages = true, value, if (asked) size else 0, surah)
 }
-
-/** A surah and the day it is next asked for. */
-@Serializable
-data class WirdNext(
-    val surah: Int,
-    val day: Int,
-)
-
-/** The first surah of the days after [today], for a day that asks for nothing. */
-fun WirdRecord.nextSurah(today: Int): WirdNext? =
-    (today + 1..today + DAYS_IN_WEEK).firstNotNullOfOrNull { day ->
-        val stand = wirdOn(this, day, today).takeUnless { it.paused }?.stands?.find { it.kind == WirdKind.SURAH }
-        stand?.surah?.let { WirdNext(it, day) }
-    }
 
 /** The days of the week [surah] is read on, 0 for Sunday; none without it. */
 fun WirdRecord.surahDays(

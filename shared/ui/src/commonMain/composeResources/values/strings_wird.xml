@@ -91,7 +91,7 @@
     <string name="wird_as_list">قائمة</string>
     <string name="wird_as_prayers">الصلوات</string>
     <string name="wird_after_prayer">بعد %1$s</string>
-    <string name="wird_prayers_hint">توزيع مقترح لا أكثر، والمقدار يُحسب لليوم كله.</string>
+    <string name="wird_prayers_hint">توزيع مقترح، فاقرأ متى تيسّر لك.</string>
     <!-- The button of a wird: before anything of it is read, and after -->
     <string name="wird_read">اقرأ</string>
     <string name="wird_go_on">أكمل</string>

@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.widgets.days
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
 import com.haithamassoli.aywabayan.ui.wird.WirdCardRow
 import com.haithamassoli.aywabayan.ui.wird.WirdWords
+import com.haithamassoli.aywabayan.ui.wird.cards
 import com.haithamassoli.aywabayan.ui.wird.surahTitle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

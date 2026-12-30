@@ -27,7 +27,8 @@ chosen.
 | «ذكر اليوم», «دعاء اليوم» | 3×2 (2×1) | small, medium | |
 | «المسبحة» | 2×2 (2×1) | small, medium; iOS 17 | + counts, in rounds of 33 |
 | «الفواصل» | 4×2 (2×1) | small, medium | |
-| «وردي» | 4×2 (2×2) | small, medium, Lock Screen; iOS 17 | + adds [to the wird](wird.md) |
+| «وردي» | 4×2 (2×1) | small, medium, large, Lock Screen; iOS 17 | [one for each wird](#وردي) |
+| «ورد واحد» | «وردي» itself | small, medium, Lock Screen; iOS 17 | the same, for one wird |
 | «ورد الحفظ» | 3×2 (2×2) | small, medium | |
 | «آية اليوم» | 4×2 (4×2) | small, medium | |
 | «غلاف التلاوة» | 2×2 (2×2) | small; iOS 17 | play or pause |
@@ -49,6 +50,18 @@ On iOS the last three are the sizes of one widget, «مشغّل التلاوة»
 - **Players.** Play starts where the reader left off, without opening the app. Play and pause are separate commands: a
   pause button left by an app that ended starts nothing. Before the first and after the last surah of the voice there
   is one only while the listening is shuffled.
+
+## «وردي»
+
+- + adds a page or five minutes, also after the day is done. − takes back only what was added by hand that day, never
+  what was read in the app. A surah has a mark in their place.
+- A wird that is done goes below those still to read. A wird of another day is named with its day.
+- A copy can show one wird alone: on Android in its settings, on iOS as a widget of its own, because iOS stops drawing
+  the placed copies of a widget whose settings change their type.
+- A tap on a wird goes on reading it. Without a wird the widget opens the ready ones.
+- The Lock Screen has no buttons: they would ask to unlock the phone first.
+- Android writes to the record at once. iOS counts apart, and the app takes in the last 40 days when it opens or
+  refreshes in the background: each count only grows, so taking it in twice adds nothing.
 
 ## Looks
 
@@ -81,7 +94,7 @@ On iOS the last three are the sizes of one widget, «مشغّل التلاوة»
 
 ## Check
 
-- Kill the app, then press every button. End the app while it recites and press the pause it left.
+- Kill the app, then press every button, and + and − of one wird quickly after each other. End the app while it recites and press the pause it left.
 - Resize between the smallest and the largest, turn the phone, and set the largest text: nothing is cut or empty.
 - Night mode and a new wallpaper with the app closed; on iOS a tinted and a clear Home Screen: done and left still
   differ.

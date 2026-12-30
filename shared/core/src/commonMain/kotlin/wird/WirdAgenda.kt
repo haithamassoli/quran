@@ -134,11 +134,13 @@ private fun WirdRecord.later(day: Int): List<WirdLater> {
 
 /** The first day after [day] these goals ask for, and their days of the week; `null` when [day] itself is one. */
 private fun List<WirdGoal>.waiting(day: Int): Pair<Int, List<Int>>? {
-    if (asks(day) || inForce(day)?.unit == WirdUnit.OPEN) return null
+    val latest = lastOrNull()?.takeUnless { it.ended || asks(day) || inForce(day)?.unit == WirdUnit.OPEN }
     // One that is still to begin waits for its first day, however far that is.
-    val from = maxOf(day + 1, lastOrNull()?.takeUnless { it.ended }?.from ?: return null)
-    val next = (from until from + DAYS_IN_WEEK).firstOrNull { asks(it) } ?: return null
-    return next to inForce(next)?.amounts.orEmpty().let { amounts -> amounts.indices.filter { amounts[it] > 0 } }
+    val from = maxOf(day + 1, latest?.from ?: return null)
+    return (from until from + DAYS_IN_WEEK).firstOrNull { asks(it) }?.let { next ->
+        val amounts = inForce(next)?.amounts.orEmpty()
+        next to amounts.indices.filter { amounts[it] > 0 }
+    }
 }
 
 /** The day as one. */
@@ -148,7 +150,6 @@ val WirdOn.whole: WirdWhole
 internal fun List<WirdStand>.whole(paused: Boolean): WirdWhole {
     val asked = filter { it.target > 0 && it.state != WirdState.PAUSED }
     val done = asked.count { it.state == WirdState.DONE }
-    val share = asked.sumOf { minOf(1.0, it.value / it.target.toDouble()) } / asked.size.coerceAtLeast(1)
     val state =
         when {
             asked.isNotEmpty() && done == asked.size -> WirdState.DONE
@@ -160,5 +161,13 @@ internal fun List<WirdStand>.whole(paused: Boolean): WirdWhole {
             any { it.state == WirdState.REST } -> WirdState.REST
             else -> WirdState.NONE
         }
-    return WirdWhole(state, done, asked.size, share)
+    return WirdWhole(state, done, asked.size, share(asked))
 }
+
+/** How much of [asked] was read. An open wird asks for nothing, so any reading is all of a day that has no other. */
+private fun List<WirdStand>.share(asked: List<WirdStand>): Double =
+    when {
+        asked.isNotEmpty() -> asked.sumOf { minOf(1.0, it.value / it.target.toDouble()) } / asked.size
+        any { it.state == WirdState.OPEN && it.value > 0 } -> 1.0
+        else -> 0.0
+    }

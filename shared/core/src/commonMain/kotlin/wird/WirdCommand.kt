@@ -230,12 +230,6 @@ private fun WirdTaps.with(other: WirdTaps) =
         (surahs.keys + other.surahs.keys).associateWith { maxOf(surahs[it] ?: 0, other.surahs[it] ?: 0) },
     )
 
-/** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
-internal fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
-
-/** Seconds a page added by hand counts for on [day]. */
-fun WirdRecord.secondsByHand(day: Int): Int = handPace(readOn(day))
-
 /** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
 private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)
 

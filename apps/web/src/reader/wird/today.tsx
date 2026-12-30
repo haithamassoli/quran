@@ -57,7 +57,8 @@ function Strip({
               onClick={() => pick(square.day)}
             >
               <span>{now ? words.t("tab.today") : words.initial(weekdayOf(square.day))}</span>
-              {asked ? (
+              {/* An open wird asks for nothing, so its day has a ring only once it is filled. */}
+              {asked || share ? (
                 <Ring share={share} size={34} stroke={3.5}>
                   {number}
                 </Ring>

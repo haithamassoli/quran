@@ -85,6 +85,11 @@
     <!-- «الجمعة: سورة الكهف», what waits for another day, and «سورة الكهف: قُرئت» for a screen reader. -->
     <string name="widget_daily_wird_pair">%1$s: %2$s</string>
     <string name="widget_daily_wird_count">تمّ %1$s من %2$s</string>
+    <!-- While none is done: an Arabic zero looks like a dot. -->
+    <string name="widget_daily_wird_asked_one">ورد واحد</string>
+    <string name="widget_daily_wird_asked_two">وردان</string>
+    <string name="widget_daily_wird_asked_few">%1$s أوراد</string>
+    <string name="widget_daily_wird_asked_many">%1$s وردًا</string>
     <!-- «٢ من ٥ صفحات»: what was read, before the rest of the sentence from the app. -->
     <string name="widget_daily_wird_read">%1$s %2$s</string>
     <string name="widget_daily_wird_page">ص %1$s</string>

@@ -2,10 +2,19 @@ import SwiftUI
 import WidgetKit
 
 extension WirdShown {
-    /// «تمّ ١ من ٤»; nothing on a day with open wirds alone.
+    /// «تمّ ١ من ٤», and only «٤ أوراد» while none is done: an Arabic zero looks like a dot. Nothing on a day with open
+    /// wirds alone.
     func count(western: Bool) -> String? {
         if isDone { return finished }
-        return asked > 0 ? "تمّ \(done.digits(western: western)) من \(asked.digits(western: western))" : nil
+        let all = asked.digits(western: western)
+        return switch (done, asked) {
+        case (_, 0): nil
+        case (1..., _): "تمّ \(done.digits(western: western)) من \(all)"
+        case (_, 1): "ورد واحد"
+        case (_, 2): "وردان"
+        case (_, 3 ... 10): "\(all) أوراد"
+        default: "\(all) وردًا"
+        }
     }
 
     /// «الجمعة: سورة الكهف». During a pause, the wirds it stopped.

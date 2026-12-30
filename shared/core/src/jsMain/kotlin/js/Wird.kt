@@ -13,7 +13,6 @@ import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdLate
-import com.haithamassoli.aywabayan.core.wird.WirdNext
 import com.haithamassoli.aywabayan.core.wird.WirdOffer
 import com.haithamassoli.aywabayan.core.wird.WirdOn
 import com.haithamassoli.aywabayan.core.wird.WirdOutlook
@@ -31,7 +30,6 @@ import com.haithamassoli.aywabayan.core.wird.khatmaAhead
 import com.haithamassoli.aywabayan.core.wird.khatmaLate
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.khatmasDone
-import com.haithamassoli.aywabayan.core.wird.nextSurah
 import com.haithamassoli.aywabayan.core.wird.offers
 import com.haithamassoli.aywabayan.core.wird.pace
 import com.haithamassoli.aywabayan.core.wird.prayerPages
@@ -203,13 +201,6 @@ fun wirdLateOf(
     book: WirdBook,
     today: Int,
 ): String? = khatmaLate(book.record, today)?.let { json.encodeToString(WirdLate.serializer(), it) }
-
-/** The next day with a surah of its own: a `WirdNext`, or `null` without one. */
-@JsExport
-fun nextWirdSurah(
-    book: WirdBook,
-    today: Int,
-): String? = book.record.nextSurah(today)?.let { json.encodeToString(WirdNext.serializer(), it) }
 
 /** The page to go on with [surah] from. */
 @JsExport

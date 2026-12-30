@@ -2116,10 +2116,11 @@
       "reading": "القراءة",
       "khatma": "الختمة",
       "tafsir": "التفسير",
-      "hifz": "الحفظ",
+      "hifz": "حفظي",
       "surah": "سورة"
     },
     "surahName": "سورة {name}",
+    "portionLeft": "بقيت {pages}",
     "startTitle": "ابدأ وردك",
     "startHint": "اختر واحدًا، وغيّره متى شئت.",
     "left": "{count, plural, one {بقي ورد واحد} two {بقي وردان} few {بقيت {formatted} أوراد} many {بقي {formatted} وردًا} other {بقي {formatted} ورد}}",

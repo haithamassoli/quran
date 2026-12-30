@@ -7,8 +7,8 @@ paths:
   - "shared/ui/src/commonMain/kotlin/wird/*.kt"
   - "shared/ui/src/commonMain/kotlin/reader/ReaderWird.kt"
   - "shared/ui/src/commonMain/kotlin/settings/PlanRows.kt"
-  - "apps/android/src/main/kotlin/**/{WirdWidgets,WirdWidgetStore,WirdWidgetViews,WirdNotifications}.kt"
-  - "apps/ios/**/{WirdActions,WirdCards,WirdWidgets,DailyWirdWidget}.swift"
+  - "apps/android/src/main/kotlin/**/{WirdWidget*,WirdGrid,Wird*Views,WirdNotifications}.kt"
+  - "apps/ios/**/{WirdActions,WirdCards,WirdTaps,WirdWidgets,DailyWird*}.swift"
   - "apps/web/src/reader/wird/*"
   - "apps/web/src/reader/{plans,plan-days,record,days}.{ts,tsx}"
 ---
@@ -97,10 +97,8 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
   mushaf's wirds the notification is about still lack, and is missing when it is about tafsir alone. «إيقاف مؤقت»
   is for three days, and the reply can make it a week. «تراجع» takes the answer back and removes the notification.
 - After midnight «قرأت من مصحفي» still counts for the day of the reminder, and «إيقاف مؤقت» starts on the new day.
-- The + of the [widget](widgets.md) adds a page or five minutes with the app closed, also after the day is done. It is
-  missing while a surah leads, of which a page more says nothing. Android writes to the record at once. iOS counts
-  apart, and the app takes in the last seven days when it opens or refreshes in the background. The khatma, reading or
-  tafsir completed there drops that day's reminder, unless it asks for something else too.
+- The [widget](widgets.md#وردي) adds to each wird with the app closed. Once all that a reminder asks for is done there,
+  the reminder of that day is dropped, and it comes back when the reader takes it back.
 - The widget and the reminder know 40 days ahead. After that they wait for the app.
 
 ## Where the web differs

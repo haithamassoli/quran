@@ -56,7 +56,7 @@ internal abstract class WirdWidgetTexts(
         most: Float,
     ): Float = min(most, room / (text.length.coerceAtLeast(1) * size * LETTER)).coerceAtLeast(LEAST_TEXT / size)
 
-    /** «تمّ ١ من ٤», or what is said of a day that is done or paused. */
+    /** «تمّ ١ من ٤», «٤ أوراد» while none is done, or what is said of a day that is done or paused. */
     protected fun stand(day: WirdCardDay): String =
         when {
             day.state == DONE -> {
@@ -67,6 +67,10 @@ internal abstract class WirdWidgetTexts(
                 day.note
             }
 
+            day.asked > 0 && day.done == 0 -> {
+                asked(day.asked)
+            }
+
             day.asked > 0 -> {
                 context.getString(R.string.widget_daily_wird_count, day.done.toString(), day.asked.toString()).digits()
             }
@@ -74,6 +78,14 @@ internal abstract class WirdWidgetTexts(
             else -> {
                 ""
             }
+        }
+
+    private fun asked(wirds: Int): String =
+        when (wirds) {
+            1 -> context.getString(R.string.widget_daily_wird_asked_one)
+            2 -> context.getString(R.string.widget_daily_wird_asked_two)
+            in FEW -> context.getString(R.string.widget_daily_wird_asked_few, wirds.toString()).digits()
+            else -> context.getString(R.string.widget_daily_wird_asked_many, wirds.toString()).digits()
         }
 
     /** «الجمعة: سورة الكهف». */
@@ -111,6 +123,9 @@ internal abstract class WirdWidgetTexts(
     protected fun open(): PendingIntent = context.linkIntent(AppShortcut.WIRD.id)
 
     private companion object {
+        /** The numbers that a plural follows, «٤ أوراد»; after more of them it is the singular. */
+        val FEW = 3..10
+
         /** The width of an Arabic letter, in parts of the size of its text. */
         const val LETTER = 0.52f
 

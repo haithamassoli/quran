@@ -109,6 +109,15 @@ class WirdViewsTest {
     }
 
     @Test
+    fun anyReadingFillsADayOfAnOpenWirdAlone() {
+        val tuesday = WEDNESDAY - 1
+        val open = WirdCommand.Goal(WirdKind.READING, WirdUnit.OPEN, List(DAYS_IN_WEEK) { 0 })
+        val read = WirdRecord().after(open, tuesday).after(WirdCommand.Read(tuesday, seconds = 60), tuesday)
+        assertEquals(WirdWhole(WirdState.OPEN, share = 1.0), wirdAgenda(read, tuesday, WEDNESDAY).whole)
+        assertEquals(WirdWhole(WirdState.OPEN), wirdAgenda(read, WEDNESDAY, WEDNESDAY).whole)
+    }
+
+    @Test
     fun thePrayersShareOutTheSamePortion() {
         val stops = wirdPrayers(several.hand(WEDNESDAY, pages = 5), WEDNESDAY)
         val khatma = stops.map { stop -> stop.parts.first { it.kind == WirdKind.KHATMA } }

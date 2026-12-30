@@ -389,7 +389,10 @@ class WirdTest {
     fun aSurahIsAskedForOnItsDaysAndIsDoneWhenItsPagesAreRead() {
         val before = WirdRecord().after(WirdCommand.Surah(KAHF, setOf(5)), SATURDAY)
         assertTrue(wirdOn(before, SATURDAY, SATURDAY).stands.isEmpty())
-        assertEquals(WirdNext(KAHF, FRIDAY), before.nextSurah(SATURDAY))
+        assertEquals(
+            listOf(WirdLater(WirdKind.SURAH, FRIDAY, listOf(5), KAHF)),
+            wirdAgenda(before, SATURDAY, SATURDAY).later,
+        )
         val half = before.pages(FRIDAY, 293..300)
         assertEquals(8, half.stand(WirdKind.SURAH, FRIDAY).value)
         assertEquals(301, half.surahPage(KAHF, FRIDAY))
@@ -400,7 +403,8 @@ class WirdTest {
         // The pages of a day are forgotten with the next one, and the surah is not.
         assertEquals(WirdState.DONE, whole.pages(FRIDAY + 1, 1..1).stand(WirdKind.SURAH, FRIDAY, FRIDAY + 1).state)
         assertEquals(1, wirdProgress(whole, WirdKind.SURAH, WirdSpan.WEEK, 0, FRIDAY, KAHF).done)
-        assertNull(whole.after(WirdCommand.Surah(KAHF, emptySet()), FRIDAY + 1).nextSurah(FRIDAY + 1))
+        val given = whole.after(WirdCommand.Surah(KAHF, emptySet()), FRIDAY + 1)
+        assertTrue(wirdAgenda(given, FRIDAY + 1, FRIDAY + 1).later.isEmpty())
     }
 
     @Test
