@@ -1119,8 +1119,7 @@ test("an offline download in a tab older than the site keeps all the code of the
     });
   });
   await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
-  // Every chunk of the site is fetched and rewritten first, which a busy machine does not do in the usual 5 seconds.
-  await expect(page.getByText("تعذّر التنزيل")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
   expect(pages).toBe(1);
   const missing = await page.evaluate(
     async (texts) => {
@@ -1553,7 +1552,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
   online = true;
   // Asked for again by themselves (split.ts), a few seconds apart.
   const bars = page.locator(".reader-side");
-  await expect(bars).toHaveCount(2, { timeout: 20_000 });
+  await expect(bars).toHaveCount(2);
   for (const bar of await bars.all()) await expect(bar).not.toHaveAttribute("inert");
   // The dock is still the one that was there, with the sheet opened from it.
   await expect(page.getByRole("dialog", { name: "سرعة التلاوة" })).toBeVisible();

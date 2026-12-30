@@ -66,8 +66,7 @@ test("a reader turns the prayers on and off, and the server learns of the times 
 
   // The visit after finds everything as it was, and tells the server again in case it lost the plan.
   await page.goto("/?open=reminders");
-  // The sheet's code comes after the page: more than the usual 5 seconds on a busy machine.
-  await expect(all).toBeChecked({ timeout: 15_000 });
+  await expect(all).toBeChecked();
   await expect.poll(() => told.length).toBe(2);
   expect(told[1]?.args.endpoint).toBe(args.endpoint);
   expect(told[1]?.args.times.length).toBeGreaterThan(190);
