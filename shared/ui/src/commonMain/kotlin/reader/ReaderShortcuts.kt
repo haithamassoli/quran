@@ -30,6 +30,8 @@ import com.haithamassoli.aywabayan.ui.navigation.CompareLink
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
 import com.haithamassoli.aywabayan.ui.navigation.WebLink
+import com.haithamassoli.aywabayan.ui.navigation.WirdAddLink
+import com.haithamassoli.aywabayan.ui.navigation.WirdGoLink
 import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.flow.collectLatest
@@ -73,7 +75,7 @@ internal class LinkTargets(
             AppShortcut.BOOKMARK -> bookmark { it.lastPlaced() }
             is CompareLink -> target(link.ayah)
             is WebLink -> webTarget(link.link)
-            is AppShortcut, is SessionLink, WeakSpotsLink, is WirdReadLink -> null
+            is AppShortcut, is SessionLink, WeakSpotsLink, is WirdReadLink, is WirdGoLink, WirdAddLink -> null
         }
 
     /** The page is known without the pack; the word only counts when the ayah has as many. */
@@ -125,6 +127,7 @@ private val AppLink.isNavigations: Boolean
     get() =
         when (this) {
             AppShortcut.LISTEN, AppShortcut.DAILY, AppShortcut.WIRD, AppShortcut.KHATMA -> true
+            is WirdGoLink, WirdAddLink -> true
             is WebLink -> listens
             else -> false
         }
@@ -194,6 +197,8 @@ internal class ReaderShortcutTarget(
             }
 
             AppShortcut.LISTEN, AppShortcut.DAILY, AppShortcut.WIRD, AppShortcut.KHATMA -> {}
+
+            is WirdGoLink, WirdAddLink -> {}
         }
     }
 

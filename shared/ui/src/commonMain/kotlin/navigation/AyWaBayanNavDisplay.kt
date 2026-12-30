@@ -358,6 +358,17 @@ private fun AppShortcutEffect(
                 AppShortcuts.lead(chosen, to = page?.let { WirdReadLink(it) } ?: AppShortcut.WIRD)
             }
 
+            is WirdGoLink -> {
+                val to = logger.loadOrNull("where the wird goes on") { wird.goOn(chosen.wird) }
+                AppShortcuts.lead(chosen, to = to ?: AppShortcut.WIRD)
+            }
+
+            WirdAddLink -> {
+                backStack.openHub(WirdRoute())
+                backStack.add(WirdAddRoute)
+                AppShortcuts.consume(chosen)
+            }
+
             else -> {
                 while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
             }

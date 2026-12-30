@@ -10,6 +10,8 @@ import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.wirdOn
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
+import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.testing.FakeWirdRepository
@@ -64,6 +66,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
                         .map { it.day },
             )
             assertEquals("done", host.today().state)
+            assertEquals(listOf("done", "done"), host.today().rows.map { it.state })
 
             assertNull(center.answer("wird.undo", TODAY, reply.undo, ""))
             assertEquals(
@@ -106,7 +109,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
     @Test
     fun whatTheWidgetCountedIsTakenInOnce() =
         runTest {
-            host.taps = listOf(WirdTapped(TODAY, pages = 4, minutes = 0, tafsir = 0))
+            host.taps = listOf(WirdTapped(TODAY, mapOf("pages" to 4)))
             center.settle()
             center.settle()
             assertEquals(
@@ -115,13 +118,20 @@ internal class WirdCenterTest : MainDispatcherTest() {
                     .single()
                     .handPages,
             )
-            assertEquals(4 to 4, host.today().run { value to tapped })
+            assertEquals(
+                4 to 4,
+                host
+                    .today()
+                    .rows
+                    .first { it.id == "khatma" }
+                    .run { value to tapped },
+            )
         }
 
     @Test
     fun theKhatmaGoesOnAfterThePagesTheWidgetCounted() =
         runTest {
-            host.taps = listOf(WirdTapped(TODAY, pages = 4, minutes = 0, tafsir = 0))
+            host.taps = listOf(WirdTapped(TODAY, mapOf("pages" to 4)))
             assertEquals(5, center.khatmaPage())
         }
 
@@ -178,7 +188,7 @@ internal class WirdCenterTest : MainDispatcherTest() {
     @Test
     fun anAnswerCountsWhatTheWidgetHasNotTold() =
         runTest {
-            host.taps = listOf(WirdTapped(TODAY, pages = 3, minutes = 0, tafsir = 0))
+            host.taps = listOf(WirdTapped(TODAY, mapOf("pages" to 3)))
             center.answer("wird.read", TODAY, null, "")
             assertEquals(
                 4,
@@ -186,32 +196,59 @@ internal class WirdCenterTest : MainDispatcherTest() {
                     .single()
                     .handPages,
             )
-            // The reading was asked for as well as the khatma.
-            assertEquals(false, host.days.first { it.day == TODAY + 1 }.alone)
         }
 
-    // «الكهف» on a Friday and «الملك» every day: each day shows its own, with nothing for a + to count.
+    // «الكهف» on a Friday beside «الملك» every day: every wird has its row on every day, and a button of its own.
     @Test
-    fun eachDayOfTheWidgetShowsTheSurahItAsksFor() =
+    fun eachDayOfTheWidgetListsAllTheWirds() =
         runTest {
             val friday = TODAY + 5
-            val everyDay = (0..6).toSet()
-            val surahs =
-                WirdRecord()
-                    .after(WirdCommand.Surah(18, setOf(5)), TODAY)
-                    .after(WirdCommand.Surah(67, everyDay), TODAY)
-            val cards = words.cards(surahs, TODAY).associateBy { it.day }
-            assertEquals(listOf("surah", "surah"), listOf(TODAY, friday).map { cards.getValue(it).tap })
-            assertEquals(listOf(3, 12), listOf(TODAY, friday).map { cards.getValue(it).target })
-            assertEquals(listOf(true, true), listOf(TODAY, friday).map { cards.getValue(it).alone })
-            // A khatma still to begin leads from its first day, though the app was not opened since.
-            val later = surahs.after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), friday), TODAY)
-            val ahead = words.cards(later, TODAY).associateBy { it.day }
-            assertEquals(listOf("surah", "pages"), listOf(TODAY, friday).map { ahead.getValue(it).tap })
-            // Alone it leaves the days between without a wird, and without a reminder.
-            val kahf = WirdRecord().after(WirdCommand.Surah(18, setOf(5)), TODAY)
-            assertEquals("none", words.cards(kahf, TODAY).first { it.day == TODAY }.state)
-            assertEquals(friday, words.alerts(kahf, TODAY).first().day)
+            wird.update { it.after(WirdCommand.Surah(18, setOf(5)), TODAY) }
+            wird.update { it.after(WirdCommand.Surah(67, (0..6).toSet()), TODAY) }
+            val cards = words.cards(wird.record.value, TODAY).associateBy { it.day }
+            val today = cards.getValue(TODAY)
+            assertEquals(listOf("khatma", "reading", "surah:67", "surah:18"), today.rows.map { it.id })
+            assertEquals(listOf("pages", "minutes", "surah.67", ""), today.rows.map { it.tap })
+            assertEquals(listOf("due", "due", "due", "rest"), today.rows.map { it.state })
+            assertEquals(3, today.asked)
+            val kahf = cards.getValue(friday).rows.first { it.id == "surah:18" }
+            assertEquals("due" to 12, kahf.state to kahf.target)
+            // Days before today have a mark and nothing to press.
+            assertTrue(cards.getValue(TODAY - 1).rows.isEmpty())
+
+            center.tap("surah.67", 1)
+            assertEquals(1, host.today().done)
+            center.tap("pages", 1)
+            center.tap("pages", 1)
+            center.tap("pages", -1)
+            // One page is of the khatma and of the reading at once.
+            assertEquals(
+                listOf(1, 1),
+                host
+                    .today()
+                    .rows
+                    .filter { it.id == "khatma" }
+                    .map { it.value } +
+                    host
+                        .today()
+                        .rows
+                        .first { it.id == "khatma" }
+                        .byHand,
+            )
+            center.tap("surah.67", -1)
+            assertEquals(0, host.today().done)
+        }
+
+    @Test
+    fun aWirdOfTheWidgetGoesOnFromWhereItIsByThen() =
+        runTest {
+            assertEquals(WirdReadLink(1), center.goOn("khatma"))
+            host.taps = listOf(WirdTapped(TODAY, mapOf("pages" to 4, "pages.back" to 1)))
+            assertEquals(WirdReadLink(4), center.goOn("khatma"))
+            // Given up since the widget was drawn.
+            assertEquals(AppShortcut.WIRD, center.goOn("surah:67"))
+            wird.update { it.after(WirdCommand.Surah(67, (0..6).toSet()), TODAY) }
+            assertEquals(WirdReadLink(562), center.goOn("surah:67"))
         }
 
     @Test

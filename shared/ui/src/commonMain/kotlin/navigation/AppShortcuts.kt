@@ -71,6 +71,8 @@ sealed interface AppLink {
                 id.startsWith("$SESSION_LINK:") -> SessionLink(value)
                 id == WeakSpotsLink.id -> WeakSpotsLink
                 id.startsWith("$WIRD_READ_LINK:") -> WirdReadLink.of(value)
+                id.startsWith(WIRD_GO_LINK) -> WirdGoLink(value)
+                id == WirdAddLink.id -> WirdAddLink
                 else -> AppShortcut.of(id)
             }
         }
@@ -143,6 +145,23 @@ data class WirdReadLink(
     }
 }
 
+/**
+ * One [wird] of a row of the widget «وردي», by its `WirdCardRow.id`. Where it goes on from is found when it opens: the
+ * row is older than what was read since.
+ */
+data class WirdGoLink(
+    val wird: String,
+) : AppLink {
+    override val id: String get() = WIRD_GO_LINK + wird
+}
+
+/** «أضف وردًا», the ready wirds. */
+data object WirdAddLink : AppLink {
+    override val id: String get() = "wird-add"
+}
+
+/** What the platforms put before the id of a wird for its [WirdGoLink]. */
+const val WIRD_GO_LINK = "wird-go:"
 private const val WIRD_READ_LINK = "wird-read"
 private const val READ_TAFSIR = "tafsir"
 private const val BOOKMARK_LINK = "bookmark"

@@ -200,19 +200,41 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
 
 private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
     val before = readOn(command.day).taps
+    val taps = command.taps
+
+    fun more(of: (WirdTaps) -> Int) = (of(taps) - of(before)).coerceAtLeast(0)
+    val surahs = taps.surahs.filter { (surah, count) -> count > (before.surahs[surah] ?: 0) }
     val more =
         WirdCommand.Add(
             command.day,
-            (command.taps.pages - before.pages).coerceAtLeast(0),
-            (command.taps.minutes - before.minutes).coerceAtLeast(0),
-            (command.taps.tafsir - before.tafsir).coerceAtLeast(0),
+            more { it.pages } - more { it.pagesBack },
+            more { it.minutes } - more { it.minutesBack },
+            more { it.tafsir } - more { it.tafsirBack },
+            surahs.map { (surah, count) -> if (count % 2 == 0) -surah else surah },
         )
-    if (more == WirdCommand.Add(command.day)) return this
-    return add(more).run { with(readOn(command.day).copy(taps = command.taps)) }
+    if (taps == before) return this
+    // A tap and the one that took it back leave nothing to add, and are taken in all the same.
+    val after = if (more == WirdCommand.Add(command.day)) this else add(more)
+    return after.run { with(readOn(command.day).copy(taps = before.with(taps))) }
 }
+
+/** The larger of each count: one that is behind, as after a backup was restored, is no tap taken back. */
+private fun WirdTaps.with(other: WirdTaps) =
+    WirdTaps(
+        maxOf(pages, other.pages),
+        maxOf(minutes, other.minutes),
+        maxOf(tafsir, other.tafsir),
+        maxOf(pagesBack, other.pagesBack),
+        maxOf(minutesBack, other.minutesBack),
+        maxOf(tafsirBack, other.tafsirBack),
+        (surahs.keys + other.surahs.keys).associateWith { maxOf(surahs[it] ?: 0, other.surahs[it] ?: 0) },
+    )
 
 /** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
 internal fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
+
+/** Seconds a page added by hand counts for on [day]. */
+fun WirdRecord.secondsByHand(day: Int): Int = handPace(readOn(day))
 
 /** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
 private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)

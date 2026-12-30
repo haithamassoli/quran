@@ -65,6 +65,9 @@
     <string name="wird_surah_unread">لم أقرأها</string>
     <!-- The check of a surah among the wirds of a day -->
     <string name="wird_surah_check">قرأت %1$s</string>
+    <!-- A surah in a row of the widget -->
+    <string name="wird_surah_due">لم تُقرأ بعد</string>
+    <string name="wird_surah_done">قُرئت</string>
     <string name="wird_next">التالي: %1$s</string>
     <!-- Today -->
     <!-- «من ١٥ دقيقة», under what was read -->

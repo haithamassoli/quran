@@ -5,7 +5,9 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.reminders.WirdAsk
 import com.haithamassoli.aywabayan.core.reminders.quietUntil
 import com.haithamassoli.aywabayan.core.reminders.wirdAsks
+import com.haithamassoli.aywabayan.core.wird.WirdAgenda
 import com.haithamassoli.aywabayan.core.wird.WirdAhead
+import com.haithamassoli.aywabayan.core.wird.WirdBoard
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdDoing
 import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
@@ -18,6 +20,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdOutlook
 import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdSpan
+import com.haithamassoli.aywabayan.core.wird.WirdStop
 import com.haithamassoli.aywabayan.core.wird.WirdUnit
 import com.haithamassoli.aywabayan.core.wird.WirdWeek
 import com.haithamassoli.aywabayan.core.wird.after
@@ -35,11 +38,16 @@ import com.haithamassoli.aywabayan.core.wird.prayerPages
 import com.haithamassoli.aywabayan.core.wird.surahPage
 import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.today
+import com.haithamassoli.aywabayan.core.wird.wirdAgenda
+import com.haithamassoli.aywabayan.core.wird.wirdBoard
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.core.wird.wirdOutlook
+import com.haithamassoli.aywabayan.core.wird.wirdPrayers
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.core.wird.wirdWeek
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import com.haithamassoli.aywabayan.core.wird.WirdClock as Clock
 import com.haithamassoli.aywabayan.core.wird.nextRamadan as ramadan
 
@@ -73,6 +81,31 @@ class WirdBook internal constructor(
         day: Int,
         today: Int,
     ): String = json.encodeToString(WirdOn.serializer(), wirdOn(record, day, today))
+
+    /** A `WirdAgenda`: all the wirds of [day], and those that wait for another. */
+    fun agenda(
+        day: Int,
+        today: Int,
+    ): String = json.encodeToString(WirdAgenda.serializer(), wirdAgenda(record, day, today))
+
+    /** A `WirdBoard`: every wird over a `WirdSpan`. */
+    fun board(
+        span: String,
+        ago: Int,
+        today: Int,
+    ): String {
+        val board = wirdBoard(record, WirdSpan.valueOf(span.uppercase()), ago, today)
+        return json.encodeToString(WirdBoard.serializer(), board)
+    }
+
+    /** `WirdStop[]`: today over the prayers. [surahs] is JSON, the prayer (0 to 4) chosen for a surah by its number. */
+    fun prayers(
+        today: Int,
+        surahs: String,
+    ): String {
+        val chosen = json.decodeFromString(MapSerializer(Int.serializer(), Int.serializer()), surahs)
+        return json.encodeToString(ListSerializer(WirdStop.serializer()), wirdPrayers(record, today, chosen))
+    }
 
     /** A `WirdProgress`; [kind] is a `WirdKind`, [span] a `WirdSpan` and [surah] the number of one for `surah`. */
     fun progress(

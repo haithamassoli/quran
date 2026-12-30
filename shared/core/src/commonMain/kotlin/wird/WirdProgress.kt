@@ -100,7 +100,7 @@ fun wirdProgress(
         read = read.sumOf { it.allPages },
         done = done,
         asked = judged.size,
-        commitment = (done * PERCENT / judged.size.toDouble()).takeIf { judged.size >= DAYS_IN_WEEK }?.roundToInt(),
+        commitment = commitmentOf(done, judged.size),
         // A share of each day rather than of the sum: a wird may have changed from minutes to pages in between.
         share =
             judged
@@ -113,6 +113,12 @@ fun wirdProgress(
         surah = surah,
     )
 }
+
+/** [done] of [asked] days out of a hundred; `null` while there are few enough of them for one day to swing it. */
+internal fun commitmentOf(
+    done: Int,
+    asked: Int,
+): Int? = (done * PERCENT / asked.toDouble()).takeIf { asked >= DAYS_IN_WEEK }?.roundToInt()
 
 private fun before(
     goals: List<WirdGoal>,
