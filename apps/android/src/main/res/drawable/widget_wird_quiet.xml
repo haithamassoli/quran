@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The button of a wird that is done, or that takes back (widget_wird_add). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="200">
+    <item android:state_pressed="true">
+        <ripple android:color="@color/widget_ripple">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="14dp" />
+                    <solid android:color="@color/widget_primary_container" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item>
+        <ripple android:color="@color/widget_ripple">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="28dp" />
+                    <solid android:color="@color/widget_primary_container" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>

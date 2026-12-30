@@ -82,11 +82,64 @@ enum WirdActions {
         return content
     }
 
-    /// The pending reminders of `day` that ask for no surah, to drop once the rest is done.
-    static func pending(on day: Int, among requests: [UNNotificationRequest]) -> [String] {
+    /// The reminders of the day that have nothing left to ask, now that the wirds stand as `shown`. One can be about
+    /// several parts at once; one an earlier version planned names none and is about them all.
+    static func answered(
+        on day: Int,
+        by shown: WirdShown,
+        among requests: [UNNotificationRequest]
+    ) -> [UNNotificationRequest] {
         requests.filter { request in
             guard let mark = mark(of: request.content), mark.day == day else { return false }
-            return mark.part == plans || mark.part.isEmpty
-        }.map(\.identifier)
+            let named = mark.part.split(separator: ",").map(String.init)
+            let parts = Set(named.isEmpty ? shown.rows.map(\.part) : named)
+            return !parts.isEmpty && parts.allSatisfy(shown.answers)
+        }
+    }
+}
+
+private extension WirdShown {
+    /// Whether `part` asks for nothing more. An open wird asks only for some reading, and only while no other of its
+    /// part was done (`WirdAsk`).
+    func answers(_ part: String) -> Bool {
+        let rows = rows.filter { $0.part == part }
+        guard !rows.contains(where: { $0.state == .due }) else { return false }
+        return rows.contains { $0.isDone || ($0.state == .open && $0.value > 0) }
+    }
+}
+
+/// The reminders the widget removed because what they ask for was done, to put back should the reader take that back.
+/// The app forgets them each time it plans the reminders itself: it may have planned others since.
+enum DroppedReminders {
+    private static let key = "wird.dropped"
+
+    static func load(in defaults: UserDefaults = AppGroup.defaults) -> [UNNotificationRequest] {
+        guard let data = defaults.data(forKey: key) else { return [] }
+        let classes = [NSArray.self, UNNotificationRequest.self]
+        let saved = try? NSKeyedUnarchiver.unarchivedObject(ofClasses: classes, from: data)
+        return saved as? [UNNotificationRequest] ?? []
+    }
+
+    static func save(_ requests: [UNNotificationRequest], in defaults: UserDefaults = AppGroup.defaults) {
+        guard !requests.isEmpty else { return forget(in: defaults) }
+        // Without it a wird taken back has no reminder until the app plans it again.
+        let data = try? NSKeyedArchiver.archivedData(withRootObject: requests, requiringSecureCoding: true)
+        defaults.set(data, forKey: key)
+    }
+
+    static func forget(in defaults: UserDefaults = AppGroup.defaults) { defaults.removeObject(forKey: key) }
+
+    /// Those of `day` to put back, as the wirds stand as `shown`. One whose time has passed stays away.
+    static func returning(
+        on day: Int,
+        with shown: WirdShown,
+        among dropped: [UNNotificationRequest]
+    ) -> [UNNotificationRequest] {
+        let answered = WirdActions.answered(on: day, by: shown, among: dropped).map(\.identifier)
+        return dropped.filter { request in
+            let trigger = request.trigger as? UNCalendarNotificationTrigger
+            return WirdActions.mark(of: request.content)?.day == day && !answered.contains(request.identifier)
+                && trigger?.nextTriggerDate() != nil
+        }
     }
 }

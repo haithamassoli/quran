@@ -1,38 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» two cells wide and one high: the ring and the +, which are all it has room for. -->
+<!-- One wird of «وردي» two cells wide and one high: its name where there is room, over the ring and the button. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
     style="@style/WidgetPanel"
-    android:baselineAligned="false"
-    android:orientation="horizontal">
-    <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_marginEnd="8dp"
-        android:layout_weight="1">
-        <ImageView
-            android:id="@+id/wird_track"
-            style="@style/WidgetRing"
-            android:importantForAccessibility="no"
-            android:layout_width="match_parent"
-            android:tint="@color/widget_track"
-            tools:ignore="UseAppTint" />
-        <ImageView
-            android:id="@+id/wird_ring"
-            style="@style/WidgetRing"
-            android:importantForAccessibility="no"
-            android:layout_width="match_parent"
-            android:tint="@color/widget_accent"
-            tools:ignore="UseAppTint" />
-        <TextView
-            android:id="@+id/wird_number"
-            style="@style/WidgetRingNumber" />
-    </FrameLayout>
-    <ImageView
-        android:id="@+id/wird_add"
-        style="@style/WidgetWirdAdd"
-        android:contentDescription="@string/widget_daily_wird_add_page"
-        android:layout_width="56dp"
-        android:padding="14dp" />
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/wird_title"
+        style="@style/WidgetWirdName"
+        android:paddingHorizontal="4dp"
+        android:paddingBottom="4dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+        <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            tools:ignore="NestedWeights">
+            <ImageView
+                android:id="@+id/wird_track"
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:layout_width="match_parent"
+                android:tint="@color/widget_track"
+                tools:ignore="UseAppTint" />
+            <ImageView
+                android:id="@+id/wird_ring"
+                style="@style/WidgetRing"
+                android:importantForAccessibility="no"
+                android:layout_width="match_parent"
+                android:tint="@color/widget_accent"
+                tools:ignore="UseAppTint" />
+            <TextView
+                android:id="@+id/wird_number"
+                style="@style/WidgetRingNumber" />
+        </FrameLayout>
+        <!-- What the wird has: a + or a check (WirdWidgetParts). -->
+        <LinearLayout
+            android:id="@+id/wird_buttons"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal" />
+    </LinearLayout>
 </LinearLayout>

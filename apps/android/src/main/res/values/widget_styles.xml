@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The ground of every widget. Its id is always @android:id/background: from Android 12 the launcher rounds that view
          and grows it into the app when it is tapped. -->
     <style name="WidgetPanel">
@@ -162,15 +162,37 @@
         <item name="android:textSize">26sp</item>
         <item name="android:textStyle">bold</item>
     </style>
-    <!-- The + of «وردي», never under a 48dp target. -->
-    <style name="WidgetWirdAdd">
-        <item name="android:layout_width">64dp</item>
+    <!-- The texts of «وردي», two of them in a row 44dp high. By the lines of the system's Latin font, as the ones that the
+         Arabic font asks for are half as high again and mostly empty: what it draws below them has the padding. -->
+    <style name="WidgetWirdName" parent="WidgetText.Title">
+        <item name="android:fallbackLineSpacing" tools:targetApi="p">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+    <style name="WidgetWirdLine" parent="WidgetText.Label">
+        <item name="android:fallbackLineSpacing" tools:targetApi="p">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:paddingBottom">3dp</item>
+    </style>
+    <!-- A button of a wird, 48dp wide and as high as its row (WirdGrid). Its drawable leaves a gap around what is seen. -->
+    <style name="WidgetWirdButton">
+        <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/widget_button</item>
-        <item name="android:padding">18dp</item>
+        <item name="android:background">@drawable/widget_wird_add</item>
         <item name="android:scaleType">centerInside</item>
         <item name="android:src">@drawable/widget_add</item>
         <item name="android:tint">@color/widget_on_accent</item>
+    </style>
+    <style name="WidgetWirdButton.Quiet">
+        <item name="android:background">@drawable/widget_wird_quiet</item>
+        <item name="android:tint">@color/widget_on_primary_container</item>
+    </style>
+    <style name="WidgetWirdButton.Mark">
+        <item name="android:background">@drawable/widget_wird_mark</item>
+        <item name="android:src">@drawable/widget_check</item>
+        <item name="android:tint">@color/widget_accent</item>
     </style>
     <!-- Left to right, or a parent style that mirrors a progress bar would run the ring backwards. -->
     <style name="WidgetDayRing" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
@@ -182,6 +204,9 @@
         <item name="android:progressDrawable">@drawable/widget_wird_ring</item>
     </style>
     <style name="WidgetDayLetter" parent="WidgetText">
+        <item name="android:fallbackLineSpacing" tools:targetApi="p">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingBottom">2dp</item>
         <item name="android:layout_width">wrap_content</item>
         <item name="android:gravity">center</item>
         <item name="android:textAlignment">center</item>

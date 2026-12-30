@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» one cell high, as on a phone held sideways: how many are done in a ring beside the wirds, not over them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <FrameLayout
+        android:id="@+id/wird_ring_frame"
+        style="@style/WidgetRingFrame"
+        android:layout_marginEnd="6dp">
+        <ImageView
+            android:id="@+id/wird_track"
+            style="@style/WidgetRing"
+            android:importantForAccessibility="no"
+            android:tint="@color/widget_track"
+            tools:ignore="UseAppTint" />
+        <ImageView
+            android:id="@+id/wird_ring"
+            style="@style/WidgetRing"
+            android:importantForAccessibility="no"
+            android:tint="@color/widget_accent"
+            tools:ignore="UseAppTint" />
+        <TextView
+            android:id="@+id/wird_number"
+            style="@style/WidgetRingNumber" />
+    </FrameLayout>
+    <LinearLayout
+        android:id="@+id/wird_rows"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+</LinearLayout>

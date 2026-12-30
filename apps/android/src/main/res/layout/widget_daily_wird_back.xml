@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What takes back a press on the + beside it.
+     WirdWidgetParts says which wird it is of, for a screen reader. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/wird_button"
+    style="@style/WidgetWirdButton.Quiet"
+    android:src="@drawable/widget_remove"
+    tools:ignore="ContentDescription" />

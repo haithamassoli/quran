@@ -407,7 +407,7 @@ function Study() {
   );
 }
 
-/** «وردي» as its sheet draws it: the ring of the day, the week from Saturday, and pages read in a mushaf at home. */
+/** What «وردي» counts: a day as a ring, the week from Saturday, and pages read in a mushaf at home. */
 function Wird() {
   // Not the words of its sheet (wird/words.ts), which bring the names of the surahs and the Kotlin with them.
   const t = useTranslations("Wird");

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The button that marks a surah as read (widget_wird_add), which is a box to check and not an amount to add to. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="200">
+    <item android:state_pressed="true">
+        <ripple android:color="@color/widget_ripple">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="14dp" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/widget_accent" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+    <item>
+        <ripple android:color="@color/widget_ripple">
+            <item
+                android:bottom="3dp"
+                android:left="2dp"
+                android:right="2dp"
+                android:top="3dp">
+                <shape>
+                    <corners android:radius="28dp" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/widget_accent" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
+</selector>

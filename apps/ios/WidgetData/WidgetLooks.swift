@@ -24,6 +24,8 @@ struct WidgetChoice: Equatable, Sendable {
     var theme: String?
     var shade: Shade?
     var digits: Digits?
+    /// The wird a copy of «ورد واحد» shows, by the id of its row; nil for the next still to read.
+    var wird: String?
 }
 
 /// How a widget is drawn: its colours by day and by night, 0xRRGGBB by role, the same twice where it does not follow
@@ -143,8 +145,21 @@ extension WidgetDay {
     }
 }
 
+extension WirdRow {
+    func digits(western: Bool) -> Self {
+        Self(
+            id: id, name: name.digits(western: western), state: state, value: value, target: target,
+            line: line.digits(western: western), rest: rest.digits(western: western), pages: pages, tap: tap,
+            step: step, byHand: byHand, part: part
+        )
+    }
+}
+
 extension WirdShown {
     func digits(western: Bool) -> Self {
-        Self(value: value, target: target, mark: mark, text: text.digits(western: western), adds: adds)
+        Self(
+            rows: rows.map { $0.digits(western: western) }, waiting: waiting.map { $0.digits(western: western) },
+            done: done, asked: asked, share: share, mark: mark, finished: finished, note: note
+        )
     }
 }

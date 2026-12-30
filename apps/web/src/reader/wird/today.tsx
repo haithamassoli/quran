@@ -1,36 +1,17 @@
-import { BookOpen, Check, Plus, Sparkles, Star, Undo2 } from "lucide-react";
-import { formatNumber } from "@/lib/format";
-import { wirdLateOf, wirdPrayerPages, wirdSurahPage } from "@/lib/quran";
+import { Plus, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { wirdLateOf } from "@/lib/quran";
 import { Lead, Lines } from "../hifz/parts";
-import { useHifz } from "../hifz/store";
 import { Adjust } from "../plan-preview";
-import type { Kind, Late, Progress, Stand, Way } from "./model";
-import { DayMark, Halves, icons, keyOf, shareOf } from "./parts";
+import { Segmented } from "../segmented";
+import { recall, remember } from "../settings";
+import { Act, DayList, type HifzToday, Row, rowOf, squareLabel, useHifzToday } from "./day";
+import type { Board, Late, Later, Square, Way, Which } from "./model";
+import { isPending, keyOf } from "./parts";
+import { Prayers, stopsOf } from "./prayers";
 import { Ring } from "./ring";
-import type { Wird } from "./store";
-import type { WirdWords } from "./words";
-
-/** Whether [number] is among [runs], as the record writes a set: «1-20,45». */
-const among = (runs: string, number: number) =>
-  runs.split(",").some((run) => {
-    const [from = 0, to = from] = run.split("-").map(Number);
-    return number >= from && number <= to;
-  });
-
-/**
- * What a stand says under its name: «قرأت ١٠ من ٢٠ صفحة», that it is not begun, done, a day of rest, or what an open
- * one counted.
- */
-function detail(stand: Stand, words: WirdWords) {
-  const { t, amount } = words;
-  if (stand.state === "done") return t("done");
-  if (stand.state === "rest") return t("rest");
-  if (stand.state === "paused") return t("paused");
-  if (!stand.value) return words.notBegun(stand.target > 0 && amount(stand.target, stand.pages));
-  if (stand.state === "open")
-    return `${t(stand.pages ? "openPages" : "openMinutes")}: ${formatNumber(stand.value)}`;
-  return t("pagesRead", { pages: words.progress(stand) });
-}
+import { agendaOf, type Wird } from "./store";
+import { type WirdWords, weekdayOf } from "./words";
 
 /** The way to another wird, at the end of a list of those there are. */
 export function AddWird({ words, open }: { words: WirdWords; open: () => void }) {
@@ -45,208 +26,245 @@ export function AddWird({ words, open }: { words: WirdWords; open: () => void })
   );
 }
 
-/** The large ring of the main wird, with what it counts in the middle. */
-function Hero({ stand, words }: { stand: Stand; words: WirdWords }) {
-  const { t, amount, amountAfter } = words;
-  // In place of a zero (words.ts).
-  const none = stand.value === 0;
-  const settled = stand.state === "done" || stand.state === "rest";
-  const under =
-    stand.state === "done"
-      ? t("done")
-      : stand.state === "rest"
-        ? t("rest")
-        : stand.state === "open"
-          ? t(stand.pages ? "openPages" : "openMinutes")
-          : t("of", { amount: amountAfter(stand.target, stand.pages) });
+/** The week from Saturday, each day with how much of all its wirds was read; one is looked at. */
+function Strip({
+  days,
+  today,
+  day,
+  words,
+  pick,
+}: {
+  days: Square[];
+  today: number;
+  day: number;
+  words: WirdWords;
+  pick: (day: number) => void;
+}) {
   return (
-    <Ring share={shareOf(stand)} size={208} stroke={9} wavy className="wird-hero-ring">
-      <span className="text-sm font-semibold text-primary">{words.name(stand)}</span>
-      {none ? (
-        <>
-          <span className="text-2xl font-bold">{settled ? under : t("notBegun")}</span>
-          {!settled && (
-            <span className="text-sm text-muted-foreground">
-              {stand.state === "open" ? t("offer.open") : amount(stand.target, stand.pages)}
-            </span>
-          )}
-        </>
-      ) : (
-        <>
-          <span className="text-6xl leading-none font-bold tabular-nums">
-            {formatNumber(stand.value)}
-          </span>
-          <span className="text-sm text-muted-foreground">{under}</span>
-        </>
-      )}
-    </Ring>
+    <ol className="wird-strip" aria-label={words.t("weekDays")}>
+      {days.map((square) => {
+        const { asked, share } = square.whole;
+        const now = square.day === today;
+        const number = <span>{words.dayNumber(square.day)}</span>;
+        return (
+          <li key={square.day}>
+            <button
+              type="button"
+              className="wird-strip-day"
+              aria-pressed={square.day === day}
+              aria-current={now ? "date" : undefined}
+              aria-label={squareLabel(square, today, words)}
+              onClick={() => pick(square.day)}
+            >
+              <span>{now ? words.t("tab.today") : words.initial(weekdayOf(square.day))}</span>
+              {asked ? (
+                <Ring share={share} size={34} stroke={3.5}>
+                  {number}
+                </Ring>
+              ) : (
+                <span className="wird-strip-free">{number}</span>
+              )}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
-/** «حفظي» among the wirds, with its own state: its portion is recited there. */
-function HifzRow({ words, open }: { words: WirdWords; open: () => void }) {
-  const { view } = useHifz();
-  const { t, amount } = words;
-  if (!view.started) return null;
-  const { paused, done, total, minutes, runs } = view.today;
-  const finished = total > 0 && runs.every((run) => run.done);
-  const state = paused
-    ? t("paused")
-    : finished
-      ? t("hifzDone")
-      : minutes > 0
-        ? done
-          ? t("hifzLeft", { amount: amount(minutes, false) })
-          : words.notBegun(amount(minutes, false))
-        : t("hifzOpen");
+/** The wirds that today does not ask for: when each comes, and the way to its day or to all about it. */
+function Others({
+  later,
+  starts,
+  today,
+  week,
+  words,
+  pick,
+  open,
+}: {
+  later: Later[];
+  /** The first day of a khatma that waits for it. */
+  starts: number | null;
+  today: number;
+  week: Square[];
+  words: WirdWords;
+  pick: (day: number) => void;
+  open: (which: Which) => void;
+}) {
+  const { t, n } = words;
+  if (!later.length) return null;
   return (
-    <button type="button" className="wird-row" onClick={open}>
-      <Ring share={finished ? 1 : total ? done / total : 0} size={48} stroke={4}>
-        <Star aria-hidden className="size-5" />
-      </Ring>
-      <Lines title={t("kind.hifz")} detail={state} />
-      <Lead />
-    </button>
+    <section>
+      <h4 className="mb-1.5 px-1 text-sm font-medium text-muted-foreground">{t("otherDays")}</h4>
+      <ul className="flex flex-col gap-2">
+        {later.map((one) => (
+          <li key={keyOf(one)}>
+            <button
+              type="button"
+              className="wird-row wird-item later"
+              onClick={() => (week.some(({ day }) => day === one.day) ? pick(one.day) : open(one))}
+            >
+              <Lines
+                title={words.name(one)}
+                detail={
+                  // One that has not begun says when it does.
+                  one.kind === "khatma" && starts !== null
+                    ? t("khatmaStarts", { day: words.day(starts, today) })
+                    : words.often(one.weekdays)
+                }
+              />
+              <span className="wird-said">{t("inDays", n(one.day - today))}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-/** Marks a surah as read elsewhere, and takes that back. One read here needs no mark. */
-function useSurahMark({ on, today, send }: Wird, words: WirdWords) {
-  const { t } = words;
-  return (stand: Stand) => {
-    const surah = stand.surah ?? 0;
-    const marked = among(on.read.handSurahs, surah);
-    return {
-      marked,
-      read: stand.state === "done" && !marked,
-      label: t(marked ? "surahTakeBack" : "surahRead"),
-      name: t("surahReadOf", { wird: words.name(stand) }),
-      toggle: () => send({ type: "add", day: today, surahs: [marked ? -surah : surah] }),
-    };
-  };
-}
+const layoutKey = "wird-layout";
+type Layout = "list" | "prayers";
 
 export function Today({
   wird,
-  sideways,
-  week,
+  beside,
   words,
-  add,
+  day: chosen,
+  pick,
+  open,
+  goOn,
   addWird,
+  byHand,
   openHifz,
   again,
-  readOn,
-  byHand,
 }: {
   wird: Wird;
-  /** A low window: the week goes beside the ring, which then fits the height. */
-  sideways: boolean;
-  /** The main wird over this week. */
-  week: Progress | null;
+  /** The window has room for two columns: what is not of the day itself goes under the week. */
+  beside: boolean;
   words: WirdWords;
-  /** Adds by hand to [kind]. */
-  add: (kind: Kind) => void;
+  /** The day looked at. */
+  day: number;
+  pick: (day: number) => void;
+  /** To all about one of them. */
+  open: (which: Which) => void;
+  /** To the page or the tafsir it goes on from. */
+  goOn: (which: Which) => void;
   /** To the wirds there are to begin. */
   addWird: () => void;
+  byHand: () => void;
   openHifz: () => void;
   /** Another khatma after a finished one. */
   again: () => void;
-  /** «تابع القراءة»: to the page the khatma goes on from while it is the main wird, else to where the reader is. */
-  readOn: (page?: number, tafsir?: boolean) => void;
-  byHand: () => void;
 }) {
-  const { t } = words;
-  const { book, on, khatma, today, send, next } = wird;
+  const { t, n } = words;
+  const { book, on, khatma, today, send } = wird;
+  const [layout, setLayout] = useState<Layout>(() =>
+    recall(layoutKey) === "prayers" ? "prayers" : "list",
+  );
+  const hifz = useHifzToday(words);
+  const week = (JSON.parse(book.board("week", 0, today)) as Board).days;
+  // Left on a day of a week that has ended since.
+  const day = week.some((square) => square.day === chosen) ? chosen : today;
+  const now = day === today;
+  const agenda = agendaOf(book, day, today);
+  const stops = now ? stopsOf(wird) : [];
   const late = JSON.parse(wirdLateOf(book, today) ?? "null") as Late | null;
   const adopt =
     ({ command }: Way) =>
     () =>
       send({ ...command, type: "plan" });
-  const markOf = useSurahMark(wird, words);
-  const [main, ...others] = on.stands;
-  const waiting = khatma && khatma.finished === null && khatma.from > today;
   const finished = khatma?.finished != null && !on.stands.some((s) => s.kind === "khatma");
-  /** To the page the wird goes on from, for those that have one. */
-  const goOn = (stand: Stand | undefined) =>
-    readOn(
-      stand?.surah
-        ? wirdSurahPage(book, stand.surah, today)
-        : stand?.kind === "khatma" && khatma?.finished === null
-          ? khatma.next
-          : undefined,
-      stand?.kind === "tafsir",
-    );
-  // «الكهف» is read at once more often than after each prayer.
-  const prayer =
-    main?.state === "due" && main.pages && !main.surah ? wirdPrayerPages(main.target) : null;
-  const mark = main?.surah ? markOf(main) : null;
-  const days = week && !on.paused && (
-    <ol className="wird-week">
-      {week.bars.map((bar) => (
-        <DayMark key={bar.day} bar={bar} today={today} words={words} />
-      ))}
-    </ol>
+  const asked = agenda.whole.asked + (hifz && (hifz.due || hifz.done) ? 1 : 0);
+  const left = agenda.items.filter(({ stand }) => isPending(stand)).length + (hifz?.due ? 1 : 0);
+  const heading = !now
+    ? words.dayName(day, today)
+    : on.paused
+      ? t("paused")
+      : !asked
+        ? t("nothingToday")
+        : left
+          ? t("left", n(left))
+          : t(asked === 1 ? "doneToday" : "allDone");
+  const rest = now && (
+    <>
+      <Others
+        later={agenda.later}
+        starts={khatma && khatma.from > today ? khatma.from : null}
+        today={today}
+        week={week}
+        words={words}
+        pick={pick}
+        open={open}
+      />
+      <div className="wird-more">
+        {!on.paused && (
+          <button type="button" className="pill tonal flex-1" onClick={addWird}>
+            <Plus aria-hidden className="size-5" />
+            {t("add")}
+          </button>
+        )}
+        <button type="button" className="pill tonal flex-1" onClick={byHand}>
+          {t("byHand")}
+        </button>
+      </div>
+    </>
+  );
+  const back = (
+    <button type="button" className="pill tonal wird-main w-full" onClick={() => pick(today)}>
+      {t("backToday")}
+    </button>
   );
   return (
-    <Halves
-      first={
-        <section className="wird-hero">
-          {on.paused ? (
-            <div className="py-6 text-center">
-              <h3 className="text-2xl font-bold">{t("paused")}</h3>
-              <p className="mt-1 text-muted-foreground">
-                {on.until === null
-                  ? t("pausedOpen")
-                  : t("pausedUntil", { day: words.day(on.until, today) })}
-              </p>
+    <div className="wird-split">
+      <div className="wird-halves">
+        <div className="wird-half">
+          <Strip days={week} today={today} day={day} words={words} pick={pick} />
+          <div className="wird-title">
+            <div aria-live="polite">
+              <h3>{heading}</h3>
+              {now && on.paused && (
+                <p>
+                  {on.until === null
+                    ? t("pausedOpen")
+                    : t("pausedUntil", { day: words.day(on.until, today) })}
+                </p>
+              )}
+              {!now && <p>{words.dayLine(agenda, today)}</p>}
+            </div>
+            {now && on.paused ? (
               <button
                 type="button"
-                className="primary-btn wird-main mt-4 px-8"
+                className="primary-btn px-6"
                 onClick={() => send({ type: "resume" })}
               >
                 {t("resume")}
               </button>
-            </div>
-          ) : main ? (
-            <div className="flex flex-col items-center gap-3">
-              <Hero stand={main} words={words} />
-              {prayer != null && (
-                <p className="text-center text-sm text-muted-foreground">
-                  {t("perPrayer", { pages: words.amountAfter(prayer, true) })}
-                </p>
-              )}
-            </div>
-          ) : waiting ? (
-            <div className="py-6 text-center">
-              <h3 className="text-2xl font-bold">{t("kind.khatma")}</h3>
-              <p className="mt-1 text-muted-foreground">
-                {t("khatmaStarts", { day: words.day(khatma.from, today) })}
-              </p>
-            </div>
-          ) : next ? (
-            <div className="py-6 text-center">
-              <h3 className="text-2xl font-bold">
-                {words.name({ kind: "surah", surah: next.surah })}
-              </h3>
-              <p className="mt-1 text-muted-foreground">
-                {t("surahNext", { day: words.day(next.day, today) })}
-              </p>
-            </div>
-          ) : null}
-          {!sideways && days}
-        </section>
-      }
-      second={
-        <div className="flex flex-col gap-2">
-          {sideways && days && <div className="wird-card">{days}</div>}
-          {late && (
+            ) : (
+              stops.length > 0 && (
+                <Segmented
+                  label={t("layout")}
+                  className="plan-tabs"
+                  value={layout}
+                  choices={(["list", "prayers"] as const).map((value) => ({
+                    value,
+                    label: t(`layoutOf.${value}`),
+                  }))}
+                  onChange={(value) => {
+                    remember(layoutKey, value);
+                    setLayout(value);
+                  }}
+                />
+              )
+            )}
+          </div>
+          {now && late && (
             <section className="wird-card space-y-3">
-              <h3 className="font-semibold">{t("lateTitle")}</h3>
+              <h4 className="font-semibold">{t("lateTitle")}</h4>
               <p className="text-sm text-muted-foreground">
                 {t("lateBy", {
                   amount: words.amountAfter(late.rate, true),
                   day: words.date(late.move.end, today),
-                  days: t("lateDays", words.n(late.move.end - late.end)),
+                  days: t("lateDays", n(late.move.end - late.end)),
                 })}
               </p>
               <Adjust
@@ -256,18 +274,13 @@ export function Today({
                 rate={late.rate}
                 end={late.end}
                 amount={(value) => words.amountAfter(value, true)}
-                raise={
-                  late.raise && {
-                    to: late.raise.rate,
-                    adopt: adopt(late.raise),
-                  }
-                }
+                raise={late.raise && { to: late.raise.rate, adopt: adopt(late.raise) }}
                 move={{ to: late.move.end, rate: late.move.rate, adopt: adopt(late.move) }}
               />
             </section>
           )}
-          {finished && (
-            <section className="wird-card flex items-center gap-3">
+          {now && finished && (
+            <section className="wird-card flex flex-wrap items-center gap-3">
               <Sparkles className="size-6 shrink-0 text-primary" aria-hidden />
               <p className="min-w-0 flex-1 font-semibold">
                 {t(khatma.first === 1 && khatma.last === 604 ? "khatmaDone" : "khatmaPartDone")}
@@ -277,74 +290,106 @@ export function Today({
               </button>
             </section>
           )}
-          {others.map((stand) => {
-            const Icon = icons[stand.kind];
-            const name = words.name(stand);
-            const surah = stand.surah ? markOf(stand) : null;
-            return (
-              <div key={keyOf(stand)} className="wird-row">
-                <button type="button" className="wird-go" onClick={() => goOn(stand)}>
-                  <Ring share={shareOf(stand)} size={48} stroke={4}>
-                    <Icon aria-hidden className="size-5" />
-                  </Ring>
-                  <Lines title={name} detail={detail(stand, words)} />
-                </button>
-                {on.paused ? null : surah ? (
-                  <button
-                    type="button"
-                    className="wird-plus wird-mark"
-                    aria-label={surah.name}
-                    aria-pressed={surah.marked || surah.read}
-                    // Read here, there is no mark to take back.
-                    disabled={surah.read}
-                    onClick={surah.toggle}
-                  >
-                    <Check aria-hidden />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="wird-plus"
-                    aria-label={t("addTo", { wird: name })}
-                    onClick={() => add(stand.kind)}
-                  >
-                    <Plus aria-hidden />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-          <HifzRow words={words} open={openHifz} />
-          {/* In words: a + alone already stands beside each wird, for adding what was read. */}
-          {!on.paused && <AddWird words={words} open={addWird} />}
+          {beside && (rest || back)}
         </div>
-      }
-      foot={
-        <div className="plan-foot">
-          <button type="button" className="primary-btn wird-main flex-1" onClick={() => goOn(main)}>
-            <BookOpen aria-hidden className="size-5" />
-            {t("continue")}
-          </button>
-          {mark
-            ? !mark.read && (
-                <button type="button" className="pill tonal wird-main flex-1" onClick={mark.toggle}>
-                  {mark.marked ? (
-                    <Undo2 aria-hidden className="size-5" />
-                  ) : (
-                    <Check aria-hidden className="size-5" />
-                  )}
-                  {mark.label}
-                </button>
-              )
-            : // A surah has no amount to add to.
-              (main || !next) && (
-                <button type="button" className="pill tonal wird-main flex-1" onClick={byHand}>
-                  <Plus aria-hidden className="size-5" />
-                  {t(main?.kind === "tafsir" ? "handAdd" : "byHand")}
-                </button>
-              )}
+        <div className="wird-half">
+          {!now ? (
+            <>
+              <DayList wird={wird} agenda={agenda} words={words} open={open} />
+              {!beside && back}
+            </>
+          ) : layout === "prayers" && stops.length > 0 ? (
+            <Prayers stops={stops} hifz={hifz} words={words} goOn={goOn} openHifz={openHifz} />
+          ) : (
+            <List
+              agenda={agenda}
+              hifz={hifz}
+              words={words}
+              open={open}
+              goOn={goOn}
+              openHifz={openHifz}
+            />
+          )}
+          {!beside && rest}
         </div>
-      }
-    />
+      </div>
+    </div>
+  );
+}
+
+/** «قائمة»: the wirds of today one under the other, all alike, what is left first. */
+function List({
+  agenda: { items },
+  hifz,
+  words,
+  open,
+  goOn,
+  openHifz,
+}: {
+  agenda: ReturnType<typeof agendaOf>;
+  hifz: HifzToday;
+  words: WirdWords;
+  open: (which: Which) => void;
+  goOn: (which: Which) => void;
+  openHifz: () => void;
+}) {
+  const { t } = words;
+  const pending = items.filter(({ stand }) => isPending(stand));
+  const [lead] = pending;
+  const others = items.filter(({ stand }) => !isPending(stand));
+  const row = (item: (typeof items)[number]) => {
+    const { stand } = item;
+    const { name, begun, ...said } = rowOf(item, words);
+    return (
+      <Row key={keyOf(stand)} {...said} name={name} begun={begun} open={() => open(stand)}>
+        {stand.state === "paused" ? (
+          <span className="wird-said">{t("state.paused")}</span>
+        ) : (
+          <Act
+            name={name}
+            done={stand.state === "done"}
+            begun={begun !== undefined}
+            main={item === lead}
+            words={words}
+            act={() => goOn(stand)}
+          />
+        )}
+      </Row>
+    );
+  };
+  const recited = hifz && (
+    <Row
+      icon="hifz"
+      name={hifz.name}
+      what={hifz.what}
+      share={hifz.share}
+      begun={hifz.begun}
+      open={openHifz}
+    >
+      {hifz.paused ? (
+        <span className="wird-said">{t("state.paused")}</span>
+      ) : hifz.due || hifz.done ? (
+        <Act
+          name={hifz.name}
+          done={hifz.done}
+          begun={hifz.begun !== undefined}
+          start
+          main={!lead}
+          words={words}
+          act={openHifz}
+        />
+      ) : (
+        <Lead />
+      )}
+    </Row>
+  );
+  if (!items.length && !recited) return null;
+  return (
+    <ul className="wird-list">
+      {pending.map(row)}
+      {hifz?.due && recited}
+      {others.map(row)}
+      {!hifz?.due && recited}
+    </ul>
   );
 }

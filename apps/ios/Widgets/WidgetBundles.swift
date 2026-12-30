@@ -40,6 +40,7 @@ private struct EditableWidgets: WidgetBundle {
         EditableWidget<DuaFace, EditColors>()
         EditableWidget<TasbihFace, EditColorsAndDigits>()
         EditableWidget<DailyWirdFace, EditColorsAndDigits>()
+        EditableWidget<OneWirdFace, EditWird>()
         WorshipActivityWidget()
         EditableWidget<RecitationFace, EditDigits>()
     }
