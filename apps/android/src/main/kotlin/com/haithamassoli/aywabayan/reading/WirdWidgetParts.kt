@@ -99,7 +99,7 @@ internal abstract class WirdWidgetTexts(
         pages: Boolean,
         between: String? = null,
     ): String {
-        val read = context.getString(R.string.widget_daily_wird_read, row.value.toString(), row.detail)
+        val read = read(row)
         val said =
             when {
                 row.state == DONE -> row.finished
@@ -121,6 +121,10 @@ internal abstract class WirdWidgetTexts(
             else -> context.getString(R.string.widget_daily_wird_with_pages, said, where)
         }.digits()
     }
+
+    /** «٦ من ٥ صفحات». */
+    protected fun read(row: WirdCardRow): String =
+        context.getString(R.string.widget_daily_wird_read, row.value.toString(), row.detail).digits()
 
     protected fun open(): PendingIntent = context.linkIntent(AppShortcut.WIRD.id)
 

@@ -160,7 +160,8 @@ internal class WirdLoneViews(
             show(R.id.wird_ring_frame, ringed)
             if (ringed) ring(shown.fraction, shown.number, shown.spoken, side)
             // The name and two lines under it, in the height of the ring.
-            named(shown, WIDE_NAME, across - side, min(scale, high / WIDE_LINES), undo)
+            val named = if (ringed) shown else shown.counted(size)
+            named(named, WIDE_NAME, across - side, min(scale, high / WIDE_LINES), undo)
             val spare = ((high - HIGHEST_WIDE) / 2 * density).toInt().coerceAtLeast(0)
             setViewPadding(R.id.wird_buttons, 0, spare, 0, spare)
             days.show(this, week, !low)
@@ -198,6 +199,18 @@ internal class WirdLoneViews(
             adding(link)
             paint(HomeWidget.DAILY_WIRD) { text(R.id.wird_stand, WidgetTone.SECONDARY_TEXT) }
         }
+    }
+
+    /** Without the ring its line has to say how much was read, also of one that is done and can be added to. */
+    private fun LoneWird.counted(size: Size): LoneWird {
+        val done = row?.takeIf { it.state == DONE } ?: return this
+        val counted =
+            if (size.height >= PAGES_HEIGHT) {
+                line + "\n" + read(done)
+            } else {
+                context.getString(R.string.widget_daily_wird_with_pages, line, read(done))
+            }
+        return LoneWird(title, counted, fraction, number, spoken, tap, row)
     }
 
     /** The width of its buttons, in dp. */
