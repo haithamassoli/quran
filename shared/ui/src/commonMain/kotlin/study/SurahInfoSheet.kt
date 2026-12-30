@@ -52,8 +52,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.study_open_surah
 import com.haithamassoli.aywabayan.ui.resources.study_stats_ayahs
 import com.haithamassoli.aywabayan.ui.resources.study_stats_order
@@ -112,7 +112,7 @@ internal fun SurahInfoSheet(
             state.goal?.let { SurahGoal(it) }
             GroupedCard {
                 CardRow(
-                    icon = painterResource(Res.drawable.ic_study_library),
+                    icon = painterResource(Res.drawable.ic_reader_tafsir),
                     title = stringResource(Res.string.study_open_surah),
                     subtitle = stringResource(Res.string.surah_info_study_summary),
                     onClick = { onStudy(state.startPage ?: 1) },

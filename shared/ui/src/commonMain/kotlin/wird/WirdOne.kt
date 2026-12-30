@@ -6,9 +6,9 @@ import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.ui.hifz.surahName
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
+import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
-import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.wird_khatma
 import com.haithamassoli.aywabayan.ui.resources.wird_reading
@@ -51,7 +51,7 @@ internal val WirdKind.icon: DrawableResource
             WirdKind.READING -> Res.drawable.ic_menu_book
             WirdKind.KHATMA -> Res.drawable.ic_history
             WirdKind.TAFSIR -> Res.drawable.ic_reader_tafsir
-            WirdKind.SURAH -> Res.drawable.ic_study_library
+            WirdKind.SURAH -> Res.drawable.ic_index
         }
 
 internal const val DAYS_IN_WEEK = 7

@@ -47,8 +47,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotations_all
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.notes_ayahs
 import com.haithamassoli.aywabayan.ui.resources.notes_books
 import com.haithamassoli.aywabayan.ui.resources.notes_filter
@@ -248,14 +248,21 @@ private fun ScopeFilters(
                 stringResource(Res.string.notes_ayahs),
                 selected == NoteScope.AYAHS,
                 { onSelect(NoteScope.AYAHS) },
-            ) { Icon(painterResource(Res.drawable.ic_note), null, Modifier.size(18.dp), tint = colors.note.icon) }
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_note),
+                    null,
+                    Modifier.size(18.dp),
+                    tint = colors.note.icon,
+                )
+            }
         }
         item {
             FilterMark(
                 stringResource(Res.string.notes_tafsirs),
                 selected == NoteScope.TAFSIRS,
                 { onSelect(NoteScope.TAFSIRS) },
-            ) { Icon(painterResource(Res.drawable.ic_menu_book), null, Modifier.size(18.dp), tint = colors.tint) }
+            ) { Icon(painterResource(Res.drawable.ic_reader_tafsir), null, Modifier.size(18.dp), tint = colors.tint) }
         }
     }
 }

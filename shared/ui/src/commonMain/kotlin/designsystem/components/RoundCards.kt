@@ -102,10 +102,7 @@ internal fun Chevron() {
 }
 
 @Composable
-internal fun IconTile(
-    icon: DrawableResource,
-    mirrored: Boolean = false,
-) {
+internal fun IconTile(icon: DrawableResource) {
     val scheme = MaterialTheme.colorScheme
     Box(
         Modifier.size(44.dp).background(scheme.primaryContainer, RoundedCornerShape(14.dp)),
@@ -114,7 +111,7 @@ internal fun IconTile(
         Icon(
             painterResource(icon),
             null,
-            Modifier.size(24.dp).then(if (mirrored) Modifier.mirroredInRtl() else Modifier),
+            Modifier.size(24.dp),
             tint = scheme.primary,
         )
     }

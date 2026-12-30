@@ -1,11 +1,11 @@
 import {
   Bookmark,
+  BookOpenText,
   ChevronLeft,
   ChevronRight,
   Copy,
   GitCompareArrows,
   Headphones,
-  Library,
   Share2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -216,7 +216,7 @@ export function AyahActions({
               onClick={onStudy}
             >
               <span className="flex items-center gap-3">
-                <Library aria-hidden="true" className="text-primary" />
+                <BookOpenText aria-hidden="true" className="text-primary" />
                 <span className="flex-1 font-medium">{t("library")}</span>
                 <ChevronRight
                   aria-hidden="true"

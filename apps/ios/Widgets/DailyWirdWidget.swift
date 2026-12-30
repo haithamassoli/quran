@@ -131,7 +131,7 @@ private struct DailyWirdCard: View {
         switch plan {
         case .unknown: OpenAppCard()
         // No wird yet: it invites the reader to set one, and opens «وردي» for it.
-        case .none: Message(text: "ابدأ وردك", symbol: "book.fill")
+        case .none: Message(text: "ابدأ وردك", symbol: "book")
         case let .day(shown, week, today):
             if family == .systemSmall {
                 SmallWird(shown: shown)

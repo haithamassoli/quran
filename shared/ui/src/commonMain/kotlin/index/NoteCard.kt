@@ -50,8 +50,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.legibleOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_edit
 import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.notes_on_ayah
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_page_short
@@ -156,7 +156,7 @@ private fun SavedEntry.kind(): NoteKind {
     val color = color
     return when {
         color != null -> NoteKind(Res.drawable.ic_highlighter, colors.highlight(color), color)
-        source != null -> NoteKind(Res.drawable.ic_menu_book, BookmarkSwatch(colors.tint, colors.tintHighlight))
+        source != null -> NoteKind(Res.drawable.ic_reader_tafsir, BookmarkSwatch(colors.tint, colors.tintHighlight))
         else -> NoteKind(Res.drawable.ic_note, colors.note)
     }
 }

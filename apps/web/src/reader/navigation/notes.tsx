@@ -1,5 +1,5 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { BookOpen, Highlighter, NotebookPen, Pencil } from "lucide-react";
+import { BookOpenText, Highlighter, NotebookPen, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -170,7 +170,7 @@ function NoteFilters({
               {t("ayahs")}
             </Toggle>
             <Toggle value="tafsirs" className="annotation-chip">
-              <BookOpen aria-hidden="true" className="size-4 text-[var(--mark-tonal-ink)]" />
+              <BookOpenText aria-hidden="true" className="size-4 text-[var(--mark-tonal-ink)]" />
               {t("tafsirs")}
             </Toggle>
           </ChoiceGroup>
@@ -224,7 +224,7 @@ function NoteCard({
   const { passage } = note;
   const { element, status } = useStatus(passage, entry, root);
   const changed = status === "changed";
-  const Icon = passage?.color ? Highlighter : book === undefined ? NotebookPen : BookOpen;
+  const Icon = passage?.color ? Highlighter : book === undefined ? NotebookPen : BookOpenText;
   return (
     <div
       ref={element}

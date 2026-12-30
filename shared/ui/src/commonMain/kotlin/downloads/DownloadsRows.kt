@@ -45,7 +45,7 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_rest
 import com.haithamassoli.aywabayan.ui.resources.downloads_waiting
 import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_available
@@ -282,7 +282,7 @@ private fun tafsirNote(
 private fun BookTile(installed: Boolean) {
     LeadingTile(installed) { color ->
         Icon(
-            painterResource(Res.drawable.ic_menu_book),
+            painterResource(Res.drawable.ic_reader_tafsir),
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(22.dp),
