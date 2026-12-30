@@ -72,13 +72,21 @@ class HifzOwnTestsTest {
     /** A similar question shows one ayah and asks for another: neither comes back while there are pairs unasked. */
     @Test
     fun similarAyahsTakeTurnsToo() {
-        val alike = List(TOTAL_AYAHS) { "وقال الذين كفروا للذين آمنوا في السوق رقم ${it / 2} ${"أب"[it % 2]}" }
         val request = scopeRequest(HifzScope(), listOf(HifzQuestionKind.SIMILAR), 5).copy(endless = true)
-        val record = knowing(582..604)
-        val first = hifzDeck(record, request, alike, Random(1))
-        val second = hifzDeck(record, request, alike, Random(2), before = first)
-        val asked = first.flatMap { listOf(it.ayah, it.first) }.toSet()
-        assertTrue(second.isNotEmpty() && second.none { it.first in asked }, "$first $second")
+        val record = knowing(600..604)
+        // Only the ayahs of these pages are alike: with the whole Quran alike each is compared with 6236 others, which
+        // took JavaScript seconds, and on a busy machine longer than Mocha waits.
+        val known = MushafUnits.ofPage(600).first().let { ayahIndex(it.surah, it.firstAyah) }
+        val alike =
+            List(TOTAL_AYAHS) {
+                if (it < known) "آية$it" else "وقال الذين كفروا للذين آمنوا في السوق رقم ${it / 2} ${"أب"[it % 2]}"
+            }
+        for (seed in 1..20) {
+            val first = hifzDeck(record, request, alike, Random(seed))
+            val second = hifzDeck(record, request, alike, Random(-seed), before = first)
+            val asked = first.flatMap { listOf(it.ayah, it.first) }.toSet()
+            assertTrue(second.isNotEmpty() && second.none { it.first in asked }, "$first $second")
+        }
     }
 
     /** One ayah in hundreds ends a surah whose next one is known: chance must not decide whether it is found. */
