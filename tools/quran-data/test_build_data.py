@@ -3,6 +3,7 @@
 python3 -I tools/quran-data/test_build_data.py
 """
 
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -24,6 +25,158 @@ _spec.loader.exec_module(build_data)
 _mobile = importlib.util.spec_from_file_location("mobile_pack", Path(__file__).with_name("mobile_pack.py"))
 mobile_pack = importlib.util.module_from_spec(_mobile)
 _mobile.loader.exec_module(mobile_pack)
+
+
+_muharrar = importlib.util.spec_from_file_location("muharrar", Path(__file__).with_name("muharrar.py"))
+muharrar = importlib.util.module_from_spec(_muharrar)
+_muharrar.loader.exec_module(muharrar)
+
+
+class MuharrarTest(unittest.TestCase):
+    def text(self, *labels: str) -> str:
+        return muharrar.section_text([{"label": label} for label in labels])
+
+    def test_a_section_becomes_study_text_without_the_signs_of_its_notes(self):
+        nodes = [
+            {"identifier": "section-9", "label": "\u00a0المعنى الإجمالي:"},
+            {"label": "يخبر الله "},
+            {"label": muharrar.NOTE},
+            {"label": " ."},
+            {"label": "\n"},
+            {"label": "﴿"},
+            {"label": "رَبِّ"},
+            {"label": "﴾"},
+            {"label": ": السيِّد "},
+            {"label": muharrar.NOTE},
+            {"label": " والمالك"},
+            {"identifier": "section-10", "label": "بلاغة الآيات:"},
+            {"label": "فيه التفات"},
+        ]
+        self.assertEqual(
+            muharrar.section_text(nodes),
+            "*المعنى الإجمالي:*\nيخبر الله.\n﴿رَبِّ﴾: السيِّد والمالك\n\n*بلاغة الآيات:*\nفيه التفات",
+        )
+
+    def test_the_star_between_quoted_ayahs_is_no_markup(self):
+        self.assertEqual(self.text("الْعَالَمِينَ * رَبِّ"), "الْعَالَمِينَ ٭ رَبِّ")
+
+    def test_markup_or_an_icon_in_the_text_is_no_text(self):
+        for label in ("{قوله}", "\uf114", "أ*ب"):
+            with self.assertRaises(ValueError):
+                self.text(label)
+
+    def test_a_note_the_app_left_in_the_text_is_left_out(self):
+        for labels in (
+            ("توكيد [342] يُنظر: ((تفسير الزمخشري)) (1/117). .",),
+            ("توكيد ", "[375] يُنظر: ((تفسير الرازي)) (27/590). ", "."),
+            ("توكيد ", "رواه الترمذيُّ (3537)، ينظر: ((تخريج المسند)) (9/18).  ", "."),
+            ("توكيد ", muharrar.NOTE, "13", "] يُنظر: ((تفسير ابن عثيمين)) (2/", "11", "6). ."),
+            ("توكيد [474] ", muharrar.NOTE, "."),
+        ):
+            self.assertEqual(self.text(*labels), "توكيد.")
+        self.assertEqual(self.text("نشر [340] اللف: كذا. يُنظر: ((الإتقان)) (3/320). ؛ لأنَّه [341]."), "نشر؛ لأنَّه.")
+        self.assertEqual(self.text("سُورةِ (هودٍ) ", "[69]", "، وسُورةِ"), "سُورةِ (هودٍ) [69]، وسُورةِ")
+        self.assertEqual(self.text("﴿الْهَدْيِ﴾", " البقرة: 196]."), "﴿الْهَدْيِ﴾ [البقرة: 196].")
+
+    def test_signs_around_the_text_between_two_ayahs_are_found_and_turned(self):
+        wrong = "- قولُه: إِذْ﴿ هنا، وقال: ﴾مِنْ﴿ للتَّعليلِ.﴾\nثم ﴿رَبِّ﴾"
+        self.assertTrue(muharrar.faults(wrong))
+        right = muharrar.turned(wrong, "قولُه: إِذْ﴿", "قولُه: ﴿إِذْ﴾")
+        self.assertEqual(right, "- قولُه: ﴿إِذْ﴾ هنا، وقال: ﴿مِنْ﴾ للتَّعليلِ.\nثم ﴿رَبِّ﴾")
+        self.assertEqual(muharrar.faults(right + " ﴿قُلْ...﴾ [هود: 1]"), [])
+        for fault in ("الظَّالِمِينَ﴿.﴾", "﴿مِنْ", "﴿إِذْ﴾﴿ ليست ظرفًا.﴾", "البقرة: 196]", "((التبيان)) (ص: 18)"):
+            self.assertTrue(muharrar.faults(fault), fault)
+
+    def test_a_short_ayah_more_or_less_is_another_section(self):
+        surah = [
+            "حم",
+            "تنزيل الكتاب من الله العزيز الحكيم " * 9,
+            "ان في السماوات لايات للمؤمنين " * 9,
+            "ذلك الفوز",
+            "كلا",
+        ]
+        self.assertTrue(muharrar.is_same(" ".join(surah[:4]), 1, 4, surah))
+        for first, last in ((2, 4), (1, 3), (1, 5)):
+            self.assertFalse(muharrar.is_same(" ".join(surah[:4]), first, last, surah), (first, last))
+
+    def test_a_heading_without_text_is_left_out(self):
+        heading = {"identifier": "section-1", "label": "الفوائد التربوية:"}
+        last = [{"identifier": "section-2", "label": "بلاغة الآيات:"}, {"label": "فيه التفات"}]
+        for nothing in ([], [{"label": "\n"}], [{"label": "."}]):
+            self.assertEqual(muharrar.section_text([heading, *nothing, *last]), "*بلاغة الآيات:*\nفيه التفات")
+
+    def test_the_ayahs_come_from_the_title_and_else_from_the_words_shown(self):
+        for title, ayahs in {
+            "الآيات (26-29)": (26, 29),
+            "الآيات (243 - 252)": (243, 252),
+            "الآيتان: (29- 30)": (29, 30),
+            "الآية: (28)": (28, 28),
+        }.items():
+            self.assertEqual(muharrar.ayah_range(title, "", []), ayahs)
+        surah = ["قل هو الله احد", "الله الصمد", "لم يلد ولم يولد"]
+        for shown in ("﴿قُلْ هُوَ اللَّهُ أَحَدٌ * اللَّهُ الصَّمَدُ﴾", "﴿قُلْ هُوَ اللَّهُ أَحَدٌ (1) اللَّهُ الصَّمَدُ (2)﴾."):
+            self.assertEqual(muharrar.ayah_range("", shown, surah), (1, 2))
+
+
+class MuharrarBuildTest(unittest.TestCase):
+    """The file from two sections of a surah of four ayahs, then the same with one fault each."""
+
+    MEANING = f"*المعنى الإجمالي:*\n{('معنى ' * 300).strip()}"
+    AYAHS = ("قل هو الله احد", "الله الصمد", "لم يلد ولم يولد", "ولم يكن له كفوا احد")
+
+    def section(self, title: str, shown: tuple[int, ...], text: str) -> dict:
+        ayahs = " ".join(f"{self.AYAHS[ayah - 1]} ({ayah})" for ayah in shown)
+        return {
+            "nodes": [
+                {"depth": 1, "label": f"{muharrar.MENU}, سورة الإخلاص"},
+                {"depth": 1, "label": title},
+                {"depth": 1, "identifier": muharrar.AYAHS},
+                {"depth": 2, "label": f"﴿{ayahs}﴾"},
+                {"depth": 2, "identifier": "section-1", "label": "المعنى الإجمالي:"},
+                {"depth": 2, "label": "معنى " * 300},
+                {"depth": 2, "identifier": "section-2", "label": "تفسير الآيات:"},
+                {"depth": 2, "label": text},
+            ]
+        }
+
+    def build(self, *sections: dict) -> dict:
+        with tempfile.TemporaryDirectory() as folder:
+            scratch = Path(folder)
+            with sqlite3.connect(scratch / "core.db") as db:
+                db.execute("CREATE TABLE surah(surah, name_ar, ayah_count)")
+                db.execute("CREATE TABLE ayah(ayah_key, text_imlaei)")
+                db.execute("INSERT INTO surah VALUES (1, 'الإخلاص', 4)")
+                db.executemany("INSERT INTO ayah VALUES (?, ?)", enumerate(self.AYAHS, 1001))
+            db.close()
+            for i, section in enumerate(sections):
+                (scratch / f"{i:04}.json.gz").write_bytes(gzip.compress(json.dumps(section).encode()))
+            # الفاتحة has other ayahs over it, and this surah has its number.
+            with unittest.mock.patch.object(muharrar, "SHOWN", {}):
+                muharrar.build(scratch, scratch / "core.db")
+            return json.loads(gzip.decompress((scratch / "muharrar.jsonl.gz").read_bytes()))
+
+    def test_every_ayah_leads_to_its_section(self):
+        first, second = "شرح " * 300, "بيان " * 300
+        chapter = self.build(self.section("الآيتان (1-2)", (1, 2), first), self.section("الآيات (3-4)", (3, 4), second))
+        self.assertEqual(chapter["verses"], {"1": 1, "2": 1, "3": 3, "4": 3})
+        self.assertEqual(
+            chapter["passages"]["3"], f"*الآيات (3-4)*\n\n{self.MEANING}\n\n*تفسير الآيات:*\n{second.strip()}"
+        )
+
+    def test_a_section_that_is_cut_doubled_missing_or_of_other_ayahs_stops_it(self):
+        text, other = "شرح " * 300, "بيان " * 300
+        whole = self.section("الآيتان (1-2)", (1, 2), text)
+        before_tafsir = self.section("الآيتان (3-4)", (3, 4), "")
+        before_tafsir["nodes"] = before_tafsir["nodes"][:-2]
+        for problem, sections in {
+            "cut short": (whole, self.section("الآيتان (3-4)", (3, 4), "")),
+            "cut short, 1": (whole, before_tafsir),
+            "the same text": (whole, self.section("الآيتان (3-4)", (3, 4), text)),
+            "2 ayahs missing": (whole,),
+            "other ayahs": (whole, self.section("الآيتان (3-4)", (4,), other)),
+        }.items():
+            with self.subTest(problem), self.assertRaisesRegex(SystemExit, problem):
+                self.build(*sections)
 
 
 class MobilePackTest(unittest.TestCase):
