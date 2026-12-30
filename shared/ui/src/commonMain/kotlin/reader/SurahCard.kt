@@ -65,12 +65,12 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * What the page and surah button opens above the bar: the surah before and after the page on either side of the
  * surahs on it, its page and juz, and the page slider. The names and numbers follow the thumb while it is dragged;
- * lifting the finger opens that page.
+ * lifting the finger opens that page. A swipe beside the thumb turns the page under the card ([swipesPage]).
  */
 @Composable
 internal fun SurahCard(
     visible: Boolean,
-    currentPage: () -> Int,
+    position: ReaderPosition,
     guide: PageGuide?,
     onNavigateToPage: (Int) -> Unit,
 ) {
@@ -84,7 +84,7 @@ internal fun SurahCard(
         exit = fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.92f, CardOrigin),
     ) {
         var previewPage by remember { mutableStateOf<Int?>(null) }
-        val page = currentPage()
+        val page = position.currentPage + 1
         val shown = previewPage ?: page
         Column(
             Modifier
@@ -93,6 +93,7 @@ internal fun SurahCard(
                 .shadow(ToolbarElevation, MaterialTheme.shapes.extraLarge)
                 .background(AyWaBayanThemeTokens.colors.quranBars, MaterialTheme.shapes.extraLarge)
                 .edged(MaterialTheme.shapes.extraLarge)
+                .swipesPage(position)
                 .consumeTaps()
                 .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -67,7 +67,7 @@ internal fun BoxScope.ReaderControls(
         ReaderRails(
             chrome,
             visible = shown,
-            currentPage = { position.currentPage + 1 },
+            position = position,
             guide = pageGuide,
             actions = actions,
             running = session != null,
@@ -134,8 +134,9 @@ private fun BoxScope.ReadingFoot(
     modifier: Modifier = Modifier,
 ) {
     val chrome = readerChrome(shape)
+    RestsOnWholePage(position)
     if (chrome.rails) {
-        Box(Modifier.matchParentSize().then(modifier)) { SessionRow(chrome, session) }
+        Box(Modifier.matchParentSize().then(modifier)) { SessionRow(chrome, session, position) }
     } else {
         // In the tabletop pose centred in the lower half, below the fold, where the screen rests on the table and the
         // fingers reach it.
@@ -145,7 +146,7 @@ private fun BoxScope.ReadingFoot(
             } ?: Modifier
         ReaderBottomBar(
             visible = barsVisible,
-            currentPage = { position.currentPage + 1 },
+            position = position,
             guide = pageGuide,
             actions = actions,
             onNavigateToPage = navigateToPage,

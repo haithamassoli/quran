@@ -78,7 +78,8 @@ import org.jetbrains.compose.resources.StringResource
  * the row while its filled shape moves into the recitation's play button, between the ayah before and after
  * ([ListenMorph]), and comes back the same way when the recitation ends.
  *
- * @param currentPage read only here, so that turning a page recomposes the toolbar and not the whole reader.
+ * @param position its current page is read only here, so that turning a page recomposes the toolbar and not the whole
+ *   reader. A swipe over what the bar opened moves it ([swipesPage]).
  * @param guide the surahs and juz of each page; while `null` (still loading, or unreadable) the button and the card
  *   name the page only.
  * @param session the controls of what runs over the page. They stay when the rest of the bar hides, so what they
@@ -90,7 +91,7 @@ import org.jetbrains.compose.resources.StringResource
 @Composable
 internal fun BoxScope.ReaderBottomBar(
     visible: Boolean,
-    currentPage: () -> Int,
+    position: ReaderPosition,
     guide: PageGuide?,
     actions: ReaderActions,
     onNavigateToPage: (Int) -> Unit,
@@ -111,11 +112,11 @@ internal fun BoxScope.ReaderBottomBar(
     popups.Track(open == BarMenu.TOOLS)
     // A bar that hides takes what it opened with it: it comes back closed.
     LaunchedEffect(visible) { if (!visible) open = BarMenu.NONE }
-    if (open != BarMenu.NONE) ClosedByTapOrBack { open = BarMenu.NONE }
+    if (open != BarMenu.NONE) ClosedByTapOrBack(position) { open = BarMenu.NONE }
     // One thing open at a time over the bars.
     val sessionOpened = session?.opened() == true
     LaunchedEffect(sessionOpened) { if (sessionOpened) open = BarMenu.NONE }
-    if (sessionOpened) ClosedByTapOrBack { session.close() }
+    if (sessionOpened) ClosedByTapOrBack(position) { session.close() }
     NoticesAbove(if (visible && session != null) sessionBarHeight() + BarGap else 0.dp)
     BarVisibility(showing, modifier) {
         SharedTransitionLayout {
@@ -129,7 +130,7 @@ internal fun BoxScope.ReaderBottomBar(
                 Column(Modifier.widthIn(max = MaxBarWidth).fillMaxWidth()) {
                     val room = if (header == null) Modifier else Modifier.withoutHeight()
                     Box(room.fillMaxWidth()) {
-                        SurahCard(open == BarMenu.SURAH, currentPage, guide, onNavigateToPage)
+                        SurahCard(open == BarMenu.SURAH, position, guide, onNavigateToPage)
                         ToolsMenu(
                             open == BarMenu.TOOLS,
                             barTools(actions),
@@ -144,7 +145,7 @@ internal fun BoxScope.ReaderBottomBar(
                         ToolbarRow(
                             playing = controls?.listening == true,
                             header = header,
-                            page = currentPage(),
+                            page = position.currentPage + 1,
                             guide = guide,
                             open = open,
                             onOpen = {
@@ -187,10 +188,22 @@ private fun NoticesAbove(row: Dp) {
 /** What the toolbar has opened above itself: one at a time. */
 internal enum class BarMenu { NONE, SURAH, TOOLS }
 
-/** A tap anywhere else closes what the toolbar or a rail opened, instead of reaching the page and hiding the bars; so does back. */
+/**
+ * A tap anywhere else closes what the toolbar or a rail opened, instead of reaching the page and hiding the bars; so
+ * does back. A swipe there still moves the page ([swipesPage]) and leaves it open.
+ */
 @Composable
-internal fun BoxScope.ClosedByTapOrBack(close: () -> Unit) {
-    Box(Modifier.matchParentSize().clearAndSetSemantics {}.pointerInput(Unit) { detectTapGestures { close() } })
+internal fun BoxScope.ClosedByTapOrBack(
+    position: ReaderPosition,
+    close: () -> Unit,
+) {
+    Box(
+        Modifier
+            .matchParentSize()
+            .clearAndSetSemantics {}
+            .swipesPage(position)
+            .pointerInput(Unit) { detectTapGestures { close() } },
+    )
     SystemBack(close)
 }
 

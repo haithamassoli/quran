@@ -3,7 +3,7 @@ paths:
   - "shared/ui/src/commonMain/kotlin/reader/Reader{Screen,ViewModel,Mode,Position,Pages,Panels,Controls,Layout}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/Reader{Bars,BottomBar,Toolbar,Rails}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/{PagesInMode,MushafPager,MushafPageView,AyahNumberNodes}.kt"
-  - "shared/ui/src/commonMain/kotlin/reader/{PageRoom,CompactSpread,RailTools,SurahCard,PageSlider}.kt"
+  - "shared/ui/src/commonMain/kotlin/reader/{PageRoom,PageSwipes,CompactSpread,RailTools,SurahCard,PageSlider}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/Surah{Presses,Request,Sheets}.kt"
   - "shared/ui/src/commonMain/kotlin/study/SurahInfo{Sheet,ViewModel}.kt"
   - "shared/ui/src/commonMain/kotlin/reader/{DisplaySheet,SystemBars,VolumeButtons,DoNotDisturbHost}.kt"
