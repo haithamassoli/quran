@@ -70,6 +70,25 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun anAyahPressedInTheListIsHeardAlsoOutOfAPause() =
+        runTest {
+            val controller = controller()
+            controller.selectSurah(2)
+            runCurrent()
+            controller.pause()
+            controller.listenFrom(255)
+            runCurrent()
+            assertTrue(controller.state.value.playing)
+            assertEquals("husary/2:255", player.path)
+            // The ayah it was paused in goes on instead of starting over.
+            controller.pause()
+            controller.listenFrom(255)
+            assertEquals(1, player.resumes)
+            controller.listenFrom(287)
+            assertEquals(AyahKey(2, 255), controller.state.value.key)
+        }
+
+    @Test
     fun aLinkWaitsAtItsAyahAndKeepsThePlaceTheReaderLeft() =
         runTest {
             val controller = controller()

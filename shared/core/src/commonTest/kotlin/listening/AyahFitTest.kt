@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.core.listening
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Words as wide as those of the mushaf's font, on the screens the listening mode is used on. */
@@ -40,25 +39,17 @@ class AyahFitTest {
     }
 
     @Test
-    fun atRestTheAyahIsLargerThanBesideTheControls() {
-        assertTrue(medium.atRest(1180.0, 776.0).size > medium.onStage(530.0, 740.0).size)
-        assertTrue(medium.atRest(390.0, 750.0).size > medium.onStage(346.0, 300.0).size)
-    }
-
-    @Test
-    fun theAyahsAroundItGiveWayBeforeTheTextGetsSmall() {
-        assertTrue(short.onStage(346.0, 300.0).neighbours)
-        assertFalse(ayah(30).onStage(346.0, 300.0).neighbours)
-        assertFalse(short.onStage(346.0, 200.0).neighbours)
-    }
-
-    @Test
-    fun anAyahTooLongForItsStageKeepsAReadableSizeAndScrolls() {
-        val fit = longest.onStage(346.0, 300.0)
-        assertTrue(fit.height() > 300)
-        assertTrue(fit.size >= 24)
-        // The reader's own text size is kept to, as everywhere.
-        assertTrue(longest.onStage(346.0, 300.0, scale = 2.0).size >= 48)
+    fun theAyahsOfTheListKeepAReadableSizeAndNeverBreakAWord() {
+        // A phone upright, on its side, a tablet and a narrow split window, up to the largest text sizes.
+        for ((side, width) in listOf(360.0 to 316.0, 360.0 to 346.0, 800.0 to 546.0, 320.0 to 200.0)) {
+            for (scale in listOf(1.0, 2.0, 3.0)) {
+                val size = ayahListSize(side, width, scale)
+                assertTrue(size >= 26, "$size in $width, scale $scale")
+                assertTrue(size * 6.4 <= width, "$size in $width, scale $scale")
+            }
+        }
+        assertTrue(ayahListSize(800.0, 546.0) > ayahListSize(360.0, 316.0))
+        assertTrue(ayahListSize(360.0, 316.0, scale = 1.5) > ayahListSize(360.0, 316.0))
     }
 
     @Test
@@ -75,9 +66,8 @@ class AyahFitTest {
         for (widest in listOf(6.0, 9.0)) {
             for (scale in listOf(1.0, 2.0, 3.0)) {
                 val ayah = AyahWords(doubleArrayOf(widest, 1.0), gap = 0.25)
-                for (fit in listOf(ayah.atRest(360.0, 750.0, scale), ayah.onStage(316.0, 300.0, scale))) {
-                    assertTrue(fit.size * widest <= fit.width, "$widest × ${fit.size} on ${fit.width}, scale $scale")
-                }
+                val fit = ayah.atRest(360.0, 750.0, scale)
+                assertTrue(fit.size * widest <= fit.width, "$widest × ${fit.size} on ${fit.width}, scale $scale")
             }
         }
     }

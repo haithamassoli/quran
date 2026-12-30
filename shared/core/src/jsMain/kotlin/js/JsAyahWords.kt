@@ -4,8 +4,9 @@ package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.listening.AyahFit
 import com.haithamassoli.aywabayan.core.listening.AyahWords
+import com.haithamassoli.aywabayan.core.listening.ayahListSize as listSize
 
-/** How the listening screen writes an ayah, in CSS pixels. */
+/** How the listening screen writes the ayah at rest, in CSS pixels. */
 @JsExport
 @JsName("AyahFit")
 class JsAyahFit internal constructor(
@@ -16,13 +17,10 @@ class JsAyahFit internal constructor(
     /** The width to break the lines at. */
     val width: Double = fit.width
     val lines: Int = fit.lines
-
-    /** Whether the ayahs before and after it have room around it. */
-    val neighbours: Boolean = fit.neighbours
 }
 
 /**
- * The text size of the ayah in listening mode, from the width of each of its words and of the [gap] between two at a
+ * The text size of the ayah at rest in listening mode, from the width of each of its words and of the [gap] between two at a
  * text size of 1. `scale` is the reader's own text size, 1 by default.
  */
 @JsExport
@@ -32,13 +30,6 @@ class JsAyahWords(
     gap: Double,
 ) {
     private val words = AyahWords(widths, gap)
-
-    /** Between the header and the controls, on a stage of [width] × [height] without its margins. */
-    fun onStage(
-        width: Double,
-        height: Double,
-        scale: Double,
-    ): JsAyahFit = JsAyahFit(words.onStage(width, height, scale))
 
     /** Alone on a screen of [width] × [height]. */
     fun atRest(
@@ -55,3 +46,11 @@ fun restCaptionSize(
     height: Double,
     scale: Double,
 ): Double = AyahWords.captionSize(width, height, scale)
+
+/** The text size of the ayahs in the list, in lines of [width] in a window whose [shortSide] is the shorter one. */
+@JsExport
+fun ayahListSize(
+    shortSide: Double,
+    width: Double,
+    scale: Double,
+): Double = listSize(shortSide, width, scale)

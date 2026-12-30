@@ -197,7 +197,9 @@ test.describe("a screen nobody touches", () => {
       await expect(alone).toHaveCSS("opacity", "1");
       await expect(alone.getByText("الأولى · الآية ١")).toBeVisible();
       await expect.poll(offMiddle).toBeLessThanOrEqual(1);
-      expect(await size(verse)).toBeGreaterThan(await size(stage.locator(".listen-verse")));
+      expect(await size(verse)).toBeGreaterThan(
+        await size(stage.locator(".listen-text[aria-current]")),
+      );
       await press();
       await expect(controls).toHaveCSS("opacity", "1");
       await expect(stage).toHaveCSS("opacity", "1");
@@ -259,7 +261,7 @@ test("the ayah on the next page is asked for before the voice gets there, and ag
     if (/\/(?:lookup|texts\/ayahs)$/.test(request.url())) whole.push(request.url());
   });
   await enterListening(page);
-  const verse = page.locator(".listen-stage .listen-verse");
+  const verse = page.locator(".listen-text[aria-current]");
   await expect(verse).toContainText("أولى الأولى");
   // The reader warmed the page beside its own before this.
   const before = asked;
@@ -282,6 +284,99 @@ test("the ayah on the next page is asked for before the voice gets there, and ag
   await button(page, "بدون مؤقّت").click();
   await nextSurah;
   expect(whole).toEqual([]);
+});
+
+test.describe("the list of the ayahs on a phone", () => {
+  // With less motion the list is where it goes at once: what does not stay put shows in the next line of the test.
+  test.use({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    contextOptions: { reducedMotion: "reduce" },
+  });
+
+  test("stays where the reader scrolled it while the voice goes on, and a press recites from there", async ({
+    page,
+  }) => {
+    await stub(page);
+    // The player's elements are in no document: kept here, so that the test can end what is heard.
+    await page.addInitScript(() => {
+      const made: HTMLAudioElement[] = [];
+      Object.assign(window, { made });
+      window.Audio = class extends Audio {
+        constructor() {
+          super();
+          made.push(this);
+        }
+      };
+    });
+    const text = (ayah: number) => `${"كلمة ".repeat(12)}${ayah}`;
+    await page.route("**/api/mushaf/page/1", (route) =>
+      route.fulfill({
+        json: pageOf("1", {
+          surahs: [1],
+          ayahs: Array.from({ length: 7 }, (_, i) => ({
+            surah: 1,
+            ayah: i + 1,
+            key: 1001 + i,
+            page: 1,
+            text: text(i + 1),
+            section: 1,
+          })),
+          lines: lines(),
+          words: [],
+          markers: [],
+        }),
+      }),
+    );
+    await enterListening(page);
+    const list = page.locator(".listen-list");
+    const recited = page.locator(".listen-text[aria-current]");
+    const row = (ayah: number) => page.getByRole("button", { name: text(ayah) });
+    const small = page.locator(".listen-browse");
+    const slider = page.getByRole("slider", { name: "انتقل إلى آية" });
+    await button(page, "تشغيل التلاوة").click();
+    await expect(page.locator('[data-playing="true"]')).toBeVisible();
+    await expect(small).toHaveCount(0);
+
+    // Scrolled away from the voice, the controls make room, and the next ayah does not take the list along.
+    await list.hover();
+    await page.mouse.wheel(0, 5000);
+    const back = small.getByRole("button", { name: /عُد إلى موضع التلاوة/ });
+    await expect(back).toBeVisible();
+    await expect(slider).toBeHidden();
+    await expect(row(7)).toBeInViewport();
+    const top = await list.evaluate((node) => node.scrollTop);
+    await page.evaluate(() => {
+      const { made } = window as unknown as { made: HTMLAudioElement[] };
+      for (const audio of made) if (!audio.paused) audio.dispatchEvent(new Event("ended"));
+    });
+    await expect(back).toContainText("الآية ٢");
+    expect(await list.evaluate((node) => node.scrollTop)).toBe(top);
+    await back.click();
+    await expect(recited).toBeInViewport();
+    await expect(slider).toHaveValue("2");
+
+    // A press recites from its ayah, also out of a pause.
+    await button(page, "إيقاف مؤقّت").click();
+    await list.hover();
+    await page.mouse.wheel(0, 5000);
+    await row(6).click();
+    await expect(slider).toHaveValue("6");
+    await expect(page.locator('[data-playing="true"]')).toBeVisible();
+    await expect(small).toHaveCount(0);
+
+    // Held, it offers more, and is not pressed.
+    await row(5).click({ button: "right" });
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // The menu key asks for it without a press before.
+    await row(5).dispatchEvent("contextmenu");
+    await page.getByRole("dialog").getByRole("button", { name: "تكرار الآية" }).click();
+    await expect(page.locator(".pick-range")).toContainText("الآية ٥");
+    await expect(page.locator(".pick-range")).toContainText("آية واحدة");
+    await expect(slider).toHaveCount(0);
+  });
 });
 
 test("the listening screen puts the ayah beside the controls in a wide window without overflowing", async ({

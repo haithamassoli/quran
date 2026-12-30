@@ -1356,6 +1356,45 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       </div>
     );
   }
+  const studySheet = study && (
+    <StudySheet
+      page={study.source}
+      catalog={catalog}
+      ayah={study.ayah}
+      word={study.word}
+      segment={study.segment}
+      book={study.book}
+      passage={study.passage}
+      library={library}
+      tafsir={tafsir}
+      choices={studyChoices}
+      onChoices={setStudyChoices}
+      beside={beside(study)}
+      press={study.press}
+      // The memorization's page is an exercise, which waits.
+      free={mode !== "practice"}
+      onClose={closePanel}
+      onWordAudio={() => {
+        // The word is heard alone: a recitation still waiting for its player never starts over it.
+        callOff.current();
+        player?.pause();
+      }}
+      bridge={{
+        onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
+        onStudy: (ayah, source) => open({ type: "study", ayah, source, press: study.press }),
+        onListen: mode === "practice" ? undefined : listen,
+        // What sets the ayah apart would answer for a reader who recites it from memory.
+        onSimilar:
+          mode === "practice"
+            ? undefined
+            : (ayah, source) => open({ type: "similar", ayah, source, press: study.press }),
+        // The next page may come long after the press. The reader may have closed the panel by then, and be writing
+        // a note in another sheet: the word goes nowhere then.
+        onMove: (word, ayah, source) =>
+          setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
+      }}
+    />
+  );
   if (mode === "listening" && player) {
     return (
       <>
@@ -1364,8 +1403,11 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           page={page}
           player={player}
           choosing={choosing}
+          covered={study !== undefined}
+          onTafsir={(ayah, source) => open({ type: "study", ayah, source })}
           onExit={leaveListening}
         />
+        {studySheet}
         <Notices />
       </>
     );
@@ -1849,45 +1891,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
         )}
         {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
         {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
-        {study && (
-          <StudySheet
-            page={study.source}
-            catalog={catalog}
-            ayah={study.ayah}
-            word={study.word}
-            segment={study.segment}
-            book={study.book}
-            passage={study.passage}
-            library={library}
-            tafsir={tafsir}
-            choices={studyChoices}
-            onChoices={setStudyChoices}
-            beside={beside(study)}
-            press={study.press}
-            // The memorization's page is an exercise, which waits.
-            free={mode !== "practice"}
-            onClose={closePanel}
-            onWordAudio={() => {
-              // The word is heard alone: a recitation still waiting for its player never starts over it.
-              callOff.current();
-              player?.pause();
-            }}
-            bridge={{
-              onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
-              onStudy: (ayah, source) => open({ type: "study", ayah, source, press: study.press }),
-              onListen: mode === "practice" ? undefined : listen,
-              // What sets the ayah apart would answer for a reader who recites it from memory.
-              onSimilar:
-                mode === "practice"
-                  ? undefined
-                  : (ayah, source) => open({ type: "similar", ayah, source, press: study.press }),
-              // The next page may come long after the press. The reader may have closed the panel by then, and be writing
-              // a note in another sheet: the word goes nowhere then.
-              onMove: (word, ayah, source) =>
-                setOverlay((now) => (now === study ? { ...study, word, ayah, source } : now)),
-            }}
-          />
-        )}
+        {studySheet}
         {sheet?.type === "ayah" && (
           <AyahSheet
             catalog={catalog}

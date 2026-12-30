@@ -119,6 +119,26 @@ class RepeatingTest {
         }
 
     @Test
+    fun anAyahAskedForAloneIsNotThePageThatHasOnlyIt() =
+        runTest {
+            val controller = controller()
+            controller.playFrom(AyahKey(4, 176))
+            controller.setRepeat(repeatOf(RepeatScope.PAGE, AyahKey(4, 176), AyahKey(5, 2)))
+            runCurrent()
+            val state = controller.state.value
+            assertEquals(AyahKey(5, 2), RepeatDraft.of(state).repeat(state).to)
+            val draft = RepeatDraft.of(state, 176)
+            for (alone in listOf(draft, RepeatDraft.restored(draft.saved()))) {
+                assertEquals(RepeatScope.AYAH, alone.repeat(state).scope)
+                assertEquals(AyahKey(4, 176), alone.repeat(state).to)
+            }
+            // Page 48.
+            val page = state.copy(key = AyahKey(2, 282), repeat = repeatOf(RepeatScope.PAGE, AyahKey(2, 282)))
+            assertEquals(RepeatScope.PAGE, RepeatDraft.of(page).repeat(page).scope)
+            assertEquals(RepeatScope.AYAH, RepeatDraft.of(page, 282).repeat(page).scope)
+        }
+
+    @Test
     fun aRepeatEndsWhereTheReaderLeavesIt() =
         runTest {
             val controller = controller()

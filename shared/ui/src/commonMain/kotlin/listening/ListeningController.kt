@@ -370,6 +370,20 @@ internal class ListeningController(
         }
     }
 
+    /**
+     * An ayah pressed in the list: heard from its start, also out of a pause. The one the voice was paused in goes on
+     * from the same word instead, as the play button does.
+     */
+    fun listenFrom(place: Int) {
+        if (place !in 1..current.places) return
+        val excerpt = current.excerpt
+        when {
+            place == current.place && !current.playing -> play()
+            excerpt == null -> switch(AyahKey(current.key.surah, place), start = true)
+            else -> hear(excerpt.copy(mark = place - 1), start = true)
+        }
+    }
+
     fun selectAyah(number: Int) {
         AyahKey.of(current.key.surah, number)?.let { switch(it, current.playing) }
     }

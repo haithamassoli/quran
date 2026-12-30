@@ -1,7 +1,7 @@
 /**
  * «وضع الاستماع», ported from the native screen (`listening/ListeningScreen.kt` and its siblings). From the top:
  * «رجوع», the surah's artwork in a cookie shape, «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» and «قائمة
- * السور»; the ayah on its stage; the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
+ * السور»; the ayahs, which the reader scrolls and presses (ayah.tsx); the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
  * play and next; «تكرار», «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
  *
  * While a selected recitation is heard the header says so («تلاوة مختارة · الآيات ١٦–٣٦»), the slider and the steps go
@@ -16,6 +16,9 @@
  *
  * The surah's palette (palettes.ts) colours the artwork, the play button, the part of the slider already heard and
  * the «ألوان السورة» background, and moves into the next surah's colours with the recitation.
+ *
+ * While the reader looks through the ayahs of a phone held upright, a small bar stands in for the controls
+ * (browse-bar.tsx): the list gets their room, and gives it back with the way back to the voice.
  *
  * Left alone while the voice is heard, the header and the controls fade away and the ayah fills the screen over the
  * scene, which moves slowly behind it (rest.ts, ayah.tsx, sky.tsx).
@@ -49,12 +52,17 @@ import {
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
+import { notify } from "../notice";
+import { forget } from "../opening";
 import { afterRelease, primaryPress } from "../pointers";
 import { Sheet, SheetLook } from "../sheet";
-import type { Catalog, ReaderPage } from "../types";
+import type { Ayah, Catalog, ReaderPage } from "../types";
 import { WavySlider } from "../wavy-slider";
 import { SurahArtwork } from "./artwork";
-import { AyahStages } from "./ayah";
+import { AyahStages, pageWith } from "./ayah";
+import { AyahActions } from "./ayah-actions";
+import { type AyahScroller, type Browsing, following } from "./ayah-scroll";
+import { BrowseBar } from "./browse-bar";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
 import { ExcerptStrip, useExcerptLabels } from "./excerpts";
@@ -64,7 +72,7 @@ import { heardVoice, type Player, progressOf, type RecitationState as State } fr
 import { ReciterSheet } from "./reciter-sheet";
 import { recitedSurahs } from "./reciters";
 import { reachOf } from "./repeat";
-import { RepeatPicker, useRangeLabel } from "./repeat-picker";
+import { type Passage, passageAt, RepeatPicker, reaching, useRangeLabel } from "./repeat-picker";
 import { RepeatProgress, useRepeatNotice, useRound } from "./repeat-progress";
 import { useRest } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
@@ -121,7 +129,16 @@ function ReciterCard({ state, open }: { state: State; open: (panel: Panel) => vo
  * voice is heard and lies flat while paused or with reduced motion (wavy-slider.tsx). A `Slider` of @ui-sdk/react: the
  * arrows step an ayah, Page Up and Page Down ten, Home and End go to the first and the last.
  */
-function AyahSlider({ state, player }: { state: State; player: Player }) {
+function AyahSlider({
+  state,
+  player,
+  asked,
+}: {
+  state: State;
+  player: Player;
+  /** The reader moved the voice from here: the ayahs go along, also when they were scrolled away. */
+  asked: () => void;
+}) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const e = useTranslations("Excerpts");
@@ -136,7 +153,10 @@ function AyahSlider({ state, player }: { state: State; player: Player }) {
   const value = preview ?? at;
   const fraction = to > from ? (value - from) / (to - from) : 0;
   const go = (target: number) => {
-    if (target !== at) player.skip(target - at);
+    if (target !== at) {
+      player.skip(target - at);
+      asked();
+    }
     seek(undefined);
   };
   return (
@@ -185,13 +205,17 @@ function AyahSlider({ state, player }: { state: State; player: Player }) {
 }
 
 /** The recitation is what this screen is for: its button is the largest, and squarer while it plays. */
-function Transport({ state, player }: { state: State; player: Player }) {
+function Transport({ state, player, asked }: { state: State; player: Player; asked: () => void }) {
   const t = useTranslations("ListeningUi");
   const l = useTranslations("Listening");
   const { phase } = state;
   const { at } = progressOf(state, player.catalog);
   const [first, last] = reachOf(state, player.catalog);
   const active = phase === "playing" || phase === "loading";
+  const step = (delta: number) => {
+    player.skip(delta);
+    asked();
+  };
   const playLabel = active ? l("pause") : phase === "error" ? t("retry") : l("play");
   return (
     <div className="listen-transport">
@@ -201,7 +225,7 @@ function Transport({ state, player }: { state: State; player: Player }) {
         disabled={at <= first}
         aria-label={l("previous")}
         title={l("previous")}
-        onClick={() => player.skip(-1)}
+        onClick={() => step(-1)}
       >
         <SkipBack className="rtl:rotate-180" fill="currentColor" />
       </button>
@@ -222,7 +246,7 @@ function Transport({ state, player }: { state: State; player: Player }) {
         disabled={at >= last}
         aria-label={l("next")}
         title={l("next")}
-        onClick={() => player.skip(1)}
+        onClick={() => step(1)}
       >
         <SkipForward className="rtl:rotate-180" fill="currentColor" />
       </button>
@@ -342,6 +366,8 @@ export function Listening({
   page,
   player,
   choosing,
+  covered,
+  onTafsir,
   onExit,
 }: {
   catalog: Catalog;
@@ -349,6 +375,9 @@ export function Listening({
   player: Player;
   /** It opens on «القارئ» or «سرعة التلاوة», which the search of Settings leads to. */
   choosing: "reciter" | "speed" | undefined;
+  /** A sheet of the reader stands over it: the tafsir of an ayah. */
+  covered: boolean;
+  onTafsir: (ayah: Ayah, source: ReaderPage) => void;
   onExit: () => void;
 }) {
   const t = useTranslations("ListeningUi");
@@ -360,14 +389,19 @@ export function Listening({
   const phase = useSky();
   const screen = useRef<HTMLDivElement>(null);
   const heard = state.phase === "playing" || state.phase === "loading";
-  const [picking, setPicking] = useState(false);
-  const resting = useRest(heard && !panel && !picking, screen);
+  const [picking, setPicking] = useState<Passage>();
+  const [browsing, setBrowsing] = useState<Browsing>(following);
+  const scroller = useRef<AyahScroller>(null);
+  const asked = () => scroller.current?.ask();
+  const [held, setHeld] = useState<{ ayah: number; place: number; excerpt: string | undefined }>();
+  const alone = !panel && !picking && !held && !covered && !browsing.browsing;
+  const resting = useRest(heard && alone, screen);
   useRepeatNotice(player);
   const repeatTile = useRef<HTMLButtonElement>(null);
   const picked = useRef(false);
   const endPicking = () => {
     picked.current = true;
-    setPicking(false);
+    setPicking(undefined);
   };
   // The focus goes back to the tile, which is not there before the controls are.
   useEffect(() => {
@@ -390,6 +424,43 @@ export function Listening({
   const excerpt = state.excerpt?.info;
   const { detail } = useExcerptLabels(catalog);
   const info = catalog.surahs[surah - 1];
+  // The voice went on to another surah or recording, whose ayah at that place is another one.
+  if (held && (Math.floor(held.ayah / 1000) !== surah || held.excerpt !== excerpt?.id))
+    setHeld(undefined);
+  const listen = (place: number) => {
+    player.listenFrom(place);
+    asked();
+  };
+  const pick = (ayah?: number) => setPicking(passageAt(state, catalog, ayah));
+  const passage = picking && !excerpt && picking.surah === surah ? picking : undefined;
+  /** The keyboard goes on from the ayah when what it stood on goes. */
+  const comeBack = () => {
+    const row = screen.current?.querySelector<HTMLElement>(".listen-text[aria-current]");
+    asked();
+    row?.focus({ preventScroll: true });
+  };
+  // Its page may come late: by then the reader may have left the screen, or opened something else on it.
+  const tafsir = useRef<number>(undefined);
+  const busy = panel !== undefined || picking !== undefined || held !== undefined;
+  useEffect(() => {
+    if (!busy) return;
+    tafsir.current = undefined;
+    forget();
+  }, [busy]);
+  useEffect(
+    () => () => {
+      tafsir.current = undefined;
+    },
+    [],
+  );
+  const openTafsir = (key: number) => {
+    tafsir.current = key;
+    const wanted = () => tafsir.current === key;
+    pageWith(catalog, Math.floor(key / 1000), key % 1000).then(
+      ({ ayah, source }) => wanted() && onTafsir(ayah, source),
+      () => wanted() && notify(t("unavailable")),
+    );
+  };
   const juz = juzOf(catalog, surah, ayah);
   const details = excerpt
     ? [detail(excerpt)]
@@ -402,6 +473,7 @@ export function Listening({
       data-scene={scene}
       data-resting={resting || undefined}
       data-playing={state.phase === "playing"}
+      data-browsing={(browsing.browsing && !picking) || undefined}
       style={paletteStyle(surah)}
     >
       <Backdrop scene={scene} phase={phase} className="listen-screen-backdrop" />
@@ -427,7 +499,7 @@ export function Listening({
           title={t("surahs")}
           onClick={() => {
             // It may lead to another surah than the passage is in.
-            setPicking(false);
+            setPicking(undefined);
             show("surahs");
           }}
         >
@@ -440,7 +512,24 @@ export function Listening({
         state={state}
         name={info?.name ?? ""}
         resting={resting}
+        browsing={browsing}
+        chosen={passage && [passage.from, passage.to]}
+        scroller={scroller}
+        onBrowsing={setBrowsing}
+        onPress={(place) => (passage ? setPicking(reaching(passage, place)) : listen(place))}
+        onHold={(place) => {
+          if (!picking)
+            setHeld({
+              ayah: surah * 1000 + (excerpt?.ayahs[place - 1] ?? place),
+              place,
+              excerpt: excerpt?.id,
+            });
+        }}
+        comeBack={comeBack}
       />
+      {browsing.browsing && !picking && (
+        <BrowseBar player={player} state={state} browsing={browsing} comeBack={comeBack} />
+      )}
       <div className="listen-controls">
         {state.phase === "error" && (
           <div className="listen-error" role="alert">
@@ -450,18 +539,25 @@ export function Listening({
           </div>
         )}
         {picking && !excerpt ? (
-          <RepeatPicker player={player} state={state} onClose={endPicking}>
-            <Transport state={state} player={player} />
+          <RepeatPicker
+            player={player}
+            state={state}
+            passage={picking}
+            onChange={setPicking}
+            onDone={asked}
+            onClose={endPicking}
+          >
+            <Transport state={state} player={player} asked={asked} />
           </RepeatPicker>
         ) : (
           <>
             <ReciterCard state={state} open={show} />
-            <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} />
-            <Transport state={state} player={player} />
+            <AyahSlider key={excerpt?.id ?? surah} state={state} player={player} asked={asked} />
+            <Transport state={state} player={player} asked={asked} />
             <SceneActions
               state={state}
               open={show}
-              onRepeat={() => setPicking(true)}
+              onRepeat={() => pick()}
               repeatTile={repeatTile}
             />
             {excerpt ? (
@@ -478,6 +574,16 @@ export function Listening({
       </div>
       {/* The sheets wear the scene's colours, as the native ListeningSheetTheme.kt. */}
       <SheetLook value={{ className: "listening-sheet", style: paletteStyle(surah) }}>
+        {held && (
+          <AyahActions
+            catalog={catalog}
+            ayah={held.ayah}
+            onListen={() => listen(held.place)}
+            onRepeat={excerpt ? undefined : () => pick(held.ayah % 1000)}
+            onTafsir={() => openTafsir(held.ayah)}
+            onClose={() => setHeld(undefined)}
+          />
+        )}
         {panel === "surahs" && (
           <SurahList
             catalog={catalog}

@@ -13,12 +13,30 @@ class AyahFit(
     /** The width to break the lines at: the narrowest that adds none, so that no line is left with one word. */
     val width: Double,
     val lines: Int,
-    /** Whether the ayahs before and after it have room around it. */
-    val neighbours: Boolean = false,
 )
 
 /**
- * The text size of the ayah in listening mode: the largest its room can hold. The number of its letters says little
+ * The text size of the ayahs in the list of the listening screen: one for the whole surah, or the lines would jump from
+ * ayah to ayah. It grows with the [shortSide] of the window and not with the list's own room, which changes while the
+ * reader scrolls and turns. [scale] is the reader's own text size, 1 by default.
+ *
+ * @param width of a line. The widest word of the Quran with the number of its ayah fits one: no word is ever broken.
+ */
+fun ayahListSize(
+    shortSide: Double,
+    width: Double,
+    scale: Double = 1.0,
+): Double = minOf((shortSide * LIST_SHARE).coerceIn(LIST_SMALLEST, LIST_LARGEST) * scale, width / LIST_WIDEST)
+
+private const val LIST_SHARE = 0.075
+private const val LIST_SMALLEST = 26.0
+private const val LIST_LARGEST = 38.0
+
+/** «وَيَسۡتَخۡلِفَكُمۡ» is 4.3 times the text size, and three digits with their frame under 2. */
+private const val LIST_WIDEST = 6.4
+
+/**
+ * The text size of the ayah alone on the screen at rest: the largest its room can hold. The number of its letters says little
  * about that, as the marks count among them and the same ayah is one line on a tablet and five on a phone.
  *
  * Every width is measured once, at one size, and the lines are counted from there. Laying the text out at each size
@@ -32,24 +50,6 @@ class AyahWords(
     private val gap: Double,
 ) {
     private val widest = widths.maxOrNull() ?: 0.0
-
-    /**
-     * On its stage between the header and the controls, [width] × [height] without its margins. A longer ayah than
-     * the stage holds at the smallest size scrolls. [scale] is the reader's own text size, 1 by default.
-     */
-    fun onStage(
-        width: Double,
-        height: Double,
-        scale: Double = 1.0,
-    ): AyahFit {
-        val largest = maxOf(LARGEST * scale, minOf(width, height) * STAGE_SHARE)
-        val around = height - 2 * NEIGHBOUR_HEIGHT
-        if (height >= NEIGHBOURS_FROM) {
-            val fit = fit(width, around, SMALLEST * scale, largest)
-            if (fit.size >= COMFORTABLE * scale) return AyahFit(fit.size, fit.width, fit.lines, neighbours = true)
-        }
-        return fit(width, height, SMALLEST * scale, largest)
-    }
 
     /**
      * Alone on a screen of [width] × [height], read from further away. Margins are kept while the text stays
@@ -146,11 +146,8 @@ class AyahWords(
     }
 
     companion object {
-        /** Kept clear on each side of the ayah on its stage. */
+        /** Kept clear on each side of an ayah. */
         const val AYAH_MARGIN: Double = 22.0
-
-        /** The height of each of the two lines that show the ayahs around it. */
-        const val NEIGHBOUR_HEIGHT: Double = 56.0
 
         /** The text size of the line that names the surah and the ayah at rest. */
         fun captionSize(
@@ -166,11 +163,8 @@ class AyahWords(
             scale: Double = 1.0,
         ): Double = captionSize(width, height, scale) * CAPTION_LINES
 
-        private const val SMALLEST = 24.0
         private const val COMFORTABLE = 28.0
         private const val LARGEST = 35.0
-        private const val STAGE_SHARE = 0.075
-        private const val NEIGHBOURS_FROM = 292.0
 
         private const val REST_SMALLEST = 18.0
         private const val REST_LARGEST = 120.0

@@ -19,6 +19,7 @@ export {
   recitationSlip,
   vowelId,
   AyahWords,
+  ayahListSize,
   restCaptionSize,
   backupFileName,
   backupSourceOfBook,

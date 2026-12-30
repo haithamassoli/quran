@@ -214,6 +214,7 @@ private fun EntryProviderScope<NavKey>.listeningEntries(backStack: NavBackStack<
         ListeningScreen(
             onBack = { backStack.pop() },
             onOpenDownloads = { backStack.add(DownloadsRoute()) },
+            onOpenTafsir = { backStack.add(TafsirRoute(it.surah, it.ayah)) },
             first =
                 when {
                     route.voice -> ListeningSheet.VOICE

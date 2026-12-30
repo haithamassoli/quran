@@ -86,6 +86,7 @@ import kotlin.math.roundToInt
  * The passage being chosen in the listening mode, of one surah; nothing is repeated until it is confirmed.
  *
  * @property running what was repeated when the choice began: it may be complete by the time it is confirmed.
+ * @property alone it was asked for as one ayah: a page that has only it, or only it in this surah, is something else.
  */
 internal data class RepeatDraft(
     val surah: Int,
@@ -93,6 +94,7 @@ internal data class RepeatDraft(
     val to: Int,
     val times: Int,
     val running: ListeningRepeat? = null,
+    val alone: Boolean = false,
 ) {
     val count: Int get() = AyahKey(surah, 1).surahInfo.ayahCount
 
@@ -118,11 +120,11 @@ internal data class RepeatDraft(
      */
     fun repeat(state: ListeningState): ListeningRepeat =
         (state.repeat ?: running?.takeIf(state.reciter::recites))
-            ?.takeIf { it.within(surah) == from..to }
+            ?.takeIf { it.within(surah) == from..to && (!alone || it.scope == RepeatScope.AYAH) }
             ?.copy(times = times) ?: repeat()
 
     fun saved(): List<Int> =
-        listOf(surah, from, to, times) +
+        listOf(surah, from, to, times, if (alone) 1 else 0) +
             running
                 ?.run {
                     listOf(
@@ -144,18 +146,24 @@ internal data class RepeatDraft(
             return RepeatDraft(surah, range.first, range.last, state.repeat?.times ?: USUAL_TIMES, state.repeat)
         }
 
+        /** Of [ayah] alone, in the surah being heard. */
+        fun of(
+            state: ListeningState,
+            ayah: Int,
+        ) = of(state).copy(from = ayah, to = ayah, alone = true)
+
         /** The draft that [saved] gave these numbers for. */
         fun restored(numbers: List<Int>): RepeatDraft {
-            val (surah, from, to, times) = numbers
+            val (surah, from, to, times, alone) = numbers
             val running =
                 numbers.drop(DRAFT_NUMBERS).takeIf { it.isNotEmpty() }?.let { (scope, first, start, last, end) ->
                     ListeningRepeat(RepeatScope.entries[scope], AyahKey(first, start), AyahKey(last, end), times)
                 }
-            return RepeatDraft(surah, from, to, times, running)
+            return RepeatDraft(surah, from, to, times, running, alone = alone == 1)
         }
 
         /** Its own numbers, before those of what was repeated. */
-        private const val DRAFT_NUMBERS = 4
+        private const val DRAFT_NUMBERS = 5
     }
 }
 
@@ -421,6 +429,7 @@ internal fun RepeatChoices(
     draft: RepeatDraft,
     picker: RepeatPicker,
     controller: ListeningController,
+    asked: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     SystemBack { picker.draft = null }
@@ -460,6 +469,7 @@ internal fun RepeatChoices(
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 controller.setRepeat(draft.repeat(controller.state.value))
                 picker.draft = null
+                asked()
             }
             SceneChoice(stringResource(Res.string.repeat_none), chosen = false, stop, Modifier.weight(1f))
             SceneChoice(stringResource(Res.string.hifz_done), chosen = true, confirm, Modifier.weight(CONFIRM_SHARE))
