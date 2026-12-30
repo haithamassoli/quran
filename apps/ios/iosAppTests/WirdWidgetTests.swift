@@ -2,45 +2,185 @@ import Foundation
 import Testing
 import UserNotifications
 
-/// The widget «وردي» counts its own taps until the app takes them in, and the reminder of the wird answers from its
+/// The widget «وردي» counts its own presses until the app takes them in, and the reminder of the wird answers from its
 /// buttons. Both run without the Kotlin framework.
 struct WirdWidgetTests {
     /// A Sunday: 2026-12-20, as in `WirdCenterTest`.
     private static let sunday = 20_807
 
-    private static func day(_ day: Int = sunday, value: Int, tapped: Int, state: String = "part") -> SavedWirdDay {
+    /// A wird of the day as the app writes it: 15 minutes of reading, unless the test says otherwise.
+    private static func row(
+        _ id: String = "reading",
+        state: String = "due",
+        value: Int = 0,
+        target: Int = 15,
+        pages: ClosedRange<Int>? = nil,
+        tap: String = "minutes",
+        step: Int = 5,
+        tapped: Int = 0,
+        byHand: Int = 0,
+        seconds: Int = 0,
+        pageSeconds: Int = 0,
+        part: String = "plans"
+    ) -> SavedWirdRow {
+        SavedWirdRow(
+            id: id, name: id, state: state, value: value, target: target, first: pages?.lowerBound ?? 0,
+            last: pages?.upperBound ?? 0, whole: "كله", detail: "من \(target)", finished: "تم", tap: tap, step: step,
+            tapped: tapped, byHand: byHand, seconds: seconds, pageSeconds: pageSeconds, part: part
+        )
+    }
+
+    private static func surah(state: String = "due", value: Int = 0, tapped: Int = 0, byHand: Int = 0) -> SavedWirdRow {
+        row(
+            "surah:67", state: state, value: value, target: 3, tap: "surah.67", step: 1, tapped: tapped, byHand: byHand,
+            part: "67"
+        )
+    }
+
+    private static func khatma(value: Int = 0, tapped: Int = 0, byHand: Int = 0) -> SavedWirdRow {
+        row(
+            "khatma", value: value, target: 4, pages: (10 + value)...13, tap: "pages", step: 1,
+            tapped: tapped, byHand: byHand
+        )
+    }
+
+    private static func day(_ day: Int = sunday, state: String = "due", rows: [SavedWirdRow]) -> SavedWirdDay {
         SavedWirdDay(
-            day: day, state: state, value: value, target: 15, detail: "من ١٥ دقيقة", done: "أتممت وردك",
-            tap: "minutes", step: 5, tapped: tapped, alone: true
+            day: day, state: state, done: 0, asked: rows.count, share: 0, finished: "أتممت وردك", note: "يوم راحة",
+            rows: rows
         )
     }
 
-    // `value` already holds the taps the app took in: counting them again would finish a wird half read.
-    @Test("A day shows the taps the record does not have yet, once", arguments: [
-        (day(value: 5, tapped: 0), 0, 5, WirdShown.Mark.part(1.0 / 3)),
-        (day(value: 5, tapped: 0), 5, 10, .part(2.0 / 3)),
-        (day(value: 10, tapped: 5), 5, 10, .part(2.0 / 3)),
-        (day(value: 10, tapped: 5), 10, 15, .done),
-        // The record knows of more than the counter (a tap counted on another phone): never less than it says.
-        (day(value: 10, tapped: 10), 5, 10, .part(2.0 / 3)),
-        (day(value: 0, tapped: 0, state: "rest"), 0, 0, .off)
+    /// A wird, what the widget counted, and what it should show then.
+    struct Pending: Sendable {
+        let row: SavedWirdRow
+        let counts: [String: Int]
+        let value: Int
+        let byHand: Int
+    }
+
+    // `value` already holds the presses the app took in: counting them again would finish a wird half read.
+    @Test("A wird shows the presses the record does not have yet, once", arguments: [
+        Pending(row: row(value: 5, byHand: 5), counts: [:], value: 5, byHand: 5),
+        Pending(row: row(value: 5), counts: ["minutes": 5], value: 10, byHand: 5),
+        Pending(row: row(value: 10, tapped: 5, byHand: 5), counts: ["minutes": 5], value: 10, byHand: 5),
+        Pending(row: row(value: 10, tapped: 5, byHand: 5), counts: ["minutes": 10], value: 15, byHand: 10),
+        // Taken back since.
+        Pending(
+            row: row(value: 10, tapped: 10, byHand: 10), counts: ["minutes": 10, "minutes.back": 5], value: 5, byHand: 5
+        ),
+        // The counter began again, as after a backup of another phone was restored: never less than the record says.
+        Pending(row: row(value: 10, tapped: 10, byHand: 10), counts: ["minutes": 5], value: 10, byHand: 10)
     ])
-    func pendingTaps(day: SavedWirdDay, counted: Int, value: Int, mark: WirdShown.Mark) {
-        let shown = day.shown(counted: counted)
-        #expect(shown.value == value)
-        #expect(shown.mark == mark)
-        #expect(shown.text == (mark == .done ? "أتممت وردك" : day.detail))
+    func pending(test: Pending) {
+        let shown = Self.day(rows: [test.row]).shown(counts: test.counts)
+        #expect(shown.rows.map(\.value) == [test.value])
+        #expect(shown.rows.map(\.byHand) == [test.byHand])
+        #expect(shown.mark == (test.value == 15 ? .done : .part(Double(test.value) / 15)))
     }
 
-    // Taps on a surah would be counted for nothing the app takes in.
-    @Test("A surah has no +, and the other wirds have one")
-    func adds() {
-        let surah = SavedWirdDay(
-            day: Self.sunday, state: "due", value: 3, target: 12, detail: "سورة الكهف", done: "أتممت وردك",
-            tap: "surah", step: 0, tapped: 0, alone: true
+    // A page is of the khatma and of the reading at once, and of a reading in minutes at the reader's own pace.
+    @Test("A page counts for the khatma, moves its pages on, and adds its time to the reading")
+    func pages() {
+        let reading = Self.row(value: 4, seconds: 280, pageSeconds: 100)
+        let shown = Self.day(rows: [Self.khatma(value: 1), reading]).shown(counts: ["pages": 2])
+        #expect(shown.rows.map(\.value) == [3, 8])
+        #expect(shown.rows.first?.pages == 13...13)
+        #expect(shown.rows.last?.byHand == 0)
+        let inPages = Self.row(target: 5, tap: "pages", step: 1)
+        #expect(Self.day(rows: [Self.khatma(), inPages]).shown(counts: ["pages": 4]).rows.map(\.value) == [4, 4])
+        // Its days to come were planned from the page it stands on today.
+        let tomorrow = Self.day(Self.sunday + 1, rows: [Self.khatma()])
+        let counts = [Self.sunday: ["pages": 3]]
+        let earlier = WirdStore.pagesBefore(
+            Self.sunday + 1, in: [Self.day(rows: [Self.khatma(tapped: 1)]), tomorrow], counts: counts
         )
-        #expect(!surah.shown(counted: 0).adds)
-        #expect(Self.day(value: 5, tapped: 0).shown(counted: 0).adds)
+        #expect(tomorrow.shown(counts: [:], earlier: earlier).rows.first?.pages == 12...15)
+    }
+
+    // The record tells a mark from one taken back by the count alone, and only one that grew is news to it.
+    @Test("The count of a surah grows to the next odd one for a mark, to the next even one to undo it", arguments: [
+        (surah(), 0, false, 1, true),
+        (surah(), 2, false, 3, true),
+        (surah(tapped: 2), 0, false, 3, true),
+        (surah(state: "done", value: 3, tapped: 1, byHand: 1), 1, true, 2, false),
+        // Marked in the app.
+        (surah(state: "done", value: 3, byHand: 1), 0, true, 2, false),
+        // A second press before the widget was drawn again.
+        (surah(), 1, false, 1, true),
+        // Read in the app, it is no mark that could be taken back.
+        (surah(state: "done", value: 3), 0, true, 0, true)
+    ])
+    @MainActor
+    func surahs(row: SavedWirdRow, count: Int, back: Bool, next: Int, done: Bool) throws {
+        try withDefaults { defaults in
+            defaults.set(count, forKey: WirdTaps.key(day: Self.sunday, tap: row.tap))
+            #expect(WirdTaps.press(row, back: back, on: Self.sunday, in: defaults) == (next != count))
+            let counts = WirdTaps.all(in: defaults)[Self.sunday] ?? [:]
+            #expect(counts["surah.67"] ?? 0 == next)
+            #expect(Self.day(rows: [row]).shown(counts: counts).isDone == done)
+        }
+    }
+
+    @MainActor
+    @Test("A − takes back what was added by hand, here or in the app, and never more")
+    func takesBack() throws {
+        try withDefaults { defaults in
+            let row = Self.row(value: 12, byHand: 3)
+            @MainActor
+            func press(back: Bool) -> Bool { WirdTaps.press(row, back: back, on: Self.sunday, in: defaults) }
+            #expect(press(back: false))
+            #expect(press(back: true))
+            #expect(press(back: true))
+            #expect(!press(back: true))
+            #expect(WirdTaps.all(in: defaults) == [Self.sunday: ["minutes": 5, "minutes.back": 8]])
+        }
+    }
+
+    // A button that moved under the finger would count the second of two quick presses for another wird.
+    @Test("What is still to read comes first, but not in the moment after a press")
+    func order() throws {
+        let day = Self.day(rows: [Self.khatma(), Self.row(), Self.surah(state: "done", value: 3)])
+        let counts = ["pages": 4]
+        #expect(day.shown(counts: counts).rows.map(\.id) == ["reading", "khatma", "surah:67"])
+        #expect(day.shown(counts: counts).next?.id == "reading")
+        let held = day.shown(counts: counts, order: ["khatma", "reading", "surah:67"])
+        #expect(held.rows.map(\.id) == ["khatma", "reading", "surah:67"])
+        #expect(held.done == 2)
+    }
+
+    @Test("A day off shows what waits, a paused one what it stopped, and neither asks for anything")
+    func dayOff() {
+        let rest = Self.day(state: "rest", rows: [Self.row("surah:18", state: "rest", target: 0, tap: "", step: 0)])
+        let paused = Self.day(state: "paused", rows: [Self.row(state: "paused")])
+        #expect(rest.shown(counts: [:]).note == "يوم راحة")
+        #expect(rest.shown(counts: [:]).waiting.map(\.id) == ["surah:18"])
+        for shown in [rest, paused].map({ $0.shown(counts: [:]) }) {
+            #expect(shown.mark == .off)
+            let pressable = (shown.rows + shown.waiting).filter(\.counts)
+            #expect(pressable.isEmpty)
+        }
+        #expect(paused.shown(counts: [:]).note != nil)
+    }
+
+    // The app writes the new file only once it runs: until then an update must not empty the widget.
+    @Test("The file of the version before shows its one wird, and goes on counting for it")
+    func oldFile() throws {
+        let old = """
+            [{"day":20806,"state":"missed","value":0,"target":15,"detail":"من ١٥ دقيقة","done":"أتممت وردك",
+              "tap":"minutes","step":5,"tapped":0,"alone":true},
+             {"day":20807,"state":"due","value":10,"target":15,"detail":"من ١٥ دقيقة","done":"أتممت وردك",
+              "tap":"minutes","step":5,"tapped":5,"alone":true}]
+            """
+        let days = try JSONDecoder().decode([SavedWirdDay].self, from: Data(old.utf8))
+        let today = try #require(days.last)
+        #expect(today.shown(counts: ["minutes": 5]).rows.map(\.line) == ["١٠ من ١٥ دقيقة"])
+        let shown = today.shown(counts: ["minutes": 10])
+        #expect(shown.isDone)
+        #expect(shown.rows.first?.counts == true)
+        #expect(days.first?.shown(counts: [:]).mark == .due)
+        let saved = [Self.day(rows: [Self.khatma(), Self.surah()])]
+        #expect(try JSONDecoder().decode([SavedWirdDay].self, from: JSONEncoder().encode(saved)) == saved)
     }
 
     // The week of the app's screen starts on Saturday; the widget works it out itself on the midnights to come.
@@ -55,7 +195,7 @@ struct WirdWidgetTests {
     @Test("The widget picks today among the days written, and a dash for the days of its week not written")
     func picksTheDay() throws {
         let first = Self.sunday
-        let days = (first...first + 3).map { Self.day($0, value: 0, tapped: 0, state: "due") }
+        let days = (first...first + 3).map { Self.day($0, rows: [Self.row()]) }
         let (today, week) = try #require(WirdStore.week(of: first + 2, in: days))
         #expect(today.day == first + 2)
         let written: [Int?] = [nil, first, first + 1, first + 2, first + 3, nil, nil]
@@ -64,26 +204,43 @@ struct WirdWidgetTests {
         #expect(WirdStore.week(of: first + 4, in: days) == nil)
     }
 
-    // The app reads the counts back and never resets them; only the extension, the one writer, drops old ones.
     @MainActor
-    @Test("The counts of the + add up per day and kind, and those the app no longer reads are dropped")
-    func counts() throws {
+    private func withDefaults(_ body: @MainActor (UserDefaults) throws -> Void) throws {
         let suite = "wird.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        WirdTaps.add(5, of: "minutes", on: Self.sunday - 7, in: defaults)
-        WirdTaps.add(5, of: "minutes", on: Self.sunday - 6, in: defaults)
-        WirdTaps.add(1, of: "pages", on: Self.sunday, in: defaults)
-        WirdTaps.add(1, of: "pages", on: Self.sunday, in: defaults)
-        let recent = WirdTaps.recent(today: Self.sunday, in: defaults)
-        #expect(recent.map(\.day) == [Self.sunday - 6, Self.sunday])
-        #expect(recent.last?.counts == ["pages": 2, "minutes": 0, "tafsir": 0])
-        #expect(defaults.object(forKey: WirdTaps.key(day: Self.sunday - 7, tap: "minutes")) == nil)
+        try body(defaults)
     }
 
-    private static func alert(day: Int = sunday, answers: [String], part: String = "plans") -> ReminderAlert {
+    // The widget goes on for 40 days without the app, which then takes in every one of them.
+    @MainActor
+    @Test("The presses of all the days the widget knew are kept until the app reads them")
+    func counts() throws {
+        try withDefaults { defaults in
+            let khatma = Self.khatma()
+            for day in [Self.sunday - 41, Self.sunday - 40, Self.sunday, Self.sunday] {
+                #expect(WirdTaps.press(khatma, back: false, on: day, in: defaults))
+            }
+            #expect(WirdTaps.press(Self.surah(), back: false, on: Self.sunday, in: defaults))
+            defaults.set(1, forKey: WirdTaps.key(day: Self.sunday + 1, tap: "pages"))
+            // The day after belongs to a reader who flew west: the record would count it as today, and then again.
+            let recent = WirdTaps.recent(today: Self.sunday, in: defaults)
+            #expect(recent.map(\.day) == [Self.sunday - 40, Self.sunday])
+            #expect(recent.last?.counts == ["pages": 2, "surah.67": 1])
+        }
+    }
+}
+
+/// The reminder of «وردي».
+extension WirdWidgetTests {
+    private static func alert(
+        day: Int = sunday,
+        answers: [String],
+        part: String = "plans",
+        at date: Date = Date(timeIntervalSinceReferenceDate: 788_936_400)
+    ) -> ReminderAlert {
         ReminderAlert(
-            identifier: "reminders.event.1.0", date: Date(timeIntervalSinceReferenceDate: 788_936_400),
+            identifier: "reminders.event.1.0", date: date,
             title: "حان وردك", body: "ربع ساعة من القراءة", sound: "default", delivery: .notification,
             link: "wird", wird: .init(day: day, part: part, answers: answers)
         )
@@ -114,11 +271,38 @@ struct WirdWidgetTests {
         #expect(!Self.alert(answers: ["wird.pause"]).matches(pending))
         #expect(!Self.alert(day: Self.sunday + 1, answers: ["wird.read", "wird.pause"]).matches(pending))
         #expect(!Self.alert(answers: ["wird.read", "wird.pause"], part: "plans,67").matches(pending))
-        #expect(WirdActions.pending(on: Self.sunday, among: [pending]) == [pending.identifier])
-        #expect(WirdActions.pending(on: Self.sunday + 1, among: [pending]).isEmpty)
-        // «الملك» is still to be read when the khatma is done.
-        let surahs = ["67", "plans,67"].map { Self.alert(answers: ["wird.read"], part: $0).request }
-        #expect(WirdActions.pending(on: Self.sunday, among: surahs).isEmpty)
+    }
+
+    // One notification can be about several wirds, and «الملك» is still to be read when the khatma is done.
+    @Test("A reminder goes once all it is about is done, and only then", arguments: [
+        ("plans", ["pages": 4], true), ("plans", ["pages": 3], false), ("67", ["pages": 4], false),
+        ("plans,67", ["pages": 4], false), ("plans,67", ["pages": 4, "surah.67": 1], true),
+        ("", ["pages": 4], false), ("", ["pages": 4, "surah.67": 1], true)
+    ])
+    func answered(part: String, counts: [String: Int], gone: Bool) {
+        let shown = Self.day(rows: [Self.khatma(), Self.surah()]).shown(counts: counts)
+        let pending = Self.alert(answers: ["wird.read"], part: part).request
+        #expect(WirdActions.answered(on: Self.sunday, by: shown, among: [pending]).isEmpty == !gone)
+        #expect(WirdActions.answered(on: Self.sunday + 1, by: shown, among: [pending]).isEmpty)
+    }
+
+    @MainActor
+    @Test("A reminder the widget removed comes back as it was when that is taken back, unless its time has passed")
+    func returning() throws {
+        try withDefaults { defaults in
+            let day = Self.day(rows: [Self.khatma()])
+            let coming = Self.alert(answers: ["wird.read", "wird.pause"], at: .now + 3600)
+            let past = Self.alert(answers: ["wird.read"], at: .now - 3600)
+            DroppedReminders.save([coming.request, past.request], in: defaults)
+            let dropped = DroppedReminders.load(in: defaults)
+            func returning(_ counts: [String: Int]) -> [UNNotificationRequest] {
+                DroppedReminders.returning(on: Self.sunday, with: day.shown(counts: counts), among: dropped)
+            }
+            #expect(returning(["pages": 4]).isEmpty)
+            let back = try #require(returning(["pages": 4, "pages.back": 1]).first)
+            #expect(returning(["pages": 4, "pages.back": 1]).count == 1)
+            #expect(coming.matches(back))
+        }
     }
 
     // The reply takes the place of the answered notification: it must not ring again, and its «تراجع» must carry back

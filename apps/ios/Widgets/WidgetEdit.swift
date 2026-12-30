@@ -115,6 +115,88 @@ struct EditColorsAndDigits: WidgetEdit {
     var choice: WidgetChoice { .init(theme: theme.id, shade: shade.shade, digits: digits.digits) }
 }
 
+// MARK: - «ورد واحد»
+
+/// The wird a copy of «ورد واحد» is for.
+@available(iOSApplicationExtension 17.0, *)
+struct WirdPick: AppEntity {
+    /// Until the reader chooses one: the next still to read, one after the other.
+    static let next = Self(id: "", name: "التالي من أوراد اليوم")
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "الورد" }
+    static var defaultQuery: WirdPicks { WirdPicks() }
+
+    /// That of a row (`SavedWirdRow`), empty for `next`.
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { .init(title: "\(name)") }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+struct WirdPicks: EntityQuery {
+    /// Every wird has its row on every day, one that rests too.
+    private var wirds: [WirdPick] {
+        let today = LocalDay.number(of: .now)
+        let rows = WirdStore.load()?.first { $0.day == today }?.rows ?? []
+        return rows.filter { !$0.id.isEmpty }.map { WirdPick(id: $0.id, name: $0.name) }
+    }
+
+    /// A wird given up keeps its place, under the name of what the copy shows until the reader takes it up again.
+    func entities(for identifiers: [String]) async throws -> [WirdPick] {
+        let wirds = wirds
+        return identifiers.map { id in wirds.first { $0.id == id } ?? WirdPick(id: id, name: WirdPick.next.name) }
+    }
+
+    func suggestedEntities() async throws -> [WirdPick] { [.next] + wirds }
+
+    func defaultResult() async -> WirdPick? { .next }
+}
+
+/// Apart from `EditColorsAndDigits`, and so for a widget apart from «وردي»: that intent is of other widgets too, which
+/// would all ask for a wird, and a widget whose intent becomes another one stops drawing the copies already placed.
+@available(iOSApplicationExtension 17.0, *)
+struct EditWird: WidgetEdit {
+    static var title: LocalizedStringResource { "الورد وشكله" }
+    static var isDiscoverable: Bool { false }
+
+    @Parameter(title: "الورد")
+    var wird: WirdPick?
+
+    @Parameter(title: "اللون", default: .app)
+    var theme: ThemeChoice
+
+    @Parameter(title: "المظهر", default: .app)
+    var shade: ShadeChoice
+
+    @Parameter(title: "الأرقام", default: .app)
+    var digits: DigitsChoice
+
+    /// The system colours the Lock Screen.
+    static var parameterSummary: some ParameterSummary {
+        When(widgetFamily: .oneOf, [.accessoryCircular, .accessoryRectangular, .accessoryInline]) {
+            Summary {
+                \.$wird
+                \.$digits
+            }
+        } otherwise: {
+            Summary {
+                \.$wird
+                \.$theme
+                \.$shade
+                \.$digits
+            }
+        }
+    }
+
+    var choice: WidgetChoice {
+        .init(
+            theme: theme.id, shade: shade.shade, digits: digits.digits,
+            wird: wird.flatMap { $0.id.isEmpty ? nil : $0.id }
+        )
+    }
+}
+
 // MARK: - Timeline
 
 /// An entry of a widget with what its copy chose.

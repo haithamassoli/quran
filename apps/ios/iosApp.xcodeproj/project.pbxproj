@@ -82,6 +82,7 @@
 				WidgetSchedule.swift,
 				WirdActions.swift,
 				WirdCards.swift,
+				WirdTaps.swift,
 			);
 			target = A1B2C3D40000000000000072 /* iosAppTests */;
 		};

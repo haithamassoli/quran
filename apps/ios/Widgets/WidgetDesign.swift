@@ -47,6 +47,8 @@ extension EnvironmentValues {
     /// Set once for a widget, by `look`.
     @Entry var tones = Tones(style: SavedLooks.none.style(of: .prayer, common: false))
     @Entry var westernDigits = false
+    /// The wird this copy of «ورد واحد» is for; nil for the next still to read.
+    @Entry var pinnedWird: String?
 }
 
 /// Gives a widget its look: the colours and the digits its parts read from the environment.
@@ -60,6 +62,7 @@ private struct Look: ViewModifier {
         content
             .environment(\.tones, Tones(style: style))
             .environment(\.westernDigits, style.western)
+            .environment(\.pinnedWird, choice.wird)
             .arabicReminder(westernDigits: style.western)
     }
 }
