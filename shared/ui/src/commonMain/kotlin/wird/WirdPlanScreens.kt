@@ -69,7 +69,7 @@ internal fun WirdPlansScreen(
                     now.asks(one),
                     onClick = { doors.open(WirdEditRoute(one.kind, one.surah)) },
                     shape = shape,
-                    leading = { IconTile(one.kind.icon, mirrored = one.kind == WirdKind.TAFSIR) },
+                    leading = { IconTile(one.kind.icon) },
                 )
             }
         }

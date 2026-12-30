@@ -47,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_copy
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
 import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_star_outline
 import com.haithamassoli.aywabayan.ui.resources.saved_add_note
@@ -90,7 +91,7 @@ internal fun TafsirMarkButtons(
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         StarToggle(marks)
         MarkButton(
-            icon = Res.drawable.ic_note,
+            icon = if (marks?.note == null) Res.drawable.ic_note_outline else Res.drawable.ic_note,
             label = stringResource(if (marks?.note == null) Res.string.saved_add_note else Res.string.saved_edit_note),
             tint = if (marks?.note == null) AyWaBayanThemeTokens.colors.tint else AyWaBayanThemeTokens.colors.note.icon,
             enabled = marks != null,

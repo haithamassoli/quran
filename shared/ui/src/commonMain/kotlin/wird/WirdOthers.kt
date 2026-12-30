@@ -23,7 +23,6 @@ import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.hifz.MinuteForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -66,7 +65,7 @@ internal fun OtherWirds(
                 stand.line(),
                 onClick = { doors.read(now.goOn(stand)) },
                 shape = joinedShape(index, count),
-                leading = { RingedIcon(stand.share, stand.kind.icon, mirrored = stand.kind == WirdKind.TAFSIR) },
+                leading = { RingedIcon(stand.share, stand.kind.icon) },
                 trailing = {
                     if (stand.kind == WirdKind.SURAH) {
                         SurahCheck(stand, now.on.read, send)
@@ -120,11 +119,9 @@ internal fun HifzToday.line(quiet: Boolean): String =
 private fun RingedIcon(
     share: Float,
     icon: DrawableResource,
-    mirrored: Boolean = false,
 ) {
     SmallRing(share, 48.dp, 5.dp) {
-        val turned = if (mirrored) Modifier.mirroredInRtl() else Modifier
-        Icon(painterResource(icon), null, Modifier.size(22.dp).then(turned), tint = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
     }
 }
 

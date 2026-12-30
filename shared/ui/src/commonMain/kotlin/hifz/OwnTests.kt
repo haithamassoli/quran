@@ -47,7 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
-import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -121,7 +121,7 @@ private fun Options(
                     },
                     text = { Text(stringResource(Res.string.hifz_own_edit)) },
                     shape = MenuDefaults.leadingItemShape,
-                    leadingIcon = { Icon(painterResource(Res.drawable.ic_note), null) },
+                    leadingIcon = { Icon(painterResource(Res.drawable.ic_note_outline), null) },
                 )
                 DropdownMenuItem(
                     onClick = {

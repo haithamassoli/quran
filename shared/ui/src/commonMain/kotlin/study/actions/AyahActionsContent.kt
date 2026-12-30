@@ -49,8 +49,8 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_copy
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_similar
-import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
 import com.haithamassoli.aywabayan.ui.resources.listening_listen
@@ -331,7 +331,7 @@ private fun LibraryRows(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     CardRow(
-        icon = painterResource(Res.drawable.ic_study_library),
+        icon = painterResource(Res.drawable.ic_reader_tafsir),
         title = stringResource(Res.string.study_ayah_tafsir),
         onClick = onOpenLibrary,
     )

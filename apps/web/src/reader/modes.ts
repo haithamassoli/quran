@@ -15,21 +15,19 @@ import { TajweedMushaf } from "./tajweed-icon";
  * Each is its own key in `Reader` of ar.json, whose text is the accessible name of the mode button too.
  *
  * - `summary`: a line under the name in the menu, for a mode whose name does not say what it does.
- * - `directional`: the icon reads like text and turns in the RTL layout.
  * - `saved`: stored in `reader-mode`; the sessions are stored in `reader-session` instead.
  */
 export type Mode = "reading" | "tajweed" | "text" | "tafsir" | "practice" | "listening";
 interface ModeInfo {
   icon: LucideIcon;
   saved?: boolean;
-  directional?: boolean;
   summary?: "textSummary" | "practiceSummary";
 }
 export const modes: Record<Mode, ModeInfo> = {
   reading: { icon: BookOpen, saved: true },
   tajweed: { icon: TajweedMushaf, saved: true },
   text: { icon: ALargeSmall, saved: true, summary: "textSummary" },
-  tafsir: { icon: BookOpenText, saved: true, directional: true },
+  tafsir: { icon: BookOpenText, saved: true },
   practice: { icon: EyeOff, summary: "practiceSummary" },
   listening: { icon: Headphones },
 };

@@ -44,7 +44,6 @@ import com.haithamassoli.aywabayan.core.links.LinkMode
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -82,8 +81,6 @@ import org.jetbrains.compose.resources.stringResource
 internal enum class ReaderMode(
     val label: StringResource,
     val icon: DrawableResource,
-    /** The icon reads like text, from the start: mirrored in the RTL layout. */
-    val directional: Boolean = false,
     /** The view the next launch opens; null for a session, which is remembered apart. */
     val saved: PageMode? = null,
     /** A line under the name in the mode menu, for a mode whose name does not say what it does. */
@@ -97,12 +94,7 @@ internal enum class ReaderMode(
         saved = PageMode.TEXT,
         summary = Res.string.text_mushaf_mode_summary,
     ),
-    TAFSIR(
-        Res.string.study_tafsir_mode_toggle,
-        Res.drawable.ic_reader_tafsir,
-        directional = true,
-        saved = PageMode.TAFSIR,
-    ),
+    TAFSIR(Res.string.study_tafsir_mode_toggle, Res.drawable.ic_reader_tafsir, saved = PageMode.TAFSIR),
     PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off, summary = Res.string.practice_summary),
     LISTENING(Res.string.listening_mode, Res.drawable.ic_headphones),
     ;
@@ -322,7 +314,7 @@ internal fun ModeIcon(
     Icon(
         painterResource(mode.icon),
         description,
-        if (mode.directional) Modifier.size(24.dp).mirroredInRtl() else Modifier.size(24.dp),
+        Modifier.size(24.dp),
         tint = tint,
     )
 }

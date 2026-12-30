@@ -26,11 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.ui.designsystem.LargestFirst
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
@@ -102,8 +100,7 @@ internal fun StandMark(
         }
 
         stand.value == 0 -> {
-            val turned = if (stand.kind == WirdKind.TAFSIR) Modifier.mirroredInRtl() else Modifier
-            Icon(painterResource(stand.kind.icon), null, Modifier.size(icon).then(turned), tint)
+            Icon(painterResource(stand.kind.icon), null, Modifier.size(icon), tint)
         }
 
         else -> {

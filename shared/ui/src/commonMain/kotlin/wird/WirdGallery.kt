@@ -215,7 +215,7 @@ private fun OfferRow(
         offer.template.line(today),
         onClick = onClick,
         shape = shape,
-        leading = { IconTile(offer.template.icon, mirrored = offer.kind == WirdKind.TAFSIR) },
+        leading = { IconTile(offer.template.icon) },
         trailing = { OfferMark(offer.set) },
     )
 }

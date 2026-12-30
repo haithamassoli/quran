@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -177,7 +176,7 @@ private fun TafsirCard() {
             Icon(
                 painterResource(Res.drawable.ic_reader_tafsir),
                 null,
-                Modifier.size(20.dp).mirroredInRtl(),
+                Modifier.size(20.dp),
                 tint = colors.primary,
             )
             Text(

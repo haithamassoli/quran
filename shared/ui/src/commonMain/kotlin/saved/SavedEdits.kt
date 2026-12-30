@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_star_outline
 import com.haithamassoli.aywabayan.ui.resources.saved_add_note
@@ -133,7 +134,7 @@ internal fun SavedActions(
                 onClick = { marks?.toggleStar() },
             ),
             ActionTile(
-                icon = Res.drawable.ic_note,
+                icon = if (note == null) Res.drawable.ic_note_outline else Res.drawable.ic_note,
                 label = stringResource(Res.string.saved_note),
                 description =
                     stringResource(if (note == null) Res.string.saved_add_note else Res.string.saved_edit_note),

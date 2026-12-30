@@ -216,7 +216,7 @@ private struct WirdCard: View {
         Group {
             switch plan {
             case .unknown: OpenAppCard()
-            case .none: Message(text: "افتح «حفظي» ليُحسب لك ورد كل يوم", symbol: "book.fill")
+            case .none: Message(text: "افتح «حفظي» ليُحسب لك ورد كل يوم", symbol: "book")
             case .day(let day): portion(day)
             }
         }
@@ -238,7 +238,7 @@ private struct WirdCard: View {
                         spoken: "ورد الحفظ، أتممت \(spoken)"
                     )
                 } else {
-                    Badge(icon: Image(systemName: "book.fill"), size: small ? 48 : 56)
+                    Badge(icon: Image(systemName: "book"), size: small ? 48 : 56)
                 }
                 // A small ring has no room for the name and says it to a screen reader; the book alone names nothing.
                 if !small || !counted {
@@ -295,7 +295,7 @@ private struct AyahCard: View {
     /// The small widget has no room for the name and the ayah's place beside each other.
     private func header(_ reference: String) -> some View {
         HStack(spacing: 8) {
-            Badge(icon: Image(systemName: "book.fill"), size: 32)
+            Badge(icon: Image(systemName: "book"), size: 32)
             if family == .systemSmall {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("آية اليوم").font(.caption.bold())

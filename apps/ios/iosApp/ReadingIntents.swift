@@ -92,7 +92,7 @@ struct ReadingShortcuts: AppShortcutsProvider {
                 "تابع القراءة في \(.applicationName)"
             ],
             shortTitle: "تابع ختمتي",
-            systemImageName: "book.fill"
+            systemImageName: "book"
         )
         AppIntents.AppShortcut(
             intent: ResumeListening(),
