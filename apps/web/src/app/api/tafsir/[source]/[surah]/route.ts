@@ -11,7 +11,9 @@ export async function GET(request: Request, context: RouteContext<"/api/tafsir/[
   }
   try {
     const url = `https://web.wahy.net/api/source/${book.book}/${surah}`;
-    const result = await askUpstream(request, url, 60_000);
+    // As long as a surah of a recitation gets: several chapters share a slow line, and the browser gives up on one
+    // that has stopped (reader/study/wahy.ts), which ends this request too.
+    const result = await askUpstream(request, url, 300_000);
     if (result.ok && result.headers.get("content-type")?.startsWith("application/json")) {
       return relayed(result.body, "application/json", 86400);
     }

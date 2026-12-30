@@ -36,3 +36,63 @@ export function parseChapter(data: Record<string, Entry>, last: number): Chapter
   }
   return { passages, verses };
 }
+
+// 2 + 4 + 8 + 16 seconds: long enough for a tunnel, and for a server that is asked too much.
+const pauses = [2_000, 4_000, 8_000, 16_000];
+
+// A long chapter on a slow line that others share may take minutes: only one that brings nothing for this long fails.
+const stall = 30_000;
+
+/**
+ * Fetches the chapter at [url], and asks again after longer and longer pauses when that fails: the chapters that have
+ * arrived are not lost for one that has not. While nothing [hasBegun] to arrive there is nothing to lose, and a reader
+ * without a connection hears of it at once.
+ */
+export async function fetchPatiently(url: string, signal: AbortSignal, hasBegun: () => boolean) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetchChapter(url, signal);
+    } catch (error) {
+      const pause = pauses[attempt];
+      if (signal.aborted || pause === undefined || !hasBegun()) throw error;
+      await waited(pause, signal);
+    }
+  }
+}
+
+async function fetchChapter(url: string, signal: AbortSignal) {
+  const stalled = new AbortController();
+  const stop = () => stalled.abort(new Error("Stalled"));
+  let timer = setTimeout(stop, stall);
+  try {
+    const response = await fetch(url, { signal: AbortSignal.any([signal, stalled.signal]) });
+    if (!response.ok || !response.body) throw new Error("Download failed");
+    const arriving = response.body.pipeThrough(
+      new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+        transform(piece, stream) {
+          clearTimeout(timer);
+          timer = setTimeout(stop, stall);
+          stream.enqueue(piece);
+        },
+      }),
+    );
+    return await new Response(arriving).json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Resolves after [pause] milliseconds, or rejects as soon as [signal] is aborted. */
+function waited(pause: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, pause);
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
