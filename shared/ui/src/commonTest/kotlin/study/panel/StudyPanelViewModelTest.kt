@@ -214,6 +214,25 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aSwipeIntoALoadingSegmentOpensItsNearEnd() =
+        runTest {
+            viewModel().show(StudyPlace(StudySegment.AYAH, AyahTab.TAJWEED))
+            study.wordsGate = CompletableDeferred()
+            val viewModel = viewModel()
+
+            viewModel.arrive(StudyPlace(StudySegment.AYAH))
+            study.wordsGate?.complete(Unit)
+            advanceUntilIdle()
+
+            // The first tab, not the remembered one; and it is the one to come back to once the pager is there.
+            val first = StudyPlace(StudySegment.AYAH, AyahTab.MUKHTASAR)
+            assertEquals(first, viewModel.state.value.placeIn(StudySegment.AYAH))
+            viewModel.arrive(first)
+            viewModel.show(StudyPlace(StudySegment.WORD))
+            assertEquals(first, viewModel.state.value.placeIn(StudySegment.AYAH))
+        }
+
+    @Test
     fun aTabShownInPlaceOfAMissingOneDoesNotReplaceTheChoice() =
         runTest {
             viewModel().show(StudyPlace(StudySegment.WORD, WordTab.RASM))
@@ -221,10 +240,10 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             // The pager tells where it is, also when the reader did not move it.
             val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
             val second = viewModel(withoutRasm)
-            second.show(second.state.value.placeIn(StudySegment.WORD))
+            second.arrive(second.state.value.placeIn(StudySegment.WORD))
             assertEquals(WordTab.RASM, session.panelChoices.value.wordTab)
 
-            second.show(StudyPlace(StudySegment.WORD, WordTab.IRAB))
+            second.arrive(StudyPlace(StudySegment.WORD, WordTab.IRAB))
             assertEquals(WordTab.IRAB, session.panelChoices.value.wordTab)
         }
 

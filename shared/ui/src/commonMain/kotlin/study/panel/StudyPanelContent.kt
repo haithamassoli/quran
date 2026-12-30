@@ -62,6 +62,9 @@ internal interface StudyPanelActions {
     /** Opens the segment of [place] on its tab, or on the one it was left on when [place] names none. */
     fun show(place: StudyPlace)
 
+    /** A swipe came to [place]. In a segment that is still loading it opens the tab at the end it came in by. */
+    fun arrive(place: StudyPlace)
+
     fun selectTafsirBook(book: Int)
 
     fun selectIrabSource(source: IrabSource)
@@ -78,9 +81,9 @@ internal interface StudyPanelActions {
 /**
  * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: the header of every study
  * sheet, naming what is studied, a segmented control (الكلمة، الآية، الصفحة، علوم السورة), the segment's tabs, the
- * scrolling text of the selected tab, which a swipe changes too ([StudyPlacePager]), and a toolbar that steps to the previous or next word, ayah, page or surah. In
- * الكلمة and الآية the header has the ayah's buttons ([PanelAyahButtons]); the page and the surah have no single ayah
- * to act on.
+ * scrolling text of the selected tab, which a swipe changes too ([StudyPlacePager]), and a toolbar that steps to the
+ * previous or next word, ayah, page or surah. In الكلمة and الآية the header has the ayah's buttons
+ * ([PanelAyahButtons]); the page and the surah have no single ayah to act on.
  *
  * The panel keeps a fixed height, so switching tabs does not resize the sheet.
  */
@@ -91,7 +94,7 @@ internal fun StudyPanelContent(
     actions: StudyPanelActions,
     ayahActions: PanelAyahActions,
 ) {
-    val places = rememberStudyPlaces(state, onSwipe = actions::show)
+    val places = rememberStudyPlaces(state, onSwipe = actions::arrive)
     val open = { place: StudyPlace ->
         places.jumpTo(place)
         actions.show(place)
@@ -109,7 +112,7 @@ internal fun StudyPanelContent(
             onSelect = { open(state.placeIn(StudySegment.entries[it])) },
         )
         Box(Modifier.fadesInOn(state.segment)) { SegmentTabs(state, onSelect = open) }
-        StudyPlacePager(places, Modifier.weight(1f)) { place ->
+        StudyPlacePager(places, state.steps, Modifier.weight(1f)) { place ->
             when (place.segment) {
                 StudySegment.WORD -> WordSegment(state.word, place.tab as? WordTab, playback, actions)
                 StudySegment.AYAH -> AyahSegment(state.ayah, place.tab as? AyahTab, actions)
