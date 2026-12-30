@@ -65,6 +65,12 @@ internal class FakeSettingsRepository(
         doNotDisturb.value = enabled
     }
 
+    override val wirdByPrayer = MutableStateFlow(false)
+
+    override suspend fun setWirdByPrayer(byPrayer: Boolean) {
+        wirdByPrayer.value = byPrayer
+    }
+
     override val sharing = MutableStateFlow(SharePreferences())
 
     override suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences) {

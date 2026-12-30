@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +31,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdBar
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -53,6 +57,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_year_minutes
 import com.haithamassoli.aywabayan.ui.resources.wird_year_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_year_tafsir
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A bar for each day, over what was asked of it. A tap on one opens the day. */
@@ -83,44 +88,62 @@ internal fun WeekBars(
     }
 }
 
-/** Twelve bars, each a month's total. */
+/** Twelve bars, each a month's total of one wird. */
 @Composable
-internal fun YearBars(
+internal fun ColumnScope.YearBars(
     progress: WirdProgress,
     today: Int,
 ) {
-    val most = progress.bars.maxOf { it.value }.coerceAtLeast(1)
+    MonthBars(progress.bars.map { it.day to it.value }, today) { counted(it, formsOf(progress.pages)) }
+    MonthsHint(
+        when {
+            progress.kind == WirdKind.TAFSIR -> Res.string.wird_year_tafsir
+            progress.pages -> Res.string.wird_year_pages
+            else -> Res.string.wird_year_minutes
+        },
+    )
+}
+
+/**
+ * A bar for each of [months], as the first day of it and its amount, which [said] puts in words.
+ *
+ * @param numbered whether the amounts stand over the bars, where they are few enough of digits to.
+ */
+@Composable
+internal fun MonthBars(
+    months: List<Pair<Int, Int>>,
+    today: Int,
+    numbered: Boolean = false,
+    said: @Composable (Int) -> String,
+) {
+    val most = months.maxOf { it.second }.coerceAtLeast(1)
     val now = LocalDate.fromEpochDays(today)
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            progress.bars.forEachIndexed { index, bar ->
-                val name = stringResource(MonthNames[index])
-                val said = counted(bar.value, formsOf(progress.pages))
-                Column(
-                    Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$name، $said" },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Bar(bar.value / most.toFloat(), 0f, 18.dp)
-                    val first = LocalDate.fromEpochDays(bar.day)
-                    BarLabel((index + 1).toArabicIndicDigits(), first.year == now.year && first.month == now.month)
-                }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        months.forEachIndexed { index, (day, amount) ->
+            val label = spoken(stringResource(MonthNames[index]), said(amount))
+            Column(
+                Modifier.weight(1f).clearAndSetSemantics { contentDescription = label },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (numbered) BarLabel(if (amount == 0) "" else amount.toArabicIndicDigits(), now = true)
+                Bar(amount / most.toFloat(), 0f, 18.dp)
+                val first = LocalDate.fromEpochDays(day)
+                BarLabel((index + 1).toArabicIndicDigits(), first.year == now.year && first.month == now.month)
             }
         }
-        Text(
-            stringResource(
-                when {
-                    progress.kind == WirdKind.TAFSIR -> Res.string.wird_year_tafsir
-                    progress.pages -> Res.string.wird_year_pages
-                    else -> Res.string.wird_year_minutes
-                },
-            ),
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
     }
+}
+
+@Composable
+internal fun MonthsHint(text: StringResource) {
+    Text(
+        stringResource(text),
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        color = AyWaBayanThemeTokens.colors.secondaryText,
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -177,11 +200,26 @@ internal fun MonthDays(
     today: Int,
     openDay: (Int) -> Unit,
 ) {
-    val empty = progress.first - weekStart(progress.first)
-    val cells = List(empty) { null } + progress.bars
     // Lower on a phone on its side, where five weeks would else not be seen at once.
     val low = LocalWindowShape.current.sideways
     Column(verticalArrangement = Arrangement.spacedBy(if (low) 2.dp else 6.dp)) {
+        MonthGrid(progress.first, progress.bars, if (low) 2.dp else 6.dp) {
+            MonthDay(it, progress, today, if (low) 36.dp else 40.dp, openDay)
+        }
+        Legend()
+    }
+}
+
+/** The [days] of a month from its [first] on, in the columns of their weekdays from Saturday. */
+@Composable
+internal fun <T> MonthGrid(
+    first: Int,
+    days: List<T>,
+    gap: Dp,
+    cell: @Composable (T) -> Unit,
+) {
+    val cells = List(first - weekStart(first)) { null } + days
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
             for (day in WeekFromSaturday) {
                 Text(
@@ -197,12 +235,11 @@ internal fun MonthDays(
             Row(Modifier.fillMaxWidth()) {
                 for (at in 0 until DAYS_IN_WEEK) {
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        week.getOrNull(at)?.let { MonthDay(it, progress, today, if (low) 36.dp else 40.dp, openDay) }
+                        week.getOrNull(at)?.let { cell(it) }
                     }
                 }
             }
         }
-        Legend()
     }
 }
 

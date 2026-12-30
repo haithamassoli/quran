@@ -50,6 +50,7 @@ internal class DataStoreSettingsRepository(
     ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
     OpenSessions by DataStoreOpenSessions(dataStore),
     SimilarSettings by DataStoreSimilarSettings(dataStore),
+    WirdViewSettings by DataStoreWirdViewSettings(dataStore),
     UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore),
     DeviceConsents by DataStoreDeviceConsents(device) {
     private val preferences = dataStore.readPreferences()
@@ -204,6 +205,7 @@ internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val SIMILAR_MARKS = booleanPreferencesKey("similar_marks")
 internal val SIMILAR_EVERYWHERE = booleanPreferencesKey("similar_everywhere")
+internal val WIRD_BY_PRAYER = booleanPreferencesKey("wird_by_prayer")
 internal val LAST_PAGE = intPreferencesKey("last_page")
 
 /** When [LAST_PAGE] was turned to, in milliseconds since the Unix epoch: of two devices the later page counts. */
@@ -390,6 +392,17 @@ private class DataStoreSimilarSettings(
 
     override suspend fun setSimilarEverywhere(everywhere: Boolean) {
         dataStore.edit { preferences -> preferences[SIMILAR_EVERYWHERE] = everywhere }
+    }
+}
+
+private class DataStoreWirdViewSettings(
+    private val dataStore: DataStore<Preferences>,
+) : WirdViewSettings {
+    override val wirdByPrayer: Flow<Boolean> =
+        dataStore.readPreferences().map { it[WIRD_BY_PRAYER] ?: false }.distinctUntilChanged()
+
+    override suspend fun setWirdByPrayer(byPrayer: Boolean) {
+        dataStore.edit { it[WIRD_BY_PRAYER] = byPrayer }
     }
 }
 

@@ -45,6 +45,8 @@
     <string name="wird_fact_from">البداية</string>
     <string name="wird_fact_end">الختام</string>
     <string name="wird_fact_length">المدة</string>
+    <string name="wird_fact_read">قرأت</string>
+    <string name="wird_fact_khatma">من الختمة</string>
     <!-- Where a new khatma begins -->
     <string name="wird_starts">تبدأ من</string>
     <string name="wird_starts_here">حيث تقرأ الآن</string>
@@ -68,7 +70,6 @@
     <!-- A surah in a row of the widget -->
     <string name="wird_surah_due">لم تُقرأ بعد</string>
     <string name="wird_surah_done">قُرئت</string>
-    <string name="wird_next">التالي: %1$s</string>
     <!-- Today -->
     <!-- «من ١٥ دقيقة», under what was read -->
     <string name="wird_of_minutes">من %1$s</string>
@@ -80,6 +81,31 @@
     <string name="wird_rest">يوم راحة</string>
     <!-- An amount of none, in the narrow row of a weekday -->
     <string name="wird_rest_short">راحة</string>
+    <!-- What is left of the day. The verb goes with the noun, and the plural of a thing is feminine. -->
+    <string name="wird_left_one">بقي ورد واحد</string>
+    <string name="wird_left_two">بقي وردان</string>
+    <string name="wird_left_few">بقيت %1$s أوراد</string>
+    <string name="wird_left_many">بقي %1$s وردًا</string>
+    <string name="wird_day_free">لا ورد في هذا اليوم</string>
+    <!-- How today is laid out -->
+    <string name="wird_as_list">قائمة</string>
+    <string name="wird_as_prayers">الصلوات</string>
+    <string name="wird_after_prayer">بعد %1$s</string>
+    <string name="wird_prayers_hint">توزيع مقترح لا أكثر، والمقدار يُحسب لليوم كله.</string>
+    <!-- The button of a wird: before anything of it is read, and after -->
+    <string name="wird_read">اقرأ</string>
+    <string name="wird_go_on">أكمل</string>
+    <string name="wird_read_of">قرأت %1$s من %2$s</string>
+    <!-- «بقيت ١٢ صفحة», before the pages themselves -->
+    <string name="wird_left">بقيت %1$s</string>
+    <!-- The days of the week, for a screen reader: how many wirds of a day are done -->
+    <string name="wird_done_of">تم %1$s من %2$s</string>
+    <!-- The wirds today does not ask for -->
+    <string name="wird_other_days">في أيام أخرى</string>
+    <string name="wird_in_days">بعد %1$s</string>
+    <string name="wird_next_on">موعده القادم: %1$s</string>
+    <string name="wird_day_add">أضف ما قرأته</string>
+    <string name="wird_back_today">العودة إلى اليوم</string>
     <!-- In place of a zero, which in this font is a small dot that nobody reads as a number -->
     <string name="wird_not_begun">لم تبدأ بعد</string>
     <!-- And how much is asked for, in a row: «لم تبدأ بعد · ١٥ دقيقة» -->
@@ -91,11 +117,10 @@
     <!-- A juz or some surahs, which are no khatma of the mushaf -->
     <string name="wird_part_done">أتممت ما نويت قراءته، تقبّل الله</string>
     <string name="wird_khatma_again">ابدأ ختمة جديدة</string>
-    <string name="wird_continue">تابع القراءة</string>
     <string name="wird_by_hand">من مصحفي</string>
-    <string name="wird_add_to">أضف إلى %1$s</string>
     <string name="wird_none_now">لا ورد لك الآن</string>
     <string name="wird_edit">تعديل الأوراد</string>
+    <string name="wird_edit_one">تعديل الورد</string>
     <string name="wird_paused">وردك متوقف</string>
     <string name="wird_paused_until">يعود %1$s</string>
     <string name="wird_paused_open">يعود متى شئت</string>
@@ -193,6 +218,10 @@
     <string name="wird_week">أسبوع</string>
     <string name="wird_month">شهر</string>
     <string name="wird_year">سنة</string>
+    <string name="wird_all">كل الأوراد</string>
+    <string name="wird_none_then">لا أوراد في هذه الفترة</string>
+    <string name="wird_ahead">قادم</string>
+    <string name="wird_dots">نقطة لكل ورد، وتمتلئ إذا أتممته</string>
     <string name="wird_this_week">هذا الأسبوع</string>
     <string name="wird_last_week">الأسبوع الماضي</string>
     <string name="wird_range">%1$s إلى %2$s</string>
@@ -218,6 +247,7 @@
     <string name="wird_year_minutes">دقائق القراءة في كل شهر</string>
     <string name="wird_year_pages">الصفحات في كل شهر</string>
     <string name="wird_year_tafsir">دقائق التفسير في كل شهر</string>
+    <string name="wird_year_days">الأيام التي أتممتها في كل شهر</string>
     <string name="wird_day_nothing">لا قراءة في هذا اليوم</string>
     <string name="wird_day_by_hand">منها بيدك %1$s</string>
     <!-- «١ س و١٤ د», «٤٠ د»: hours and minutes where the full words do not fit -->
@@ -249,6 +279,12 @@
     <string name="wird_khatmas_two">ختمتين</string>
     <string name="wird_khatmas_few">%1$s ختمات</string>
     <string name="wird_khatmas_many">%1$s ختمة</string>
+    <!-- How many a day has -->
+    <string name="wird_wirds_one">ورد واحد</string>
+    <string name="wird_wirds_two">وردان</string>
+    <string name="wird_wirds_few">%1$s أوراد</string>
+    <string name="wird_wirds_many">%1$s وردًا</string>
+    <string name="wird_wirds_other">%1$s ورد</string>
     <!-- «١٢ يناير», and with its year when that is another -->
     <string name="wird_date">%1$s %2$s</string>
     <string name="wird_date_year">%1$s %2$s %3$s</string>

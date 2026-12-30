@@ -1,20 +1,35 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconToggleButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
@@ -25,12 +40,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetTitle
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.WeekdayNames
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.wird_back_any
 import com.haithamassoli.aywabayan.ui.resources.wird_back_on
 import com.haithamassoli.aywabayan.ui.resources.wird_back_tomorrow
@@ -46,7 +63,9 @@ import com.haithamassoli.aywabayan.ui.resources.wird_pause_three
 import com.haithamassoli.aywabayan.ui.resources.wird_pause_today
 import com.haithamassoli.aywabayan.ui.resources.wird_pause_week
 import com.haithamassoli.aywabayan.ui.resources.wird_rest
+import com.haithamassoli.aywabayan.ui.resources.wird_surah_check
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How long the wirds stop. Each choice says when they come back. */
@@ -75,7 +94,7 @@ internal fun PauseSheet(
     }
 }
 
-/** One day of the week, the month or the strip of today. */
+/** What was read on one day, which can still be added to. */
 @Composable
 internal fun DaySheet(
     now: WirdShown,
@@ -120,6 +139,41 @@ internal fun DaySheet(
     }
 }
 
+/**
+ * Marks a surah as read on the day [read], or takes the mark back. One the app saw read whole stays checked: there is no
+ * mark on it to take.
+ */
+@Composable
+private fun SurahCheck(
+    stand: WirdStand,
+    read: WirdDay,
+    send: (WirdCommand) -> Unit,
+) {
+    val surah = stand.surah ?: return
+    val scheme = MaterialTheme.colorScheme
+    val mark = rememberSurahMark(send)
+    val inApp = surah in read.surahs
+    val label = stringResource(Res.string.wird_surah_check, surahTitle(surah))
+    val checked = inApp || surah in read.handSurahs
+    // An empty circle until then: a check in it, however faint, reads as done.
+    OutlinedIconToggleButton(
+        checked = checked,
+        onCheckedChange = { mark(read.day, surah, it) },
+        enabled = !inApp,
+        shapes = IconButtonDefaults.toggleableShapes(),
+        modifier = Modifier.size(48.dp).semantics { contentDescription = label },
+        border = if (checked) null else BorderStroke(2.dp, scheme.outline),
+        colors =
+            IconButtonDefaults.outlinedIconToggleButtonColors(
+                checkedContainerColor = scheme.primary,
+                checkedContentColor = scheme.onPrimary,
+                // Not faint: it is as done as one marked by hand.
+                disabledContainerColor = scheme.primary,
+                disabledContentColor = scheme.onPrimary,
+            ),
+    ) { if (checked) Icon(painterResource(Res.drawable.ic_check), null) }
+}
+
 @Composable
 private fun WirdStand.dayLine(): String =
     when {
@@ -135,6 +189,23 @@ private fun WirdStand.dayLine(): String =
 
         else -> stringResource(state.said ?: Res.string.wird_rest)
     }
+
+/** A line of a plan: what it is, and what it comes to at the other end, or under it in large text. */
+@Composable
+internal fun FactRow(
+    label: StringResource,
+    value: String,
+) {
+    val words = @Composable { Text(value, style = MaterialTheme.typography.titleMediumEmphasized) }
+    val stacked = LocalDensity.current.fontScale >= STACKED_FROM
+    SegmentedListItem(
+        shapes = ListItemDefaults.shapes(),
+        colors = settingsItemColors(),
+        verticalAlignment = Alignment.CenterVertically,
+        trailingContent = words.takeIf { !stacked },
+        supportingContent = words.takeIf { stacked },
+    ) { Text(stringResource(label)) }
+}
 
 /** A sheet of «وردي»: its title and [lead], then the [content], beside them on a phone on its side. */
 @Composable

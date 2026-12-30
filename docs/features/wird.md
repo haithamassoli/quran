@@ -18,15 +18,19 @@ paths:
 A daily portion of reading, of a khatma or of tafsir, or a surah on days of its own, counted while the reader reads.
 It opens from «الأدوات» or the rail. Once there is a wird, a small ring in the reader's bars opens it too.
 
+## The screen on the phones
+
+- «اليوم» gives every wird a row of the same size, those of other days too: the reader sees which ones they have.
+- «الصلوات» lays the day out after the five prayers. It only suggests: the day keeps one count and one reminder, and
+  what is read at any hour fills the first parts. The choice stays on the device.
+- «حفظي» counts in what is left of today, but not in the rings of the week nor in «تقدّمي».
+
 ## Beginning one
 
-- The first screen is a list of ready wirds, and «أضف وردًا» opens the same list later, under the wirds of the day and
-  in «تعديل الأوراد». It is in words because the + beside a wird adds what was read. Each shows what it
-  comes to before it begins, and what it changes of the wirds there are. «ورد مخصص» makes one by hand, on the page that
-  also changes it afterwards.
+- The first screen is a list of ready wirds, and «أضف وردًا» opens the same list later. Each shows what it comes to
+  before it begins, and what it changes of the wirds there are. «ورد مخصص» makes one by hand.
 - There is one khatma, one reading and one tafsir at a time, and any number of surahs. A ready wird of a kind the
   reader has takes the place of its amount; a khatma under way keeps its page.
-- What a wird comes to a prayer is a hint. A day has one portion of it and one reminder, not five.
 - «ختمة رمضان» is offered from two months before until too few of its days are left, and not to who is in the middle
   of another khatma: it would throw away their place.
 - The ones under «الحفظ» are [goals of «حفظي»](goal.md), which has a portion of its own: no wird begins.
@@ -61,7 +65,7 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 
 ## A surah on its days
 
-- Only the days it is asked for show it. On a day that asks for nothing, the screen names the next one.
+- Only its own days ask for it. On the others the phones name its next day; the web only if the day asks for nothing.
 - It is done once all its pages were read in the app that day, in any order. A page or two of a long surah turned too
   fast are forgiven once its last page was read.
 - Its check mark says it was read elsewhere: it adds no pages and no minutes. «أتممت الورد» and the answer of the
@@ -71,7 +75,7 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 ## How a day is judged
 
 - The first wird there is leads: khatma, then reading, then tafsir, then the surahs of the day, one still to read
-  before one that is done. Its ring is the one in the bars and on the widget.
+  before one that is done. Its ring is the one in the bars.
 - A changed amount holds from today; the days before are judged by the old one.
 - A day of rest, a pause and an open wird are never missed. Neither is the day a wird began, and today counts only
   once it is done.
@@ -81,12 +85,12 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 
 ## Reminder and widget
 
-- On the phones «تذكير بوردي» is off at first and offered with each ready wird while it is («ذكّرني به», and «ذكّرني بأورادي» beside
-  others, which it turns on for as well), and on the screen during the first week. It is also in «تعديل الأوراد» and in
-  [«الإشعارات والأذان»](reminders.md), on the web in «الإشعارات» alone.
+- On the phones «تذكير بوردي» is off at first and offered with each ready wird while it is, and on the screen during
+  the first week. It is also in «تعديل الأوراد» and in [«الإشعارات والأذان»](reminders.md), on the web in «الإشعارات»
+  alone.
 - All the wirds share one reminder. Only a surah can have a time of its own, and what falls on one time comes as one
   notification. «الكهف» comes after Fajr unless the reader chose otherwise: after Isha its day would be over. «الملك»
-  comes after Isha, whenever the others do. These times stay on the device, as the other reminders do.
+  comes after Isha, whenever the others do.
 - Its text gives the whole portion, not what is left. What is done, paused or free has none. An answer to one
   that came before a pause still counts.
 - Its buttons (phones only) work with the app closed, and the reply takes its place without a sound. «قرأت من مصحفي» adds what the
@@ -102,19 +106,19 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 ## Where the web differs
 
 - It has no widget, and hides the ring in a very narrow window.
-- Reading by hand is added to today only; on the phones a tap on an earlier day adds to that one too.
+- Reading by hand is added to today only; on the phones an earlier day has «أضف ما قرأته» too.
 
 The record is in the backup and [synced](../internals/sync.md): what two devices read on one day adds up.
 
 ## Check
 
-- A ready wird over one there is: the note in its preview, and the page a khatma goes on from.
 - «الكهف» alone: on a Friday, on another day, marked and taken back, and what the widget and the reminder say.
 - Complete the day by reading, then by hand, then from the widget with the app closed: ring, week and reminder agree.
 - Pause, and look at the ring in the bars, the widget and the row of «حفظي».
 - A khatma that starts later, a finished one, a day of rest, and a wird of tafsir alone (no «من مصحفي»).
 - Leave a page open without touching it: the count stops after some minutes. Open a sheet over it: at once.
-- A phone on its side: the ring, the week and the button are seen without scrolling, down to the 310 points Chrome
-  leaves on Android. Turn the phone with a form open, or a question over it: what was chosen stays.
+- A phone on its side, down to a height of 310: the week and the first wirds (on the web the ring and the button) are
+  seen without scrolling, and so are five wirds in the week of «كل الأوراد». Turn the phone with another day chosen, a
+  form open, or a question over it: what was chosen stays.
 - Answer the reminder with the app killed, then take the answer back.
 - «الملك» beside a khatma, with the reminder after Asr: two notifications, and an answer to one leaves the other.

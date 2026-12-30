@@ -40,6 +40,21 @@ internal class WirdViewModelTest : MainDispatcherTest() {
             viewModel.end()
         }
 
+    /** The page is opened several times a day, and each time as it was left. */
+    @Test
+    fun todayOpensAsItWasLaidOutLast() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            val open = { WirdViewModel(FakeWirdRepository(), FakeHifzRepository(), settings, OpenPage(), Logger) }
+            val first = open()
+            first.layOut(byPrayer = true)
+            first.byPrayer.first { it }
+            first.end()
+            val second = open()
+            assertEquals(true, second.byPrayer.value)
+            second.end()
+        }
+
     /** What «عدّل الخطة» offers is the state's own, and adopting either brings the khatma back in order. */
     @Test
     fun aLateKhatmaOffersItsWaysUntilOneIsAdopted() =

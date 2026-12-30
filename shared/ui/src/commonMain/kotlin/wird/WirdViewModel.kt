@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
@@ -7,6 +8,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.planning
+import com.haithamassoli.aywabayan.core.wird.WirdAgenda
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
@@ -17,6 +19,9 @@ import com.haithamassoli.aywabayan.core.wird.khatmaLate
 import com.haithamassoli.aywabayan.core.wird.khatmaView
 import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.today
+import com.haithamassoli.aywabayan.core.wird.weekStart
+import com.haithamassoli.aywabayan.core.wird.wirdAgenda
+import com.haithamassoli.aywabayan.core.wird.wirdAgendas
 import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
@@ -32,6 +37,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The record on the day [local] of the calendar, with what the screens of «وردي» show of it. */
@@ -62,15 +68,24 @@ internal class WirdShown(
     /** [wirds] without a khatma that has ended: those that still ask something, now or on a day to come. */
     val current: List<WirdOne> = wirds.filter { it.kind != WirdKind.KHATMA || khatma?.finished == null }
 
+    /** The days of this week from Saturday, each with all its wirds. */
+    val week: List<WirdAgenda> = weekStart(today).let { wirdAgendas(record, it until it + DAYS_IN_WEEK, today) }
+
+    /** How many of today's wirds are still to be done, «حفظي» among them. */
+    val left: Int =
+        if (on.paused) 0 else on.stands.count { it.pending } + if (hifz?.pending == true) 1 else 0
+
     /** Nothing was ever set or read. */
     val fresh: Boolean get() = record == record.erased()
+
+    fun agenda(day: Int): WirdAgenda = week.find { it.day == day } ?: wirdAgenda(record, day, today)
 }
 
 /** The record behind the screens of «وردي», worked out away from the main thread for each change of it. */
 internal class WirdViewModel(
     private val wird: WirdRepository,
     private val hifz: HifzRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     open: OpenPage,
     private val logger: Logger,
 ) : ViewModel() {
@@ -87,6 +102,18 @@ internal class WirdViewModel(
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of the wird" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
+
+    /** Whether today is laid out over the prayers. Read before the record is, so that today does not change its layout. */
+    val byPrayer: StateFlow<Boolean> =
+        settings.wirdByPrayer
+            .catch { e -> logger.w(e) { "Could not read how today is shown" } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
+    fun layOut(byPrayer: Boolean) {
+        viewModelScope.launch {
+            logger.attempt("save how today is shown") { settings.setWirdByPrayer(byPrayer) }
+        }
+    }
 
     /** Applies [command] to the stored record, then runs [then]: a screen that closes waits for it. */
     fun send(
