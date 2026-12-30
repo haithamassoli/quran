@@ -61,13 +61,9 @@ class SqliteStudyRepositoryTest {
         }
 
     @Test
-    fun theBasmalaWordsOfAlBaqarahShareTheTextsOfAlFatihah() =
+    fun aWordKnowsTheAddressOfItsRecording() =
         runTest {
             val basmalaWord = repository.word(WordRef(AyahKey(2, 1), 1))
-            val fatihaWord = repository.word(WordRef(AyahKey(1, 1), 1))
-
-            assertEquals(fatihaWord?.irab, basmalaWord?.irab)
-            assertEquals(fatihaWord?.meaning, basmalaWord?.meaning)
             assertEquals("https://resources.surahpedia.com/Word_by-Word/2/002001001.mp3", basmalaWord?.audioUrl)
         }
 

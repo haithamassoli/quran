@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { coming, reader as stub } from "./reader";
+import { coming, leaveSession, reader as stub } from "./reader";
 
 // What the site's addresses open, and what the reader writes into its own.
 
@@ -18,15 +18,8 @@ async function reader(page: Page) {
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const saved = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
-/**
- * Leaves the session the page opened with. The reader takes keys some milliseconds after its buttons are there, too few
- * for a person and enough for a test to press in between: it presses again. In plain reading Escape only shows the bars.
- */
 const leave = (page: Page, to: RegExp) =>
-  expect(async () => {
-    await page.keyboard.press("Escape");
-    await expect(page).toHaveURL(to, { timeout: 1000 });
-  }).toPass({ timeout: 10_000 });
+  leaveSession(page, () => expect(page).toHaveURL(to, { timeout: 1000 }));
 
 test("a link's mode is for this visit alone, and the reader's own mode comes back", async ({
   page,

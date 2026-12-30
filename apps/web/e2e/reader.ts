@@ -121,3 +121,14 @@ export async function hold(page: Page, number: number, answered = 0) {
   });
   return { release, asked: () => asked };
 }
+
+/**
+ * Leaves the session the page opened with, until [left] holds. The reader takes keys some milliseconds after its
+ * buttons are there, too few for a person and enough for a test to press in between: it presses again. In plain reading
+ * Escape only shows the bars.
+ */
+export const leaveSession = (page: Page, left: () => Promise<void>) =>
+  expect(async () => {
+    await page.keyboard.press("Escape");
+    await left();
+  }).toPass({ timeout: 10_000 });

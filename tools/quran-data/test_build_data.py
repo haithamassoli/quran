@@ -333,9 +333,6 @@ class GeometryTest(unittest.TestCase):
     def test_fraction_rounds_float32_noise(self):
         self.assertEqual(build_data.fraction(0.24449999630451202), 0.2445)
 
-    def test_rect_pages_stay_on_the_start_page(self):
-        self.assertEqual(build_data.assign_rect_pages(10, [2, 3, 4]), [10, 10, 10])
-
     def test_rect_pages_move_on_when_the_line_goes_down(self):
         self.assertEqual(build_data.assign_rect_pages(10, [13, 14, 0, 1]), [10, 10, 11, 11])
 

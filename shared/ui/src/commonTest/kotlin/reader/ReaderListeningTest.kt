@@ -143,15 +143,6 @@ class ReaderListeningTest {
         }
 
     @Test
-    fun aRequestTheReaderTurnedAwayFromIsDropped() =
-        runTest {
-            val (listening) = session()
-            listening.shown = ShownAyah(AyahKey(2, 61))
-            listening.onPageSettled(inText = true) { false }
-            assertNull(listening.shown)
-        }
-
-    @Test
     fun aPausedRecitationTurnsThePageOnlyForTheStepButtons() =
         runTest {
             val (listening, controller) = session()

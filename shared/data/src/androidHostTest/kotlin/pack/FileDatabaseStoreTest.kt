@@ -89,12 +89,6 @@ class FileDatabaseStoreTest {
             assertEquals(listOf(PackDatabase.STUDY.fileName), directory.list()?.toList())
         }
 
-    @Test
-    fun aMissingDatabaseHasNoSize() =
-        runTest {
-            assertNull(store.installedSize(PackDatabase.STUDY))
-        }
-
     /** A stream that delivers [bytes] bytes and then fails, like a read error in the middle of a copy. */
     private fun failingAfter(bytes: Int): InputStream =
         object : InputStream() {

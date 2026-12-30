@@ -355,7 +355,7 @@ test("the ayahs of a link are tinted together, over two pages too", async ({ pag
   await reader(page);
   // The server names the ayah's page in the mushaf (page-hint.ts), which is another one on these synthetic pages.
   await page.route("**/surah/1/6-7", async (route) => {
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: 3 });
     const html = await response.text();
     await route.fulfill({ response, body: html.replaceAll("/surah/1/6-7=1", "/surah/1/6-7=3") });
   });

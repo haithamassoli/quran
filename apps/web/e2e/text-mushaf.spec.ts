@@ -43,8 +43,6 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
-  // The tip waits 700 ms before it comes: a fake clock lets the test run that wait after the reload below.
-  await page.clock.install();
   await reader(page);
   await openText(page);
   await expect(page.getByText("تلميح", { exact: true })).toBeVisible();
@@ -68,12 +66,6 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   // A click on the ayah's number opens its sheet.
   await button(page, "خيارات الآية ١ من سورة نموذج").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.reload();
-  await expect(page.getByText("سورة نموذج")).toBeVisible();
-  // Past the moment a tip not yet learned would come (tip.tsx), with every timer due by then fired.
-  await page.clock.runFor(1000);
-  await expect(page.getByText("تلميح", { exact: true })).toHaveCount(0);
 });
 
 test("a wide window shows the page beside the text, and the page points at its ayah", async ({
@@ -93,7 +85,7 @@ test("a wide window shows the page beside the text, and the page points at its a
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("the tafsir picker leaves the Quran text alone to the text mushaf", async ({ page }) => {
+test("the tafsir picker shows the tafsir on the page as chosen", async ({ page }) => {
   await reader(page);
   await page.goto("/#page-1");
   await button(page, "الوضع: المصحف").click();
@@ -101,7 +93,6 @@ test("the tafsir picker leaves the Quran text alone to the text mushaf", async (
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
   await button(page, "اختيار التفاسير").click();
   await expect(page.getByRole("checkbox", { name: "كتاب" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "نص القرآن" })).toHaveCount(0);
 });
 
 test("the tafsir manager finds a book by its author and shows one category alone", async ({

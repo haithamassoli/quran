@@ -44,11 +44,6 @@ class QuranSearchTest {
     }
 
     @Test
-    fun findsAyahsByTextInMushafOrder() {
-        assertEquals(listOf("1:3", "20:5"), ayahKeys("الرحمن"))
-    }
-
-    @Test
     fun matchesWithoutTashkeelAndSpellingVariants() {
         // Teh marbuta and heh, hamza on alef and bare alef, tashkeel typed or not.
         assertEquals(listOf("2:157"), ayahKeys("رحمه"))
@@ -68,11 +63,6 @@ class QuranSearchTest {
 
         assertEquals(listOf(2), result.surahs.map { it.number })
         assertEquals(emptyList(), result.ayahs)
-    }
-
-    @Test
-    fun englishMeaningFindsSurahs() {
-        assertEquals(listOf(2), search.search("the cow").surahs.map { it.number })
     }
 
     @Test

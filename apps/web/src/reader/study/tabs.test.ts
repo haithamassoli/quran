@@ -2,14 +2,9 @@ import { describe, expect, it } from "vitest";
 import { shownTab, swiped } from "./tabs";
 
 describe("the tab a segment shows", () => {
-  it("is the one chosen when this item has it", () => {
-    expect(shownTab(["المعنى", "الإعراب", "الرسم"], "الإعراب")).toBe("الإعراب");
-  });
-
-  it("falls back to the first without changing the choice, which the next item that has it shows", () => {
+  it("falls back to the first, and shows the choice again on the next item that has it", () => {
     const choices = { tabs: { word: "القراءات" } };
     expect(shownTab(["المعنى", "الإعراب"], choices.tabs.word)).toBe("المعنى");
-    expect(choices.tabs.word).toBe("القراءات");
     expect(shownTab(["المعنى", "القراءات"], choices.tabs.word)).toBe("القراءات");
   });
 

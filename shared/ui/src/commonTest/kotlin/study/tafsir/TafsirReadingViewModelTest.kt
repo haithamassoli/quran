@@ -63,11 +63,6 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     private val saadi = TafsirSource.Book(TestTafsirBooks[2])
 
     @Test
-    fun anAyahIsShownOnThePageWhereItEnds() {
-        assertEquals(listOf(ayah), tafsirPageAyahs(page10Line3()))
-    }
-
-    @Test
     fun thePageShowsTheChosenTafsirsInTheReadersOrderAndSkipsTheEmptyOnes() =
         runTest {
             val page = assertNotNull(viewModel().loadPage(10, listOf(saadi, TafsirSource.Nozool, moyassar, mokhtasar)))

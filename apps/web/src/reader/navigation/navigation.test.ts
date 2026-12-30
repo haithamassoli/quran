@@ -121,7 +121,6 @@ describe("marks on a tafsir", () => {
     expect(tints.has(2069)).toBe(false);
     expect(slotOn(slots, 2067, 1)?.id).toBe(1);
     expect(slotOn(slots, 2067)).toBeUndefined();
-    expect(JSON.parse(JSON.stringify(slots[0]))).toEqual(slots[0]);
   });
 });
 

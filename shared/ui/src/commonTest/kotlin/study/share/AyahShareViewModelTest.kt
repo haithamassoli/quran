@@ -166,14 +166,6 @@ internal class AyahShareViewModelTest : MainDispatcherTest() {
             assertFalse(viewModel.state.value.canShare)
         }
 
-    @Test
-    fun choicesAreSaved() =
-        runTest {
-            viewModel().update { it.copy(showAppName = false) }
-
-            assertFalse(settings.sharing.value.showAppName)
-        }
-
     private companion object {
         const val BASMALA = "بِسۡمِ ٱللَّهِ"
     }

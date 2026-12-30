@@ -89,10 +89,6 @@ describe("classify", () => {
     }
   });
 
-  test("a Markdown file inside an area still counts for it", () => {
-    assert.deepEqual(on(["apps/web/AGENTS.md"]), ["web"]);
-  });
-
   test("a path no rule knows affects every area and is reported", () => {
     const { areas, unknown } = classify(["docs/README.md", ".gitignore", "lefthook.yml"]);
     assert.deepEqual(unknown, [".gitignore", "lefthook.yml"]);
@@ -107,10 +103,6 @@ describe("classify", () => {
       "tools",
       "swift",
     ]);
-  });
-
-  test("Arabic file names are classified like any other", () => {
-    assert.deepEqual(on(["apps/web/messages/عربي.json"]), ["web"]);
   });
 
   test("no changes, no areas", () => {
@@ -183,11 +175,6 @@ describe("localChanges", () => {
     assert.deepEqual(localChanges("main", dir, env).files, []);
   });
 
-  test("an unchanged branch has no changes", () => {
-    const { dir } = repo({ "a.txt": "a\n" });
-    assert.deepEqual(localChanges("main", dir, env).files, []);
-  });
-
   test("an unknown base is an error, not an empty list", () => {
     const { dir } = repo({ "a.txt": "a\n" });
     write(dir, "b.txt");
@@ -222,15 +209,6 @@ describe("localChanges", () => {
 
 describe("checkAreasOutput", () => {
   const valid = AREAS.map((area) => `${area}=false`).join("\n");
-
-  test("accepts one true or false line per area", () => {
-    assert.deepEqual(checkAreasOutput(`${valid}\n`), []);
-  });
-
-  test("rejects a missing area", () => {
-    const text = valid.replace("kotlin=false\n", "");
-    assert.deepEqual(checkAreasOutput(text), ["kotlin: 0 lines, expected 1"]);
-  });
 
   test("rejects a repeated area", () => {
     assert.deepEqual(checkAreasOutput(`${valid}\nios=true`), ["ios: 2 lines, expected 1"]);

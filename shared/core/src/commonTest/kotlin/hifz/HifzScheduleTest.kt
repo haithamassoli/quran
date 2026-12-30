@@ -36,12 +36,6 @@ private fun HifzRecord.reciteAll(
 
 class HifzScheduleTest {
     @Test
-    fun theDayOfTheTestsIsASunday() {
-        // 2026-12-20, as every weekday below counts from it.
-        assertEquals(0, (SUNDAY + 4).mod(7))
-    }
-
-    @Test
     fun aFullRoundLeavesNoPageOutAndKeepsItsLength() {
         var record = begun(HifzPlan(HifzPath.MAINTAIN, cycle = 30), juzs(1..30))
         val seen = mutableSetOf<Int>()

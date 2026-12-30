@@ -63,8 +63,8 @@ pack. Locally it runs whenever `build/quran-pack` holds a pack.
 - `check:changed` runs its quick checks (linters, the scripts' own tests) side by side with the builds, and the
   builds one after another: Gradle, Turbo and Xcode share outputs, and each already uses every core.
 - Vitest runs test files in parallel workers; Playwright runs every test in parallel (`fullyParallel`).
-- CI runs one job per area. The iOS Kotlin tests and the iOS app build are separate jobs, so the longest run
-  is the longer of the two, not their sum.
+- CI runs one job per area, and the Kotlin tests and Android Lint as two, because they need nothing of each other. What
+  needs macOS is one job on purpose ([ci.md](../operations/ci.md)).
 
 ## When to add a test
 
@@ -73,7 +73,9 @@ tests would miss, in behaviour a reader would notice. Proving a fix once is not 
 
 - Extend before you add: a new case in an existing table or parameterised test, not a near copy.
 - Test at the lowest layer that shows the failure: a Kotlin or Vitest unit test before a Playwright test.
+- Break the code it is for and see it fail. A test that passes on broken code costs time and says nothing.
 - Do not restate a constant, a generated `equals`/`copy`, or what the type system already guarantees.
+- When a feature goes, its tests go. None stays to say that it is gone.
 - Pin a value only when it is a requirement (a page count, a Unicode code point), not a tuning value: check the
   invariant instead (an even pace, not 45 ms).
 

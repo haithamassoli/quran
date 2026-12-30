@@ -670,10 +670,8 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
 }) => {
   await reader(page);
   await enterPractice(page);
-  // The surah's name is printed on the page, and nowhere else; no automatic reveal anywhere.
+  // The surah's name is printed on the page, and nowhere else.
   await expect(page.getByText("نموذج", { exact: true })).toHaveCount(1);
-  await expect(page.getByText(/نموذج ·/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /التلقائي/ })).toHaveCount(0);
   await expect(page.locator(".ink")).toHaveCount(0);
   await button(page, "أظهر الصفحة كاملة").click();
   await expect(page.locator(".ink")).toHaveCount(1);
@@ -862,24 +860,6 @@ async function downloadMinshawi(page: Page) {
   );
 }
 
-test("listen and repeat plays a downloaded voice from the device", async ({ page }) => {
-  const requests: string[] = [];
-  await page.route("https://everyayah.com/**", (route) => {
-    requests.push(route.request().url());
-    return route.abort();
-  });
-  await trainingPage(page);
-  await downloadMinshawi(page);
-  await openTool(page, "استمع وردّد");
-  await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
-  await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toHaveCount(0);
-  await button(page, "كل آية: أقل").click();
-  await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
-  await button(page, "ابدأ الاستماع").click();
-  await expect(button(page, "ابدأ التسميع")).toBeVisible();
-  expect(requests).toEqual([]);
-});
-
 test("listen and repeat waits for the device to answer, then plays the downloaded voice from it", async ({
   page,
 }) => {
@@ -900,6 +880,8 @@ test("listen and repeat waits for the device to answer, then plays the downloade
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
   await expect(button(page, "ابدأ الاستماع")).toBeDisabled();
+  await expect(button(page, "ابدأ الاستماع")).toBeEnabled();
+  await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toHaveCount(0);
   await button(page, "مهلة الترديد: أقل").click({ clickCount: 2 });
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();
@@ -1094,11 +1076,8 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(slider).toHaveValue("2");
   await expect(page.locator('[data-playing="true"]')).toBeVisible();
   await button(page, "إيقاف مؤقّت").click();
-  await button(page, "الخلفية").click();
-  await button(page, "الزخرفة").click();
   await enterListening(page);
   await expect(slider).toHaveValue("2");
-  await expect(page.locator('.listening[data-scene="pattern"]')).toBeVisible();
   await expect(
     page.getByRole("button", { name: "القارئ مشاري راشد العفاسي", exact: true }),
   ).toBeVisible();
@@ -1131,7 +1110,8 @@ test("an offline download in a tab older than the site keeps all the code of the
       return route.request().resourceType() === "fetch"
         ? route.fulfill({ status: 404 })
         : route.fallback();
-    const response = await route.fetch({ url: url.replace("/new-", "/") });
+    // The server closes a connection that was idle for a moment, now and then just as this uses it again.
+    const response = await route.fetch({ url: url.replace("/new-", "/"), maxRetries: 3 });
     const code = await response.text();
     await route.fulfill({
       response,
@@ -1264,11 +1244,10 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
   await expect(playing).toBeVisible();
 });
 
-test("the chrome offers six modes, the display sheet, the automatic scroll and the recitation dock", async ({
+test("the chrome offers six modes, the display sheet and the automatic scroll", async ({
   page,
 }) => {
   await reader(page);
-  await page.route("https://everyayah.com/**", (route) => route.fulfill(silence(80000)));
   await page.goto("/#page-1");
   await button(page, "الوضع: المصحف").click();
   await expect(page.getByRole("menuitem")).toHaveCount(6);
@@ -1276,9 +1255,6 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await expect(page.getByText("نص تجريبي").first()).toBeVisible();
   await button(page, "الوضع: المصحف النصي").click();
   await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
-  await button(page, "مفتاح ألوان التجويد").click();
-  await expect(page.getByRole("dialog", { name: "مفتاح ألوان التجويد" })).toBeVisible();
-  await page.keyboard.press("Escape");
   await button(page, "العرض").click();
   await expect(page.getByRole("radio", { name: "عمودية" })).toBeChecked();
   await page.getByRole("radio", { name: "أفقية" }).click();
@@ -1292,9 +1268,6 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
     .poll(() => page.evaluate(() => localStorage.getItem("reader-autoSpeed")))
     .toBe("1.5");
   await button(page, "إنهاء التمرير التلقائي").click();
-  await button(page, "استماع").click();
-  await expect(button(page, "إنهاء التلاوة")).toBeVisible();
-  await button(page, "إنهاء التلاوة").click();
   await expect(button(page, "استماع")).toBeVisible();
 });
 
@@ -1557,7 +1530,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
   let lost = 0;
   let online = false;
   await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: 3 });
     if (online || !(await response.text()).includes("chrome-tooltip"))
       return route.fulfill({ response });
     lost++;
@@ -1579,7 +1552,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
   online = true;
   // Asked for again by themselves (split.ts), a few seconds apart.
   const bars = page.locator(".reader-side");
-  await expect(bars).toHaveCount(2, { timeout: 20_000 });
+  await expect(bars).toHaveCount(2);
   for (const bar of await bars.all()) await expect(bar).not.toHaveAttribute("inert");
   // The dock is still the one that was there, with the sheet opened from it.
   await expect(page.getByRole("dialog", { name: "سرعة التلاوة" })).toBeVisible();

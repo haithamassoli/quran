@@ -20,6 +20,10 @@ export default defineConfig({
   // or in the app. The retries stay, so that the failing run records its trace (`on-first-retry` below).
   failOnFlakyTests: isCI,
   retries: isCI ? 2 : 0,
+  // No test here is about speed. With Playwright's 5 seconds for a wait and 30 for a test, a machine that is busy for
+  // half a minute fails whatever runs then. A wait still ends as soon as the page is there.
+  expect: { timeout: 20_000 },
+  timeout: 90_000,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL,

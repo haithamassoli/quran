@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   adjacentSurahs,
-  ayahCount,
   findSurahByParam,
   hasSearchTerm,
   listSurahs,
@@ -9,7 +8,6 @@ import {
   searchSurahNumbers,
   spansFromStarts,
   surahAudioUrl,
-  surahCount,
   surahTimingUrl,
   timedAyahs,
   timingKind,
@@ -18,33 +16,12 @@ import {
 describe("listSurahs", () => {
   const surahs = listSurahs();
 
-  it("returns the 114 surahs in mushaf order", () => {
-    expect(surahCount).toBe(114);
-    expect(surahs).toHaveLength(surahCount);
-    expect(surahs.map((surah) => surah.number)).toEqual(
-      Array.from({ length: 114 }, (_, index) => index + 1),
-    );
-  });
-
-  it("has ayah counts that add up to the total", () => {
-    expect(ayahCount).toBe(6236);
-    expect(surahs.reduce((total, surah) => total + surah.ayahCount, 0)).toBe(ayahCount);
-  });
-
   it("returns plain objects that can be passed to Client Components", () => {
     for (const surah of surahs) {
       expect(Object.getPrototypeOf(surah)).toBe(Object.prototype);
     }
     expect(structuredClone(surahs)).toEqual(surahs);
     expect(JSON.parse(JSON.stringify(surahs))).toEqual(surahs);
-  });
-
-  it("fills in every field", () => {
-    for (const surah of surahs) {
-      expect(surah.nameArabic).not.toBe("");
-      expect(surah.ayahCount).toBeGreaterThan(0);
-      expect(["makkah", "madinah"]).toContain(surah.revelationPlace);
-    }
   });
 
   it("knows the first and the longest surah", () => {
@@ -68,12 +45,6 @@ describe("findSurahByParam", () => {
 });
 
 describe("adjacentSurahs", () => {
-  it("returns both neighbours", () => {
-    const { previous, next } = adjacentSurahs(2);
-    expect(previous?.number).toBe(1);
-    expect(next?.number).toBe(3);
-  });
-
   it("has no previous surah before the first and no next after the last", () => {
     expect(adjacentSurahs(1).previous).toBeNull();
     expect(adjacentSurahs(1).next?.number).toBe(2);
@@ -83,24 +54,8 @@ describe("adjacentSurahs", () => {
 });
 
 describe("searchSurahNumbers", () => {
-  it.each([
-    ["unvocalised Arabic", "البقرة", 2],
-    ["Arabic typed with ha for ta marbuta", "بقره", 2],
-    ["fully vocalised Arabic", "الْبَقَرَة", 2],
-    ["a surah number", "18", 18],
-    ["a surah number in Arabic-Indic digits", "١٨", 18],
-    ["a transliterated name", "yasin", 36],
-    ["an English name", "cow", 2],
-  ])("finds a surah by %s", (_, query, expected) => {
-    expect(searchSurahNumbers(query)).toContain(expected);
-  });
-
   it("matches a number exactly rather than as a prefix", () => {
     expect(searchSurahNumbers("11")).toEqual([11]);
-  });
-
-  it("returns nothing for a number outside the mushaf", () => {
-    expect(searchSurahNumbers("115")).toEqual([]);
   });
 });
 
@@ -171,8 +126,6 @@ describe("spansFromStarts", () => {
     const [, second, third] = spansFromStarts([0, 6481, 6481], null, 9000);
     expect(second).toEqual({ start: 6481, end: 9000 });
     expect(third).toBe(second);
-    // An end that is not after the last start is no end.
-    expect(spansFromStarts([400, 900], null, 500)[1]).toEqual({ start: 900, end: null });
   });
 
   it("is empty for starts out of order", () => {

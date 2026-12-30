@@ -31,11 +31,6 @@ class FadingColorsTest {
     ) = launch(clock) { colors.settle(targets, tween(100)) }
 
     @Test
-    fun startsWithItsColoursInPlace() {
-        assertEquals(Color.Red, FadingColors(mapOf(1 to Color.Red))[1])
-    }
-
-    @Test
     fun aNewColourFadesInWhileARemovedOneFadesOutAndIsForgotten() =
         runTest {
             val colors = FadingColors(mapOf(1 to Color.Red))

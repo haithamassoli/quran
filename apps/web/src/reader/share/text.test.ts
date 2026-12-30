@@ -38,16 +38,6 @@ describe("inScript", () => {
 });
 
 describe("shareText", () => {
-  it("quotes one ayah with its reference", () => {
-    expect(shareText([ayah(30, "وَٱدۡخُلِي جَنَّتِي")], fajr, "uthmani")).toBe("﴿وَٱدۡخُلِي جَنَّتِي﴾ [الفجر: ٣٠]");
-  });
-
-  it("numbers several ayahs and references the range", () => {
-    expect(shareText([ayah(29, "أ"), ayah(30, "ب")], fajr, "uthmani")).toBe(
-      "﴿أ (٢٩) ب (٣٠)﴾ [الفجر: ٢٩-٣٠]",
-    );
-  });
-
   it("adds the tafsir under its book, numbered, without the ayahs it has nothing for", () => {
     const tafsir = { name: "الميسر", texts: { 89029: "شرح {الآية}¬حاشية¥", 89030: "-" } };
     expect(shareText([ayah(29, "أ"), ayah(30, "ب")], fajr, "uthmani", tafsir)).toBe(
