@@ -43,16 +43,14 @@ internal sealed interface TafsirUiState {
         val selected: String,
         /** Downloaded books that could not be read for this ayah; their tabs are missing. */
         val issues: List<TafsirIssue> = emptyList(),
-        /** The selected section's text parsed; `null` while it is being parsed, and when the section has no text. */
-        val document: StudyDocument? = null,
+        /** The texts parsed so far, by the [TafsirSource.id] of their section. */
+        val documents: Map<String, StudyDocument> = emptyMap(),
         /**
          * The source the screen was opened on (a saved mark's) when it is not on the device: a downloaded book
          * deleted since. The screen says so rather than show another book as if it were that one.
          */
         val missingSource: String? = null,
-    ) : TafsirUiState {
-        val selectedSection: TafsirSection get() = sections.first { it.source.id == selected }
-    }
+    ) : TafsirUiState
 }
 
 /**
@@ -68,9 +66,10 @@ internal sealed interface TafsirUiState {
  * [DownloadedTafsirRepository.tafsirs]. A book that could not be read is named on the screen, with [retry] for
  * a failure that may pass: nothing else would read it again while the set of books stays the same.
  *
- * Only the selected section's text is parsed ([TafsirUiState.Loaded.document]), when it is first selected, and it is
- * kept for a return to its tab. Parsing every section up front would hold the screen on its spinner until every book
- * of the ayah (up to 400k characters for one ayah) was parsed, though the reader mostly looks at one short tab.
+ * A section's text is parsed ([TafsirUiState.Loaded.documents]) when it is first selected, or when a swipe towards it
+ * shows its edge ([read]), and it is kept for a return to its tab. Parsing every section up front would hold the
+ * screen on its spinner until every book of the ayah (up to 400k characters for one ayah) was parsed, though the
+ * reader mostly looks at one short tab.
  *
  * @param parseDispatcher where the texts are parsed: off the main thread, as one book runs to 170k characters.
  */
@@ -97,7 +96,7 @@ internal class TafsirViewModel(
     private val attempts = MutableStateFlow(0)
 
     /** The texts parsed so far, by the source of their tab. Touched on the main thread only, like [mutableState]. */
-    private val documents = mutableMapOf<String, Parsed>()
+    private val parsed = mutableMapOf<String, Parsed>()
 
     /** The tabs whose text is being parsed, so that a reload or a second tap does not parse it twice. */
     private val parsing = mutableSetOf<String>()
@@ -132,9 +131,30 @@ internal class TafsirViewModel(
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
         if (loaded.sections.none { it.source.id == id }) return
         picked = true
-        mutableState.value = loaded.copy(selected = id, document = null, missingSource = null).withDocument()
+        mutableState.value = loaded.copy(selected = id, missingSource = null)
         session.lastTafsirSection.value = id
-        parseSelected()
+        read(id)
+    }
+
+    /**
+     * Parses the text of the section [id] unless it is parsed already or being parsed. A parse is not cancelled when the
+     * reader moves to another tab: it is kept for a return.
+     */
+    fun read(id: String) {
+        val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
+        val text = loaded.textOf(id)
+        if (text == null || id in loaded.documents || !parsing.add(id)) return
+        viewModelScope.launch {
+            try {
+                parsed[id] = Parsed(text, withContext(parseDispatcher) { studyDocument(text, segmented = true) })
+            } finally {
+                parsing.remove(id)
+            }
+            val now = mutableState.value as? TafsirUiState.Loaded ?: return@launch
+            mutableState.value = now.withDocuments()
+            // A downloaded book reinstalled meanwhile may have changed its text; that one is parsed in turn.
+            read(id)
+        }
     }
 
     /** Shows [bundled] with the [downloaded] books, `null` before they are read and when they could not be. */
@@ -167,8 +187,8 @@ internal class TafsirViewModel(
         mutableState.value =
             TafsirUiState
                 .Loaded(bundled.study?.textUthmani, sections, selected, issues, missingSource = missing)
-                .withDocument()
-        parseSelected()
+                .withDocuments()
+        read(selected)
     }
 
     /**
@@ -181,34 +201,11 @@ internal class TafsirViewModel(
         downloaded: DownloadedTafsirTexts,
     ): Boolean = DownloadableTafsirs.all.any { it.slug == source } && downloaded.issues.none { it.book.slug == source }
 
-    /** [this] with the selected section's document when it is parsed already. */
-    private fun TafsirUiState.Loaded.withDocument(): TafsirUiState.Loaded {
-        val parsed = documents[selected]?.takeIf { it.text == selectedSection.text }
-        return if (parsed == null) this else copy(document = parsed.document)
-    }
+    /** [this] with the documents of the texts that are parsed already. */
+    private fun TafsirUiState.Loaded.withDocuments(): TafsirUiState.Loaded =
+        copy(documents = parsed.filter { (id, text) -> text.text == textOf(id) }.mapValues { it.value.document })
 
-    /**
-     * Parses the selected section's text unless it is parsed already or being parsed, and shows it if its tab is still
-     * selected by then. A parse is not cancelled when the reader moves to another tab: it is kept for a return.
-     */
-    private fun parseSelected() {
-        val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
-        val id = loaded.selected
-        val text = loaded.selectedSection.text
-        if (text == null || loaded.document != null || !parsing.add(id)) return
-        viewModelScope.launch {
-            try {
-                documents[id] = Parsed(text, withContext(parseDispatcher) { studyDocument(text, segmented = true) })
-            } finally {
-                parsing.remove(id)
-            }
-            val now = mutableState.value as? TafsirUiState.Loaded ?: return@launch
-            if (now.selected != id || now.document != null) return@launch
-            // A downloaded book reinstalled meanwhile may have changed its text; that one is parsed in turn.
-            val updated = now.withDocument()
-            if (updated.document != null) mutableState.value = updated else parseSelected()
-        }
-    }
+    private fun TafsirUiState.Loaded.textOf(id: String): String? = sections.firstOrNull { it.source.id == id }?.text
 
     /** A section's [document] and the [text] it was parsed from, which a reinstalled book can change. */
     private class Parsed(

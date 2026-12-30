@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedEntry
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationSelection
@@ -38,14 +39,17 @@ import org.koin.compose.koinInject
 // What the two tafsir screens need to annotate their text: the annotator of each, with the entries it shows and the
 // reader's annotations on them, and the passage the screen was opened on, scrolled to and flashed.
 
-/** The annotator of the selected section, which closes its selection when another tab is chosen. */
+/**
+ * The annotator of the tafsir screen, which closes its selection when another tab is chosen. It has the entries of all
+ * the texts parsed so far: during a swipe two of them are on screen.
+ */
 @Composable
 internal fun rememberSectionAnnotator(
-    key: EntryKey,
+    ayah: AyahKey,
     state: TafsirUiState.Loaded,
 ): TafsirAnnotator {
     val annotator = rememberTafsirAnnotator()
-    annotator.entries = rememberSectionEntries(key, state.document)
+    annotator.entries = rememberSectionEntries(ayah, state.documents)
     // A passage selected in one tab is not in the next.
     LaunchedEffect(state.selected) { annotator.dismiss() }
     return annotator
@@ -82,22 +86,26 @@ internal sealed interface EntryFocus {
     }
 }
 
-/** The selected section's entry, when its text is parsed, with the reader's annotations on the ayah. */
+/** The entries of the parsed [documents], with the reader's annotations on the [ayah]. */
 @Composable
 private fun rememberSectionEntries(
-    key: EntryKey,
-    document: StudyDocument?,
+    ayah: AyahKey,
+    documents: Map<String, StudyDocument>,
 ): Map<EntryKey, AnnotatedEntry> {
     val repository = koinInject<TafsirAnnotationRepository>()
-    val segments = document?.segments
-    val documents = remember(key, segments) { if (segments == null) emptyMap() else mapOf(key to segments) }
-    val annotations = remember(repository, key.ayah) { repository.forAyah(key.ayah) }
-    return rememberAnnotatedEntries(documents, annotations, rememberTafsirTitles())
+    val segments =
+        remember(ayah, documents) {
+            buildMap { documents.forEach { (id, document) -> document.segments?.let { put(EntryKey(ayah, id), it) } } }
+        }
+    val annotations = remember(repository, ayah) { repository.forAyah(ayah) }
+    return rememberAnnotatedEntries(segments, annotations, rememberTafsirTitles())
 }
 
 /**
  * Scrolls to the passage of [focus] once its text is laid out and flashes it, once for the screen. A passage that is
  * not found (the text changed) is not waited for long: the screen stays at the ayah.
+ *
+ * @param tabs what is over the list: the ayah is scrolled out of the way, so that the text has the screen.
  */
 @Composable
 internal fun RevealFocus(
@@ -105,6 +113,7 @@ internal fun RevealFocus(
     annotator: TafsirAnnotator,
     listState: LazyListState,
     beforeParts: Int,
+    tabs: PinnedTabsState,
 ) {
     // Once per opening, not again when the screen comes back (rotation, back from another screen). Read inside the
     // effect, not before it: leaving the composition when it turns true would cancel the scroll and the flash.
@@ -126,7 +135,8 @@ internal fun RevealFocus(
         val (entry, passage) = placed ?: return@LaunchedEffect
         val chunk = entry.segments.chunksOf(passage.first).firstOrNull() ?: return@LaunchedEffect
         listState.scrollToItem(beforeParts + chunk)
-        // Down to the passage's first line inside its part, clear of the pinned tabs.
+        tabs.pin()
+        // Down to the passage's first line inside its part.
         val top = withFrameNanos { annotator.layouts[entry.key to chunk]?.topOf(passage.first) } ?: 0f
         val clearance = with(density) { FOCUS_CLEARANCE.toPx() }
         listState.animateScrollBy(top - clearance)
@@ -136,8 +146,8 @@ internal fun RevealFocus(
 
 private const val FOCUS_WAIT_MILLIS = 3_000L
 
-/** The pinned tabs and a line of room above the flashed passage. */
-private val FOCUS_CLEARANCE = 88.dp
+/** A line of room above the flashed passage. */
+private val FOCUS_CLEARANCE = 40.dp
 
 /** The annotator of [page], which closes its selection when the reader turns away from the page. */
 @Composable

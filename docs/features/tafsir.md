@@ -1,6 +1,7 @@
 ---
 paths:
-  - "shared/ui/src/commonMain/kotlin/study/tafsir/Tafsir*.kt"
+  - "shared/ui/src/commonMain/kotlin/study/tafsir/{Tafsir*,PinnedTabs}.kt"
+  - "shared/ui/src/commonMain/kotlin/study/SwipePlaces.kt"
   - "shared/ui/src/commonMain/kotlin/study/{StudyChunks,StudySegmentLayer,StudyText*,PassageText}.kt"
   - "shared/ui/src/commonMain/kotlin/annotations/*.kt"
   - "shared/data/src/commonMain/kotlin/study/{DownloadedTafsir*,DefaultDownloaded*,Tafsir*,Wahy*,Quranpedia*}.kt"
@@ -20,6 +21,9 @@ The reader reads the tafsirs of one ayah, or of a page in a mode of its own, and
 
 - A tab for each book, and for «إعراب الآية» and «أسباب النزول» where the ayah has them. A downloaded book without
   text for the ayah has no tab.
+- **A swipe over the text goes to the next tab**, to the right as in the mushaf, and back the other way. On the phones
+  each tab keeps its line while the screen is open. On the web only a finger swipes, and the next text opens at its
+  top.
 - The phones open on the tab picked last since the app started, the web always on المختصر. A mark or a search result
   opens its own book. When that was deleted, the screen says so and offers the download, never another book in its
   place.
@@ -80,6 +84,10 @@ What a tap does differs:
 
 ## Check
 
+- With several books, swipe through the tabs of a long ayah and back, also from the middle of a text, then scroll from
+  the ayah on into the text: the tabs stay under the bar. A short ayah over a short text does not scroll.
+- Turn the phone on its side and back in the middle of a tafsir: the tabs stay under the bar. On its side, with the
+  ayah in sight, tap a passage near the bottom: it scrolls clear of the toolbar.
 - Highlight a passage, then select towards it from both sides: the selection never crosses it.
 - Delete a book with a highlight, open the highlight from the index, download the book: the highlight is in its place.
 - Open a highlight from the index: the text scrolls to it and points it out once, and not again after a rotation.

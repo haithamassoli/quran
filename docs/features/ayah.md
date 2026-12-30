@@ -2,7 +2,7 @@
 paths:
   - "shared/ui/src/commonMain/kotlin/study/{actions,panel,share}/*.kt"
   - "shared/ui/src/{androidMain,iosMain}/kotlin/study/{panel,share}/*.kt"
-  - "shared/ui/src/commonMain/kotlin/study/Study{Session,Sheets}.kt"
+  - "shared/ui/src/commonMain/kotlin/study/{StudySession,StudySheets,SwipePlaces}.kt"
   - "shared/data/src/commonMain/kotlin/settings/SharePreferences.kt"
   - "apps/web/src/reader/navigation/{actions,tiles}.tsx"
   - "apps/web/src/reader/study/{index.tsx,panel.tsx,tabs.ts,copy.ts}"

@@ -418,6 +418,7 @@ fun TafsirScreen(
         ayah = ayah,
         state = state,
         onSelect = viewModel::select,
+        onRead = viewModel::read,
         onBack = onBack,
         onOpenManager = onOpenManager,
         onRetry = viewModel::retry,
