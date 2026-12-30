@@ -44,6 +44,7 @@ struct SavedWirdRow: Codable, Equatable, Sendable {
     let pageSeconds: Int
     let seen: Int
     let part: String
+    let since: Int
 }
 
 extension SavedWirdDay {
@@ -73,7 +74,7 @@ extension SavedWirdDay {
                 whole: "\(value.digits(western: false)) \(detail)", detail: detail, finished: finished, tap: tap,
                 step: try old.decode(Int.self, forKey: .step), tapped: try old.decode(Int.self, forKey: .tapped),
                 tappedBack: 0, byHand: 0, seconds: 0, pageSeconds: 0, seen: 0,
-                part: try old.decode(Bool.self, forKey: .alone) ? WirdActions.plans : ""
+                part: try old.decode(Bool.self, forKey: .alone) ? WirdActions.plans : "", since: 0
             )]
             return
         }
@@ -215,7 +216,8 @@ extension SavedWirdRow {
     /// `pages` are those pending on the day, which a reading in minutes counts at the reader's own pace.
     func shown(counts: [String: Int], pages: Int, earlier: Int) -> WirdRow {
         if WirdTaps.isSurah(tap) { return surah(counted: counts[tap] ?? 0) }
-        let more = pending(counts)
+        // Of pages taken back, a khatma gives up only its own.
+        let more = max(pending(counts), -byHand)
         let value = value(with: more, pages: pages)
         let shown: WirdRow.State = switch state {
         case "rest", "none": .waiting

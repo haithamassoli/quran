@@ -588,6 +588,17 @@ class SyncEngineTest {
     }
 
     @Test
+    fun aDayErasedOnAnotherPhoneIsNotFilledByTheWidgetAgain() {
+        val taps = WirdCommand.Widget(TODAY, WirdTaps(pages = 2))
+        phone.wird(taps)
+        meet(phone, tablet)
+        tablet.record = SyncRecord(wird = tablet.record.wird.erased())
+        meet(tablet, phone)
+        phone.wird(taps)
+        assertEquals(0, phone.today.handPages)
+    }
+
+    @Test
     fun aRecordLostHereComesBackFromTheAccount() {
         phone.hifz(HifzCommand.Begin(HifzPlan(), (0..9).map { HifzKnown(it) }))
         meet(phone, tablet)

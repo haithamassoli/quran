@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdLater
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
+import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.readOn
 import com.haithamassoli.aywabayan.core.wird.secondsByHand
 import com.haithamassoli.aywabayan.core.wird.surahSeen
@@ -52,7 +53,8 @@ internal suspend fun WirdWords.cards(
             note = say(if (paused) Res.string.wird_paused else Res.string.wird_rest),
             rows =
                 agenda.takeIf { day >= local }?.run {
-                    items.map { row(it, record, this.day) } + later.map { row(it, day) }
+                    // The counts of a widget stay with the date it was pressed on.
+                    items.map { row(it, record, this.day, record.readOn(day).taps) } + later.map { row(it, day) }
                 } ?: emptyList(),
         )
     }
@@ -62,12 +64,13 @@ private suspend fun WirdWords.row(
     item: WirdItem,
     record: WirdRecord,
     day: Int,
+    taps: WirdTaps,
 ): WirdCardRow {
     val read = record.readOn(day)
     val stand = item.stand
     val surah = stand.surah
     val timed = stand.kind == WirdKind.READING && !stand.pages
-    val button = buttonOf(stand, read)
+    val button = buttonOf(stand, read, taps)
     return WirdCardRow(
         id = idOf(stand.kind, surah),
         name = nameOf(stand.kind, surah),
@@ -93,6 +96,7 @@ private suspend fun WirdWords.row(
         pageSeconds = if (timed) record.secondsByHand(day) else 0,
         seen = surah?.let { record.surahSeen(it, day) } ?: 0,
         part = stand.part,
+        since = record.khatma?.from?.takeIf { stand.kind == WirdKind.KHATMA } ?: 0,
     )
 }
 
@@ -116,8 +120,8 @@ private class CardButton(
 private fun buttonOf(
     stand: WirdStand,
     read: WirdDay,
+    taps: WirdTaps,
 ): CardButton {
-    val taps = read.taps
     val surah = stand.surah
     return when {
         surah != null -> {
@@ -129,7 +133,9 @@ private fun buttonOf(
         }
 
         stand.pages -> {
-            CardButton(PAGES, taps.pages, taps.pagesBack, read.handPages)
+            // Pages added before the khatma began, or read in the app since, are not its to take back.
+            val byHand = if (stand.kind == WirdKind.KHATMA) read.hand.size else read.handPages
+            CardButton(PAGES, taps.pages, taps.pagesBack, byHand)
         }
 
         else -> {

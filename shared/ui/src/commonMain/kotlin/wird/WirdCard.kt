@@ -46,11 +46,12 @@ data class WirdCardDay(
  * @property tapped the count [tap] of this day that the record has taken in, and [tappedBack] that of what was taken
  * back. A widget that counts its own presses shows [value] and those after them, and goes on counting from there when
  * its own counts are behind, as on a phone where a backup was restored.
- * @property byHand how much of the day was added by hand, which is what a − can take back.
+ * @property byHand how much of the wird was added by hand on the day, which is what a − can take back.
  * @property seconds of the mushaf read on the day, for a reading in minutes, and [pageSeconds] what one more page by
  * hand adds to them; 0 for the others.
  * @property seen of a surah, the pages the app itself saw read, which stay when its mark is taken back.
  * @property part which reminder it is of: «plans», or the number of a surah.
+ * @property since the day a khatma begins on, before which no page is of it; 0 for the others.
  */
 data class WirdCardRow(
     val id: String,
@@ -72,6 +73,7 @@ data class WirdCardRow(
     val pageSeconds: Int,
     val seen: Int,
     val part: String,
+    val since: Int = 0,
 )
 
 /**

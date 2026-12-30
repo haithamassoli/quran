@@ -117,7 +117,7 @@ fun WirdRecord.after(
     return when (command) {
         is WirdCommand.Read -> read(command.copy(day = on(command.day)))
         is WirdCommand.Add -> add(command.copy(day = on(command.day)))
-        is WirdCommand.Widget -> tapped(command.copy(day = on(command.day)))
+        is WirdCommand.Widget -> tapped(command, on(command.day))
         is WirdCommand.Goal -> withGoal(command.kind, WirdGoal(today, command.unit, command.amounts))
         is WirdCommand.End -> ended(command.kind, today)
         is WirdCommand.Khatma -> begun(command, today)
@@ -172,7 +172,7 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     ).with(next)
 }
 
-private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
+internal fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     val day = command.day
     val now = if (isLatest(day)) nowOn(day) else now
     val read = readOn(day)
@@ -198,46 +198,15 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     ).with(next)
 }
 
-private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
-    val before = readOn(command.day).taps
-    val taps = command.taps
-
-    fun more(of: (WirdTaps) -> Int) = (of(taps) - of(before)).coerceAtLeast(0)
-    val surahs = taps.surahs.filter { (surah, count) -> count > (before.surahs[surah] ?: 0) }
-    val more =
-        WirdCommand.Add(
-            command.day,
-            more { it.pages } - more { it.pagesBack },
-            more { it.minutes } - more { it.minutesBack },
-            more { it.tafsir } - more { it.tafsirBack },
-            surahs.map { (surah, count) -> if (count % 2 == 0) -surah else surah },
-        )
-    if (taps == before) return this
-    // Also when a tap and the one that took it back leave nothing to add: it begins the day in any case.
-    return add(more).run { with(readOn(command.day).copy(taps = before.with(taps))) }
-}
-
-/** The larger of each count: one that is behind, as after a backup was restored, is no tap taken back. */
-private fun WirdTaps.with(other: WirdTaps) =
-    WirdTaps(
-        maxOf(pages, other.pages),
-        maxOf(minutes, other.minutes),
-        maxOf(tafsir, other.tafsir),
-        maxOf(pagesBack, other.pagesBack),
-        maxOf(minutesBack, other.minutesBack),
-        maxOf(tafsirBack, other.tafsirBack),
-        (surahs.keys + other.surahs.keys).associateWith { maxOf(surahs[it] ?: 0, other.surahs[it] ?: 0) },
-    )
-
 /** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
 private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)
 
-private fun WirdRecord.isLatest(day: Int) = days.lastOrNull()?.let { it.day <= day } != false
+internal fun WirdRecord.isLatest(day: Int) = days.lastOrNull()?.let { it.day <= day } != false
 
-private fun WirdRecord.nowOn(day: Int) = if (days.lastOrNull()?.day == day) now else WirdNow()
+internal fun WirdRecord.nowOn(day: Int) = if (days.lastOrNull()?.day == day) now else WirdNow()
 
 /** The record with [day], and with what the khatma asked of it, which later days can no longer tell. */
-private fun WirdRecord.with(day: WirdDay): WirdRecord {
+internal fun WirdRecord.with(day: WirdDay): WirdRecord {
     val stands = khatma != null && day.day >= khatma.from && (isLatest(day.day) || day.asked == 0)
     val asked =
         when {

@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.core.reminders.isIn
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWirdCommand
 import com.haithamassoli.aywabayan.core.wird.encodeWirdCommand
@@ -18,6 +19,7 @@ import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.undone
+import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
@@ -99,15 +101,26 @@ class WirdCenter internal constructor(
     /**
      * One press in a widget that can reach the record: [by] more of [tap] ([WirdCardRow.tap]), less than 0 to take it
      * back. A surah is marked as read by 1 and no longer by -1. One this version does not know does nothing.
+     *
+     * [shown] is the day the widget was drawn for. Pressed after midnight it can still show a surah of the day before,
+     * which the new one does not ask for: the mark is of the day that did.
      */
     @Throws(Exception::class)
     suspend fun tap(
         tap: String,
         by: Int,
+        shown: Int = today(),
     ) {
         settle()
-        val day = today()
         val surah = surahOf(tap)
+        val local = today()
+        val day =
+            if (surah == null || shown >= local) {
+                local
+            } else {
+                val record = wird.record.first()
+                listOf(record.today(local), shown).firstOrNull { record.asksFor(surah, it) } ?: return
+            }
         val add =
             when {
                 surah != null -> WirdCommand.Add(day, surahs = listOf(if (by < 0) -surah else surah))
@@ -214,6 +227,11 @@ class WirdCenter internal constructor(
         wird.update { it.after(command, day) }
         delivery.publish()
     }
+
+    private fun WirdRecord.asksFor(
+        surah: Int,
+        day: Int,
+    ): Boolean = wirdOn(this, day, day).stands.any { it.surah == surah }
 
     private companion object {
         const val SHORT_PAUSE = 3

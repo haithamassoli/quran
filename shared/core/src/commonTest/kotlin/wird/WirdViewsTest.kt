@@ -133,6 +133,41 @@ class WirdViewsTest {
         assertEquals(1, again.readOn(WEDNESDAY + 1).pages)
     }
 
+    // The phone went back over midnight: the record is on Thursday, and the widget counts for Wednesday again.
+    @Test
+    fun whatTheWidgetCountsAfterAFlightWestIsTakenInOnce() {
+        val thursday = several.after(WirdCommand.Read(WEDNESDAY + 1, seconds = 60), WEDNESDAY + 1)
+        val taps = WirdCommand.Widget(WEDNESDAY, WirdTaps(pages = 2))
+        val once = thursday.after(taps, WEDNESDAY)
+        assertEquals(2, once.readOn(WEDNESDAY + 1).handPages)
+        assertEquals(once, once.after(taps, WEDNESDAY))
+        assertEquals(once, once.after(taps, WEDNESDAY + 1))
+        // The next day is counted from its own first press.
+        val next = once.after(WirdCommand.Widget(WEDNESDAY + 1, WirdTaps(pages = 1)), WEDNESDAY + 1)
+        assertEquals(3, next.readOn(WEDNESDAY + 1).handPages)
+    }
+
+    @Test
+    fun aBackupKeepsWhatTheDeviceKnewOfItsWidget() {
+        val backup = several.hand(WEDNESDAY, pages = 1)
+        val yesterday = WirdCommand.Widget(WEDNESDAY - 1, WirdTaps(pages = 3))
+        val today = WirdCommand.Widget(WEDNESDAY, WirdTaps(pages = 2))
+        val device = several.after(yesterday, WEDNESDAY - 1).after(today, WEDNESDAY)
+        val restored = backup.knowingTapsOf(device)
+        // The widget says its totals again, and they add nothing to what the backup says was read.
+        val told = restored.after(yesterday, WEDNESDAY).after(today, WEDNESDAY)
+        assertEquals(restored, told)
+        assertEquals(1, told.days.sumOf { it.handPages })
+    }
+
+    @Test
+    fun aKhatmaAsksForNothingAfterTheDayItEndsOn() {
+        val khatma = WirdRecord().after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 302), WEDNESDAY), WEDNESDAY)
+        val agendas = wirdAgendas(khatma, WEDNESDAY..WEDNESDAY + 3, WEDNESDAY, planned = true)
+        assertEquals(listOf(1 to 302, 303 to 604), agendas.take(2).map { it.items.single().run { first to last } })
+        assertTrue(agendas.drop(2).all { it.items.isEmpty() && it.later.isEmpty() })
+    }
+
     @Test
     fun aSurahReadInPartTodayIsWholeTomorrow() {
         val mulk = WirdRecord().after(WirdCommand.Surah(MULK, EveryDay), WEDNESDAY)

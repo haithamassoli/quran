@@ -23,13 +23,14 @@ struct WirdWidgetTests {
         seconds: Int = 0,
         pageSeconds: Int = 0,
         seen: Int = 0,
-        part: String = "plans"
+        part: String = "plans",
+        since: Int = 0
     ) -> SavedWirdRow {
         SavedWirdRow(
             id: id, name: id, state: state, value: value, target: target, first: pages?.lowerBound ?? 0,
             last: pages?.upperBound ?? 0, whole: "كله", detail: "من \(target)", finished: "تم", tap: tap, step: step,
             tapped: tapped, tappedBack: tappedBack, byHand: byHand, seconds: seconds, pageSeconds: pageSeconds,
-            seen: seen, part: part
+            seen: seen, part: part, since: since
         )
     }
 
@@ -43,11 +44,11 @@ struct WirdWidgetTests {
     }
 
     private static func khatma(
-        value: Int = 0, tapped: Int = 0, tappedBack: Int = 0, byHand: Int = 0
+        value: Int = 0, tapped: Int = 0, tappedBack: Int = 0, byHand: Int = 0, since: Int = 0
     ) -> SavedWirdRow {
         row(
             "khatma", value: value, target: 4, pages: (10 + value)...13, tap: "pages", step: 1,
-            tapped: tapped, tappedBack: tappedBack, byHand: byHand
+            tapped: tapped, tappedBack: tappedBack, byHand: byHand, since: since
         )
     }
 
@@ -103,6 +104,17 @@ struct WirdWidgetTests {
             Self.sunday + 1, in: [Self.day(rows: [Self.khatma(tapped: 1)]), tomorrow], counts: counts
         )
         #expect(tomorrow.shown(counts: [:], earlier: earlier).rows.first?.pages == 12...15)
+        // Pages pressed before the khatma began are none of its own.
+        let begun = Self.day(Self.sunday + 1, rows: [Self.khatma(since: Self.sunday + 1)])
+        #expect(WirdStore.pagesBefore(Self.sunday + 1, in: [Self.day(rows: [inPages]), begun], counts: counts) == 0)
+    }
+
+    @Test("Of the pages taken back, the khatma gives up only those that were added to it")
+    func khatmaBack() {
+        let khatma = Self.khatma(value: 2, tapped: 3, byHand: 1)
+        let reading = Self.row(value: 4, target: 5, tap: "pages", step: 1, tapped: 3, byHand: 3)
+        let shown = Self.day(rows: [khatma, reading]).shown(counts: ["pages": 3, "pages.back": 3])
+        #expect(shown.rows.map(\.value) == [1, 1])
     }
 
     // The record tells a mark from one taken back by the count alone, and only one that grew is news to it.
@@ -326,6 +338,9 @@ extension WirdWidgetTests {
             let back = try #require(returning(["pages": 4, "pages.back": 1]).first)
             #expect(returning(["pages": 4, "pages.back": 1]).count == 1)
             #expect(coming.matches(back))
+            // The khatma was given up since: its reminder has nothing left to ask for.
+            let surah = Self.day(rows: [Self.surah()]).shown(counts: [:])
+            #expect(DroppedReminders.returning(on: Self.sunday, with: surah, among: dropped).isEmpty)
         }
     }
 

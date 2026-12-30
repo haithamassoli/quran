@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
+import com.haithamassoli.aywabayan.core.wird.WirdTaps
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
 import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
@@ -202,6 +203,25 @@ class UserDataBackupTest {
                     .days
                     .map { it.day },
             )
+        }
+
+    // The widget of iOS says all it counted on a day whenever the app opens.
+    @Test
+    fun aRestoredWirdDoesNotTakeInWhatTheWidgetToldBefore() =
+        runTest {
+            val taps = WirdCommand.Widget(day = 20_001, taps = WirdTaps(pages = 2))
+            phone.wird.update { it.after(WirdCommand.Read(day = 20_001, seconds = 90), 20_001) }
+            tablet.wird.update { it.after(taps, 20_001) }
+
+            tablet.backup.restore(phone.exported())
+            tablet.wird.update { it.after(taps, 20_001) }
+
+            val day =
+                tablet.wird.record
+                    .first()
+                    .days
+                    .single()
+            assertEquals(90 to 0, day.seconds to day.handPages)
         }
 
     @Test

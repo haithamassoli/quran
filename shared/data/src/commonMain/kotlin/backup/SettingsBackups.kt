@@ -16,6 +16,11 @@ import com.haithamassoli.aywabayan.core.backup.ShareScriptBackup
 import com.haithamassoli.aywabayan.core.backup.SharingBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
+import com.haithamassoli.aywabayan.core.wird.decodeWird
+import com.haithamassoli.aywabayan.core.wird.encodeWird
+import com.haithamassoli.aywabayan.core.wird.erased
+import com.haithamassoli.aywabayan.core.wird.knowingTapsOf
 import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.hifz.dropUnreadable
 import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
@@ -58,6 +63,7 @@ import com.haithamassoli.aywabayan.data.settings.joinedSelection
 import com.haithamassoli.aywabayan.data.settings.practiceJson
 import com.haithamassoli.aywabayan.data.wird.WIRD
 import com.haithamassoli.aywabayan.data.wird.dropUnreadableWird
+import com.haithamassoli.aywabayan.data.wird.wirdOf
 import kotlinx.serialization.json.Json
 
 /**
@@ -102,8 +108,11 @@ internal fun MutablePreferences.applyBackup(
     setOrRemove(HIFZ, backup.memorization.hifz?.toString())
     // A file of an app without the wird says nothing of it, so the device keeps its own.
     reading.wird?.let {
+        val device = wirdOf(this)
         dropUnreadableWird()
-        this[WIRD] = it.toString()
+        val counted = device.erased() != WirdRecord()
+        val read = if (counted) decodeWird(it.toString())?.knowingTapsOf(device) else null
+        this[WIRD] = read?.let(::encodeWird) ?: it.toString()
     }
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())
     // Listening never opened is no entry at all: writing one would choose a surah the reader never chose.

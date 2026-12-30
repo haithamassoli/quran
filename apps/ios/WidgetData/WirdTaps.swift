@@ -15,9 +15,10 @@ enum WirdStore {
         return (today, week)
     }
 
-    /// The pages pressed on the days before `day` that the app does not have yet.
+    /// The pages pressed on the days before `day` that the app does not have yet, from the day its khatma began on.
     static func pagesBefore(_ day: Int, in days: [SavedWirdDay], counts: [Int: [String: Int]]) -> Int {
-        days.filter { $0.day < day }.reduce(0) { sum, one in
+        let since = days.first { $0.day == day }?.rows.map(\.since).max() ?? 0
+        return days.filter { $0.day < day && $0.day >= since }.reduce(0) { sum, one in
             let row = one.rows.first { $0.tap == WirdTaps.pages }
             return sum + (row?.pending(counts[one.day] ?? [:]) ?? 0)
         }

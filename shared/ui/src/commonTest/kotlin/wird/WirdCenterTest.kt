@@ -248,6 +248,37 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(0, host.today().done)
         }
 
+    // The pages were read for the reading alone, before the khatma began.
+    @Test
+    fun theKhatmaTakesBackOnlyPagesOfItsOwn() =
+        runTest {
+            val record =
+                WirdRecord()
+                    .after(WirdCommand.Goal(WirdKind.READING, WirdUnit.PAGES, List(7) { 5 }), TODAY)
+                    .after(WirdCommand.Add(TODAY, pages = 2), TODAY)
+                    .after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), TODAY), TODAY)
+                    .after(WirdCommand.Add(TODAY, pages = 1), TODAY)
+            val today = words.cards(record, TODAY).first { it.day == TODAY }
+            val rows = today.rows.associateBy { it.id }
+            assertEquals(listOf(1, 3), listOf("khatma", "reading").map { rows.getValue(it).byHand })
+            assertEquals(listOf(TODAY, 0), listOf("khatma", "reading").map { rows.getValue(it).since })
+        }
+
+    // Sunday's «الملك» is still on the Home Screen when it is pressed on Monday, which asks for none.
+    @Test
+    fun aSurahPressedAfterMidnightIsOfTheDayThatAskedForIt() =
+        runTest {
+            wird.update { it.after(WirdCommand.Surah(67, setOf(0)), TODAY) }
+            val monday = WirdCenter(wird, host, Logger, words, { TODAY + 1 })
+            monday.tap("surah.67", 1, shown = TODAY)
+            assertEquals(
+                listOf(TODAY to setOf(67)),
+                wird.record.value.days
+                    .filter { it.handSurahs.isNotEmpty() }
+                    .map { it.day to it.handSurahs },
+            )
+        }
+
     @Test
     fun aWirdOfTheWidgetGoesOnFromWhereItIsByThen() =
         runTest {
