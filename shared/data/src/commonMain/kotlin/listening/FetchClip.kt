@@ -1,8 +1,9 @@
 package com.haithamassoli.aywabayan.data.listening
 
-import com.haithamassoli.aywabayan.data.network.downloadClient
+import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.discardDownload
 import com.haithamassoli.aywabayan.data.study.downloadResuming
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -12,13 +13,18 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 
-private const val CLIP_TIMEOUT = 30_000L
+// Only a stalled transfer fails, never a long one: the longest ayah has 4 MB, which take a minute at 0.5 Mbps. The limit
+// is short because a listener waits for the ayah, and it is tried three times.
+private val audioClient by lazy { streamingClient(STALL_MS) }
 
-private val audioClient by lazy { downloadClient(CLIP_TIMEOUT) }
+private const val STALL_MS = 10_000L
 
 /** Never cache an HTML error page or interrupted transfer as an offline ayah. */
-internal suspend fun fetchClip(url: String): ByteArray {
-    val response = audioClient.get(url)
+internal suspend fun fetchClip(
+    url: String,
+    http: HttpClient = audioClient,
+): ByteArray {
+    val response = http.get(url)
     val bytes = response.body<ByteArray>()
     val length = response.contentLength()
     val truncated = length != null && length != bytes.size.toLong()

@@ -129,7 +129,7 @@ interface ListeningLibrary {
 internal class DiskListeningLibrary(
     private val settings: DataStore<Preferences>,
     private val directory: suspend () -> String,
-    fetch: suspend (String) -> ByteArray = ::fetchClip,
+    fetch: suspend (String) -> ByteArray = { fetchClip(it) },
     fetchTiming: suspend (String) -> String = ::fetchText,
     fetchSurah: suspend (String, Path, suspend (Float) -> Unit) -> Unit = ::fetchFile,
 ) : ListeningLibrary {

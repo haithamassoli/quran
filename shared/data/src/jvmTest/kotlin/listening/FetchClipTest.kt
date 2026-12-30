@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.data.inFolder
+import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.TafsirFileException
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
@@ -23,7 +24,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What is left on the disk after a surah that was cut, stopped or refused. */
+/** What is left on the disk after a surah that was cut, stopped or refused, and how long a clip may take. */
 class FetchClipTest {
     private val audio = "ID3".encodeToByteArray() + ByteArray(300_000) { (it * 31 / 7).toByte() }
     private val ranges = CopyOnWriteArrayList<String?>()
@@ -121,5 +122,27 @@ class FetchClipTest {
             assertFailsWith<TafsirFileException> { fetchFile(url, File(root, "2.mp3").toOkioPath()) {} }
             note.delete()
             assertEquals(listOf(note.parentFile.name), root.list()?.toList())
+        }
+
+    @Test
+    fun aSlowClipArrivesWholeAndASilentOneEnds() =
+        inFolder {
+            val http = streamingClient(stallMillis = 1_000, retries = 0)
+            // Longer than the limit in all, but never without a byte for that long.
+            answer = {
+                sendResponseHeaders(200, audio.size.toLong())
+                audio.asList().chunked(audio.size / 6).forEach {
+                    responseBody.write(it.toByteArray())
+                    responseBody.flush()
+                    Thread.sleep(300)
+                }
+            }
+            assertContentEquals(audio, fetchClip(url, http))
+            answer = {
+                send(end = 1_000)
+                Thread.sleep(20_000)
+            }
+            assertFailsWith<IOException> { fetchClip(url, http) }
+            http.close()
         }
 }
