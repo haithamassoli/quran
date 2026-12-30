@@ -7,7 +7,7 @@ import { readData } from "../data";
 import type { Ayah, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
-import { Library, Retry } from "./library";
+import { Library, Retry, showChip } from "./library";
 import { type Edge, type Segment, type StudyChoices, shownTab } from "./tabs";
 import { localDigits, present, readings } from "./text";
 
@@ -72,7 +72,8 @@ function Statistics({ data, keys }: { data: Row; keys: typeof wordStats | typeof
           value && (
             <div className="flex flex-wrap justify-between gap-2 py-3" key={key}>
               <dt className="text-muted-foreground">{t(key)}</dt>
-              <dd className="font-medium">{value}</dd>
+              {/* A long value goes under its label, and stays at the left. */}
+              <dd className="ms-auto text-end font-medium">{value}</dd>
             </div>
           )
         );
@@ -218,6 +219,7 @@ export function Panel(props: PanelProps) {
         {labels.map((label) => (
           <Toggle
             key={label}
+            ref={label === selected ? showChip : undefined}
             value={label}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
           >
