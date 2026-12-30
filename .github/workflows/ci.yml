@@ -242,7 +242,7 @@ jobs:
       #     and cache entries are immutable, so with one shared key the job that
       #     finishes first would decide what the others can restore.
       # This repository is public, so "enhanced" costs nothing and is the better
-      # fit. It is written out so the choice is visible; change all six
+      # fit. It is written out so the choice is visible; change all five
       # setup-gradle steps to "basic" if the repository goes private or the
       # terms become a problem.
       #
@@ -337,7 +337,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # The unit tests that run on Linux. "./gradlew check" would add the
-      # iOS-simulator tests, which need macOS and run in the ios-kotlin job.
+      # iOS-simulator tests, which need macOS and run in the ios job.
       #   jvmTest             JVM target (shared/core, shared/data)
       #   jsTest              Kotlin/JS target on Node.js (shared/core)
       #   testAndroidHostTest Android host tests of the
@@ -427,15 +427,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The shared Kotlin tests on the iOS simulator. The longest job of the
-  # workflow (compiling and linking the test binaries of three modules), so
-  # it runs next to the app build (the ios job) instead of before it, and only
-  # when Kotlin code or the build changed: a Swift-only change cannot change
-  # its result.
-  ios-kotlin:
-    name: iOS (Kotlin tests)
+  # Everything that needs macOS: the shared tests on the iOS simulator, only when
+  # Kotlin code changed, then the iOS app with the tests of its Swift code.
+  # One job and not two, because its runner is scarce: a job that finds none is
+  # dropped after 15 minutes and the run is red (ci-retry.yml). As two jobs (late
+  # December 2026) 58% of the runs lost at least one that way, and 42% the app
+  # build; the waiting cost more than running both at once saved. The app also
+  # links what the tests have compiled.
+  ios:
+    name: iOS
     needs: changes
-    if: needs.changes.outputs.ios == 'true' && needs.changes.outputs.kotlin == 'true'
+    if: needs.changes.outputs.ios == 'true'
     # Xcode 27 is only on the "xcode-27" image (macOS 27, arm64). "macos-latest"
     # is macOS 26 and has Xcode 26.x only. See the image table in
     # https://github.com/actions/runner-images and images/macos/xcode-27-arm64-Readme.md.
@@ -468,7 +470,7 @@ jobs:
       # The Kotlin/Native compiler, its LLVM toolchain and the precompiled
       # platform libraries live in ~/.konan, outside the Gradle user home, so
       # setup-gradle does not cache them. Restored everywhere, saved on main
-      # only, by this job (the ios job restores the same entry).
+      # only.
       - name: Restore Kotlin/Native cache
         id: konan
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -479,6 +481,7 @@ jobs:
       # Runs in every module that has the iosSimulatorArm64 target
       # (shared/core, shared/data, shared/ui).
       - name: Unit tests (iOS simulator)
+        if: needs.changes.outputs.kotlin == 'true'
         run: ./gradlew iosSimulatorArm64Test --continue
 
       - name: Upload test reports
@@ -493,56 +496,40 @@ jobs:
           retention-days: 14
 
       - name: Save Kotlin/Native cache
-        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        if: needs.changes.outputs.kotlin == 'true' && github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.konan
           key: ${{ steps.konan.outputs.cache-primary-key }}
 
-  # The iOS app: its build, which compiles the Kotlin framework too, and the
-  # unit tests of its Swift code.
-  ios:
-    name: iOS
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
-    # See the ios-kotlin job for the image and the Xcode version.
-    runs-on: xcode-27
-    timeout-minutes: 60
-    env:
-      XCODE_VERSION: "27.2"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Select Xcode ${{ env.XCODE_VERSION }}
+      # The app, its widgets and the bundle of the Swift tests. The Xcode project's
+      # build phase calls ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
+      # ARCHS=arm64: the shared modules have no x86_64 simulator target.
+      # The raw log goes to a file because xcbeautify hides most of the output
+      # of the Gradle build phase.
+      - name: Build iOS app and its Swift tests (simulator, unsigned)
         run: |
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
-          xcodebuild -version
+          set -o pipefail
+          xcodebuild \
+            -project apps/ios/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            build-for-testing 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: zulu
-          java-version: ${{ env.JAVA_VERSION }}
-
-      # See the web job for the cache-provider and cache-read-only choices.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: enhanced
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # The entry the ios-kotlin job saves on main.
-      - name: Restore Kotlin/Native cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('gradle/libs.versions.toml') }}
-
-      # The Swift tests (iosAppTests) need a concrete simulator: the iPhone of
-      # the newest iOS runtime the image has one for.
-      - name: Pick a simulator
-        id: simulator
+      # Not "xcodebuild test": it boots the simulator and waits until iOS has
+      # started, 7 minutes on this runner for tests of 5 seconds. They have no
+      # host app (iosAppTests compiles what it tests), so the test tool of Xcode
+      # can run them in a simulator that is not booted, as Gradle runs the
+      # Kotlin tests. It fails without a bundle and when a test fails; the last
+      # line guards against a run that found no test.
+      - name: Swift tests
         run: |
+          set -o pipefail
           udid=$(xcrun simctl list devices available --json | jq -r '
             [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
               | {version: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)),
@@ -553,28 +540,12 @@ jobs:
             echo "::error::No available iPhone simulator on this image"
             exit 1
           fi
-          xcrun simctl list devices | grep "$udid"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-
-      # "test" builds the app, its widgets and the Swift tests once, then runs
-      # the tests. The Xcode project's build phase calls
-      # ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
-      # ARCHS=arm64: the shared modules have no x86_64 simulator target.
-      # The raw log goes to a file because xcbeautify hides most of the output
-      # of the Gradle build phase.
-      - name: Build iOS app and run the Swift tests (simulator, unsigned)
-        env:
-          SIMULATOR: ${{ steps.simulator.outputs.udid }}
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project apps/ios/iosApp.xcodeproj \
-            -scheme iosApp \
-            -configuration Debug \
-            -destination "id=$SIMULATOR" \
-            ARCHS=arm64 \
-            CODE_SIGNING_ALLOWED=NO \
-            test 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform/Developer"
+          export SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$platform/Library/Frameworks:$platform/Library/PrivateFrameworks"
+          export SIMCTL_CHILD_DYLD_LIBRARY_PATH="$platform/usr/lib"
+          xcrun simctl spawn --standalone "$udid" "$platform/Library/Xcode/Agents/xctest" \
+            "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/iosAppTests.xctest" 2>&1 | tee "$RUNNER_TEMP/swift.log"
+          grep -qE 'Test run with [1-9][0-9]* tests' "$RUNNER_TEMP/swift.log"
 
       - name: Upload xcodebuild log
         if: failure()
@@ -677,7 +648,6 @@ jobs:
       - kotlin
       - kotlin-lint
       - real-pack
-      - ios-kotlin
       - ios
     runs-on: ubuntu-latest
     timeout-minutes: 5

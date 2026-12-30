@@ -63,8 +63,8 @@ pack. Locally it runs whenever `build/quran-pack` holds a pack.
 - `check:changed` runs its quick checks (linters, the scripts' own tests) side by side with the builds, and the
   builds one after another: Gradle, Turbo and Xcode share outputs, and each already uses every core.
 - Vitest runs test files in parallel workers; Playwright runs every test in parallel (`fullyParallel`).
-- CI runs one job per area, and splits an area whose parts need nothing of each other: the Kotlin tests and Android
-  Lint, the Kotlin tests on iOS and the app build. The longest run is the longest job, not their sum.
+- CI runs one job per area, and the Kotlin tests and Android Lint as two, because they need nothing of each other. What
+  needs macOS is one job on purpose ([ci.md](../operations/ci.md)).
 
 ## When to add a test
 
