@@ -6,6 +6,7 @@ import {
   timedAyahs,
   timingKind,
 } from "@/lib/quran";
+import { fetchUntilStall } from "@/lib/stall";
 import type { Catalog } from "../types";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
@@ -31,18 +32,20 @@ export function reciterKind(reader: string) {
   return findReciter(reader)?.kind ?? "ayah";
 }
 
-async function fetchAudio(url: string, signal: AbortSignal, timeout: number) {
-  const response = await fetch(url, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
-    referrerPolicy: "no-referrer",
-  });
+/** [answer] if it is a recording. */
+async function recording(answer: Promise<Response>) {
+  const response = await answer;
   if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("audio/"))
     throw new Error("Missing recording");
   return response;
 }
 
 async function fetchClip(url: string, signal: AbortSignal) {
-  const data = await (await fetchAudio(url, signal, 60_000)).blob();
+  const answer = fetch(url, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    referrerPolicy: "no-referrer",
+  });
+  const data = await (await recording(answer)).blob();
   if (!data.size) throw new Error("Empty recording");
   return data;
 }
@@ -260,7 +263,10 @@ async function downloadFile(
   if (!kept)
     await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
   if (!(await cache.match(url))) {
-    const response = await fetchAudio(request, signal, 600_000);
+    // Up to 134 MB: over a slow connection it may take as long as it needs.
+    const response = await recording(
+      fetchUntilStall(request, signal, { referrerPolicy: "no-referrer" }),
+    );
     await cache.put(
       url,
       measured(response, (fraction) => progress({ ayahs: 0, fraction })),
