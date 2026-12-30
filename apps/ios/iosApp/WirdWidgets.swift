@@ -35,7 +35,7 @@ private extension SavedWirdRow {
             tap: row.tap, step: Int(row.step), tapped: Int(row.tapped),
             tappedBack: Int(row.tappedBack), byHand: Int(row.byHand), seconds: Int(row.seconds),
             pageSeconds: Int(row.pageSeconds), seen: Int(row.seen), part: row.part,
-            since: Int(row.since)
+            since: Int(row.since), left: Int(row.left), end: Int(row.end)
         )
     }
 }

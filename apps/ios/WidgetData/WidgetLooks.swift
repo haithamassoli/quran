@@ -150,7 +150,7 @@ extension WirdRow {
         Self(
             id: id, name: name.digits(western: western), state: state, value: value, target: target,
             line: line.digits(western: western), rest: rest.digits(western: western), pages: pages, tap: tap,
-            step: step, byHand: byHand, part: part
+            step: step, byHand: byHand, part: part, day: day
         )
     }
 }

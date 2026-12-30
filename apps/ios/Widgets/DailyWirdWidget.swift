@@ -50,30 +50,35 @@ struct PressWird: AppIntent {
     @Parameter(title: "تراجع", default: false)
     var back: Bool
 
+    /// The day the widget was drawn for, which can be over by the time of the press.
+    @Parameter(title: "اليوم", default: 0)
+    var day: Int
+
     init() {}
 
-    init(_ wird: String, back: Bool) {
+    init(_ wird: String, back: Bool, day: Int) {
         self.wird = wird
         self.back = back
+        self.day = day
     }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let today = LocalDay.number(of: .now)
-        guard let day = WirdStore.load()?.first(where: { $0.day == today }),
-              let row = day.rows.first(where: { $0.id == wird }) else { return .result() }
-        let before = day.shown(
-            counts: WirdTaps.all()[today] ?? [:], order: WirdOrder.load(day: today, at: .now)?.ids
-        )
-        guard WirdTaps.press(row, back: back, on: today) else { return .result() }
+        let days = WirdStore.load() ?? []
+        guard let (day, row) = WirdStore.pressed(
+            wird, back: back, shown: day, today: LocalDay.number(of: .now), in: days
+        ) else { return .result() }
+        let order = WirdOrder.load(day: day.day, at: .now)?.ids
+        let before = day.shown(in: days, counts: WirdTaps.all(), order: order)
+        guard WirdTaps.press(row, back: back, on: day.day) else { return .result() }
         WirdOrder(
-            day: today, ids: before.rows.map(\.id), pressed: wird, until: .now + WirdOrder.hold
+            day: day.day, ids: before.rows.map(\.id), pressed: wird, until: .now + WirdOrder.hold
         ).save()
         for kind in [DailyWirdFace.kind, OneWirdFace.kind] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
         // One press after the other: a second one while the first waits for the system would not see what that dropped.
         let settling = Task { [before = Self.settling] in
             await before?.value
-            await settleReminders(of: today, with: day.shown(counts: WirdTaps.all()[today] ?? [:]))
+            await settleReminders(of: day.day, with: day.shown(in: days, counts: WirdTaps.all()))
         }
         Self.settling = settling
         await settling.value
@@ -163,11 +168,8 @@ struct DailyWirdProvider: TimelineProvider {
         }
         let order = WirdOrder.load(day: today.day, at: date)
         return Entry(date: date, plan: .day(Day(
-            shown: today.shown(
-                counts: counts[today.day] ?? [:], order: order?.ids,
-                earlier: WirdStore.pagesBefore(today.day, in: days, counts: counts)
-            ),
-            week: week.map { $0.map { $0.shown(counts: counts[$0.day] ?? [:]).mark } ?? .off },
+            shown: today.shown(in: days, counts: counts, order: order?.ids),
+            week: week.map { $0?.shown(in: days, counts: counts).mark ?? .off },
             place: today.day - WirdStore.weekStart(today.day),
             pressed: order?.pressed
         )))

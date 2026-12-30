@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.wird
 import com.haithamassoli.aywabayan.core.reminders.part
 import com.haithamassoli.aywabayan.core.wird.WirdDay
 import com.haithamassoli.aywabayan.core.wird.WirdItem
+import com.haithamassoli.aywabayan.core.wird.WirdKhatma
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdLater
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
@@ -55,7 +56,7 @@ internal suspend fun WirdWords.cards(
                 agenda.takeIf { day >= local }?.run {
                     // The counts of a widget stay with the date it was pressed on.
                     items.map { row(it, record, this.day, record.readOn(day).taps) } +
-                        later.map { row(it, day, record.readOn(day)) }
+                        later.map { row(it, record, day) }
                 } ?: emptyList(),
         )
     }
@@ -97,8 +98,7 @@ private suspend fun WirdWords.row(
         pageSeconds = if (timed) record.secondsByHand(day) else 0,
         seen = surah?.let { record.surahSeen(it, day) } ?: 0,
         part = stand.part,
-        since = record.khatma?.from?.takeIf { stand.kind == WirdKind.KHATMA } ?: 0,
-    )
+    ).of(record.khatma)
 }
 
 /** What the wird asks for before any of it is read. */
@@ -148,8 +148,8 @@ private fun buttonOf(
 /** A wird that [today] does not ask for: a widget of its own still says when it comes. */
 private suspend fun WirdWords.row(
     later: WirdLater,
+    record: WirdRecord,
     today: Int,
-    read: WirdDay,
 ): WirdCardRow {
     val on = dayName(later.day, today)
     return WirdCardRow(
@@ -168,13 +168,21 @@ private suspend fun WirdWords.row(
         tapped = 0,
         tappedBack = 0,
         // On its day off its pages can still be added and taken back in another wird, which moves the days after.
-        byHand = if (later.kind == WirdKind.KHATMA) read.hand.size else 0,
+        byHand = if (later.kind == WirdKind.KHATMA) record.readOn(today).hand.size else 0,
         seconds = 0,
         pageSeconds = 0,
         seen = 0,
         part = "",
-    )
+    ).of(record.khatma)
 }
+
+/** The row of the [khatma] with where that begins and ends, on its days off too; any other as it is. */
+private fun WirdCardRow.of(khatma: WirdKhatma?) =
+    if (khatma == null || id != idOf(WirdKind.KHATMA, null)) {
+        this
+    } else {
+        copy(since = khatma.from, left = khatma.left, end = khatma.last)
+    }
 
 /** «khatma», «surah:18»: what a row of the widget is called on every day. */
 internal fun idOf(

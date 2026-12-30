@@ -23,13 +23,15 @@ struct WirdWidgetTests {
         pageSeconds: Int = 0,
         seen: Int = 0,
         part: String = "plans",
-        since: Int = 0
+        since: Int = 0,
+        left: Int = 0,
+        end: Int = 0
     ) -> SavedWirdRow {
         SavedWirdRow(
             id: id, name: id, state: state, value: value, target: target, first: pages?.lowerBound ?? 0,
             last: pages?.upperBound ?? 0, whole: "كله", detail: "من \(target)", finished: "تم", tap: tap, step: step,
             tapped: tapped, tappedBack: tappedBack, byHand: byHand, seconds: seconds, pageSeconds: pageSeconds,
-            seen: seen, part: part, since: since
+            seen: seen, part: part, since: since, left: left, end: end
         )
     }
 
@@ -47,7 +49,7 @@ struct WirdWidgetTests {
     ) -> SavedWirdRow {
         row(
             "khatma", value: value, target: 4, pages: (10 + value)...13, tap: "pages", step: 1,
-            tapped: tapped, tappedBack: tappedBack, byHand: byHand, since: since
+            tapped: tapped, tappedBack: tappedBack, byHand: byHand, since: since, left: 595 - value, end: 604
         )
     }
 

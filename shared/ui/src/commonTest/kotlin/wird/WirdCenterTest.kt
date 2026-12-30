@@ -273,6 +273,18 @@ internal class WirdCenterTest : MainDispatcherTest() {
             )
         }
 
+    // The widget of iOS goes on for days without the app, and has to stop where the khatma does.
+    @Test
+    fun everyDayOfTheWidgetKnowsWhereTheKhatmaEnds() =
+        runTest {
+            // Pages 1 to 10, two of them read, and none asked for on a Monday.
+            val plan = WirdKhatmaPlan(rate = 4, weekdays = setOf(0, 2, 3, 4, 5, 6))
+            val record = WirdRecord().after(WirdCommand.Khatma(plan, TODAY, at = 3, last = 10), TODAY)
+            val khatma = words.cards(record, TODAY).filter { it.day in TODAY..TODAY + 2 }.map { it.rows.single() }
+            assertEquals(listOf("due", "rest", "due"), khatma.map { it.state })
+            assertEquals(List(3) { 8 to 10 }, khatma.map { it.left to it.end })
+        }
+
     // Sunday's «الملك» is still on the Home Screen when it is pressed on Monday, which asks for none.
     @Test
     fun aSurahPressedAfterMidnightIsOfTheDayThatAskedForIt() =

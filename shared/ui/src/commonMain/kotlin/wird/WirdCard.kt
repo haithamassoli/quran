@@ -52,6 +52,8 @@ data class WirdCardDay(
  * @property seen of a surah, the pages the app itself saw read, which stay when its mark is taken back.
  * @property part which reminder it is of: «plans», or the number of a surah.
  * @property since the day a khatma begins on, before which no page is of it; 0 for the others.
+ * @property left how many pages of the khatma are still to read, as [first] and [target] of a day to come do not know of
+ * a press after them, and [end] its last page; 0 for the others.
  */
 data class WirdCardRow(
     val id: String,
@@ -74,6 +76,8 @@ data class WirdCardRow(
     val seen: Int,
     val part: String,
     val since: Int = 0,
+    val left: Int = 0,
+    val end: Int = 0,
 )
 
 /**

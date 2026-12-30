@@ -156,7 +156,7 @@ struct WirdButton: View {
         if row.isMarked && row.byHand == 0 {
             face.accessibilityElement().accessibilityLabel(row.line)
         } else {
-            Button(intent: PressWird(row.id, back: back)) { face }
+            Button(intent: PressWird(row.id, back: back, day: row.day)) { face }
                 .buttonStyle(.plain)
                 .accessibilityLabel(row.spoken(back: back))
                 // The symbol of the check brings "selected" with it, read or not.

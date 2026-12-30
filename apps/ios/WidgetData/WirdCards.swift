@@ -45,6 +45,8 @@ struct SavedWirdRow: Codable, Equatable, Sendable {
     let seen: Int
     let part: String
     let since: Int
+    let left: Int
+    let end: Int
 }
 
 extension SavedWirdDay {
@@ -74,7 +76,7 @@ extension SavedWirdDay {
                 whole: "\(value.digits(western: false)) \(detail)", detail: detail, finished: finished, tap: tap,
                 step: try old.decode(Int.self, forKey: .step), tapped: try old.decode(Int.self, forKey: .tapped),
                 tappedBack: 0, byHand: 0, seconds: 0, pageSeconds: 0, seen: 0,
-                part: try old.decode(Bool.self, forKey: .alone) ? WirdActions.plans : "", since: 0
+                part: try old.decode(Bool.self, forKey: .alone) ? WirdActions.plans : "", since: 0, left: 0, end: 0
             )]
             return
         }
@@ -119,6 +121,8 @@ struct WirdRow: Equatable, Sendable, Identifiable {
     /// How much a − can take back.
     let byHand: Int
     let part: String
+    /// The one it is drawn on, which its buttons are for.
+    var day = 0
 
     var isDone: Bool { state == .done }
     var isSurah: Bool { WirdTaps.isSurah(tap) }
@@ -179,7 +183,12 @@ extension SavedWirdDay {
     /// `earlier` are the pages pressed on the days before it since the app wrote it, from which its khatma goes on.
     func shown(counts: [String: Int], order: [String]? = nil, earlier: Int = 0) -> WirdShown {
         let pages = rows.first { $0.tap == WirdTaps.pages }?.pending(counts) ?? 0
-        let all = rows.map { $0.shown(counts: counts, pages: pages, earlier: earlier) }
+        let kept = rows.filter { !$0.isOver(earlier: earlier) }
+        let all = kept.map { saved in
+            var row = saved.shown(counts: counts, pages: pages, earlier: earlier)
+            row.day = day
+            return row
+        }
         let today = all.filter { $0.state != .waiting }
         let sorted = today.filter { !$0.isDone } + today.filter(\.isDone)
         let judged = today.filter { $0.target > 0 && $0.state != .paused }
@@ -187,7 +196,9 @@ extension SavedWirdDay {
         let asked = rows.isEmpty ? asked : judged.count
         let share = rows.isEmpty ? share : judged.map(\.progress).reduce(0, +) / Double(max(judged.count, 1))
         let finished = asked > 0 && (rows.isEmpty ? state == "done" : done == asked)
-        let mark: WirdShown.Mark = switch state {
+        // A khatma that ended before the day leaves it to the others, which may ask for nothing.
+        let isLess = kept.count < rows.count && judged.isEmpty && state != "paused"
+        let mark: WirdShown.Mark = switch isLess ? (today.isEmpty ? "rest" : "open") : state {
         case _ where finished: .done
         case "none", "rest", "paused": .off
         // An open wird is never judged: having read is all it asks. Of a day over, only its share is known.
@@ -205,7 +216,19 @@ extension SavedWirdDay {
     }
 }
 
+extension SavedWirdDay {
+    /// The day with every press there is, those on the days before it too.
+    func shown(in days: [SavedWirdDay], counts: [Int: [String: Int]], order: [String]? = nil) -> WirdShown {
+        shown(
+            counts: counts[day] ?? [:], order: order, earlier: WirdStore.pagesBefore(day, in: days, counts: counts)
+        )
+    }
+}
+
 extension SavedWirdRow {
+    /// Whether the pages pressed on the days before finished the khatma, which then asks for nothing more.
+    func isOver(earlier: Int) -> Bool { id == WirdTaps.khatma && earlier > 0 && left <= earlier && value == 0 }
+
     /// What was pressed and the record has not taken in: less than 0 for more taken back than added. Each count apart,
     /// as the record takes them in: one behind what it has, as after a backup of another phone was restored, has
     /// nothing pending.
@@ -219,6 +242,11 @@ extension SavedWirdRow {
         // Of pages taken back, a khatma gives up only its own.
         let more = max(pending(counts), -byHand)
         let value = value(with: more, pages: pages)
+        // The last day of a khatma asks for what the presses before it left.
+        let isLast = id == WirdTaps.khatma && target > self.value + max(0, left - earlier)
+        let target = isLast ? self.value + max(0, left - earlier) : target
+        let whole = isLast ? Self.pages(target, one: "صفحة واحدة", two: "صفحتان") : whole
+        let detail = isLast ? "من \(Self.pages(target, one: "صفحة واحدة", two: "صفحتين"))" : detail
         let shown: WirdRow.State = switch state {
         case "rest", "none": .waiting
         case "open": .open
@@ -232,9 +260,19 @@ extension SavedWirdRow {
         return WirdRow(
             id: id, name: name, state: shown, value: value, target: target, line: line,
             rest: shown == .done ? finished : (value > 0 && step > 0 ? detail : whole),
-            pages: shown == .due ? range(value: value, more: more, earlier: earlier) : nil,
+            pages: shown == .due ? range(value: value, target: target, more: more, earlier: earlier) : nil,
             tap: tap, step: step, byHand: max(0, byHand + more), part: part
         )
+    }
+
+    /// As the app counts them (`PageForms`), which wrote the texts of a whole portion.
+    private static func pages(_ count: Int, one: String, two: String) -> String {
+        switch count {
+        case 1: one
+        case 2: two
+        case 3...10: "\(count.digits(western: false)) صفحات"
+        default: "\(count.digits(western: false)) صفحة"
+        }
     }
 
     private func value(with more: Int, pages: Int) -> Int {
@@ -245,11 +283,11 @@ extension SavedWirdRow {
 
     /// Where the khatma goes on. Its days to come were planned as if nothing were read until then, so the pages pressed
     /// on the days before one move it as those of its own do.
-    private func range(value: Int, more: Int, earlier: Int) -> ClosedRange<Int>? {
+    private func range(value: Int, target: Int, more: Int, earlier: Int) -> ClosedRange<Int>? {
         guard first > 0 else { return nil }
         // Of a portion that was done, `first` is where it began, and it was read from there on.
         let from = first + earlier + more + (state == "done" ? self.value : 0)
-        let end = min(state == "done" ? from + target - value - 1 : last + earlier, 604)
+        let end = min(state == "done" ? from + target - value - 1 : last + earlier, end)
         return from > 0 && from <= end ? from...end : nil
     }
 

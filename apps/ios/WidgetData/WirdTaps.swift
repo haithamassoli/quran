@@ -25,6 +25,26 @@ enum WirdStore {
         }
     }
 
+    /// The row a button of `wird` is about, and the day a press on it counts for. An amount is read `today`. A widget
+    /// not drawn again since midnight still shows a surah of the day `shown`: a mark is of that day where today does
+    /// not ask for the surah, and one taken back is the one the reader sees. As `WirdCenter.tap`.
+    static func pressed(
+        _ wird: String, back: Bool, shown: Int, today: Int, in days: [SavedWirdDay]
+    ) -> (day: SavedWirdDay, row: SavedWirdRow)? {
+        func row(on day: Int) -> (day: SavedWirdDay, row: SavedWirdRow)? {
+            guard let day = days.first(where: { $0.day == day }),
+                  let row = day.rows.first(where: { $0.id == wird }) else { return nil }
+            return (day, row)
+        }
+        let now = row(on: today)
+        // 0 comes from a widget that an older version drew.
+        guard (1..<max(today, 1)).contains(shown), let then = row(on: shown), WirdTaps.isSurah(then.row.tap) else {
+            return now
+        }
+        // While it waits for another day it has no count.
+        return back || now.map { !WirdTaps.isSurah($0.row.tap) } ?? true ? then : now
+    }
+
     /// The Saturday on or before `day`; 1970-01-01, day 0, was a Thursday. As `weekStart` of the shared core.
     static func weekStart(_ day: Int) -> Int {
         let saturday = 2
