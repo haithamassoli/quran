@@ -20,7 +20,8 @@ change.
 | [automatic-scroll.md](features/automatic-scroll.md) | The page that scrolls by itself or follows the reader's voice |
 | [index-and-marks.md](features/index-and-marks.md) | The index, bookmarks, favorites, notes, the last places |
 | [search.md](features/search.md) | Pages, ayahs, subjects and what the tafsirs say |
-| [listening.md](features/listening.md) | A recitation in the mushaf, in its own mode and in the car |
+| [listening.md](features/listening.md) | A recitation in the mushaf and in its own mode |
+| [car.md](features/car.md) | A recitation in Android Auto and CarPlay |
 
 | One ayah | |
 | --- | --- |

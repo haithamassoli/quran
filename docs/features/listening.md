@@ -3,15 +3,14 @@ paths:
   - "shared/ui/src/{commonMain,androidMain,iosMain}/kotlin/listening/**"
   - "shared/ui/src/commonMain/kotlin/reader/ReaderListening.kt"
   - "shared/{core,data}/src/commonMain/kotlin/listening/**"
-  - "apps/ios/iosApp/CarPlaySceneDelegate.swift"
   - "apps/web/src/reader/listening/**"
 ---
 
 # Listening
 
 One recitation, heard in two places: «وضع الاستماع», a screen of its own in the menu of modes, and the mushaf, from
-«استماع» beside the bottom bar or «استمع من هنا» in the ayah sheet. Elsewhere: [how reciters are
-added](../internals/books-and-reciters.md) and the [player widgets](widgets.md).
+«استماع» beside the bottom bar or «استمع من هنا» in the ayah sheet. Elsewhere: [the car](car.md),
+[how reciters are added](../internals/books-and-reciters.md) and the [player widgets](widgets.md).
 
 ## What keeps playing
 
@@ -94,20 +93,6 @@ One search goes through all three, and a list without a match points to the one 
   phones, with a screen reader.
 - Folding or turning the device keeps the ayah and an open sheet.
 - A link to this screen waits silently on its ayah, and the reader's own place stays saved until they play.
-
-## In the car
-
-Android Auto and CarPlay list the surahs, the reciters and «المنزّلة», which holds only recitations downloaded whole.
-A surah plays in the current voice, a reciter takes over the current surah. Selected recitations are not listed there;
-one begun on the phone goes on in the car.
-
-- The car says why a voice failed. Only CarPlay can tell a missing connection from a recording that did not load, and
-  offers another try.
-- Android Auto takes a spoken surah or reciter; words that name neither change nothing. Said to the phone's Assistant,
-  the request opens the listening mode.
-- **Testing Android Auto:** any install, on a phone with the Desktop Head Unit or on an Android Automotive emulator.
-- **Testing CarPlay:** a build signed by the app's team, which has the entitlement. Xcode 27's Simulator has no
-  CarPlay: use a car, or an iPhone on USB with Siri on and Device Hub › Device › CarPlay Simulator.
 
 ## Check
 
