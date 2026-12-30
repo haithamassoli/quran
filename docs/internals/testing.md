@@ -73,7 +73,9 @@ tests would miss, in behaviour a reader would notice. Proving a fix once is not 
 
 - Extend before you add: a new case in an existing table or parameterised test, not a near copy.
 - Test at the lowest layer that shows the failure: a Kotlin or Vitest unit test before a Playwright test.
+- Break the code it is for and see it fail. A test that passes on broken code costs time and says nothing.
 - Do not restate a constant, a generated `equals`/`copy`, or what the type system already guarantees.
+- When a feature goes, its tests go. None stays to say that it is gone.
 - Pin a value only when it is a requirement (a page count, a Unicode code point), not a tuning value: check the
   invariant instead (an even pace, not 45 ms).
 
