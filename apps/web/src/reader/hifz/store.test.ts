@@ -50,6 +50,19 @@ it("copies a record it cannot read aside, before the first change takes its plac
   expect(ids(hifzRecord())).toEqual([1, 2]);
 });
 
+it("works a record out once for all the screens, and again when it or the day is another", async () => {
+  const [{ hifzBook, sendHifz, shownOf }, other] = [await tab(), await tab()];
+  const today = dayNumber();
+  sendHifz(know(1));
+  const shown = shownOf(hifzBook(), today);
+  expect(shownOf(hifzBook(), today)).toBe(shown);
+  expect(shownOf(hifzBook(), today + 1)).not.toBe(shown);
+  other.sendHifz(know(2));
+  expect(ids(shownOf(hifzBook(), today).record)).toEqual([1, 2]);
+  sendHifz(know(3));
+  expect(ids(shownOf(hifzBook(), today).record)).toEqual([1, 2, 3]);
+});
+
 it("starts from the pages recited before there was a record, and keeps them with the first change", async () => {
   recite604();
   const { hifzRecord, sendHifz } = await tab();
