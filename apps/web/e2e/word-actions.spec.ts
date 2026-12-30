@@ -858,9 +858,9 @@ test.describe("on a touch screen", () => {
       expect(button(sheet, name)).toHaveAttribute("aria-pressed", "true");
     const body = sheet.locator(".study-text");
     const touch = await page.context().newCDPSession(page);
-    const swipe = async (by: number) => {
-      const box = await body.boundingBox();
-      if (!box) throw new Error("The text is not drawn");
+    const swipe = async (by: number, over = body) => {
+      const box = await over.boundingBox();
+      if (!box) throw new Error("What the finger moves over is not drawn");
       const at = { x: box.x + box.width / 2 - by / 2, y: box.y + box.height * 0.6 };
       const send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
         touch.send("Input.dispatchTouchEvent", {
@@ -891,5 +891,18 @@ test.describe("on a touch screen", () => {
     await swipe(-150);
     await chosen("الكلمة");
     await chosen("الإعراب");
+    // A row that scrolls sideways keeps the swipes over it, but one that is all in sight is no dead place.
+    await button(sheet, "الآية").click();
+    await chosen("المختصر");
+    const row = sheet.getByRole("group", { name: "الآية", exact: true });
+    await swipe(150, row);
+    await chosen("التفسير");
+    await row.evaluate((element) => {
+      element.style.columnGap = "20rem";
+    });
+    await swipe(150, row);
+    await swipe(150);
+    // One tab further, not two: past «إعراب الآية» comes «الصفحة».
+    await chosen("إعراب الآية");
   });
 });

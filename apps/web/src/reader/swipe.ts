@@ -3,10 +3,11 @@ import { type TouchEvent, useRef } from "react";
 /**
  * The touch handlers of an area whose content a swipe changes, for what does not follow the finger. The app reads right
  * to left: a swipe to the right brings the next one in from the left ([turn] gets 1), one to the left goes back (-1).
- * A mostly vertical move scrolls and turns nothing, and neither does a swipe that begins on what [apart] selects, such
- * as a row that scrolls sideways itself.
+ * A mostly vertical move scrolls and turns nothing, and neither does a swipe that begins on one of the [rows] that
+ * scroll sideways themselves, also at the row's end. One that is all in sight has nothing to scroll, and a swipe over it
+ * turns.
  */
-export function useSwipe(turn: (step: 1 | -1) => void, apart: string) {
+export function useSwipe(turn: (step: 1 | -1) => void, rows: string) {
   const start = useRef<{ x: number; y: number }>(undefined);
   return {
     onTouchStart(e: TouchEvent) {
@@ -14,8 +15,10 @@ export function useSwipe(turn: (step: 1 | -1) => void, apart: string) {
       const { target } = e;
       // React also hands over the touches of a sheet opened from the area, through its portal.
       const own = target instanceof Element && e.currentTarget.contains(target);
+      const row = own ? target.closest(rows) : null;
+      const scrolls = row !== null && row.scrollWidth > row.clientWidth;
       start.current =
-        touch && e.touches.length === 1 && own && !target.closest(apart)
+        touch && e.touches.length === 1 && own && !scrolls
           ? { x: touch.clientX, y: touch.clientY }
           : undefined;
     },
