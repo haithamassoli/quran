@@ -388,7 +388,7 @@ function Study() {
       </Card>
       <div className="grid gap-3 rounded-3xl bg-secondary p-4 text-start">
         <b className="flex items-center gap-2 [&_svg]:size-5 [&_svg]:text-primary">
-          <BookOpenText className="rtl:rotate-180" />
+          <BookOpenText />
           {t("tourTafsir")}
         </b>
         <div className="grid gap-2">
