@@ -63,11 +63,12 @@ data class ReminderSettings(
 }
 
 /**
- * What the reminders of «وردي» on [day] were planned with, but for what the day itself asks, which changes as the reader
- * reads. While it stays the same, one that went because its portion was done can come back as it was.
+ * What the reminders of «وردي» were planned with, but for what the days ask, which changes as the reader reads: the last
+ * page of a khatma leaves nothing to any day after it. While it stays the same, one that went because its portion was
+ * done can come back.
  */
-fun ReminderSettings.plannedApartFrom(day: Int): String =
-    writeSettings(copy(wirdDays = wirdDays.filter { it.day > day }, portionDays = emptySet(), portionDoneDay = null))
+fun ReminderSettings.wishes(): String =
+    writeSettings(copy(wirdDays = emptyList(), portionDays = emptySet(), portionDoneDay = null))
 
 /** Some time after [prayer], or at the [minute] of the day without one. */
 @Serializable

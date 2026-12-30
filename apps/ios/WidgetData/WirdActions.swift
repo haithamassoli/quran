@@ -132,7 +132,7 @@ enum DroppedReminders {
     }
 
     /// As the app plans the reminders anew. What a widget dropped stays only while `plan` says that nothing else
-    /// changed (`plannedApartFrom` of the shared settings), its time has not passed, and none of `marks`, which are
+    /// changed (`wishes` of the shared settings), its time has not passed, and none of `marks`, which are
     /// planned now, is about the same wirds.
     static func settle(plan: String, planned marks: [WirdActions.Mark], in defaults: UserDefaults = AppGroup.defaults) {
         let same = defaults.string(forKey: Self.plan) == plan
@@ -157,9 +157,12 @@ enum DroppedReminders {
         among dropped: [UNNotificationRequest]
     ) -> [UNNotificationRequest] {
         let answered = WirdActions.answered(on: day, by: shown, among: dropped).map(\.identifier)
+        let parts = Set(shown.rows.map(\.part))
         return dropped.filter { request in
-            WirdActions.mark(of: request.content)?.day == day && !answered.contains(request.identifier)
-                && isComing(request)
+            guard let mark = WirdActions.mark(of: request.content), mark.day == day else { return false }
+            // Those of wirds the reader has given up since stay away too.
+            return !answered.contains(request.identifier) && isComing(request)
+                && (mark.parts.isEmpty || !mark.parts.isDisjoint(with: parts))
         }
     }
 
