@@ -34,19 +34,24 @@ private fun WirdRecord.knowing(
     taps: WirdTaps,
 ): WirdRecord {
     val at = days.binarySearchBy(day) { it.day }
-    // A day begun for its counts alone has none of the pages of the one before it.
-    if (at < 0) return copy(now = nowOn(day).takeIf { isLatest(day) } ?: now).with(WirdDay(day, taps = taps))
+    // A day begun for its counts alone has none of the pages of the one before it, and was asked for nothing.
+    if (at < 0) {
+        val begun = days.toMutableList().apply { add(-at - 1, WirdDay(day, taps = taps)) }
+        return copy(days = begun, now = if (isLatest(day)) nowOn(day) else now)
+    }
     return copy(days = days.toMutableList().apply { this[at] = this[at].copy(taps = taps) })
 }
 
 /**
- * The record with all that [device], the one it takes the place of, knew of the counts of its own widget. Those are
- * read again from the first press on, and would be added to what a backup says.
+ * The record of a backup with the counts of [device], whose record it takes the place of, and none of the widget of the
+ * device it is from. The widget tells its counts from the first press on, and would add them to what the backup says.
  */
-fun WirdRecord.knowingTapsOf(device: WirdRecord): WirdRecord =
-    device.days.filter { it.taps != WirdTaps() }.fold(this) { all, day ->
-        all.knowing(day.day, all.readOn(day.day).taps.with(day.taps))
+fun WirdRecord.knowingTapsOf(device: WirdRecord): WirdRecord {
+    val read = days.map { it.copy(taps = WirdTaps()) }.filter { it != WirdDay(it.day) }
+    return device.days.filter { it.taps != WirdTaps() }.fold(copy(days = read)) { all, day ->
+        all.knowing(day.day, day.taps)
     }
+}
 
 /** The larger of each count: one that is behind, as after a backup was restored, is no tap taken back. */
 private fun WirdTaps.with(other: WirdTaps) =

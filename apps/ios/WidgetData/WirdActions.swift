@@ -160,9 +160,9 @@ enum DroppedReminders {
         let parts = Set(shown.rows.map(\.part))
         return dropped.filter { request in
             guard let mark = WirdActions.mark(of: request.content), mark.day == day else { return false }
-            // Those of wirds the reader has given up since stay away too.
+            // One that is also about a wird the reader has given up since stays away.
             return !answered.contains(request.identifier) && isComing(request)
-                && (mark.parts.isEmpty || !mark.parts.isDisjoint(with: parts))
+                && mark.parts.isSubset(of: parts)
         }
     }
 

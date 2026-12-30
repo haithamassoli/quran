@@ -110,7 +110,9 @@ internal fun DaySheet(
     val sideways = LocalWindowShape.current.sideways
     val act =
         @Composable {
-            ByHand(on.stands.map { it.kind }) { open(WirdSheet.Hand(day, it)) }
+            // What was added by hand is taken back there too, also when the day asks for none of it.
+            val added = WirdKind.READING.takeIf { on.read.handPages > 0 || on.read.handMinutes > 0 }
+            ByHand(on.stands.map { it.kind } + listOfNotNull(added)) { open(WirdSheet.Hand(day, it)) }
         }
     WirdSheetFrame(weekday, dateText(day, now.today), close, lead = { if (sideways) act() }) {
         // Pages of a surah are its own, and those read of anything else would go unsaid.

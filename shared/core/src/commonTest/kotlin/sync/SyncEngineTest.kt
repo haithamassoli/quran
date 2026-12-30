@@ -596,6 +596,9 @@ class SyncEngineTest {
         meet(tablet, phone)
         phone.wird(taps)
         assertEquals(0, phone.today.handPages)
+        // The day is not told to the account again either.
+        meet(phone, tablet)
+        assertEquals(tablet.record.wird.erased(), tablet.record.wird)
     }
 
     @Test

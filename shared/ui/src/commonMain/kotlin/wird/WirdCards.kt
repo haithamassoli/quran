@@ -174,9 +174,9 @@ private suspend fun WirdWords.row(
 }
 
 /** «khatma», «surah:18»: what a row of the widget is called on every day. */
-private fun idOf(
+internal fun idOf(
     kind: WirdKind,
-    surah: Int?,
+    surah: Int? = null,
 ): String = listOfNotNull(kind.name.lowercase(), surah).joinToString(":")
 
 private val WirdState.id get() = name.lowercase()

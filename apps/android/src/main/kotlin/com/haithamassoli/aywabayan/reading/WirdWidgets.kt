@@ -272,6 +272,7 @@ internal data class WirdPress(
         Intent(context, ReminderReceiver::class.java)
             .setAction(WIRD_ADD)
             .setData(Uri.fromParts("aywabayan", key, null))
+            .putExtra(EXTRA_ROW, wird)
             .putExtra(EXTRA_TAP, tap)
             .putExtra(EXTRA_STEP, by)
             // The day it is drawn for: a press can come after midnight, before the widget is drawn again.
@@ -280,6 +281,7 @@ internal data class WirdPress(
 
 /** A button of the widget, a broadcast to ReminderReceiver ([addToWird]). A widget drawn before an update sends it too. */
 internal const val WIRD_ADD = "com.haithamassoli.aywabayan.WIRD_ADD"
+private const val EXTRA_ROW = "row"
 private const val EXTRA_TAP = "tap"
 private const val EXTRA_STEP = "step"
 private const val EXTRA_DAY = "day"
@@ -289,7 +291,12 @@ internal suspend fun addToWird(intent: Intent) {
     val koin = GlobalContext.get()
     val tap = intent.getStringExtra(EXTRA_TAP) ?: return
     koin.get<AndroidWirdWidgets>().hold()
-    koin.get<WirdCenter>().tap(tap, intent.getIntExtra(EXTRA_STEP, 1), intent.getIntExtra(EXTRA_DAY, today()))
+    koin.get<WirdCenter>().tap(
+        tap,
+        by = intent.getIntExtra(EXTRA_STEP, 1),
+        shown = intent.getIntExtra(EXTRA_DAY, today()),
+        row = intent.getStringExtra(EXTRA_ROW).orEmpty(),
+    )
     koin.get<AndroidWirdWidgets>().drawn()
 }
 

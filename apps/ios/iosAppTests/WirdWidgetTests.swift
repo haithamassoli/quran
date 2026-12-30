@@ -115,6 +115,9 @@ struct WirdWidgetTests {
         let reading = Self.row(value: 4, target: 5, tap: "pages", step: 1, tapped: 3, byHand: 3)
         let shown = Self.day(rows: [khatma, reading]).shown(counts: ["pages": 3, "pages.back": 3])
         #expect(shown.rows.map(\.value) == [1, 1])
+        let days = [Self.day(rows: [khatma, reading]), Self.day(Self.sunday + 1, rows: [Self.khatma()])]
+        let counts = [Self.sunday: ["pages": 3, "pages.back": 3]]
+        #expect(WirdStore.pagesBefore(Self.sunday + 1, in: days, counts: counts) == -1)
     }
 
     // The record tells a mark from one taken back by the count alone, and only one that grew is news to it.
@@ -338,9 +341,12 @@ extension WirdWidgetTests {
             let back = try #require(returning(["pages": 4, "pages.back": 1]).first)
             #expect(returning(["pages": 4, "pages.back": 1]).count == 1)
             #expect(coming.matches(back))
-            // The khatma was given up since: its reminder has nothing left to ask for.
             let surah = Self.day(rows: [Self.surah()]).shown(counts: [:])
             #expect(DroppedReminders.returning(on: Self.sunday, with: surah, among: dropped).isEmpty)
+            // The khatma was given up since, or the surah it shared a reminder with.
+            let both = Self.alert(answers: ["wird.read"], part: "plans,67", at: .now + 3600).request
+            let shown = day.shown(counts: ["pages": 3])
+            #expect(DroppedReminders.returning(on: Self.sunday, with: shown, among: [both]).isEmpty)
         }
     }
 

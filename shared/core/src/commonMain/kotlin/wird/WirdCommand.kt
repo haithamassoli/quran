@@ -114,19 +114,26 @@ fun WirdRecord.after(
     val today = today(local)
 
     val on = { day: Int -> dayMeant(day, local, today) }
-    return when (command) {
-        is WirdCommand.Read -> read(command.copy(day = on(command.day)))
-        is WirdCommand.Add -> add(command.copy(day = on(command.day)))
-        is WirdCommand.Widget -> tapped(command, on(command.day))
-        is WirdCommand.Goal -> withGoal(command.kind, WirdGoal(today, command.unit, command.amounts))
-        is WirdCommand.End -> ended(command.kind, today)
-        is WirdCommand.Khatma -> begun(command, today)
-        is WirdCommand.Plan -> planned(command, today)
-        is WirdCommand.Surah -> withSurah(command, today)
-        is WirdCommand.Pause -> paused(today, command.days)
-        is WirdCommand.Resume -> resumed(today)
-    }.run { days.lastOrNull()?.takeIf { it.day == today }?.let(::with) ?: this }
+    val next =
+        when (command) {
+            is WirdCommand.Read -> read(command.copy(day = on(command.day)))
+            is WirdCommand.Add -> add(command.copy(day = on(command.day)))
+            is WirdCommand.Widget -> tapped(command, on(command.day))
+            is WirdCommand.Goal -> withGoal(command.kind, WirdGoal(today, command.unit, command.amounts))
+            is WirdCommand.End -> ended(command.kind, today)
+            is WirdCommand.Khatma -> begun(command, today)
+            is WirdCommand.Plan -> planned(command, today)
+            is WirdCommand.Surah -> withSurah(command, today)
+            is WirdCommand.Pause -> paused(today, command.days)
+            is WirdCommand.Resume -> resumed(today)
+        }
+    // Told the same counts of a widget again, as whenever the app opens, it stays as it is.
+    return if (next === this) this else next.asking(today)
 }
+
+/** The record with what the khatma asks of [today], once the day has begun. */
+private fun WirdRecord.asking(today: Int): WirdRecord =
+    days.lastOrNull()?.takeIf { it.day == today }?.let(::with) ?: this
 
 /** What names an earlier day than [local], as a notification answered after midnight does, means that day. */
 private fun dayMeant(

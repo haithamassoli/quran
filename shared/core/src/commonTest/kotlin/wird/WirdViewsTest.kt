@@ -158,6 +158,10 @@ class WirdViewsTest {
         val told = restored.after(yesterday, WEDNESDAY).after(today, WEDNESDAY)
         assertEquals(restored, told)
         assertEquals(1, told.days.sumOf { it.handPages })
+        // Another phone is a day ahead: what its widget counted there begins no day in a record of this one.
+        val ahead = WirdCommand.Widget(WEDNESDAY + 1, WirdTaps(pages = 1))
+        val imported = several.after(ahead, WEDNESDAY + 1).knowingTapsOf(several)
+        assertEquals(several, several.knowingTapsOf(imported))
     }
 
     @Test

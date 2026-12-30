@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.core.wird.decodeWirdCommand
 import com.haithamassoli.aywabayan.core.wird.encodeWirdCommand
 import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.khatmaPage
+import com.haithamassoli.aywabayan.core.wird.readOn
 import com.haithamassoli.aywabayan.core.wird.surahPage
 import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.toComplete
@@ -102,34 +103,54 @@ class WirdCenter internal constructor(
      * One press in a widget that can reach the record: [by] more of [tap] ([WirdCardRow.tap]), less than 0 to take it
      * back. A surah is marked as read by 1 and no longer by -1. One this version does not know does nothing.
      *
-     * [shown] is the day the widget was drawn for. Pressed after midnight it can still show a surah of the day before,
-     * which the new one does not ask for: the mark is of the day that did.
+     * [shown] is the day the widget was drawn for. Pressed after midnight it can still show a surah of the day before:
+     * the mark is of that day if the new one does not ask for it, or has no mark to take back.
+     *
+     * [row] is the wird pressed ([WirdCardRow.id]). A khatma takes back only pages of its own, however quickly the −
+     * is pressed again.
      */
     @Throws(Exception::class)
     suspend fun tap(
         tap: String,
         by: Int,
         shown: Int = today(),
+        row: String = "",
     ) {
         settle()
-        val surah = surahOf(tap)
         val local = today()
+        val surah = surahOf(tap)
+        if (surah == null && tap !in COUNTED) return
+        wird.update { record ->
+            val add =
+                when {
+                    surah != null -> record.marked(surah, by, local, shown)
+                    tap == MINUTES -> WirdCommand.Add(local, minutes = by)
+                    tap == TAFSIR -> WirdCommand.Add(local, tafsir = by)
+                    row != idOf(WirdKind.KHATMA) -> WirdCommand.Add(local, pages = by)
+                    else -> WirdCommand.Add(local, pages = maxOf(by, -record.readOn(record.today(local)).hand.size))
+                }
+            add?.let { record.after(it, local) } ?: record
+        }
+        delivery.publish()
+    }
+
+    private fun WirdRecord.marked(
+        surah: Int,
+        by: Int,
+        local: Int,
+        shown: Int,
+    ): WirdCommand.Add? {
+        val days = listOfNotNull(today(local), shown.takeIf { it < local })
         val day =
-            if (surah == null || shown >= local) {
-                local
-            } else {
-                val record = wird.record.first()
-                listOf(record.today(local), shown).firstOrNull { record.asksFor(surah, it) } ?: return
-            }
-        val add =
             when {
-                surah != null -> WirdCommand.Add(day, surahs = listOf(if (by < 0) -surah else surah))
-                tap == PAGES -> WirdCommand.Add(day, pages = by)
-                tap == MINUTES -> WirdCommand.Add(day, minutes = by)
-                tap == TAFSIR -> WirdCommand.Add(day, tafsir = by)
-                else -> return
+                // The one drawn first: its mark is what the reader saw.
+                by < 0 -> days.lastOrNull { surah in readOn(it).handSurahs }
+
+                days.size == 1 -> days.single()
+
+                else -> days.firstOrNull { asksFor(surah, it) }
             }
-        send(add)
+        return day?.let { WirdCommand.Add(it, surahs = listOf(if (by < 0) -surah else surah)) }
     }
 
     /**
@@ -234,6 +255,7 @@ class WirdCenter internal constructor(
     ): Boolean = wirdOn(this, day, day).stands.any { it.surah == surah }
 
     private companion object {
+        val COUNTED = setOf(PAGES, MINUTES, TAFSIR)
         const val SHORT_PAUSE = 3
         const val WEEK_PAUSE = 7
         val SETTLING = 1.seconds

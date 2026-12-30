@@ -262,6 +262,15 @@ internal class WirdCenterTest : MainDispatcherTest() {
             val rows = today.rows.associateBy { it.id }
             assertEquals(listOf(1, 3), listOf("khatma", "reading").map { rows.getValue(it).byHand })
             assertEquals(listOf(TODAY, 0), listOf("khatma", "reading").map { rows.getValue(it).since })
+            // Pressed twice before the widget was drawn again.
+            wird.update { record }
+            repeat(2) { center.tap("pages", -1, row = "khatma") }
+            assertEquals(
+                2,
+                wird.record.value.days
+                    .single()
+                    .handPages,
+            )
         }
 
     // Sunday's «الملك» is still on the Home Screen when it is pressed on Monday, which asks for none.
@@ -276,6 +285,18 @@ internal class WirdCenterTest : MainDispatcherTest() {
                 wird.record.value.days
                     .filter { it.handSurahs.isNotEmpty() }
                     .map { it.day to it.handSurahs },
+            )
+        }
+
+    @Test
+    fun aMarkTakenBackAfterMidnightIsTheOneTheWidgetShowed() =
+        runTest {
+            wird.update { it.after(WirdCommand.Surah(67, (0..6).toSet()), TODAY) }
+            wird.update { it.after(WirdCommand.Add(TODAY, surahs = listOf(67)), TODAY) }
+            WirdCenter(wird, host, Logger, words, { TODAY + 1 }).tap("surah.67", -1, shown = TODAY)
+            assertTrue(
+                wird.record.value.days
+                    .all { it.handSurahs.isEmpty() },
             )
         }
 
