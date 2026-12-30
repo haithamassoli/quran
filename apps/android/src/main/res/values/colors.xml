@@ -3,7 +3,8 @@
     <!-- quranBackground of the light theme in shared/ui, so the first frame matches the mushaf page. -->
     <color name="window_background">#FFF9F2</color>
     <color name="ic_launcher_background">#1B6B4F</color>
-    <!-- The other icons a reader can choose: AppIcon in shared/ui shows the same colours in Settings. -->
+    <!-- The other icons of one colour a reader can choose: AppIcon in shared/ui shows the same colours in Settings. The
+         glass ones are drawables, ic_launcher_glass_*. -->
     <color name="ic_launcher_brown">#6A4A2F</color>
     <color name="ic_launcher_blue">#1F6A8C</color>
     <color name="ic_launcher_lapis">#1D3F7C</color>
