@@ -1,13 +1,14 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AnnotationLayer } from "../annotations/layer";
-import { setAnnotationState } from "../annotations/selection";
+import { clearSelection, setAnnotationState } from "../annotations/selection";
 import { basmala, opensWithBasmala } from "../basmala";
 import { ChoiceGroup } from "../choice-group";
 import { reference } from "../navigation/common";
 import type { useLibrary } from "../navigation/library";
+import { useSwipe } from "../swipe";
 import type { Ayah, Catalog, Passage, ReaderPage } from "../types";
 import { useWordPress } from "../word-press";
 import { type BookText, loadBook } from "./books";
@@ -97,8 +98,9 @@ export function showChip(chip: HTMLElement | null) {
 
 /**
  * One tafsir of an ayah at a time, chosen from the reader's books. With the reader's [library] and [catalog] (the
- * study sheet, not the word panel) each tafsir carries its own marks and «نسخ النص» ([TafsirMarks]). [initialBook]
- * opens on the tafsir a mark names; a book deleted since says so and offers the manager to download it again.
+ * study sheet, not the word panel) each tafsir carries its own marks and «نسخ النص» ([TafsirMarks]), and a swipe over
+ * the text goes to the next book. [initialBook] opens on the tafsir a mark names; a book deleted since says so and
+ * offers the manager to download it again.
  */
 export function Library({
   page,
@@ -148,6 +150,20 @@ export function Library({
   const choices = sortShelved(tafsir.available).filter(({ book }) => !otherBooks || book > 1);
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
+  const area = useRef<HTMLDivElement>(null);
+  const swipe = useSwipe((step) => {
+    const next = choices[choices.findIndex((item) => item.book === book) + step];
+    if (!next) return;
+    setChosen(next.book);
+    // A tap on a name lets go of the selection by its click; a swipe has none, and the toolbar would act on the text of
+    // the book it left.
+    clearSelection("sheet");
+    // The swipe may have begun far down a long text: the next one starts at its top, under the names of the books.
+    const body = area.current?.closest(".overflow-y-auto");
+    if (!area.current || !body) return;
+    const top = area.current.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    if (top < 0) body.scrollBy({ top });
+  }, ".overflow-x-auto");
   const asked =
     !choice && chosen === initialBook
       ? extraBooks.find((item) => item.book === initialBook)
@@ -177,7 +193,7 @@ export function Library({
             {choices.map((item) => (
               <Toggle
                 key={item.book}
-                ref={item.book === initialBook ? showChip : undefined}
+                ref={item.book === book ? showChip : undefined}
                 value={String(item.book)}
                 className={`shrink-0 ${item.book === book ? "primary-btn" : "pill"}`}
               >
@@ -246,7 +262,10 @@ export function Library({
   return annotated ? (
     // Beside the page another ayah can take the place of this one: a selection of its passages must not outlive it.
     <AnnotationLayer surface="sheet" scope={ayah.key}>
-      {content}
+      {/* The word panel's tafsirs are inside its own swipe, from tab to tab (index.tsx). */}
+      <div ref={area} {...swipe}>
+        {content}
+      </div>
     </AnnotationLayer>
   ) : (
     content

@@ -70,9 +70,9 @@ test("copying the ayah and a tafsir puts their text on the clipboard and says so
   );
 });
 
-/** A swipe that reaches the reader's handler, as a finger moving 200px to the right. */
-async function swipe(target: Locator) {
-  await target.evaluate((element) => {
+/** A swipe that reaches the handler over [target], as a finger moving [by] pixels to the right. */
+async function swipe(target: Locator, by = 200) {
+  await target.evaluate((element, by) => {
     const touch = (x: number) =>
       new Touch({ identifier: 1, target: element, clientX: x, clientY: 400 });
     const init = { bubbles: true, cancelable: true };
@@ -84,9 +84,9 @@ async function swipe(target: Locator) {
       }),
     );
     element.dispatchEvent(
-      new TouchEvent("touchend", { ...init, touches: [], changedTouches: [touch(300)] }),
+      new TouchEvent("touchend", { ...init, touches: [], changedTouches: [touch(100 + by)] }),
     );
-  });
+  }, by);
 }
 
 test.describe("on a touch screen", () => {
@@ -114,6 +114,60 @@ test.describe("on a touch screen", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await swipe(page.getByText("تفسير تجريبي"));
     await expect(page).toHaveURL(/\/page\/2(\?|$)/);
+  });
+
+  test("a swipe over the tafsir of an ayah goes to the next book and back", async ({ page }) => {
+    await reader(page);
+    await page.goto("/surah/1");
+    await page.locator("[data-page='1'] [data-ayah]").click();
+    await page.getByRole("button", { name: /^تفسير الآية/ }).click();
+    const study = page.getByRole("dialog", { name: /^تفسير/ });
+    const books = study.getByRole("group", { name: "التفسير", exact: true }).getByRole("button");
+    const chosen = (index: number) =>
+      expect(books.nth(index)).toHaveAttribute("aria-pressed", "true");
+    // What the text is in, not the text: it is drawn again once it is cut into passages.
+    const text = study.locator(":has(> .annotated)");
+    await chosen(0);
+    for (const [by, book] of [
+      [200, 1],
+      [200, 2],
+      [-200, 1],
+      [-200, 0],
+      // There is none before the first.
+      [-200, 0],
+      [200, 1],
+    ] as const) {
+      await swipe(text, by);
+      await chosen(book);
+    }
+
+    // The text is drawn again under the finger, as when it is cut into passages: the touch still ends on the old one.
+    // Not before the real cut, which could take the element away before the touch begins.
+    await expect(study.locator("[data-segment]").first()).toBeVisible();
+    await study.locator(".annotated").evaluate((old) => {
+      const send = (type: string, x: number) => {
+        const touches = [new Touch({ identifier: 1, target: old, clientX: x, clientY: 400 })];
+        const init = { bubbles: true, cancelable: true, changedTouches: touches };
+        old.dispatchEvent(
+          new TouchEvent(type, { ...init, touches: type === "touchend" ? [] : touches }),
+        );
+      };
+      const drawn = old.cloneNode(true) as Element;
+      send("touchstart", 100);
+      old.replaceWith(drawn);
+      send("touchend", 300);
+      // React still holds the old one.
+      drawn.replaceWith(old);
+    });
+    await chosen(2);
+
+    // A passage selected in one book is not the next one's: the toolbar would act on a text out of sight.
+    await study.locator("[data-segment]").first().click();
+    const toolbar = page.getByRole("toolbar", { name: "أدوات الجملة" });
+    await expect(toolbar).toBeVisible();
+    await swipe(text, -200);
+    await chosen(1);
+    await expect(toolbar).toHaveCount(0);
   });
 });
 
