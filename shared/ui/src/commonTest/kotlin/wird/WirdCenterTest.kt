@@ -292,11 +292,14 @@ internal class WirdCenterTest : MainDispatcherTest() {
     fun aMarkTakenBackAfterMidnightIsTheOneTheWidgetShowed() =
         runTest {
             wird.update { it.after(WirdCommand.Surah(67, (0..6).toSet()), TODAY) }
-            wird.update { it.after(WirdCommand.Add(TODAY, surahs = listOf(67)), TODAY) }
-            WirdCenter(wird, host, Logger, words, { TODAY + 1 }).tap("surah.67", -1, shown = TODAY)
-            assertTrue(
+            for (day in TODAY..TODAY + 1) wird.update { it.after(WirdCommand.Add(day, surahs = listOf(67)), day) }
+            val monday = WirdCenter(wird, host, Logger, words, { TODAY + 1 })
+            repeat(2) { monday.tap("surah.67", -1, shown = TODAY) }
+            assertEquals(
+                listOf(TODAY + 1),
                 wird.record.value.days
-                    .all { it.handSurahs.isEmpty() },
+                    .filter { it.handSurahs.isNotEmpty() }
+                    .map { it.day },
             )
         }
 

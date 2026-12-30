@@ -143,8 +143,8 @@ class WirdCenter internal constructor(
         val days = listOfNotNull(today(local), shown.takeIf { it < local })
         val day =
             when {
-                // The one drawn first: its mark is what the reader saw.
-                by < 0 -> days.lastOrNull { surah in readOn(it).handSurahs }
+                // Of the one drawn alone: its mark is what the reader saw, also when it is gone by a second press.
+                by < 0 -> days.last().takeIf { surah in readOn(it).handSurahs }
 
                 days.size == 1 -> days.single()
 

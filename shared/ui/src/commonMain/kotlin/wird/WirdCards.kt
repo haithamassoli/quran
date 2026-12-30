@@ -54,7 +54,8 @@ internal suspend fun WirdWords.cards(
             rows =
                 agenda.takeIf { day >= local }?.run {
                     // The counts of a widget stay with the date it was pressed on.
-                    items.map { row(it, record, this.day, record.readOn(day).taps) } + later.map { row(it, day) }
+                    items.map { row(it, record, this.day, record.readOn(day).taps) } +
+                        later.map { row(it, day, record.readOn(day)) }
                 } ?: emptyList(),
         )
     }
@@ -148,6 +149,7 @@ private fun buttonOf(
 private suspend fun WirdWords.row(
     later: WirdLater,
     today: Int,
+    read: WirdDay,
 ): WirdCardRow {
     val on = dayName(later.day, today)
     return WirdCardRow(
@@ -165,7 +167,8 @@ private suspend fun WirdWords.row(
         step = 0,
         tapped = 0,
         tappedBack = 0,
-        byHand = 0,
+        // On its day off its pages can still be added and taken back in another wird, which moves the days after.
+        byHand = if (later.kind == WirdKind.KHATMA) read.hand.size else 0,
         seconds = 0,
         pageSeconds = 0,
         seen = 0,

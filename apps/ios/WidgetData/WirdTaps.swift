@@ -19,10 +19,9 @@ enum WirdStore {
     static func pagesBefore(_ day: Int, in days: [SavedWirdDay], counts: [Int: [String: Int]]) -> Int {
         let since = days.first { $0.day == day }?.rows.map(\.since).max() ?? 0
         return days.filter { $0.day < day && $0.day >= since }.reduce(0) { sum, one in
-            let rows = one.rows.filter { $0.tap == WirdTaps.pages }
-            let more = rows.first?.pending(counts[one.day] ?? [:]) ?? 0
-            // Of pages taken back, the khatma gives up only its own.
-            return sum + max(more, -(rows.first { $0.id == WirdTaps.khatma }?.byHand ?? 0))
+            let more = one.rows.first { $0.tap == WirdTaps.pages }?.pending(counts[one.day] ?? [:]) ?? 0
+            // Of pages taken back, the khatma gives up only its own, on its day off too.
+            return sum + max(more, -(one.rows.first { $0.id == WirdTaps.khatma }?.byHand ?? 0))
         }
     }
 
