@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,opening,boot,data,features}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,boot,data,features}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -30,8 +30,10 @@ There are two layers, and only a production build has either. The same service w
   anything the reader typed.
 - Offline, a reader who left the text mushaf or the tafsir mode open finds «المصحف». Tafsirs, word audio and tajweed
   fonts not seen yet need the network unless they were kept on their own.
-- A download that stops goes on where it was. A cancelled first one leaves nothing behind; a cancelled update leaves
-  the older copy working.
+- A download that loses its connection says so, and goes on by itself when it is back. After some minutes without one it
+  stops, and a tap goes on where it was. A cancelled first one leaves nothing behind; a cancelled update leaves the
+  older copy working.
+- Of several tabs one downloads and the others show how far it is.
 - Removing it asks first, and leaves the worker in place.
 - When the reader needs something new to work offline, add it to the list in
   [offline.tsx](../../apps/web/src/reader/offline.tsx) and raise the version of the shell there. Without that, older
@@ -75,6 +77,7 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
 
 - Offline needs a production server on localhost or HTTPS. Download, disconnect, then reload, turn pages, search and
   open `/surah/2/255`.
+- Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.
 - `/app` as an iPhone, an Android phone, an iPad, a computer and `facebookexternalhit`.
