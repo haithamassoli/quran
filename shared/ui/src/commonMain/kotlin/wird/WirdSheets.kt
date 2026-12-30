@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.wird_back_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.wird_by_hand
 import com.haithamassoli.aywabayan.ui.resources.wird_day_by_hand
 import com.haithamassoli.aywabayan.ui.resources.wird_day_nothing
+import com.haithamassoli.aywabayan.ui.resources.wird_hand_tafsir
 import com.haithamassoli.aywabayan.ui.resources.wird_legend_missed
 import com.haithamassoli.aywabayan.ui.resources.wird_pages
 import com.haithamassoli.aywabayan.ui.resources.wird_pause
@@ -108,14 +110,7 @@ internal fun DaySheet(
     val sideways = LocalWindowShape.current.sideways
     val act =
         @Composable {
-            SecondaryButton(
-                stringResource(Res.string.wird_by_hand),
-                {
-                    val counted = on.stands.firstOrNull { it.kind == WirdKind.KHATMA || it.kind == WirdKind.READING }
-                    open(WirdSheet.Hand(day, counted?.kind ?: WirdKind.READING))
-                },
-                Modifier.fillMaxWidth(),
-            )
+            ByHand(on.stands.map { it.kind }) { open(WirdSheet.Hand(day, it)) }
         }
     WirdSheetFrame(weekday, dateText(day, now.today), close, lead = { if (sideways) act() }) {
         // Pages of a surah are its own, and those read of anything else would go unsaid.
@@ -136,6 +131,23 @@ internal fun DaySheet(
         }
         on.read.byHand(tafsir = false)?.let { Quiet(stringResource(Res.string.wird_day_by_hand, it)) }
         if (!sideways) act()
+    }
+}
+
+/** The ways to add what was read elsewhere to a day that asked for [kinds]. */
+@Composable
+private fun ByHand(
+    kinds: List<WirdKind>,
+    open: (WirdKind) -> Unit,
+) {
+    // The khatma and the reading count the same pages, and the tafsir none of them. A surah has its check.
+    val mushaf = kinds.firstOrNull { it == WirdKind.KHATMA || it == WirdKind.READING }
+    val tafsir = WirdKind.TAFSIR.takeIf { it in kinds }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (kind in listOfNotNull(mushaf ?: WirdKind.READING.takeIf { tafsir == null }, tafsir)) {
+            val label = if (kind == WirdKind.TAFSIR) Res.string.wird_hand_tafsir else Res.string.wird_by_hand
+            SecondaryButton(stringResource(label), { open(kind) }, Modifier.fillMaxWidth())
+        }
     }
 }
 

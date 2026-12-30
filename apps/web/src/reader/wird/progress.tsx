@@ -263,8 +263,10 @@ function Figures({ of, tafsir, words }: { of: Board | Period; tafsir: boolean; w
         }
       />
       <Figure
-        // Pages turned in less than a minute are told alone.
-        value={minutes ? words.time(minutes) : read ? amount(read, true) : t("legend.missed")}
+        // Pages turned in less than a minute are told alone. They are of the mushaf, not of a tafsir.
+        value={
+          minutes ? words.time(minutes) : read && !tafsir ? amount(read, true) : t("legend.missed")
+        }
         label={
           tafsir
             ? t("timeTafsir")
@@ -299,12 +301,17 @@ export function Progress({
     chosen ?? (past.length > 1 ? undefined : (past[0] ?? { kind: "reading", surah: null }));
   const [span, setSpan] = useState<Span>("week");
   const [ago, setAgo] = useState(0);
-  const [picked, setPicked] = useState<number>();
+  const [chosenDay, setPicked] = useState<number>();
   const board = which ? null : (JSON.parse(book.board(span, ago, today)) as Board);
   const one = which
     ? (JSON.parse(book.progress(which.kind, span, ago, today, which.surah)) as Period)
     : null;
   const shown = (board ?? one) as Board | Period;
+  // The period moves on with the day while the page stays open.
+  const picked =
+    chosenDay !== undefined && chosenDay >= shown.first && chosenDay <= shown.last
+      ? chosenDay
+      : undefined;
   const look = (change: () => void) => {
     change();
     setPicked(undefined);

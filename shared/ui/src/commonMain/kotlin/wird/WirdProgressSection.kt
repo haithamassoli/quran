@@ -51,11 +51,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
+import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.progress_no_day
 import com.haithamassoli.aywabayan.ui.resources.progress_nothing
+import com.haithamassoli.aywabayan.ui.resources.progress_pages
 import com.haithamassoli.aywabayan.ui.resources.progress_time
 import com.haithamassoli.aywabayan.ui.resources.wird_all
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment
@@ -303,10 +305,18 @@ internal fun Figures(figures: WirdFigures) {
             }
         }
         Figure(
-            if (figures.minutes == 0) stringResource(Res.string.progress_nothing) else timeText(figures.minutes),
+            when {
+                figures.minutes > 0 -> timeText(figures.minutes)
+
+                // Pages turned in less than a minute are told alone. They are of the mushaf, not of a tafsir.
+                figures.read > 0 && !figures.tafsir -> counted(figures.read, PageForms)
+
+                else -> stringResource(Res.string.progress_nothing)
+            },
             when {
                 figures.tafsir -> stringResource(Res.string.wird_time_tafsir)
                 figures.read == 0 -> stringResource(Res.string.progress_time)
+                figures.minutes == 0 -> stringResource(Res.string.progress_pages)
                 else -> stringResource(Res.string.wird_pages_read, counted(figures.read, formsAfter(pages = true)))
             },
         )

@@ -157,7 +157,8 @@ internal fun TodayRow(
         one.name(),
         item.portion(),
         shape,
-        onClick = { today.open(WirdSheet.One(one)) },
+        // A khatma that has ended has nothing left to set, and so no sheet.
+        onClick = { today.open(WirdSheet.One(one)) }.takeIf { one in now.current },
         icon = stand.kind.icon,
         begun = stand.takeIf { it.pending && it.value > 0 },
     ) {
