@@ -95,7 +95,7 @@ test("a surah of another day is named today, and its day is looked at from there
   // A Wednesday.
   await page.clock.setFixedTime(new Date(2026, 11, 30, 12));
   await page.goto("/page/50?open=wird");
-  for (const name of [/^سورة الكهف/, /^سورة الملك/, /^صفحتان بعد كل صلاة/]) {
+  for (const name of [/^سورة الكهف/, /^سورة الملك/, /^صفحتان بعد كل صلاة/, /^ورد مفتوح/]) {
     await press(page, name);
     await press(page, "ابدأ");
     await press(page, "أضف وردًا");
@@ -106,6 +106,8 @@ test("a surah of another day is named today, and its day is looked at from there
   await expect(sheet(page).getByRole("listitem").filter({ hasText: "بعد العشاء" })).toContainText(
     "سورة الملك",
   );
+  // Without an amount, the reading has no part after a prayer, and is not left out.
+  await expect(sheet(page).getByRole("button", { name: /^القراءة/ })).toBeVisible();
   await press(page, /^سورة الكهف.*بعد يومين/);
   const friday = sheet(page).getByRole("button", { name: /^الجمعة، ١ يناير/ });
   await expect(friday).toHaveAttribute("aria-pressed", "true");

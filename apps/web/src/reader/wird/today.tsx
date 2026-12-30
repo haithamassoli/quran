@@ -300,7 +300,21 @@ export function Today({
               {!beside && back}
             </>
           ) : layout === "prayers" && stops.length > 0 ? (
-            <Prayers stops={stops} hifz={hifz} words={words} goOn={goOn} openHifz={openHifz} />
+            <>
+              <Prayers stops={stops} hifz={hifz} words={words} goOn={goOn} openHifz={openHifz} />
+              {/* Without an amount there are no parts to lay out: those are for any hour. */}
+              <List
+                agenda={{
+                  ...agenda,
+                  items: agenda.items.filter(({ stand }) => stand.state === "open"),
+                }}
+                hifz={null}
+                words={words}
+                open={open}
+                goOn={goOn}
+                openHifz={openHifz}
+              />
+            </>
           ) : (
             <List
               agenda={agenda}

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.wird.WirdAgenda
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdItem
 import com.haithamassoli.aywabayan.core.wird.WirdKind
@@ -64,9 +65,18 @@ internal fun ColumnScope.WirdTodaySection(
     if (second == wide) {
         Column(Modifier.fadesInOn(day to byPrayer), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                day != now.today -> DayRows(agenda, now.today, today.open)
-                stops.isNotEmpty() -> PrayerStops(now, stops, today)
-                else -> TodayRows(now, today)
+                day != now.today -> {
+                    DayRows(agenda, now.today, today.open)
+                }
+
+                stops.isNotEmpty() -> {
+                    PrayerStops(now, stops, today)
+                    OpenRows(now, agenda, today)
+                }
+
+                else -> {
+                    TodayRows(now, today)
+                }
             }
         }
     }
@@ -95,6 +105,18 @@ private fun TodayRows(
         } else if (hifz != null) {
             HifzRow(hifz, now.on.paused, shape, filled = next < 0, Res.drawable.ic_hifz, today.doors.hifz)
         }
+    }
+}
+
+/** The wirds without an amount, which has no parts to lay out: they are for any hour, under the prayers. */
+@Composable
+private fun OpenRows(
+    now: WirdShown,
+    agenda: WirdAgenda,
+    today: TodayDoors,
+) {
+    JoinedRows(agenda.items.filter { it.stand.state == WirdState.OPEN }) { item, shape ->
+        TodayRow(now, item, shape, filled = false, today)
     }
 }
 
