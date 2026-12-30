@@ -1110,7 +1110,8 @@ test("an offline download in a tab older than the site keeps all the code of the
       return route.request().resourceType() === "fetch"
         ? route.fulfill({ status: 404 })
         : route.fallback();
-    const response = await route.fetch({ url: url.replace("/new-", "/") });
+    // The server closes a connection that was idle for a moment, now and then just as this uses it again.
+    const response = await route.fetch({ url: url.replace("/new-", "/"), maxRetries: 3 });
     const code = await response.text();
     await route.fulfill({
       response,
@@ -1530,7 +1531,7 @@ test("a recitation started before the bars have come has its dock, and the bars 
   let lost = 0;
   let online = false;
   await page.route("**/_next/static/**/*.js", async (route) => {
-    const response = await route.fetch();
+    const response = await route.fetch({ maxRetries: 3 });
     if (online || !(await response.text()).includes("chrome-tooltip"))
       return route.fulfill({ response });
     lost++;
