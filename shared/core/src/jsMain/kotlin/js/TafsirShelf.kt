@@ -29,3 +29,11 @@ fun tafsirAuthor(book: Int): String? =
         .firstOrNull { it.webId == book }
         ?.authorArabic
         ?.withArabicIndicDigits()
+
+/** Where our own copy of a book the web app downloads is (`HostedTafsir`), or `null` for any other book. */
+@JsExport
+fun hostedTafsirUrl(book: Int): String? =
+    DownloadableTafsirs.all
+        .firstOrNull { it.webId == book }
+        ?.hosted
+        ?.url

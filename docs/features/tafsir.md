@@ -4,11 +4,11 @@ paths:
   - "shared/ui/src/commonMain/kotlin/study/SwipePlaces.kt"
   - "shared/ui/src/commonMain/kotlin/study/{StudyChunks,StudySegmentLayer,StudyText*,PassageText}.kt"
   - "shared/ui/src/commonMain/kotlin/annotations/*.kt"
-  - "shared/data/src/commonMain/kotlin/study/{DownloadedTafsir*,DefaultDownloaded*,Tafsir*,Wahy*,Quranpedia*}.kt"
+  - "shared/data/src/commonMain/kotlin/study/{DownloadedTafsir*,DefaultDownloaded*,Tafsir*,Wahy*,Quranpedia*,Hosted*}.kt"
   - "shared/data/src/commonMain/kotlin/annotations/*.kt"
-  - "shared/core/src/commonMain/kotlin/study/{DownloadableTafsir*,Tafsir*,StudySegments,AnnotationColor}.kt"
+  - "shared/core/src/commonMain/kotlin/study/{DownloadableTafsir*,HostedTafsir,Tafsir*,StudySegments,AnnotationColor}.kt"
   - "apps/web/src/reader/study/{commentary,library,manager,marks,picker}.tsx"
-  - "apps/web/src/reader/study/{books,catalog,choices,downloads,shelves,tafsir-db,wahy,quranpedia,segments}.ts"
+  - "apps/web/src/reader/study/{books,catalog,choices,downloads,shelves,tafsir-db,wahy,quranpedia,hosted,unpack,segments}.ts"
   - "apps/web/src/reader/annotations/*"
 ---
 

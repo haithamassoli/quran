@@ -47,5 +47,5 @@ Words of the code that no screen shows:
   `reader/Reciter.kt` and `practice/reciter.ts`.
 - **spine, rails, tabletop**: the line two pages or panes meet at, the bars at the left and right edges of a wide or
   low window, and a screen bent over a table (`WindowShape.kt`).
-- **Tilawa**: the engine that recognises a recitation on the device. **Quranpedia** and **Wahy**: where the tafsirs
-  that can be downloaded come from.
+- **Tilawa**: the engine that recognises a recitation on the device. **Quranpedia** and **Wahy**: where most
+  tafsirs that can be downloaded come from.

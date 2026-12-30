@@ -31,6 +31,7 @@ export const loadTafsirPicker = localized(() => import("./study").then((m) => m.
 export const loadTafsirPage = localized(() => import("./study").then((m) => m.TafsirPage));
 // Unpacks a book of الموسوعة القرآنية with the Kotlin core's JSON library: only for a reader who downloads one.
 export const loadImportDump = () => import("./study/quranpedia").then((m) => m.importDump);
+export const loadImportHosted = () => import("./study/hosted").then((m) => m.importHosted);
 export const loadIndexDrawer = localized(() => import("./navigation").then((m) => m.IndexDrawer));
 export const loadSearchSheet = localized(() => import("./navigation").then((m) => m.SearchSheet));
 export const loadAyahSheet = localized(() => import("./navigation").then((m) => m.AyahSheet));

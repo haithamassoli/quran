@@ -14,16 +14,21 @@ data class DownloadableTafsir(
     val authorArabic: String,
     /**
      * The book's number in the web app, which saves choices and downloads by it, so it is as permanent as [slug].
-     * For a book of Wahy it is Wahy's own identifier.
+     * For a book of Wahy it is Wahy's own identifier, and those of our own copies start at 20001.
      */
     val webId: Int,
     /** Approximate installed size in bytes. The source can receive corrections. */
     val sizeBytes: Long,
     /** How many of the 6236 ayahs have an entry in this tafsir. */
     val ayahCount: Int,
-    /** Where to find the book in الموسوعة القرآنية; `null` for a book of Wahy. */
+    /** Where to find the book in الموسوعة القرآنية; `null` for a book from elsewhere. */
     val quranpedia: QuranpediaBook? = null,
-)
+    /** Our own copy of the book; `null` for a book from elsewhere. One with neither comes from Wahy. */
+    val hosted: HostedTafsir? = null,
+) {
+    /** What the download takes when it is one file, or `null` for a book of Wahy, which sends about what is stored. */
+    val downloadBytes: Long? get() = quranpedia?.downloadBytes ?: hosted?.downloadBytes
+}
 
 /**
  * Download and installation state of a downloadable tafsir on this device.

@@ -7,8 +7,8 @@ import com.haithamassoli.aywabayan.core.study.quranpedia.quranpediaTafsirs
  * [com.haithamassoli.aywabayan.core.Surahs] is: the list changes only with app updates, and embedding it avoids
  * a network request at startup.
  *
- * The source IDs of the first books come from https://web.wahy.net/api/catalog; the last ones, from
- * https://quranpedia.net/dumps, are in [quranpediaTafsirs]. Sizes and coverage are measured after import.
+ * The source IDs of the first books come from https://web.wahy.net/api/catalog; the next ones, from
+ * https://quranpedia.net/dumps, are in [quranpediaTafsirs]; those after them are our own copies ([HostedTafsir]). Sizes and coverage are measured after import.
  * Append books only: saved choices and installed databases keep their IDs and slugs across upgrades.
  */
 object DownloadableTafsirs {
@@ -258,7 +258,16 @@ object DownloadableTafsirs {
                 45_699_072,
                 6236,
             ),
-        ) + quranpediaTafsirs
+        ) + quranpediaTafsirs +
+            DownloadableTafsir(
+                "muharrar",
+                "التفسير المحرر",
+                "القسم العلمي بمؤسسة الدرر السنية (1444 هـ)، دون حواشيه",
+                20_001,
+                46_428_160,
+                6236,
+                hosted = HostedTafsir("muharrar-2.jsonl.gz", 10_503_827),
+            )
 
     private val bySlug: Map<String, DownloadableTafsir> = all.associateBy { it.slug }
 

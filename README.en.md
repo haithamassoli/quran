@@ -107,8 +107,8 @@ Some features are on Android and iOS only. The [pages about the features](docs/R
 Android 1.0.0 includes 604 pages and six offline commentaries (Al-Mukhtasar, Al-Muyassar,
 Al-Sa‘di, Al-Baghawi, Ibn Kathir and Al-Tabari). Current Android and iOS builds ship with
 Al-Mukhtasar alone. The other five are among the
-[51 books available on demand](shared/core/src/commonMain/kotlin/study/DownloadableTafsirs.kt) from Wahy
-and [Quranpedia](https://quranpedia.net/),
+[52 books available on demand](shared/core/src/commonMain/kotlin/study/DownloadableTafsirs.kt) from Wahy,
+[Quranpedia](https://quranpedia.net/) and, with its permission, [Dorar](https://dorar.net/),
 including works on grammar, vocabulary, recitation and occasions of revelation.
 The [Arabic guide](README.md) lists every title.
 

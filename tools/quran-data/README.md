@@ -258,3 +258,23 @@ it before a release.
 python3 -I tools/quran-data/topics.py
 git diff --stat shared/ui/src/commonMain/composeResources/files/search/topics.tsv
 ```
+
+### التفسير المحرر
+
+«التفسير المحرر» of [مؤسسة الدرر السنية](https://dorar.net/tafseer), which lets the apps carry it, is not in the pack:
+the apps download it from our own copy. The file is made from what the app of the foundation shows on an Android phone,
+which takes about an hour, and nobody can use the phone meanwhile:
+
+```sh
+python3 -I tools/quran-data/muharrar.py read /path/to/scratch --serial <phone>
+python3 -I tools/quran-data/muharrar.py build /path/to/scratch build/quran-pack/quran-data/quran-core.db
+npx wrangler r2 object put aywabayan-models/tafsirs/<name> --remote --file /path/to/scratch/muharrar.jsonl.gz \
+  --content-type application/gzip --cache-control 'public, max-age=31536000, immutable'
+```
+
+The build stops unless every ayah is in one section and no other, under the words of its ayahs, and it stops where the
+text has a word lost, a note, or something else than an ayah between the signs of one. Slips of the source are corrected
+in the tables at the top of the script, after a look at the section. A file that was published is never replaced: a
+corrected one gets the next number.
+Then name the file in `DownloadableTafsirs`, with the sizes of the file and of the installed book
+([books-and-reciters.md](../../docs/internals/books-and-reciters.md#tafsirs)).

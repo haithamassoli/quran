@@ -187,6 +187,16 @@ private val shelves: Map<TafsirCategory, List<ShelvedTafsir>> =
                     "shanqiti",
                     topics = "أحكام فقه أصول",
                 ),
+                book(
+                    "muharrar",
+                    MODERN,
+                    "الدرر السنية",
+                    "علوي السقاف",
+                    "علوي بن عبد القادر السقاف",
+                    "dorar",
+                    "muharrar",
+                    topics = "غريب إعراب بلاغة فوائد مناسبات معاصر حديث",
+                ),
                 book("nazm-durar", 9, "برهان الدين البقاعي", "biqai", topics = "مناسبات المناسبة ترتيب بلاغة"),
             ),
         TafsirCategory.LANGUAGE to

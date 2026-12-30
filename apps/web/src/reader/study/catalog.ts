@@ -54,9 +54,16 @@ const quranpediaBooks = [
   { book: 10332, coverage: 249, title: "book10332" },
 ] as const;
 
-export const extraBooks = [...wahyBooks, ...quranpediaBooks] as const;
+// The books we keep a copy of (HostedTafsir in shared/core), which the browser downloads itself too.
+const hostedBooks = [{ book: 20001, coverage: 6236, title: "book20001" }] as const;
+
+export const extraBooks = [...wahyBooks, ...quranpediaBooks, ...hostedBooks] as const;
 export type ExtraBook = (typeof extraBooks)[number];
 
 export function isFromQuranpedia(book: number) {
   return quranpediaBooks.some((entry) => entry.book === book);
+}
+
+export function isHosted(book: number) {
+  return hostedBooks.some((entry) => entry.book === book);
 }

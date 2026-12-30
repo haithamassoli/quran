@@ -171,7 +171,7 @@ private fun tenths(
 @Composable
 internal fun bookSize(book: DownloadableTafsir): String {
     val size = storageSize(book.sizeBytes)
-    val download = book.quranpedia?.downloadBytes ?: 0L
+    val download = book.downloadBytes ?: 0L
     if (download < book.sizeBytes * 2) return size
     return stringResource(Res.string.downloads_size_and_download, size, storageSize(download))
 }
