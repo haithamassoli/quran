@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -22,6 +23,7 @@ import com.haithamassoli.aywabayan.widgets.FOUR_CELLS
 import com.haithamassoli.aywabayan.widgets.QueuedWidget
 import com.haithamassoli.aywabayan.widgets.update
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import org.koin.core.context.GlobalContext
 
 /** «وردي»: the wirds of today, each with the buttons that add to it, or one of them alone. */
@@ -52,6 +54,10 @@ internal class AndroidWirdWidgets(
     private val views = WirdWidgetViews(context)
     private val manager get() = AppWidgetManager.getInstance(context)
 
+    /** Where the rows stood before the last press. */
+    @Volatile
+    private var held: HeldRows? = null
+
     /** The last drawing asked for, which a broadcast waits for before it lets the process go. */
     @Volatile
     private var last: Job? = null
@@ -74,10 +80,32 @@ internal class AndroidWirdWidgets(
         last?.join()
     }
 
+    /**
+     * Before a press is written: its rows stay where they are for a moment. A wird that is done goes under those still
+     * to read, and at once a second quick press would hit the one that took its place.
+     */
+    fun hold() {
+        val day = today()
+        val now = SystemClock.elapsedRealtime()
+        val rows =
+            store.days
+                ?.find { it.day == day }
+                ?.held(held, now)
+                ?.rows
+                .orEmpty()
+        held = HeldRows(day, rows.map { it.id }, until = now + HOLD)
+        // Without the process the rows only move later, with the next drawing.
+        reminderJob {
+            delay(HOLD)
+            if (held?.until?.let { it <= SystemClock.elapsedRealtime() } == true) draw()
+        }
+    }
+
     /** Draws once for all the placed widgets of one size that show the same, and nothing when none is placed. */
     fun draw() {
         context.followMidnight()
-        val days = store.days
+        val now = SystemClock.elapsedRealtime()
+        val days = store.days?.map { it.held(held, now) }
         val today = today()
         val copies = context.widgetIds<DailyWirdWidget>()
         for ((pin, same) in copies.groupBy {
@@ -131,6 +159,22 @@ internal fun List<WirdCardDay>.weekOf(today: Int): WirdWeek? {
     return WirdWeek(day, (start until start + DAYS_IN_WEEK).map { byDay[it] })
 }
 
+/** The order of the rows of [day], kept [until] a moment of the clock that runs since the phone started. */
+internal class HeldRows(
+    val day: Int,
+    val ids: List<String>,
+    val until: Long,
+)
+
+/** The day with its rows as [order] has them, while that holds; one it does not know comes after them. */
+internal fun WirdCardDay.held(
+    order: HeldRows?,
+    now: Long,
+): WirdCardDay {
+    if (order == null || order.day != day || now >= order.until) return this
+    return copy(rows = rows.sortedBy { row -> order.ids.indexOf(row.id).takeIf { it >= 0 } ?: order.ids.size })
+}
+
 /** What the day asks for or counts, what is still to read first. Those that wait for another day are not among them. */
 internal fun WirdCardDay.asked(): List<WirdCardRow> = rows.filter { it.state != REST }
 
@@ -174,12 +218,11 @@ internal val WirdCardDay.mark: DayMark
                 DayMark.REST
             }
 
-            // Counted and never judged: any reading does the day. What was read is told of today alone, so an earlier
-            // day has the dash and not the empty ring of a day missed.
+            // Counted and never judged: any reading does the day, and an earlier one without any is not one missed.
             "open" -> {
                 when {
+                    share > 0 -> DayMark.DONE
                     rows.isEmpty() -> DayMark.REST
-                    rows.any { it.value > 0 } -> DayMark.DONE
                     else -> DayMark.EMPTY
                 }
             }
@@ -191,6 +234,9 @@ internal val WirdCardDay.mark: DayMark
         }
 
 private const val DAYS_IN_WEEK = 7
+
+/** In milliseconds: how long the rows stay where they are after a press, as in the widget of iOS. */
+private const val HOLD = 10_000L
 
 /** States of [WirdCardDay] and [WirdCardRow]. */
 internal const val DONE = "done"
@@ -239,6 +285,7 @@ private const val EXTRA_STEP = "step"
 internal suspend fun addToWird(intent: Intent) {
     val koin = GlobalContext.get()
     val tap = intent.getStringExtra(EXTRA_TAP) ?: return
+    koin.get<AndroidWirdWidgets>().hold()
     koin.get<WirdCenter>().tap(tap, intent.getIntExtra(EXTRA_STEP, 1))
     koin.get<AndroidWirdWidgets>().drawn()
 }

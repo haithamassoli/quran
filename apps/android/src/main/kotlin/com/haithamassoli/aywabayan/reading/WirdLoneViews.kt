@@ -113,13 +113,14 @@ internal class WirdLoneViews(
         val named = size.height >= NAMED_LOW
         val head = if (named) (LOW_NAME * min(scale, HEADER_SCALE)).toInt() else 0
         return context.panel(R.layout.widget_daily_wird_low, shown.tap, HomeWidget.DAILY_WIRD).apply {
-            val across = size.width - PANEL - if (shown.row == null) 0 else BUTTON
+            val undo = shown.row?.canGoBack == true && size.width - PANEL - 2 * BUTTON >= LEAST_RING
+            val across = size.width - PANEL - shown.buttons(undo)
             ring(shown.fraction, shown.number, shown.spoken, min(size.height - PANEL - head, across))
             show(R.id.wird_title, named)
             val most = min(scale, HEADER_SCALE)
             text(R.id.wird_title, shown.title, ROW_NAME * fitted(shown.title, ROW_NAME, size.width - PANEL, most))
             removeAllViews(R.id.wird_buttons)
-            shown.row?.let { buttons(R.id.wird_buttons, it, undo = false) }
+            shown.row?.let { buttons(R.id.wird_buttons, it, undo) }
             pad(context, size)
             paint(HomeWidget.DAILY_WIRD) { text(R.id.wird_title, WidgetTone.TEXT) }
         }
@@ -149,7 +150,10 @@ internal class WirdLoneViews(
         }
     }
 
-    /** Two cells wide it has no room for the week. */
+    /**
+     * Two cells wide it has no room for the week, nor for a name beside two buttons: with a − the name goes over the
+     * ring, which says what was read.
+     */
     private fun high(
         week: WirdWeek,
         shown: LoneWird,
@@ -157,15 +161,18 @@ internal class WirdLoneViews(
         stand: String,
     ): RemoteViews {
         val weekly = size.width >= NARROW
-        val undo = shown.row?.canGoBack == true && weekly
-        val head = if (stand.isEmpty()) 0 else (LOW_NAME * min(scale, HEADER_SCALE)).toInt()
+        val undo = shown.row?.canGoBack == true
+        val over = if (undo && !weekly) shown.title else stand
+        val head = if (over.isEmpty()) 0 else (LOW_NAME * min(scale, HEADER_SCALE)).toInt()
         val room = size.height - PANEL - BOTTOM_ROW - head - if (weekly) WEEK_ROW else 0
         val buttons = shown.buttons(undo)
         return context.panel(R.layout.widget_daily_wird_small, shown.tap, HomeWidget.DAILY_WIRD).apply {
-            show(R.id.wird_stand, stand.isNotEmpty())
-            text(R.id.wird_stand, stand, LABEL_TEXT * min(scale, HEADER_SCALE))
+            show(R.id.wird_stand, over.isNotEmpty())
+            text(R.id.wird_stand, over, LABEL_TEXT * min(scale, HEADER_SCALE))
             ring(shown.fraction, shown.number, shown.spoken, min(MAX_HIGH_RING, min(size.width - PANEL, room)))
             named(shown, HIGH_NAME, size.width - PANEL - HIGH_MARGINS - buttons, min(scale, HIGH_SCALE), undo)
+            show(R.id.wird_title, !undo || weekly)
+            show(R.id.wird_detail, shown.line.isNotEmpty() && (!undo || weekly))
             days.show(this, week, weekly)
             paint(HomeWidget.DAILY_WIRD) { text(R.id.wird_stand, WidgetTone.SECONDARY_TEXT) }
         }
@@ -211,6 +218,9 @@ internal class WirdLoneViews(
         /** In dp: what the ring of the high one grows to, and the least height for a name over the low one. */
         const val MAX_HIGH_RING = 220
         const val NAMED_LOW = 90
+
+        /** In dp: the least ring of the low one beside two buttons. */
+        const val LEAST_RING = 48
 
         /** In dp: the margins of the name in the wide one, and the least width for its −. */
         const val TEXT_MARGINS = 24

@@ -186,16 +186,24 @@ internal abstract class WirdWidgetParts(
 
             else -> {
                 if (undo) {
-                    val label = R.string.widget_daily_wird_back_page to R.string.widget_daily_wird_back_minutes
                     addButton(
                         parent,
                         R.layout.widget_daily_wird_back,
-                        amount(row, label),
+                        back(row),
                         press(WirdPress(row.id, row.tap, -row.step)),
                         QUIET,
                     )
                 }
-                val label = amount(row, R.string.widget_daily_wird_add_page to R.string.widget_daily_wird_add_minutes)
+                val label =
+                    if (row.tap == PAGES) {
+                        context.getString(R.string.widget_daily_wird_add_page, row.name)
+                    } else {
+                        context.getString(
+                            R.string.widget_daily_wird_add_minutes,
+                            row.step.toString().digits(),
+                            row.name,
+                        )
+                    }
                 val press = press(WirdPress(row.id, row.tap, row.step))
                 if (done) {
                     addButton(parent, R.layout.widget_daily_wird_add_done, label, press, QUIET)
@@ -222,16 +230,16 @@ internal abstract class WirdWidgetParts(
         addView(parent, button)
     }
 
-    /** «أضف صفحة إلى الختمة», «أضف ٥ دقائق إلى القراءة». */
-    private fun amount(
-        row: WirdCardRow,
-        texts: Pair<Int, Int>,
-    ): String =
-        if (row.tap == PAGES) {
-            context.getString(texts.first, row.name)
-        } else {
-            context.getString(texts.second, row.step.toString().digits(), row.name)
+    /** «أزل صفحة من الختمة», «أزل ٥ دقائق من القراءة»: never more than was added by hand. */
+    private fun back(row: WirdCardRow): String {
+        val units = min(row.step, row.byHand)
+        return when {
+            row.tap == PAGES -> context.getString(R.string.widget_daily_wird_back_page, row.name)
+            units == 1 -> context.getString(R.string.widget_daily_wird_back_minute, row.name)
+            units == 2 -> context.getString(R.string.widget_daily_wird_back_two_minutes, row.name)
+            else -> context.getString(R.string.widget_daily_wird_back_minutes, units.toString().digits(), row.name)
         }
+    }
 
     /** A broadcast, not the app: a button writes to the record and redraws without opening anything. */
     private fun press(press: WirdPress): PendingIntent =

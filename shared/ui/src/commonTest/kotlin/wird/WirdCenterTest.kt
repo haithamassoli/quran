@@ -213,6 +213,15 @@ internal class WirdCenterTest : MainDispatcherTest() {
             assertEquals(3, today.asked)
             val kahf = cards.getValue(friday).rows.first { it.id == "surah:18" }
             assertEquals("due" to 12, kahf.state to kahf.target)
+            // As the widget will show it if nothing is read until then.
+            assertEquals(
+                1,
+                cards
+                    .getValue(TODAY + 1)
+                    .rows
+                    .first { it.id == "khatma" }
+                    .first,
+            )
             // Days before today have a mark and nothing to press.
             assertTrue(cards.getValue(TODAY - 1).rows.isEmpty())
 

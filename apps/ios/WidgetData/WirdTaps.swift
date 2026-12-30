@@ -93,11 +93,10 @@ enum WirdTaps {
         } else {
             let units = back ? min(row.step, shown.byHand) : row.step
             guard units > 0 else { return false }
-            let taken = counts[row.tap + Self.back] ?? 0
-            // A counter behind the record starts from what the record has, or the press would be one it knows already.
-            if count < row.tapped { defaults.set(row.tapped + taken, forKey: key(day: day, tap: row.tap)) }
-            let key = key(day: day, tap: back ? row.tap + Self.back : row.tap)
-            defaults.set(defaults.integer(forKey: key) + units, forKey: key)
+            // A count behind the record goes on from what the record has, or the press would be one it knows already.
+            let tap = back ? row.tap + Self.back : row.tap
+            let before = max(counts[tap] ?? 0, back ? row.tappedBack : row.tapped)
+            defaults.set(before + units, forKey: key(day: day, tap: tap))
         }
         for old in defaults.dictionaryRepresentation().keys where old.hasPrefix(prefix) {
             let saved = old.dropFirst(prefix.count).split(separator: ".").first.flatMap { Int($0) }

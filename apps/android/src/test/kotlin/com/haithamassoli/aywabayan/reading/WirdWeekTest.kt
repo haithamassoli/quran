@@ -35,9 +35,10 @@ class WirdWeekTest {
         // A day delivered as today's and passed since is still «due»: what was read still shows.
         assertEquals(DayMark.PART, day(0, "due", share = 0.3).mark)
         assertEquals(DayMark.EMPTY, day(0, "missed").mark)
-        assertEquals(DayMark.DONE, day(0, "open", rows = listOf(wird("reading", "open", value = 3))).mark)
+        assertEquals(DayMark.DONE, day(0, "open", share = 1.0, rows = listOf(wird("reading", "open", value = 3))).mark)
         assertEquals(DayMark.EMPTY, day(0, "open", rows = listOf(wird("reading", "open"))).mark)
-        // A past day of an open wird says nothing of what was read, and is not called missed.
+        // A past day of an open wird has no rows: it was read or not, and is never called missed.
+        assertEquals(DayMark.DONE, day(0, "open", share = 1.0).mark)
         assertEquals(DayMark.REST, day(0, "open").mark)
         for (state in listOf("rest", "paused", "none")) assertEquals(DayMark.REST, day(0, state).mark)
     }

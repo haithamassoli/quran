@@ -46,6 +46,9 @@ enum WirdActions {
         let part: String
         let answers: [String]
         var undo = ""
+
+        /// None for one about all the wirds.
+        var parts: Set<String> { Set(part.split(separator: ",").map(String.init)) }
     }
 
     static func mark(_ content: UNMutableNotificationContent, _ mark: Mark) {
@@ -91,8 +94,7 @@ enum WirdActions {
     ) -> [UNNotificationRequest] {
         requests.filter { request in
             guard let mark = mark(of: request.content), mark.day == day else { return false }
-            let named = mark.part.split(separator: ",").map(String.init)
-            let parts = Set(named.isEmpty ? shown.rows.map(\.part) : named)
+            let parts = mark.parts.isEmpty ? Set(shown.rows.map(\.part)) : mark.parts
             return !parts.isEmpty && parts.allSatisfy(shown.answers)
         }
     }
@@ -104,14 +106,16 @@ private extension WirdShown {
     func answers(_ part: String) -> Bool {
         let rows = rows.filter { $0.part == part }
         guard !rows.contains(where: { $0.state == .due }) else { return false }
-        return rows.contains { $0.isDone || ($0.state == .open && $0.value > 0) }
+        let open = rows.filter { $0.state == .open }
+        return rows.contains(where: \.isDone) || (!open.isEmpty && open.allSatisfy { $0.value > 0 })
     }
 }
 
 /// The reminders the widget removed because what they ask for was done, to put back should the reader take that back.
-/// The app forgets them each time it plans the reminders itself: it may have planned others since.
+/// The app forgets them once it plans the reminders by other wishes or for another day (`settle`).
 enum DroppedReminders {
     private static let key = "wird.dropped"
+    private static let plan = "wird.dropped.plan"
 
     static func load(in defaults: UserDefaults = AppGroup.defaults) -> [UNNotificationRequest] {
         guard let data = defaults.data(forKey: key) else { return [] }
@@ -127,6 +131,23 @@ enum DroppedReminders {
         defaults.set(data, forKey: key)
     }
 
+    /// As the app plans the reminders anew. What a widget dropped stays only while `plan` says that nothing else
+    /// changed (`plannedApartFrom` of the shared settings), its time has not passed, and none of `marks`, which are
+    /// planned now, is about the same wirds.
+    static func settle(plan: String, planned marks: [WirdActions.Mark], in defaults: UserDefaults = AppGroup.defaults) {
+        let same = defaults.string(forKey: Self.plan) == plan
+        defaults.set(plan, forKey: Self.plan)
+        guard same else { return forget(in: defaults) }
+        save(load(in: defaults).filter { request in
+            guard let mark = WirdActions.mark(of: request.content), isComing(request) else { return false }
+            return !marks.contains { $0.day == mark.day && !$0.parts.isDisjoint(with: mark.parts) }
+        }, in: defaults)
+    }
+
+    private static func isComing(_ request: UNNotificationRequest) -> Bool {
+        (request.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() != nil
+    }
+
     static func forget(in defaults: UserDefaults = AppGroup.defaults) { defaults.removeObject(forKey: key) }
 
     /// Those of `day` to put back, as the wirds stand as `shown`. One whose time has passed stays away.
@@ -137,9 +158,17 @@ enum DroppedReminders {
     ) -> [UNNotificationRequest] {
         let answered = WirdActions.answered(on: day, by: shown, among: dropped).map(\.identifier)
         return dropped.filter { request in
-            let trigger = request.trigger as? UNCalendarNotificationTrigger
-            return WirdActions.mark(of: request.content)?.day == day && !answered.contains(request.identifier)
-                && trigger?.nextTriggerDate() != nil
+            WirdActions.mark(of: request.content)?.day == day && !answered.contains(request.identifier)
+                && isComing(request)
         }
+    }
+
+    /// `request` under a name that none of `pending` has: the app numbers those of one minute, and may have given the
+    /// number of a dropped one to another since. The next plan of the app takes it for one of its own.
+    static func named(_ request: UNNotificationRequest, among pending: [String]) -> UNNotificationRequest {
+        guard pending.contains(request.identifier) else { return request }
+        return UNNotificationRequest(
+            identifier: request.identifier + ".back", content: request.content, trigger: request.trigger
+        )
     }
 }

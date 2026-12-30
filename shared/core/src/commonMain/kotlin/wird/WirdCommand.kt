@@ -213,9 +213,8 @@ private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
             surahs.map { (surah, count) -> if (count % 2 == 0) -surah else surah },
         )
     if (taps == before) return this
-    // A tap and the one that took it back leave nothing to add, and are taken in all the same.
-    val after = if (more == WirdCommand.Add(command.day)) this else add(more)
-    return after.run { with(readOn(command.day).copy(taps = before.with(taps))) }
+    // Also when a tap and the one that took it back leave nothing to add: it begins the day in any case.
+    return add(more).run { with(readOn(command.day).copy(taps = before.with(taps))) }
 }
 
 /** The larger of each count: one that is behind, as after a backup was restored, is no tap taken back. */

@@ -65,7 +65,7 @@ It opens from «الأدوات» or the rail. Once there is a wird, a small ring
 
 ## A surah on its days
 
-- Only its own days ask for it. On the others the phones name its next day; the web only if the day asks for nothing.
+- Only its own days ask for it. The others name its next day.
 - It is done once all its pages were read in the app that day, in any order. A page or two of a long surah turned too
   fast are forgiven once its last page was read.
 - Its check mark says it was read elsewhere: it adds no pages and no minutes. «أتممت الورد» and the answer of the

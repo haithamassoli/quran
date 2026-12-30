@@ -62,6 +62,13 @@ data class ReminderSettings(
                 portion || wird
 }
 
+/**
+ * What the reminders of «وردي» on [day] were planned with, but for what the day itself asks, which changes as the reader
+ * reads. While it stays the same, one that went because its portion was done can come back as it was.
+ */
+fun ReminderSettings.plannedApartFrom(day: Int): String =
+    writeSettings(copy(wirdDays = wirdDays.filter { it.day > day }, portionDays = emptySet(), portionDoneDay = null))
+
 /** Some time after [prayer], or at the [minute] of the day without one. */
 @Serializable
 data class ReminderTime(

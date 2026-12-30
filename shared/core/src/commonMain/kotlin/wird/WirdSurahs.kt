@@ -34,6 +34,19 @@ fun WirdRecord.surahPage(
     return surahPages(surah).run { firstOrNull { it !in seen } ?: first }
 }
 
+/**
+ * How many pages of [surah] the app itself saw read on [day]: all of them once it was read whole, however it was
+ * marked by hand.
+ */
+fun WirdRecord.surahSeen(
+    surah: Int,
+    day: Int,
+): Int {
+    val pages = surahPages(surah)
+    val seen = if (day == days.lastOrNull()?.day) pages.count { it in now.seen } else 0
+    return if (surah in readOn(day).surahs) pages.count() else seen.coerceAtMost(pages.count() - 1)
+}
+
 internal fun WirdRecord.withSurah(
     command: WirdCommand.Surah,
     today: Int,
@@ -68,7 +81,7 @@ internal fun WirdRecord.stand(
     val pages = surahPages(surah)
     val done = surah in read.surahs || surah in read.handSurahs
     val asked = (goal?.on(day) ?: 0) > 0
-    val seen = if (day >= today && day == days.lastOrNull()?.day) pages.count { it in now.seen } else 0
+    val seen = if (day >= today) surahSeen(surah, day) else 0
     val state =
         when {
             goal == null -> WirdState.NONE
@@ -78,7 +91,7 @@ internal fun WirdRecord.stand(
             else -> unfinished(seen, day >= today || goals.isFirst(goal, day))
         }
     val size = pages.count()
-    val value = if (done) size else seen.coerceAtMost(size - 1)
+    val value = if (done) size else seen
     return WirdStand(WirdKind.SURAH, state, pages = true, value, if (asked) size else 0, surah)
 }
 

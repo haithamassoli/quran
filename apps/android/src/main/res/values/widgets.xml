@@ -71,6 +71,7 @@
     <string name="widget_daily_wird">وردي</string>
     <string name="widget_daily_wird_description">أوراد يومك كلها، ولكل ورد زر يضيف إليه، وأيام أسبوعك</string>
     <string name="widget_daily_wird_start">ابدأ وردك</string>
+    <string name="widget_daily_wird_new">أضف وردًا</string>
     <string name="widget_daily_wird_start_hint">قراءتك وختمتك وتقدّمك</string>
     <!-- In the settings of a placed copy: the wirds of the day, or one of them alone. -->
     <string name="widget_daily_wird_shows">ما تعرضه هذه الأداة</string>
@@ -79,6 +80,9 @@
     <string name="widget_daily_wird_add_page">أضف صفحة إلى %1$s</string>
     <string name="widget_daily_wird_add_minutes">أضف %1$s دقائق إلى %2$s</string>
     <string name="widget_daily_wird_back_page">أزل صفحة من %1$s</string>
+    <!-- As much of a press as was added by hand: from one minute to five. -->
+    <string name="widget_daily_wird_back_minute">أزل دقيقة من %1$s</string>
+    <string name="widget_daily_wird_back_two_minutes">أزل دقيقتين من %1$s</string>
     <string name="widget_daily_wird_back_minutes">أزل %1$s دقائق من %2$s</string>
     <string name="widget_daily_wird_mark">علّم %1$s مقروءة</string>
     <string name="widget_daily_wird_unmark">أزل علامة القراءة عن %1$s</string>

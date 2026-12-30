@@ -50,6 +50,15 @@ class WirdRowsTest {
         assertNull(mulk.copy(state = "done").press())
     }
 
+    @Test
+    fun theRowsStayWhereTheyAreForAMomentAfterAPress() {
+        val order = HeldRows(10, listOf("khatma", "reading"), until = 100)
+        val done = day(10, reading, khatma.copy(state = "done"), kahf)
+        assertEquals(listOf("khatma", "reading", "surah:18"), done.held(order, now = 99).rows.map { it.id })
+        assertEquals(done, done.held(order, now = 100))
+        assertEquals(done.copy(day = 11), done.copy(day = 11).held(order, now = 99))
+    }
+
     private fun day(
         day: Int,
         vararg rows: WirdCardRow,
@@ -64,4 +73,4 @@ internal fun wird(
     byHand: Int = 0,
     tap: String = "minutes",
     step: Int = 5,
-) = WirdCardRow(id, id, state, value, 5, 0, 0, "", "", "", tap, step, 0, byHand, 0, 0, "")
+) = WirdCardRow(id, id, state, value, 5, 0, 0, "", "", "", tap, step, 0, 0, byHand, 0, 0, 0, "")

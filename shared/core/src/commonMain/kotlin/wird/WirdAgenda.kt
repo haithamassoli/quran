@@ -53,13 +53,18 @@ fun wirdAgenda(
     today: Int,
 ): WirdAgenda = wirdAgendas(record, day..day, today).single()
 
-/** [wirdAgenda] for each of [days]: what the khatma leaves to the days to come is worked out once for them all. */
+/**
+ * [wirdAgenda] for each of [days]: what the khatma leaves to the days to come is worked out once for them all. They
+ * stand as if every day before them were read as [planned], or as if nothing more were: what a widget says on a day
+ * that comes without the app having run.
+ */
 fun wirdAgendas(
     record: WirdRecord,
     days: IntRange,
     today: Int,
+    planned: Boolean = true,
 ): List<WirdAgenda> {
-    val ahead = if (days.last > today) khatmaAhead(record, today, days.last - today + 1) else emptyList()
+    val ahead = if (planned && days.last > today) khatmaAhead(record, today, days.last - today + 1) else emptyList()
     val byDay = ahead.associateBy { it.day }
     return days.map { day -> record.agenda(day, today, byDay[day].takeIf { day > today }) }
 }
@@ -73,7 +78,7 @@ private fun WirdRecord.agenda(
     val items =
         on.stands.filter { it.state != WirdState.REST }.sortedBy { it.state == WirdState.DONE }.map { stand ->
             when {
-                stand.surah != null -> surahItem(stand, today)
+                stand.surah != null -> surahItem(stand, day)
 
                 stand.kind != WirdKind.KHATMA -> WirdItem(stand)
 
@@ -89,20 +94,20 @@ private fun WirdRecord.agenda(
 
 private fun WirdRecord.surahItem(
     stand: WirdStand,
-    today: Int,
+    day: Int,
 ): WirdItem {
     val pages = surahPages(stand.surah ?: return WirdItem(stand))
-    val from = if (stand.pending) surahPage(stand.surah, today) else pages.first
+    val from = if (stand.pending) surahPage(stand.surah, day) else pages.first
     return WirdItem(stand, from, pages.last)
 }
 
-/** Which pages an earlier day read is not kept, so those of today alone are told. */
+/** Which pages an earlier day read is not kept, so it tells none. */
 private fun WirdRecord.khatmaItem(
     stand: WirdStand,
     day: Int,
     today: Int,
 ): WirdItem {
-    val pages = if (day == today) khatmaPages(stand, day) else emptyList()
+    val pages = if (day >= today) khatmaPages(stand, day) else emptyList()
     val shown = if (stand.pending) pages.filter { it !in khatma?.read.orEmpty() } else pages
     return WirdItem(stand, shown.firstOrNull(), shown.lastOrNull())
 }

@@ -109,6 +109,50 @@ class WirdViewsTest {
     }
 
     @Test
+    fun aWirdBegunOnADayTakesNothingFromWhatWasDoneOnIt() {
+        val every = { minutes: Int -> List(DAYS_IN_WEEK) { minutes } }
+        val sunday = SATURDAY + 1
+        val record =
+            WirdRecord()
+                .after(WirdCommand.Goal(WirdKind.READING, WirdUnit.MINUTES, every(10)), SATURDAY)
+                .after(WirdCommand.Goal(WirdKind.TAFSIR, WirdUnit.MINUTES, every(10)), sunday)
+                .after(WirdCommand.Read(sunday, seconds = 600), sunday)
+        val week = wirdBoard(record, WirdSpan.WEEK, 0, sunday + 1)
+        assertEquals(1 to 1, week.done to week.asked)
+        val month = wirdBoard(record, WirdSpan.YEAR, 0, sunday + 1).days.last()
+        assertEquals(WirdWhole(WirdState.DONE, 1, 1, 1.0), month.whole)
+    }
+
+    // The widget can begin a day before the app does, and with a press that was taken back at once.
+    @Test
+    fun aTapTakenBackBeginsTheDayAnew() {
+        val yesterday = several.after(WirdCommand.Read(WEDNESDAY, pages = listOf(1)), WEDNESDAY)
+        val taps = WirdCommand.Widget(WEDNESDAY + 1, WirdTaps(pages = 1, pagesBack = 1))
+        val today = yesterday.after(taps, WEDNESDAY + 1)
+        val again = today.after(WirdCommand.Read(WEDNESDAY + 1, pages = listOf(1)), WEDNESDAY + 1)
+        assertEquals(1, again.readOn(WEDNESDAY + 1).pages)
+    }
+
+    @Test
+    fun aSurahReadInPartTodayIsWholeTomorrow() {
+        val mulk = WirdRecord().after(WirdCommand.Surah(MULK, EveryDay), WEDNESDAY)
+        val read = mulk.after(WirdCommand.Read(WEDNESDAY, pages = listOf(562)), WEDNESDAY)
+        assertEquals(563, wirdAgenda(read, WEDNESDAY, WEDNESDAY).items.single().first)
+        assertEquals(562, wirdAgenda(read, WEDNESDAY + 1, WEDNESDAY).items.single().first)
+    }
+
+    // The app plans on: tomorrow after today's portion. A widget that comes to tomorrow alone knows what was read.
+    @Test
+    fun aDayToComeGoesOnFromWhatWasReadUnlessThePlanIsKept() {
+        val khatma = WirdRecord().after(WirdCommand.Khatma(WirdKhatmaPlan(rate = 20), from = WEDNESDAY), WEDNESDAY)
+
+        fun tomorrow(planned: Boolean) =
+            wirdAgendas(khatma, WEDNESDAY..WEDNESDAY + 1, WEDNESDAY, planned).last().items.single()
+        assertEquals(21 to 40, tomorrow(planned = true).run { first to last })
+        assertEquals(1 to 20, tomorrow(planned = false).run { first to last })
+    }
+
+    @Test
     fun anyReadingFillsADayOfAnOpenWirdAlone() {
         val tuesday = WEDNESDAY - 1
         val open = WirdCommand.Goal(WirdKind.READING, WirdUnit.OPEN, List(DAYS_IN_WEEK) { 0 })

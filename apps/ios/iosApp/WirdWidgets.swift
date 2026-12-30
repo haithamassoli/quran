@@ -32,8 +32,9 @@ private extension SavedWirdRow {
         self.init(
             id: row.id, name: row.name, state: row.state, value: Int(row.value), target: Int(row.target),
             first: Int(row.first), last: Int(row.last), whole: row.whole, detail: row.detail, finished: row.finished,
-            tap: row.tap, step: Int(row.step), tapped: Int(row.tapped), byHand: Int(row.byHand),
-            seconds: Int(row.seconds), pageSeconds: Int(row.pageSeconds), part: row.part
+            tap: row.tap, step: Int(row.step), tapped: Int(row.tapped),
+            tappedBack: Int(row.tappedBack), byHand: Int(row.byHand), seconds: Int(row.seconds),
+            pageSeconds: Int(row.pageSeconds), seen: Int(row.seen), part: row.part
         )
     }
 }

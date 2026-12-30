@@ -38,9 +38,11 @@ struct SavedWirdRow: Codable, Equatable, Sendable {
     let tap: String
     let step: Int
     let tapped: Int
+    let tappedBack: Int
     let byHand: Int
     let seconds: Int
     let pageSeconds: Int
+    let seen: Int
     let part: String
 }
 
@@ -70,7 +72,7 @@ extension SavedWirdDay {
                 id: "", name: "وردي", state: state, value: value, target: target, first: 0, last: 0,
                 whole: "\(value.digits(western: false)) \(detail)", detail: detail, finished: finished, tap: tap,
                 step: try old.decode(Int.self, forKey: .step), tapped: try old.decode(Int.self, forKey: .tapped),
-                byHand: 0, seconds: 0, pageSeconds: 0,
+                tappedBack: 0, byHand: 0, seconds: 0, pageSeconds: 0, seen: 0,
                 part: try old.decode(Bool.self, forKey: .alone) ? WirdActions.plans : ""
             )]
             return
@@ -203,12 +205,11 @@ extension SavedWirdDay {
 }
 
 extension SavedWirdRow {
-    /// What was pressed and the record has not taken in: less than 0 for more taken back than added. A counter behind
-    /// what the record took in, as after a backup of another phone was restored, has nothing pending.
+    /// What was pressed and the record has not taken in: less than 0 for more taken back than added. Each count apart,
+    /// as the record takes them in: one behind what it has, as after a backup of another phone was restored, has
+    /// nothing pending.
     func pending(_ counts: [String: Int]) -> Int {
-        let added = counts[tap] ?? 0
-        let net = added - (counts[tap + WirdTaps.back] ?? 0) - tapped
-        return net < 0 && added < tapped ? 0 : net
+        max(0, (counts[tap] ?? 0) - tapped) - max(0, (counts[tap + WirdTaps.back] ?? 0) - tappedBack)
     }
 
     /// `pages` are those pending on the day, which a reading in minutes counts at the reader's own pace.
@@ -255,10 +256,10 @@ extension SavedWirdRow {
     private func surah(counted: Int) -> WirdRow {
         let pressed = counted > tapped
         let marked = pressed ? !counted.isMultiple(of: 2) : byHand > 0
-        // A mark taken back leaves what was read in the app, which only the record knows.
+        // A mark taken back leaves what was read in the app.
         let unmarked = pressed && !marked && byHand > 0
-        let isDone = marked || (state == "done" && !unmarked)
-        let value = isDone ? target : (unmarked ? 0 : value)
+        let isDone = marked || (target > 0 && seen >= target)
+        let value = isDone ? target : seen
         let shown: WirdRow.State = isDone ? .done : (state == "paused" ? .paused : .due)
         let line = value > 0 ? "\(value.digits(western: false)) \(detail)" : whole
         return WirdRow(

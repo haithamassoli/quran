@@ -120,7 +120,7 @@ private struct LargeList: View {
                     VStack(spacing: 12) {
                         RingHeader(shown: shown).frame(maxHeight: .infinity)
                         WeekTiles(week: day.week, today: day.place).frame(height: 50)
-                        comes
+                        footer
                     }
                     WirdRows(rows: shown.rows, most: 8)
                 }
@@ -132,14 +132,14 @@ private struct LargeList: View {
                             RingHeader(shown: shown).frame(height: 84)
                             WeekTiles(week: day.week, today: day.place).frame(height: 50)
                             RowStack(rows: shown.rows, compact: false)
-                            comes
+                            footer
                         }
                     }
                     VStack(spacing: 8) {
                         WirdHeader(shown: shown, large: true)
                         WeekTiles(week: day.week, today: day.place).frame(height: 50)
                         WirdRows(rows: shown.rows, most: 8)
-                        comes
+                        footer
                     }
                 }
             }
@@ -147,16 +147,26 @@ private struct LargeList: View {
         .padding(Metric.textPadding)
     }
 
-    @ViewBuilder
-    private var comes: some View {
-        if let comes = shown.comes {
-            Text(comes)
-                .font(.caption)
-                .foregroundStyle(tones.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// What waits for another day, and the way to the ready wirds.
+    private var footer: some View {
+        HStack(spacing: 12) {
+            Text(shown.comes ?? "").foregroundStyle(tones.secondaryText).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if let url = ReadingRoute.url("wird-add") {
+                Link(destination: url) {
+                    Label("أضف وردًا", systemImage: "plus")
+                        .labelStyle(.titleAndIcon)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(tones.accent)
+                        .widgetAccentable()
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .fixedSize()
+            }
         }
+        .font(.caption)
+        .lineLimit(1)
     }
 }
 

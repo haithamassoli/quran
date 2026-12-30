@@ -18,29 +18,36 @@ struct WirdWidgetTests {
         tap: String = "minutes",
         step: Int = 5,
         tapped: Int = 0,
+        tappedBack: Int = 0,
         byHand: Int = 0,
         seconds: Int = 0,
         pageSeconds: Int = 0,
+        seen: Int = 0,
         part: String = "plans"
     ) -> SavedWirdRow {
         SavedWirdRow(
             id: id, name: id, state: state, value: value, target: target, first: pages?.lowerBound ?? 0,
             last: pages?.upperBound ?? 0, whole: "كله", detail: "من \(target)", finished: "تم", tap: tap, step: step,
-            tapped: tapped, byHand: byHand, seconds: seconds, pageSeconds: pageSeconds, part: part
+            tapped: tapped, tappedBack: tappedBack, byHand: byHand, seconds: seconds, pageSeconds: pageSeconds,
+            seen: seen, part: part
         )
     }
 
-    private static func surah(state: String = "due", value: Int = 0, tapped: Int = 0, byHand: Int = 0) -> SavedWirdRow {
-        row(
-            "surah:67", state: state, value: value, target: 3, tap: "surah.67", step: 1, tapped: tapped, byHand: byHand,
-            part: "67"
+    /// Of three pages, `seen` of them read in the app.
+    private static func surah(seen: Int = 0, tapped: Int = 0, byHand: Int = 0) -> SavedWirdRow {
+        let isDone = byHand > 0 || seen == 3
+        return row(
+            "surah:67", state: isDone ? "done" : "due", value: isDone ? 3 : seen, target: 3, tap: "surah.67", step: 1,
+            tapped: tapped, byHand: byHand, seen: seen, part: "67"
         )
     }
 
-    private static func khatma(value: Int = 0, tapped: Int = 0, byHand: Int = 0) -> SavedWirdRow {
+    private static func khatma(
+        value: Int = 0, tapped: Int = 0, tappedBack: Int = 0, byHand: Int = 0
+    ) -> SavedWirdRow {
         row(
             "khatma", value: value, target: 4, pages: (10 + value)...13, tap: "pages", step: 1,
-            tapped: tapped, byHand: byHand
+            tapped: tapped, tappedBack: tappedBack, byHand: byHand
         )
     }
 
@@ -103,13 +110,15 @@ struct WirdWidgetTests {
         (surah(), 0, false, 1, true),
         (surah(), 2, false, 3, true),
         (surah(tapped: 2), 0, false, 3, true),
-        (surah(state: "done", value: 3, tapped: 1, byHand: 1), 1, true, 2, false),
+        (surah(tapped: 1, byHand: 1), 1, true, 2, false),
         // Marked in the app.
-        (surah(state: "done", value: 3, byHand: 1), 0, true, 2, false),
+        (surah(byHand: 1), 0, true, 2, false),
         // A second press before the widget was drawn again.
         (surah(), 1, false, 1, true),
         // Read in the app, it is no mark that could be taken back.
-        (surah(state: "done", value: 3), 0, true, 0, true)
+        (surah(seen: 3), 0, true, 0, true),
+        // Marked and then read in the app: without the mark it is read all the same.
+        (surah(seen: 3, byHand: 1), 0, true, 2, true)
     ])
     @MainActor
     func surahs(row: SavedWirdRow, count: Int, back: Bool, next: Int, done: Bool) throws {
@@ -137,10 +146,25 @@ struct WirdWidgetTests {
         }
     }
 
+    // The record knows counts that this phone never made, and takes in nothing that is not beyond them.
+    @MainActor
+    @Test("After a backup was restored, each count goes on from what the record has")
+    func restored() throws {
+        try withDefaults { defaults in
+            let row = Self.khatma(value: 1, tapped: 3, tappedBack: 2, byHand: 1)
+            #expect(WirdTaps.press(row, back: false, on: Self.sunday, in: defaults))
+            #expect(WirdTaps.press(row, back: true, on: Self.sunday, in: defaults))
+            #expect(WirdTaps.press(row, back: true, on: Self.sunday, in: defaults))
+            let counts = WirdTaps.all(in: defaults)[Self.sunday] ?? [:]
+            #expect(counts == ["pages": 4, "pages.back": 4])
+            #expect(Self.day(rows: [row]).shown(counts: counts).rows.map(\.value) == [0])
+        }
+    }
+
     // A button that moved under the finger would count the second of two quick presses for another wird.
     @Test("What is still to read comes first, but not in the moment after a press")
     func order() throws {
-        let day = Self.day(rows: [Self.khatma(), Self.row(), Self.surah(state: "done", value: 3)])
+        let day = Self.day(rows: [Self.khatma(), Self.row(), Self.surah(seen: 3)])
         let counts = ["pages": 4]
         #expect(day.shown(counts: counts).rows.map(\.id) == ["reading", "khatma", "surah:67"])
         #expect(day.shown(counts: counts).next?.id == "reading")
@@ -302,6 +326,41 @@ extension WirdWidgetTests {
             let back = try #require(returning(["pages": 4, "pages.back": 1]).first)
             #expect(returning(["pages": 4, "pages.back": 1]).count == 1)
             #expect(coming.matches(back))
+        }
+    }
+
+    @Test("An open wird without any reading still asks, whatever was read of another")
+    func openWirds() {
+        let open = { (id: String, value: Int) in Self.row(id, state: "open", value: value, target: 0) }
+        let pending = Self.alert(answers: ["wird.read"]).request
+        func gone(_ rows: [SavedWirdRow]) -> Bool {
+            let shown = Self.day(rows: rows).shown(counts: [:])
+            return !WirdActions.answered(on: Self.sunday, by: shown, among: [pending]).isEmpty
+        }
+        #expect(!gone([open("reading", 5), open("tafsir", 0)]))
+        #expect(gone([open("reading", 5), open("tafsir", 5)]))
+    }
+
+    // The app runs between the press that finished a wird and the one that takes it back.
+    @MainActor
+    @Test("What the widget dropped outlives a plan of the same wishes, and no other")
+    func settles() throws {
+        try withDefaults { defaults in
+            let coming = Self.alert(answers: ["wird.read"], at: .now + 3600)
+            func left(after plan: String, planned marks: [WirdActions.Mark] = []) -> Int {
+                DroppedReminders.settle(plan: "a", planned: [], in: defaults)
+                DroppedReminders.save([coming.request], in: defaults)
+                DroppedReminders.settle(plan: plan, planned: marks, in: defaults)
+                return DroppedReminders.load(in: defaults).count
+            }
+            #expect(left(after: "a") == 1)
+            #expect(left(after: "b") == 0)
+            #expect(left(after: "a", planned: [.init(day: Self.sunday, part: "plans,67", answers: [])]) == 0)
+            #expect(left(after: "a", planned: [.init(day: Self.sunday + 1, part: "plans", answers: [])]) == 1)
+            // Its number went to another reminder of the same minute.
+            let named = DroppedReminders.named(coming.request, among: [coming.identifier])
+            #expect(named.identifier != coming.identifier)
+            #expect(named.identifier.hasPrefix(ReminderAlert.prefix))
         }
     }
 

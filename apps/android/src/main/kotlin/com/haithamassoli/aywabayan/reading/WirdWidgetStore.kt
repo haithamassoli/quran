@@ -136,9 +136,11 @@ private class SavedRow(
             tap = tap,
             step = step,
             tapped = 0,
+            tappedBack = 0,
             byHand = byHand,
             seconds = 0,
             pageSeconds = 0,
+            seen = 0,
             part = "",
         )
 }

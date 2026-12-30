@@ -70,9 +70,17 @@ struct PressWird: AppIntent {
             day: today, ids: before.rows.map(\.id), pressed: wird, until: .now + WirdOrder.hold
         ).save()
         for kind in [DailyWirdFace.kind, OneWirdFace.kind] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
-        await settleReminders(of: today, with: day.shown(counts: WirdTaps.all()[today] ?? [:]))
+        // One press after the other: a second one while the first waits for the system would not see what that dropped.
+        let settling = Task { [before = Self.settling] in
+            await before?.value
+            await settleReminders(of: today, with: day.shown(counts: WirdTaps.all()[today] ?? [:]))
+        }
+        Self.settling = settling
+        await settling.value
         return .result()
     }
+
+    @MainActor private static var settling: Task<Void, Never>?
 
     /// The app would drop a reminder only when it next plans them: what was done here must not ring tonight. Taken back
     /// here, it rings again.
@@ -81,11 +89,11 @@ struct PressWird: AppIntent {
         let center = UNUserNotificationCenter.current()
         let dropped = DroppedReminders.load().filter { WirdActions.mark(of: $0.content)?.day == today }
         let returning = DroppedReminders.returning(on: today, with: shown, among: dropped)
+        let pending = await center.pendingNotificationRequests()
         for request in returning {
             // One the system refuses has no reminder until the app plans it again.
-            try? await center.add(request)
+            try? await center.add(DroppedReminders.named(request, among: pending.map(\.identifier)))
         }
-        let pending = await center.pendingNotificationRequests()
         let answered = WirdActions.answered(on: today, by: shown, among: pending)
         center.removePendingNotificationRequests(withIdentifiers: answered.map(\.identifier))
         let gone = Set((returning + answered).map(\.identifier))

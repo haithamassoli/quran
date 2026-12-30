@@ -39,6 +39,15 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical" />
+    <!-- Under a few wirds of a high widget: the ready ones (WirdGrid). -->
+    <TextView
+        android:id="@+id/wird_new"
+        style="@style/WidgetWirdLine"
+        android:layout_height="48dp"
+        android:gravity="center"
+        android:text="@string/widget_daily_wird_new"
+        android:textColor="@color/widget_accent"
+        android:visibility="gone" />
     <TextView
         android:id="@+id/wird_note"
         style="@style/WidgetWirdLine"

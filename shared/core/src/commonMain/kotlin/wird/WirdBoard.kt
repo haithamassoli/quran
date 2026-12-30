@@ -68,10 +68,9 @@ fun wirdBoard(
         }
     val judged =
         days
-            .filter {
-                it.day < today || it.whole.state == WirdState.DONE
-            }.filter { it.isJudged(lines, period.first) }
-    val done = judged.count { it.whole.state == WirdState.DONE }
+            .filter { it.day < today || it.whole.state == WirdState.DONE }
+            .mapNotNull { square -> lines.held(square.day - period.first)?.let { square.day to it } }
+    val done = judged.count { (_, done) -> done }
     val firstDay = record.firstDay()
     return WirdBoard(
         first = period.first,
@@ -88,18 +87,22 @@ fun wirdBoard(
     )
 }
 
-/** As for one wird ([WirdStand.judged]): the day one began, a rest and a pause are held against nobody. */
-private fun WirdSquare.isJudged(
-    lines: List<WirdLine>,
-    first: Int,
-): Boolean = lines.any { it.cells[day - first].judged }
+/**
+ * Whether the day [at] was done; `null` for one held against nobody. As for one wird ([WirdStand.judged]), the day one
+ * began, a rest and a pause are not: beside a wird that was done they take nothing from it.
+ */
+private fun List<WirdLine>.held(at: Int): Boolean? {
+    val stands = map { it.cells[at] }.filter { it.judged }
+    return if (stands.isEmpty()) null else stands.all { it.state == WirdState.DONE }
+}
 
-private fun IntRange.months(judged: List<WirdSquare>): List<WirdSquare> {
-    val byMonth = judged.groupBy { monthOf(it.day) }
+/** Of each month, the days [judged] and whether they were done. */
+private fun IntRange.months(judged: List<Pair<Int, Boolean>>): List<WirdSquare> {
+    val byMonth = judged.groupBy({ (day, _) -> monthOf(day) }) { (_, done) -> done }
     val start = monthOf(first)
     return List(MONTHS_IN_YEAR) { at ->
         val days = byMonth[start + at].orEmpty()
-        val done = days.count { it.whole.state == WirdState.DONE }
+        val done = days.count { it }
         val state =
             when {
                 days.isEmpty() -> WirdState.NONE

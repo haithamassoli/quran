@@ -256,9 +256,11 @@ private fun sampleWird(
     tap = "",
     step = 1,
     tapped = 0,
+    tappedBack = 0,
     byHand = 0,
     seconds = 0,
     pageSeconds = 0,
+    seen = 0,
     part = "",
 )
 

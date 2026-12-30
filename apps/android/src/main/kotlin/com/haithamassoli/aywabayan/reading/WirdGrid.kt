@@ -14,7 +14,8 @@ import kotlin.math.min
  *
  * @property side 0 without the ring.
  * @property cellWidth the room of one wird, in dp, as [cellHeight] is.
- * @property spare what the rows leave under them, in dp: a few wirds do not fill a high widget.
+ * @property spare what the rows leave under them, in dp: a few wirds do not fill a high widget. The [link] to the ready
+ * wirds stands in it where it has the height of a button.
  */
 internal data class WirdGrid(
     val lines: Int,
@@ -28,6 +29,7 @@ internal data class WirdGrid(
     val spare: Int,
 ) {
     val shown: Int get() = lines * columns
+    val link: Boolean get() = spare >= BUTTON
 }
 
 /**

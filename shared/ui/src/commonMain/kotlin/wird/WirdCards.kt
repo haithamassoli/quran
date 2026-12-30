@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdStand
 import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.readOn
 import com.haithamassoli.aywabayan.core.wird.secondsByHand
+import com.haithamassoli.aywabayan.core.wird.surahSeen
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.whole
@@ -34,7 +35,7 @@ internal suspend fun WirdWords.cards(
     local: Int,
 ): List<WirdCardDay> {
     val today = record.today(local)
-    val ahead = wirdAgendas(record, today..local + DAYS_AHEAD, today).associateBy { it.day }
+    val ahead = wirdAgendas(record, today..local + DAYS_AHEAD, today, planned = false).associateBy { it.day }
     if (ahead.values.all { it.items.isEmpty() && it.later.isEmpty() }) return emptyList()
     return (weekStart(local)..local + DAYS_AHEAD).map { day ->
         // A day lived twice on a trip shows the later one's reading, where the next minutes are counted too.
@@ -51,8 +52,7 @@ internal suspend fun WirdWords.cards(
             note = say(if (paused) Res.string.wird_paused else Res.string.wird_rest),
             rows =
                 agenda.takeIf { day >= local }?.run {
-                    val read = record.readOn(this.day)
-                    items.map { row(it, read, record.secondsByHand(this.day)) } + later.map { row(it, day) }
+                    items.map { row(it, record, this.day) } + later.map { row(it, day) }
                 } ?: emptyList(),
         )
     }
@@ -60,9 +60,10 @@ internal suspend fun WirdWords.cards(
 
 private suspend fun WirdWords.row(
     item: WirdItem,
-    read: WirdDay,
-    pageSeconds: Int,
+    record: WirdRecord,
+    day: Int,
 ): WirdCardRow {
+    val read = record.readOn(day)
     val stand = item.stand
     val surah = stand.surah
     val timed = stand.kind == WirdKind.READING && !stand.pages
@@ -86,9 +87,11 @@ private suspend fun WirdWords.row(
         tap = button.tap,
         step = if (stand.pages) 1 else MINUTES_A_TAP,
         tapped = button.tapped,
+        tappedBack = button.tappedBack,
         byHand = button.byHand,
         seconds = if (timed) read.readSeconds else 0,
-        pageSeconds = if (timed) pageSeconds else 0,
+        pageSeconds = if (timed) record.secondsByHand(day) else 0,
+        seen = surah?.let { record.surahSeen(it, day) } ?: 0,
         part = stand.part,
     )
 }
@@ -102,10 +105,11 @@ private suspend fun WirdWords.wholeOf(stand: WirdStand): String =
         else -> counted(stand.target, formsOf(stand.pages))
     }
 
-/** What the button of a wird counts, how often it was pressed as far as the record knows, and what is there by hand. */
+/** What the button of a wird counts, the counts of it that the record has taken in, and what is there by hand. */
 private class CardButton(
     val tap: String,
     val tapped: Int,
+    val tappedBack: Int,
     val byHand: Int,
 )
 
@@ -117,19 +121,19 @@ private fun buttonOf(
     val surah = stand.surah
     return when {
         surah != null -> {
-            CardButton(surahTap(surah), taps.surahs[surah] ?: 0, if (surah in read.handSurahs) 1 else 0)
+            CardButton(surahTap(surah), taps.surahs[surah] ?: 0, 0, if (surah in read.handSurahs) 1 else 0)
         }
 
         stand.kind == WirdKind.TAFSIR -> {
-            CardButton(TAFSIR, taps.tafsir - taps.tafsirBack, read.handTafsir)
+            CardButton(TAFSIR, taps.tafsir, taps.tafsirBack, read.handTafsir)
         }
 
         stand.pages -> {
-            CardButton(PAGES, taps.pages - taps.pagesBack, read.handPages)
+            CardButton(PAGES, taps.pages, taps.pagesBack, read.handPages)
         }
 
         else -> {
-            CardButton(MINUTES, taps.minutes - taps.minutesBack, read.handMinutes)
+            CardButton(MINUTES, taps.minutes, taps.minutesBack, read.handMinutes)
         }
     }
 }
@@ -154,9 +158,11 @@ private suspend fun WirdWords.row(
         tap = "",
         step = 0,
         tapped = 0,
+        tappedBack = 0,
         byHand = 0,
         seconds = 0,
         pageSeconds = 0,
+        seen = 0,
         part = "",
     )
 }
