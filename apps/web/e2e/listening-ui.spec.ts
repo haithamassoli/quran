@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { lines, mushaf, pageOf } from "./reader";
+import { leaveSession, lines, mushaf, pageOf } from "./reader";
 import { silence } from "./silent-clip";
 
 // The listening screen over a synthetic catalog and silent clips: no data pack and no network.
@@ -320,14 +320,15 @@ test("the listening screen puts the ayah beside the controls in a wide window wi
 test("a visit opens the listening screen or the memorization the last one left open", async ({
   page,
 }) => {
+  const leave = () =>
+    leaveSession(page, () => expect(button(page, "الوضع: المصحف")).toBeVisible({ timeout: 1000 }));
   await stub(page);
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await enterListening(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
   // Back returns to the reader, and the visit after that opens in it.
-  await page.keyboard.press("Escape");
-  await expect(button(page, "الوضع: المصحف")).toBeVisible();
+  await leave();
   await page.reload();
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 
@@ -339,7 +340,7 @@ test("a visit opens the listening screen or the memorization the last one left o
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.reload();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await leave();
   await page.reload();
   await expect(button(page, "الوضع: المصحف")).toBeVisible();
 
