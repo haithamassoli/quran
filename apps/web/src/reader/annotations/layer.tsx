@@ -165,6 +165,7 @@ function useStorageError() {
 function Toolbar({ selection }: { selection: Selection }) {
   const t = useTranslations("Annotations");
   const r = useTranslations("Reader");
+  const n = useTranslations("Navigation");
   const storageError = useStorageError();
   // Subscribed, so that the swatches follow a colour chosen here or in another tab.
   const entry = useEntryAnnotations(selection.target.key, selection.target.book);
@@ -172,6 +173,9 @@ function Toolbar({ selection }: { selection: Selection }) {
   const current = selection.annotation
     ? entry.find((row) => row.id === selection.annotation)
     : annotationOn(selection.target.text, entry, selection);
+  // In the colour of the notes, and named after the change it opens, once the passage has one: as in study/marks.tsx.
+  const noted = !!current?.note;
+  const noteLabel = noted ? n("editNote") : t("noteOn");
   const sheetOf = (kind: SheetState["kind"]) => ({
     kind,
     surface: selection.surface,
@@ -249,11 +253,11 @@ function Toolbar({ selection }: { selection: Selection }) {
       <button
         type="button"
         className="annotation-tool"
-        aria-label={t("noteOn")}
-        title={t("noteOn")}
+        aria-label={noteLabel}
+        title={noteLabel}
         onClick={() => setAnnotationState({ selection: undefined, sheet: sheetOf("note") })}
       >
-        <NotebookPen aria-hidden="true" />
+        <NotebookPen aria-hidden="true" color={noted ? "var(--bookmark-note)" : undefined} />
         <span className="annotation-tool-label">{t("note")}</span>
       </button>
       <button

@@ -63,9 +63,11 @@ import com.haithamassoli.aywabayan.ui.resources.annotation_swatch
 import com.haithamassoli.aywabayan.ui.resources.annotation_swatch_current
 import com.haithamassoli.aywabayan.ui.resources.annotation_toolbar
 import com.haithamassoli.aywabayan.ui.resources.ic_check
+import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_quote
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.saved_edit_note
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -244,7 +246,14 @@ private fun RowScope.SelectionActions(
             .height(32.dp)
             .background(AyWaBayanThemeTokens.colors.separator),
     )
-    Action(Res.drawable.ic_note_outline, Res.string.annotation_note, Res.string.annotation_note_action, compact) {
+    val noted = annotator.selection?.note != null
+    Action(
+        // Filled, and named after the change it opens, once the passage has a note: as for an ayah and a tafsir.
+        icon = if (noted) Res.drawable.ic_note else Res.drawable.ic_note_outline,
+        label = Res.string.annotation_note,
+        description = if (noted) Res.string.saved_edit_note else Res.string.annotation_note_action,
+        compact = compact,
+    ) {
         annotator.openNote()
     }
     Action(Res.drawable.ic_quote, Res.string.annotation_quote, Res.string.annotation_quote_action, compact) {
