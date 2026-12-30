@@ -53,6 +53,8 @@ import com.haithamassoli.aywabayan.ui.study.SheetHeaderTitle
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.study.SwipePager
+import com.haithamassoli.aywabayan.ui.study.rememberSwipePlaces
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,7 +83,7 @@ internal interface StudyPanelActions {
 /**
  * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: the header of every study
  * sheet, naming what is studied, a segmented control (الكلمة، الآية، الصفحة، علوم السورة), the segment's tabs, the
- * scrolling text of the selected tab, which a swipe changes too ([StudyPlacePager]), and a toolbar that steps to the
+ * scrolling text of the selected tab, which a swipe changes too ([SwipePager]), and a toolbar that steps to the
  * previous or next word, ayah, page or surah. In الكلمة and الآية the header has the ayah's buttons
  * ([PanelAyahButtons]); the page and the surah have no single ayah to act on.
  *
@@ -94,7 +96,7 @@ internal fun StudyPanelContent(
     actions: StudyPanelActions,
     ayahActions: PanelAyahActions,
 ) {
-    val places = rememberStudyPlaces(state, onSwipe = actions::arrive)
+    val places = rememberSwipePlaces(state.placeIn(state.segment), state.places(), onSwipe = actions::arrive)
     val open = { place: StudyPlace ->
         places.jumpTo(place)
         actions.show(place)
@@ -112,12 +114,17 @@ internal fun StudyPanelContent(
             onSelect = { open(state.placeIn(StudySegment.entries[it])) },
         )
         Box(Modifier.fadesInOn(state.segment)) { SegmentTabs(state, onSelect = open) }
-        StudyPlacePager(places, state.steps, Modifier.weight(1f)) { place ->
-            when (place.segment) {
-                StudySegment.WORD -> WordSegment(state.word, place.tab as? WordTab, playback, actions)
-                StudySegment.AYAH -> AyahSegment(state.ayah, place.tab as? AyahTab, actions)
-                StudySegment.PAGE -> PageSegment(state.page)
-                StudySegment.SURAH -> SurahSegment(state.surah, place.tab as? SurahTab, actions)
+        val arriving = Modifier.weight(1f).fadesInOn(places.jumps to state.steps)
+        SwipePager(places, key = StudyPlace::key, modifier = arriving) { place ->
+            // Until the next step: the pager would keep the lines past it too, and open an ayah the reader comes back to
+            // half-way down.
+            key(state.steps) {
+                when (place.segment) {
+                    StudySegment.WORD -> WordSegment(state.word, place.tab as? WordTab, playback, actions)
+                    StudySegment.AYAH -> AyahSegment(state.ayah, place.tab as? AyahTab, actions)
+                    StudySegment.PAGE -> PageSegment(state.page)
+                    StudySegment.SURAH -> SurahSegment(state.surah, place.tab as? SurahTab, actions)
+                }
             }
         }
         PanelToolbar(state, actions)
