@@ -61,11 +61,15 @@ export async function fetchPatiently(url: string, signal: AbortSignal, hasBegun:
 }
 
 async function fetchChapter(url: string, signal: AbortSignal) {
-  const stalled = new AbortController();
-  const stop = () => stalled.abort(new Error("Stalled"));
+  // One controller for both reasons to stop: Safari has AbortSignal.any only from 17.4.
+  const controller = new AbortController();
+  const stop = () => controller.abort(new Error("Stalled"));
+  const follow = () => controller.abort(signal.reason);
+  if (signal.aborted) follow();
+  signal.addEventListener("abort", follow);
   let timer = setTimeout(stop, stall);
   try {
-    const response = await fetch(url, { signal: AbortSignal.any([signal, stalled.signal]) });
+    const response = await fetch(url, { signal: controller.signal });
     if (!response.ok || !response.body) throw new Error("Download failed");
     const arriving = response.body.pipeThrough(
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
@@ -79,6 +83,7 @@ async function fetchChapter(url: string, signal: AbortSignal) {
     return await new Response(arriving).json();
   } finally {
     clearTimeout(timer);
+    signal.removeEventListener("abort", follow);
   }
 }
 

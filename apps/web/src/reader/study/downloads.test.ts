@@ -81,6 +81,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 it("saves chapters that arrive in any order under their own surah, holding a few at once", async () => {
@@ -98,6 +99,16 @@ it("saves chapters that arrive in any order under their own surah, holding a few
   }
   expect(progress).toEqual([...progress].sort((a, b) => a - b));
   expect(progress.at(-1)).toBe(100);
+  expect(db.complete).toContain(81);
+});
+
+it("needs nothing that Safari 16 does not have", async () => {
+  // It came with Safari 17.4, and an iPhone 8 or X stays at 16.
+  vi.spyOn(AbortSignal, "any").mockImplementation(() => {
+    throw new TypeError("AbortSignal.any is not a function");
+  });
+  serve(async (surah) => chapter(surah));
+  await download();
   expect(db.complete).toContain(81);
 });
 
