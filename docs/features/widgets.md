@@ -27,8 +27,8 @@ chosen.
 | «ذكر اليوم», «دعاء اليوم» | 3×2 (2×1) | small, medium | |
 | «المسبحة» | 2×2 (2×1) | small, medium; iOS 17 | + counts, in rounds of 33 |
 | «الفواصل» | 4×2 (2×1) | small, medium | |
-| «وردي» | 4×2 (2×1) | small, medium, large, Lock Screen; iOS 17 | [one for each wird](#وردي) |
-| «ورد واحد» | «وردي» itself | small, medium, Lock Screen; iOS 17 | the same, for one wird |
+| «وردي» | 4×2 (2×2) | small, medium, large, Lock Screen; iOS 17 | [one for each wird](#وردي) |
+| «ورد واحد» | «وردي» itself | small, medium, large, Lock Screen; iOS 17 | the same, for one wird |
 | «ورد الحفظ» | 3×2 (2×2) | small, medium | |
 | «آية اليوم» | 4×2 (4×2) | small, medium | |
 | «غلاف التلاوة» | 2×2 (2×2) | small; iOS 17 | play or pause |
