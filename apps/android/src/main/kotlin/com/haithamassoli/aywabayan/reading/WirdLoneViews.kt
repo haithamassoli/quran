@@ -93,17 +93,21 @@ internal class WirdLoneViews(
             tap = open(),
         )
 
-    /** [stand] is how the whole day goes, where it is more than the wird shown. */
+    /**
+     * [stand] is how the whole day goes, where it is more than the wird shown. With [adds] a high one leads to the ready
+     * wirds.
+     */
     fun alone(
         week: WirdWeek,
         shown: LoneWird,
         size: Size,
         stand: String = "",
+        adds: Boolean = false,
     ): RemoteViews =
         when {
             size.width >= NARROW && size.height < TALL -> wide(week, shown, size)
             size.height < LOW -> low(shown, size)
-            else -> high(week, shown, size, stand)
+            else -> high(week, shown, size, stand, adds)
         }
 
     private fun low(
@@ -113,12 +117,22 @@ internal class WirdLoneViews(
         val named = size.height >= NAMED_LOW
         val head = if (named) (LOW_NAME * min(scale, HEADER_SCALE)).toInt() else 0
         return context.panel(R.layout.widget_daily_wird_low, shown.tap, HomeWidget.DAILY_WIRD).apply {
-            val undo = shown.row?.canGoBack == true && size.width - PANEL - 2 * BUTTON >= LEAST_RING
+            val beside = size.width - PANEL - 2 * BUTTON
+            val undo = shown.row?.canGoBack == true && (beside >= LEAST_RING || (named && beside >= -BUTTON_GAP))
+            // Without room for the ring beside two buttons, the name says how much was read.
+            val ringed = !undo || beside >= LEAST_RING
             val across = size.width - PANEL - shown.buttons(undo)
-            ring(shown.fraction, shown.number, shown.spoken, min(size.height - PANEL - head, across))
+            show(R.id.wird_ring_frame, ringed)
+            if (ringed) ring(shown.fraction, shown.number, shown.spoken, min(size.height - PANEL - head, across))
             show(R.id.wird_title, named)
             val most = min(scale, HEADER_SCALE)
-            text(R.id.wird_title, shown.title, ROW_NAME * fitted(shown.title, ROW_NAME, size.width - PANEL, most))
+            val title =
+                if (ringed) {
+                    shown.title
+                } else {
+                    context.getString(R.string.widget_daily_wird_with_pages, shown.title, shown.number)
+                }
+            text(R.id.wird_title, title, ROW_NAME * fitted(title, ROW_NAME, size.width - PANEL, most))
             removeAllViews(R.id.wird_buttons)
             shown.row?.let { buttons(R.id.wird_buttons, it, undo) }
             pad(context, size)
@@ -134,13 +148,17 @@ internal class WirdLoneViews(
     ): RemoteViews {
         val low = size.height < LOW
         val room = size.height - PANEL
-        val undo = shown.row?.canGoBack == true && size.width >= UNDO_WIDE
+        val undo = shown.row?.canGoBack == true
+        // Its line says what was read as well, and two buttons take the room of the ring in a narrow one.
+        val ringed = !undo || size.width >= UNDO_WIDE
         val buttons = shown.buttons(undo)
         val across = size.width - PANEL - TEXT_MARGINS - buttons
         val high = if (low) room else (room - WEEK_GAP) * RING_PART / RING_AND_WEEK
-        val side = min(MAX_RING, min(high, across - (NAME_ROOM * min(scale, HEADER_SCALE)).toInt()))
+        val largest = min(MAX_RING, min(high, across - (NAME_ROOM * min(scale, HEADER_SCALE)).toInt()))
+        val side = if (ringed) largest else 0
         return context.panel(R.layout.widget_daily_wird, shown.tap, HomeWidget.DAILY_WIRD).apply {
-            ring(shown.fraction, shown.number, shown.spoken, side)
+            show(R.id.wird_ring_frame, ringed)
+            if (ringed) ring(shown.fraction, shown.number, shown.spoken, side)
             // The name and two lines under it, in the height of the ring.
             named(shown, WIDE_NAME, across - side, min(scale, high / WIDE_LINES), undo)
             val spare = ((high - HIGHEST_WIDE) / 2 * density).toInt().coerceAtLeast(0)
@@ -159,12 +177,15 @@ internal class WirdLoneViews(
         shown: LoneWird,
         size: Size,
         stand: String,
+        adds: Boolean,
     ): RemoteViews {
         val weekly = size.width >= NARROW
         val undo = shown.row?.canGoBack == true
         val over = if (undo && !weekly) shown.title else stand
         val head = if (over.isEmpty()) 0 else (LOW_NAME * min(scale, HEADER_SCALE)).toInt()
-        val room = size.height - PANEL - BOTTOM_ROW - head - if (weekly) WEEK_ROW else 0
+        val under = size.height - PANEL - BOTTOM_ROW - head - if (weekly) WEEK_ROW else 0
+        val link = adds && weekly && under - BUTTON >= LINKED_RING
+        val room = if (link) under - BUTTON else under
         val buttons = shown.buttons(undo)
         return context.panel(R.layout.widget_daily_wird_small, shown.tap, HomeWidget.DAILY_WIRD).apply {
             show(R.id.wird_stand, over.isNotEmpty())
@@ -174,6 +195,7 @@ internal class WirdLoneViews(
             show(R.id.wird_title, !undo || weekly)
             show(R.id.wird_detail, shown.line.isNotEmpty() && (!undo || weekly))
             days.show(this, week, weekly)
+            adding(link)
             paint(HomeWidget.DAILY_WIRD) { text(R.id.wird_stand, WidgetTone.SECONDARY_TEXT) }
         }
     }
@@ -215,14 +237,18 @@ internal class WirdLoneViews(
         const val WEEK_ROW = 88
         const val WEEK_GAP = 6
 
+        /** In dp: the least ring of the high one over the way to the ready wirds. */
+        const val LINKED_RING = 84
+
         /** In dp: what the ring of the high one grows to, and the least height for a name over the low one. */
         const val MAX_HIGH_RING = 220
         const val NAMED_LOW = 90
 
-        /** In dp: the least ring of the low one beside two buttons. */
+        /** In dp: the least ring of the low one beside two buttons, and the gap in each that may be cut off. */
         const val LEAST_RING = 48
+        const val BUTTON_GAP = 2
 
-        /** In dp: the margins of the name in the wide one, and the least width for its −. */
+        /** In dp: the margins of the name in the wide one, and the least width for its ring beside a −. */
         const val TEXT_MARGINS = 24
         const val UNDO_WIDE = 300
 

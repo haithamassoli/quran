@@ -13,7 +13,9 @@
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetRingFrame">
+        <FrameLayout
+            android:id="@+id/wird_ring_frame"
+            style="@style/WidgetRingFrame">
             <ImageView
                 android:id="@+id/wird_track"
                 style="@style/WidgetRing"

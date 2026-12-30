@@ -69,7 +69,13 @@ internal class WirdWidgetViews(
             }
         // How the whole day goes, over the first of its wirds.
         val one = pinned != null || rows.size <= 1 || day.state == DONE
-        return lone.alone(week, shown, size, stand = if (one) "" else stand(day))
+        return lone.alone(
+            week,
+            shown,
+            size,
+            stand = if (one) "" else stand(day),
+            adds = pinned == null && rows.size == 1,
+        )
     }
 
     private fun start(size: Size): RemoteViews =

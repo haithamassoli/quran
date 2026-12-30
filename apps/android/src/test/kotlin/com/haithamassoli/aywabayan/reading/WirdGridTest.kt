@@ -29,6 +29,13 @@ class WirdGridTest {
     }
 
     @Test
+    fun aLargeWidgetLeadsToTheReadyWirdsAndRowsNeverPayForIt() {
+        assertTrue(wirdGrid(wirds = 3, width = 350, height = 400).link)
+        assertFalse(wirdGrid(wirds = 2, width = 350, height = 200).link)
+        assertFalse(wirdGrid(wirds = 8, width = 350, height = 400).link)
+    }
+
+    @Test
     fun aPhoneHeldSidewaysHasThemBesideEachOther() {
         val grid = wirdGrid(wirds = 4, width = 530, height = 110)
         assertEquals(2 to 2, grid.lines to grid.columns)

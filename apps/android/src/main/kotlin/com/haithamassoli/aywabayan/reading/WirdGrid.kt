@@ -59,6 +59,9 @@ internal fun wirdGrid(
     val footer = (FOOTER * scale).toInt()
     val note = left >= footer && (waiting || wirds > lines * columns)
     if (note) left -= footer
+    // Before the rows grow into what is left, but not where that would leave them as low as they can be.
+    val link = left >= BUTTON + lines * EASE
+    if (link) left -= BUTTON
     val cell = min(least + left / lines, HIGHEST_ROW)
     return WirdGrid(
         lines = lines,
@@ -69,7 +72,7 @@ internal fun wirdGrid(
         note = note,
         cellWidth = across / columns,
         cellHeight = cell,
-        spare = (lines * least + left - lines * cell).coerceAtLeast(0),
+        spare = (lines * least + left - lines * cell).coerceAtLeast(0) + if (link) BUTTON else 0,
     )
 }
 
@@ -122,6 +125,9 @@ private const val FOOTER = 20
 /** In dp, the gap included: a row that holds two lines of text and still answers to a finger, and the highest. */
 private const val LEAST_ROW = 44
 private const val HIGHEST_ROW = 96
+
+/** In dp: what a row has over the least before the ready wirds take their place under them. */
+private const val EASE = 12
 
 /** Beyond it the texts keep the size their row has room for (WirdListViews), rather than leave one row alone. */
 private const val MOST_SCALE = 1.3f

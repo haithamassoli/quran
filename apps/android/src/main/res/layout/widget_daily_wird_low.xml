@@ -15,9 +15,11 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:baselineAligned="false"
+        android:gravity="center_horizontal"
         android:orientation="horizontal">
         <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
         <FrameLayout
+            android:id="@+id/wird_ring_frame"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"

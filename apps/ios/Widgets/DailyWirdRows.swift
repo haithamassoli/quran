@@ -201,3 +201,24 @@ struct WirdButton: View {
         }
     }
 }
+
+/// The way to the ready wirds.
+@available(iOSApplicationExtension 17.0, *)
+struct AddWird: View {
+    @Environment(\.tones) private var tones
+
+    var body: some View {
+        if let url = ReadingRoute.url("wird-add") {
+            Link(destination: url) {
+                Label("أضف وردًا", systemImage: "plus")
+                    .labelStyle(.titleAndIcon)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(tones.accent)
+                    .widgetAccentable()
+                    .frame(minHeight: 32)
+                    .contentShape(Rectangle())
+            }
+            .fixedSize()
+        }
+    }
+}

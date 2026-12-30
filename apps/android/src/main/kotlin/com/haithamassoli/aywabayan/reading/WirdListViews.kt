@@ -4,8 +4,6 @@ import android.content.Context
 import android.util.Size
 import android.widget.RemoteViews
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.shortcuts.linkIntent
-import com.haithamassoli.aywabayan.ui.navigation.WirdAddLink
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.wird.WirdCardRow
 import com.haithamassoli.aywabayan.widgets.WidgetTone
@@ -40,13 +38,7 @@ internal class WirdListViews(
                 text(R.id.wird_note, note.orEmpty(), LABEL_TEXT * min(scale, HEADER_SCALE))
                 val spare = grid.spare - if (grid.link) BUTTON else 0
                 setViewPadding(R.id.wird_rows, 0, 0, 0, (spare * density).toInt())
-                show(R.id.wird_new, grid.link)
-                text(
-                    R.id.wird_new,
-                    context.getString(R.string.widget_daily_wird_new),
-                    LABEL_TEXT * min(scale, HEADER_SCALE),
-                )
-                setOnClickPendingIntent(R.id.wird_new, context.linkIntent(WirdAddLink.id))
+                adding(grid.link)
             } else {
                 val done = context.getString(R.string.widget_wird_count, day.done.toString(), day.asked.toString())
                 val none = context.getString(R.string.widget_daily_wird_no_count)
@@ -76,7 +68,6 @@ internal class WirdListViews(
             text(R.id.wird_title, WidgetTone.TEXT)
             text(R.id.wird_stand, WidgetTone.SECONDARY_TEXT)
             text(R.id.wird_note, WidgetTone.SECONDARY_TEXT)
-            text(R.id.wird_new, WidgetTone.ACCENT)
         }
     }
 

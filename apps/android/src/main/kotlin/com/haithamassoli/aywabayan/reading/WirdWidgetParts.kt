@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.shortcuts.linkIntent
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.WIRD_GO_LINK
+import com.haithamassoli.aywabayan.ui.navigation.WirdAddLink
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.widgets.WidgetLooks
@@ -18,6 +19,7 @@ import com.haithamassoli.aywabayan.widgets.WidgetTone
 import com.haithamassoli.aywabayan.widgets.fontScale
 import com.haithamassoli.aywabayan.widgets.paint
 import com.haithamassoli.aywabayan.widgets.ringText
+import com.haithamassoli.aywabayan.widgets.show
 import kotlin.math.max
 import kotlin.math.min
 
@@ -212,6 +214,15 @@ internal abstract class WirdWidgetParts(
                 }
             }
         }
+    }
+
+    /** The way to the ready wirds, «أضف وردًا». */
+    protected fun RemoteViews.adding(shown: Boolean) {
+        show(R.id.wird_new, shown)
+        val label = context.getString(R.string.widget_daily_wird_new)
+        text(R.id.wird_new, label, LABEL_TEXT * min(scale, HEADER_SCALE))
+        setOnClickPendingIntent(R.id.wird_new, context.linkIntent(WirdAddLink.id))
+        paint(HomeWidget.DAILY_WIRD) { text(R.id.wird_new, WidgetTone.ACCENT) }
     }
 
     private fun RemoteViews.addButton(

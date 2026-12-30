@@ -49,7 +49,7 @@ struct DailyWirdCard: View {
                     switch family {
                     case .systemSmall: SmallWird(row: alone)
                     case .systemMedium: MediumWird(row: alone, week: week)
-                    default: LargeWird(row: alone, week: week)
+                    default: LargeWird(row: alone, week: week, adds: !one)
                     }
                 } else if let note = shown.note, one || family == .systemSmall || family == .systemMedium {
                     RestDay(note: note, shown: shown)
@@ -152,18 +152,7 @@ private struct LargeList: View {
         HStack(spacing: 12) {
             Text(shown.comes ?? "").foregroundStyle(tones.secondaryText).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
-            if let url = ReadingRoute.url("wird-add") {
-                Link(destination: url) {
-                    Label("أضف وردًا", systemImage: "plus")
-                        .labelStyle(.titleAndIcon)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(tones.accent)
-                        .widgetAccentable()
-                        .frame(minHeight: 32)
-                        .contentShape(Rectangle())
-                }
-                .fixedSize()
-            }
+            AddWird()
         }
         .font(.caption)
         .lineLimit(1)
@@ -303,6 +292,8 @@ private struct MediumWird: View {
 private struct LargeWird: View {
     let row: WirdRow
     let week: DailyWirdProvider.Day?
+    /// Whether it has the way to the ready wirds: not where the reader chose this wird alone.
+    let adds: Bool
 
     var body: some View {
         VStack(spacing: 12) {
@@ -313,6 +304,7 @@ private struct LargeWird: View {
             }
             .frame(height: 52)
             if let week { WeekTiles(week: week.week, today: week.place).frame(height: 50) }
+            if adds { AddWird().font(.caption) }
         }
         .padding(Metric.textPadding)
     }
