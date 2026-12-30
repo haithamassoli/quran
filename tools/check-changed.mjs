@@ -169,9 +169,9 @@ function pinned(machine, tool, versionName, args) {
 // The check scripts themselves: their tests are quick and need nothing but git.
 const SCRIPTS = /^tools\/(changes|check-changed|docs|test-repo)(\.test)?\.mjs$/;
 
-// The Gradle tasks of the kotlin job of ci.yml, and the fast subset. The shared tests are common code, so one
-// target catches nearly every failure: the JVM, the broadest one locally (shared/data has JVM-only tests), and
-// the Android host for shared/ui, which has no JVM target. Compiling the app stands in for assembling it.
+// The Gradle tasks of the kotlin and kotlin-lint jobs of ci.yml, and the fast subset. The shared tests are common
+// code, so one target catches nearly every failure: the JVM, the broadest one locally (shared/data has JVM-only
+// tests), and the Android host for shared/ui, which has no JVM target. Compiling the app stands in for assembling it.
 const KOTLIN_FULL = [
   "spotlessCheck",
   "detekt",

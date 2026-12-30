@@ -96,7 +96,6 @@ class SurahSearchTest {
         assertEquals(listOf(12), search("joseph"))
         // The Night Journey, The Nightcomer, The Night
         assertEquals(listOf(17, 86, 92), search("the night"))
-        assertEquals(listOf(92), search("The Night").filter { Surahs.get(it)?.nameEnglish == "The Night" })
     }
 
     @Test

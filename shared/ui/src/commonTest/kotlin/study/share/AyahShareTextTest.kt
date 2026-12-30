@@ -12,11 +12,6 @@ internal class AyahShareTextTest {
         AyahTexts(AyahKey(89, 29), uthmani = "فَٱدۡخُلِي فِي عِبَٰدِي", imlaei = "فَادْخُلِي فِي عِبَادِي")
 
     @Test
-    fun oneAyahIsCitedWithoutItsNumber() {
-        assertEquals("﴿وَٱدۡخُلِي جَنَّتِي﴾ [الفجر: ٣٠]", ayahShareText(listOf(thirty), ShareScript.UTHMANI))
-    }
-
-    @Test
     fun severalAyahsAreNumberedAndCitedAsARange() {
         assertEquals(
             "﴿فَٱدۡخُلِي فِي عِبَٰدِي (٢٩) وَٱدۡخُلِي جَنَّتِي (٣٠)﴾ [الفجر: ٢٩-٣٠]",

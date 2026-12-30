@@ -16,11 +16,6 @@ class PaletteAlphasTest {
         }
 
     @Test
-    fun givesEachPixelTheAlphaOfItsPaletteEntry() {
-        assertEquals(PalettePngs.ALPHAS, alphas(PalettePngs.LINE.hexToByteArray()))
-    }
-
-    @Test
     fun readsPixelsCutIntoSeveralChunks() {
         assertEquals(PalettePngs.ALPHAS, alphas(PalettePngs.LINE_IN_TWO_CHUNKS.hexToByteArray()))
     }

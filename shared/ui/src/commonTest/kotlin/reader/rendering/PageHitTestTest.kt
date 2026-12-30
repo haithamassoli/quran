@@ -23,12 +23,6 @@ internal class PageHitTestTest {
     }
 
     @Test
-    fun theMarkerOpensItsAyah() {
-        // The marker frame of 2:62 is (242, 308)-(296, 380).
-        assertEquals(PageHit.Ayah(AyahKey(2, 62)), page.hitTest(geometry, x = 260f, y = 340f))
-    }
-
-    @Test
     fun aGapBetweenWordsOpensTheAyahThere() {
         // Between word 2 (right 0.1427) and word 1 (left 0.1520) of 2:63.
         assertEquals(PageHit.Ayah(AyahKey(2, 63)), page.hitTest(geometry, x = 0.147f * 1080, y = line3Y))

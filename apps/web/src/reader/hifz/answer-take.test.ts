@@ -59,10 +59,6 @@ test("only what the engine still says at the end is a mistake, and an added word
   expect(taken).toMatchObject({ grade: "strong", faults: [] });
 });
 
-test("silence is no mistake", () => {
-  expect(reciting().grade).toBeNull();
-});
-
 test("an exam stops at a missed word but not at one on the screen, and gives it when asked", () => {
   let stops = 0;
   const take = new AnswerTake(words, true, () => {

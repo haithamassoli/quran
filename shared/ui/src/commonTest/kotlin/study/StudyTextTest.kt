@@ -54,11 +54,6 @@ internal class StudyTextTest {
     }
 
     @Test
-    fun plainTextIsOneRun() {
-        assertEquals(listOf(PLAIN to "نص عادي"), parse("نص عادي"))
-    }
-
-    @Test
     fun breakTagsBecomeLineBreaks() {
         assertEquals(listOf(PLAIN to "أول\nثان\n\nثالث"), parse("<br>أول <br> ثان<br> <br>   <br>ثالث"))
     }

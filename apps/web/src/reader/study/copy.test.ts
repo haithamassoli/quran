@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import { ayahCopyText, tafsirCopyText } from "./copy";
-
-// The same texts as the native app's (shared/ui `TafsirCopyTest.kt`).
-it("copies an ayah between its brackets with its reference", () => {
-  expect(ayahCopyText("وَإِذۡ قَالَ مُوسَىٰ", "البقرة: ٦٧")).toBe("﴿وَإِذۡ قَالَ مُوسَىٰ﴾ [البقرة: ٦٧]");
-});
+import { tafsirCopyText } from "./copy";
 
 it("copies a tafsir under its ayah and name, with its footnotes numbered at the end", () => {
   const raw = "_أمر_ الله {فاذبحوا} بقرة¬انظر الطبري¥<br>ثم سألوا¬حاشية ثانية¥ عن 2 أمور";

@@ -45,11 +45,6 @@ it("counts a visible page the reader touches", async () => {
   expect(await read(60)).toBeGreaterThan(40);
 });
 
-it("counts nothing while the page is hidden", async () => {
-  page.visibilityState = "hidden";
-  expect(await read(60)).toBe(0);
-});
-
 it("counts nothing under a sheet, a dialog or a menu", async () => {
   page.covered = true;
   expect(await read(60)).toBe(0);

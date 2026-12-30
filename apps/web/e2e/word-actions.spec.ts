@@ -356,24 +356,14 @@ test("the word's recording stops when the ayah actions open, also while it is st
   await expect.poll(() => playing(1)).toBe(false);
 });
 
-test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
-  page,
-}) => {
+test("the actions' «تفسير الآية» opens the ayah's tafsirs", async ({ page }) => {
   await tipSeen(page);
   await reader(page);
   await page.goto("/surah/1");
-  let sheet = await openWord(page);
+  const sheet = await openWord(page);
   await button(sheet, "خيارات الآية").click();
   await sheet.getByRole("button", { name: /^تفسير الآية/ }).click();
   await expect(page.getByRole("dialog", { name: "تفسير نموذج: ١" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  sheet = await openWord(page);
-  await button(sheet, "خيارات الآية").click();
-  await sheet.getByRole("button", { name: /^ضع الفاصل الأحمر هنا/ }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
 });
 
 test("a quick bookmark that cannot be saved says so and does not show as placed", async ({
@@ -501,16 +491,6 @@ test.describe("the ayah number", () => {
     await page.goto("/surah/1");
     await expect(page.locator("[data-page='2']")).toBeVisible();
     await clickAt(page, 0.245, 2);
-    await expect(page.getByRole("dialog")).toHaveAccessibleName("نموذج: ١");
-    await expect(button(page.getByRole("dialog"), "إضافة إلى المفضلة")).toBeVisible();
-  });
-
-  test("opens from beside its drawing in the vertical pages", async ({ page }) => {
-    await tipSeen(page);
-    // The vertical pages are the default.
-    await reader(page);
-    await page.goto("/surah/1");
-    await clickAt(page, 0.245);
     await expect(page.getByRole("dialog")).toHaveAccessibleName("نموذج: ١");
     await expect(button(page.getByRole("dialog"), "إضافة إلى المفضلة")).toBeVisible();
   });

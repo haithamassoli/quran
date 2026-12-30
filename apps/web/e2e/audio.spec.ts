@@ -206,7 +206,7 @@ test("the page the recitation turns to keeps an open note and its draft", async 
   await button(page, "إضافة ملاحظة").click();
   const draft = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
   await draft.fill("ملاحظة لم تُحفظ بعد");
-  await expect(page).toHaveURL(/\/page\/2(\?|$)/, { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/page\/2(\?|$)/);
   await expect(draft).toHaveValue("ملاحظة لم تُحفظ بعد");
 });
 
@@ -931,7 +931,7 @@ test("the tafsir mode stays on its page while the voice goes on, and the dock of
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/page/1");
   await button(page, "استماع").click();
-  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible({ timeout: 10_000 });
+  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible();
   await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
   await expect(page).toHaveURL(/\/page\/2(\?|$)/);
@@ -953,7 +953,7 @@ test("a page the recitation could not turn to leaves the way back, which tries i
   await page.goto("/#page-1");
   await button(page, "استماع").click();
   const back = button(page, "نموذج: ٣، عُد إلى موضع التلاوة");
-  await expect(back).toBeVisible({ timeout: 10_000 });
+  await expect(back).toBeVisible();
   await expect(page).toHaveURL(/\/page\/1(\?|$)/);
   // A way back that fails again stays offered.
   const before = attempts;

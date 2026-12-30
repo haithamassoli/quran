@@ -19,7 +19,11 @@ Each workflow says at its top what it does and why. This is what spans several o
   ([web-deployment.md](web-deployment.md)).
 - **The macOS runners with Xcode are scarce.** GitHub drops a job that waited 15 minutes for one, and `ci-ok` fails
   with nothing wrong. `ci-retry.yml` starts such jobs again. It leaves a run alone in which a job really failed: a
-  flaky test is fixed, not retried.
+  flaky test is fixed, not retried. So everything that needs macOS is one job, `ios`: a second one would run beside
+  it, but has to find a runner too.
+- **CI never boots a simulator.** Booting one takes longer on these runners than the tests in it. Gradle and the
+  `Swift tests` step run theirs with `simctl spawn --standalone`, which only works while the Swift tests need no host
+  app.
 - **Caches are written on `main` only.** A pull request reads them. The deployment of the site uses none, because it
   publishes what it builds.
 - **Actions are pinned to a commit**, with the version in a comment that Renovate keeps in step.
