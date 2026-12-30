@@ -1,13 +1,12 @@
 package com.haithamassoli.aywabayan.data.account
 
+import com.haithamassoli.aywabayan.data.blockingDispatcher
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
@@ -48,7 +47,7 @@ import platform.darwin.OSStatus
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class KeychainVault : Vault {
     override suspend fun read(): String? =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             memScoped {
                 val found = alloc<CFTypeRefVar>()
                 val status = onEntry(kSecReturnData to kCFBooleanTrue) { SecItemCopyMatching(it, found.ptr) }
@@ -58,7 +57,7 @@ internal class KeychainVault : Vault {
         }
 
     override suspend fun write(secret: String?) =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             val removed = onEntry { SecItemDelete(it) }
             check(removed == errSecSuccess || removed == errSecItemNotFound) { "The Keychain refused: $removed" }
             if (secret == null) return@withContext

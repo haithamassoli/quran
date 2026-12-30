@@ -95,7 +95,8 @@ internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase>
  * call.
  *
  * The path is kept once it resolved and the exclusion once it worked, so a failure is retried on the next call.
- * The callers run on threads of Dispatchers.IO, hence the volatile fields: a thread sees what another one stored.
+ * The callers run on the threads of blockingDispatcher, hence the volatile fields: a thread sees what another one
+ * stored.
  * Two threads may still resolve or exclude it at the same time, which only repeats the same work.
  */
 private class BackupExcludedFolder(

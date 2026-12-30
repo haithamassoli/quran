@@ -9,10 +9,9 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.data.settings.readPreferences
 import com.haithamassoli.aywabayan.data.settings.setAsideUnreadable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -157,7 +156,7 @@ internal class DiskListeningLibrary(
     }
 
     override suspend fun downloaded(reciter: String): Map<Int, Int> =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             when (Reciters.require(reciter).audio) {
                 is RecitationAudio.PerAyah -> ayahs.downloaded(reciter)
                 is RecitationAudio.PerSurah -> surahs.downloaded(reciter)
@@ -168,7 +167,7 @@ internal class DiskListeningLibrary(
     // no reciter. Only a missing root means nothing is downloaded: a root that cannot be listed throws, so the store
     // counts every reciter instead.
     override suspend fun reciterFolders(): Set<String> =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             val root = root()
             if (!FileSystem.SYSTEM.exists(root)) return@withContext emptySet()
             FileSystem.SYSTEM.list(root).mapTo(mutableSetOf()) { it.name }
@@ -177,7 +176,7 @@ internal class DiskListeningLibrary(
     // Measured without the disk lock: a manager screen must not hold up playback while it walks thousands of files.
     // A file that vanishes or is replaced meanwhile only makes the figure a little stale until the next count.
     override suspend fun bytes(reciter: String): Long =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             val folder = root() / Reciters.require(reciter).id
             FileSystem.SYSTEM.listOrNull(folder).orEmpty().filterNot { it.inFlight() }.sumOf { file ->
                 runCatchingIo { FileSystem.SYSTEM.metadata(file).size } ?: 0L
@@ -186,14 +185,14 @@ internal class DiskListeningLibrary(
 
     /** The timings stay: they are small, and streaming the surahs again needs them. */
     override suspend fun remove(reciter: String) =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             disk.withLock { FileSystem.SYSTEM.deleteRecursively(root() / Reciters.require(reciter).id) }
         }
 
     override suspend fun remove(
         reciter: String,
         surah: Int,
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(blockingDispatcher) {
         when (Reciters.require(reciter).audio) {
             is RecitationAudio.PerAyah -> ayahs.remove(reciter, surah)
             is RecitationAudio.PerSurah -> surahs.remove(reciter, surah)
@@ -204,7 +203,7 @@ internal class DiskListeningLibrary(
         reciter: String,
         surah: Int,
         progress: suspend (SurahProgress) -> Unit,
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(blockingDispatcher) {
         when (val audio = Reciters.require(reciter).audio) {
             is RecitationAudio.PerAyah -> ayahs.download(reciter, surah, progress)
             is RecitationAudio.PerSurah -> surahs.download(reciter, audio, surah, progress)
@@ -214,7 +213,7 @@ internal class DiskListeningLibrary(
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ) = withContext(Dispatchers.IO) {
+    ) = withContext(blockingDispatcher) {
         when (val audio = Reciters.require(reciter).audio) {
             is RecitationAudio.PerAyah -> RecitationClip(ayahs.clip(reciter, key, pin = false))
             is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)
@@ -225,7 +224,7 @@ internal class DiskListeningLibrary(
         reciter: String,
         key: AyahKey,
     ): RecitationClip =
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             when (val audio = Reciters.require(reciter).audio) {
                 is RecitationAudio.PerAyah -> ayahs.stream(reciter, key)
                 is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)

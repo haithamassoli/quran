@@ -1,6 +1,6 @@
 package com.haithamassoli.aywabayan.data.update
 
-import io.ktor.client.HttpClient
+import com.haithamassoli.aywabayan.data.network.httpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -115,7 +115,7 @@ private class LookupResult(
 private val lookupJson = Json { ignoreUnknownKeys = true }
 
 // No retries: the check runs once at launch, and a failure only means the reader hears about the update later.
-private val client by lazy { HttpClient { install(HttpTimeout) { requestTimeoutMillis = LOOKUP_TIMEOUT_MS } } }
+private val client by lazy { httpClient { install(HttpTimeout) { requestTimeoutMillis = LOOKUP_TIMEOUT_MS } } }
 
 private suspend fun fetchLookup(url: String): String? =
     try {

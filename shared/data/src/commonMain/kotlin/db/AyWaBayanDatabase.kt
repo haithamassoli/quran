@@ -5,8 +5,7 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
+import com.haithamassoli.aywabayan.data.blockingDispatcher
 
 internal const val DATABASE_FILE_NAME = "aywabayan.db"
 
@@ -50,5 +49,5 @@ internal fun RoomDatabase.Builder<AyWaBayanDatabase>.buildAyWaBayanDatabase(): A
     setDriver(BundledSQLiteDriver())
         .addMigrations(*QURAN_DATABASE_MIGRATIONS)
         .addCallback(DefaultBookmarksCallback)
-        .setQueryCoroutineContext(Dispatchers.IO)
+        .setQueryCoroutineContext(blockingDispatcher)
         .build()

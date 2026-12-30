@@ -5,9 +5,8 @@ import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.data.blockingDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -108,7 +107,7 @@ internal class DefaultDownloadedTafsirRepository(
                 storage.exclusive(slug) { path ->
                     // Asked before the file goes, so nothing can fail between the deletion and its state.
                     val next = disk.notInstalledState(slug)
-                    withContext(NonCancellable + Dispatchers.IO) {
+                    withContext(NonCancellable + blockingDispatcher) {
                         files.delete(path)
                         setState(slug, next)
                         onDeleted(slug)
@@ -124,7 +123,7 @@ internal class DefaultDownloadedTafsirRepository(
     // Without the book's lock: a size read while the file is replaced is only stale until the next change.
     override suspend fun bytes(slug: String): Long {
         val path = storage.pathFor(slug).toPath()
-        return withContext(Dispatchers.IO) {
+        return withContext(blockingDispatcher) {
             try {
                 FileSystem.SYSTEM.metadataOrNull(path)?.size ?: 0L
             } catch (_: IOException) {
@@ -200,7 +199,7 @@ internal class DefaultDownloadedTafsirRepository(
                 failure
             }
         if (!committed) {
-            withContext(NonCancellable + Dispatchers.IO) { rollBack(slug, previous, temporary) }
+            withContext(NonCancellable + blockingDispatcher) { rollBack(slug, previous, temporary) }
                 .forEach(reported::addSuppressed)
         }
         throw reported
@@ -241,7 +240,7 @@ internal class DefaultDownloadedTafsirRepository(
         onCommitted: () -> Unit,
     ) {
         setState(slug, TafsirDownloadState.Downloading(0f))
-        withContext(Dispatchers.IO) {
+        withContext(blockingDispatcher) {
             files.createDirectories(storage.directory())
             var percent = 0
             source.copyTo(slug, temporary) { progress ->
@@ -259,7 +258,7 @@ internal class DefaultDownloadedTafsirRepository(
         }
         // The last point where cancelling leaves the previous file and state as they were.
         currentCoroutineContext().ensureActive()
-        withContext(NonCancellable + Dispatchers.IO) {
+        withContext(NonCancellable + blockingDispatcher) {
             storage.exclusive(slug) { files.replace(temporary, it) }
             setState(slug, TafsirDownloadState.Downloaded)
             onCommitted()
@@ -309,7 +308,7 @@ internal class DefaultDownloadedTafsirRepository(
         scanLock.withLock {
             if (scanned.value) return
             // Nothing else changes [states] before [scanned] is set: every change waits for this scan first.
-            states.value = withContext(Dispatchers.IO) { disk.scan() }
+            states.value = withContext(blockingDispatcher) { disk.scan() }
             scanned.value = true
         }
     }

@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.data.backup.LocalUserDataBackup
 import com.haithamassoli.aywabayan.data.backup.UserDataBackup
 import com.haithamassoli.aywabayan.data.backup.backupPlatform
 import com.haithamassoli.aywabayan.data.backup.downloadsOn
+import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
@@ -56,7 +57,6 @@ import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
@@ -126,7 +126,7 @@ val dataModule: Module =
             InstallingDataPack(
                 bundled = get(),
                 store = get(),
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                scope = CoroutineScope(SupervisorJob() + blockingDispatcher),
             )
         }
         single<DataPack> { get<InstallingDataPack>() }
@@ -150,7 +150,7 @@ val dataModule: Module =
                 storage = get(),
                 source = get(),
                 files = get(),
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                scope = CoroutineScope(SupervisorJob() + blockingDispatcher),
                 // Here too, for the search keeps its indexes in step only once it was opened: up to 46 MB would stay.
                 onDeleted = { slug -> withoutFileErrors { get<TafsirIndexFiles>().delete(slug) } },
             )
