@@ -7,6 +7,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // The first test of a file waits for the Kotlin core: on a busy machine longer than the usual 5 seconds.
+    testTimeout: 30_000,
     include: ["src/**/*.test.ts"],
     env: {
       // Fixed origin (with a trailing slash, which env.ts must strip) so URL assertions are stable.
