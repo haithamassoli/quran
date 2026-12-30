@@ -81,19 +81,22 @@ internal class StudyPanelViewModel(
         loadSurah(start.ayah.surah)
     }
 
-    override fun selectSegment(segment: StudySegment) {
-        this.segment.value = segment
+    override fun show(place: StudyPlace) {
+        // A tab that shows only because this word or ayah lacks the remembered one is not a choice of the reader.
+        if (place != state.value.placeIn(place.segment)) {
+            when (val tab = place.tab) {
+                is WordTab -> choose { it.copy(wordTab = tab) }
+                is AyahTab -> choose { it.copy(ayahTab = tab) }
+                is SurahTab -> choose { it.copy(surahTab = tab) }
+                null -> Unit
+            }
+        }
+        segment.value = place.segment
     }
-
-    override fun selectWordTab(tab: WordTab) = choose { it.copy(wordTab = tab) }
-
-    override fun selectAyahTab(tab: AyahTab) = choose { it.copy(ayahTab = tab) }
 
     override fun selectTafsirBook(book: Int) = choose { it.copy(tafsirBook = book) }
 
     override fun selectIrabSource(source: IrabSource) = choose { it.copy(irabSource = source) }
-
-    override fun selectSurahTab(tab: SurahTab) = choose { it.copy(surahTab = tab) }
 
     override fun selectAyahCountBook(book: AyahCountBook) = choose { it.copy(ayahCountBook = book) }
 

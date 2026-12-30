@@ -46,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_segment_page
 import com.haithamassoli.aywabayan.ui.resources.study_segment_surah
 import com.haithamassoli.aywabayan.ui.resources.study_segment_word
 import com.haithamassoli.aywabayan.ui.resources.study_surah_caption
+import com.haithamassoli.aywabayan.ui.resources.study_tab_benefits
 import com.haithamassoli.aywabayan.ui.resources.study_unavailable
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.SheetHeaderTitle
@@ -58,17 +59,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** What the study panel's controls do; implemented by [StudyPanelViewModel]. */
 internal interface StudyPanelActions {
-    fun selectSegment(segment: StudySegment)
-
-    fun selectWordTab(tab: WordTab)
-
-    fun selectAyahTab(tab: AyahTab)
+    /** Opens the segment of [place] on its tab, or on the one it was left on when [place] names none. */
+    fun show(place: StudyPlace)
 
     fun selectTafsirBook(book: Int)
 
     fun selectIrabSource(source: IrabSource)
-
-    fun selectSurahTab(tab: SurahTab)
 
     fun selectAyahCountBook(book: AyahCountBook)
 
@@ -82,7 +78,7 @@ internal interface StudyPanelActions {
 /**
  * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: the header of every study
  * sheet, naming what is studied, a segmented control (الكلمة، الآية، الصفحة، علوم السورة), the segment's tabs, the
- * scrolling text of the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah. In
+ * scrolling text of the selected tab, which a swipe changes too ([StudyPlacePager]), and a toolbar that steps to the previous or next word, ayah, page or surah. In
  * الكلمة and الآية the header has the ayah's buttons ([PanelAyahButtons]); the page and the surah have no single ayah
  * to act on.
  *
@@ -95,6 +91,11 @@ internal fun StudyPanelContent(
     actions: StudyPanelActions,
     ayahActions: PanelAyahActions,
 ) {
+    val places = rememberStudyPlaces(state, onSwipe = actions::show)
+    val open = { place: StudyPlace ->
+        places.jumpTo(place)
+        actions.show(place)
+    }
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
         val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
         SheetHeader(
@@ -105,14 +106,15 @@ internal fun StudyPanelContent(
             modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp),
             labels = StudySegment.entries.map { stringResource(it.title) },
             selectedIndex = state.segment.ordinal,
-            onSelect = { actions.selectSegment(StudySegment.entries[it]) },
+            onSelect = { open(state.placeIn(StudySegment.entries[it])) },
         )
-        Box(Modifier.weight(1f).fillMaxWidth().fadesInOn(state.segment)) {
-            when (state.segment) {
-                StudySegment.WORD -> WordSegment(state.word, playback, actions)
-                StudySegment.AYAH -> AyahSegment(state.ayah, actions)
+        Box(Modifier.fadesInOn(state.segment)) { SegmentTabs(state, onSelect = open) }
+        StudyPlacePager(places, Modifier.weight(1f)) { place ->
+            when (place.segment) {
+                StudySegment.WORD -> WordSegment(state.word, place.tab as? WordTab, playback, actions)
+                StudySegment.AYAH -> AyahSegment(state.ayah, place.tab as? AyahTab, actions)
                 StudySegment.PAGE -> PageSegment(state.page)
-                StudySegment.SURAH -> SurahSegment(state.surah, actions)
+                StudySegment.SURAH -> SurahSegment(state.surah, place.tab as? SurahTab, actions)
             }
         }
         PanelToolbar(state, actions)
@@ -138,30 +140,36 @@ private fun caption(state: StudyPanelUiState): String {
     }
 }
 
-/**
- * The [tabs] of a segment over its scrolling body. [loadable] decides between a spinner, a message, and [content]; tabs
- * are only shown when there is content.
- */
+/** The row of the open segment's tabs; nothing until it has loaded, or when none of its tabs has content. */
 @Composable
-internal fun <T> SegmentBody(
-    loadable: Loadable<T>,
-    tabs: @Composable (T) -> Unit,
-    content: @Composable ColumnScope.(T) -> Unit,
+private fun SegmentTabs(
+    state: StudyPanelUiState,
+    onSelect: (StudyPlace) -> Unit,
 ) {
-    SegmentFrame(loadable, tabs) { value -> ScrollingBody { content(value) } }
+    val segment = state.segment
+    if (segment == StudySegment.PAGE) {
+        // One tab: its benefits. Translations are left out for now.
+        if (state.page is Loadable.Ready) {
+            StudyTabRow(listOf(stringResource(Res.string.study_tab_benefits)), selectedIndex = 0, onSelect = {})
+        }
+        return
+    }
+    val tabs = state.tabsIn(segment)
+    if (tabs.isEmpty()) return
+    StudyTabRow(
+        titles = tabs.map { stringResource(it.label) },
+        selectedIndex = tabs.indexOf(state.placeIn(segment).tab),
+        onSelect = { onSelect(StudyPlace(segment, tabs[it])) },
+    )
 }
 
-/** The row of a segment's [tabs]; nothing when none of them has content. */
-@Composable
-internal fun <T> SegmentTabs(
-    tabs: List<T>,
-    selected: T?,
-    title: (T) -> StringResource,
-    onSelect: (T) -> Unit,
-) {
-    if (tabs.isEmpty()) return
-    StudyTabRow(tabs.map { stringResource(title(it)) }, tabs.indexOf(selected), onSelect = { onSelect(tabs[it]) })
-}
+private val StudyTab.label: StringResource
+    get() =
+        when (this) {
+            is WordTab -> title
+            is AyahTab -> title
+            is SurahTab -> title
+        }
 
 /** A segment's texts one under the other, all laid out at once: for all but the long ones ([LongTextBody]). */
 @Composable
@@ -173,11 +181,17 @@ internal fun ScrollingBody(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** [SegmentBody] with a [body] that scrolls by itself. */
+/**
+ * The [body] of a place in a segment. [loadable] decides between a spinner, a message, and the body, which scrolls by
+ * itself.
+ *
+ * @param item what the body is about: the word, or the ayah and the book chosen for it. With another one the text fades
+ *   in and starts at its top, as a long tafsir must not open the next one half-way down.
+ */
 @Composable
-internal fun <T> SegmentFrame(
+internal fun <T> SegmentBody(
     loadable: Loadable<T>,
-    tabs: @Composable (T) -> Unit,
+    item: (T) -> Any,
     body: @Composable (T) -> Unit,
 ) {
     when (loadable) {
@@ -193,12 +207,8 @@ internal fun <T> SegmentFrame(
 
         is Loadable.Ready -> {
             val value = loadable.value
-            Column(Modifier.fillMaxWidth()) {
-                tabs(value)
-                // A new scroll position whenever what is shown changes (tab, chip, word, page): a long tafsir must not
-                // open the next text half-way down. [value] holds the content and the choices, so it is the key.
-                Box(Modifier.fadesInOn(value).fillMaxWidth()) { key(value) { body(value) } }
-            }
+            val shown = item(value)
+            Box(Modifier.fadesInOn(shown).fillMaxWidth()) { key(shown) { body(value) } }
         }
     }
 }

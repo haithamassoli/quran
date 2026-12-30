@@ -23,14 +23,12 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SurahSegment(
     surah: Loadable<SurahPart>,
+    tab: SurahTab?,
     actions: StudyPanelActions,
 ) {
-    SegmentFrame(
-        loadable = surah,
-        tabs = { part -> SegmentTabs(part.tabs, part.selected, SurahTab::title, actions::selectSurahTab) },
-    ) { part ->
+    SegmentBody(surah, item = { listOf(it.study.surah, it.ayahCountBook) }) { part ->
         val study = part.study
-        when (part.selected ?: return@SegmentFrame) {
+        when (tab ?: return@SegmentBody) {
             SurahTab.NAMES -> SurahText(study.names.present())
             SurahTab.REVELATION -> SurahText(study.revelation.present())
             SurahTab.GOALS -> SurahText(study.goals.present())
@@ -76,7 +74,7 @@ private fun SurahText(
     LongTextBody(text, longParagraph = Int.MAX_VALUE, above = above)
 }
 
-private val SurahTab.title: StringResource
+internal val SurahTab.title: StringResource
     get() =
         when (this) {
             SurahTab.NAMES -> Res.string.study_tab_names

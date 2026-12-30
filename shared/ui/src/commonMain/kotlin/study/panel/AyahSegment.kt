@@ -56,16 +56,14 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun AyahSegment(
     ayah: Loadable<AyahPart>,
+    tab: AyahTab?,
     actions: StudyPanelActions,
 ) {
     // Kept here, above the tab's body, which starts anew with each book: the row stays where the reader left it.
     val booksRow = rememberLazyListState()
-    SegmentFrame(
-        loadable = ayah,
-        tabs = { part -> SegmentTabs(part.tabs, part.selected, AyahTab::title, actions::selectAyahTab) },
-    ) { part ->
+    SegmentBody(ayah, item = { listOf(it.ayah, it.tafsirBook?.id, it.irabSource) }) { part ->
         val study = part.content.study
-        when (part.selected) {
+        when (tab) {
             AyahTab.MUKHTASAR -> AyahText(part, part.content.mukhtasar)
             AyahTab.TAFSIR -> TafsirTab(part, booksRow, actions)
             AyahTab.TAJWEED -> AyahText(part, study?.tajweedNotes.present())
@@ -280,7 +278,7 @@ private fun QuotedWord(
     )
 }
 
-private val AyahTab.title: StringResource
+internal val AyahTab.title: StringResource
     get() =
         when (this) {
             AyahTab.MUKHTASAR -> Res.string.study_tab_mukhtasar
