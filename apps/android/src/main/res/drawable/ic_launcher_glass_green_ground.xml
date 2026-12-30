@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glass in the green of the app with two sheets of light across it.
+     AppIcon in shared/ui draws the same in Settings. Opaque, since most launchers show black through an icon, and
+     without a rim, since each launcher cuts its own shape. In the 100 units of docs/store/icon.svg, laid on the 72dp
+     visible part of the canvas and drawn past it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.72"
+        android:scaleY="0.72"
+        android:translateX="18"
+        android:translateY="18">
+        <path android:pathData="M-25 -25H125V125H-25Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endColor="#174A39"
+                    android:endX="0"
+                    android:endY="100"
+                    android:startColor="#3F7F69"
+                    android:startX="0"
+                    android:startY="0"
+                    android:type="linear" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M-61.5 125L31.5 -25H81.5L-11.5 125Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endColor="#38D3F2E3"
+                    android:endX="-9.9"
+                    android:endY="122.4"
+                    android:startColor="#00D3F2E3"
+                    android:startX="-46"
+                    android:startY="100"
+                    android:type="linear" />
+            </aapt:attr>
+        </path>
+        <path android:pathData="M8.5 125L101.5 -25H149.5L56.5 125Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endColor="#38D3F2E3"
+                    android:endX="58.7"
+                    android:endY="121.5"
+                    android:startColor="#00D3F2E3"
+                    android:startX="24"
+                    android:startY="100"
+                    android:type="linear" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

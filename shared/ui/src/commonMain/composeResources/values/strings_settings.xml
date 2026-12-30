@@ -68,9 +68,13 @@
     <string name="ornaments_onyx_short">السوداء الذهبية</string>
     <string name="ornaments_turquoise_short">الفيروزية</string>
     <string name="settings_app_icon">أيقونة التطبيق</string>
-    <!-- The brown icon has the colour of «السمة الأصلية», but the app's original icon is the green one. The others share
-         the short names of the themes. -->
+    <!-- The brown icon has the colour of «السمة الأصلية», but the app's original icon is the green one. The others of
+         one colour share the short names of the themes. -->
     <string name="app_icon_brown">البنية</string>
+    <string name="app_icon_glass">الزجاجية</string>
+    <string name="app_icon_glass_light">الزجاجية المضيئة</string>
+    <string name="app_icon_glass_gold">الزجاجية الذهبية</string>
+    <string name="app_icon_glass_green">الزجاجية الخضراء</string>
     <string name="app_icon_named">الأيقونة %1$s</string>
     <string name="app_icon_when_leaving">تتغيّر الأيقونة عند خروجك من التطبيق.</string>
     <string name="app_icon_themed">إذا كانت أيقونات هاتفك موحّدة اللون، فسيظهر لونها بدل اللون الذي تختاره.</string>
