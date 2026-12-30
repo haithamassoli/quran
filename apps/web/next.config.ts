@@ -49,6 +49,9 @@ const storeRedirects = [
 const bundledPack = env.QURAN_PACK_BUNDLE === "1";
 
 const nextConfig: NextConfig = {
+  // A name for this build in the code itself, another one each time: what the sync noted at an earlier visit counts
+  // only for the code that noted it (src/account/agreed.ts). Development has none, for its code changes as it runs.
+  env: process.env.NODE_ENV === "production" ? { WEB_BUILD: crypto.randomUUID() } : {},
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

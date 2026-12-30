@@ -55,6 +55,7 @@ import {
 import { pageKey, pageTimeKey } from "@/reader/place";
 import { defaults, type Preferences, practiceKey, readPractice } from "@/reader/practice/settings";
 import { wirdKey } from "@/reader/wird/present";
+import { type Agreed, agreement, saysNothing, traced } from "./agreed";
 import { currentAccount } from "./session";
 
 type SpaceName = "library" | "passages" | "record";
@@ -116,11 +117,16 @@ export function owner(): string | undefined {
 /** The step was overtaken: another tab imported a file, or the reader signed out or in as someone else. */
 export class Overtaken extends Error {}
 
+/** Whether [user] is still signed in, and no import or erasing has gone past this tab. */
+function mayStill(user: string) {
+  const account = currentAccount();
+  return currentTab() && account?.user.id === user && !!account.token;
+}
+
 /** Runs [step] while no import does, and only for the reader who is still signed in. */
 function guarded<T>(user: string, step: () => T | Promise<T>): Promise<T> {
   return whileUnchanged(async () => {
-    const account = currentAccount();
-    if (!currentTab() || account?.user.id !== user || !account.token) throw new Overtaken();
+    if (!mayStill(user)) throw new Overtaken();
     return step();
   });
 }
@@ -145,6 +151,7 @@ function localSpace<R extends Reading>(
 ): Space {
   const key = stateKey(name);
   const get: Get = (key) => localStorage.getItem(key);
+  const agreed = agreement(name);
   function commit(values: Values) {
     for (const written of writeAll(values)) if (written !== key) announce(written);
   }
@@ -154,16 +161,22 @@ function localSpace<R extends Reading>(
       const now = read(get);
       return !now.whole || stateOf(name, user, get(key)).waiting(now.held);
     },
-    prepare: (user, listens) =>
-      guarded(user, () => {
+    async prepare(user, listens) {
+      await agreed.recall(user, () => get);
+      return guarded(user, () => {
+        const same = agreed.request(user, get);
+        if (same !== undefined) return { request: same, pending: false };
         const now = read(get);
         const before = stateOf(name, user, now.whole ? get(key) : null);
         const next = listens ? before : before.preparing(now.held, crypto.randomUUID());
         commit({ ...now.fixes, [key]: stateFor(user, next) });
         return { request: next.request(), pending: next.pending };
-      }),
-    apply: (user, asked, answer) =>
-      guarded(user, () => {
+      });
+    },
+    async apply(user, asked, answer) {
+      const applied = await guarded(user, () => {
+        if (agreed.request(user, get) === asked.request && saysNothing(asked.request, answer))
+          return { more: false, waits: false };
         const now = read(get);
         const state = stateOf(name, user, get(key));
         // Answered for a state that is no longer here, or beside data that is not: ask again with what there is.
@@ -171,11 +184,21 @@ function localSpace<R extends Reading>(
         const result = state.received(now.held, answer);
         const values: Values = { ...now.fixes, ...changed(now, result) };
         // Read as it will be, before any of it is written: the state goes in with it.
-        const { held } = read((key) => (key in values ? (values[key] ?? null) : get(key)));
+        const after = traced((key) => (key in values ? (values[key] ?? null) : get(key)));
+        const { held, fixes, whole } = read(after.get);
         const next = result.settled(held);
-        commit({ ...values, [key]: stateFor(user, next) });
-        return { more: result.more, waits: next.waiting(held), limit: result.limit ?? undefined };
-      }),
+        const stored = stateFor(user, next);
+        commit({ ...values, [key]: stored });
+        const waits = next.waiting(held);
+        // Where a fix is not what is stored, the next step has something to write.
+        const steady = whole && Object.entries(fixes).every(([key, fix]) => get(key) === fix);
+        if (steady && !waits && !result.more && !result.limit)
+          agreed.agree({ user, request: next.request(), texts: after.texts.set(key, stored) });
+        return { more: result.more, waits, limit: result.limit ?? undefined };
+      });
+      await agreed.note(() => mayStill(user));
+      return applied;
+    },
   };
 }
 
@@ -377,6 +400,20 @@ type Transact = typeof syncAnnotations;
 
 export function passagesSpace(transact: Transact, wrote: () => void): Space {
   const held = (rows: Annotation[]) => heldPassages(JSON.stringify(annotationsOut(rows)));
+  const agreed = agreement("passages");
+  /** The rows as one text, made only when the state is the same. */
+  const textsOf =
+    (rows: Annotation[], state: string | undefined): Get =>
+    (key) =>
+      key === "state" ? (state ?? null) : JSON.stringify(rows);
+  async function stored() {
+    let get: Get = () => null;
+    await transact((rows, state) => {
+      get = textsOf(rows, state);
+      return undefined;
+    });
+    return get;
+  }
   return {
     name: "passages",
     async waits(user) {
@@ -387,22 +424,35 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
       });
       return waits;
     },
-    prepare: (user, listens) =>
-      guarded(user, async () => {
+    async prepare(user, listens) {
+      await agreed.recall(user, stored);
+      return guarded(user, async () => {
         let asked: Asked = { request: "", pending: false };
         await transact((rows, stored) => {
+          const same = agreed.request(user, textsOf(rows, stored));
+          if (same !== undefined) {
+            asked = { request: same, pending: false };
+            return undefined;
+          }
           const before = stateOf("passages", user, stored);
           const next = listens ? before : before.preparing(held(rows), crypto.randomUUID());
           asked = { request: next.request(), pending: next.pending };
           return { state: stateFor(user, next) };
         });
         return asked;
-      }),
-    apply: (user, asked, answer) =>
-      guarded(user, async () => {
+      });
+    },
+    async apply(user, asked, answer) {
+      const applied = await guarded(user, async () => {
         let applied: Applied = { more: true, waits: true };
         let changed = false;
+        let found: Agreed | undefined;
         await transact((rows, stored) => {
+          const same = agreed.request(user, textsOf(rows, stored));
+          if (same === asked.request && saysNothing(asked.request, answer)) {
+            applied = { more: false, waits: false };
+            return undefined;
+          }
           const state = stateOf("passages", user, stored);
           if (state.request() !== asked.request) return undefined;
           const result = state.received(held(rows), answer);
@@ -415,19 +465,34 @@ export function passagesSpace(transact: Transact, wrote: () => void): Space {
             else if (!item.passage) remove.push(item.id);
           }
           const gone = new Set([...remove, ...put.map(({ id }) => id)]);
-          const after = held([...rows.filter(({ id }) => !gone.has(id)), ...put]);
-          const next = result.settled(after);
+          const after = [...rows.filter(({ id }) => !gone.has(id)), ...put];
+          const now = held(after);
+          const next = result.settled(now);
+          const kept = stateFor(user, next);
           applied = {
             more: result.more,
-            waits: next.waiting(after),
+            waits: next.waiting(now),
             limit: result.limit ?? undefined,
           };
           changed = gone.size > 0;
-          return { put, remove, state: stateFor(user, next) };
+          if (!applied.more && !applied.waits && !applied.limit) {
+            // In the order the database gives them, by their ids.
+            if (changed) after.sort((a, b) => (a.id < b.id ? -1 : 1));
+            const read = traced(textsOf(after, kept));
+            read.get("state");
+            read.get("rows");
+            found = { user, request: next.request(), texts: read.texts };
+          }
+          return { put, remove, state: kept };
         });
+        // Only once the transaction has written it.
+        if (found) agreed.agree(found);
         if (changed) wrote();
         return applied;
-      }),
+      });
+      await agreed.note(() => mayStill(user));
+      return applied;
+    },
   };
 }
 

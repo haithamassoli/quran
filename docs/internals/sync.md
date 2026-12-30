@@ -66,6 +66,12 @@ Data and state must change together or not at all, so there are three spaces, ea
 `localStorage` has no transaction. There a step is one synchronous block, which nothing else in the tab can come
 between, and only one tab syncs at a time (`navigator.locks`).
 
+**On the web a space that is as it was is not read again** (`agreed.ts`). Reading it is work for the main thread, at
+each visit and each return to the tab, and most syncs find nothing. So when neither side has anything left, the texts
+the space was read from are kept, for the next visit as their SHA-256 with the name of the build; while they are the
+same and the answer is empty, steps 1 and 3 do nothing. What a space reads has to come through the `get` it is given:
+a change in a store that was read past it would never be sent.
+
 ## What two changes to one row leave
 
 Nothing a reader wrote or did is lost, and of two choices that cannot both stand, the later one does.

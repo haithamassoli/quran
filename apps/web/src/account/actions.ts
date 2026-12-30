@@ -7,7 +7,7 @@
  * more rarely; the section says so, and nothing else does.
  */
 import { annotationsKey, forgetAnnotations } from "@/reader/annotations/store";
-import { stateKey } from "@/reader/aside";
+import { agreedKey, stateKey } from "@/reader/aside";
 import { currentTab, replaceData } from "@/reader/backup/tabs";
 import { snapshot, undoKey } from "@/reader/backup/undo";
 import { hifzKey } from "@/reader/hifz/present";
@@ -31,6 +31,9 @@ import {
 import { Overtaken, owner, spaceNames, spaces } from "./spaces";
 import { lastSync, noteSync, setStatus, status, syncedKey } from "./status";
 import { exchange, sender } from "./sync";
+
+/** What the sync keeps beside the data in localStorage. */
+const syncKeys = spaceNames.flatMap((space) => [stateKey(space), agreedKey(space)]);
 
 const second = 1000;
 const minute = 60 * second;
@@ -212,7 +215,7 @@ export async function adoptData() {
 /** What is forgotten with an account: the data stays, and says nothing of it any more. */
 async function forgetStates() {
   await forgetAnnotations();
-  for (const space of spaceNames) localStorage.removeItem(stateKey(space));
+  for (const key of syncKeys) localStorage.removeItem(key);
   localStorage.removeItem(syncedKey);
 }
 
@@ -232,7 +235,7 @@ function eraseData(then?: () => void, first?: () => Promise<void>) {
       localStorage.setItem(practiceKey, JSON.stringify({ ...options, marks: {} }));
     }
     const erased = [slotsKey, savedKey, hifzKey, wirdKey, pageKey, pageTimeKey, syncedKey];
-    erased.push("aywabayan.history", ...spaceNames.map(stateKey), ...Object.values(favoriteKeys));
+    erased.push("aywabayan.history", ...syncKeys, ...Object.values(favoriteKeys));
     for (const key of erased) localStorage.removeItem(key);
     for (const key of Object.keys(localStorage))
       if (/^(aywabayan|listening-favorite)[.-].*\.unreadable/.test(key))

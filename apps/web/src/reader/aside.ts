@@ -1,5 +1,7 @@
 /** What this browser and the reader's account last agreed on for a space of the sync (src/account/spaces.ts). */
 export const stateKey = (space: "library" | "passages" | "record") => `aywabayan.sync.${space}`;
+/** By what a later visit knows that a space has not changed since (src/account/agreed.ts). It goes with the state. */
+export const agreedKey = (space: Parameters<typeof stateKey>[0]) => `${stateKey(space)}.agreed`;
 
 /**
  * Copies what [key] stores aside, before anything is written in its place: a later version may read what this one
