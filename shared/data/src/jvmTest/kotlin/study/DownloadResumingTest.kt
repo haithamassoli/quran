@@ -50,6 +50,7 @@ class DownloadResumingTest {
         version: String = "Mon, 01 Jun 2026 10:00:00 GMT",
     ) {
         responseHeaders.add("Last-Modified", version)
+        if (start > 0) responseHeaders.add("Content-Range", "bytes $start-${file.size - 1}/${file.size}")
         sendResponseHeaders(if (start > 0) 206 else 200, (file.size - start).toLong())
         responseBody.write(file, start, end - start)
         responseBody.flush()
@@ -119,6 +120,164 @@ class DownloadResumingTest {
             assertEquals(1, ranges.size)
             answer = { close() }
             assertFalse(download())
+        }
+
+    /** One call as a surah is downloaded; the next one goes on from what this one left. */
+    private suspend fun keep(accepts: (ByteArray) -> Boolean = { true }) =
+        downloadResuming(
+            "http://localhost:${server.address.port}/",
+            target.toOkioPath(),
+            { arrived.countDown() },
+            http,
+            keep = true,
+            accepts = accepts,
+        )
+
+    /** Leaves the first part of the file, as after a tunnel in which every attempt failed. */
+    private suspend fun leaveAPart() {
+        answer = { attempt -> if (attempt == 1) sendFrom(0, end = 1_000_000) else close() }
+        assertFalse(keep())
+        assertTrue(target.length() in 1..1_000_000)
+        ranges.clear()
+        conditions.clear()
+    }
+
+    private fun leftovers() =
+        target.parentFile
+            .list()
+            .orEmpty()
+            .toList() - target.name
+
+    @Test
+    fun aLaterCallGoesOnFromWhatAnEarlierOneLeft() =
+        runTest {
+            leaveAPart()
+            val had = target.length().toInt()
+            answer = { sendFrom(startOfRange()) }
+            assertTrue(keep())
+            assertEquals(listOf<String?>("bytes=$had-"), ranges.toList())
+            assertContentEquals(file, target.readBytes())
+            assertEquals(emptyList(), leftovers())
+        }
+
+    @Test
+    fun aHostThatSendsTheRestOfAnotherVersionIsNotBelieved() =
+        runTest {
+            leaveAPart()
+            // It heeds Range but not If-Range.
+            answer = { sendFrom(startOfRange(), version = "Tue, 02 Jun 2026 10:00:00 GMT") }
+            assertTrue(keep())
+            assertEquals(listOf(true, false), ranges.map { it != null })
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aRestThatBeginsElsewhereIsNotAppended() =
+        runTest {
+            leaveAPart()
+            answer = { attempt -> if (attempt == 1) sendFrom(startOfRange() + 1) else sendFrom(startOfRange()) }
+            assertTrue(keep())
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aPartWithoutTheNoteOfItsVersionIsNotGoneOnWith() =
+        runTest {
+            leaveAPart()
+            leftovers().forEach { File(target.parentFile, it).delete() }
+            answer = { sendFrom(startOfRange()) }
+            assertTrue(keep())
+            assertEquals(listOf<String?>(null), ranges.toList())
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aRestSentInPiecesIsWholeOnlyWithTheLastOne() =
+        runTest {
+            leaveAPart()
+            answer = {
+                val start = startOfRange()
+                val end = minOf(start + 1_500_000, file.size)
+                responseHeaders.add("Content-Range", "bytes $start-${end - 1}/${file.size}")
+                sendResponseHeaders(206, (end - start).toLong())
+                responseBody.write(file, start, end - start)
+                close()
+            }
+            assertTrue(keep())
+            assertTrue(ranges.size > 1)
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aHostWithoutRangesIsNotAskedAgainAndAgainAndLeavesNothing() =
+        runTest {
+            answer = { sendFrom(0, end = 1_000_000) }
+            // The first cut does not show yet that there is nothing to go on with.
+            assertFalse(keep())
+            assertEquals(2, ranges.size)
+            assertFalse(target.exists())
+            assertEquals(emptyList(), leftovers())
+            answer = { sendFrom(0) }
+            assertTrue(keep())
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aPartTheHostHasNoRestOfStartsAgain() =
+        runTest {
+            leaveAPart()
+            answer = {
+                if (startOfRange() > 0) {
+                    sendResponseHeaders(416, -1)
+                    close()
+                } else {
+                    sendFrom(0)
+                }
+            }
+            assertTrue(keep())
+            assertEquals(2, ranges.size)
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aPageInPlaceOfTheFileLeavesThePartAsItWas() =
+        runTest {
+            leaveAPart()
+            val had = target.readBytes()
+            answer = {
+                val page = "<html>Welcome to our hotel</html>".encodeToByteArray()
+                sendResponseHeaders(200, page.size.toLong())
+                responseBody.write(page)
+                close()
+            }
+            assertFalse(keep { it[0] == file[0] && it[1] == file[1] })
+            assertEquals(1, ranges.size)
+            assertContentEquals(had, target.readBytes())
+            answer = { sendFrom(startOfRange()) }
+            assertTrue(keep { it[0] == file[0] && it[1] == file[1] })
+            assertContentEquals(file, target.readBytes())
+        }
+
+    @Test
+    fun aHostThatNeverAnswersEndsSoonerThanOneThatWasLost() =
+        runTest {
+            answer = {
+                sendResponseHeaders(503, -1)
+                close()
+            }
+            assertFalse(keep())
+            assertEquals(3, ranges.size)
+            ranges.clear()
+            answer = { attempt ->
+                if (attempt == 1) {
+                    sendFrom(0, end = 1_000_000)
+                } else {
+                    sendResponseHeaders(503, -1)
+                    close()
+                }
+            }
+            assertFalse(keep())
+            assertEquals(4, ranges.size)
         }
 
     private fun HttpExchange.startOfRange() = startOf(requestHeaders.getFirst("Range"))

@@ -10,6 +10,9 @@ import com.haithamassoli.aywabayan.core.practice.mushafAyahs
 import com.haithamassoli.aywabayan.core.practice.surahUrl
 import com.haithamassoli.aywabayan.data.inFolder
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -173,6 +176,66 @@ class ListeningLibraryTest {
             online = true
             assertTrue(restarted.stream(reciter.id, AyahKey(114, 6)).source.startsWith("https://"))
             assertEquals(2, timings.size)
+        }
+
+    @Test
+    fun whatThereIsOfASurahIsNoDownloadAndGoesWithADeletionOrAWeekLater() =
+        inFolder { root ->
+            val library =
+                DiskListeningLibrary(
+                    settingsIn(root),
+                    { root.path },
+                    fetchTiming = { wahyTiming(Surahs.all[it.substringAfterLast('/').toInt() - 1].ayahCount) },
+                    fetchSurah = { _, target, _ -> target.toFile().apply { parentFile.mkdirs() }.writeText("whole") },
+                )
+            val reciter =
+                Reciters.all.first { ((it.audio as? RecitationAudio.PerSurah)?.timing) is SurahTiming.Wahy }.id
+            library.download(reciter, 1) {}
+            val timing = File(root, "timing/$reciter/1.json")
+            timing.copyTo(File(timing.parentFile, "2.json"))
+
+            fun leave(daysAgo: Long) =
+                listOf("2.mp3.part", "2.mp3.part.version").map { name ->
+                    File(root, "$reciter/$name").apply {
+                        writeBytes(ByteArray(1_000))
+                        setLastModified(System.currentTimeMillis() - daysAgo * 24 * 3_600_000)
+                    }
+                }
+            val recent = leave(daysAgo = 6)
+            assertEquals(mapOf(1 to 7), library.downloaded(reciter))
+            assertEquals(5, library.bytes(reciter))
+            assertTrue(recent.all { it.exists() })
+            library.remove(reciter, 2)
+            assertFalse(recent.any { it.exists() })
+
+            val forgotten = leave(daysAgo = 8)
+            assertEquals(mapOf(1 to 7), library.downloaded(reciter))
+            assertFalse(forgotten.any { it.exists() })
+
+            val last = leave(daysAgo = 0)
+            library.remove(reciter)
+            assertFalse(last.any { it.exists() })
+        }
+
+    @Test
+    fun aSurahAskedForTwiceAtOnceIsFetchedOnce() =
+        inFolder { root ->
+            var fetches = 0
+            val library =
+                DiskListeningLibrary(
+                    settingsIn(root),
+                    { root.path },
+                    fetchTiming = { wahyTiming(Surahs.all[it.substringAfterLast('/').toInt() - 1].ayahCount) },
+                    fetchSurah = { _, target, _ ->
+                        fetches++
+                        delay(100)
+                        target.toFile().apply { parentFile.mkdirs() }.writeText("whole")
+                    },
+                )
+            val reciter =
+                Reciters.all.first { ((it.audio as? RecitationAudio.PerSurah)?.timing) is SurahTiming.Wahy }.id
+            List(2) { launch { library.download(reciter, 1) {} } }.joinAll()
+            assertEquals(1, fetches)
         }
 
     @Test
