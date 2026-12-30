@@ -166,6 +166,21 @@ enum DroppedReminders {
         }
     }
 
+    /// What there is to put back once the wirds of `day` are settled: `answered` now too, and not what `returned`.
+    /// Those of another day stay until their time has passed: a press after midnight can be about the day before.
+    static func kept(
+        _ dropped: [UNNotificationRequest],
+        on day: Int,
+        returned: [UNNotificationRequest],
+        answered: [UNNotificationRequest]
+    ) -> [UNNotificationRequest] {
+        let gone = Set((returned + answered).map(\.identifier))
+        return dropped.filter { request in
+            guard WirdActions.mark(of: request.content)?.day == day else { return isComing(request) }
+            return !gone.contains(request.identifier)
+        } + answered
+    }
+
     /// `request` under a name that none of `pending` has: the app numbers those of one minute, and may have given the
     /// number of a dropped one to another since. The next plan of the app takes it for one of its own.
     static func named(_ request: UNNotificationRequest, among pending: [String]) -> UNNotificationRequest {

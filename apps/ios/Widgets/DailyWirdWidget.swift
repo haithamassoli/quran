@@ -90,19 +90,18 @@ struct PressWird: AppIntent {
     /// The app would drop a reminder only when it next plans them: what was done here must not ring tonight. Taken back
     /// here, it rings again.
     @MainActor
-    private func settleReminders(of today: Int, with shown: WirdShown) async {
+    private func settleReminders(of day: Int, with shown: WirdShown) async {
         let center = UNUserNotificationCenter.current()
-        let dropped = DroppedReminders.load().filter { WirdActions.mark(of: $0.content)?.day == today }
-        let returning = DroppedReminders.returning(on: today, with: shown, among: dropped)
+        let dropped = DroppedReminders.load()
+        let returning = DroppedReminders.returning(on: day, with: shown, among: dropped)
         let pending = await center.pendingNotificationRequests()
         for request in returning {
             // One the system refuses has no reminder until the app plans it again.
             try? await center.add(DroppedReminders.named(request, among: pending.map(\.identifier)))
         }
-        let answered = WirdActions.answered(on: today, by: shown, among: pending)
+        let answered = WirdActions.answered(on: day, by: shown, among: pending)
         center.removePendingNotificationRequests(withIdentifiers: answered.map(\.identifier))
-        let gone = Set((returning + answered).map(\.identifier))
-        DroppedReminders.save(dropped.filter { !gone.contains($0.identifier) } + answered)
+        DroppedReminders.save(DroppedReminders.kept(dropped, on: day, returned: returning, answered: answered))
     }
 }
 

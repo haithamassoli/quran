@@ -82,6 +82,17 @@ extension WirdWidgetTests {
         }
     }
 
+    // Yesterday's surah is marked on one widget after today's reading was finished on another.
+    @Test("A press for the day before keeps what was removed today, to be put back")
+    func otherDays() {
+        let monday = Self.sunday + 1
+        let today = Self.alert(day: monday, answers: ["wird.read"], at: .now + 3600).request
+        let past = Self.alert(answers: ["wird.read"], at: .now - 3600).request
+        #expect(DroppedReminders.kept([today], on: Self.sunday, returned: [], answered: []) == [today])
+        #expect(DroppedReminders.kept([past, today], on: monday, returned: [today], answered: []).isEmpty)
+        #expect(DroppedReminders.kept([], on: monday, returned: [], answered: [today]) == [today])
+    }
+
     @Test("An open wird without any reading still asks, whatever was read of another")
     func openWirds() {
         let open = { (id: String, value: Int) in Self.row(id, state: "open", value: value, target: 0) }
