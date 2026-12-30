@@ -1,7 +1,14 @@
+<!--
+  Material Icons "sticky_note_2", flipped so that its lines start on the right: an ayah or a tafsir that has a note.
+  ic_note_outline is the same note in outline, as ic_star_outline is to ic_star.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:fillColor="#000000" android:pathData="M5,2H19Q21,2 21,4V15L14,22H5Q3,22 3,20V4Q3,2 5,2Z M7,7V9H17V7Z M7,11V13H15V11Z M14,15V20L19,15Z" />
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M5,3h14.01c1.1,0 1.99,0.9 1.99,2l-0.01,14c0,1.1 -0.89,2 -1.99,2H9l-6,-6V5C3,3.9 3.9,3 5,3zM17,8H7v2h10V8zM17,12h-5v2h5v-2zM10,19.5V14H4.5L10,19.5z" />
 </vector>

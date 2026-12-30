@@ -47,7 +47,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotations_all
-import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.notes_ayahs
 import com.haithamassoli.aywabayan.ui.resources.notes_books
@@ -250,7 +250,7 @@ private fun ScopeFilters(
                 { onSelect(NoteScope.AYAHS) },
             ) {
                 Icon(
-                    painterResource(Res.drawable.ic_note),
+                    painterResource(Res.drawable.ic_note_outline),
                     null,
                     Modifier.size(18.dp),
                     tint = colors.note.icon,

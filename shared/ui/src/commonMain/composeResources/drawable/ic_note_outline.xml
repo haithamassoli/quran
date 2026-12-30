@@ -1,0 +1,14 @@
+<!--
+  The note of ic_note in outline, for the row of the star, the bookmark and the copy: a note to add, and notes in
+  general. One line and an open corner, so that it is as light as those beside it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M5,3h14c1.1,0 1.99,0.9 1.99,2L21,19c0,1.1 -0.9,2 -2,2H9l-6,-6V5C3,3.9 3.9,3 5,3zM5,5v8h4c1.1,0 2,0.9 2,2v4h8V5H5zM9,18.17V15H5.83L9,18.17zM8,8h8v2H8V8z" />
+</vector>

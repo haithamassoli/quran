@@ -63,7 +63,7 @@ import com.haithamassoli.aywabayan.ui.resources.annotation_swatch
 import com.haithamassoli.aywabayan.ui.resources.annotation_swatch_current
 import com.haithamassoli.aywabayan.ui.resources.annotation_toolbar
 import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_quote
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import org.jetbrains.compose.resources.DrawableResource
@@ -244,7 +244,7 @@ private fun RowScope.SelectionActions(
             .height(32.dp)
             .background(AyWaBayanThemeTokens.colors.separator),
     )
-    Action(Res.drawable.ic_note, Res.string.annotation_note, Res.string.annotation_note_action, compact) {
+    Action(Res.drawable.ic_note_outline, Res.string.annotation_note, Res.string.annotation_note_action, compact) {
         annotator.openNote()
     }
     Action(Res.drawable.ic_quote, Res.string.annotation_quote, Res.string.annotation_quote_action, compact) {

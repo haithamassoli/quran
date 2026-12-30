@@ -40,11 +40,11 @@ import com.haithamassoli.aywabayan.ui.resources.account_sign_out
 import com.haithamassoli.aywabayan.ui.resources.account_stays
 import com.haithamassoli.aywabayan.ui.resources.account_synced_data
 import com.haithamassoli.aywabayan.ui.resources.account_ways
-import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
+import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_note_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_sign_out
 import com.haithamassoli.aywabayan.ui.settings.AppLinks
 import org.jetbrains.compose.resources.DrawableResource
@@ -57,8 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SyncedData() {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SettingsCategory(stringResource(Res.string.account_synced_data))
-        DataRow(0, Res.drawable.ic_bookmark, Res.string.account_data_marks, Res.string.account_data_place)
-        DataRow(1, Res.drawable.ic_note, Res.string.account_data_notes)
+        DataRow(0, Res.drawable.ic_bookmark_outline, Res.string.account_data_marks, Res.string.account_data_place)
+        DataRow(1, Res.drawable.ic_note_outline, Res.string.account_data_notes)
         DataRow(2, Res.drawable.ic_menu_book, Res.string.account_data_hifz)
         Stays()
     }
