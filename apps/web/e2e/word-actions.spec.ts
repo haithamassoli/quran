@@ -845,4 +845,51 @@ test.describe("on a touch screen", () => {
       "اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.",
     );
   });
+
+  test("a swipe walks through the tabs and on into the next segment, and back", async ({
+    page,
+  }) => {
+    await tipSeen(page);
+    await reader(page);
+    await page.goto("/surah/1");
+    await page.locator("[data-page='1'] [data-word='1001001']").first().waitFor();
+    const sheet = await openWord(page);
+    const chosen = (name: string) =>
+      expect(button(sheet, name)).toHaveAttribute("aria-pressed", "true");
+    const body = sheet.locator(".study-text");
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (by: number) => {
+      const box = await body.boundingBox();
+      if (!box) throw new Error("The text is not drawn");
+      const at = { x: box.x + box.width / 2 - by / 2, y: box.y + box.height * 0.6 };
+      const send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: x === undefined ? [] : [{ x, y: at.y }],
+        });
+      await send("touchStart", at.x);
+      for (const part of [0.25, 0.5, 0.75, 1]) await send("touchMove", at.x + by * part);
+      await send("touchEnd");
+    };
+
+    await chosen("المعنى");
+    // The sheet has slid in: a finger would miss it on its way.
+    await body.click({ trial: true });
+    await body.evaluate((element) => element.scrollTo({ top: 300 }));
+    await swipe(150);
+    await chosen("الإعراب");
+    await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0);
+    // Past the last tab of «الكلمة»: the first one of «الآية», although another was chosen there.
+    await button(sheet, "الآية").click();
+    await button(sheet, "إعراب الآية").click();
+    await button(sheet, "الكلمة").click();
+    await chosen("الإعراب");
+    await swipe(150);
+    await chosen("الآية");
+    await chosen("المختصر");
+    // And back over the same edge.
+    await swipe(-150);
+    await chosen("الكلمة");
+    await chosen("الإعراب");
+  });
 });
