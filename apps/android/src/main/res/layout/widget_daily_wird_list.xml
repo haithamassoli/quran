@@ -45,6 +45,7 @@
         style="@style/WidgetWirdLine"
         android:layout_height="48dp"
         android:gravity="center"
+        android:paddingHorizontal="8dp"
         android:text="@string/widget_daily_wird_new"
         android:textColor="@color/widget_accent"
         android:visibility="gone" />
