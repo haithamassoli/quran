@@ -79,7 +79,7 @@ import com.haithamassoli.aywabayan.ui.resources.search_open
 internal fun ReaderRails(
     chrome: ReaderChrome,
     visible: Boolean,
-    currentPage: () -> Int,
+    position: ReaderPosition,
     guide: PageGuide?,
     actions: ReaderActions,
     running: Boolean,
@@ -101,11 +101,11 @@ internal fun ReaderRails(
         RailParts(
             direction = direction,
             pageNumber = {
-                PageNumber(previewPage ?: currentPage(), Modifier.padding(top = 8.dp, bottom = 4.dp))
+                PageNumber(previewPage ?: (position.currentPage + 1), Modifier.padding(top = 8.dp, bottom = 4.dp))
             },
             slider = { space ->
                 SurahTickSlider(
-                    currentPage(),
+                    position.currentPage + 1,
                     guide,
                     { previewPage },
                     { page ->
@@ -131,7 +131,7 @@ internal fun ReaderRails(
         )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
-            if (tools.open) ClosedByTapOrBack(tools::close)
+            if (tools.open) ClosedByTapOrBack(position, tools::close)
             if (chrome == ReaderChrome.COVER_RAILS) {
                 CoverRails(visible, coverBand(height, edges.top, edges.bottom), edges.right, parts)
             } else {
@@ -328,6 +328,7 @@ private fun RailDivider() {
 internal fun SessionRow(
     chrome: ReaderChrome,
     session: SessionControls?,
+    position: ReaderPosition,
 ) {
     val direction = LocalLayoutDirection.current
     val shape = LocalWindowShape.current
@@ -339,7 +340,7 @@ internal fun SessionRow(
     if (session != null) held.session = session
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
-            if (session?.opened() == true) ClosedByTapOrBack(session.close)
+            if (session?.opened() == true) ClosedByTapOrBack(position, session.close)
             BarVisibility(
                 visible = session != null,
                 modifier =
