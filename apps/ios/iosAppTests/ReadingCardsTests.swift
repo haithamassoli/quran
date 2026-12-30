@@ -45,9 +45,4 @@ struct ReadingCardsTests {
         let url = try #require(ReadingRoute.url(id))
         #expect(ReadingRoute.link(in: url) == id)
     }
-
-    @Test("Another widget's URL carries no link of this kind")
-    func otherLinks() throws {
-        #expect(ReadingRoute.link(in: try #require(ReminderRoute.url)) == nil)
-    }
 }

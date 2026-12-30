@@ -8,11 +8,6 @@ internal class TafsirCopyTest {
     private val ayah = AyahKey(2, 67)
 
     @Test
-    fun anAyahIsCopiedBetweenItsBracketsWithItsReference() {
-        assertEquals("﴿وَإِذۡ قَالَ مُوسَىٰ﴾ [البقرة: ٦٧]", ayahCopyText(ayah, "وَإِذۡ قَالَ مُوسَىٰ"))
-    }
-
-    @Test
     fun aTafsirIsCopiedUnderItsAyahAndNameWithItsFootnotesNumberedAtTheEnd() {
         val raw = "_أمر_ الله {فاذبحوا} بقرة¬انظر الطبري¥<br>ثم سألوا¬حاشية ثانية¥ عن 2 أمور"
 

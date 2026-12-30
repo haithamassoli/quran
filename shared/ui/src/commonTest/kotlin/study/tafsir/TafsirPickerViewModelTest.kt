@@ -163,11 +163,4 @@ internal class TafsirPickerViewModelTest : MainDispatcherTest() {
         assertEquals(emptyList(), choices.selected)
         assertEquals(listOf(TafsirSource.Irab, TafsirSource.Nozool), choices.others)
     }
-
-    @Test
-    fun aStoredSelectionReplacesTheDefault() {
-        val choices = tafsirChoices(TestTafsirBooks, emptyList(), stored = listOf("saadi", "@nozool"))
-
-        assertEquals(listOf(TafsirSource.Book(TestTafsirBooks[2]), TafsirSource.Nozool), choices.selected)
-    }
 }

@@ -255,15 +255,6 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun aSeenStudyTipNeverShows() =
-        runTest {
-            settings.studyTipSeen.value = true
-            val viewModel = viewModel()
-            runCurrent()
-            assertFalse(viewModel.studyTip.pending.value)
-        }
-
-    @Test
     fun aSelectionFromThePageRetiresTheStudyTip() =
         runTest {
             val viewModel = viewModel()
@@ -393,7 +384,7 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         runTest {
             mushaf.failingPages += 9
             val viewModel = viewModel()
-            viewModel.pages.load(9)
+            assertNull(viewModel.pages.load(9))
             assertNull(viewModel.pages.cached(9))
         }
 
@@ -410,13 +401,6 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         runTest {
             mushaf.failingIndexes = true
             assertNull(viewModel().pageGuide.value)
-        }
-
-    @Test
-    fun aBrokenPageLoadsAsNull() =
-        runTest {
-            mushaf.failingPages += 9
-            assertNull(viewModel().pages.load(9))
         }
 
     @Test

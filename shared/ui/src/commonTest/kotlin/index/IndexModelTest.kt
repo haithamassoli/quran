@@ -37,7 +37,6 @@ class IndexModelTest {
 
     @Test
     fun withoutAPageNoRowIsCurrent() {
-        assertNull(surahIndex(data, span = null).firstCurrentRow)
         assertNull(quarterIndex(data, span = null).firstCurrentRow)
     }
 

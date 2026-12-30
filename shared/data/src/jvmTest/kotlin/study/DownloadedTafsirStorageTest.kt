@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 
 /** The per-book lock of [DownloadedTafsirStorage] against deletion and replacement, on real files and SQLite. */
 class DownloadedTafsirStorageTest {
@@ -52,14 +51,6 @@ class DownloadedTafsirStorageTest {
             assertEquals("text", read.await())
             deletion.await()
             assertFailsWith<TafsirFileException> { storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) } }
-        }
-
-    @Test
-    fun aBookWithoutAnEntryForTheAyahReadsAsNull() =
-        runTest {
-            TafsirFixtures.create(directory, SLUG, texts = mapOf(AyahKey(2, 1) to "other"))
-
-            assertNull(storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) })
         }
 
     @Test

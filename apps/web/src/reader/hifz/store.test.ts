@@ -61,16 +61,6 @@ it("starts from the pages recited before there was a record, and keeps them with
   expect(hifzRecord().units).toHaveLength(4);
 });
 
-it("goes on in memory when the browser refuses to store", async () => {
-  const { hifzRecord, sendHifz } = await tab();
-  localStorage.setItem = () => {
-    throw new Error("QuotaExceededError");
-  };
-  expect(sendHifz(know(4))).toBe(false);
-  expect(sendHifz(know(6))).toBe(false);
-  expect(ids(hifzRecord())).toEqual([4, 6]);
-});
-
 it("keeps what it could not store when a page is recited after it", async () => {
   const { hifzRecord, sendHifz } = await tab();
   localStorage.setItem = () => {

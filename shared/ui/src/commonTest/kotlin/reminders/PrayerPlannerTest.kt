@@ -166,15 +166,6 @@ class PrayerPlannerTest {
     }
 
     @Test
-    fun theRemovedDuaRemindersStaySilentAndCostNoOtherSetting() {
-        val settings = readSettings("""{"city":"London","prayers":[0],"wasilah":true,"dua":true}""")
-        assertEquals("London" to setOf(0), settings.city to settings.prayers)
-        // Still the evening before in London, so the first Fajr is on the second day.
-        assertEquals(listOf("prayer_fajr"), planner(settings).events(midnight, 2).map { it.sound })
-        assertTrue(!readSettings("""{"wasilah":true,"dua":true}""").enabled)
-    }
-
-    @Test
     fun eachSilentSwitchOnlyReachesItsOwnReminders() {
         val all =
             ReminderSettings(

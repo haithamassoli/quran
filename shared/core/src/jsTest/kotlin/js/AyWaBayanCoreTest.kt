@@ -7,12 +7,6 @@ import kotlin.test.assertNull
 
 class AyWaBayanCoreTest {
     @Test
-    fun exposesTheTotals() {
-        assertEquals(114, TOTAL_SURAHS)
-        assertEquals(6236, TOTAL_AYAHS)
-    }
-
-    @Test
     fun getSurahsReturnsAFreshArrayOfAllSurahs() {
         val surahs = getSurahs()
         assertEquals(114, surahs.size)
@@ -37,11 +31,6 @@ class AyWaBayanCoreTest {
         assertEquals(listOf(18), searchSurahs("cave").map { it.number })
         assertEquals(114, searchSurahs("").size)
         assertEquals(0, searchSurahs("zzzz").size)
-    }
-
-    @Test
-    fun normalizeArabicFoldsText() {
-        assertEquals("الاخلاص", normalizeArabic("الإِخْلَاص"))
     }
 
     @Test

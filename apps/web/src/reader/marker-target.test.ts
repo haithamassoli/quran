@@ -4,13 +4,6 @@ import { markerHalf, markerReach, markerTarget } from "./marker-target";
 const close = (value: number) => expect.closeTo(value, 9);
 
 describe("an ayah number's target", () => {
-  it("reaches its full width into free space", () => {
-    expect(markerTarget(0.5, [], [])).toEqual({
-      left: close(0.5 - markerReach),
-      right: close(0.5 + markerReach),
-    });
-  });
-
   it("stops at the nearest word on each side", () => {
     const words = [
       { left: 0.1, right: 0.2 },

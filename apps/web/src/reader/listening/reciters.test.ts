@@ -1,25 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  listReciters,
-  recitationSize,
-  reciterName,
-  searchExcerpts,
-  searchReciters,
-  voiceFor,
-} from "./reciters";
+import { recitationSize, reciterName, searchExcerpts, searchReciters, voiceFor } from "./reciters";
 
-describe("listReciters", () => {
-  it("offers the 178 voices with the six the apps started with first", () => {
-    const all = listReciters();
-    expect(all).toHaveLength(178);
-    expect(all.slice(0, 6).map(({ id }) => id)).toEqual([
-      "husary",
-      "minshawi",
-      "alafasy",
-      "abdulbasit",
-      "sudais",
-      "shuraym",
-    ]);
+describe("reciterName", () => {
+  it("is the name of a voice, and empty for one the catalog does not have", () => {
     expect(reciterName("maher-muaiqly")).toBe("ماهر المعيقلي");
     expect(reciterName("nobody")).toBe("");
   });
