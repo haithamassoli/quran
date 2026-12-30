@@ -97,6 +97,14 @@ export function DailyPortion({
   );
 }
 
+/** «جزء واحد في اليوم», in what it was planned: a juz a day is not the same pages every day. */
+export function khatmaSummary(plan: KhatmaPlan, { t, n, amount }: WirdWords) {
+  const { unit, count } = portionOf(plan);
+  return t("aDay", {
+    amount: unit === "pages" ? amount(count, true) : t(`portion.${unit}`, n(count)),
+  });
+}
+
 const surahs = listSurahs();
 const ayah = (surah: number, number: number) =>
   `${surahs[surah - 1]?.nameArabic} ${formatNumber(number)}`;
@@ -121,15 +129,7 @@ export function KhatmaDays({
               ? ayah(fromSurah, fromAyah)
               : `${ayah(fromSurah, fromAyah)}–${formatNumber(toAyah)}`,
         // A range would ask again for the pages between the two that were read already.
-        amount:
-          pages <= last - first
-            ? words.amount(pages, true)
-            : words.t("pageRange", {
-                range:
-                  first === last
-                    ? formatNumber(first)
-                    : `${formatNumber(first)}–${formatNumber(last)}`,
-              }),
+        amount: pages <= last - first ? words.amount(pages, true) : words.pagesAt(first, last),
       }))}
     />
   );

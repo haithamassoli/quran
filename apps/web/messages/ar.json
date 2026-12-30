@@ -2122,6 +2122,45 @@
     "surahName": "سورة {name}",
     "startTitle": "ابدأ وردك",
     "startHint": "اختر واحدًا، وغيّره متى شئت.",
+    "left": "{count, plural, one {بقي ورد واحد} two {بقي وردان} few {بقيت {formatted} أوراد} many {بقي {formatted} وردًا} other {بقي {formatted} ورد}}",
+    "allDone": "أتممت أورادك اليوم",
+    "nothingToday": "لا ورد مطلوب اليوم",
+    "wirdsCount": "{count, plural, one {ورد واحد} two {وردان} few {{formatted} أوراد} many {{formatted} وردًا} other {{formatted} ورد}}",
+    "doneOf": "تم {done} من {asked}",
+    "weekDays": "أيام الأسبوع",
+    "layout": "شكل العرض",
+    "layoutOf": {
+      "list": "قائمة",
+      "prayers": "الصلوات"
+    },
+    "act": {
+      "read": "اقرأ",
+      "go": "أكمل"
+    },
+    "otherDays": "في أيام أخرى",
+    "inDays": "{count, plural, one {غدًا} two {بعد يومين} few {بعد {formatted} أيام} many {بعد {formatted} يومًا} other {بعد {formatted} يوم}}",
+    "tomorrow": "غدًا",
+    "yesterday": "أمس",
+    "each": {
+      "0": "كل أحد",
+      "1": "كل اثنين",
+      "2": "كل ثلاثاء",
+      "3": "كل أربعاء",
+      "4": "كل خميس",
+      "5": "كل جمعة",
+      "6": "كل سبت"
+    },
+    "everyDayBut": "كل يوم إلا {day}",
+    "backToday": "العودة إلى اليوم",
+    "noneThatDay": "لا ورد في هذا اليوم",
+    "prayersHint": "توزيع مقترح، فاقرأ متى تيسّر لك.",
+    "after": "بعد {prayer}",
+    "editOne": "تعديل الورد",
+    "all": "كل الأوراد",
+    "dot": {
+      "done": "ورد تم",
+      "left": "ورد لم يتم"
+    },
     "group": {
       "reading": "قراءة",
       "khatma": "ختمة",
@@ -2167,6 +2206,7 @@
       "amount": "المقدار",
       "days": "الأيام",
       "prayer": "بعد كل صلاة",
+      "next": "القادم",
       "starts": "يبدأ",
       "ends": "تختم",
       "length": "المدة"
@@ -2181,9 +2221,7 @@
     "dropsPlace": "يُنسى موضعك في ختمتك الحالية.",
     "whilePaused": "أورادك متوقفة الآن، فلا يُطلب منك شيء حتى تعود.",
     "of": "من {amount}",
-    "openMinutes": "دقائق اليوم",
     "notBegun": "لم تبدأ بعد",
-    "openPages": "صفحات اليوم",
     "done": "أتممت وردك",
     "doneToday": "أتممت وردك اليوم",
     "doneThanks": "تقبّل الله",
@@ -2195,7 +2233,6 @@
     "khatmaAgain": "ابدأ ختمة جديدة",
     "continue": "تابع القراءة",
     "byHand": "من مصحفي",
-    "addTo": "أضف إلى {wird}",
     "edit": "تعديل الأوراد",
     "paused": "وردك متوقف",
     "pausedUntil": "يعود {day}",
@@ -2295,7 +2332,6 @@
     "surahToday": "اليوم",
     "surahNext": "موعدها {day}",
     "surahRead": "قرأتها",
-    "surahReadOf": "قرأت {wird}",
     "surahTakeBack": "تراجع",
     "span": {
       "week": "أسبوع",
@@ -2329,7 +2365,8 @@
     "yearCaption": {
       "reading": "دقائق القراءة في كل شهر",
       "tafsir": "دقائق التفسير في كل شهر",
-      "pages": "الصفحات في كل شهر"
+      "pages": "الصفحات في كل شهر",
+      "days": "الأيام التي أتممتها في كل شهر"
     },
     "dayNothing": "لا قراءة في هذا اليوم",
     "dayByHand": "منها بيدك {amount}",
@@ -2355,7 +2392,6 @@
     },
     "less1": "أنقص {what}",
     "more1": "زد {what}",
-    "dayOf": "{weekday}: {state}",
     "state": {
       "none": "لا ورد",
       "open": "مفتوح",
@@ -2364,7 +2400,8 @@
       "done": "تم",
       "due": "لم يتم بعد",
       "part": "بعضه",
-      "missed": "لم تقرأ"
+      "missed": "لم تقرأ",
+      "ahead": "قادم"
     },
     "chip": "وردي: {amount}",
     "chipDone": "وردي: أتممته اليوم"

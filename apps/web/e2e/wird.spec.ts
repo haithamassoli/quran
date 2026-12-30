@@ -22,7 +22,7 @@ test("a reading wird begun in one tap, read away from the app, is done and shows
   await press(page, "من مصحفي");
   await press(page, "+٥");
   await press(page, "أضف");
-  await expect(sheet(page).getByText("أتممت وردك")).toBeVisible();
+  await expect(sheet(page).getByRole("heading", { name: "أتممت وردك اليوم" })).toBeVisible();
 
   await sheet(page).getByText("تقدّمي", { exact: true }).click();
   await expect(sheet(page).getByRole("button", { name: /، تم$/ })).toHaveCount(1);
@@ -41,11 +41,12 @@ test("a surah and a khatma of one juz are begun, the surah marked as read and th
   await page.getByRole("button", { name: "وردي", exact: true }).click();
   await press(page, /^سورة الملك/);
   await press(page, "ابدأ");
-  // The only wird of the day: its button is the one under the thumb.
+  await press(page, /^سورة الملك/);
   await press(page, "قرأتها");
   await expect(sheet(page).getByText("أتممت وردك")).toBeVisible();
   await press(page, "تراجع");
   await expect(sheet(page).getByText("أتممت وردك")).toHaveCount(0);
+  await press(page, "رجوع");
 
   await press(page, "أضف وردًا");
   await press(page, /^ختمة في شهر/);
@@ -53,11 +54,9 @@ test("a surah and a khatma of one juz are begun, the surah marked as read and th
   await sheet(page).getByText("أجزاء", { exact: true }).click();
   await expect(sheet(page).getByLabel("أنا في صفحة")).toHaveValue("582");
   await press(page, "حفظ");
-  await expect(sheet(page).getByText("لم تبدأ بعد", { exact: true })).toBeVisible();
-  // Beside another wird, the surah has a check of its own.
-  const mark = sheet(page).getByRole("button", { name: "قرأت سورة الملك" });
-  await mark.click();
-  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  // Both are to be read, each in a row of its own.
+  await expect(sheet(page).getByRole("heading", { name: "بقي وردان" })).toBeVisible();
+  await expect(sheet(page).getByRole("button", { name: /^الختمة/ })).toContainText("ص ٥٨٢");
 
   // The whole mushaf instead of the juz: its place is lost only once the reader says so.
   await press(page, "من مصحفي");
@@ -89,6 +88,42 @@ test("the only wird, given up while the progress was open, leaves the way to beg
   await expect(sheet(page).getByText("ابدأ وردك")).toBeVisible();
 });
 
+test("a surah of another day is named today, and its day is looked at from there, however the phone is held", async ({
+  page,
+}) => {
+  await reader(page);
+  // A Wednesday.
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 12));
+  await page.goto("/page/50?open=wird");
+  for (const name of [/^سورة الكهف/, /^سورة الملك/, /^صفحتان بعد كل صلاة/]) {
+    await press(page, name);
+    await press(page, "ابدأ");
+    await press(page, "أضف وردًا");
+  }
+  await press(page, "رجوع");
+  await sheet(page).getByText("الصلوات", { exact: true }).click();
+  // «الملك» at night, and the khatma after each prayer.
+  await expect(sheet(page).getByRole("listitem").filter({ hasText: "بعد العشاء" })).toContainText(
+    "سورة الملك",
+  );
+  await press(page, /^سورة الكهف.*بعد يومين/);
+  const friday = sheet(page).getByRole("button", { name: /^الجمعة، ١ يناير/ });
+  await expect(friday).toHaveAttribute("aria-pressed", "true");
+  await page.setViewportSize({ width: 780, height: 360 });
+  await expect(friday).toHaveAttribute("aria-pressed", "true");
+  await press(page, "العودة إلى اليوم");
+  // What was chosen for today is kept, after a reload too.
+  await page.goto("/page/50?open=wird");
+  await expect(sheet(page).getByRole("radio", { name: "الصلوات" })).toBeChecked();
+
+  await sheet(page).getByText("تقدّمي", { exact: true }).click();
+  const row = sheet(page).getByRole("row", { name: /^سورة الكهف/ });
+  // Begun on the Wednesday, it rests until the Friday.
+  const rest = Array(2).fill("يوم راحة");
+  await expect(row.getByRole("cell")).toHaveText([...Array(4).fill("لا ورد"), ...rest, "قادم"]);
+  await expect(row).toBeInViewport({ ratio: 1 });
+});
+
 test("on a phone on its side the day, its button and the week are seen without scrolling", async ({
   page,
 }) => {
@@ -103,8 +138,10 @@ test("on a phone on its side the day, its button and the week are seen without s
     ratio: 1,
   });
   await press(page, "ابدأ");
-  await expect(sheet(page).locator(".wird-hero")).toBeInViewport({ ratio: 1 });
-  await expect(sheet(page).getByRole("button", { name: "تابع القراءة" })).toBeInViewport({
+  await expect(sheet(page).getByRole("list", { name: "أيام الأسبوع" })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(sheet(page).getByRole("button", { name: "اقرأ القراءة" })).toBeInViewport({
     ratio: 1,
   });
   await sheet(page).getByText("تقدّمي", { exact: true }).click();
@@ -170,7 +207,7 @@ test("moving a late khatma keeps the pages already read and the new date after r
   await dialog.getByRole("button", { name: "اعتمد" }).click();
   await expect(adjust).toHaveCount(0);
   await page.goto("/page/50?open=wird");
-  await expect(sheet(page).getByText("الختمة", { exact: true })).toBeVisible();
+  await expect(sheet(page).getByRole("button", { name: /^الختمة/ })).toBeVisible();
   expect((await khatma()).read).toBe("1-49");
   expect((await khatma()).end).toBeGreaterThan(before.end);
   await expect(adjust).toHaveCount(0);

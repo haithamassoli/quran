@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { emptyWird, nextWirdSurah, readWird, type WirdBook, wirdOutlookOf } from "@/lib/quran";
+import { emptyWird, readWird, type WirdBook, wirdOutlookOf } from "@/lib/quran";
 import { useToday } from "../days";
 import { recordStore, useKept } from "../record";
-import type { Command, KhatmaView, On, Outlook, PlanCommand, WirdRecord } from "./model";
+import type { Agenda, Command, KhatmaView, On, Outlook, PlanCommand, WirdRecord } from "./model";
 import { subscribeWird, wirdKey } from "./present";
 
 /** The record of «وردي» in the browser, kept as the record of memorization is (record.ts). */
@@ -14,6 +14,9 @@ export const wirdBook = store.latest;
 
 export const onDay = (book: WirdBook, day: number, today: number): On =>
   JSON.parse(book.on(day, today));
+/** All the wirds of [day], and those that wait for another. */
+export const agendaOf = (book: WirdBook, day: number, today: number): Agenda =>
+  JSON.parse(book.agenda(day, today));
 const khatmaOn = (book: WirdBook, today: number): KhatmaView | null =>
   JSON.parse(book.khatma(today) ?? "null");
 
@@ -34,11 +37,6 @@ export function useWird() {
       record: JSON.parse(book.record()) as WirdRecord,
       on: onDay(book, today, today),
       khatma: khatmaOn(book, today),
-      /** The next day with a surah of its own. */
-      next: JSON.parse(nextWirdSurah(book, today) ?? "null") as {
-        surah: number;
-        day: number;
-      } | null,
     };
   }, [book, local]);
   return { book, send, ...shown };

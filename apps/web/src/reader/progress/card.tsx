@@ -10,7 +10,7 @@ import { progressBegun, progressDays } from "@/lib/quran";
 import { type Hifz, useHifz } from "../hifz/store";
 import { Chevron } from "../link-row";
 import { weekOrder } from "../plan-days";
-import { icons, shareOf, wirdsOf } from "../wird/parts";
+import { icons, mainOf, shareOf, wirdsOf } from "../wird/parts";
 import { Ring } from "../wird/ring";
 import { useWird, type Wird } from "../wird/store";
 import type { ActiveDay } from "./model";
@@ -34,7 +34,7 @@ function standing(
   words: ProgressWords,
 ): Standing | undefined {
   const { t } = words.wird;
-  const [main] = on.stands;
+  const main = mainOf(on);
   // Before how the first of them stands: it may have been read during the pause.
   if (on.paused && wirdsOf(record).length > 0) return { icon: BookOpenCheck, line: t("paused") };
   if (main) {

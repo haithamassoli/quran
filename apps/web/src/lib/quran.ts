@@ -51,7 +51,6 @@ export {
   listeningSky,
   listeningStep,
   nextRamadan,
-  nextWirdSurah,
   normalizeArabic,
   PassageIndex,
   pageStanding,
