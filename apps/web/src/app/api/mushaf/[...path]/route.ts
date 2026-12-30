@@ -63,9 +63,12 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
         }),
       );
     } catch {
-      return missing();
+      // Not a page that is missing, and not for a cache: the offline download asks for it again (lasting.ts).
+      return new Response(null, { status: 503, headers: uncached });
     }
-    return Response.json(page, { headers: { "Cache-Control": "no-store" } });
+    // The slowest answer of the pack, up to a second for its fifteen images, and the same for everybody: Vercel's cache
+    // spares the next reader's download the wait. The browser keeps no copy beside its own (`no-store` in offline.tsx).
+    return json(page);
   }
   if (/^study\/(?:word|ayah|page|surah)\/[1-9]\d{0,8}$/.test(resource))
     return json(pack.details(String(path[1]), Number(path[2])));
