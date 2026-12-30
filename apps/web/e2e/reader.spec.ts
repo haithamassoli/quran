@@ -1139,7 +1139,8 @@ test("an offline download in a tab older than the site keeps all the code of the
     });
   });
   await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
-  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
+  // Every chunk of the site is fetched and rewritten first, which a busy machine does not do in the usual 5 seconds.
+  await expect(page.getByText("تعذّر التنزيل")).toBeVisible({ timeout: 20_000 });
   expect(pages).toBe(1);
   const missing = await page.evaluate(
     async (texts) => {
