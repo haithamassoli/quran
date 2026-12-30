@@ -1,4 +1,4 @@
-import { tafsirAuthor, tafsirShelves } from "@aywabayan/core";
+import { hostedTafsirUrl as hostedUrl, tafsirAuthor, tafsirShelves } from "@aywabayan/core";
 
 /** What a tafsir is for: the names of `TafsirCategory` in shared/core. */
 export type TafsirCategory =
@@ -20,4 +20,9 @@ export function listTafsirShelves(): { category: TafsirCategory; books: number[]
 /** The formal title and the author of a book the reader downloads. */
 export function downloadedTafsirAuthor(book: number): string {
   return tafsirAuthor(book) ?? "";
+}
+
+/** Where our own copy of a book is, or `undefined` for a book that comes from elsewhere. */
+export function hostedTafsirUrl(book: number): string | undefined {
+  return hostedUrl(book) ?? undefined;
 }

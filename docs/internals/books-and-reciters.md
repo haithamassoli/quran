@@ -1,24 +1,26 @@
 ---
 paths:
-  - "shared/core/src/*/kotlin/study/DownloadableTafsir*.kt"
+  - "shared/core/src/*/kotlin/study/{DownloadableTafsir,HostedTafsir}*.kt"
   - "shared/core/src/*/kotlin/study/quranpedia/**"
   - "shared/core/src/*/kotlin/practice/{Reciters,Reciter,AyahNumbering}*.kt"
   - "shared/core/src/*/kotlin/listening/Excerpt*.kt"
-  - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,DownloadedTafsir,TafsirSource}*.kt"
+  - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,Hosted,DownloadedTafsir,TafsirSource}*.kt"
   - "shared/data/src/*/kotlin/study/{AssetTafsirSource,DownloadResuming,TafsirFiles}*.kt"
   - "shared/data/src/commonMain/kotlin/listening/**"
-  - "apps/web/src/reader/study/{wahy,quranpedia,downloads,tafsir-db}*"
+  - "apps/web/src/reader/study/{wahy,quranpedia,hosted,unpack,downloads,tafsir-db}*"
   - "apps/web/src/reader/listening/{sources,timing,reciters}*"
   - "apps/web/src/app/api/{tafsir,recitation}/**"
   - "apps/web/src/app/api/relay.ts"
+  - "tools/quran-data/muharrar.py"
 ---
 
 # Books and reciters from elsewhere
 
 The data pack holds six tafsirs. The web serves them all; the phones carry المختصر alone (`mobile_pack.py`) and
 download the other five like any further book. Those, and every recitation, come from someone else's server, without
-an account and without saying where the reader is. The phones ask it directly. The browser does so where the host
-allows it, and otherwise through our own server (`/api/tafsir`, `/api/recitation`).
+an account and without saying where the reader is; one book comes from ours ("Our own copy" below). The phones ask it
+directly. The browser does so where the host allows it, and otherwise through our own server (`/api/tafsir`,
+`/api/recitation`).
 
 The catalogs are written into `shared/core` (`DownloadableTafsirs`, `Reciters`, `Excerpts`): they change with an update of the
 app, and nothing is asked at the start.
@@ -36,6 +38,14 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   starts and ends, how it marks footnotes and passages) and compare the passages with the printed book. The editions
   differ more than their format suggests. Introductions, indexes and running heads stay out; footnotes stay, at the
   end of their passage.
+- **Our own copy** (`HostedTafsir`) is for a book whose publisher lets the apps carry it and offers no file of it:
+  «التفسير المحرر», with the permission of مؤسسة الدرر السنية, given because the app is free. It lies in the folder
+  `tafsirs` of the R2 bucket `aywabayan-models`, beside the [models](../operations/recitation-models.md), and the same
+  rule holds: never change or delete a file there. A corrected book gets a new name and is uploaded before the
+  catalog names it, with its new size.
+- **«التفسير المحرر» explains a section of ayahs at a time**, so all of them open the same passage, which begins with
+  the numbers of the ayahs it is about. Its footnotes, which are its references, are missing, and its author line says so.
+  [tools/quran-data](../../tools/quran-data/README.md#التفسير-المحرر) says how the file is made.
 - **Installed whole or not at all.** A book is written to a temporary file, checked, then moved into place. One that
   covers less than the catalog says never replaces an installed one. Quranpedia keeps correcting its books, so 95% of
   the recorded coverage is enough there. Some books cover chosen ayahs only: that is not a failure.

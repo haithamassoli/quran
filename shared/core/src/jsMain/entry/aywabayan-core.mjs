@@ -113,6 +113,7 @@ export {
   TafsirSnippet,
   TafsirTextSearch,
   tafsirIndexFormat,
+  hostedTafsirUrl,
   tafsirAuthor,
   tafsirSegmentKey,
   tafsirSegments,

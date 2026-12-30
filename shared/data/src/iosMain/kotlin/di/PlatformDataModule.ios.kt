@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.BUNDLED_TAFSIRS_DIRECTORY
 import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
+import com.haithamassoli.aywabayan.data.study.HostedTafsirSource
 import com.haithamassoli.aywabayan.data.study.QuranpediaTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
 import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
@@ -80,7 +81,8 @@ internal actual fun platformDataModule(): Module =
                 DirectoryTafsirSource(files = get()) {
                     NSBundle.mainBundle.resourcePath?.let { "$it/$BUNDLED_TAFSIRS_DIRECTORY" }
                 }
-            QuranpediaTafsirSource(bundled, WahyTafsirSource(bundled), get<PackDatabases>().core)
+            val others = HostedTafsirSource(bundled, WahyTafsirSource(bundled))
+            QuranpediaTafsirSource(bundled, others, get<PackDatabases>().core)
         }
     }
 

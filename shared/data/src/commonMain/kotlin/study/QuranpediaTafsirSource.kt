@@ -106,7 +106,7 @@ internal class QuranpediaTafsirSource(
             }.toMap()
 }
 
-private fun SQLiteConnection.insertChapter(chapter: TafsirChapter) {
+internal fun SQLiteConnection.insertChapter(chapter: TafsirChapter) {
     prepare("INSERT INTO passage VALUES (?, ?)").use { insert ->
         for ((ayah, text) in chapter.passages) {
             insert.bindInt(1, AyahKey(chapter.surah, ayah).dbKey)
@@ -129,7 +129,7 @@ private suspend fun fetchDump(
     }
 }
 
-private fun deleteQuietly(path: Path) {
+internal fun deleteQuietly(path: Path) {
     try {
         FileSystem.SYSTEM.delete(path)
     } catch (_: IOException) {

@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.AssetTafsirSource
+import com.haithamassoli.aywabayan.data.study.HostedTafsirSource
 import com.haithamassoli.aywabayan.data.study.QuranpediaTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
 import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
@@ -69,7 +70,8 @@ internal actual fun platformDataModule(): Module =
         }
         single<TafsirSource> {
             val bundled = AssetTafsirSource(get<Context>().assets)
-            QuranpediaTafsirSource(bundled, WahyTafsirSource(bundled), get<PackDatabases>().core)
+            val others = HostedTafsirSource(bundled, WahyTafsirSource(bundled))
+            QuranpediaTafsirSource(bundled, others, get<PackDatabases>().core)
         }
         // Next to the database and settings it can put back, so the system's backup keeps it with them.
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
