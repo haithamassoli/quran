@@ -60,7 +60,6 @@ export {
   readWird,
   WirdBook,
   WirdClock,
-  nextWirdSurah,
   wirdAheadOf,
   quartersWithin,
   wirdKhatmasDone,
