@@ -139,7 +139,10 @@ export function Favorites({ library, catalog, goTo, openTafsir }: NavigationProp
         {rows
           .filter((row) => !active || group(row) === active)
           .map((row) => (
-            <div key={`${row.key}:${row.book ?? ""}`} className="flex items-center gap-1 border-b">
+            <div
+              key={`${row.key}:${row.book ?? ""}`}
+              className="favorite-row flex items-center gap-1 border-b"
+            >
               <button
                 className={`${rowClass} min-w-0`}
                 type="button"

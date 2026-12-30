@@ -26,6 +26,25 @@
   min-width: 0;
   min-height: 0;
 }
+/*
+ * A reader can have thousands of notes, highlights and favorites: a row out of sight is not laid out, and its height is
+ * a guess until it was once in sight. Safari before 26 does not find the text of such a row (webkit.org/b/283846), so
+ * it lays them all out: it is told by `scrollbar-color`, which it does not know and the other browsers do.
+ */
+@supports (scrollbar-color: auto) {
+  .index-lists :is(.note-card, .annotation-row) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 10rem;
+  }
+  .index-lists .favorite-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 4.5rem;
+  }
+}
+/* Such a row cuts what leaves its box, as a ring around its buttons would. */
+.index-lists :is(.note-card, .annotation-row, .favorite-row) :focus-visible {
+  outline-offset: -2px;
+}
 /* The tabs at the top of a phone's drawer: icon over label, the chosen one's icon in a filled pill. */
 .index-tabs {
   display: flex;
