@@ -72,6 +72,7 @@ extension ReadingStore {
         do {
             try save(card, as: kind)
             WidgetCenter.shared.reloadTimelines(ofKind: kind.rawValue)
+            if kind == .dailyWird { WidgetCenter.shared.reloadTimelines(ofKind: Kind.oneWird.rawValue) }
         } catch {
             log.error("Could not store what a widget shows: \(error)")
         }

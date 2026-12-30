@@ -139,9 +139,18 @@ interface SimilarSettings {
     suspend fun setSimilarEverywhere(everywhere: Boolean)
 }
 
+/** How «وردي» shows the wirds of today. */
+interface WirdViewSettings {
+    /** Laid out over the five prayers instead of one under the other. Default `false`. */
+    val wirdByPrayer: Flow<Boolean>
+
+    suspend fun setWirdByPrayer(byPrayer: Boolean)
+}
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository :
     SimilarSettings,
+    WirdViewSettings,
     AppearanceSettings,
     DeviceConsents,
     ReaderNavigationSettings,

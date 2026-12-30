@@ -73,8 +73,8 @@ data class WirdOn(
     /** Something was asked of the day and all of it is there. */
     val done: Boolean = stands.any { it.state == WirdState.DONE } && stands.none { it.pending },
 ) {
-    /** The wird the widget, the ring in the reader and the head of the screen show. */
-    val main: WirdStand? get() = stands.firstOrNull()
+    /** The wird the ring in the reader shows, and the small widget: the first still to read, or the first there is. */
+    val main: WirdStand? get() = stands.firstOrNull { it.pending } ?: stands.firstOrNull()
 }
 
 /**
@@ -133,7 +133,8 @@ fun WirdRecord.toComplete(
  */
 fun WirdRecord.today(local: Int): Int = days.lastOrNull()?.day?.takeIf { it - local in 1..DAYS_A_TRIP_REPEATS } ?: local
 
-internal fun WirdRecord.readOn(day: Int): WirdDay =
+/** What was read on [day]; nothing for a day the record does not know. */
+fun WirdRecord.readOn(day: Int): WirdDay =
     days.binarySearchBy(day) { it.day }.let { if (it >= 0) days[it] else WirdDay(day) }
 
 internal fun WirdRecord.goals(kind: WirdKind): List<WirdGoal> =

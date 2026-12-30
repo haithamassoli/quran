@@ -588,6 +588,24 @@ class SyncEngineTest {
     }
 
     @Test
+    fun aDayErasedOnAnotherPhoneIsNotFilledByTheWidgetAgain() {
+        phone.wird(WirdCommand.Khatma(WirdKhatmaPlan(rate = 4), from = TODAY))
+        val taps = WirdCommand.Widget(TODAY, WirdTaps(pages = 2))
+        phone.wird(taps)
+        meet(phone, tablet)
+        // As the backup of a day before leaves it: the khatma goes on, and nothing was read today.
+        tablet.record = tablet.record.copy(wird = tablet.record.wird.copy(days = emptyList()))
+        meet(tablet, phone)
+        phone.wird(taps)
+        meet(phone, tablet)
+        assertEquals(0, phone.today.handPages)
+        assertTrue(
+            tablet.record.wird.days
+                .isEmpty(),
+        )
+    }
+
+    @Test
     fun aRecordLostHereComesBackFromTheAccount() {
         phone.hifz(HifzCommand.Begin(HifzPlan(), (0..9).map { HifzKnown(it) }))
         meet(phone, tablet)

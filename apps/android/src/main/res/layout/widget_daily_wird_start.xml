@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» without a wird: the invitation to set one, which opens «وردي». -->
+<!-- «وردي» without a wird: the invitation to set one, which opens the ready ones. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     style="@style/WidgetPanel.Primary"
@@ -9,6 +9,7 @@
         style="@style/WidgetDecor"
         android:importantForAccessibility="no" />
     <LinearLayout
+        android:id="@+id/wird_start"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center_vertical"
@@ -17,18 +18,18 @@
         <ImageView
             android:id="@+id/wird_badge"
             style="@style/WidgetBadge"
+            android:layout_marginBottom="8dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_book" />
         <TextView
             android:id="@+id/wird_title"
-            style="@style/WidgetText.Title"
-            android:layout_marginTop="8dp"
+            style="@style/WidgetWirdName"
             android:text="@string/widget_daily_wird_start"
             android:textColor="@color/widget_on_primary_container"
             android:textSize="24sp" />
         <TextView
             android:id="@+id/wird_hint"
-            style="@style/WidgetText.Label"
+            style="@style/WidgetWirdLine"
             android:maxLines="2"
             android:text="@string/widget_daily_wird_start_hint"
             android:textColor="@color/widget_on_primary_container" />

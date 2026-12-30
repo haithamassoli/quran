@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
@@ -39,6 +40,7 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.module.dsl.viewModel
 
 /** Where the screens of «وردي» lead: to each other, back, to the mushaf and to «حفظي». */
 internal class WirdDoors(
@@ -77,6 +79,12 @@ internal sealed interface WirdSheet {
     @Serializable
     data object Late : WirdSheet
 
+    /** What there is to know of one wird, and to do with it. */
+    @Serializable
+    data class One(
+        val one: WirdOne,
+    ) : WirdSheet
+
     /** What was read on [day]. */
     @Serializable
     data class Day(
@@ -85,7 +93,7 @@ internal sealed interface WirdSheet {
 }
 
 /**
- * «وردي»: today's portions and how they went, on the second of them when it opens on its [progress]; before there is
+ * «وردي»: the wirds of today and how they went, on the second of them when it opens on its [progress]; before there is
  * any, the ready ones to begin with.
  */
 @Composable
@@ -108,7 +116,9 @@ internal fun WirdScreen(
         }
 
         else -> {
-            Hub(now, { viewModel.send(it) }, aim, doors, if (progress) WirdSection.PROGRESS else WirdSection.TODAY)
+            val byPrayer by viewModel.byPrayer.collectAsStateWithLifecycle()
+            val first = if (progress) WirdSection.PROGRESS else WirdSection.TODAY
+            Hub(now, byPrayer, viewModel::layOut, { viewModel.send(it) }, aim, doors, first)
         }
     }
 }
@@ -116,6 +126,8 @@ internal fun WirdScreen(
 @Composable
 private fun Hub(
     now: WirdShown,
+    byPrayer: Boolean,
+    layOut: (byPrayer: Boolean) -> Unit,
     send: (WirdCommand) -> Unit,
     aim: (HifzPlan) -> Unit,
     doors: WirdDoors,
@@ -125,24 +137,22 @@ private fun Hub(
     var sheet by rememberSerializable { mutableStateOf<WirdSheet?>(null) }
     // Out here, as turning the phone moves the parts and each would forget its own.
     var look by rememberSerializable { mutableStateOf(WirdLook()) }
+    // `null` for today, which midnight moves on. A day chosen last week is not in the strip any more.
+    var other by rememberSaveable { mutableStateOf<Int?>(null) }
+    val day = other?.takeIf { chosen -> now.week.any { it.day == chosen } } ?: now.today
+    val today =
+        TodayDoors(doors, open = { sheet = it }, choose = { other = it.takeIf { it != now.today } }, layOut)
     var chosen by rememberSerializable { mutableStateOf<GalleryChoice?>(null) }
     val part: @Composable ColumnScope.(second: Boolean) -> Unit = { second ->
         Column(Modifier.fadesInOn(section), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (section) {
                 WirdSection.TODAY -> {
-                    if (second) {
-                        WirdTodayRest(now, send, doors) { sheet = it }
-                    } else {
-                        WirdTodayMain(now, doors) {
-                            sheet =
-                                it
-                        }
-                    }
+                    WirdTodaySection(now, day, byPrayer, second, today)
                     if (now.wirds.isEmpty()) WirdGallery(now, doors, second) { chosen = it }
                 }
 
                 WirdSection.PROGRESS -> {
-                    WirdProgressSection(now, look, { look = it }, second) { sheet = WirdSheet.Day(it) }
+                    WirdProgressSection(now, look, { look = it }, second) { sheet = it }
                 }
             }
         }
@@ -174,12 +184,12 @@ private fun Hub(
                 { section = WirdSection.entries[it] },
             )
         },
-        foot = wirdFoot(now, send, doors) { sheet = it }.takeIf { section == WirdSection.TODAY },
+        foot = wirdFoot(now, send, doors).takeIf { section == WirdSection.TODAY },
         first = { part(false) },
         second = { part(true) },
     )
     Chosen(now, chosen, send, aim, doors) { chosen = null }
-    WirdSheets(sheet, now, send, { sheet = it }) { sheet = null }
+    WirdSheets(sheet, now, send, doors, { sheet = it }) { sheet = null }
 }
 
 @Composable
@@ -187,6 +197,7 @@ private fun WirdSheets(
     sheet: WirdSheet?,
     now: WirdShown,
     send: (WirdCommand) -> Unit,
+    doors: WirdDoors,
     open: (WirdSheet) -> Unit,
     close: () -> Unit,
 ) {
@@ -196,6 +207,7 @@ private fun WirdSheets(
         is WirdSheet.Hand -> HandSheet(now, sheet, send, close)
         is WirdSheet.Pause -> PauseSheet(now.today, { send(WirdCommand.Pause(it)) }, close)
         is WirdSheet.Late -> LateWays(now, send, close)
+        is WirdSheet.One -> OneSheet(now, sheet.one, send, doors, open, close)
         is WirdSheet.Day -> DaySheet(now, sheet.day, send, open, close)
         null -> Unit
     }

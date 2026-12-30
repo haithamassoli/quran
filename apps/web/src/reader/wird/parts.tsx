@@ -1,11 +1,9 @@
-import { BookMarked, Bookmark, BookOpen, Check, FileText, Minus, Pause, Plus } from "lucide-react";
+import { BookMarked, Bookmark, BookOpen, FileText, Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { formatNumber } from "@/lib/format";
-import type { Bar, Stand, Which, WirdRecord } from "./model";
-import { Ring } from "./ring";
-import type { WirdWords } from "./words";
-import { goalOf, goalsOf, weekdayOf } from "./words";
+import type { On, Stand, Which, WirdRecord } from "./model";
+import { goalOf, goalsOf } from "./words";
 
 export const icons = {
   khatma: BookMarked,
@@ -34,34 +32,18 @@ export const keyOf = ({ kind, surah }: Which) => `${kind}-${surah}`;
 export const shareOf = ({ state, value, target }: Pick<Stand, "state" | "value" | "target">) =>
   state === "done" ? 1 : target > 0 ? value / target : 0;
 
-/** One day of the week under the large ring: a check once done, a ring as far as it got, a dash on a day of rest. */
-export function DayMark({ bar, today, words }: { bar: Bar; today: number; words: WirdWords }) {
-  const { t } = words;
-  const weekday = weekdayOf(bar.day);
-  const label = t("dayOf", { weekday: words.weekday(weekday), state: t(`state.${bar.state}`) });
-  let mark: ReactNode;
-  if (bar.state === "done")
-    mark = (
-      <span className="wird-day-done">
-        <Check aria-hidden strokeWidth={3} />
-      </span>
-    );
-  else if (bar.state === "rest") mark = <Minus className="wird-day-rest" aria-hidden />;
-  else if (bar.state === "paused") mark = <Pause className="wird-day-rest" aria-hidden />;
-  else if (bar.state === "none") mark = <span className="wird-day-none" />;
-  else mark = <Ring share={shareOf(bar)} size={30} stroke={3} />;
-  return (
-    <li
-      className="wird-day"
-      aria-label={label}
-      data-today={bar.day === today ? "" : undefined}
-      data-later={bar.day > today ? "" : undefined}
-    >
-      <span className="wird-day-mark">{mark}</span>
-      <span aria-hidden>{words.initial(weekday)}</span>
-    </li>
-  );
-}
+/** Something is asked for and is not there yet. */
+export const isPending = ({ state, target }: Stand) => state === "due" && target > 0;
+
+/** The wird the ring shows, as `WirdOn.main` of shared/core: the first still to read, or the first there is. */
+export const mainOf = ({ stands }: On): Stand | undefined => stands.find(isPending) ?? stands[0];
+
+/** How far something got, for the eye alone: the words are beside it. */
+export const Line = ({ share }: { share: number }) => (
+  <span className="wird-line thin" aria-hidden>
+    <i style={{ width: `${share * 100}%` }} />
+  </span>
+);
 
 /** − the amount +, the amount large between them. */
 export function Stepper({

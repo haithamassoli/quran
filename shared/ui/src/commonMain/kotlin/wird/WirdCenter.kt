@@ -7,18 +7,27 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
 import com.haithamassoli.aywabayan.core.reminders.isIn
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
-import com.haithamassoli.aywabayan.core.wird.WirdTaps
+import com.haithamassoli.aywabayan.core.wird.WirdKind
+import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWirdCommand
 import com.haithamassoli.aywabayan.core.wird.encodeWirdCommand
+import com.haithamassoli.aywabayan.core.wird.goalOn
 import com.haithamassoli.aywabayan.core.wird.khatmaPage
+import com.haithamassoli.aywabayan.core.wird.readOn
+import com.haithamassoli.aywabayan.core.wird.surahPage
+import com.haithamassoli.aywabayan.core.wird.surahsOn
 import com.haithamassoli.aywabayan.core.wird.toComplete
 import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.undone
+import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.data.wird.WirdRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.hifz.localDay
 import com.haithamassoli.aywabayan.ui.hifz.localDays
+import com.haithamassoli.aywabayan.ui.navigation.AppLink
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
+import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +49,7 @@ import kotlin.time.Duration.Companion.seconds
  * Keeps what lives outside the app's screens, the notification and the widget, in step with the record of the wird, and
  * takes the answers they give.
  *
- * The platforms call [answer], [add] and [settle] with no screen open, and maybe in a process started for that alone.
+ * The platforms call [answer], [tap] and [settle] with no screen open, and maybe in a process started for that alone.
  * Each returns only when the record is stored and the widget and the reminder have been told: the system may end the
  * process right after. They throw what the store throws, which Swift has to be told of.
  */
@@ -84,29 +93,64 @@ class WirdCenter internal constructor(
         val after =
             wird.update { record ->
                 taps.fold(record) { all, tap ->
-                    all.after(WirdCommand.Widget(tap.day, WirdTaps(tap.pages, tap.minutes, tap.tafsir)), day)
+                    all.after(WirdCommand.Widget(tap.day, tap.taps), day)
                 }
             }
         if (after != before) delivery.publish()
     }
 
-    /** One tap on the + of a widget that can reach the record: [step] more of [tap] ([WirdCardDay]). */
+    /**
+     * One press in a widget that can reach the record: [by] more of [tap] ([WirdCardRow.tap]), less than 0 to take it
+     * back. A surah is marked as read by 1 and no longer by -1. One this version does not know does nothing.
+     *
+     * [shown] is the day the widget was drawn for. Pressed after midnight it can still show a surah of the day before:
+     * the mark is of that day if the new one does not ask for it, or has no mark to take back.
+     *
+     * [row] is the wird pressed ([WirdCardRow.id]). A khatma takes back only pages of its own, however quickly the −
+     * is pressed again.
+     */
     @Throws(Exception::class)
-    suspend fun add(
+    suspend fun tap(
         tap: String,
-        step: Int,
+        by: Int,
+        shown: Int = today(),
+        row: String = "",
     ) {
         settle()
-        // A card of a surah has no +, but one drawn before can still be tapped.
-        if (tap == SURAH) return
-        val day = today()
-        send(
-            when (tap) {
-                PAGES -> WirdCommand.Add(day, pages = step)
-                MINUTES -> WirdCommand.Add(day, minutes = step)
-                else -> WirdCommand.Add(day, tafsir = step)
-            },
-        )
+        val local = today()
+        val surah = surahOf(tap)
+        if (surah == null && tap !in COUNTED) return
+        wird.update { record ->
+            val add =
+                when {
+                    surah != null -> record.marked(surah, by, local, shown)
+                    tap == MINUTES -> WirdCommand.Add(local, minutes = by)
+                    tap == TAFSIR -> WirdCommand.Add(local, tafsir = by)
+                    row != idOf(WirdKind.KHATMA) -> WirdCommand.Add(local, pages = by)
+                    else -> WirdCommand.Add(local, pages = maxOf(by, -record.readOn(record.today(local)).hand.size))
+                }
+            add?.let { record.after(it, local) } ?: record
+        }
+        delivery.publish()
+    }
+
+    private fun WirdRecord.marked(
+        surah: Int,
+        by: Int,
+        local: Int,
+        shown: Int,
+    ): WirdCommand.Add? {
+        val days = listOfNotNull(today(local), shown.takeIf { it < local })
+        val day =
+            when {
+                // Of the one drawn alone: its mark is what the reader saw, also when it is gone by a second press.
+                by < 0 -> days.last().takeIf { surah in readOn(it).handSurahs }
+
+                days.size == 1 -> days.single()
+
+                else -> days.firstOrNull { asksFor(surah, it) }
+            }
+        return day?.let { WirdCommand.Add(it, surahs = listOf(if (by < 0) -surah else surah)) }
     }
 
     /**
@@ -162,6 +206,35 @@ class WirdCenter internal constructor(
         return record.khatmaPage(record.today(today()))
     }
 
+    /**
+     * Where the wird [id] of a widget's row ([WirdCardRow.id]) goes on from now; «وردي» itself for one the reader has
+     * given up since the widget was drawn.
+     */
+    internal suspend fun goOn(id: String): AppLink {
+        logger.attempt("take in the taps of the wird's widget") { settle() }
+        val record = wird.record.first()
+        val day = record.today(today())
+        val surah = id.substringAfter(':', "").toIntOrNull()
+        val kind = WirdKind.entries.find { it.name.lowercase() == id.substringBefore(':') }
+        return when {
+            kind == WirdKind.KHATMA -> {
+                record.khatmaPage(day)?.let { WirdReadLink(it) }
+            }
+
+            surah != null && surah in record.surahsOn(day) -> {
+                WirdReadLink(record.surahPage(surah, day))
+            }
+
+            kind == WirdKind.READING || kind == WirdKind.TAFSIR -> {
+                record.goalOn(kind, day)?.let { WirdReadLink(tafsir = kind == WirdKind.TAFSIR) }
+            }
+
+            else -> {
+                null
+            }
+        } ?: AppShortcut.WIRD
+    }
+
     private suspend fun paused(
         day: Int,
         days: Int,
@@ -176,7 +249,13 @@ class WirdCenter internal constructor(
         delivery.publish()
     }
 
+    private fun WirdRecord.asksFor(
+        surah: Int,
+        day: Int,
+    ): Boolean = wirdOn(this, day, day).stands.any { it.surah == surah }
+
     private companion object {
+        val COUNTED = setOf(PAGES, MINUTES, TAFSIR)
         const val SHORT_PAUSE = 3
         const val WEEK_PAUSE = 7
         val SETTLING = 1.seconds

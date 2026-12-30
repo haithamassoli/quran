@@ -1,6 +1,7 @@
 plugins {
     id("aywabayan.android.application")
     id("androidx.baselineprofile")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // When a pack has been built, its `quran-data/` folder becomes the APK asset folder `quran-data/`; builds
@@ -168,6 +169,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.koin.android)
+    implementation(libs.kotlinx.serialization.json)
     // Compiles the baseline profile on install where the store does not (sideloads, local builds).
     implementation(libs.androidx.profileinstaller)
     baselineProfile(projects.apps.benchmark)

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { celebrate } from "../notice";
 import { type Shown, useWirdCount } from "./count";
-import { icons, shareOf } from "./parts";
+import { icons, mainOf, shareOf } from "./parts";
 import { Ring } from "./ring";
 import { useWird } from "./store";
 import { useWirdWords } from "./words";
@@ -38,7 +38,7 @@ export function WirdChip({
   const { on } = useWird();
   const words = useWirdWords();
   const { t } = words;
-  const stand = on.stands[0];
+  const stand = mainOf(on);
   if (!stand || on.paused) return instead;
   const label =
     stand.state === "done"

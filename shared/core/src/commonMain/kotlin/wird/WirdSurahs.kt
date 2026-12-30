@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.core.wird
 
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
-import kotlinx.serialization.Serializable
 
 // The wirds that are a surah on days of its own: its pages, when all of them were read, and how it stands on a day.
 
@@ -33,6 +32,19 @@ fun WirdRecord.surahPage(
 ): Int {
     val seen = if (days.lastOrNull()?.day == today) now.seen else emptySet()
     return surahPages(surah).run { firstOrNull { it !in seen } ?: first }
+}
+
+/**
+ * How many pages of [surah] the app itself saw read on [day]: all of them once it was read whole, however it was
+ * marked by hand.
+ */
+fun WirdRecord.surahSeen(
+    surah: Int,
+    day: Int,
+): Int {
+    val pages = surahPages(surah)
+    val seen = if (day == days.lastOrNull()?.day) pages.count { it in now.seen } else 0
+    return if (surah in readOn(day).surahs) pages.count() else seen.coerceAtMost(pages.count() - 1)
 }
 
 internal fun WirdRecord.withSurah(
@@ -69,7 +81,7 @@ internal fun WirdRecord.stand(
     val pages = surahPages(surah)
     val done = surah in read.surahs || surah in read.handSurahs
     val asked = (goal?.on(day) ?: 0) > 0
-    val seen = if (day >= today && day == days.lastOrNull()?.day) pages.count { it in now.seen } else 0
+    val seen = if (day >= today) surahSeen(surah, day) else 0
     val state =
         when {
             goal == null -> WirdState.NONE
@@ -79,23 +91,9 @@ internal fun WirdRecord.stand(
             else -> unfinished(seen, day >= today || goals.isFirst(goal, day))
         }
     val size = pages.count()
-    val value = if (done) size else seen.coerceAtMost(size - 1)
+    val value = if (done) size else seen
     return WirdStand(WirdKind.SURAH, state, pages = true, value, if (asked) size else 0, surah)
 }
-
-/** A surah and the day it is next asked for. */
-@Serializable
-data class WirdNext(
-    val surah: Int,
-    val day: Int,
-)
-
-/** The first surah of the days after [today], for a day that asks for nothing. */
-fun WirdRecord.nextSurah(today: Int): WirdNext? =
-    (today + 1..today + DAYS_IN_WEEK).firstNotNullOfOrNull { day ->
-        val stand = wirdOn(this, day, today).takeUnless { it.paused }?.stands?.find { it.kind == WirdKind.SURAH }
-        stand?.surah?.let { WirdNext(it, day) }
-    }
 
 /** The days of the week [surah] is read on, 0 for Sunday; none without it. */
 fun WirdRecord.surahDays(

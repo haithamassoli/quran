@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { counted, formatNumber } from "@/lib/format";
 import { listSurahs } from "@/lib/quran";
 import { dateNear, dayDate, weekdayName, weekOrder } from "../plan-days";
-import type { Goal, Stand, Which, WirdRecord } from "./model";
+import type { Agenda, Goal, Item, Stand, Which, WirdRecord } from "./model";
 
 const surahs = listSurahs();
 
@@ -26,6 +26,26 @@ export function useWirdWords() {
   /** «١٠ من ٢٠ صفحة». */
   const progress = ({ value, target, pages }: Pick<Stand, "value" | "target" | "pages">) =>
     t("progressOf", { value: formatNumber(value), target: amountAfter(target, pages) });
+  /** «ص ٣٦٢–٣٨١». */
+  const pagesAt = (first: number, last: number) =>
+    t("pageRange", {
+      range: first === last ? formatNumber(first) : `${formatNumber(first)}–${formatNumber(last)}`,
+    });
+  /** The pages of an item, unless some between them were read before: a range would ask for those again. */
+  const where = ({ stand: { state, target, value }, first, last }: Item) => {
+    const count = state === "done" ? value : target - value;
+    return first !== null && last !== null && last - first < count
+      ? pagesAt(first, last)
+      : undefined;
+  };
+  /** «كل يوم», «الجمعة», «السبت، الاثنين»: 0 for Sunday. */
+  const days = (weekdays: number[]) =>
+    weekdays.length === 7
+      ? t("everyDay")
+      : weekOrder
+          .filter((day) => weekdays.includes(day))
+          .map(weekdayName)
+          .join("، ");
   const surah = (number: number) =>
     t("surahName", { name: surahs[number - 1]?.nameArabic ?? formatNumber(number) });
   return {
@@ -33,14 +53,26 @@ export function useWirdWords() {
     n: counted,
     /** «الختمة», «سورة الكهف». */
     name: ({ kind, surah: number }: Which) => (number ? surah(number) : t(`kind.${kind}`)),
-    /** «كل يوم», «الجمعة», «السبت، الاثنين»: 0 for Sunday. */
-    days: (weekdays: number[]) =>
-      weekdays.length === 7
-        ? t("everyDay")
-        : weekOrder
-            .filter((day) => weekdays.includes(day))
-            .map(weekdayName)
-            .join("، "),
+    days,
+    /** «كل جمعة», «كل يوم إلا الجمعة», «السبت، الاثنين»: the days said in a sentence of their own. */
+    often: (weekdays: number[]) => {
+      const [only = 0] = weekdays;
+      if (weekdays.length === 1) return t(`each.${String(only) as "0"}`);
+      if (weekdays.length < 6 || weekdays.length === 7) return days(weekdays);
+      const rest = weekOrder.find((day) => !weekdays.includes(day)) ?? 0;
+      return t("everyDayBut", { day: weekdayName(rest) });
+    },
+    pagesAt,
+    where,
+    /** «٢٠ صفحة · ص ٣٦٢–٣٨١»: what a wird asks and where. Once it is begun, what is left: its pages are those to read. */
+    portion: (item: Item) => {
+      const { target, value, pages, state } = item.stand;
+      if (!target) return t("noAmount");
+      const place = where(item);
+      return place && value > 0 && state !== "done"
+        ? `${t("portionLeft", { pages: amount(target - value, pages) })} · ${place}`
+        : [amount(target, pages), place].filter(Boolean).join(" · ");
+    },
     amount,
     amountAfter,
     progress,
@@ -62,6 +94,20 @@ export function useWirdWords() {
     dayMonth: (day: number) => dayDate(day, { day: "numeric", month: "long" }),
     /** «٢٧ ديسمبر», with its year when that is not this one. */
     date: dateNear,
+    /** «٢٧». */
+    dayNumber: (day: number) => dayDate(day, { day: "numeric" }),
+    /** «غدًا», «أمس», «اليوم», or the day of the week. */
+    dayName: (day: number, today: number) =>
+      day === today
+        ? t("tab.today")
+        : day === today + 1
+          ? t("tomorrow")
+          : day === today - 1
+            ? t("yesterday")
+            : weekdayName(weekdayOf(day)),
+    /** «١ يناير، ٤ أوراد». */
+    dayLine: ({ day, items }: Agenda, today: number) =>
+      `${dateNear(day, today)}، ${items.length ? t("wirdsCount", counted(items.length)) : t("state.none")}`,
     /** «ديسمبر». */
     month: (day: number) => dayDate(day, { month: "long" }),
     year: (day: number) => dayDate(day, { year: "numeric" }),

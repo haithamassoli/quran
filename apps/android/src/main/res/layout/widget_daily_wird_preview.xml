@@ -1,45 +1,112 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» in the widget picker. Apart from widget_daily_wird, whose days are the reader's own. -->
+<!-- «وردي» in the widget picker: a day begun. Apart from widget_daily_wird_list, whose rows are the reader's own. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/WidgetPanel"
     android:orientation="vertical">
     <LinearLayout
         android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingBottom="4dp">
+        <TextView
+            style="@style/WidgetWirdName"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/widget_daily_wird"
+            android:textSize="16sp" />
+        <TextView
+            style="@style/WidgetWirdLine"
+            android:layout_width="wrap_content"
+            android:text="@string/widget_daily_wird_sample_stand" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="3"
+        android:layout_margin="1dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_tile_top"
         android:baselineAligned="false"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetRingFrame">
-            <ImageView
-                style="@style/WidgetRing"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_ring_sample" />
-            <TextView
-                style="@style/WidgetRingNumber"
-                android:text="@string/widget_daily_wird_sample_count" />
-        </FrameLayout>
-        <!-- Nested weights cost nothing here: each child of a weight is 0dp, and so measured once. -->
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp">
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
             android:layout_weight="1"
             android:orientation="vertical"
             tools:ignore="NestedWeights">
             <TextView
-                style="@style/WidgetText.Title"
-                android:text="@string/widget_daily_wird"
-                android:textSize="22sp" />
+                style="@style/WidgetWirdName"
+                android:text="@string/widget_daily_wird_sample_khatma" />
             <TextView
-                style="@style/WidgetText.Label"
-                android:maxLines="2"
-                android:text="@string/widget_daily_wird_sample"
-                android:textSize="15sp" />
+                style="@style/WidgetWirdLine"
+                android:text="@string/widget_daily_wird_sample_khatma_line"
+                android:textSize="12sp" />
         </LinearLayout>
         <ImageView
-            style="@style/WidgetWirdAdd"
-            android:contentDescription="@string/widget_daily_wird_add_page" />
+            style="@style/WidgetWirdButton"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_margin="1dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_tile_middle"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            tools:ignore="NestedWeights">
+            <TextView
+                style="@style/WidgetWirdName"
+                android:text="@string/widget_daily_wird_sample_reading" />
+            <TextView
+                style="@style/WidgetWirdLine"
+                android:text="@string/widget_daily_wird_sample_reading_line"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <ImageView
+            style="@style/WidgetWirdButton"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_margin="1dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_tile_bottom"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            tools:ignore="NestedWeights">
+            <TextView
+                style="@style/WidgetWirdName"
+                android:text="@string/widget_daily_wird_sample_surah" />
+            <TextView
+                style="@style/WidgetWirdLine"
+                android:text="@string/widget_daily_wird_sample_surah_line"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <ImageView
+            style="@style/WidgetWirdButton.Quiet"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_check" />
     </LinearLayout>
 </LinearLayout>

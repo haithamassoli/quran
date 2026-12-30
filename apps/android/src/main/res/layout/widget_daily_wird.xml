@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- «وردي» four cells wide: the ring, the name and what is asked, the +, and the days of the week under them. -->
+<!-- «وردي» four cells wide: one wird: its ring, its name and what is asked, its
+     buttons, and the days of the week under them. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@android:id/background"
@@ -12,7 +13,9 @@
         android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-        <FrameLayout style="@style/WidgetRingFrame">
+        <FrameLayout
+            android:id="@+id/wird_ring_frame"
+            style="@style/WidgetRingFrame">
             <ImageView
                 android:id="@+id/wird_track"
                 style="@style/WidgetRing"
@@ -39,22 +42,24 @@
             tools:ignore="NestedWeights">
             <TextView
                 android:id="@+id/wird_title"
-                style="@style/WidgetText.Title"
+                style="@style/WidgetWirdName"
                 android:text="@string/widget_daily_wird"
                 android:textSize="22sp" />
             <TextView
                 android:id="@+id/wird_detail"
-                style="@style/WidgetText.Label"
+                style="@style/WidgetWirdLine"
                 android:maxLines="2"
-                android:text="@string/widget_daily_wird_sample"
-                android:textSize="15sp" />
+                android:textSize="14sp" />
         </LinearLayout>
-        <ImageView
-            android:id="@+id/wird_add"
-            style="@style/WidgetWirdAdd"
-            android:contentDescription="@string/widget_daily_wird_add_page" />
+        <!-- What the wird has: + and −, or a check (WirdWidgetParts). -->
+        <LinearLayout
+            android:id="@+id/wird_buttons"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal" />
     </LinearLayout>
-    <!-- The cells are added from the right, Saturday first (WirdWidgetViews). -->
+    <!-- The cells are added from the right, Saturday first (WirdWeekViews). -->
     <LinearLayout
         android:id="@+id/wird_days"
         android:layout_width="match_parent"

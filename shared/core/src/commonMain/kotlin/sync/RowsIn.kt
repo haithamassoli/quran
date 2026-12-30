@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.wird.WirdNow
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdTaps
+import com.haithamassoli.aywabayan.core.wird.erased
 import com.haithamassoli.aywabayan.core.wird.repaired
 import kotlinx.serialization.json.JsonElement
 
@@ -61,7 +62,10 @@ internal fun WirdRecord.changed(changes: Map<String, JsonElement?>): WirdRecord 
             .map { WirdDayRow(it, now.takeIf { _ -> it.day == last }) }
             .with(changes.of(Kinds.wirdDay)) { it.read.day }
             .map { it.copy(read = it.read.copy(taps = taps[it.read.day] ?: WirdTaps())) }
-            .sortedBy { it.read.day }
+            // A day erased on another device keeps the counts of this one's widget, as the record erased here does.
+            .let { kept ->
+                kept + erased().days.filter { day -> kept.none { it.read.day == day.day } }.map(::WirdDayRow)
+            }.sortedBy { it.read.day }
     return WirdRecord(
         reading = goals.reading,
         tafsir = goals.tafsir,

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «وردي» with all the wirds of the day: how many are done, the week where it is high enough, a row for each. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/WidgetPanel"
+    android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="true"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp"
+        android:paddingBottom="4dp">
+        <TextView
+            android:id="@+id/wird_title"
+            style="@style/WidgetWirdName"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:text="@string/widget_daily_wird"
+            android:textSize="16sp" />
+        <TextView
+            android:id="@+id/wird_stand"
+            style="@style/WidgetWirdLine"
+            android:layout_width="wrap_content"
+            android:layout_marginStart="8dp" />
+    </LinearLayout>
+    <!-- The cells are added from the right, Saturday first (WirdWeekViews). -->
+    <LinearLayout
+        android:id="@+id/wird_days"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginBottom="4dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/wird_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+    <!-- Under a few wirds of a high widget: the ready ones (WirdGrid). -->
+    <TextView
+        android:id="@+id/wird_new"
+        style="@style/WidgetWirdLine"
+        android:layout_height="48dp"
+        android:gravity="center"
+        android:paddingHorizontal="8dp"
+        android:text="@string/widget_daily_wird_new"
+        android:textColor="@color/widget_accent"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/wird_note"
+        style="@style/WidgetWirdLine"
+        android:paddingHorizontal="8dp"
+        android:paddingTop="4dp"
+        android:visibility="gone" />
+</LinearLayout>

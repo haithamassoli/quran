@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.reading
 
 import com.haithamassoli.aywabayan.ui.wird.WirdCardDay
+import com.haithamassoli.aywabayan.ui.wird.WirdCardRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -8,7 +9,7 @@ import kotlin.test.assertNull
 /** The widget turns at midnight from what was delivered days before, with no app to ask. */
 class WirdWeekTest {
     /** As WirdWords delivers them: from the Saturday of the week of the delivery, weeks ahead. */
-    private val delivered = (SATURDAY..SATURDAY + 40).map { day(it, "due", value = 0) }
+    private val delivered = (SATURDAY..SATURDAY + 40).map { day(it, "due") }
 
     @Test
     fun theWidgetTakesTodayAndItsWeekByTheDate() {
@@ -29,22 +30,25 @@ class WirdWeekTest {
 
     @Test
     fun eachDayIsMarkedByWhatItAsksAndWhatWasRead() {
-        assertEquals(DayMark.DONE, day(0, "done", value = 15).mark)
-        assertEquals(DayMark.PART, day(0, "part", value = 5).mark)
+        assertEquals(DayMark.DONE, day(0, "done", share = 1.0).mark)
+        assertEquals(DayMark.PART, day(0, "part", share = 0.3).mark)
         // A day delivered as today's and passed since is still «due»: what was read still shows.
-        assertEquals(DayMark.PART, day(0, "due", value = 5).mark)
-        assertEquals(DayMark.EMPTY, day(0, "missed", value = 0).mark)
-        assertEquals(DayMark.DONE, day(0, "open", value = 3, target = 0).mark)
-        assertEquals(DayMark.EMPTY, day(0, "open", value = 0, target = 0).mark)
-        for (state in listOf("rest", "paused", "none")) assertEquals(DayMark.REST, day(0, state, value = 0).mark)
+        assertEquals(DayMark.PART, day(0, "due", share = 0.3).mark)
+        assertEquals(DayMark.EMPTY, day(0, "missed").mark)
+        assertEquals(DayMark.DONE, day(0, "open", share = 1.0, rows = listOf(wird("reading", "open", value = 3))).mark)
+        assertEquals(DayMark.EMPTY, day(0, "open", rows = listOf(wird("reading", "open"))).mark)
+        // A past day of an open wird has no rows: it was read or not, and is never called missed.
+        assertEquals(DayMark.DONE, day(0, "open", share = 1.0).mark)
+        assertEquals(DayMark.REST, day(0, "open").mark)
+        for (state in listOf("rest", "paused", "none")) assertEquals(DayMark.REST, day(0, state).mark)
     }
 
     private fun day(
         day: Int,
         state: String,
-        value: Int,
-        target: Int = 15,
-    ) = WirdCardDay(day, state, value, target, "", "", "minutes", 5, 0)
+        share: Double = 0.0,
+        rows: List<WirdCardRow> = emptyList(),
+    ) = WirdCardDay(day, state, done = 0, asked = 1, share, finished = "", note = "", rows)
 
     private companion object {
         /** 2026-12-19. */

@@ -1,6 +1,7 @@
 import { Bell, Pause, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { wirdSurahPage } from "@/lib/quran";
 import type { HifzOffer, Plan } from "../hifz/model";
 import { Lead, Lines, Rows } from "../hifz/parts";
 import { remindersOffered } from "../reminders/present";
@@ -9,28 +10,24 @@ import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { sidewaysQuery, useMedia } from "../window-shape";
 import { Custom } from "./custom";
+import { Detail } from "./detail";
 import { GoalEdit, KhatmaEdit, SurahEdit } from "./edit";
 import { Gallery, GalleryGoal, HifzPreview, offersOf, Preview } from "./gallery";
 import { ByHand } from "./hand";
-import {
-  type Command,
-  type Offer,
-  offerNow,
-  type Progress as Period,
-  type PlanCommand,
-  type Which,
-} from "./model";
-import { Halves, icons, keyOf, Tabs, wirdsOf } from "./parts";
+import { type Command, type Offer, offerNow, type PlanCommand, type Which } from "./model";
+import { Halves, icons, keyOf, mainOf, Tabs, wirdsOf } from "./parts";
 import { Progress } from "./progress";
 import { useWird } from "./store";
 import { AddWird, Today } from "./today";
-import { goalSummary, useWirdWords } from "./words";
+import { goalOf, goalSummary, useWirdWords } from "./words";
 import "../plan.css";
 import "./wird.css";
 
 type Tab = "today" | "progress";
 type Screen =
   | { at: "home" }
+  /** All about one of the wirds. */
+  | { at: "wird"; which: Which }
   /** The wirds to begin, for a reader who has one already: without any, they are the home itself. */
   | { at: "gallery" }
   | { at: "memorize"; template: HifzOffer["template"] }
@@ -73,7 +70,7 @@ export function WirdSheet({
   first?: Tab;
 }) {
   const wird = useWird();
-  const { record, on, khatma, today, book, send, next } = wird;
+  const { record, on, khatma, today, book, send } = wird;
   const words = useWirdWords();
   const { t } = words;
   const goal = useTranslations("Hifz")("goal");
@@ -81,6 +78,8 @@ export function WirdSheet({
   const reminders = useTranslations("Reminders");
   const wirds = wirdsOf(record);
   const [tab, setTab] = useState<Tab>(first ?? "today");
+  /** The day looked at, unless it is today, which is another one after midnight. */
+  const [day, setDay] = useState<number>();
   /** The screens on the way to the one shown, which is the last. */
   const [way, setWay] = useState<Screen[]>([
     { at: onBack && !first && wirds.length ? "wirds" : "home" } as Screen,
@@ -95,6 +94,8 @@ export function WirdSheet({
   };
   const body = useRef<HTMLDivElement>(null);
   const sideways = useMedia(sidewaysQuery);
+  // Where the halves of a screen are beside each other (wird.css), with a little over for the edges of the sheet.
+  const wide = useMedia("(min-width: 52rem)");
   const [bar, setBar] = useState<HTMLElement | null>(null);
   // With nothing to look back at there are no tabs, and the way out of «تقدّمي» would be gone.
   const begun = book.begun();
@@ -104,18 +105,23 @@ export function WirdSheet({
   useEffect(() => {
     body.current?.scrollTo(0, 0);
   }, [place]);
-  const main = on.stands[0];
-  // On a day that asks for nothing, the week of the surah that comes next.
-  const lead: Which | null = main ?? (next && { kind: "surah", surah: next.surah });
-  const week = lead
-    ? (JSON.parse(book.progress(lead.kind, "week", 0, today, lead.surah)) as Period)
-    : null;
+  const main = mainOf(on);
   const begin = (command: Command) => {
     if (!send(command)) return;
     setTab("today");
     home();
   };
   const pagesFirst = main?.pages === true;
+  /** Back to the page the wird goes on from, for those that have one, or to the tafsir. */
+  const goOn = ({ kind, surah }: Which) =>
+    onRead(
+      surah
+        ? wirdSurahPage(book, surah, today)
+        : kind === "khatma" && khatma?.finished === null
+          ? khatma.next
+          : undefined,
+      kind === "tafsir",
+    );
   const leave =
     way.length > 1 ? () => setWay(way.slice(0, -1)) : editing || first ? onBack : undefined;
   const saved = editing && onBack ? onBack : home;
@@ -132,11 +138,13 @@ export function WirdSheet({
               ? t("add")
               : screen.at === "custom"
                 ? t("custom")
-                : screen.at === "edit"
-                  ? screen.which.kind === "surah"
-                    ? words.name(screen.which)
-                    : t(`editKind.${screen.which.kind}`)
-                  : t("title");
+                : screen.at === "wird"
+                  ? words.name(screen.which)
+                  : screen.at === "edit"
+                    ? screen.which.kind === "surah"
+                      ? words.name(screen.which)
+                      : t(`editKind.${screen.which.kind}`)
+                    : t("title");
   const gallery = (
     <Gallery
       wird={wird}
@@ -214,26 +222,21 @@ export function WirdSheet({
             ) : shown === "today" ? (
               <Today
                 wird={wird}
-                sideways={sideways}
-                week={week}
+                beside={sideways || wide}
                 words={words}
-                add={(kind) =>
-                  go({
-                    at: "hand",
-                    tafsir: kind === "tafsir",
-                    pages: kind === "khatma" || pagesFirst,
-                  })
-                }
+                day={day ?? today}
+                pick={(next) => setDay(next === today ? undefined : next)}
+                open={(which) => go({ at: "wird", which })}
+                goOn={goOn}
                 addWird={() => go({ at: "gallery" })}
                 openHifz={onHifz}
                 again={() => go({ at: "custom" })}
-                readOn={onRead}
                 byHand={() =>
                   go({ at: "hand", tafsir: main?.kind === "tafsir", pages: pagesFirst })
                 }
               />
             ) : (
-              <Progress wird={wird} main={lead ?? undefined} words={words} sideways={sideways} />
+              <Progress wird={wird} words={words} sideways={sideways} />
             )}
           </>
         )}
@@ -258,6 +261,22 @@ export function WirdSheet({
             missing={gallery}
             customize={(start) => go({ at: "goal", start })}
             done={onHifz}
+          />
+        )}
+        {screen.at === "wird" && (
+          <Detail
+            which={screen.which}
+            wird={wird}
+            words={words}
+            goOn={goOn}
+            add={(kind) =>
+              go({
+                at: "hand",
+                tafsir: kind === "tafsir",
+                pages: kind === "khatma" || goalOf(record, screen.which)?.unit === "pages",
+              })
+            }
+            edit={() => go({ at: "edit", which: screen.which })}
           />
         )}
         {screen.at === "goal" && (

@@ -66,7 +66,7 @@ export interface Stand extends Which {
 
 export interface On {
   day: number;
-  /** The khatma first, then the reading, the tafsir and the surahs of the day; the first is the main one. */
+  /** The khatma first, then the reading, the tafsir and the surahs of the day (parts.tsx `mainOf`). */
   stands: Stand[];
   read: Day;
   paused: boolean;
@@ -74,7 +74,77 @@ export interface On {
   done: boolean;
 }
 
-export interface Bar {
+/** All the wirds of a day as one: how many are done of those asked for, and how much of them all, from 0 to 1. */
+interface Whole {
+  state: State;
+  done: number;
+  asked: number;
+  share: number;
+}
+
+/** A wird of a day and its pages: from the first still to read, or all of them once it is done. */
+export interface Item {
+  stand: Stand;
+  first: number | null;
+  last: number | null;
+}
+
+/** A wird the day does not ask for, and the next [day] that does. */
+export interface Later extends Which {
+  day: number;
+  /** 0 for Sunday. */
+  weekdays: number[];
+}
+
+export interface Agenda {
+  day: number;
+  /** What is still to read first. */
+  items: Item[];
+  /** The soonest first. */
+  later: Later[];
+  whole: Whole;
+  until: number | null;
+}
+
+/** A day of a week or a month, or a month of a year by its first day. */
+export interface Square {
+  day: number;
+  whole: Whole;
+}
+
+/** All the wirds over a period. */
+export interface Board {
+  first: number;
+  last: number;
+  /** One wird over the days of a week or a month; none over a year. */
+  lines: (Which & { cells: Stand[] })[];
+  days: Square[];
+  /** Days on which every wird was done, of those that asked for any. */
+  done: number;
+  asked: number;
+  commitment: number | null;
+  minutes: number;
+  tafsir: number;
+  read: number;
+  earlier: boolean;
+}
+
+/** What of a wird is suggested after a prayer. */
+interface Part extends Which {
+  amount: number;
+  pages: boolean;
+  done: boolean;
+  first: number | null;
+  last: number | null;
+}
+
+export interface Stop {
+  /** 0 for Fajr. */
+  prayer: number;
+  parts: Part[];
+}
+
+interface Bar {
   day: number;
   value: number;
   target: number;

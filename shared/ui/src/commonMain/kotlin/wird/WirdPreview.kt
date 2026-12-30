@@ -1,17 +1,19 @@
 package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,13 +22,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.reminders.wirdTime
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
@@ -35,6 +38,7 @@ import com.haithamassoli.aywabayan.core.wird.WirdOffer
 import com.haithamassoli.aywabayan.core.wird.WirdOutlook
 import com.haithamassoli.aywabayan.core.wird.WirdTemplate
 import com.haithamassoli.aywabayan.core.wird.offers
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdOutlook
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
@@ -42,7 +46,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
 import com.haithamassoli.aywabayan.ui.designsystem.components.RoundGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
-import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
@@ -156,14 +159,7 @@ private fun WirdPreview(
         val facts = outlook.facts(command, now.today)
         if (facts.isNotEmpty()) {
             RoundGroup {
-                for ((label, value) in facts) {
-                    SegmentedListItem(
-                        shapes = ListItemDefaults.shapes(),
-                        colors = settingsItemColors(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        trailingContent = { Text(value, style = MaterialTheme.typography.titleMediumEmphasized) },
-                    ) { Text(stringResource(label)) }
-                }
+                for ((label, value) in facts) FactRow(label, value)
             }
         }
         if (!sideways) starts()

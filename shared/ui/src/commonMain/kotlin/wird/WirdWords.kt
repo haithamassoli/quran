@@ -2,16 +2,14 @@ package com.haithamassoli.aywabayan.ui.wird
 
 import com.haithamassoli.aywabayan.core.reminders.WirdAlert
 import com.haithamassoli.aywabayan.core.reminders.WirdAnswer
+import com.haithamassoli.aywabayan.core.reminders.part
 import com.haithamassoli.aywabayan.core.reminders.wirdAsks
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdStand
-import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.today
-import com.haithamassoli.aywabayan.core.wird.weekStart
 import com.haithamassoli.aywabayan.core.wird.weekdayOf
-import com.haithamassoli.aywabayan.core.wird.wirdOn
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.DateWords
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
@@ -31,81 +29,27 @@ import com.haithamassoli.aywabayan.ui.resources.wird_answer_week
 import com.haithamassoli.aywabayan.ui.resources.wird_answered_pause
 import com.haithamassoli.aywabayan.ui.resources.wird_answered_read
 import com.haithamassoli.aywabayan.ui.resources.wird_answered_read_body
-import com.haithamassoli.aywabayan.ui.resources.wird_done
-import com.haithamassoli.aywabayan.ui.resources.wird_of_minutes
-import com.haithamassoli.aywabayan.ui.resources.wird_open_minutes
-import com.haithamassoli.aywabayan.ui.resources.wird_open_pages
-import com.haithamassoli.aywabayan.ui.resources.wird_paused
 import com.haithamassoli.aywabayan.ui.resources.wird_paused_until
-import com.haithamassoli.aywabayan.ui.resources.wird_rest
 import com.haithamassoli.aywabayan.ui.resources.wird_tomorrow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 /**
- * What the widget and the notification of the wird say, worked out weeks ahead: the system shows them when the app is
+ * What the widget ([cards]) and the notification of the wird say, worked out weeks ahead: the system shows them when the app is
  * not there to ask. [read] reads a string with its arguments, with no composition around.
  */
 internal class WirdWords(
     private val read: suspend (StringResource, Array<out Any>) -> String = { text, values -> getString(text, *values) },
 ) {
-    private suspend fun say(
+    suspend fun say(
         text: StringResource,
         vararg values: Any,
     ) = read(text, values)
 
-    /** The week of [local] from its first day, and the days after today. The day itself is the record's own. */
-    suspend fun cards(
-        record: WirdRecord,
-        local: Int,
-    ): List<WirdCardDay> {
-        val today = record.today(local)
-        val shown =
-            (today..today + DAYS_AHEAD).firstNotNullOfOrNull { wirdOn(record, it, today).main?.kind }
-                ?: return emptyList()
-        return (weekStart(local)..local + DAYS_AHEAD).map { day ->
-            // A day lived twice on a trip shows the later one's reading, where the next minutes are counted too.
-            val on = wirdOn(record, if (day == local) today else day, today)
-            // The week behind is of one wird, of several surahs the one the day asks for. A day to come has its own first:
-            // the khatma of Ramadan may begin, or one end, before the app is there to ask again.
-            val stand =
-                on.main?.takeIf { day > local }
-                    ?: on.stands.find { it.kind == shown }
-                    ?: WirdStand(shown, WirdState.NONE, shown == WirdKind.KHATMA)
-            val (tap, step, tapped) =
-                when {
-                    // A surah is read or it is not: there is nothing for a + to add.
-                    stand.kind == WirdKind.SURAH -> Triple(SURAH, 0, 0)
-
-                    stand.kind == WirdKind.TAFSIR -> Triple(TAFSIR, MINUTES_A_TAP, on.read.taps.tafsir)
-
-                    stand.pages -> Triple(PAGES, 1, on.read.taps.pages)
-
-                    else -> Triple(MINUTES, MINUTES_A_TAP, on.read.taps.minutes)
-                }
-            WirdCardDay(
-                day = day,
-                state = stand.state.name.lowercase(),
-                value = stand.value,
-                target = stand.target,
-                detail = stand.detail(),
-                done = say(Res.string.wird_done),
-                tap = tap,
-                step = step,
-                tapped = tapped,
-                alone = on.stands.none { it.pending && it != stand && it.surah == null },
-            )
-        }
-    }
-
-    private suspend fun WirdStand.detail(): String =
-        when (state) {
-            WirdState.NONE, WirdState.REST -> say(Res.string.wird_rest)
-            WirdState.PAUSED -> say(Res.string.wird_paused)
-            WirdState.DONE -> say(Res.string.wird_done)
-            WirdState.OPEN -> say(if (pages) Res.string.wird_open_pages else Res.string.wird_open_minutes)
-            else -> surah?.let { named(it) } ?: say(Res.string.wird_of_minutes, counted(target, formsAfter(pages)))
-        }
+    suspend fun nameOf(
+        kind: WirdKind,
+        surah: Int?,
+    ): String = if (surah == null) say(kind.label) else named(surah)
 
     /** «سورة الكهف». */
     private suspend fun named(surah: Int) = say(Res.string.recite_surah, surahName(surah))
@@ -171,13 +115,13 @@ internal class WirdWords(
     )
 
     /** «١٥ دقيقة», «٤ صفحات». */
-    private suspend fun counted(
+    suspend fun counted(
         n: Int,
         forms: CountForms,
     ): String = say(forms.of(n), n.toArabicIndicDigits())
 
     /** «الأحد» for a day of the coming week, «غدًا» for the next one, and the date for one further off or past. */
-    private suspend fun dayName(
+    suspend fun dayName(
         day: Int,
         today: Int,
     ): String =
@@ -188,11 +132,5 @@ internal class WirdWords(
         }
 }
 
-internal const val PAGES = "pages"
-internal const val MINUTES = "minutes"
-internal const val TAFSIR = "tafsir"
-internal const val SURAH = "surah"
-private const val MINUTES_A_TAP = 5
-
 /** As far as the reminders are planned. */
-private const val DAYS_AHEAD = 40
+internal const val DAYS_AHEAD = 40

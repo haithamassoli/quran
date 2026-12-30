@@ -1,39 +1,43 @@
 package com.haithamassoli.aywabayan.ui.wird
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.wird.WirdKhatmaView
 import com.haithamassoli.aywabayan.core.wird.WirdKind
 import com.haithamassoli.aywabayan.core.wird.WirdProgress
 import com.haithamassoli.aywabayan.core.wird.WirdRecord
 import com.haithamassoli.aywabayan.core.wird.WirdSpan
-import com.haithamassoli.aywabayan.core.wird.khatmasDone
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.core.wird.wirdProgress
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.MonthNames
@@ -47,24 +51,18 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.hifz.DayFormsSubject
-import com.haithamassoli.aywabayan.ui.hifz.LateForms
 import com.haithamassoli.aywabayan.ui.hifz.PageForms
 import com.haithamassoli.aywabayan.ui.hifz.counted
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.progress_khatma_begins
 import com.haithamassoli.aywabayan.ui.resources.progress_no_day
 import com.haithamassoli.aywabayan.ui.resources.progress_nothing
+import com.haithamassoli.aywabayan.ui.resources.progress_pages
 import com.haithamassoli.aywabayan.ui.resources.progress_time
+import com.haithamassoli.aywabayan.ui.resources.wird_all
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment
 import com.haithamassoli.aywabayan.ui.resources.wird_commitment_days
 import com.haithamassoli.aywabayan.ui.resources.wird_earlier
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_early
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_expected
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_late
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_left
-import com.haithamassoli.aywabayan.ui.resources.wird_khatmas_done
 import com.haithamassoli.aywabayan.ui.resources.wird_last_week
 import com.haithamassoli.aywabayan.ui.resources.wird_later
 import com.haithamassoli.aywabayan.ui.resources.wird_less_than
@@ -87,8 +85,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 /**
- * «تقدّمي»: one wird over a week, a month or a year, and the khatma as a whole. In one column the chart is between what
- * is chosen and the figures; where the window is wide it is the [second] part, beside them.
+ * «تقدّمي»: all the wirds together or one of them, over a week, a month or a year, and the khatma as a whole. In one
+ * column the chart is between what is chosen and the figures; where the window is wide it is the [second] part, beside
+ * them, with the height to itself: a phone on its side shows a whole week or month of it.
  */
 @Composable
 internal fun ColumnScope.WirdProgressSection(
@@ -96,51 +95,75 @@ internal fun ColumnScope.WirdProgressSection(
     look: WirdLook,
     change: (WirdLook) -> Unit,
     second: Boolean,
-    openDay: (Int) -> Unit,
+    open: (WirdSheet) -> Unit,
 ) {
     // One that was given up still has its past.
     val wirds = remember(now) { now.record.known() }
-    val one = look.one?.takeIf { it in wirds } ?: wirds.first()
+    // Of a single wird, all of them together would say less than it does alone.
+    val one = look.one?.takeIf { it in wirds } ?: wirds.singleOrNull()
+    val wide = LocalWindowShape.current.wide
+    if (!second) {
+        if (wirds.size > 1) WirdChips(wirds, one) { change(look.copy(one = it)) }
+        ConnectedChoices(
+            listOf(
+                stringResource(Res.string.wird_week),
+                stringResource(Res.string.wird_month),
+                stringResource(Res.string.wird_year),
+            ),
+            look.span.ordinal,
+            { change(look.copy(span = WirdSpan.entries[it], ago = 0, day = null)) },
+        )
+    }
+    if (one == null) {
+        AllWirds(now, look, change, second, open)
+        return
+    }
     val (_, span, ago) = look
     val progress =
         remember(now, one, span, ago) { wirdProgress(now.record, one.kind, span, ago, now.today, one.surah) }
-    val wide = LocalWindowShape.current.wide
-    if (second) {
-        if (wide) Chart(progress, look, now.today, change, openDay)
-        return
+    if (!second) {
+        PeriodBar(progress.first, progress.last, progress.earlier, look, now.today, change)
     }
-    if (wirds.size > 1) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (each in wirds) ChoiceChip(each.name(), each == one) { change(look.copy(one = each)) }
+    if (second == wide) Chart(progress, look, now.today) { open(WirdSheet.Day(it)) }
+    if (!second) {
+        Figures(progress.figures)
+        Compared(progress)
+        KhatmaCard(now)
+    }
+}
+
+/** «كل الأوراد» and each of them, on one line however many they are: the chart under them is what is looked at. */
+@Composable
+private fun WirdChips(
+    wirds: List<WirdOne>,
+    chosen: WirdOne?,
+    choose: (WirdOne?) -> Unit,
+) {
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        for (each in listOf(null) + wirds) {
+            val selected = each == chosen
+            val place = remember { BringIntoViewRequester() }
+            // It can be chosen in the table under it, while its chip is out of sight.
+            LaunchedEffect(selected) { if (selected && each != null) place.bringIntoView() }
+            Box(Modifier.bringIntoViewRequester(place)) {
+                ChoiceChip(each?.name() ?: stringResource(Res.string.wird_all), selected) { choose(each) }
+            }
         }
     }
-    ConnectedChoices(
-        listOf(
-            stringResource(Res.string.wird_week),
-            stringResource(Res.string.wird_month),
-            stringResource(Res.string.wird_year),
-        ),
-        span.ordinal,
-        { change(look.copy(span = WirdSpan.entries[it], ago = 0)) },
-    )
-    if (!wide) Chart(progress, look, now.today, change, openDay)
-    Figures(progress)
-    Compared(progress)
-    KhatmaCard(now)
 }
 
 @Composable
-private fun ColumnScope.Chart(
+private fun Chart(
     progress: WirdProgress,
     look: WirdLook,
     today: Int,
-    change: (WirdLook) -> Unit,
     openDay: (Int) -> Unit,
 ) {
-    val (_, span, ago) = look
-    PeriodBar(progress, span, ago, today) { change(look.copy(ago = it)) }
-    RoundCard(Modifier.fadesInOn(span to ago)) {
-        when (span) {
+    RoundCard(Modifier.fadesInOn(look.span to look.ago)) {
+        when (look.span) {
             WirdSpan.WEEK -> WeekBars(progress, today, openDay)
             WirdSpan.MONTH -> MonthDays(progress, today, openDay)
             WirdSpan.YEAR -> YearBars(progress, today)
@@ -159,17 +182,20 @@ private fun WirdRecord.known(): List<WirdOne> =
 
 /** The period in words between the way back and the way forward. */
 @Composable
-private fun PeriodBar(
-    progress: WirdProgress,
-    span: WirdSpan,
-    ago: Int,
+internal fun PeriodBar(
+    first: Int,
+    last: Int,
+    earlier: Boolean,
+    look: WirdLook,
     today: Int,
-    move: (Int) -> Unit,
+    change: (WirdLook) -> Unit,
 ) {
+    val ago = look.ago
+    val move: (Int) -> Unit = { change(look.copy(ago = it, day = null)) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        StepArrow(Res.string.wird_earlier, progress.earlier, back = true) { move(ago + 1) }
+        StepArrow(Res.string.wird_earlier, earlier, back = true) { move(ago + 1) }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            val (title, line) = periodText(progress, span, ago, today)
+            val (title, line) = periodText(first, last, look, today)
             Text(
                 title,
                 Modifier.semantics { heading() },
@@ -191,18 +217,18 @@ private fun PeriodBar(
 
 @Composable
 private fun periodText(
-    progress: WirdProgress,
-    span: WirdSpan,
-    ago: Int,
+    first: Int,
+    last: Int,
+    look: WirdLook,
     today: Int,
 ): Pair<String, String?> {
-    val date = LocalDate.fromEpochDays(progress.first)
+    val date = LocalDate.fromEpochDays(first)
     val year = date.year.toArabicIndicDigits()
-    return when (span) {
+    return when (look.span) {
         WirdSpan.WEEK -> {
             val range =
-                stringResource(Res.string.wird_range, dateText(progress.first, today), dateText(progress.last, today))
-            when (ago) {
+                stringResource(Res.string.wird_range, dateText(first, today), dateText(last, today))
+            when (look.ago) {
                 0 -> stringResource(Res.string.wird_this_week) to range
                 1 -> stringResource(Res.string.wird_last_week) to range
                 else -> range to null
@@ -236,20 +262,34 @@ private fun StepArrow(
     }
 }
 
+/** What was read over a period, and on how many of the days that asked for it. */
+internal class WirdFigures(
+    val done: Int,
+    val asked: Int,
+    val commitment: Int?,
+    val minutes: Int,
+    val read: Int,
+    /** Minutes with the tafsir alone, of which no pages are counted. */
+    val tafsir: Boolean = false,
+)
+
+private val WirdProgress.figures: WirdFigures
+    get() = WirdFigures(done, asked, commitment, minutes, read, kind == WirdKind.TAFSIR)
+
 /** How faithful the reader was, and how much they read. */
 @Composable
-private fun Figures(progress: WirdProgress) {
+internal fun Figures(figures: WirdFigures) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (progress.asked > 0) {
-            val percent = progress.commitment
+        if (figures.asked > 0) {
+            val percent = figures.commitment
             val days =
                 stringResource(
                     Res.string.wird_progress_of,
-                    progress.done.toArabicIndicDigits(),
-                    progress.asked.toArabicIndicDigits(),
+                    figures.done.toArabicIndicDigits(),
+                    figures.asked.toArabicIndicDigits(),
                 )
             // A percentage of three days says more than they do, so few days are only counted.
-            if (progress.done == 0) {
+            if (figures.done == 0) {
                 Figure(stringResource(Res.string.progress_no_day), stringResource(Res.string.wird_commitment))
             } else if (percent == null) {
                 Figure(days, stringResource(Res.string.wird_commitment))
@@ -258,19 +298,26 @@ private fun Figures(progress: WirdProgress) {
                     stringResource(Res.string.wird_percent, percent.toArabicIndicDigits()),
                     stringResource(
                         Res.string.wird_commitment_days,
-                        counted(progress.done, DayFormsSubject),
-                        progress.asked.toArabicIndicDigits(),
+                        counted(figures.done, DayFormsSubject),
+                        figures.asked.toArabicIndicDigits(),
                     ),
                 )
             }
         }
-        val tafsir = progress.kind == WirdKind.TAFSIR
         Figure(
-            if (progress.minutes == 0) stringResource(Res.string.progress_nothing) else timeText(progress.minutes),
             when {
-                tafsir -> stringResource(Res.string.wird_time_tafsir)
-                progress.read == 0 -> stringResource(Res.string.progress_time)
-                else -> stringResource(Res.string.wird_pages_read, counted(progress.read, formsAfter(pages = true)))
+                figures.minutes > 0 -> timeText(figures.minutes)
+
+                // Pages turned in less than a minute are told alone. They are of the mushaf, not of a tafsir.
+                figures.read > 0 && !figures.tafsir -> counted(figures.read, PageForms)
+
+                else -> stringResource(Res.string.progress_nothing)
+            },
+            when {
+                figures.tafsir -> stringResource(Res.string.wird_time_tafsir)
+                figures.read == 0 -> stringResource(Res.string.progress_time)
+                figures.minutes == 0 -> stringResource(Res.string.progress_pages)
+                else -> stringResource(Res.string.wird_pages_read, counted(figures.read, formsAfter(pages = true)))
             },
         )
     }
@@ -317,73 +364,6 @@ private fun Compared(progress: WirdProgress) {
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
-    }
-}
-
-/** How far the khatma is, and the day it ends at the reader's pace; then those finished before it. */
-@Composable
-private fun KhatmaCard(now: WirdShown) {
-    val khatma = now.khatma
-    val finished = now.record.khatmasDone
-    if (khatma != null && khatma.finished == null) {
-        RoundCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val none = khatma.percent == 0
-                Text(
-                    stringResource(if (none) Res.string.progress_khatma_begins else Res.string.wird_khatma),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                )
-                if (!none) {
-                    Text(
-                        stringResource(Res.string.wird_percent, khatma.percent.toArabicIndicDigits()),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                    )
-                }
-            }
-            LinearProgressIndicator(
-                progress = { khatma.read / khatma.pages.toFloat() },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                        .height(10.dp)
-                        .clearAndSetSemantics {},
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                drawStopIndicator = {},
-            )
-            Text(
-                listOfNotNull(
-                    stringResource(Res.string.wird_khatma_left, counted(khatma.left, PageForms)),
-                    khatma.expectedText(now.today),
-                ).joinToString(" "),
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-        }
-    }
-    if (finished > 0) {
-        RoundCard {
-            Text(
-                stringResource(Res.string.wird_khatmas_done, counted(finished, KhatmaForms)),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-    }
-}
-
-/** Late only ever as a date: there is nothing to make up for. */
-@Composable
-private fun WirdKhatmaView.expectedText(today: Int): String? {
-    val day = expected ?: return null
-    val on = dateText(day, today)
-    val late = end?.let { day - it } ?: 0
-    return when {
-        late > 0 -> stringResource(Res.string.wird_khatma_late, on, counted(late, LateForms))
-        late < 0 -> stringResource(Res.string.wird_khatma_early, on, counted(-late, LateForms))
-        else -> stringResource(Res.string.wird_khatma_expected, on)
     }
 }
 

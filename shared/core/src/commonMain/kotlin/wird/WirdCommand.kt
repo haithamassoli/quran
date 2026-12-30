@@ -114,19 +114,26 @@ fun WirdRecord.after(
     val today = today(local)
 
     val on = { day: Int -> dayMeant(day, local, today) }
-    return when (command) {
-        is WirdCommand.Read -> read(command.copy(day = on(command.day)))
-        is WirdCommand.Add -> add(command.copy(day = on(command.day)))
-        is WirdCommand.Widget -> tapped(command.copy(day = on(command.day)))
-        is WirdCommand.Goal -> withGoal(command.kind, WirdGoal(today, command.unit, command.amounts))
-        is WirdCommand.End -> ended(command.kind, today)
-        is WirdCommand.Khatma -> begun(command, today)
-        is WirdCommand.Plan -> planned(command, today)
-        is WirdCommand.Surah -> withSurah(command, today)
-        is WirdCommand.Pause -> paused(today, command.days)
-        is WirdCommand.Resume -> resumed(today)
-    }.run { days.lastOrNull()?.takeIf { it.day == today }?.let(::with) ?: this }
+    val next =
+        when (command) {
+            is WirdCommand.Read -> read(command.copy(day = on(command.day)))
+            is WirdCommand.Add -> add(command.copy(day = on(command.day)))
+            is WirdCommand.Widget -> tapped(command, on(command.day))
+            is WirdCommand.Goal -> withGoal(command.kind, WirdGoal(today, command.unit, command.amounts))
+            is WirdCommand.End -> ended(command.kind, today)
+            is WirdCommand.Khatma -> begun(command, today)
+            is WirdCommand.Plan -> planned(command, today)
+            is WirdCommand.Surah -> withSurah(command, today)
+            is WirdCommand.Pause -> paused(today, command.days)
+            is WirdCommand.Resume -> resumed(today)
+        }
+    // Told the same counts of a widget again, as whenever the app opens, it stays as it is.
+    return if (next === this) this else next.asking(today)
 }
+
+/** The record with what the khatma asks of [today], once the day has begun. */
+private fun WirdRecord.asking(today: Int): WirdRecord =
+    days.lastOrNull()?.takeIf { it.day == today }?.let(::with) ?: this
 
 /** What names an earlier day than [local], as a notification answered after midnight does, means that day. */
 private fun dayMeant(
@@ -172,7 +179,7 @@ private fun WirdRecord.read(command: WirdCommand.Read): WirdRecord {
     ).with(next)
 }
 
-private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
+internal fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     val day = command.day
     val now = if (isLatest(day)) nowOn(day) else now
     val read = readOn(day)
@@ -198,31 +205,15 @@ private fun WirdRecord.add(command: WirdCommand.Add): WirdRecord {
     ).with(next)
 }
 
-private fun WirdRecord.tapped(command: WirdCommand.Widget): WirdRecord {
-    val before = readOn(command.day).taps
-    val more =
-        WirdCommand.Add(
-            command.day,
-            (command.taps.pages - before.pages).coerceAtLeast(0),
-            (command.taps.minutes - before.minutes).coerceAtLeast(0),
-            (command.taps.tafsir - before.tafsir).coerceAtLeast(0),
-        )
-    if (more == WirdCommand.Add(command.day)) return this
-    return add(more).run { with(readOn(command.day).copy(taps = command.taps)) }
-}
-
-/** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
-internal fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
-
 /** [day], or a later one the khatma was read on: pages added to an earlier day do not finish it before that. */
 private fun WirdRecord.lastOfKhatma(day: Int) = maxOf(day, days.lastOrNull { it.khatma > 0 }?.day ?: day)
 
-private fun WirdRecord.isLatest(day: Int) = days.lastOrNull()?.let { it.day <= day } != false
+internal fun WirdRecord.isLatest(day: Int) = days.lastOrNull()?.let { it.day <= day } != false
 
-private fun WirdRecord.nowOn(day: Int) = if (days.lastOrNull()?.day == day) now else WirdNow()
+internal fun WirdRecord.nowOn(day: Int) = if (days.lastOrNull()?.day == day) now else WirdNow()
 
 /** The record with [day], and with what the khatma asked of it, which later days can no longer tell. */
-private fun WirdRecord.with(day: WirdDay): WirdRecord {
+internal fun WirdRecord.with(day: WirdDay): WirdRecord {
     val stands = khatma != null && day.day >= khatma.from && (isLatest(day.day) || day.asked == 0)
     val asked =
         when {

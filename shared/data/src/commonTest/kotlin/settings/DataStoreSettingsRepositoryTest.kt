@@ -29,7 +29,7 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
-    fun continuousScrollingSurvivesReopening() =
+    fun theChoicesOfAViewSurviveReopening() =
         runTest {
             val store = InMemoryPreferencesDataStore()
             val repository = DataStoreSettingsRepository(store)
@@ -44,6 +44,10 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(true, DataStoreSettingsRepository(store).compactSpread.first())
             repository.setCompactSpread(false)
             assertEquals(false, DataStoreSettingsRepository(store).compactSpread.first())
+
+            assertEquals(false, repository.wirdByPrayer.first())
+            repository.setWirdByPrayer(true)
+            assertEquals(true, DataStoreSettingsRepository(store).wirdByPrayer.first())
 
             assertEquals(false, repository.barsIntroduced.first())
             repository.introduceBars()

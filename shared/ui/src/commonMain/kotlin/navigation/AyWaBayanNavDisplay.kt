@@ -352,10 +352,16 @@ private fun AppShortcutEffect(
                 AppShortcuts.consume(chosen)
             }
 
-            AppShortcut.KHATMA -> {
-                val page = logger.loadOrNull("the page of the khatma") { wird.khatmaPage() }
-                // Without a khatma any more, on a shortcut kept from before, «وردي» offers the next one.
-                AppShortcuts.lead(chosen, to = page?.let { WirdReadLink(it) } ?: AppShortcut.WIRD)
+            AppShortcut.KHATMA, is WirdGoLink -> {
+                val to = logger.loadOrNull("where the wird goes on") { wird.leads(chosen) }
+                // Without that wird any more, on a shortcut or a widget kept from before, «وردي» shows what there is.
+                AppShortcuts.lead(chosen, to = to ?: AppShortcut.WIRD)
+            }
+
+            WirdAddLink -> {
+                backStack.openHub(WirdRoute())
+                backStack.add(WirdAddRoute)
+                AppShortcuts.consume(chosen)
             }
 
             else -> {
@@ -371,6 +377,10 @@ private fun AppShortcutEffect(
         }
     }
 }
+
+/** The place [link] goes on from by now; `null` when its wird is given up or done. */
+private suspend fun WirdCenter.leads(link: AppLink): AppLink? =
+    if (link is WirdGoLink) goOn(link.wird) else khatmaPage()?.let { WirdReadLink(it) }
 
 /**
  * After a backup replaced the reader's data: a new reader on the imported last page in place of every screen, whose

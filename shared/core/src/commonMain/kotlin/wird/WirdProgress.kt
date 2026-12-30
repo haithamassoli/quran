@@ -100,7 +100,7 @@ fun wirdProgress(
         read = read.sumOf { it.allPages },
         done = done,
         asked = judged.size,
-        commitment = (done * PERCENT / judged.size.toDouble()).takeIf { judged.size >= DAYS_IN_WEEK }?.roundToInt(),
+        commitment = commitmentOf(done, judged.size),
         // A share of each day rather than of the sum: a wird may have changed from minutes to pages in between.
         share =
             judged
@@ -113,6 +113,12 @@ fun wirdProgress(
         surah = surah,
     )
 }
+
+/** [done] of [asked] days out of a hundred; `null` while there are few enough of them for one day to swing it. */
+internal fun commitmentOf(
+    done: Int,
+    asked: Int,
+): Int? = (done * PERCENT / asked.toDouble()).takeIf { asked >= DAYS_IN_WEEK }?.roundToInt()
 
 private fun before(
     goals: List<WirdGoal>,
@@ -166,6 +172,12 @@ fun WirdRecord.pace(today: Int): Int {
     if (pages < PAGES_TO_KNOW_PACE) return USUAL_PACE
     return (month.sumOf { it.seconds } / pages).coerceIn(FASTEST_PACE, SLOWEST_PACE)
 }
+
+/** The pace a day's pages by hand are counted at: the reader's own, and the same all day so that undoing is exact. */
+internal fun WirdRecord.handPace(read: WirdDay) = if (read.handPages > 0 && read.pace > 0) read.pace else pace(read.day)
+
+/** Seconds a page added by hand counts for on [day]. */
+fun WirdRecord.secondsByHand(day: Int): Int = handPace(readOn(day))
 
 /** What a goal comes to: its minutes and pages a week, and the days it takes the whole mushaf. */
 @Serializable

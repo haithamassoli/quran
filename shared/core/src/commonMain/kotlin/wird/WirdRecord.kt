@@ -145,12 +145,20 @@ data class WirdDay(
     val allPages: Int get() = pages + handPages
 }
 
-/** What a widget that cannot reach the record counted on a day, from its first tap on. */
+/**
+ * What a widget that cannot reach the record counted on a day, from its first tap on. Every count only ever grows, what
+ * was taken back too, so that a tap made while the app reads them is never lost and none is taken in twice.
+ */
 @Serializable
 data class WirdTaps(
     val pages: Int = 0,
     val minutes: Int = 0,
     val tafsir: Int = 0,
+    val pagesBack: Int = 0,
+    val minutesBack: Int = 0,
+    val tafsirBack: Int = 0,
+    /** By the number of a surah: odd when the last tap marked it as read, even when it took the mark back. */
+    val surahs: Map<Int, Int> = emptyMap(),
 )
 
 /**

@@ -9,11 +9,13 @@
  * abstract lines for the text, so the tour needs no mushaf data.
  */
 import {
+  BookMarked,
   Bookmark,
   BookOpen,
   BookOpenText,
   Check,
   Eye,
+  FileText,
   Hand,
   Mic,
   Pause,
@@ -33,7 +35,6 @@ import { useSwipe } from "./swipe";
 import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
 import { useCoarsePointer } from "./tip";
-import { Ring } from "./wird/ring";
 import "./wird/wird.css";
 
 const pages = ["welcome", "read", "study", "wird", "memorize", "listen", "setup"] as const;
@@ -407,38 +408,47 @@ function Study() {
   );
 }
 
-/** «وردي» as its sheet draws it: the ring of the day, the week from Saturday, and pages read in a mushaf at home. */
+/** The list of «وردي»: a wird read in part, one done and one to come, and pages read in a mushaf at home. */
 function Wird() {
-  // Not the words of its sheet (wird/words.ts), which bring the names of the surahs and the Kotlin with them.
+  // Not the rows of its sheet (wird/day.tsx), which bring the names of the surahs and the Kotlin with them.
   const t = useTranslations("Wird");
-  // Three days done and one read in part; today is the fifth, and two are to come.
-  const week = [1, 1, 0.4, 1, 10 / 15, 0, 0];
+  const wirds = [
+    { icon: <BookMarked />, name: t("kind.khatma"), what: t("pagesCount", counted(20)), read: 8 },
+    {
+      icon: <Bookmark />,
+      name: t("surahName", { name: "الكهف" }),
+      what: t("pagesCount", counted(12)),
+      done: true,
+    },
+    { icon: <FileText />, name: t("kind.tafsir"), what: t("minutesCount", counted(10)) },
+  ];
   return (
     <div className="relative w-72 pb-7">
-      <Card className="mx-3 grid justify-items-center gap-4 px-4 pt-4 pb-9">
-        <Ring share={10 / 15} size={136} stroke={8} wavy className="wird-hero-ring">
-          <span className="text-xs font-semibold text-primary">{t("kind.reading")}</span>
-          <span className="text-4xl leading-none font-bold">{formatNumber(10)}</span>
-          <span className="text-xs text-muted-foreground">
-            {t("of", { amount: t("minutesCount", counted(15)) })}
-          </span>
-        </Ring>
-        <div className="flex w-full justify-between">
-          {week.map((share, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a fixed picture whose days never move.
-            <span key={i} className="grid size-7 place-items-center">
-              {share === 1 ? (
-                <span className="wird-day-done">
-                  <Check strokeWidth={3} />
+      <Card className="mx-3 px-2 pt-2 pb-9">
+        <ul className="plan-rows">
+          {wirds.map(({ icon, name, what, read, done }) => (
+            <li key={name} className="wird-row wird-item">
+              <span className="wird-tile">{icon}</span>
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{name}</b>
+                <small className="block text-sm text-muted-foreground">{what}</small>
+                {read && (
+                  <span className="wird-begun">
+                    <span className="wird-line thin">
+                      <i style={{ width: `${(read / 20) * 100}%` }} />
+                    </span>
+                  </span>
+                )}
+              </span>
+              {done && (
+                <span className="wird-ok">
+                  <Check strokeWidth={2.5} className="size-4.5" />
+                  {t("legend.done")}
                 </span>
-              ) : share ? (
-                <Ring share={share} size={28} stroke={3} />
-              ) : (
-                <span className="wird-day-none" />
               )}
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </Card>
       <Note
         className="absolute bottom-0 end-0"

@@ -3,14 +3,14 @@ import { counted } from "@/lib/format";
 import type { Plan } from "./hifz/model";
 import { useHifz } from "./hifz/store";
 import { LinkRow } from "./link-row";
-import { portionOf } from "./wird/khatma";
+import { khatmaSummary } from "./wird/khatma";
 import { wirdsOf } from "./wird/parts";
 import { useWird, type Wird } from "./wird/store";
 import { goalSummary, useWirdWords, type WirdWords } from "./wird/words";
 
 /** «القراءة: ١٥ دقيقة في اليوم», the names of several, whose amounts would not fit, or that they are paused. */
 export function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
-  const { t, amount } = words;
+  const { t } = words;
   const wirds = wirdsOf(record);
   const [only] = wirds;
   if (!only) return undefined;
@@ -20,10 +20,7 @@ export function wirdSummary({ record, khatma, on }: Wird, words: WirdWords) {
   if (only.kind !== "khatma") return `${name}: ${goalSummary(record, only, words)}`;
   // One that is finished asks nothing any more.
   if (!record.khatma || khatma?.finished !== null) return name;
-  // In what it was planned: a juz a day is not the same pages every day.
-  const { unit, count } = portionOf(record.khatma);
-  const portion = unit === "pages" ? amount(count, true) : t(`portion.${unit}`, words.n(count));
-  return `${name}: ${t("aDay", { amount: portion })}`;
+  return `${name}: ${khatmaSummary(record.khatma, words)}`;
 }
 
 /** «٣٠ دقيقة في اليوم، ٥ أيام في الأسبوع», the cycle of one that has it, or that it is paused. */

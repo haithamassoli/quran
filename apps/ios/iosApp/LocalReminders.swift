@@ -245,6 +245,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     private func schedule(_ alerts: [ReminderAlert], expiry: Date?) async {
         let pending = await center.pendingNotificationRequests()
         guard !Task.isCancelled else { return }
+        DroppedReminders.settle(plan: Reminders.shared.wishes(), planned: alerts.compactMap(\.wird))
         let own = pending.filter { $0.identifier.hasPrefix(ReminderAlert.prefix) }
         let upcoming = alerts.prefix(ReminderAlert.room(within: ReminderPlan.limit, pending: pending.map(\.identifier)))
         // Settle the alarms first. An adhan that rings gets no notification, and one that cannot ring keeps its own.

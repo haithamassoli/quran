@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.hifz.HifzOffer
@@ -35,7 +32,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.RoundRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SectionTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.joinedShape
-import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.dateText
 import com.haithamassoli.aywabayan.ui.hifz.DAYS_IN_MONTH
 import com.haithamassoli.aywabayan.ui.hifz.DayForms
@@ -159,16 +155,7 @@ private fun HifzPreview(
         }
     WirdSheetFrame(aimText(offer.template.scope), offer.line(today), close, lead = { if (sideways) act() }) {
         offer.end?.let { end ->
-            RoundGroup {
-                SegmentedListItem(
-                    shapes = ListItemDefaults.shapes(),
-                    colors = settingsItemColors(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    trailingContent = {
-                        Text(dateText(end, today), style = MaterialTheme.typography.titleMediumEmphasized)
-                    },
-                ) { Text(stringResource(Res.string.wird_fact_end)) }
-            }
+            RoundGroup { FactRow(Res.string.wird_fact_end, dateText(end, today)) }
         }
         FirstDays(firstDays(days, today, memorizing.record.plan.quiet))
         if (!sideways) act()

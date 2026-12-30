@@ -1,99 +1,156 @@
 package com.haithamassoli.aywabayan.ui.wird
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.wird.WirdAgenda
 import com.haithamassoli.aywabayan.core.wird.WirdCommand
-import com.haithamassoli.aywabayan.core.wird.WirdDay
+import com.haithamassoli.aywabayan.core.wird.WirdItem
 import com.haithamassoli.aywabayan.core.wird.WirdKind
-import com.haithamassoli.aywabayan.core.wird.WirdNext
-import com.haithamassoli.aywabayan.core.wird.WirdStand
-import com.haithamassoli.aywabayan.core.wird.nextSurah
+import com.haithamassoli.aywabayan.core.wird.WirdState
 import com.haithamassoli.aywabayan.core.wird.surahPage
+import com.haithamassoli.aywabayan.core.wird.today
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.JoinedRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.PrimaryButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.Quiet
-import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.SecondaryButton
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.navigation.AppLink
-import com.haithamassoli.aywabayan.ui.navigation.WirdEditRoute
 import com.haithamassoli.aywabayan.ui.navigation.WirdReadLink
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.wird_by_hand
-import com.haithamassoli.aywabayan.ui.resources.wird_continue
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_again
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_done
-import com.haithamassoli.aywabayan.ui.resources.wird_khatma_starts
-import com.haithamassoli.aywabayan.ui.resources.wird_next
+import com.haithamassoli.aywabayan.ui.resources.ic_hifz
+import com.haithamassoli.aywabayan.ui.resources.wird_back_today
+import com.haithamassoli.aywabayan.ui.resources.wird_day_add
 import com.haithamassoli.aywabayan.ui.resources.wird_none_now
-import com.haithamassoli.aywabayan.ui.resources.wird_part_done
-import com.haithamassoli.aywabayan.ui.resources.wird_paused
-import com.haithamassoli.aywabayan.ui.resources.wird_paused_open
-import com.haithamassoli.aywabayan.ui.resources.wird_paused_until
 import com.haithamassoli.aywabayan.ui.resources.wird_resume
-import com.haithamassoli.aywabayan.ui.resources.wird_surah_read
-import com.haithamassoli.aywabayan.ui.resources.wird_surah_unread
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
-/** What leads today: the first of its portions, large, or why there is none. */
+/**
+ * «اليوم»: the week, and the wirds of one [day] of it, which is today until the reader chooses another. In one column
+ * everything is one under the other. Where the window is wide the [second] part is what there is to read, beside the
+ * week and what is seldom needed: a phone on its side shows both without scrolling.
+ */
 @Composable
-internal fun WirdTodayMain(
+internal fun ColumnScope.WirdTodaySection(
     now: WirdShown,
-    doors: WirdDoors,
-    open: (WirdSheet) -> Unit,
+    day: Int,
+    byPrayer: Boolean,
+    second: Boolean,
+    today: TodayDoors,
 ) {
-    val main = now.on.main
-    val khatma = now.khatma
-    if (khatma?.finished != null) FinishedKhatma(khatma.whole) { doors.open(WirdEditRoute(WirdKind.KHATMA)) }
-    val next = remember(now) { now.record.nextSurah(now.today) }
-    when {
-        now.on.paused -> Paused(now)
-        main != null -> WirdHero(now, main, open)
-        khatma != null && khatma.finished == null -> ComingKhatma(khatma.from, now.today)
-        next != null -> NextSurah(next, now.today)
-        khatma == null -> Quiet(stringResource(Res.string.wird_none_now))
+    if (now.wirds.isEmpty()) {
+        if (!second) Quiet(stringResource(Res.string.wird_none_now))
+        return
+    }
+    val wide = LocalWindowShape.current.wide
+    val agenda = remember(now, day) { now.agenda(day) }
+    val stops = rememberStops(now, byPrayer && day == now.today)
+    if (!second) {
+        WeekStrip(now, day, today.choose)
+        if (day == now.today) TodayHead(now, byPrayer, today) else DayHead(agenda, now.today)
+    }
+    if (second == wide) {
+        Column(Modifier.fadesInOn(day to byPrayer), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                day != now.today -> {
+                    DayRows(agenda, now.today, today.open)
+                }
+
+                stops.isNotEmpty() -> {
+                    PrayerStops(now, stops, today)
+                    OpenRows(now, agenda, today)
+                }
+
+                else -> {
+                    TodayRows(now, today)
+                }
+            }
+        }
+    }
+    if (second != wide) {
+        if (day == now.today) TodayRest(now, stops.isNotEmpty(), today) else DayActs(day, now.today, today)
+    }
+    // The last of all in both layouts, so that turning the phone does not close what is open over it.
+    if (second && day == now.today) ReminderOffer(now)
+}
+
+/** The wirds of today, one like the other. The first still to read has the button that stands out. */
+@Composable
+private fun TodayRows(
+    now: WirdShown,
+    today: TodayDoors,
+) {
+    val items = now.agenda(now.today).items
+    val hifz = now.hifz
+    // «حفظي» goes under what is done as any other once it is done.
+    val at = if (hifz?.pending == true) items.count { it.stand.state != WirdState.DONE } else items.size
+    val rows: List<WirdItem?> = if (hifz == null) items else items.take(at) + null + items.drop(at)
+    val next = items.indexOfFirst { it.stand.pending }
+    JoinedRows(rows.withIndex().toList()) { (index, item), shape ->
+        if (item != null) {
+            TodayRow(now, item, shape, filled = index == next, today)
+        } else if (hifz != null) {
+            HifzRow(hifz, now.on.paused, shape, filled = next < 0, Res.drawable.ic_hifz, today.doors.hifz)
+        }
     }
 }
 
-/** What comes under it, or beside it where the window is wide: there its week too, which leaves the height to the ring. */
+/** The wirds without an amount, which has no parts to lay out: they are for any hour, under the prayers. */
 @Composable
-internal fun WirdTodayRest(
+private fun OpenRows(
     now: WirdShown,
-    send: (WirdCommand) -> Unit,
-    doors: WirdDoors,
-    open: (WirdSheet) -> Unit,
+    agenda: WirdAgenda,
+    today: TodayDoors,
 ) {
-    if (now.wirds.isEmpty()) return
-    val main = now.on.main
-    now.late?.let { late -> LateKhatma(late, now.today) { open(WirdSheet.Late) } }
-    if (LocalWindowShape.current.wide && main != null && !now.on.paused) RoundCard { WirdWeek(now, main.one, open) }
-    OtherWirds(now, send, doors, open)
-    ReminderOffer(now)
+    JoinedRows(agenda.items.filter { it.stand.state == WirdState.OPEN }) { item, shape ->
+        TodayRow(now, item, shape, filled = false, today)
+    }
 }
 
-/** The one thing to do now, under the thumb, and what was read away from the app beside it. */
+/** What there is to do on a day that is not today. */
+@Composable
+private fun DayActs(
+    day: Int,
+    today: Int,
+    to: TodayDoors,
+) {
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (day < today) {
+            SecondaryButton(
+                stringResource(Res.string.wird_day_add),
+                { to.open(WirdSheet.Day(day)) },
+                Modifier.weight(1f).fillMaxHeight(),
+            )
+        }
+        SecondaryButton(
+            stringResource(Res.string.wird_back_today),
+            { to.choose(today) },
+            Modifier.weight(1f).fillMaxHeight(),
+        )
+    }
+}
+
+/** The one thing to do that has no row of its own, under the thumb. */
 @Composable
 internal fun wirdFoot(
     now: WirdShown,
     send: (WirdCommand) -> Unit,
     doors: WirdDoors,
-    open: (WirdSheet) -> Unit,
-): (@Composable ColumnScope.() -> Unit)? {
-    val main = now.on.main
-    return when {
+): (@Composable ColumnScope.() -> Unit)? =
+    when {
         now.on.paused -> {
             { PrimaryButton(stringResource(Res.string.wird_resume), { send(WirdCommand.Resume) }) }
         }
@@ -102,120 +159,18 @@ internal fun wirdFoot(
             { CustomWird(doors) }
         }
 
-        main == null -> {
+        else -> {
             null
         }
-
-        else -> {
-            {
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PrimaryButton(
-                        stringResource(Res.string.wird_continue),
-                        { doors.read(now.goOn(main)) },
-                        Modifier.weight(1f).fillMaxHeight(),
-                        icon = Res.drawable.ic_menu_book,
-                    )
-                    if (main.kind == WirdKind.SURAH) {
-                        MarkSurah(main, now.on.read, send)
-                    } else if (main.kind != WirdKind.TAFSIR) {
-                        SecondaryButton(
-                            stringResource(Res.string.wird_by_hand),
-                            { open(WirdSheet.Hand(now.today, main.kind)) },
-                            Modifier.fillMaxHeight(),
-                        )
-                    }
-                }
-            }
-        }
     }
-}
 
 /** A khatma and a surah go on from their own page; the other wirds from wherever the reader is. */
-internal fun WirdShown.goOn(stand: WirdStand): AppLink {
-    val surah = stand.surah
+internal fun WirdShown.goOn(one: WirdOne): AppLink {
     val page =
-        if (surah ==
-            null
-        ) {
-            khatma?.next.takeIf { stand.kind == WirdKind.KHATMA }
+        if (one.surah == null) {
+            khatma?.next.takeIf { one.kind == WirdKind.KHATMA }
         } else {
-            record.surahPage(surah, today)
+            record.surahPage(one.surah, today)
         }
-    return WirdReadLink(page, tafsir = stand.kind == WirdKind.TAFSIR)
-}
-
-/** The other way a surah is done: read away from the app. What was read in the app has nothing to take back. */
-@Composable
-private fun RowScope.MarkSurah(
-    stand: WirdStand,
-    read: WirdDay,
-    send: (WirdCommand) -> Unit,
-) {
-    val surah = stand.surah ?: return
-    val mark = rememberSurahMark(send)
-    if (surah in read.surahs) return
-    val marked = surah in read.handSurahs
-    SecondaryButton(
-        stringResource(if (marked) Res.string.wird_surah_unread else Res.string.wird_surah_read),
-        { mark(read.day, surah, !marked) },
-        Modifier.fillMaxHeight(),
-    )
-}
-
-@Composable
-private fun Paused(now: WirdShown) {
-    val until = now.on.until
-    Banner(
-        stringResource(Res.string.wird_paused),
-        if (until == null) {
-            stringResource(Res.string.wird_paused_open)
-        } else {
-            stringResource(Res.string.wird_paused_until, dayLabel(until, now.today))
-        },
-    )
-}
-
-@Composable
-private fun ComingKhatma(
-    from: Int,
-    today: Int,
-) {
-    Banner(
-        stringResource(Res.string.wird_khatma),
-        stringResource(Res.string.wird_khatma_starts, dayLabel(from, today)),
-    )
-}
-
-/** A day without a wird of its own, while a surah waits for hers. */
-@Composable
-private fun NextSurah(
-    next: WirdNext,
-    today: Int,
-) {
-    Banner(stringResource(Res.string.wird_next, surahTitle(next.surah)), dayLabel(next.day, today))
-}
-
-@Composable
-private fun FinishedKhatma(
-    whole: Boolean,
-    again: () -> Unit,
-) {
-    Banner(stringResource(if (whole) Res.string.wird_khatma_done else Res.string.wird_part_done)) {
-        TextButton(onClick = again) { Text(stringResource(Res.string.wird_khatma_again)) }
-    }
-}
-
-/** A day the ring would say nothing of, in words: an empty one would look like a debt. */
-@Composable
-private fun Banner(
-    title: String,
-    line: String? = null,
-    actions: @Composable () -> Unit = {},
-) {
-    val scheme = MaterialTheme.colorScheme
-    RoundCard(color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
-        Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
-        if (line != null) Text(line, style = MaterialTheme.typography.bodyLarge)
-        actions()
-    }
+    return WirdReadLink(page, tafsir = one.kind == WirdKind.TAFSIR)
 }

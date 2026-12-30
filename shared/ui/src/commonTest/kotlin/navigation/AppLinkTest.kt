@@ -14,7 +14,8 @@ class AppLinkTest {
     fun everyLinkIsFoundAgainByItsId() {
         val links =
             AppShortcut.entries + BookmarkLink(12) + AyahLink(AyahKey(2, 152)) + SessionLink() +
-                SessionLink("77:25") + CompareLink(AyahKey(2, 152)) + WeakSpotsLink +
+                SessionLink("77:25") + CompareLink(AyahKey(2, 152)) + WeakSpotsLink + WirdGoLink("surah:18") +
+                WirdAddLink +
                 WebLink(QuranLink(LinkPlace.Ayahs(AyahKey(2, 255), 257), LinkMode.TAFSIR, tafsir = "@irab"))
         assertEquals(links, links.map { AppLink.of(it.id) })
     }

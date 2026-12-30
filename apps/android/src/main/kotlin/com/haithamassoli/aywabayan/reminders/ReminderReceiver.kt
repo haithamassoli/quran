@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.reading.CHECK_DO_NOT_DISTURB
 import com.haithamassoli.aywabayan.reading.WIRD_ADD
 import com.haithamassoli.aywabayan.reading.addToWird
 import com.haithamassoli.aywabayan.reading.checkDoNotDisturb
+import com.haithamassoli.aywabayan.reading.deliverWird
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,7 @@ internal class ReminderReceiver : BroadcastReceiver() {
                     context.scheduleNext()
                     context.refreshWidgets()
                     GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
+                    if (action == Intent.ACTION_MY_PACKAGE_REPLACED) deliverWird(context)
                 }
             }
         }

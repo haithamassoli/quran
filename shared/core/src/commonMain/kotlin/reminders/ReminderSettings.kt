@@ -62,6 +62,14 @@ data class ReminderSettings(
                 portion || wird
 }
 
+/**
+ * What the reminders of «وردي» were planned with, but for what the days ask, which changes as the reader reads: the last
+ * page of a khatma leaves nothing to any day after it. While it stays the same, one that went because its portion was
+ * done can come back.
+ */
+fun ReminderSettings.wishes(): String =
+    writeSettings(copy(wirdDays = emptyList(), portionDays = emptySet(), portionDoneDay = null))
+
 /** Some time after [prayer], or at the [minute] of the day without one. */
 @Serializable
 data class ReminderTime(

@@ -59,6 +59,8 @@ enum ReadingStore {
     enum Kind: String {
         case bookmarks, wird, ayah
         case dailyWird = "daily-wird"
+        /// «ورد واحد», which reads the file of `dailyWird`.
+        case oneWird = "one-wird"
     }
 
     /// The two shapes an ayah is drawn in, for the small and the medium widget. The pack's font draws it in the app,
