@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,13 +18,19 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.TafsirBook
@@ -167,7 +174,7 @@ private fun TafsirBooksRow(
     }
     LazyRow(
         state = state,
-        modifier = modifier.fillMaxWidth().selectableGroup(),
+        modifier = modifier.nestedScroll(remember(state) { KeepsSideways(state) }).fillMaxWidth().selectableGroup(),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -175,6 +182,27 @@ private fun TafsirBooksRow(
             StudyChip(it.nameArabic, checked = it == book, onSelect = { actions.selectTafsirBook(it.id) })
         }
     }
+}
+
+/**
+ * Keeps what is left of a drag at the end of a [row] that scrolls sideways: the pager around it would turn to a tab.
+ * A row that is all in sight has nothing to scroll, and leaves the drag to the pager.
+ */
+private class KeepsSideways(
+    private val row: ScrollableState,
+) : NestedScrollConnection {
+    private val scrolls get() = row.canScrollForward || row.canScrollBackward
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = if (scrolls) available.copy(y = 0f) else Offset.Zero
+
+    override suspend fun onPostFling(
+        consumed: Velocity,
+        available: Velocity,
+    ): Velocity = if (scrolls) available.copy(y = 0f) else Velocity.Zero
 }
 
 /** The words of the ayah whose readers differ, each followed by its القراءات. */
