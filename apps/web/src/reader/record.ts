@@ -23,6 +23,11 @@ export function recordStore<B extends Book<B>, Source = undefined>(
 ) {
   /** The book in hand and the text it was read from: another text in the store means another tab wrote since. */
   let held: { book: B; text: string | null; from?: Source; begun?: boolean } | undefined;
+  /**
+   * The last text this tab read a book from or stored one as. Not [held]'s, which can be one that no version could read,
+   * with a book beside it that could not be stored.
+   */
+  let readable: string | undefined;
 
   function latest(): B {
     let text: string | null;
@@ -39,13 +44,17 @@ export function recordStore<B extends Book<B>, Source = undefined>(
       return held.book;
     const stored = text === null ? null : read(text);
     held = { book: stored ?? begin(from), text, from, begun: !stored };
+    if (stored && text !== null) readable = text;
     return held.book;
   }
 
-  /** Never over a text no version could read: a later one may. */
+  /**
+   * Never over a text no version could read: a later one may. Reading years of a record takes longer than the change
+   * before which this is asked, so the very text that is known to be [readable] is not read again; any other is.
+   */
   function keepUnreadable() {
     const text = localStorage.getItem(key);
-    if (text !== null && !read(text)) setAside(key, "record");
+    if (text !== null && text !== readable && !read(text)) setAside(key, "record");
   }
 
   return {
@@ -68,6 +77,7 @@ export function recordStore<B extends Book<B>, Source = undefined>(
         const text = book.stored();
         localStorage.setItem(key, text);
         held = { book, text };
+        readable = text;
       } catch {
         // The page goes on with it; the stored one stays as it was.
         held = { book, text: held?.text ?? null };

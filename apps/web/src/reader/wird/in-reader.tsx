@@ -5,7 +5,7 @@ import { celebrate } from "../notice";
 import { type Shown, useWirdCount } from "./count";
 import { icons, mainOf, shareOf } from "./parts";
 import { Ring } from "./ring";
-import { useWird } from "./store";
+import { useWirdToday } from "./store";
 import { useWirdWords } from "./words";
 import "./wird.css";
 
@@ -35,7 +35,7 @@ export function WirdChip({
   instead?: ReactNode;
   onOpen: () => void;
 }) {
-  const { on } = useWird();
+  const on = useWirdToday();
   const words = useWirdWords();
   const { t } = words;
   const stand = mainOf(on);

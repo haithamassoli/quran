@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { WirdClock } from "@/lib/quran";
 import { dayNumber } from "../days";
 import { recall, remember } from "../settings";
-import type { Command, WirdRecord } from "./model";
+import type { Command } from "./model";
 import { subscribeWird } from "./present";
 import { onDay, sendWird, wirdBook } from "./store";
 
@@ -31,22 +31,14 @@ const covered = () =>
     'dialog[open]:not([data-free]),[role="menu"],.tools-menu,.surah-navigator',
   ) !== null;
 
-/** Whether a wird is in force: without one the app keeps no record of a reading nobody asked it to follow. */
-function follows(record: WirdRecord, today: number) {
-  const { khatmaDays, reading, tafsir, surahs } = record;
-  return [khatmaDays, reading, tafsir, ...Object.values(surahs)].some((goals) => {
-    const goal = goals.findLast(({ from }) => from <= today);
-    return goal !== undefined && !goal.ended;
-  });
-}
-
 /** Writes what was counted. [onDone] when it made the day's wird done, once a day. */
 function write(onDone: () => void) {
   const now = performance.now();
   const book = wirdBook();
   const today = book.today(dayNumber());
   const taken = clock.take(now, today);
-  if (!taken || !follows(JSON.parse(book.record()) as WirdRecord, today)) return;
+  // Without a wird in force the app keeps no record of a reading nobody asked it to follow.
+  if (!taken || !book.follows(today)) return;
   const read = JSON.parse(taken) as Command & { type: "read" };
   const before = onDay(book, read.day, today).done;
   sendWird(read);

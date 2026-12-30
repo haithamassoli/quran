@@ -42,3 +42,16 @@ export function useWird() {
   return { book, send, ...shown };
 }
 export type Wird = ReturnType<typeof useWird>;
+
+/**
+ * How today stands, and nothing else: what stays on the screen while the reader reads is worked out again at each write
+ * of the count, and [useWird] goes through all the years of the record for it.
+ */
+export function useWirdToday(): On {
+  const local = useToday();
+  const book = useSyncExternalStore(subscribeWird, wirdBook, emptyWird);
+  return useMemo(() => {
+    const today = book.today(local);
+    return onDay(book, today, today);
+  }, [book, local]);
+}
