@@ -89,6 +89,19 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aTextASwipeShowsTheEdgeOfIsReadWithoutBeingChosen() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.read("moyassar")
+
+            val state = viewModel.loaded()
+            assertEquals(studyDocument("moyassar", segmented = true), state.documents["moyassar"])
+            assertEquals("mokhtasar", state.selected)
+            assertNull(session.lastTafsirSection.value)
+        }
+
+    @Test
     fun theTabsShowBeforeTheSelectedTextIsParsed() =
         runTest {
             val viewModel = viewModel(parseDispatcher = StandardTestDispatcher(testScheduler))
@@ -368,6 +381,10 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         }
 
     private fun TafsirViewModel.loaded() = assertIs<TafsirUiState.Loaded>(state.value)
+
+    private val TafsirUiState.Loaded.selectedSection get() = sections.first { it.source.id == selected }
+
+    private val TafsirUiState.Loaded.document get() = documents[selected]
 
     /** Runs each parse at once, as [Dispatchers.Unconfined] would, and counts them. */
     private class CountingDispatcher : CoroutineDispatcher() {
