@@ -14,6 +14,7 @@ export {
   AyahWords,
   alsoBegins,
   answeredPairs,
+  ayahListSize,
   backupFileName,
   backupSourceOfBook,
   bookmarkIds,

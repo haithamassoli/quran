@@ -4,6 +4,11 @@
     <string name="listening_from_here">استمع من هنا</string>
     <string name="listening_stop">إنهاء التلاوة</string>
     <string name="listening_return">عُد إلى موضع التلاوة</string>
+    <!-- What a long press on an ayah of the listening mode does, for a screen reader, and one of its choices. -->
+    <string name="listening_ayah_actions">خيارات الآية</string>
+    <string name="listening_repeat_ayah">تكرار الآية</string>
+    <!-- The small bar that stands in for the controls while the ayahs are scrolled, for a screen reader. -->
+    <string name="listening_controls">إظهار أزرار التلاوة</string>
     <string name="listening_play">تشغيل التلاوة</string>
     <string name="listening_next">التالي</string>
     <string name="listening_previous">السابق</string>

@@ -10,7 +10,8 @@ import {
   useState,
 } from "react";
 import { counted, formatNumber } from "@/lib/format";
-import { repeatWithin } from "@/lib/quran";
+import { type RepeatInfo, repeatWithin } from "@/lib/quran";
+import type { Catalog } from "../types";
 import type { Player, RecitationState } from "./player";
 import { recitesRepeat } from "./reciters";
 import { inTimes, passageOf, usualCount, usualEnd } from "./repeat";
@@ -28,6 +29,32 @@ export function useRangeLabel() {
 
 type End = "from" | "to";
 
+/** The passage being chosen, in the surah it was opened on, and what was repeated when the choice began. */
+export interface Passage {
+  surah: number;
+  from: number;
+  to: number;
+  running: RepeatInfo | undefined;
+  /** Asked for as this one ayah: a page that has only it, or only it in this surah, is something else. */
+  alone?: boolean;
+}
+
+/** What the choice begins with: [ayah] alone, or what is repeated already, or the ayahs from the one heard on. */
+export function passageAt(
+  { surah, ayah: heard, repeat }: RecitationState,
+  catalog: Catalog,
+  ayah?: number,
+): Passage {
+  if (ayah) return { surah, from: ayah, to: ayah, running: repeat, alone: true };
+  const [from, to] = (repeat && repeatWithin(repeat, surah)) || [];
+  const count = catalog.surahs[surah - 1]?.count ?? heard;
+  return { surah, from: from ?? heard, to: to ?? usualEnd(heard, count), running: repeat };
+}
+
+/** A press on [ayah] brings the nearer end of [passage] to it. */
+export const reaching = (passage: Passage, ayah: number): Passage =>
+  ayah - passage.from < passage.to - ayah ? { ...passage, from: ayah } : { ...passage, to: ayah };
+
 /**
  * The passage to repeat, picked where the ayah slider was, with the ayah still over it: [children], the transport,
  * stands between the passage and how often, as it does without it. Nothing changes before «تم».
@@ -38,45 +65,40 @@ type End = "from" | "to";
 export function RepeatPicker({
   player,
   state,
+  passage,
+  onChange,
   children,
+  onDone,
   onClose,
 }: {
   player: Player;
   state: RecitationState;
+  passage: Passage;
+  onChange: (passage: Passage) => void;
   children: ReactNode;
+  /** The passage is repeated from now on. */
+  onDone: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations("Repeat");
   const label = useRangeLabel();
-  const [opened] = useState(() => {
-    const { surah, ayah, repeat } = state;
-    const [from, to] = (repeat && repeatWithin(repeat, surah)) || [];
-    const count = player.catalog.surahs[surah - 1]?.count ?? ayah;
-    return {
-      surah,
-      from: from ?? ayah,
-      to: to ?? usualEnd(ayah, count),
-      times: repeat?.times ?? usualCount,
-      running: repeat,
-    };
-  });
-  const { surah } = opened;
-  const [{ from, to }, setRange] = useState<Record<End, number>>(opened);
-  const [times, setTimes] = useState(opened.times);
+  const { surah, from, to, running, alone } = passage;
+  const [times, setTimes] = useState(running?.times ?? usualCount);
   const info = player.catalog.surahs[surah - 1];
   const range = label(from, to);
   const done = () => {
     // What is repeated already, a whole page too, keeps all but how often. It may be complete by now, or the voice
     // another one that lacks a surah of the page.
-    const { running } = opened;
     const repeat =
       state.repeat ?? (running && recitesRepeat(state.reader, running) ? running : undefined);
     const [first, last] = (repeat && repeatWithin(repeat, surah)) || [];
+    const same = !alone || repeat?.scope === "ayah";
     player.setRepeat(
-      repeat && first === from && last === to
+      repeat && same && first === from && last === to
         ? inTimes(repeat, times)
         : passageOf(surah, from, to, times),
     );
+    onDone();
     onClose();
   };
   return (
@@ -94,7 +116,7 @@ export function RepeatPicker({
           heard={state.surah === surah ? state.ayah : undefined}
           from={from}
           to={to}
-          change={(first, last) => setRange({ from: first, to: last })}
+          change={(first, last) => onChange({ ...passage, from: first, to: last })}
         />
       </fieldset>
       {children}

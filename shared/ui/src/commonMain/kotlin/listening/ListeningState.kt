@@ -164,6 +164,9 @@ internal data class ListeningState(
     /** Who is heard, in one line. */
     val voice: String get() = excerpt?.excerpt?.name ?: reciter.name
 
+    /** What the places count in: the surah or the excerpt. */
+    val passage: String get() = "${key.surah} ${excerpt?.excerpt?.id.orEmpty()}"
+
     /** How far the voice is, from 1 to [places]: in ayahs of the surah, or in the marks of the excerpt. */
     val place: Int get() = excerpt?.let { it.mark + 1 } ?: key.ayah
     val places: Int get() = excerpt?.excerpt?.marks?.size ?: key.surahInfo.ayahCount

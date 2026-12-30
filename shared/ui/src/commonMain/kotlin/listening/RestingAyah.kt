@@ -1,8 +1,14 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,8 +49,8 @@ import org.jetbrains.compose.resources.stringResource
  * The ayah while the screen rests ([SceneRest]): alone in the middle of all the room there is, as large as it can hold,
  * over a faint line with its surah and number.
  *
- * It is not the stage grown larger. The lines break elsewhere at the new size, so a text growing on the way would
- * reflow at every step: the stage fades away with the controls and this one appears in its place, and an ayah that
+ * It is not the list grown larger. The lines break elsewhere at the new size, so a text growing on the way would
+ * reflow at every step: the list fades away with the controls and this one appears in its place, and an ayah that
  * comes while the screen rests arrives at this size. With reduced motion it only fades.
  *
  * A screen reader keeps the controls in sight, so nothing here is for it.
@@ -53,7 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RestingAyah(
     state: ListeningState,
     verses: Map<AyahKey, String?>,
-    place: AyahPlace,
+    follow: AyahFollow,
     rest: SceneRest,
     modifier: Modifier = Modifier,
 ) {
@@ -81,11 +87,15 @@ internal fun RestingAyah(
         AyahTurns(state.key, REST_TRAVEL, Modifier.fillMaxSize()) { key ->
             val lit = state.heard && state.key == key
             AyahOrNotice(verses, key) { text, hafs ->
-                val fit = rememberAyahWords(text, hafs, place).atRest(width, height, scale)
-                Box(Modifier.fillMaxSize().readingLight(lit, fit), contentAlignment = Alignment.Center) {
+                val fit = rememberAyahWords(text, hafs).atRest(width, height, scale)
+                val halo = if (fit.lines > SHORT_LINES) LONG_HALO else SHORT_HALO
+                Box(
+                    Modifier.fillMaxSize().readingLight(lit, halo),
+                    contentAlignment = Alignment.Center,
+                ) {
                     val scroll = rememberScrollState()
                     LaunchedEffect(scroll.maxValue) {
-                        if (scroll.canScroll()) scroll.scrollTo((place.part * scroll.maxValue).toInt())
+                        if (scroll.canScroll()) scroll.scrollTo((follow.part * scroll.maxValue).toInt())
                     }
                     // Clear of the caption, also when the ayah is too long for the whole screen and scrolls.
                     val room = AyahWords.captionRoom(width, height, scale).dp - AyahEdge
@@ -105,6 +115,36 @@ internal fun RestingAyah(
             )
         }
     }
+}
+
+/**
+ * An ayah arrives from the side the recitation moves to, over one part in [travel] of its stage. With reduced motion it
+ * only fades in.
+ */
+@Composable
+private fun AyahTurns(
+    current: AyahKey,
+    travel: Int,
+    modifier: Modifier = Modifier,
+    content: @Composable (AyahKey) -> Unit,
+) {
+    val still = rememberReducedMotion()
+    AnimatedContent(
+        targetState = current,
+        modifier = modifier,
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            val enter = fadeIn(tween(ARRIVAL))
+            val exit = fadeOut(tween(LEAVING))
+            if (still) {
+                enter togetherWith exit
+            } else {
+                (enter + slideInVertically(tween(ARRIVAL)) { direction * it / travel }) togetherWith
+                    (exit + slideOutVertically(tween(LEAVING)) { -direction * it / travel })
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) { content(it) }
 }
 
 /**
@@ -150,13 +190,16 @@ private fun evenInsets(): PaddingValues {
     }
 }
 
-/** Once the controls and the stage have mostly gone, so that two sizes of one text are never seen together. */
+/** Once the controls and the list have mostly gone, so that two sizes of one text are never seen together. */
 private const val APPEARING_DELAY = 700
 private const val APPEARING_MILLIS = 900
 private const val GOING_MILLIS = 180
+private const val SHORT_LINES = 2
 private const val SMALLER = 0.96f
 
-/** A shorter way than on the stage, which is a fraction of this height. */
+private const val LEAVING = 240
+
+/** The part of its room an ayah comes in over. */
 private const val REST_TRAVEL = 12
 
 /** Faint beside the ayah, and still above 4.5:1 on the lower part of every scene. */

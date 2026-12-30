@@ -731,6 +731,19 @@ export class Player {
       this.move(surah, ayah + delta, this.active, "reader");
   }
 
+  /**
+   * An ayah pressed in the list, by its place in the surah or the excerpt: heard from its start, also out of a pause.
+   * The one the voice was paused in goes on from there instead, as the play button does.
+   */
+  listenFrom(place: number) {
+    const { surah, excerpt } = this.state;
+    const { at, count } = progressOf(this.state, this.catalog);
+    if (place < 1 || place > count) return;
+    if (place === at && !this.active) this.play();
+    else if (excerpt) this.hear(excerpt.info, place - 1, true, "reader");
+    else this.move(surah, place, true, "reader");
+  }
+
   play = () => {
     if (this.active) return;
     // Heard again, from the system's controls before the reader was told that a repeat is complete.

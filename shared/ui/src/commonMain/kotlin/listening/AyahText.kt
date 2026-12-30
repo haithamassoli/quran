@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,23 +64,17 @@ private fun ayahStyle(hafs: FontFamily?): TextStyle =
         textAlign = TextAlign.Center,
     )
 
-/**
- * The widths of the words of [text], measured once for both of its sizes: the view that asks second finds them in
- * [place]. Asking where every word of a long ayah ends takes time in the very frame the ayah slides in.
- */
+/** The widths of the words of [text], which decide how large it can be. */
 @Composable
 internal fun rememberAyahWords(
     text: String,
     hafs: FontFamily?,
-    place: AyahPlace,
 ): AyahWords {
     val measurer = rememberTextMeasurer(cacheSize = 1)
     val style = ayahStyle(hafs).copy(fontSize = MeasuredAt)
     val em = with(LocalDensity.current) { MeasuredAt.toPx() }
     val fonts = LocalFontFamilyResolver.current
-    return remember(text, style, measurer, em) {
-        place.words(listOf(text, style, em, fonts)) { measurer.words(text, style, em) }
-    }
+    return remember(text, style, em, fonts) { measurer.words(text, style, em) }
 }
 
 /**
@@ -111,8 +106,6 @@ internal fun LitAyah(
     scroll: ScrollState,
     modifier: Modifier = Modifier,
 ) {
-    var letters by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val density = LocalDensity.current
     Box(
         modifier
             .fillMaxWidth()
@@ -120,22 +113,34 @@ internal fun LitAyah(
             .verticalScroll(scroll)
             .padding(vertical = AyahEdge),
         contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.width(fit.width.dp)) {
-            Glow({ letters }, playing, blur = (fit.size * SHADOW).dp, Modifier.matchParentSize())
-            Text(
-                text,
-                Modifier.fillMaxWidth(),
-                onTextLayout = { letters = it },
-                style =
-                    with(density) {
-                        ayahStyle(hafs).copy(
-                            fontSize = fit.size.dp.toSp(),
-                            color = if (playing) Color.White else Pearl,
-                        )
-                    },
-            )
-        }
+    ) { AyahLetters(text, hafs, fit.size, playing, Modifier.width(fit.width.dp)) }
+}
+
+/** The lines of an ayah at the text [size] in dp, over their gold while it is heard. */
+@Composable
+internal fun AyahLetters(
+    text: String,
+    hafs: FontFamily?,
+    size: Double,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var letters by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val density = LocalDensity.current
+    Box(modifier) {
+        Glow({ letters }, playing, blur = (size * SHADOW).dp, Modifier.matchParentSize())
+        Text(
+            text,
+            Modifier.fillMaxWidth(),
+            onTextLayout = { letters = it },
+            style =
+                with(density) {
+                    ayahStyle(hafs).copy(
+                        fontSize = size.dp.toSp(),
+                        color = if (playing) Color.White else Pearl,
+                    )
+                },
+        )
     }
 }
 
@@ -157,6 +162,9 @@ private fun Glow(
 ) {
     // Read by the layer or by the drawing: its frames compose nothing.
     val glow = animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    // In a list most ayahs have none.
+    val seen by remember { derivedStateOf { glow.value > 0f } }
+    if (!seen && !playing) return
     Canvas(
         modifier.graphicsLayer {
             if (layerFadesShadows) {
@@ -179,18 +187,18 @@ private fun Glow(
 internal expect val layerFadesShadows: Boolean
 
 /**
- * The halo of the ayah being heard, in the middle of its stage and fainter behind a long one. No shade is needed under
- * the text: every scene keeps the stage dark (see NightSky), and a shade showed as a darker band on the lighter skies.
- * It stays inside the stage: cut off there, its edges showed as lines.
+ * The halo of the ayah being heard, in the middle of its room and of the given [strength]: fainter behind a long one.
+ * No shade is needed under the text: every scene keeps the room dark (see NightSky), and a shade showed as a darker
+ * band on the lighter skies. It stays inside the room: cut off there, its edges showed as lines.
  */
 @Composable
 internal fun Modifier.readingLight(
     playing: Boolean,
-    fit: AyahFit,
+    strength: Float,
 ): Modifier {
     val glow by animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
     return drawBehind {
-        val halo = Gold.copy(alpha = glow * if (fit.lines > SHORT_LINES) LONG_HALO else SHORT_HALO)
+        val halo = Gold.copy(alpha = glow * strength)
         val spread = size.minDimension / 2
         drawCircle(Brush.radialGradient(listOf(halo, Color.Transparent), radius = spread), spread)
     }
@@ -213,9 +221,8 @@ private fun Modifier.scrollIndicator(scroll: ScrollState): Modifier =
 /** Above and below the lines, inside what scrolls. */
 internal val AyahEdge = 14.dp
 private val MeasuredAt = 24.sp
-private const val LONG_HALO = 0.08f
-private const val SHORT_HALO = 0.17f
-private const val SHORT_LINES = 2
+internal const val LONG_HALO = 0.08f
+internal const val SHORT_HALO = 0.17f
 
 /** The blur of the glow, in the text size: 9 dp at the size of a short ayah on a phone. */
 private const val SHADOW = 0.26

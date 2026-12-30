@@ -88,9 +88,17 @@ One search goes through all three, and a list without a match points to the one 
 
 ## The listening screen
 
+- It lists the ayahs of the surah or of the selected recitation. A press on one recites from it, also out of a pause;
+  holding it offers to repeat it and its tafsir.
+- The list goes along with the voice until the reader scrolls the recited ayah out of sight. From then on nothing moves
+  it, neither the voice nor turning the device, until «عُد إلى موضع التلاوة», another choice of what is heard, or
+  scrolling back to the recited ayah.
+- A phone held upright puts a small bar in the place of the controls while they scroll, or the recited ayah is out of
+  sight.
+- With «تكرار» open, a press sets the end of the passage nearest to that ayah.
 - Left alone while the voice is heard, everything but the ayah fades. The next touch only wakes the screen, even over
-  the hidden pause button. It never rests in a pause, under a sheet or with the keyboard on a control, nor, on the
-  phones, with a screen reader.
+  the hidden pause button. It never rests in a pause, away from the recited ayah, under a sheet or with the keyboard on
+  a control, nor, on the phones, with a screen reader.
 - Folding or turning the device keeps the ayah and an open sheet.
 - A link to this screen waits silently on its ayah, and the reader's own place stays saved until they play.
 
@@ -98,7 +106,8 @@ One search goes through all three, and a list without a match points to the one 
 
 - A reciter with a file per surah, such as ماهر المعيقلي: starts on the chosen ayah, runs into the next without a gap,
   and steps and the slider land on the exact ayah, at 3× too.
-- 2:282: clear of the controls, and whole at rest.
+- 2:282, scrolled to its middle: it rests there, and a touch brings the list back at the same part.
+- Scroll away from the voice, on a phone upright and on its side: the next ayah moves nothing.
 - Repeat the last ayah of a surah twice with the phone locked: it is heard twice, and the next surah does not start.
 - Let a surah end in the listening mode, then in the mushaf: the next one starts where it was left, then at ayah 1.
 - Shuffle, press next twice, then previous twice: what was heard comes back.

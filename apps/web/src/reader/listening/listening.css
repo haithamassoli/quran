@@ -321,7 +321,7 @@
 }
 
 /*
- * At rest (rest.ts) only the ayah and its scene are left. The controls and the stage go slowly and come back at once;
+ * At rest (rest.ts) only the ayah and its scene are left. The controls and the ayahs go slowly and come back at once;
  * hidden, they hear no press and nothing in them moves. The ayah appears over the whole screen once they have mostly
  * gone (.listen-rest), so that two sizes of one text are never seen together.
  */
@@ -388,22 +388,183 @@
 }
 
 /*
- * The ayah's stage ends where the header and the controls begin: an ayah sliding in and its halo fade out at its
- * edges instead of drawing over the buttons.
+ * The ayahs end where the header and the controls begin: they and the halo behind the one being heard fade out at the
+ * edges instead of being cut off by the buttons.
  */
 .listen-stage {
+  /* `EDGE` of ayah-scroll.ts: a long ayah starts below it. */
+  --fade: 2rem;
   grid-area: stage;
   position: relative;
   min-height: 0;
-  overflow: hidden;
   isolation: isolate;
+}
+.listen-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(255 218 147 / 0.08), transparent);
+  opacity: 0;
+  transition: opacity 0.52s;
+}
+.listen-stage[data-lit]::before {
+  opacity: 1;
+}
+.listen-list {
+  /*
+   * Above the first ayah and below the last, so that both reach the middle. Not by the height of the list: that one
+   * changes with the controls, and the ayahs would move under the finger.
+   */
+  --ends: 25dvh;
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* ayah-scroll.ts keeps the ayahs in their place while the texts come, for every browser alike. */
+  overflow-anchor: none;
+  scrollbar-width: none;
   padding-inline: 1.375rem;
   mask-image: linear-gradient(
     transparent,
-    black min(0.75rem, 25%),
-    black max(calc(100% - 0.75rem), 75%),
+    black min(var(--fade), 25%),
+    black max(calc(100% - var(--fade)), 75%),
     transparent
   );
+}
+.listen-rows {
+  /* Not `relative`: the rows measure from the list. */
+  padding-block: var(--ends);
+  animation: listen-fade 0.52s ease-out;
+}
+.listen-rows > li {
+  text-align: center;
+}
+.listen-text {
+  display: block;
+  width: calc(100% + 1.5rem);
+  margin-inline: -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1.25rem;
+  font-size: var(--ayah-size, 1.75rem);
+  line-height: 1.9;
+  text-align: center;
+  /* The ayahs around the one being heard: above 3:1, for text this large, on the lightest part of every scene. */
+  color: rgb(255 247 222 / 0.55);
+  /* A finger that rests on it opens its choices, and nothing of the browser's. */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.listen-text:focus-visible {
+  outline-offset: -2px;
+}
+.listening .listen-text {
+  transition:
+    color 0.52s,
+    text-shadow 0.52s,
+    background-color 0.2s;
+}
+/* About the room of its text, which comes as the reader nears it. */
+[data-missing] > .listen-text {
+  min-height: 4.8em;
+}
+.listening[data-browsing] .listen-stage:not([data-choosing]) .listen-text,
+.listen-text[data-chosen] {
+  color: rgb(255 247 222 / 0.8);
+}
+.listening .listen-stage .listen-text[aria-current] {
+  color: var(--pearl);
+}
+.listening .listen-stage .listen-text[data-lit] {
+  color: white;
+  text-shadow: 0 0 0.26em rgb(255 218 147 / 0.8);
+}
+@media (hover: hover) {
+  .listen-text:hover {
+    background: rgb(255 247 222 / 0.07);
+  }
+}
+/* «عُد إلى موضع التلاوة», over the ayahs that pass under it. */
+.listen-return {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.25rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: 100%;
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  border: 1px solid rgb(255 247 222 / 0.18);
+  border-radius: 999px;
+  background: rgb(16 25 41 / 0.94);
+  font-size: 0.9375rem;
+  animation: listen-fade 0.2s ease-out;
+}
+/* In place of the controls while the reader looks through the ayahs (browse-bar.tsx). */
+.listen-browse {
+  grid-area: controls;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  justify-self: center;
+  width: calc(100% - 2rem);
+  max-width: var(--group);
+  margin-block: 0.5rem;
+  border: 1px solid rgb(255 247 222 / 0.18);
+  border-radius: 999px;
+  background: rgb(16 25 41 / 0.55);
+  animation: listen-fade 0.22s ease-out;
+}
+.listen-browse-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  margin: 0.375rem;
+  border-radius: 999px;
+  background: var(--surah-accent);
+  color: var(--surah-base);
+}
+.listen-browse-play:active {
+  border-radius: 1rem;
+}
+.listen-browse-place {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+  min-height: 4rem;
+  padding-inline: 0.5rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+.listen-browse-place strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.listen-browse-place [data-accent] {
+  color: var(--surah-accent);
+}
+/*
+ * Only where the controls stand under the ayahs: beside them they take nothing from the list. Not under the keyboard's
+ * focus either, which would be lost with them.
+ */
+@media (max-height: 479.98px) and (max-width: 560.01px),
+  (min-height: 480px) and (max-width: 839.98px), (min-height: 480px) and (orientation: portrait) {
+  .listening[data-browsing]:not(:has(.listen-controls :focus-visible)) {
+    > .listen-controls,
+    .listen-return {
+      display: none;
+    }
+    > .listen-browse {
+      display: flex;
+    }
+  }
 }
 /*
  * The ayah at rest: alone in the middle of the window, over a faint line with its surah and number. The insets are
@@ -451,16 +612,6 @@
 @keyframes listen-arrive {
   from {
     opacity: 0;
-    translate: 0 calc(var(--from, 1) * 20%);
-  }
-}
-/* A shorter way than on the stage, which is a fraction of this height. */
-.listen-rest .listen-ayah {
-  animation-name: listen-arrive-at-rest;
-}
-@keyframes listen-arrive-at-rest {
-  from {
-    opacity: 0;
     translate: 0 calc(var(--from, 1) * 8%);
   }
 }
@@ -500,9 +651,6 @@
     color 0.52s,
     text-shadow 0.52s;
 }
-.listen-stage {
-  --glow-room: 1.375rem;
-}
 .listen-rest .listen-verse {
   --glow-room: 0.5em;
   /* Clear of the caption (2.6 times its size, as `captionRoom` of shared/core), also when the ayah scrolls. */
@@ -512,34 +660,8 @@
   color: white;
   text-shadow: 0 0 0.26em rgb(255 218 147 / 0.8);
 }
-/* The neighbours reserve their room even at the ends of a surah, so the first and last ayahs stay centred. */
-.listen-neighbour {
-  flex: none;
-  display: none;
-  width: 100%;
-  max-width: 52rem;
-  /* Not in rem: the room `NEIGHBOUR_HEIGHT` of shared/core leaves it, whatever the browser's text size. */
-  height: 56px;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 1.25rem;
-  line-height: 56px;
-  text-align: center;
-  color: rgb(255 247 222 / 0.76);
-  text-shadow: 0 0 3px var(--deep-ink);
-  mask-image: linear-gradient(
-    to left,
-    transparent,
-    black 2.5rem,
-    black calc(100% - 2.5rem),
-    transparent
-  );
-}
-.listen-stage[data-neighbours] .listen-neighbour {
-  display: block;
-}
 .listen-retry {
-  margin: auto;
+  margin: 1rem auto;
   padding: 0.5rem 1rem;
   border-radius: 999px;
   background: var(--pane);
@@ -1101,6 +1223,9 @@ body:has(.listening) .notice[data-action] {
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: "head controls" "stage controls";
   }
+  .listen-list {
+    --ends: 40dvh;
+  }
   .listen-controls {
     overflow-y: auto;
     justify-content: safe center;
@@ -1136,21 +1261,9 @@ body:has(.listening) .notice[data-action] {
   /* Clear of the spine on either side. */
   .listen-stage {
     margin-inline-start: 1rem;
-    mask-image:
-      linear-gradient(
-        transparent,
-        black min(0.75rem, 25%),
-        black max(calc(100% - 0.75rem), 75%),
-        transparent
-      ),
-      linear-gradient(
-        to right,
-        transparent,
-        black 0.625rem,
-        black calc(100% - 0.625rem),
-        transparent
-      );
-    mask-composite: intersect;
+  }
+  .listen-list {
+    --ends: 48dvh;
   }
   .listen-controls {
     margin-inline-end: 1rem;
@@ -1180,6 +1293,9 @@ body:has(.listening) .notice[data-action] {
 }
 @media (prefers-reduced-motion: reduce) {
   .listen-ayah,
+  .listen-rows,
+  .listen-return,
+  .listen-browse,
   .listen-artwork,
   .listen-screen-backdrop :is(.listen-light, .listen-cloud, .listen-constellation) {
     animation: none;

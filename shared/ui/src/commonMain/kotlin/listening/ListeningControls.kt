@@ -92,6 +92,8 @@ import kotlin.time.Duration.Companion.seconds
  *
  * While a passage to repeat is chosen in the [picker], the ayahs of the surah take the place of the slider, and what
  * has nothing to do with the choice makes room for it. The ayah stays in view and the voice goes on.
+ *
+ * @param asked the reader moved the voice from here: the ayahs go along, also when they were scrolled away.
  */
 @Composable
 internal fun ListeningControls(
@@ -104,6 +106,7 @@ internal fun ListeningControls(
     large: Boolean = false,
     seen: Boolean = true,
     covered: Boolean = false,
+    asked: () -> Unit = {},
 ) {
     Column(
         modifier.padding(top = 8.dp),
@@ -125,13 +128,17 @@ internal fun ListeningControls(
         val draft = picker.draft?.takeIf { state.excerpt == null }
         if (draft != null) {
             RepeatPassage(draft, state.key) { picker.draft = it }
-            Transport(state, controller, palette, size, seen)
-            RepeatChoices(draft, picker, controller)
+            Transport(state, controller, palette, size, seen, asked)
+            RepeatChoices(draft, picker, controller, asked)
             return@Column
         }
         ReciterCard(state, open)
-        AyahSlider(state, seen && state.heard, palette.accent, controller::seek, covered)
-        Transport(state, controller, palette, size, seen)
+        val seek = { place: Int ->
+            controller.seek(place)
+            asked()
+        }
+        AyahSlider(state, seen && state.heard, palette.accent, seek, covered)
+        Transport(state, controller, palette, size, seen, asked)
         SceneActions(state, controller, open) { picker.draft = RepeatDraft.of(state) }
         if (dial) {
             val excerpt = state.excerpt?.excerpt
@@ -152,11 +159,13 @@ private fun Transport(
     palette: SurahPalette,
     size: TransportSize,
     seen: Boolean,
+    asked: () -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
     val step = { previous: Boolean ->
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         if (previous) controller.previousAyah() else controller.nextAyah()
+        asked()
     }
     ActionGroup(
         listOf(
