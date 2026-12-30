@@ -184,7 +184,8 @@ private fun StatRow(
             // The end of the right-to-left row. TextAlign.End would follow the text's own direction (see AyWaBayanTheme)
             // and push a wrapped value that starts with a Latin letter to the right.
             textAlign = TextAlign.Left,
-            modifier = Modifier.weight(1f, fill = false),
+            // All of its half: a short value that took only its own width would stand in the middle of the row.
+            modifier = Modifier.weight(1f),
         )
     }
 }

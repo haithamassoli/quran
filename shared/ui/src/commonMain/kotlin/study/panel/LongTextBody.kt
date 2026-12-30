@@ -58,8 +58,7 @@ internal fun LongTextBody(
     val styles = rememberStudyTextStyles()
     // The list goes to the saved place once the text is there: the few items shown before would clamp it to the top,
     // and a reader back from «خيارات الآية» would have to find their line again. The place is taken up at once all the
-    // same: left in the saved state by a reader who picks another tab first, it would open this text half-way down the
-    // next time.
+    // same, so that it is kept for a reader who goes to another tab first.
     val place = rememberLazyListState()
     val listState = if (parts == null) remember { LazyListState() } else place
     LazyColumn(Modifier.fillMaxWidth(), state = listState, contentPadding = PaddingValues(vertical = 16.dp)) {

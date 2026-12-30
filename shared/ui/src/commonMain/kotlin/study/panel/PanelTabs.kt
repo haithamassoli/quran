@@ -16,8 +16,11 @@ internal enum class StudySegment {
     SURAH,
 }
 
+/** A tab of one of the segments. */
+internal sealed interface StudyTab
+
 /** The tabs of الكلمة, in display order. */
-internal enum class WordTab {
+internal enum class WordTab : StudyTab {
     MEANING,
     QIRAAT,
     SARF,
@@ -27,7 +30,7 @@ internal enum class WordTab {
 }
 
 /** The tabs of الآية, in display order. */
-internal enum class AyahTab {
+internal enum class AyahTab : StudyTab {
     MUKHTASAR,
     TAFSIR,
     TAJWEED,
@@ -38,7 +41,7 @@ internal enum class AyahTab {
 }
 
 /** The tabs of علوم السورة, in display order. */
-internal enum class SurahTab {
+internal enum class SurahTab : StudyTab {
     NAMES,
     REVELATION,
     GOALS,

@@ -45,6 +45,9 @@ What a mark is and where it is listed is in [index-and-marks.md](index-and-marks
   what is open: a word (on into the next ayah), an ayah, a page or a surah. The mushaf follows.
 - Only tabs with something to show are there. The tab, the tafsir and the book of i'rab picked last stay until the app
   or the web page is closed, also past an ayah that lacks them.
+- **A swipe over the text goes through all the tabs as one row**, to the right for the next one, as in the mushaf, and
+  over the last tab of a segment to the first of the next. A tap on a segment opens the tab picked last in it. On the
+  web only a finger swipes.
 - On the phones «التفسير» is there only when a downloaded tafsir has text for the ayah. المختصر has a tab of its own.
 - The tafsirs here take no highlights and no marks, unlike the [tafsir screen](tafsir.md).
 - The bookmark in the header is the one used last when the panel opened. It stays that one while the panel is open,
@@ -73,6 +76,8 @@ What a mark is and where it is listed is in [index-and-marks.md](index-and-marks
 - Hold a word, a number and the space between words, in the drawn page and in the text mushaf.
 - Step past the last word of a page: the mushaf turns and points out the ayah.
 - Pick a tab, step to an ayah without it, then on: the tab is back.
+- Swipe from «المعنى» to the last tab of «السورة» and back, also from the middle of a long text. The row of tafsirs
+  scrolls under the finger, and a pull down still closes the sheet.
 - From the panel open «خيارات الآية», then the share page, and go back twice: tab and scroll are as they were.
 - Tap the header's bookmark twice quickly: it is as it was, and no other bookmark moved.
 - Move a bookmark from a tafsir to an ayah of another page and undo it after turning the page: it is on that tafsir.

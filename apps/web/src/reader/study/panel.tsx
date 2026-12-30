@@ -1,14 +1,14 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import type { Ayah, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
-import { Library, Retry } from "./library";
-import { type Segment, type StudyChoices, shownTab } from "./tabs";
+import { Library, Retry, showChip } from "./library";
+import { type Edge, type Segment, type StudyChoices, shownTab } from "./tabs";
 import { localDigits, present, readings } from "./text";
 
 const wordStats = [
@@ -72,7 +72,8 @@ function Statistics({ data, keys }: { data: Row; keys: typeof wordStats | typeof
           value && (
             <div className="flex flex-wrap justify-between gap-2 py-3" key={key}>
               <dt className="text-muted-foreground">{t(key)}</dt>
-              <dd className="font-medium">{value}</dd>
+              {/* A long value goes under its label, and stays at the left. */}
+              <dd className="ms-auto text-end font-medium">{value}</dd>
             </div>
           )
         );
@@ -91,6 +92,11 @@ interface PanelProps {
   /** The tabs chosen so far, which outlive the panel (tabs.ts). */
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
+  /** The end of the segment a swipe came in by, until [onEntered] says that its tab is there and chosen. */
+  edge?: Edge;
+  onEntered: () => void;
+  /** Told the tabs on screen, for the swipe between them; `undefined` while the segment is read. */
+  shown: RefObject<{ labels: string[]; selected?: string } | undefined>;
 }
 
 function buildTabs(
@@ -165,7 +171,7 @@ function buildTabs(
 }
 
 export function Panel(props: PanelProps) {
-  const { word, ayah, page, segment, choices, onChoices } = props;
+  const { word, ayah, page, segment, choices, onChoices, edge, onEntered, shown } = props;
   const t = useTranslations("Study");
   const [response, setResponse] = useState<{ key: string; data: Details | null }>();
   const id = { word: word.key, ayah: ayah.key, page: page.page, surah: ayah.surah }[segment];
@@ -185,15 +191,22 @@ export function Panel(props: PanelProps) {
     );
     return () => controller.abort();
   }, [key, ready]);
+  const tabs = ready && response.data ? buildTabs(props, response.data, t) : undefined;
+  const labels = [...(tabs?.keys() ?? [])];
+  const selected = shownTab(labels, choices.tabs[segment], edge);
+  useEffect(() => {
+    shown.current = ready ? { labels, selected } : undefined;
+    if (!edge || !selected) return;
+    onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: selected } });
+    onEntered();
+  });
   if (!ready)
     return (
       <p role="status" className="text-center text-muted-foreground">
         {t("loading")}
       </p>
     );
-  if (!response.data) return <Retry onRetry={() => setResponse(undefined)} />;
-  const tabs = buildTabs(props, response.data, t);
-  const selected = shownTab(tabs.keys(), choices.tabs[segment]);
+  if (!tabs) return <Retry onRetry={() => setResponse(undefined)} />;
   if (!selected) return <p>{t("unavailable")}</p>;
   return (
     <>
@@ -203,9 +216,10 @@ export function Panel(props: PanelProps) {
         value={selected}
         onChange={(label) => onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: label } })}
       >
-        {[...tabs.keys()].map((label) => (
+        {labels.map((label) => (
           <Toggle
             key={label}
+            ref={label === selected ? showChip : undefined}
             value={label}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
           >

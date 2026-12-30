@@ -29,6 +29,7 @@ import { OrnamentsChoice } from "./ornaments/choice";
 import type { Preferences } from "./settings";
 import { dots, letters } from "./share/logo";
 import { Sheet } from "./sheet";
+import { useSwipe } from "./swipe";
 import { SwitchRow } from "./switch-row";
 import { ThemeChoice } from "./theme-choice";
 import { useCoarsePointer } from "./tip";
@@ -53,10 +54,12 @@ export function Tour({
 }) {
   const t = useTranslations("Reader");
   const [step, set] = useState(0);
-  const start = useRef<{ x: number; y: number }>(undefined);
   const body = useRef<HTMLDivElement>(null);
   const page = pages[step] ?? "welcome";
   const last = step === pages.length - 1;
+  const swipe = useSwipe((by) => {
+    if (by > 0 ? !last : step) set(step + by);
+  }, ".ornaments-choice");
   const position = t("tourStep", {
     step: formatNumber(step + 1),
     count: formatNumber(pages.length),
@@ -70,26 +73,7 @@ export function Tour({
     <Sheet title={t("tour")} onClose={onClose} bodyRef={body}>
       {/* On a phone on its side the picture (or the setup's heading) and the rest are side by side (reader.css), so
           the buttons stay in sight; upright, `.tour-copy` is not a box of its own. */}
-      <div
-        className="tour grid gap-5 p-5 text-center"
-        onTouchStart={(e) => {
-          // The row of themes scrolls sideways itself: a swipe that begins on it turns no page.
-          const scrolls = e.target instanceof Element && e.target.closest(".ornaments-choice");
-          start.current = scrolls
-            ? undefined
-            : { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 };
-        }}
-        onTouchEnd={(e) => {
-          // The page reads right to left: a swipe to the right brings the next page in from the left. A mostly
-          // vertical move scrolls the sheet and turns nothing.
-          if (!start.current) return;
-          const dx = (e.changedTouches[0]?.clientX ?? 0) - start.current.x;
-          const dy = (e.changedTouches[0]?.clientY ?? 0) - start.current.y;
-          if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-          if (dx > 0 && !last) set(step + 1);
-          if (dx < 0 && step) set(step - 1);
-        }}
-      >
+      <div className="tour grid gap-5 p-5 text-center" {...swipe}>
         {/* The focus stays on «التالي», which does not change: the new page is announced instead. */}
         <p className="sr-only" aria-live="polite">
           {`${position} · ${t(page === "setup" ? "setupTitle" : `${page}Title`)}`}

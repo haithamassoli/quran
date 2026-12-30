@@ -58,7 +58,7 @@ internal class StudyPanelViewModel(
     private val content = MutableStateFlow(StudyPanelContent(start))
 
     /** Kept by this panel only, unlike the tabs: the next long-pressed word opens on الكلمة again. */
-    private val segment = MutableStateFlow(open)
+    private val open = MutableStateFlow(OpenSegment(open))
     private var ayahJob: Job? = null
     private var pageJob: Job? = null
     private var surahJob: Job? = null
@@ -66,11 +66,11 @@ internal class StudyPanelViewModel(
     private var pageLookupJob: Job? = null
 
     val state: StateFlow<StudyPanelUiState> =
-        combine(content, session.panelChoices, segment, ::studyPanelUiState)
+        combine(content, session.panelChoices, this.open, ::studyPanelUiState)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                studyPanelUiState(content.value, session.panelChoices.value, segment.value),
+                studyPanelUiState(content.value, session.panelChoices.value, this.open.value),
             )
 
     val playback: StateFlow<PlaybackState> get() = player.state
@@ -81,19 +81,36 @@ internal class StudyPanelViewModel(
         loadSurah(start.ayah.surah)
     }
 
-    override fun selectSegment(segment: StudySegment) {
-        this.segment.value = segment
+    override fun show(place: StudyPlace) {
+        // A tab that shows only because this word or ayah lacks the remembered one is not a choice of the reader.
+        if (place != state.value.placeIn(place.segment)) choose(place.tab)
+        open.value = OpenSegment(place.segment)
     }
 
-    override fun selectWordTab(tab: WordTab) = choose { it.copy(wordTab = tab) }
+    override fun arrive(place: StudyPlace) {
+        val from = open.value
+        when {
+            place.segment == from.segment && from.entered == null -> {
+                show(place)
+            }
 
-    override fun selectAyahTab(tab: AyahTab) = choose { it.copy(ayahTab = tab) }
+            // The tabs of the segment are not there yet, or it has none.
+            place.tab == null -> {
+                val end = if (place.segment > from.segment) SegmentEnd.FIRST else SegmentEnd.LAST
+                if (place.segment != from.segment) open.value = OpenSegment(place.segment, entered = end)
+            }
+
+            // What a swipe came to is a choice, also when it shows already.
+            else -> {
+                choose(place.tab)
+                open.value = OpenSegment(place.segment)
+            }
+        }
+    }
 
     override fun selectTafsirBook(book: Int) = choose { it.copy(tafsirBook = book) }
 
     override fun selectIrabSource(source: IrabSource) = choose { it.copy(irabSource = source) }
-
-    override fun selectSurahTab(tab: SurahTab) = choose { it.copy(surahTab = tab) }
 
     override fun selectAyahCountBook(book: AyahCountBook) = choose { it.copy(ayahCountBook = book) }
 
@@ -137,7 +154,7 @@ internal class StudyPanelViewModel(
             StudySegment.PAGE -> {
                 val page = focus.page + if (forward) 1 else -1
                 if (Mushaf.isValidPage(page)) {
-                    content.update { it.copy(focus = it.focus.copy(page = page)) }
+                    content.update { it.copy(focus = it.focus.copy(page = page), steps = it.steps + 1) }
                     loadPage(page)
                 }
             }
@@ -180,7 +197,7 @@ internal class StudyPanelViewModel(
     /** Moves within the current ayah: nothing has to be read again. */
     private fun setWord(word: WordRef) {
         stopPlayback()
-        content.update { it.copy(focus = it.focus.copy(word = word)) }
+        content.update { it.copy(focus = it.focus.copy(word = word), steps = it.steps + 1) }
     }
 
     /** Moves to [word] of [ayah], reading the ayah, its page and (when it changes) its surah. */
@@ -190,7 +207,7 @@ internal class StudyPanelViewModel(
     ) {
         stopPlayback()
         val previous = content.value.focus
-        content.update { it.copy(focus = it.focus.copy(word = WordRef(ayah, word))) }
+        content.update { it.copy(focus = it.focus.copy(word = WordRef(ayah, word)), steps = it.steps + 1) }
         loadAyah(ayah)
         if (ayah.surah != previous.ayah.surah) loadSurah(ayah.surah)
         pageLookupJob?.cancel()
@@ -258,6 +275,14 @@ internal class StudyPanelViewModel(
                 content.update { it.copy(surah = study.toLoadable()) }
             }
     }
+
+    private fun choose(tab: StudyTab?) =
+        when (tab) {
+            is WordTab -> choose { it.copy(wordTab = tab) }
+            is AyahTab -> choose { it.copy(ayahTab = tab) }
+            is SurahTab -> choose { it.copy(surahTab = tab) }
+            null -> Unit
+        }
 
     private fun choose(change: (StudyPanelChoices) -> StudyPanelChoices) {
         session.panelChoices.update(change)

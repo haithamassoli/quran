@@ -10,12 +10,13 @@ import { useSlotAction, useToggleSlot } from "../navigation/bookmarks";
 import { reference, StorageError } from "../navigation/common";
 import { isOn, lastUsedSlot, type useLibrary } from "../navigation/library";
 import { type Beside, Sheet } from "../sheet";
+import { useSwipe } from "../swipe";
 import type { Ayah, Catalog, Passage, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Library } from "./library";
 import { Manager } from "./manager";
 import { Panel } from "./panel";
-import { type Segment, type StudyChoices, segments } from "./tabs";
+import { type Edge, type Segment, type StudyChoices, segments, swiped } from "./tabs";
 import "./panel.css";
 
 export { TafsirPage } from "./library";
@@ -283,6 +284,9 @@ function StudyPanel({
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
   const [segment, setSegment] = useState<Segment>(opensOn);
+  // Set by a swipe from the segment beside this one, until its tabs are there (panel.tsx).
+  const [edge, setEdge] = useState<Edge>();
+  const tabs = useRef<{ labels: string[]; selected?: string }>(undefined);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pinned, pin] = useState<number>();
@@ -380,6 +384,20 @@ function StudyPanel({
       if (own === moves.current) setBusy(false);
     }
   }
+  // The tabs and the tafsirs are rows that scroll sideways themselves.
+  const swipe = useSwipe((step) => {
+    // A segment still on its way is not one with nothing to show, which a swipe passes over.
+    if (busy || !tabs.current) return;
+    const to = swiped(segment, tabs.current.labels, tabs.current.selected, step);
+    if (!to) return;
+    if ("label" in to) onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: to.label } });
+    else {
+      setSegment(to.segment);
+      setEdge(to.edge);
+    }
+    // The swipe may have begun far down a long text: the next one starts at its top.
+    text.current?.scrollTo({ top: 0 });
+  }, ".overflow-x-auto");
   const similar = bridge.onSimilar;
   const actionProps = actions && {
     catalog,
@@ -444,7 +462,10 @@ function StudyPanel({
           aria-label={t("segments")}
           disabled={busy}
           value={segment}
-          onChange={(item) => setSegment(item as typeof segment)}
+          onChange={(item) => {
+            setSegment(item as typeof segment);
+            setEdge(undefined);
+          }}
         >
           {segments.map((item) => (
             <Toggle key={item} value={item}>
@@ -452,7 +473,7 @@ function StudyPanel({
             </Toggle>
           ))}
         </ChoiceGroup>
-        <div ref={text} className="study-text overflow-y-auto">
+        <div ref={text} className="study-text overflow-y-auto" {...swipe}>
           {bridged && library.error && <StorageError />}
           {failed && (
             <p role="alert" className="pb-3 text-destructive">
@@ -471,6 +492,9 @@ function StudyPanel({
             onManage={onManage}
             choices={choices}
             onChoices={onChoices}
+            edge={edge}
+            onEntered={() => setEdge(undefined)}
+            shown={tabs}
           />
         </div>
         <div className="study-steps">

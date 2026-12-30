@@ -81,11 +81,11 @@ function BookContent({
 }
 
 /**
- * Brings the chip of the book the sheet opens on into view in its row, which starts at the first book. A frame later,
- * since the sheet is not displayed yet when its content is attached; and the row alone moves, for the sheet itself may
- * be scrolling to a passage.
+ * Brings a chosen chip into view in its row, which starts at the first one: the book the sheet opens on, and the word
+ * panel's tab, which a swipe can choose out of sight. A frame later, since the sheet is not displayed yet when its
+ * content is attached; and the row alone moves, for the sheet itself may be scrolling to a passage.
  */
-function showChip(chip: HTMLElement | null) {
+export function showChip(chip: HTMLElement | null) {
   const frame = requestAnimationFrame(() => {
     const row = chip?.parentElement;
     if (!chip || !row) return;

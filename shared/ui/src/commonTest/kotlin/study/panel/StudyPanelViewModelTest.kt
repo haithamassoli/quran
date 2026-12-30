@@ -180,9 +180,9 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     fun tabsCarryOverToTheNextPanelAndFallBackWhereMissing() =
         runTest {
             val first = viewModel()
-            first.selectSegment(StudySegment.SURAH)
-            first.selectWordTab(WordTab.RASM)
-            first.selectSurahTab(SurahTab.GOALS)
+            first.show(StudyPlace(StudySegment.SURAH))
+            first.show(StudyPlace(StudySegment.WORD, WordTab.RASM))
+            first.show(StudyPlace(StudySegment.SURAH, SurahTab.GOALS))
 
             val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
             val second = viewModel(withoutRasm).state.value
@@ -193,10 +193,65 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aSwipeGoesThroughTheTabsOfEverySegment() =
+        runTest {
+            val state =
+                viewModel(
+                    FakeStudyRepository(words = words, surahs = mapOf(90 to testSurahStudy(90))),
+                ).state.value
+
+            // After إحصائيات comes the first tab of الآية. This pack has no benefits of the page, which stays a place
+            // of its own: without it a swipe could not get from الآية to السورة.
+            val surahTabs = assertIs<Loadable.Ready<SurahPart>>(state.surah).value.tabs
+            assertEquals(
+                WordTab.entries.map { StudyPlace(StudySegment.WORD, it) } +
+                    listOf(AyahTab.SARF, AyahTab.IRAB).map { StudyPlace(StudySegment.AYAH, it) } +
+                    StudyPlace(StudySegment.PAGE) +
+                    surahTabs.map { StudyPlace(StudySegment.SURAH, it) },
+                state.places(),
+            )
+            assertEquals(state.places().size, state.places().distinctBy { it.key }.size)
+        }
+
+    @Test
+    fun aSwipeIntoALoadingSegmentOpensItsNearEnd() =
+        runTest {
+            viewModel().show(StudyPlace(StudySegment.AYAH, AyahTab.TAJWEED))
+            study.wordsGate = CompletableDeferred()
+            val viewModel = viewModel()
+
+            viewModel.arrive(StudyPlace(StudySegment.AYAH))
+            study.wordsGate?.complete(Unit)
+            advanceUntilIdle()
+
+            // The first tab, not the remembered one; and it is the one to come back to once the pager is there.
+            val first = StudyPlace(StudySegment.AYAH, AyahTab.MUKHTASAR)
+            assertEquals(first, viewModel.state.value.placeIn(StudySegment.AYAH))
+            viewModel.arrive(first)
+            viewModel.show(StudyPlace(StudySegment.WORD))
+            assertEquals(first, viewModel.state.value.placeIn(StudySegment.AYAH))
+        }
+
+    @Test
+    fun aTabShownInPlaceOfAMissingOneDoesNotReplaceTheChoice() =
+        runTest {
+            viewModel().show(StudyPlace(StudySegment.WORD, WordTab.RASM))
+
+            // The pager tells where it is, also when the reader did not move it.
+            val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
+            val second = viewModel(withoutRasm)
+            second.arrive(second.state.value.placeIn(StudySegment.WORD))
+            assertEquals(WordTab.RASM, session.panelChoices.value.wordTab)
+
+            second.arrive(StudyPlace(StudySegment.WORD, WordTab.IRAB))
+            assertEquals(WordTab.IRAB, session.panelChoices.value.wordTab)
+        }
+
+    @Test
     fun everyPanelOpensOnTheWordWhicheverSegmentTheLastOneShowed() =
         runTest {
             val first = viewModel()
-            first.selectSegment(StudySegment.SURAH)
+            first.show(StudyPlace(StudySegment.SURAH))
             assertEquals(StudySegment.SURAH, first.state.value.segment)
 
             assertEquals(StudySegment.WORD, viewModel().state.value.segment)
@@ -283,16 +338,16 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.selectSegment(StudySegment.AYAH)
+            viewModel.show(StudyPlace(StudySegment.AYAH))
             viewModel.goForward()
             assertEquals(WordRef(AyahKey(90, 2), 1), viewModel.state.value.focus.word)
 
-            viewModel.selectSegment(StudySegment.PAGE)
+            viewModel.show(StudyPlace(StudySegment.PAGE))
             viewModel.goBack()
             assertEquals(594, viewModel.state.value.focus.page)
             assertEquals(AyahKey(90, 2), viewModel.state.value.focus.ayah)
 
-            viewModel.selectSegment(StudySegment.SURAH)
+            viewModel.show(StudyPlace(StudySegment.SURAH))
             viewModel.goBack()
             assertEquals(WordRef(AyahKey(89, 1), 1), viewModel.state.value.focus.word)
         }
@@ -301,7 +356,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     fun theArrowsStopAtTheEndsOfTheMushaf() =
         runTest {
             val last = viewModel(start = StudyFocus(word, page = 604))
-            last.selectSegment(StudySegment.PAGE)
+            last.show(StudyPlace(StudySegment.PAGE))
 
             assertFalse(last.state.value.canGoForward)
             assertTrue(last.state.value.canGoBack)
@@ -309,7 +364,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             assertEquals(604, last.state.value.focus.page)
 
             val first = viewModel(start = StudyFocus(WordRef(AyahKey(1, 1), 1), page = 1))
-            first.selectSegment(StudySegment.SURAH)
+            first.show(StudyPlace(StudySegment.SURAH))
             assertFalse(first.state.value.canGoBack)
         }
 

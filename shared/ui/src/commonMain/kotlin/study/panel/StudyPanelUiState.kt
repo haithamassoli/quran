@@ -73,6 +73,8 @@ internal data class SurahPart(
 internal data class StudyPanelUiState(
     val segment: StudySegment,
     val focus: StudyFocus,
+    /** Counts the steps to another word, ayah, page or surah: every one opens its texts at their tops. */
+    val steps: Int,
     val word: Loadable<WordPart>,
     val ayah: Loadable<AyahPart>,
     val page: Loadable<PagePart>,
@@ -84,6 +86,7 @@ internal data class StudyPanelUiState(
 /** What has been read for the current [focus]; combined with the reader's choices into [StudyPanelUiState]. */
 internal data class StudyPanelContent(
     val focus: StudyFocus,
+    val steps: Int = 0,
     val ayahWords: Loadable<List<WordStudy>> = Loadable.Loading,
     /** Waits for the words too, so the tab row does not change shape once they arrive. */
     val ayah: Loadable<AyahContent> = Loadable.Loading,
@@ -95,16 +98,18 @@ internal data class StudyPanelContent(
 internal fun studyPanelUiState(
     content: StudyPanelContent,
     choices: StudyPanelChoices,
-    segment: StudySegment,
+    open: OpenSegment,
 ): StudyPanelUiState {
     val focus = content.focus
+    val segment = open.segment
     return StudyPanelUiState(
         segment = segment,
         focus = focus,
-        word = content.ayahWords.wordPart(focus.word, choices),
-        ayah = content.ayah.ayahPart(choices),
+        steps = content.steps,
+        word = content.ayahWords.wordPart(focus.word, choices, open),
+        ayah = content.ayah.ayahPart(choices, open),
         page = content.page.mapReady { PagePart(focus.page, it) },
-        surah = content.surah.surahPart(choices),
+        surah = content.surah.surahPart(choices, open),
         canGoBack = canStep(segment, focus, content.ayahWords, forward = false),
         canGoForward = canStep(segment, focus, content.ayahWords, forward = true),
     )
@@ -113,14 +118,18 @@ internal fun studyPanelUiState(
 private fun Loadable<List<WordStudy>>.wordPart(
     ref: WordRef,
     choices: StudyPanelChoices,
+    open: OpenSegment,
 ): Loadable<WordPart> =
     mapReady { words ->
         val study = words.firstOrNull { it.ref == ref } ?: return@mapReady null
         val tabs = study.availableTabs()
-        WordPart(study, words, tabs, pick(choices.wordTab, tabs))
+        WordPart(study, words, tabs, open.enteredTab(StudySegment.WORD, tabs) ?: pick(choices.wordTab, tabs))
     }
 
-private fun Loadable<AyahContent>.ayahPart(choices: StudyPanelChoices): Loadable<AyahPart> =
+private fun Loadable<AyahContent>.ayahPart(
+    choices: StudyPanelChoices,
+    open: OpenSegment,
+): Loadable<AyahPart> =
     mapReady { content ->
         if (content.tabs.isEmpty() && content.study == null) return@mapReady null
         val books = content.tafsirBooks
@@ -129,16 +138,24 @@ private fun Loadable<AyahContent>.ayahPart(choices: StudyPanelChoices): Loadable
             text = content.study?.textUthmani,
             content = content,
             tabs = content.tabs,
-            selected = pick(choices.ayahTab, content.tabs),
+            selected = open.enteredTab(StudySegment.AYAH, content.tabs) ?: pick(choices.ayahTab, content.tabs),
             tafsirBook = books.firstOrNull { it.id == choices.tafsirBook } ?: books.firstOrNull(),
             irabSource = pick(choices.irabSource, content.irabSources),
         )
     }
 
-private fun Loadable<SurahStudy>.surahPart(choices: StudyPanelChoices): Loadable<SurahPart> =
+private fun Loadable<SurahStudy>.surahPart(
+    choices: StudyPanelChoices,
+    open: OpenSegment,
+): Loadable<SurahPart> =
     mapReady { study ->
         val tabs = study.availableTabs()
-        SurahPart(study, tabs, pick(choices.surahTab, tabs), pick(choices.ayahCountBook, study.ayahCountBooks()))
+        SurahPart(
+            study = study,
+            tabs = tabs,
+            selected = open.enteredTab(StudySegment.SURAH, tabs) ?: pick(choices.surahTab, tabs),
+            ayahCountBook = pick(choices.ayahCountBook, study.ayahCountBooks()),
+        )
     }
 
 /** Whether the arrows can move in [segment]; they stop at the first and last word, ayah, page and surah. */

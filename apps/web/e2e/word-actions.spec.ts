@@ -845,4 +845,64 @@ test.describe("on a touch screen", () => {
       "اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.",
     );
   });
+
+  test("a swipe walks through the tabs and on into the next segment, and back", async ({
+    page,
+  }) => {
+    await tipSeen(page);
+    await reader(page);
+    await page.goto("/surah/1");
+    await page.locator("[data-page='1'] [data-word='1001001']").first().waitFor();
+    const sheet = await openWord(page);
+    const chosen = (name: string) =>
+      expect(button(sheet, name)).toHaveAttribute("aria-pressed", "true");
+    const body = sheet.locator(".study-text");
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (by: number, over = body) => {
+      const box = await over.boundingBox();
+      if (!box) throw new Error("What the finger moves over is not drawn");
+      const at = { x: box.x + box.width / 2 - by / 2, y: box.y + box.height * 0.6 };
+      const send = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: x === undefined ? [] : [{ x, y: at.y }],
+        });
+      await send("touchStart", at.x);
+      for (const part of [0.25, 0.5, 0.75, 1]) await send("touchMove", at.x + by * part);
+      await send("touchEnd");
+    };
+
+    await chosen("المعنى");
+    // The sheet has slid in: a finger would miss it on its way.
+    await body.click({ trial: true });
+    await body.evaluate((element) => element.scrollTo({ top: 300 }));
+    await swipe(150);
+    await chosen("الإعراب");
+    await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0);
+    // Past the last tab of «الكلمة»: the first one of «الآية», although another was chosen there.
+    await button(sheet, "الآية").click();
+    await button(sheet, "إعراب الآية").click();
+    await button(sheet, "الكلمة").click();
+    await chosen("الإعراب");
+    await swipe(150);
+    await chosen("الآية");
+    await chosen("المختصر");
+    // And back over the same edge.
+    await swipe(-150);
+    await chosen("الكلمة");
+    await chosen("الإعراب");
+    // A row that scrolls sideways keeps the swipes over it, but one that is all in sight is no dead place.
+    await button(sheet, "الآية").click();
+    await chosen("المختصر");
+    const row = sheet.getByRole("group", { name: "الآية", exact: true });
+    await swipe(150, row);
+    await chosen("التفسير");
+    await row.evaluate((element) => {
+      element.style.columnGap = "20rem";
+    });
+    await swipe(150, row);
+    await swipe(150);
+    // One tab further, not two: past «إعراب الآية» comes «الصفحة».
+    await chosen("إعراب الآية");
+  });
 });

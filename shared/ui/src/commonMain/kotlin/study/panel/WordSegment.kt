@@ -52,16 +52,16 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun WordSegment(
     word: Loadable<WordPart>,
+    tab: WordTab?,
     playback: PlaybackState,
     actions: StudyPanelActions,
 ) {
-    SegmentBody(
-        loadable = word,
-        tabs = { part -> SegmentTabs(part.tabs, part.selected, WordTab::title, actions::selectWordTab) },
-    ) { part ->
-        WordInAyah(part)
-        WordTitle(part.study, playback, actions::togglePlayback)
-        part.selected?.let { tab -> GroupedCard { WordTabBody(part.study, tab) } }
+    SegmentBody(word, item = { it.study.ref }) { part ->
+        ScrollingBody {
+            WordInAyah(part)
+            WordTitle(part.study, playback, actions::togglePlayback)
+            if (tab != null) GroupedCard { WordTabBody(part.study, tab) }
+        }
     }
 }
 
