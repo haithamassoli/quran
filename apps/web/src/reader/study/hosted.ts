@@ -21,15 +21,16 @@ export async function importHosted(
   async function saveLine(line: string) {
     const { surah, passages, verses }: Chapter & { surah: number } = JSON.parse(line);
     const ayahCount = surah > last ? (surahs[surah - 1]?.ayahCount ?? 0) : 0;
-    // A count of ayahs alone would pass a book whose texts are missing, or that has a wrong ayah for a missing one.
-    const isWhole = Object.entries(verses).every(
-      ([ayah, passage]) =>
-        Number(ayah) >= 1 && Number(ayah) <= ayahCount && passages[passage]?.trim(),
-    );
-    if (!(ayahCount && isWhole)) throw new Error("Invalid chapter");
+    let readable = 0;
+    for (let ayah = 1; ayah <= ayahCount; ayah++) {
+      if (passages[verses[ayah] ?? 0]?.trim()) readable++;
+    }
+    // Asked for as the reader asks: a count of keys alone would pass texts that are missing, or an ayah under a key
+    // nobody looks up, such as "07".
+    if (!readable || readable !== Object.keys(verses).length) throw new Error("Invalid chapter");
     last = surah;
     await save(book, surah, { passages, verses });
-    count += Object.keys(verses).length;
+    count += readable;
   }
   await unpack(
     url,

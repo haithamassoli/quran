@@ -56,8 +56,9 @@ it("fails on an ayah without a text", async () => {
 });
 
 it("fails on an ayah or a surah that is not there, or is there twice", async () => {
-  const eighth = { ...first, verses: { 8: 1 } };
-  for (const chapters of [[eighth], [{ ...first, surah: 115 }], [first, first]]) {
+  // The reader asks for ayah 2, and finds nothing under the others.
+  const keys = ["8", "02", "1.5"].map((ayah) => [{ ...first, verses: { 1: 1, [ayah]: 1 } }]);
+  for (const chapters of [...keys, [{ ...first, surah: 115 }], [first, first]]) {
     serve(gzipSync(chapters.map((chapter) => `${JSON.stringify(chapter)}\n`).join("")));
     await expect(importHosted(20001, vi.fn(), vi.fn())).rejects.toThrow("Invalid chapter");
   }
