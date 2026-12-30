@@ -61,7 +61,8 @@ xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabay
 ```
 
 To check the account, build with `CODE_SIGN_IDENTITY=-` in the place of `CODE_SIGNING_ALLOWED=NO`: nobody can sign in
-to an unsigned app ([accounts-server.md](../../../docs/operations/accounts-server.md)).
+to an unsigned app ([accounts-server.md](../../../docs/operations/accounts-server.md)). The same for a widget placed on
+the Home Screen: the system does not read the settings of an unsigned copy, so it draws it once and never again.
 
 Debug is the app `com.haithamassoli.aywabayan.debug`. A simulator may still hold an older Debug install under the
 store ID `com.haithamassoli.aywabayan`, named like the store copy: leave it alone and launch by the `.debug` ID.
