@@ -13,7 +13,11 @@ export function ServiceWorker() {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     const register = () => {
       // A browser that refuses (private mode, a blocked origin) keeps a site that works online.
-      registerServiceWorker().catch(() => {});
+      registerServiceWorker()
+        .then(() => navigator.serviceWorker.ready)
+        // It then keeps what the next visit opens with on a slow network.
+        .then(({ active }) => active?.postMessage("loaded"))
+        .catch(() => {});
     };
     if (document.readyState === "complete") register();
     else window.addEventListener("load", register, { once: true });

@@ -1032,7 +1032,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
       place.current = undefined;
       write("replace");
     }
-    document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
+    nameTab(next);
     setPage(next);
     enter(undefined);
     // Turned by the voice, or to a page asked for before what waits to open now.
@@ -1104,6 +1104,14 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
     const listener = (event: PopStateEvent) => void returnTo(event.state);
     window.addEventListener("popstate", listener);
     return () => window.removeEventListener("popstate", listener);
+  }, []);
+  const nameTab = (of: ReaderPage) => {
+    document.title = `${t("page", { page: formatNumber(of.page) })} · ${of.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
+  };
+  // The service worker may answer any place with the home page (public/sw.js), whose title is no place's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the page the reader was opened on.
+  useEffect(() => {
+    if (initial.address && !hintedPage(location.pathname)) nameTab(page);
   }, []);
   // What a link asks for beside its place and its mode: a word's panel, or an ayah's tafsir.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the link the reader was opened with.

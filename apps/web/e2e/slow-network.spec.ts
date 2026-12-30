@@ -1,0 +1,106 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, type Page, test } from "@playwright/test";
+import { catalog, pageOf } from "./reader";
+
+// What the service worker shows a reader who comes back on a slow network (public/sw.js `takeHome`). Without a route of
+// Playwright's, which would turn off the cache of the browser that the code of the copy is in.
+test.use({ serviceWorkers: "allow" });
+
+/** What the files of the copy that the worker keeps start with (public/sw.js); nothing without a copy. */
+const copied = (page: Page) =>
+  page.evaluate(async () => {
+    const copy = await caches.match("/", { cacheName: "aywabayan-home-v1" });
+    const [, name = ""] = /static\/chunks\/(new-)?/.exec((await copy?.text()) ?? "") ?? [];
+    return copy ? name : null;
+  });
+
+/** The site behind a server of the test's own, whose slowness and deployments the worker and the browser's cache see. */
+async function edge(origin: string) {
+  const state = {
+    /** What the names of the deployment's files start with. */
+    deployed: "",
+    /** How long a visit waits for its page; the worker's own requests do not. */
+    slow: async () => {},
+  };
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url ?? "/", origin).pathname;
+    const chunk = path.startsWith("/_next/static/chunks/");
+    // A deployment takes the files of the one before it away.
+    if (chunk && state.deployed && !path.includes(state.deployed))
+      return void response.writeHead(404).end();
+    const pack = /^\/api\/mushaf\/(?:(catalog)|page\/(\d+))$/.exec(path);
+    if (pack) {
+      const headers = { "Content-Type": "application/json", "Cache-Control": "max-age=86400" };
+      return void response
+        .writeHead(200, headers)
+        .end(JSON.stringify(pack[1] ? catalog() : pageOf(pack[2] ?? "1")));
+    }
+    if (/^\/api\/mushaf\/(lines|ornaments|frames)\//.test(path))
+      return void response
+        .writeHead(200, { "Content-Type": "image/svg+xml" })
+        .end('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"></svg>');
+    const page = request.headers.accept?.includes("text/html");
+    if (page) await state.slow();
+    const answer = await fetch(origin + path.replace(state.deployed, ""));
+    const type = answer.headers.get("Content-Type") ?? "";
+    const headers = {
+      "Content-Type": type,
+      "Cache-Control": answer.headers.get("Cache-Control") ?? "no-store",
+    };
+    const body = Buffer.from(await answer.arrayBuffer());
+    response
+      .writeHead(answer.status, headers)
+      .end(
+        state.deployed && /html|javascript/.test(type)
+          ? body.toString().replaceAll("static/chunks/", `static/chunks/${state.deployed}`)
+          : body,
+      );
+  }).listen(0);
+  await once(server, "listening");
+  return { state, server, url: `http://localhost:${(server.address() as AddressInfo).port}` };
+}
+
+test("a slow network opens the reader's last copy, an older deployment's once at the most", async ({
+  page,
+  baseURL,
+}) => {
+  const { state, server, url } = await edge(baseURL ?? "");
+  // The font host stays out of it. A route would be shorter, and turn the browser's cache off.
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("reader-news", "1");
+    const ask = window.fetch;
+    window.fetch = (input, init) =>
+      String(input).startsWith("https://")
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : ask(input, init);
+  });
+  /** Whether the page came from the copy: the server names the page in the HTML of its address (page-hint.ts). */
+  const opened = async (n: number) => {
+    await expect(page).toHaveTitle(new RegExp(n.toLocaleString("ar-EG")));
+    await expect(page.getByRole("button", { name: "الوضع: المصحف" })).toBeVisible();
+    return (await page.locator('meta[name="mushaf-page"]').count()) ? "network" : "copy";
+  };
+  const never = () => new Promise<void>(() => {});
+
+  await page.goto(`${url}/page/50`);
+  expect(await opened(50)).toBe("network");
+  await expect.poll(() => copied(page)).toBe("");
+  state.slow = never;
+  await page.goto(`${url}/page/53`);
+  expect(await opened(53)).toBe("copy");
+
+  state.deployed = "new-";
+  await page.goto(`${url}/page/54`);
+  expect(await opened(54)).toBe("copy");
+  await expect.poll(() => copied(page)).toBe("new-");
+  // Its code came with it.
+  await page.goto(`${url}/page/55`);
+  expect(await opened(55)).toBe("copy");
+  await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+
+  server.closeAllConnections();
+  server.close();
+});

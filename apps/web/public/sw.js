@@ -1,7 +1,8 @@
 // The site's service worker. Every visitor gets it (src/components/service-worker.tsx), and the reader's offline
 // download (src/reader/offline.tsx) registers it as well before it relies on it. Network first for pages: a page
-// comes from a cache only when the network fails. Never cache searches, user input, RSC payloads or third-party
-// requests. It also shows the reminders, at the end of this file.
+// comes from a cache only when the network fails, or is slow to answer a reader who has been here before (takeHome).
+// Never cache searches, user input, RSC payloads or third-party requests. It also shows the reminders, at the end of
+// this file.
 
 // The reader's offline cache (src/reader/offline.tsx), filled only on an explicit download. Its name stays across
 // versions: the shell in it carries its own version, so an older one still opens offline until the reader downloads
@@ -12,20 +13,21 @@ const readerCache = "aywabayan-reader-v1";
 const pageCache = "aywabayan-offline-v1";
 const offlinePage = "/offline";
 
+/** Whether [response] is the page at [path]: not a redirect (a host's login or maintenance page), an error or a file. */
+const isPage = (response, path) =>
+  response.ok &&
+  !response.redirected &&
+  new URL(response.url).pathname === path &&
+  Boolean(response.headers.get("Content-Type")?.startsWith("text/html"));
+
 /**
  * Copies the offline page and the files it links into [pageCache], over the older copy, which stays whole if this
  * one fails half way. Answers whether the cache holds a good copy afterwards.
  */
 async function keepOfflinePage() {
   const response = await fetch(offlinePage, { cache: "reload" });
-  // A redirect (a host's login or maintenance page) or another kind of file must never replace a good copy.
-  if (
-    !response.ok ||
-    response.redirected ||
-    new URL(response.url).pathname !== offlinePage ||
-    !response.headers.get("Content-Type")?.startsWith("text/html")
-  )
-    return false;
+  // Anything else must never replace a good copy.
+  if (!isPage(response, offlinePage)) return false;
   const html = await response.clone().text();
   // Next.js writes the stylesheets as <link href="/_next/static/…">, hashed and immutable. The faces are not among
   // them, since nothing preloads one (src/lib/fonts.ts): offline, this page is written in the system's.
@@ -99,10 +101,101 @@ function readerPath(pathname) {
   return Number(number) <= places[kind] && (!ayahs || kind === "surah");
 }
 
+// The home page as the last visit left it, for a return visit whose network is slow: the HTML is all that such a visit
+// waits for, the rest is on the device. One page, the same for everybody, which opens at the address of any page, surah,
+// juz or hizb as the offline shell does.
+//
+// What it must never do is hold a reader back on an older deployment, whose files the server no longer has. So every
+// visit takes the copy away, whether it is shown or not, and only a page that has loaded has another one fetched: a copy
+// is shown once at the most, and never after a newer one was here.
+const homeCache = "aywabayan-home-v1";
+/** The time at which the network gave the copy. */
+const homeTime = "X-Aywabayan-Kept";
+/** An older copy is not shown: its code is another's by now, and so may be what the browser holds of the reader. */
+const homeAge = 2 * 24 * 60 * 60_000;
+/** How long the network has to answer first. A good connection does, and its reader sees the newest at once. */
+const headStart = 250;
+const catalog = "/api/mushaf/catalog";
+/** Only the site's own pages have it, from src/reader/boot.tsx: a host's login page may answer under any address. */
+const siteMark = "__readerBoot";
+
+/** The scripts and stylesheets that [html] names, but for the script that only older browsers load. */
+const codeOf = (html) => [
+  ...new Set(
+    html
+      .replace(/<script[^>]*\snoModule[^>]*>/gi, "")
+      .match(/\/_next\/static\/[\w./~-]+\.(?:js|css)/g),
+  ),
+];
+
+/** Rejects unless the file at [path] is on the device, in the browser's own cache or in one of the site's. */
+async function onDevice(path) {
+  if (await caches.match(path, { ignoreVary: true })) return;
+  const response = await fetch(path, { cache: "only-if-cached", mode: "same-origin" });
+  if (!response.ok) throw new Error(`Not on the device: ${path}`);
+  await response.body?.cancel();
+}
+
+/** Has the browser keep the file at [path], as it does those that a page loads. Whether it did, [onDevice] tells. */
+const bring = async (path) => (await fetch(path, { priority: "low" })).blob();
+
+/**
+ * Keeps the home page as the network has it now, once all its code is on the device: the next visit would load what is
+ * new in it anyway. Without the reader's cookies: nothing in the page is anybody's own.
+ */
+async function keepHome() {
+  const response = await fetch("/", { cache: "no-cache", credentials: "omit" });
+  if (!isPage(response, "/")) return;
+  const html = await response.text();
+  if (!html.includes(siteMark)) return;
+  await Promise.all(codeOf(html).map((path) => onDevice(path).catch(() => bring(path))));
+  const headers = new Headers(response.headers);
+  headers.set(homeTime, String(Date.now()));
+  const cache = await caches.open(homeCache);
+  await cache.put("/", new Response(html, { headers }));
+}
+
+/**
+ * Whether the page at the address of [request] may come from the copy: a place that is there for certain, where an
+ * ayah may be a 404, without a query. Who reloads wants what the server has.
+ */
+const opensHome = (request, url) =>
+  readerPath(url.pathname) &&
+  !/^\/surah\/\d+\//.test(url.pathname) &&
+  !url.search &&
+  request.cache !== "reload" &&
+  request.cache !== "no-cache";
+
+/**
+ * Takes the copy of the home page out of the cache, and answers with it if it is [wanted] and can be shown: a recent one
+ * with all its code still here, and the catalog, which a server without a pack does not let the browser keep.
+ */
+async function takeHome(wanted) {
+  const cache = await caches.open(homeCache);
+  const home = await cache.match("/");
+  // Of two tabs that open together, one gets it.
+  if (!home || !(await cache.delete("/")) || !wanted) return undefined;
+  if (Math.abs(Date.now() - Number(home.headers.get(homeTime))) > homeAge) return undefined;
+  await Promise.all([catalog, ...codeOf(await home.clone().text())].map(onDevice));
+  return home;
+}
+
+// A page has loaded (src/components/service-worker.tsx): nothing of it waits behind the next copy any more. The pages
+// around the reader fetch none, which would bring the reader's code to who only reads them.
+self.addEventListener("message", (event) => {
+  if (event.data === "loaded" && readerPath(new URL(event.source.url).pathname))
+    event.waitUntil(keepHome().catch(() => {}));
+});
+
 async function navigate(event, url) {
   try {
-    const preloaded = await event.preloadResponse;
-    return preloaded ?? (await fetch(event.request));
+    const network = (async () => (await event.preloadResponse) ?? fetch(event.request))();
+    const slow = new Promise((resolve) => setTimeout(resolve, headStart));
+    const home = takeHome(opensHome(event.request, url)).catch(() => undefined);
+    // However soon the network answers.
+    event.waitUntil(home);
+    const late = Promise.all([home, slow]).then(([kept]) => kept ?? network);
+    return await Promise.race([network, late]);
   } catch (error) {
     const shell = readerPath(url.pathname)
       ? await caches.match("/", { cacheName: readerCache, ignoreVary: true }).catch(() => undefined)

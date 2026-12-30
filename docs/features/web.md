@@ -26,8 +26,8 @@ There are two layers, and only a production build has either. The same service w
   that failed. It has to work without its scripts.
 - **«تنزيل المصحف للقراءة دون اتصال»** in the settings keeps the pages, the search and the reader's code. Then every
   address of a place opens offline. Downloading a recitation brings this download with it.
-- The worker asks the network first for a page, and its cache only when that fails. It never keeps searches or
-  anything the reader typed.
+- The worker asks the network first for a page, and its cache only when that fails or is slow (below). It never keeps
+  searches or anything the reader typed.
 - Offline, a reader who left the text mushaf or the tafsir mode open finds «المصحف». Tafsirs, word audio and tajweed
   fonts not seen yet need the network unless they were kept on their own.
 - A download that stops goes on where it was. A cancelled first one leaves nothing behind; a cancelled update leaves
@@ -39,6 +39,19 @@ There are two layers, and only a production build has either. The same service w
   is taken from the cache by the code that needs it (`data.ts`).
 - The cache keeps its name, so that an older download still opens. Only a change of the pages' own format needs
   another name, in `sw.js`, `data.ts` and `boot.tsx` together.
+
+## A slow network, for a reader who comes back
+
+A return visit has all it needs on the device but the word of the network that the page has not changed. When that takes
+longer than a moment, the worker opens the home page as the last visit left it, at the address asked for.
+
+- **An older deployment is shown once at the most.** A new one comes several times a day, and takes the files of the one
+  before it away. So every visit uses the copy up, shown or not, and once a page has loaded the worker takes the home
+  page of now with its code: what a deployment mends reaches every reader at the next visit.
+- The copy is shown only while the code it names and the catalog are on the device. What the reader has not opened
+  before may still be missing in it after a deployment: the message says to load the page again, as in a tab left open.
+- An ayah's link, an address with a query and a reload wait for the network. Safari does not tell the worker of a
+  reload: there the second one is sure to be new.
 
 ## While something is on its way
 
@@ -77,5 +90,7 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
   open `/surah/2/255`.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.
+- A slow connection on a second visit, with a deployment between the two: the page opens at once, and the visit after it
+  has the new one.
 - `/app` as an iPhone, an Android phone, an iPad, a computer and `facebookexternalhit`.
 - Without a pack: the first surah has no link before it and the last none after it.
