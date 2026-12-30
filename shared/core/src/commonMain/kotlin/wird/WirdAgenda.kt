@@ -66,15 +66,25 @@ fun wirdAgendas(
 ): List<WirdAgenda> {
     val ahead = if (planned && days.last > today) khatmaAhead(record, today, days.last - today + 1) else emptyList()
     val byDay = ahead.associateBy { it.day }
-    return days.map { day -> record.agenda(day, today, byDay[day].takeIf { day > today }) }
+    // The projection runs to the last of the days unless the khatma ends before it.
+    val finished = ahead.lastOrNull()?.day?.takeIf { ahead.sumOf { it.pages } >= (record.khatma?.left ?: 0) }
+    return days.map { day ->
+        val read = finished != null && day > maxOf(today, finished)
+        record.agenda(day, today, byDay[day].takeIf { day > today }, read)
+    }
 }
 
 private fun WirdRecord.agenda(
     day: Int,
     today: Int,
     ahead: WirdAhead?,
+    /** Its khatma is read by then. */
+    read: Boolean,
 ): WirdAgenda {
-    val on = wirdOn(this, day, today)
+    val on =
+        wirdOn(this, day, today).let { on ->
+            if (read) on.copy(stands = on.stands.filter { it.kind != WirdKind.KHATMA }) else on
+        }
     val items =
         on.stands.filter { it.state != WirdState.REST }.sortedBy { it.state == WirdState.DONE }.map { stand ->
             when {
@@ -88,7 +98,7 @@ private fun WirdRecord.agenda(
                 else -> khatmaItem(stand, day, today)
             }
         }
-    val later = if (on.paused) emptyList() else later(day)
+    val later = if (on.paused) emptyList() else later(day).filter { !read || it.kind != WirdKind.KHATMA }
     return WirdAgenda(day, items, later, on.whole, on.until)
 }
 
