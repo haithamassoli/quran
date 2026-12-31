@@ -10,8 +10,8 @@
 import { surahAudioUrl } from "@/lib/quran";
 import { savedSurahFile, seekTo, surahTiming } from "./audio";
 
-/** So long before the end, in seconds of listening: a link with a second's round trip needs about four. */
-export const opensBefore = 10;
+/** So long before the end, in seconds of listening: a link with a second's round trip needs up to four. */
+export const opensBefore = 5;
 
 /**
  * Whether opening it ahead helps, and is wanted. Only browsers built on Chromium share what was read (`userAgentData` is
@@ -38,36 +38,29 @@ export interface SurahStart {
   ayah: number;
 }
 
-export class NextSurah {
-  /** What it is of, as the player names its files. */
-  readonly id: string;
-  private audio?: HTMLAudioElement;
-  private readonly closed = new AbortController();
-
-  constructor(id: string, start: SurahStart) {
-    this.id = id;
-    // Without it the surah is opened when it is its turn, as in the other browsers.
-    void this.open(start).catch(() => {});
-  }
-
-  private async open({ reader, surah, count, ayah }: SurahStart) {
-    const { signal } = this.closed;
-    const spans = await surahTiming(reader, surah, count, signal);
-    const url = surahAudioUrl(reader, surah);
-    // A downloaded one is played from the device.
-    if (!url || (await savedSurahFile(reader, surah)) || signal.aborted) return;
-    this.audio = new Audio();
-    // What it needs to begin and no more: with `auto` it reads on, some megabytes of a long surah.
-    this.audio.preload = "metadata";
-    this.audio.src = url;
-    await seekTo(this.audio, (spans[ayah - 1]?.start ?? 0) / 1000, signal);
-  }
-
-  /** Lets go of it, with the request that may be under way. */
-  close() {
-    this.closed.abort();
-    this.audio?.removeAttribute("src");
-    this.audio?.load();
-    this.audio = undefined;
+/** Has the browser read the beginning of a surah, and lets go of it: what was read stays with the browser for a while. */
+export async function openAhead({ reader, surah, count, ayah }: SurahStart, signal: AbortSignal) {
+  const spans = await surahTiming(reader, surah, count, signal);
+  const url = surahAudioUrl(reader, surah);
+  // A downloaded one is played from the device.
+  if (!url || (await savedSurahFile(reader, surah)) || signal.aborted) return;
+  const audio = new Audio();
+  // What it needs to begin and no more: with `auto` it reads on, some megabytes of a long surah.
+  audio.preload = "metadata";
+  audio.src = url;
+  try {
+    await seekTo(audio, (spans[ayah - 1]?.start ?? 0) / 1000, signal);
+    // Until the browser has enough of it. The first piece alone is two seconds of sound, which run out on a slow link
+    // before the rest comes.
+    await new Promise<void>((resolve, reject) => {
+      audio.onseeked = audio.onsuspend = () => {
+        if (!audio.seeking && audio.networkState === audio.NETWORK_IDLE) resolve();
+      };
+      audio.onerror = reject;
+      signal.addEventListener("abort", reject);
+    });
+  } finally {
+    audio.removeAttribute("src");
+    audio.load();
   }
 }

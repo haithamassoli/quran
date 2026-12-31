@@ -16,7 +16,7 @@ import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { ArrivingClip } from "./arriving";
 import { audioClip, awaitedClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
-import { hasArrived, NextSurah, opensAhead, opensBefore } from "./next-surah";
+import { hasArrived, openAhead, opensAhead, opensBefore } from "./next-surah";
 import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
@@ -160,8 +160,8 @@ export class Player {
   /** The clip in the element, which may still be [arriving]. */
   private clip?: { id: string; url: string; arriving?: ArrivingClip };
   private file?: LoadedFile;
-  /** The surah after this one, opened ahead until it is heard or the voice goes elsewhere. */
-  private next?: NextSurah;
+  /** The surah that was opened ahead, or is being opened. */
+  private opened?: string;
   /** The next start seeks to the beginning of the ayah even if the time is already inside it. */
   private seek = false;
   private boundary = 0;
@@ -244,13 +244,12 @@ export class Player {
 
   private stopTracking() {
     this.controller?.abort();
+    this.opened = undefined;
     clearTimeout(this.boundary);
   }
 
-  /** Lets go of what is loaded, and of the surah opened ahead unless it is [next]. */
-  private reset(next?: string) {
+  private reset() {
     this.stopTracking();
-    if (this.next?.id !== next) this.closeNext();
     if (this.audio) {
       const audio = this.audio;
       audio.onended = audio.onerror = audio.onpause = audio.ontimeupdate = null;
@@ -331,8 +330,7 @@ export class Player {
       this.stopTracking();
       if (!play) this.audio?.pause();
       this.seek = true;
-      this.closeNext();
-    } else this.reset(fileOf(next));
+    } else this.reset();
     this.update({
       ...to,
       phase: "paused",
@@ -356,7 +354,6 @@ export class Player {
   setRepeat(repeat?: RepeatInfo) {
     const { repeat: before, surah, ayah, excerpt } = this.state;
     if (excerpt) return;
-    this.closeNext();
     const same = before && repeat && sameAyahs(before, repeat);
     const round = same ? Math.min(before.round, repeat.times || before.round) : 1;
     this.update({ repeat: repeat && inRound(repeat, round), repeated: undefined });
@@ -563,23 +560,20 @@ export class Player {
     return { id, reader, surah, ayah, count: this.countOf(surah) };
   }
 
-  /** Opens the next surah shortly before this one ends, and lets go of it when something else is to be heard then. */
+  /**
+   * Opens the next surah once, shortly before this one ends. It stops with this start, also when the voice goes on to
+   * that surah: an outage may have left its request without an answer, and the element would wait for it.
+   */
   private openNext(signal: AbortSignal) {
     const { audio } = this;
     if (!audio || signal.aborted || !opensAhead()) return;
     const left = (audio.duration - audio.currentTime) / audio.playbackRate;
-    const after = left <= opensBefore ? this.surahAfter(left * 1000) : undefined;
-    if (this.next && this.next.id !== after?.id) this.closeNext();
-    if (after && !this.next && hasArrived(audio)) this.next = new NextSurah(after.id, after);
-  }
-
-  /**
-   * Lets go of the surah opened ahead. Also at once when a setting changes what comes next, for no time is reported in a
-   * pause: [openNext] opens it again if it is still to be heard.
-   */
-  private closeNext() {
-    this.next?.close();
-    this.next = undefined;
+    if (!(left <= opensBefore) || !hasArrived(audio)) return;
+    const after = this.surahAfter(left * 1000);
+    if (!after || after.id === this.opened) return;
+    this.opened = after.id;
+    // Without it the surah is opened when it is its turn, as in the other browsers.
+    void openAhead(after, signal).catch(() => {});
   }
 
   private get active() {
@@ -587,7 +581,6 @@ export class Player {
   }
 
   setTimer(timer: RecitationState["timer"]) {
-    this.closeNext();
     this.update({ timer });
   }
 
@@ -634,7 +627,6 @@ export class Player {
     this.kept ??= this.left();
     this.continuous = true;
     this.following = undefined;
-    this.closeNext();
     this.update({
       surah,
       ayah,
@@ -713,7 +705,6 @@ export class Player {
    * being heard goes on as it is.
    */
   setShuffle(shuffle: Shuffle) {
-    this.closeNext();
     this.keepShuffle(shuffle);
     if (shuffle === "off" || this.state.excerpt) return;
     this.continuous = false;
@@ -849,8 +840,6 @@ export class Player {
       };
       await audio.play();
       if (signal.aborted) return;
-      // Opened ahead, and in the element now.
-      if (this.next?.id === this.file?.id) this.closeNext();
       this.update({ phase: "playing" });
       if (excerpt) return;
       remember("listening-surah", String(surah));

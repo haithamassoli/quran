@@ -80,7 +80,21 @@ let timing = evenly;
 /** Just enough of an audio element: it plays at once and ends when a test says so. */
 class FakeAudio {
   static made: FakeAudio[] = [];
+  /** Whether a place it is sent to loads. */
+  static loads = true;
   src = "";
+  readonly NETWORK_IDLE = 1;
+  networkState = 2;
+  seeking = false;
+  onseeked: (() => void) | null = null;
+  set onsuspend(done: () => void) {
+    if (FakeAudio.loads) queueMicrotask(() => this.rest(done));
+  }
+  /** The browser stops reading. */
+  rest(done = this.onseeked) {
+    this.networkState = this.NETWORK_IDLE;
+    done?.();
+  }
   paused = true;
   ended = false;
   playbackRate = 1;
@@ -156,6 +170,7 @@ const whole = {
 
 // The page index is kept by the module: each test starts without it.
 let Player: typeof import("./player").Player;
+let opensBefore: number;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const audio = () => {
   const element = FakeAudio.made.at(-1);
@@ -166,9 +181,11 @@ const audio = () => {
 beforeEach(async () => {
   vi.resetModules();
   ({ Player } = await import("./player"));
+  ({ opensBefore } = await import("./next-surah"));
   stored.clear();
   timing = evenly;
   FakeAudio.made = [];
+  FakeAudio.loads = true;
   FakeArriving.made = [];
   fetched = false;
   ahead.length = 0;
@@ -721,25 +738,37 @@ describe("the next surah of a voice with a file per surah", () => {
     return player;
   };
 
-  it("is opened shortly before this one ends, and heard in the element the reader started", async () => {
+  it("is opened once, shortly before this one ends, and heard in the element the reader started", async () => {
+    FakeAudio.loads = false;
     const player = await hear();
-    await near(10.5);
+    await near(opensBefore + 0.5);
     expect(opened()).toHaveLength(0);
     // Some ayahs before the last one.
-    await near(9.5);
-    await near(9);
-    expect(opened()).toHaveLength(1);
-    const [next] = opened();
-    // No more of it than the browser needs to begin.
-    expect(next).toMatchObject({ src: url(94), preload: "metadata" });
+    await near(opensBefore - 0.5);
+    await near(opensBefore - 1);
+    // No more of it than the browser needs to begin, and no less: it still reads.
+    opened()[0]?.onseeked?.();
+    await settle();
+    expect(opened()).toMatchObject([{ src: url(94), preload: "metadata" }]);
     await end();
-    // Not let go of before the other one has it.
-    expect(next?.src).toBe(url(94));
     await settle();
     expect(player.snapshot()).toMatchObject({ surah: 94, ayah: 1, phase: "playing" });
     expect(heard()).toMatchObject({ src: url(94), paused: false });
-    expect(next).toMatchObject({ src: "", played: false });
-    expect(FakeAudio.made).toHaveLength(2);
+    // Still read: the voice would wait for a request that an outage may have left without an answer.
+    expect(opened()).toMatchObject([{ src: "", played: false }]);
+  });
+
+  it("is let go of once its beginning was read, and opened again after a pause", async () => {
+    const player = await hear();
+    await near(3);
+    expect(opened()).toMatchObject([{ src: "", preload: "metadata" }]);
+    await near(2.5);
+    expect(opened()).toHaveLength(1);
+    player.pause();
+    player.play();
+    await settle();
+    await near(2);
+    expect(opened()).toHaveLength(2);
   });
 
   it("is opened where the voice will go on in it, and as early at another speed", async () => {
@@ -748,8 +777,8 @@ describe("the next surah of a voice with a file per surah", () => {
     player.tune(92);
     player.setSpeed(2);
     await settle();
-    await near(19);
-    expect(opened()).toMatchObject([{ src: url(93), currentTime: 4 }]);
+    await near(2 * opensBefore - 1);
+    expect(opened()).toMatchObject([{ currentTime: 4 }]);
   });
 
   it("waits until the rest of this one has arrived", async () => {
@@ -772,13 +801,13 @@ describe("the next surah of a voice with a file per surah", () => {
       "a passage that ends sooner": (player) =>
         player.setRepeat(listeningRepeat("passage", 93, 1, 93, 9, 2)),
       "the end of the surah": (player) => player.setTimer("end"),
-      "minutes that are over sooner": (player) => player.setTimer(Date.now() + 5_000),
+      "minutes that are over sooner": (player) => player.setTimer(Date.now() + 3_000),
     };
     for (const [why, choose] of Object.entries(stays)) {
       FakeAudio.made = [];
       const player = await hear();
       choose(player);
-      await near(7);
+      await near(4);
       expect(opened(), why).toHaveLength(0);
       player.end();
     }
@@ -791,8 +820,8 @@ describe("the next surah of a voice with a file per surah", () => {
       FakeAudio.made = [];
       const player = await hear();
       choose(player);
-      await near(7);
-      expect(opened()).toMatchObject([{ src: url(94) }]);
+      await near(4);
+      expect(opened()).toHaveLength(1);
       player.end();
     }
     // The last surah, and the last time of a page that began in the surah before.
@@ -801,18 +830,15 @@ describe("the next surah of a voice with a file per surah", () => {
     await near(3);
     expect(opened()).toHaveLength(0);
     FakeAudio.made = [];
-    const last = await hear(94);
+    (await hear(94)).setRepeat(listeningRepeat("page", 93, 1, 94, 8, 1));
     await near(3);
-    expect(opened()).toHaveLength(1);
-    last.setRepeat(listeningRepeat("page", 93, 1, 94, 8, 1));
-    await near(2);
-    expect(opened()).toMatchObject([{ src: "" }]);
+    expect(opened()).toHaveLength(0);
   });
 
   it("is not asked for when it is on the device or the browser saves data, nor in WebKit", async () => {
     downloaded.add(94);
     await hear();
-    await near(5);
+    await near(4);
     expect(opened()).toHaveLength(0);
     downloaded.clear();
     for (const [connection, browser] of [
@@ -822,7 +848,7 @@ describe("the next surah of a voice with a file per surah", () => {
     ]) {
       FakeAudio.made = [];
       const player = await hear(93, connection, browser);
-      await near(5);
+      await near(4);
       expect(opened()).toHaveLength(0);
       await end();
       await settle();
@@ -831,12 +857,10 @@ describe("the next surah of a voice with a file per surah", () => {
     }
   });
 
-  it("is let go of when something else is to be heard, and kept in a pause", async () => {
-    const paused = await hear();
-    await near(5);
-    paused.pause();
-    expect(opened()).toMatchObject([{ src: url(94) }]);
+  it("is let go of while it loads when the voice stops or goes elsewhere", async () => {
+    FakeAudio.loads = false;
     const leave: ((player: InstanceType<typeof Player>) => void)[] = [
+      (player) => player.pause(),
       (player) => player.skip(-3),
       (player) => player.tune(50),
       (player) => player.setReader("husary"),
@@ -845,48 +869,12 @@ describe("the next surah of a voice with a file per surah", () => {
     for (const act of leave) {
       FakeAudio.made = [];
       const player = await hear();
-      await near(5);
+      await near(3);
+      expect(opened()).toMatchObject([{ src: url(94) }]);
       act(player);
+      await settle();
       expect(opened()).toMatchObject([{ src: "" }]);
     }
-    const stay: ((player: InstanceType<typeof Player>) => void)[] = [
-      (player) => player.setTimer("end"),
-      (player) => player.setRepeat(listeningRepeat("surah", 93, 1, 93, 11, 0)),
-    ];
-    for (const act of stay) {
-      FakeAudio.made = [];
-      const player = await hear();
-      await near(5);
-      act(player);
-      await near(4);
-      expect(opened()).toMatchObject([{ src: "" }]);
-    }
-  });
-
-  it("is let go of at once when a choice in a pause changes what comes next", async () => {
-    const choices: Record<string, (player: InstanceType<typeof Player>) => void> = {
-      "the timer": (player) => player.setTimer("end"),
-      "a repeat": (player) => player.setRepeat(listeningRepeat("surah", 93, 1, 93, 11, 0)),
-      "the order": (player) => player.setShuffle("off"),
-      "a link": (player) => player.cue(50, 1),
-    };
-    for (const [what, choose] of Object.entries(choices)) {
-      FakeAudio.made = [];
-      const player = await hear();
-      await near(5);
-      player.pause();
-      expect(opened(), what).toMatchObject([{ src: url(94) }]);
-      choose(player);
-      expect(opened(), what).toMatchObject([{ src: "" }]);
-    }
-  });
-
-  it("is opened again when it is still what comes next after a choice", async () => {
-    const player = await hear();
-    await near(5);
-    player.setTimer(Date.now() + 60_000);
-    await near(4);
-    expect(opened()).toMatchObject([{ src: "" }, { src: url(94) }]);
   });
 
   it("is let go of when the voice went elsewhere while its timings were asked for", async () => {
@@ -899,7 +887,7 @@ describe("the next surah of a voice with a file per surah", () => {
       await waits;
       return evenly(count);
     };
-    await near(5);
+    await near(4);
     player.end();
     answer();
     await settle();
