@@ -141,6 +141,25 @@ test("a link into memorization or listening opens it, silent, and leaves no sess
   expect(await saved(page, "listening-reader")).toBeNull();
 });
 
+test("a link into listening shows its text without waiting for the page, which is on its way for the way back", async ({
+  page,
+}) => {
+  await reader(page);
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  const fonts = () => asked.flatMap((path) => /\/(p\d+|Hafs_18)\.ttf$/.exec(path)?.[1] ?? []);
+  // Never answered: the line images draw the page then.
+  await page.route("https://verses.quran.foundation/**", () => {});
+  await page.goto("/page/3?mode=listening");
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  expect(asked.filter((path) => path.includes("/lines/"))).toEqual([]);
+  // The font of the text, then that of the page, ahead of those of the pages around it.
+  await expect.poll(() => fonts().slice(0, 2)).toEqual(["Hafs_18", "p3"]);
+
+  await leave(page, /\/page\/3$/);
+  await expect(page.locator("[data-page='3'] [data-word]").first()).toBeVisible();
+});
+
 test("closing what a link opened leads back to the reader's own mode", async ({ page }) => {
   await reader(page);
   await page.addInitScript(() => localStorage.setItem("reader-mode", "tajweed"));

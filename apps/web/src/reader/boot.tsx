@@ -38,10 +38,14 @@
  * The ornament is left to the stylesheet then: the images had kept it behind the reader's code, and beside that code it
  * held the page back for half a second.
  *
- * A visit in the text or the tafsir mode (reader.tsx `opensIn`) is shown text instead: the page's data, the font of its
- * words, which the stylesheet asks for only once there are words to draw, and the chosen tafsirs of the pack
- * (study/choices.ts, study/books.ts). The page's own drawing is left out there, 113 KB of font that nothing would show,
- * except in a window wide enough to have the page beside the text.
+ * A visit in the text or the tafsir mode or on the listening screen (reader.tsx `opensIn`) is shown text instead: the
+ * page's data, the font of its words, which the stylesheet asks for only once there are words to draw, and the chosen
+ * tafsirs of the pack (study/choices.ts, study/books.ts). The page's own drawing is left out there, 113 KB of font that
+ * nothing would show, except in a window wide enough to have the page beside the text, which the listening screen never
+ * has. The way back from there needs the page: the reader's code asks for its font before it draws the screen
+ * (pages.tsx `prepareReturn`), and what has to come before that, small as it is, is asked for here: the rows of the index,
+ * the lines the font does not have, and the connection to the font host. An older `#page-N` is a link, which opens no
+ * session the last visit left.
  *
  * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
  * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
@@ -56,21 +60,24 @@ import { spreadQuery } from "./window-shape";
 /** A function, so that the browser's copy of this file, which never runs it, is built without its text. */
 const script = () => `(function(){try{
 var m=/^\\/(?:(surah|page|juz|hizb)\\/([1-9]\\d{0,2})(?:\\/([1-9]\\d{0,2})(?:-\\d{1,3})?)?)?$/.exec(location.pathname);if(!m||m[3]&&m[1]!=="surah")return;
-var b=window.__readerBoot={},k=window.caches,s=location.search,v=m[1]&&(/[?&]mode=(\\w+)/.exec(s)||[])[1]||!m[1]&&saved("reader-session")||saved("reader-mode"),t=v==="text"||v==="tafsir";
+var b=window.__readerBoot={},k=window.caches,s=location.search,v=m[1]&&(/[?&]mode=(\\w+)/.exec(s)||[])[1]||!m[1]&&!location.hash&&saved("reader-session")||saved("reader-mode"),o=v==="listening",t=o||v==="text"||v==="tafsir";
 function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
 function img(u,p){var i=new Image();i.crossOrigin="anonymous";if(p)i.fetchPriority=p;i.src="/api/mushaf/"+u;return i}
 function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches}
-function text(n){var l=document.createElement("link");Object.assign(l,{rel:"preload",as:"font",type:"font/ttf",crossOrigin:"anonymous",href:"/api/mushaf/fonts/Hafs_18.ttf"});document.head.append(l);
+function link(a){document.head.append(Object.assign(document.createElement("link"),{crossOrigin:"anonymous"},a))}
+function text(n){link({rel:"preload",as:"font",type:"font/ttf",href:"/api/mushaf/fonts/Hafs_18.ttf"});if(o)link({rel:"preconnect",href:"https://verses.quran.foundation"});
 if(v==="tafsir"&&!/[?&]tafsir=/.test(s))(JSON.parse(saved("aywabayan.tafsir"))||{books:[1]}).books.forEach(function(i){if(i>0&&i<=6)get("tafsir/"+i+"/"+n)})}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",e={},quit,p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
-if(t){try{text(n)}catch(e){}if(!matchMedia("${spreadQuery}").matches)return}
+if(t)try{text(n)}catch(e){}
+if(t&&!o&&!matchMedia("${spreadQuery}").matches)return;
 Promise.all([p,keep(i,fetch("/api/"+i)).then(function(r){return r.clone().text()})]).then(function(a){
 var g=a[1].split("\\n").filter(function(w){return w.indexOf(n+" ")===0})[0].split(" ")[3].split(",");
 a[0].lines.forEach(function(l){if(!l.empty&&!l.image&&g[l.line-1]==="0")e[l.line]=img("lines/"+n+"/"+l.line+".png","high")})}).catch(function(){});
+if(o)return;
 function frame(){if(quit)return;p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
