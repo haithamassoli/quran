@@ -166,7 +166,9 @@ test("an ayah is heard while it arrives, waits where its connection was cut, and
     Object.assign(window, { asked, back: () => back() });
     const { fetch } = window;
     window.fetch = async (input, init) => {
-      if (!String(input).includes("everyayah.com")) return fetch(input, init);
+      // The app's own requests have no host.
+      const { hostname } = new URL(String(input), location.href);
+      if (hostname !== "everyayah.com") return fetch(input, init);
       const headers = { "Content-Type": "audio/mpeg", "Last-Modified": "Fri, 20 Jan 2023" };
       const answer = (body: BodyInit, status: number, length: number) =>
         new Response(body, { status, headers: { ...headers, "Content-Length": String(length) } });
