@@ -33,6 +33,8 @@ internal class ArrivingAssetTest {
     private fun canPlay(): Boolean {
         val path = NSTemporaryDirectory() + "whole-ayah.mp3"
         file.toNSData().writeToFile(path, atomically = true)
+        // Without it [stop] does nothing, and the clip would tick on through the other tests.
+        player.prepare("", "", 1)
         play(RecitationClip(path))
         waitFor(1)
         val plays = heard.single() == "started"
