@@ -13,8 +13,9 @@ internal fun interface MemoryPressure {
 }
 
 /**
- * Asks the runtime to collect garbage soon after [PackImageCache.trim] let go of bitmaps. Kotlin/Native's
- * collector runs on Kotlin heap growth and a timer and does not see Skia's native pixel memory, so without a
- * hint a trimmed page may stay in memory for seconds. ART counts bitmap pixels itself, so Android needs nothing.
+ * Asks the runtime to collect garbage soon, without waiting for it, after a cache let go of bitmaps
+ * ([PackImageCache]). Kotlin/Native's collector runs on Kotlin heap growth and a timer and does not see Skia's
+ * native pixel memory, so without a hint a dropped page may stay in memory for seconds, and the pages of a
+ * session of turning pile up. ART counts bitmap pixels itself, so Android needs nothing.
  */
 internal expect fun hintNativeMemoryReleased()
