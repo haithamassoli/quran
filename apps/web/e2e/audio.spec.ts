@@ -596,7 +596,10 @@ async function reciteText(page: Page, vertical: string, held: number[] = [], lon
   });
 }
 
-/** Goes to page [n] as a link in the address does. */
+/**
+ * Goes to page [n] as a link in the address does. The address names it from then on, before it has come: it is here once
+ * it is in the window.
+ */
 async function askFor(page: Page, n: number) {
   await page.evaluate((to) => {
     history.pushState({}, "", `/page/${to}`);
@@ -850,7 +853,7 @@ test("a place scrolled to before a page asked for came is not gone back to later
     .evaluate((el) => el.scrollBy({ top: el.clientHeight, behavior: "instant" }));
   await atRest(page, "[data-continuous] > *");
   asked.release();
-  await expect(page).toHaveURL(/\/page\/40(\?|$)/);
+  await expect(page.locator("[data-page='40']")).toBeInViewport({ ratio: 0.6 });
   await recite(page, 20);
   await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
   await button(page, "إنهاء التلاوة").click();
