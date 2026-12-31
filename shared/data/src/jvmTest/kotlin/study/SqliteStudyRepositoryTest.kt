@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.study
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
@@ -10,9 +11,11 @@ import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.data.sqlite.FixtureDatabases
 import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 import com.haithamassoli.aywabayan.data.sqlite.coreFixtureRows
+import com.haithamassoli.aywabayan.data.sqlite.query
 import com.haithamassoli.aywabayan.data.sqlite.studyFixtureRows
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import java.util.zip.Deflater
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -259,6 +262,58 @@ class SqliteStudyRepositoryTest {
             assertNull(kawthar.harakatInEveryAyah)
             assertNull(repository.surah(2))
         }
+
+    /** As the phone pack stores them (tools/quran-data/mobile_pack.py). */
+    @Test
+    fun packedTextsReadLikePlainOnes() =
+        runTest {
+            val dictionary = "إعراب بسم معنى الفاتحة ".encodeToByteArray()
+            val header = byteArrayOf(0, dictionary.size.toByte(), 0, dictionary.size.inv().toByte(), -1)
+            val columns =
+                listOf("body" to "word_text") +
+                    listOf("irab", "nozool", "tajweed_notes").map { it to "ayah_study" } +
+                    listOf("names", "revelation", "virtues", "goals", "ayah_count_dani", "ayah_count_jabari")
+                        .map { it to "surah_study" }
+            val file = FixtureDatabases.create("study.sql", studyFixtureRows)
+            BundledSQLiteDriver().open(file.path).use { db ->
+                for ((column, table) in columns) {
+                    val texts = db.query("SELECT DISTINCT $column FROM $table WHERE $column IS NOT NULL") { getText(0) }
+                    for (text in texts) {
+                        db.query(
+                            "UPDATE $table SET $column = ? WHERE $column = ?",
+                            {
+                                bindBlob(1, deflated(text, dictionary))
+                                bindText(2, text)
+                            },
+                        ) {}
+                    }
+                }
+                db.query("INSERT INTO meta VALUES ('text_dictionary', ?)", { bindBlob(1, header + dictionary) }) {}
+            }
+            val packed = ReadOnlyDatabase { file.path }
+            val phone = SqliteStudyRepository(study = packed, core = core)
+
+            for (ayah in listOf(AyahKey(1, 1), AyahKey(2, 1), AyahKey(2, 3), AyahKey(2, 255))) {
+                assertEquals(repository.wordsOf(ayah), phone.wordsOf(ayah))
+                assertEquals(repository.ayah(ayah), phone.ayah(ayah))
+            }
+            assertEquals(repository.word(WordRef(AyahKey(1, 1), 1)), phone.word(WordRef(AyahKey(1, 1), 1)))
+            assertEquals(repository.surah(1), phone.surah(1))
+            assertEquals(repository.surah(108), phone.surah(108))
+            packed.close()
+        }
+
+    private fun deflated(
+        text: String,
+        dictionary: ByteArray,
+    ): ByteArray {
+        val deflater = Deflater(Deflater.BEST_COMPRESSION, true)
+        deflater.setDictionary(dictionary)
+        deflater.setInput(text.encodeToByteArray())
+        deflater.finish()
+        val buffer = ByteArray(1_000)
+        return buffer.copyOf(deflater.deflate(buffer)).also { deflater.end() }
+    }
 
     @Test
     fun pageBenefitsAreInSourceOrder() =
