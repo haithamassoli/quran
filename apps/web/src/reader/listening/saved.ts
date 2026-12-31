@@ -9,6 +9,7 @@ import {
   removeSurahAudio,
   savedAyahs,
   storageRoom,
+  sweepUnfinished,
 } from "./audio";
 import { listReciters, recitedSurahs, totalAyahs } from "./reciters";
 
@@ -224,6 +225,7 @@ function countAll(catalog: Catalog) {
     for (const { id } of listReciters()) counts[id] = nothing;
     jobs.update({ ...counts, ...jobs.snapshot() });
     await Promise.all([...present].map((id) => refresh(id, catalog)));
+    await sweepUnfinished().catch(() => {});
   })();
   return counted;
 }
@@ -311,7 +313,12 @@ async function write(reader: string, bytes: number, catalog: Catalog) {
       // The whole is measured once: its size is an estimate, which grows wrong as the long surahs come first.
       if (!whole || !roomForAll) {
         const needed = bytesOf(reader, whole ? queue : [surah], bytes, catalog);
-        const room = await storageRoom();
+        let room = await storageRoom();
+        if (room !== undefined && room < needed) {
+          // What broke off elsewhere and was left goes first.
+          await sweepUnfinished(true).catch(() => {});
+          room = await storageRoom();
+        }
         signal.throwIfAborted();
         if (room !== undefined && room < needed) {
           // The reader's installation would take the room that is missing.

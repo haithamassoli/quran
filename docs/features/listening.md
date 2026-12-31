@@ -54,11 +54,11 @@ One search goes through all three, and a list without a match points to the one 
 - The mushaf never leaves the reader without a voice: a surah asked for there that the reciter did not record is heard
   in a whole recitation, his own if there is one, which stays the voice until another is chosen. A recitation that runs on by itself in the mushaf stops at the gap.
 - **Favourites** are reciters and selected recitations with a star. They are in the backup and synced with the account.
-  One that loses its star stays in the list until the reader leaves it, so a slip of the finger can be undone.
+  One that loses its star stays in the list until the reader leaves it, so a slip can be undone.
 - **A selected recitation** is one file, often part of a surah. Its ayahs are followed as elsewhere, also where the
   reciter goes back and repeats some: a step or the slider goes to a place in the recording, not to an ayah.
-- They are listed under their reciter, in the order of the mushaf, and play one after the other in that order. They
-  are neither shuffled nor downloaded: they are streamed from TvQuran, which is named under the list.
+- They are listed under their reciter and play one after the other, in the order of the mushaf. They are neither
+  shuffled nor downloaded, but streamed from TvQuran, named under the list.
 - They are a visit. The reader's surah, ayah and reciter wait unchanged, come back with a choice of a surah or a
   reciter, and are what a restart of the app or a reload finds.
 
@@ -84,7 +84,8 @@ One search goes through all three, and a list without a match points to the one 
   dropped.
 - The last 100 ayahs heard also play offline, for the few reciters with a file per ayah.
 - **Web.** A download first checks the browser's free space, then also prepares the reader itself: without that
-  nothing opens offline. «تجهيز المصحف دون اتصال» finishes one stopped before that.
+  nothing opens offline. «تجهيز المصحف دون اتصال» finishes one stopped before. A surah that broke off
+  goes on from there, unless its file has changed.
 
 ## The listening screen
 
@@ -113,9 +114,9 @@ One search goes through all three, and a list without a match points to the one 
 - Shuffle, press next twice, then previous twice: what was heard comes back.
 - محمد رفعت (three surahs) after al-Baqara, and a selected recitation in which ayahs return, such as الحاقة
   of مصطفى إسماعيل: the marked ayah is the one heard, also after a step back.
-- «القارئ» on a phone, upright and on its side: open a reciter with several selected recitations, star one of them and
-  a reciter, restart the app, and play both from «المفضلة».
+- «القارئ» on a phone, upright and on its side: open a reciter with several selected recitations, star one and a
+  reciter, restart the app, and play both from «المفضلة».
 - Flight mode: a downloaded surah plays, another fails and can be tried again.
+- Safari: reload halfway through downloading al-Baqara. It goes on from there.
 - Lock the phone at the end of a streamed surah: the next one starts.
-- Search the surahs, the voices and the downloads on a phone and on a tablet, both on their side: the keyboard stays
-  open, and matches show above it.
+- Search surahs, voices and downloads on a phone and a tablet on their side: the keyboard stays, matches above it.

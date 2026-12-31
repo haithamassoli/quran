@@ -10,6 +10,7 @@ import { fetchUntilStall } from "@/lib/stall";
 import type { Catalog } from "../types";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
+import { downloadInPieces, removePieces, sweepPieces } from "./surah-pieces";
 import { parseTiming } from "./timing";
 
 /*
@@ -17,7 +18,8 @@ import { parseTiming } from "./timing";
  * - `aywabayan-recent-v1`: the last 100 ayah clips heard, which turn over without evicting a single ayah of an
  *   explicit download;
  * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to all its ayah clips or its surah
- *   files, keyed by their catalog URLs;
+ *   files, keyed by their catalog URLs, and the pieces of a surah file that is not finished (surah-pieces.ts), which
+ *   count as nothing;
  * - `aywabayan-timing-v1`: the timings of surah files, small, which streaming needs too, so removing a download keeps
  *   them (as the native SurahRecitations.kt does). A surah counts as downloaded once its file and timings are kept.
  */
@@ -212,6 +214,19 @@ export async function removeSurahAudio(reader: string, surah: number, count: num
       ? [surahAudioUrl(reader, surah) ?? ""]
       : clipUrls(reader, surah, count);
   await Promise.all(urls.map((url) => cache.delete(url)));
+  if (reciterKind(reader) === "surah") await removePieces(cache, urls[0] ?? "");
+}
+
+/**
+ * Deletes what is left of surah files that broke off and that nobody came back for, or with [all] whatever no download
+ * is writing now. No list shows it, so no reader could.
+ */
+export async function sweepUnfinished(all = false) {
+  for (const reader of await downloadedReciters()) {
+    // A recitation deleted meanwhile must not get its cache back.
+    if (reciterKind(reader) === "surah" && (await caches.has(library(reader))))
+      await sweepPieces(await caches.open(library(reader)), all);
+  }
 }
 
 /** The room left for this site, or undefined where the browser does not say. */
@@ -232,7 +247,8 @@ export interface SurahProgress {
 
 /**
  * Downloads what is missing of one surah. What was finished stays playable and is not fetched again, even across
- * browser restarts: an ayah clip or a surah file is written whole or not at all.
+ * browser restarts: an ayah clip or a surah file is there whole or not at all, and what came of a surah file that broke
+ * off waits in pieces.
  */
 export async function downloadSurah(
   reader: string,
@@ -262,15 +278,16 @@ async function downloadFile(
   const kept = await caches.match(surahTimingUrl(reader, surah) ?? "", { cacheName: timings });
   if (!kept)
     await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
-  if (!(await cache.match(url))) {
+  const report = (fraction: number) => progress({ ayahs: 0, fraction });
+  if (
+    !(await cache.match(url)) &&
+    !(await downloadInPieces(cache, url, request, await storageRoom(), signal, report))
+  ) {
     // Up to 134 MB: over a slow connection it may take as long as it needs.
     const response = await recording(
       fetchUntilStall(request, signal, { referrerPolicy: "no-referrer" }),
     );
-    await cache.put(
-      url,
-      measured(response, (fraction) => progress({ ayahs: 0, fraction })),
-    );
+    await cache.put(url, measured(response, report));
   }
   progress({ ayahs: count, fraction: 1 });
 }

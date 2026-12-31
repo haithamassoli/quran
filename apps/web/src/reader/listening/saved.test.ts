@@ -23,6 +23,8 @@ const device = vi.hoisted(() => ({
   /** A surah's download the test holds until it settles it; the others arrive at once. */
   arrivals: new Map<number, Promise<void>>(),
   room: undefined as number | undefined,
+  /** The room after what broke off elsewhere is deleted, if that brings any. */
+  roomSwept: undefined as number | undefined,
   /** A stopped download still writes its last clip until this settles. */
   lastClip: undefined as Promise<void> | undefined,
   /** The recitations whose cache was deleted. */
@@ -53,6 +55,9 @@ vi.mock("./audio", () => ({
     progress({ ayahs: count, fraction: 1 });
   },
   downloadedReciters: async () => [],
+  sweepUnfinished: async () => {
+    device.room = device.roomSwept ?? device.room;
+  },
   // A removal that never ends here: what a stale recount must not overwrite.
   removeAudio: (reader: string) => {
     device.removed.push(reader);
@@ -110,6 +115,7 @@ beforeEach(() => {
   device.started.length = 0;
   device.arrivals.clear();
   device.room = undefined;
+  device.roomSwept = undefined;
   device.stuck = false;
   device.lastClip = undefined;
   device.removed.length = 0;
@@ -402,5 +408,16 @@ describe("saved recitations", () => {
     void saveSurah("first", 100, several, 2);
     await settle();
     expect(device.started).toEqual([2]);
+  });
+
+  it("takes the room of what broke off before it says that the device is full", async () => {
+    const { save, useTransfers } = await import("./saved");
+    device.room = 50;
+    device.roomSwept = 100;
+    device.readerReady = true;
+    void save("first", 100, several);
+    await settle();
+    expect(device.started).toEqual([1, 2, 3]);
+    expect(useTransfers(several).first?.stage).not.toBe("full");
   });
 });
