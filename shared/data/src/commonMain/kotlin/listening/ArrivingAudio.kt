@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.listening
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlin.concurrent.Volatile
 
 /**
  * A recording of [length] bytes on its way to the device, which a player may read as far as it has come. It is in
@@ -25,6 +26,10 @@ class ArrivingAudio(
     val arrival: StateFlow<Arrival> = mutable.asStateFlow()
 
     val whole: Boolean get() = arrival.value.bytes == length
+
+    /** Set by who plays it, once the voice began: a lost connection is then waited for longer than in silence. */
+    @Volatile
+    var isHeard = false
 
     /** The bytes from [start] until [end], which must have arrived. */
     fun read(

@@ -11,9 +11,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -27,7 +32,8 @@ import kotlin.time.TimeSource
  *
  * A listener without a connection hears so after [ATTEMPTS] attempts. Once some of the ayah is here there is something to
  * go on from: it is given up when nothing more came for [patience], and never before another attempt, as a connection
- * that fell silent is only noticed after a while. It waits less, [SILENT_PATIENCE], when nothing is heard meanwhile.
+ * that fell silent is only noticed after a while. It waits less, [SILENT_PATIENCE], as long as nothing of it
+ * [is heard][ArrivingAudio.isHeard].
  */
 internal class ClipTransfer(
     private val http: HttpClient,
@@ -37,9 +43,8 @@ internal class ClipTransfer(
     private val headStart: Duration = HEAD_START,
     private val clock: TimeSource = TimeSource.Monotonic,
 ) {
-    private var audio: ArrivingAudio? = null
-    private var isHeard = false
-    private val begun = clock.markNow()
+    private val arriving = MutableStateFlow<ArrivingAudio?>(null)
+    private val audio get() = arriving.value
 
     /** What the host calls the version of the file that [audio] holds the start of, to ask for the rest of no other. */
     private var version: String? = null
@@ -48,29 +53,36 @@ internal class ClipTransfer(
     private var progress = clock.markNow()
 
     /** The whole file, or an exception. */
-    suspend fun fetch(): ByteArray {
-        var failures = 0
-        try {
-            while (true) {
-                val before = arrived()
-                try {
-                    return http.prepareGet(url) { askForRest() }.execute(::receive)
-                } catch (
-                    // OkHttp and Darwin have different transport exceptions.
-                    @Suppress("TooGenericExceptionCaught") e: Exception,
-                ) {
-                    currentCoroutineContext().ensureActive()
-                    failures = if (arrived() > before) 1 else failures + 1
-                    val limit = if (isHeard) patience else SILENT_PATIENCE
-                    val hopeless =
-                        if (arrived() == 0) failures >= ATTEMPTS else failures > 1 && progress.elapsedNow() > limit
-                    if (hopeless || e is CancellationException || e is RefusedAudioException) throw e
-                }
-                delay(PAUSE * failures.coerceAtMost(LONGEST_PAUSE))
+    suspend fun fetch(): ByteArray =
+        coroutineScope {
+            val offer = onArriving?.let { launch { offer(it) } }
+            try {
+                untilWhole()
+            } finally {
+                offer?.cancel()
+                // Also when the listener went on to another ayah: nobody waits for what will not come.
+                audio?.takeUnless { it.whole }?.fail()
             }
-        } finally {
-            // Also when the listener went on to another ayah: nobody waits for what will not come.
-            audio?.takeUnless { it.whole }?.fail()
+        }
+
+    private suspend fun untilWhole(): ByteArray {
+        var failures = 0
+        while (true) {
+            val before = arrived()
+            try {
+                return http.prepareGet(url) { askForRest() }.execute(::receive)
+            } catch (
+                // OkHttp and Darwin have different transport exceptions.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                currentCoroutineContext().ensureActive()
+                failures = if (arrived() > before) 1 else failures + 1
+                val limit = if (audio?.isHeard == true) patience else SILENT_PATIENCE
+                val hopeless =
+                    if (arrived() == 0) failures >= ATTEMPTS else failures > 1 && progress.elapsedNow() > limit
+                if (hopeless || e is CancellationException || e is RefusedAudioException) throw e
+            }
+            delay(PAUSE * failures.coerceAtMost(LONGEST_PAUSE))
         }
     }
 
@@ -114,7 +126,7 @@ internal class ClipTransfer(
             }
 
             else -> {
-                val file = audio ?: ArrivingAudio(length!!.toInt()).also { audio = it }
+                val file = audio ?: ArrivingAudio(length!!.toInt()).also { arriving.value = it }
                 // A longer one may begin with all of this one, and would be kept without its end.
                 if (length != file.length.toLong()) refuse("The audio file changed")
                 take(response, file, 0, versionOf(response))
@@ -151,7 +163,6 @@ internal class ClipTransfer(
                 // Not sooner: an answer that begins again may be another file, and be cut before that shows.
                 version = sent
             }
-            if (!isHeard && !file.whole && arrived() >= HEAD) offer(file)
         }
         if (!file.whole) cut("Incomplete audio response")
         // One that was not offered was not looked at.
@@ -159,11 +170,17 @@ internal class ClipTransfer(
         return file.content()
     }
 
-    private suspend fun offer(file: ArrivingAudio) {
-        if (onArriving == null || begun.elapsedNow() < headStart) return
+    /**
+     * Gives [hear] what is here once [headStart] is over. It runs beside the transfer, which may be waiting then: for
+     * bytes that are late, or to ask again after a cut.
+     */
+    private suspend fun offer(hear: suspend (ArrivingAudio) -> Unit) {
+        delay(headStart)
+        val file = arriving.filterNotNull().first()
+        file.arrival.first { it.bytes >= HEAD }
+        if (file.whole) return
         if (!isMp3(file.read(0, HEAD))) refuse("Not a recording")
-        isHeard = true
-        onArriving(file)
+        hear(file)
     }
 
     /** Whether a partial answer is the rest of what is here. Not every host heeds `If-Range`. */
@@ -174,11 +191,6 @@ internal class ClipTransfer(
             // A host may leave out the version it was asked for.
             (sent == null || sent == version)
     }
-
-    /** A weak tag cannot promise the same bytes. Without a version the file is asked for from its start, and compared. */
-    private fun versionOf(response: HttpResponse): String? =
-        response.headers[HttpHeaders.ETag]?.takeUnless { it.startsWith("W/") }
-            ?: response.headers[HttpHeaders.LastModified]
 
     /** Another attempt may bring the rest. */
     private fun cut(message: String): Nothing = throw IOException(message)
@@ -207,6 +219,11 @@ internal class ClipTransfer(
         const val LONGEST = 32L * 1024 * 1024
     }
 }
+
+/** A weak tag cannot promise the same bytes. Without a version the file is asked for from its start, and compared. */
+private fun versionOf(response: HttpResponse): String? =
+    response.headers[HttpHeaders.ETag]?.takeUnless { it.startsWith("W/") }
+        ?: response.headers[HttpHeaders.LastModified]
 
 /** An answer that another attempt would only bring again: a missing file, the login page of a hotel. */
 private class RefusedAudioException(

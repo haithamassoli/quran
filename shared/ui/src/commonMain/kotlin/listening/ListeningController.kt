@@ -630,7 +630,11 @@ internal class ListeningController(
                     attempt {
                         find { arriving ->
                             if (token != generation) return@find
-                            begin(token, arriving, onStarted = { isHeard = true }) {
+                            val onStarted = {
+                                isHeard = true
+                                arriving.arriving?.isHeard = true
+                            }
+                            begin(token, arriving, onStarted) {
                                 // No failure yet: the file may still come.
                                 if (isHeard) fail(arriving.failure()) else player.prepare(title(key), name, key.surah)
                             }

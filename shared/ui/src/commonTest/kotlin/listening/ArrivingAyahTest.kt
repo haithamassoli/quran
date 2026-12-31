@@ -41,6 +41,7 @@ class ArrivingAyahTest {
             runCurrent()
             assertEquals(audio, player.stretch?.arriving)
             assertFalse(controller.state.value.loading)
+            assertTrue(audio.isHeard)
             // The next one would take the bandwidth of the one being heard, also when a repeat changes what is next.
             controller.setRepeat(ListeningRepeat(RepeatScope.AYAH, AyahKey(2, 282), AyahKey(2, 282), times = 2))
             controller.setRepeat(null)
@@ -91,13 +92,15 @@ class ArrivingAyahTest {
     @Test
     fun aPlayerThatCannotBeginWithWhatArrivesPlaysTheFile() =
         runTest {
-            arriving()
+            val audio = arriving()
             player.starts = false
             val controller = controller()
             controller.playFrom(AyahKey(2, 282))
             runCurrent()
             player.error(null)
             runCurrent()
+            // The fetch waits for a lost connection only as long as in silence.
+            assertFalse(audio.isHeard)
             assertTrue(controller.state.value.loading)
             assertEquals(null, controller.state.value.failure)
             player.starts = true
