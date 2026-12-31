@@ -124,8 +124,8 @@ private class Questions(
         }
         return turn.withLock {
             if (failure?.isRefusal == true) stayInTurn()
-            // Nor does it wait for a connection that is back already.
-            askInTurn(failure.takeIf { recoveries == before }, fetch)
+            // Nor does it wait for a connection that is back already, but always as long as the server said.
+            askInTurn(failure.takeIf { recoveries == before || it?.isRefusal == true }, fetch)
         }
     }
 

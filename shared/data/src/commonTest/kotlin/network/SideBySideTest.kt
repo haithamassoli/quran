@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** Files numbered from 1 on, each a second on its way, and what the host and the connection do to them. */
@@ -134,6 +135,34 @@ class SideBySideTest {
             val wait = { UnansweredException("503", wait = 3_600.seconds, isRefusal = true).takeIf { kept.size >= 6 } }
             assertFailsWith<UnansweredException> { download(1..60, trouble = wait) }
             assertTrue(currentTime < 10 * SECOND, "$currentTime ms")
+        }
+
+    @Test
+    fun aRefusalCountsAlsoWhenTheConnectionLostBesideItIsBack() =
+        runTest {
+            suspend fun secondAskedAt(wait: Duration): List<Long> {
+                val begun = currentTime
+                val times = mutableListOf<Long>()
+                val firstTry = mutableSetOf(1, 2)
+                SideBySide(atOnce = 2, testTimeSource).download(listOf(1, 2), find = { null }, { file ->
+                    if (file == 2) times += currentTime - begun
+                    delay(1.seconds)
+                    if (firstTry.remove(file)) {
+                        throw if (file ==
+                            1
+                        ) {
+                            UnansweredException("cut")
+                        } else {
+                            UnansweredException("429", null, wait, true)
+                        }
+                    }
+                    file
+                }) { _, _ -> }
+                return times
+            }
+            // The first file is back after 4 s, and the second waits from then on.
+            assertEquals(listOf(0L, 24 * SECOND), secondAskedAt(20.seconds))
+            assertFailsWith<UnansweredException> { secondAskedAt(3_600.seconds) }
         }
 
     @Test
