@@ -279,6 +279,28 @@ class FetchClipTest {
             }
         }
 
+    /** A length that ends where a read does: the first one could be taken for all of the second. */
+    @Test
+    fun aLongerRecordingWithTheSameStartIsNotKeptWithoutItsEnd() =
+        inFolder {
+            val short = audio.copyOf(PART)
+            // The host says how long the second one is, and then does not.
+            for (length in listOf(audio.size.toLong(), 0L)) {
+                ranges.clear()
+                answer = {
+                    val isFirst = ranges.size == 1
+                    sendResponseHeaders(200, if (isFirst) short.size.toLong() else length)
+                    responseBody.write(audio, 0, if (isFirst) PART / 2 else PART)
+                    responseBody.flush()
+                    // Long enough for the client to have read what came by itself.
+                    Thread.sleep(300)
+                    if (!isFirst) responseBody.write(audio, PART, audio.size - PART)
+                }
+                assertTrue(arrive().isFailure)
+                assertEquals(2, ranges.size)
+            }
+        }
+
     @Test
     fun anotherRecordingThatIsCutTooIsNotJoinedToTheFirst() =
         inFolder {

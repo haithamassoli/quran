@@ -115,6 +115,8 @@ internal class ClipTransfer(
 
             else -> {
                 val file = audio ?: ArrivingAudio(length!!.toInt()).also { audio = it }
+                // A longer one may begin with all of this one, and would be kept without its end.
+                if (length != file.length.toLong()) refuse("The audio file changed")
                 take(response, file, 0, versionOf(response))
             }
         }
