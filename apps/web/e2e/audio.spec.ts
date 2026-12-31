@@ -155,7 +155,8 @@ test("an ayah is heard while it arrives, waits where its connection was cut, and
   await page.addInitScript((clip) => {
     localStorage.setItem("reader-tour", "1");
     localStorage.setItem("listening-reader", "husary");
-    // page.route answers with a whole body at once: this host sends the first ayah as the test says, two seconds of
+    localStorage.setItem("listening-speed", "3");
+    // page.route answers with a whole body at once: this host sends the first ayah as the test says, some seconds of
     // it before the connection is cut, and the rest when it is there again.
     const bytes = Uint8Array.from(atob(clip), (char) => char.charCodeAt(0));
     const asked: (string | null)[] = [];
@@ -175,7 +176,7 @@ test("an ayah is heard while it arrives, waits where its connection was cut, and
       if (!String(input).endsWith("001001.mp3")) return answer(bytes, 200, bytes.length);
       const range = new Headers(init?.headers).get("range");
       asked.push(range);
-      const cut = 40_000;
+      const cut = 120_000;
       if (range) {
         await again;
         return answer(bytes.slice(cut), 206, bytes.length - cut);
@@ -189,12 +190,12 @@ test("an ayah is heard while it arrives, waits where its connection was cut, and
       });
       return answer(first, 200, bytes.length);
     };
-  }, silentMp3(200).toString("base64"));
+  }, silentMp3(1250).toString("base64"));
   await mushaf(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   await button(page, "استماع").click();
-  // Heard, though half of it is missing, and then without anything more to hear.
+  // Heard, though most of it is missing, and then without anything more to hear.
   await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
   const loading = page.getByLabel("جارٍ تحميل التلاوة…");
   await expect(loading).toHaveCount(0);
@@ -202,11 +203,11 @@ test("an ayah is heard while it arrives, waits where its connection was cut, and
   await expect(button(page, "نموذج: ١، وضع الاستماع")).toBeVisible();
   await page.evaluate(() => (window as unknown as { back: () => void }).back());
   await expect(loading).toHaveCount(0);
-  await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+  await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible({ timeout: 20_000 });
   // Only what was missing was asked for again.
   expect(await page.evaluate(() => (window as unknown as { asked: string[] }).asked)).toEqual([
     null,
-    "bytes=40000-",
+    "bytes=120000-",
   ]);
 });
 

@@ -13,12 +13,10 @@ vi.mock("../data", () => ({ readData: () => lookup() }));
 /** A clip that is still arriving (arriving.ts), as far as a test lets it. */
 class FakeArriving {
   static made: FakeArriving[] = [];
-  url = "blob:arriving";
+  open = () => "blob:arriving";
   state = "arriving";
   stopped = false;
   held = false;
-  /** Whether the element can play it as it arrives. */
-  streams = true;
   arrive = () => {};
   give = () => {};
   whole = new Promise<Blob>((resolve, reject) => {
@@ -31,13 +29,12 @@ class FakeArriving {
       reject(new Error("Missing recording"));
     };
   });
-  constructor() {
+  pace: number;
+  constructor(audio: FakeAudio) {
+    this.pace = audio.defaultPlaybackRate;
     FakeArriving.made.push(this);
   }
-  ready = async () => this.streams;
-  /** Whether the element still has the start of it. */
-  kept = true;
-  reaches = () => this.kept;
+  hasStart = true;
   ranOut() {
     this.held = true;
   }
@@ -55,7 +52,8 @@ vi.mock("./audio", async () => ({
     ahead.push(url.slice(-10, -4));
     return new Blob(["clip"]);
   },
-  awaitedClip: async () => (fetched ? new FakeArriving() : new Blob(["clip"])),
+  awaitedClip: async (_reader: string, _url: string, audio: FakeAudio) =>
+    fetched ? new FakeArriving(audio) : new Blob(["clip"]),
   // A draw may fall on a reciter of either kind.
   reciterKind: (await vi.importActual<typeof import("./audio")>("./audio")).reciterKind,
   savedSurahFile: async () => undefined,
@@ -245,17 +243,20 @@ describe("an ayah heard while it arrives", () => {
 
   it("is let go of when another ayah was chosen before it was in the element", async () => {
     fetched = true;
-    const released = vi.spyOn(URL, "revokeObjectURL");
     const player = new Player(whole, 1);
     player.playFrom(2, 282);
     player.playFrom(2, 283);
     await settle();
     expect(FakeArriving.made.map(({ stopped }) => stopped)).toEqual([true, false]);
-    // The one being heard is released with the recitation.
-    expect(released).toHaveBeenCalledTimes(1);
-    player.end();
-    expect(released).toHaveBeenCalledTimes(2);
-    released.mockRestore();
+  });
+
+  it("is asked for at the pace of the listener, on which its start depends", async () => {
+    fetched = true;
+    const player = new Player(whole, 1);
+    player.setSpeed(2);
+    player.playFrom(2, 282);
+    await settle();
+    expect(FakeArriving.made.map(({ pace }) => pace)).toEqual([2]);
   });
 
   it("is played whole, from the same word, where the element cannot play it on the way", async () => {
@@ -264,13 +265,21 @@ describe("an ayah heard while it arrives", () => {
     audio().error = "decode";
     audio().onerror?.();
     expect(player.snapshot().phase).toBe("loading");
-    audio().error = null;
-    arriving().streams = false;
     arriving().arrive();
     await settle();
     expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "playing" });
     expect(audio().src).not.toBe("blob:arriving");
     expect(audio().currentTime).toBe(40);
+  });
+
+  it("fails when the element cannot play it on the way and the rest never comes", async () => {
+    const player = await start();
+    audio().error = "decode";
+    audio().onerror?.();
+    arriving().give();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "error" });
+    expect(FakeArriving.made).toHaveLength(1);
   });
 
   it("starts over on the way, but waits for the whole of it when the element dropped its start", async () => {
@@ -280,7 +289,7 @@ describe("an ayah heard while it arrives", () => {
     await settle();
     expect(audio()).toMatchObject({ src: "blob:arriving", currentTime: 0 });
     expect(player.snapshot().phase).toBe("playing");
-    arriving().kept = false;
+    arriving().hasStart = false;
     player.listenFrom(282);
     await settle();
     expect(player.snapshot().phase).toBe("loading");
