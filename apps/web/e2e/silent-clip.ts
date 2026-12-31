@@ -26,3 +26,11 @@ export const silence = (samples: number) => ({
   headers: { "Access-Control-Allow-Origin": "*" },
   body: silentClip(samples),
 });
+
+/** A silent MP3 of [frames] frames, 38 a second: what a browser plays while it arrives, which it does with no WAV. */
+export function silentMp3(frames: number) {
+  // MPEG-1 Layer III, 128 kbps, 44.1 kHz, mono, and nothing in it.
+  const frame = Buffer.alloc(417);
+  frame.writeUInt32BE(0xfffb90c4);
+  return Buffer.concat(Array.from({ length: frames }, () => frame));
+}

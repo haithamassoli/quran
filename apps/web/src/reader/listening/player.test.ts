@@ -10,8 +10,50 @@ vi.mock("../settings", () => ({
 }));
 const lookup = vi.fn();
 vi.mock("../data", () => ({ readData: () => lookup() }));
+/** A clip that is still arriving (arriving.ts), as far as a test lets it. */
+class FakeArriving {
+  static made: FakeArriving[] = [];
+  open = () => "blob:arriving";
+  state = "arriving";
+  stopped = false;
+  held = false;
+  arrive = () => {};
+  give = () => {};
+  whole = new Promise<Blob>((resolve, reject) => {
+    this.arrive = () => {
+      this.state = "whole";
+      resolve(new Blob(["whole"]));
+    };
+    this.give = () => {
+      this.state = "failed";
+      reject(new Error("Missing recording"));
+    };
+  });
+  pace: number;
+  constructor(audio: FakeAudio) {
+    this.pace = audio.defaultPlaybackRate;
+    FakeArriving.made.push(this);
+  }
+  hasStart = true;
+  ranOut() {
+    this.held = true;
+  }
+  stop() {
+    this.stopped = true;
+  }
+}
+vi.mock("./arriving", () => ({ ArrivingClip: FakeArriving }));
+/** Whether the clips are fetched on the way, as on a slow link, or were kept on the device. */
+let fetched = false;
+/** The ayahs asked for ahead. */
+const ahead: string[] = [];
 vi.mock("./audio", async () => ({
-  audioClip: async () => new Blob(["clip"]),
+  audioClip: async (_reader: string, url: string) => {
+    ahead.push(url.slice(-10, -4));
+    return new Blob(["clip"]);
+  },
+  awaitedClip: async (_reader: string, _url: string, audio: FakeAudio) =>
+    fetched ? new FakeArriving(audio) : new Blob(["clip"]),
   // A draw may fall on a reciter of either kind.
   reciterKind: (await vi.importActual<typeof import("./audio")>("./audio")).reciterKind,
   savedSurahFile: async () => undefined,
@@ -41,6 +83,8 @@ class FakeAudio {
   onerror: (() => void) | null = null;
   onpause: (() => void) | null = null;
   ontimeupdate: (() => void) | null = null;
+  onwaiting: (() => void) | null = null;
+  onplaying: (() => void) | null = null;
   constructor() {
     FakeAudio.made.push(this);
   }
@@ -93,6 +137,9 @@ beforeEach(async () => {
   stored.clear();
   timing = evenly;
   FakeAudio.made = [];
+  FakeArriving.made = [];
+  fetched = false;
+  ahead.length = 0;
   lookup.mockReset();
   lookup.mockResolvedValue([
     { key: 2255, page: 42 },
@@ -120,6 +167,151 @@ function repeating() {
   const back = found.ayahs.findIndex((ayah, i) => i > 0 && ayah <= (found.ayahs[i - 1] ?? 0));
   return { excerpt: found, back };
 }
+
+describe("an ayah heard while it arrives", () => {
+  const arriving = () => {
+    const clip = FakeArriving.made.at(-1);
+    if (!clip) throw new Error("Nothing arrives");
+    return clip;
+  };
+  const start = async () => {
+    fetched = true;
+    vi.stubGlobal("caches", {});
+    const player = new Player(whole, 1);
+    player.playFrom(2, 282);
+    await settle();
+    expect(player.snapshot().phase).toBe("playing");
+    return player;
+  };
+
+  it("waits where the sound ran out, says so, and goes on in the same ayah", async () => {
+    const player = await start();
+    audio().currentTime = 40;
+    audio().onwaiting?.();
+    expect(arriving().held).toBe(true);
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "loading" });
+    audio().onplaying?.();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "playing" });
+    expect(audio().currentTime).toBe(40);
+    // The next ayah is asked for once this one no longer needs the connection, also when a repeat changes what is next.
+    player.setRepeat(listeningRepeat("passage", 2, 282, 2, 283, 2));
+    await settle();
+    expect(ahead).toEqual([]);
+    arriving().arrive();
+    await settle();
+    expect(ahead).toEqual(["002283"]);
+  });
+
+  it("is heard as far as it came when the connection is given up, and then fails", async () => {
+    const player = await start();
+    arriving().give();
+    await settle();
+    expect(player.snapshot().phase).toBe("playing");
+    audio().onwaiting?.();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "error" });
+    player.play();
+    await settle();
+    expect(FakeArriving.made).toHaveLength(2);
+
+    // While the voice waits it fails at once.
+    audio().onwaiting?.();
+    arriving().give();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "error" });
+  });
+
+  it("goes on arriving in a pause, and stops with the recitation or another ayah", async () => {
+    const player = await start();
+    player.pause();
+    player.play();
+    await settle();
+    expect(FakeArriving.made).toHaveLength(1);
+    expect(arriving().stopped).toBe(false);
+    // One that failed meanwhile is asked for again.
+    player.pause();
+    arriving().give();
+    player.play();
+    await settle();
+    expect(FakeArriving.made).toHaveLength(2);
+    expect(player.snapshot().phase).toBe("playing");
+    player.skip(1);
+    await settle();
+    expect(FakeArriving.made.map(({ stopped }) => stopped)).toEqual([true, true, false]);
+    player.end();
+    expect(arriving().stopped).toBe(true);
+  });
+
+  it("is let go of when another ayah was chosen before it was in the element", async () => {
+    fetched = true;
+    const player = new Player(whole, 1);
+    player.playFrom(2, 282);
+    player.playFrom(2, 283);
+    await settle();
+    expect(FakeArriving.made.map(({ stopped }) => stopped)).toEqual([true, false]);
+  });
+
+  it("is asked for at the pace of the listener, on which its start depends", async () => {
+    fetched = true;
+    const player = new Player(whole, 1);
+    player.setSpeed(2);
+    player.playFrom(2, 282);
+    await settle();
+    expect(FakeArriving.made.map(({ pace }) => pace)).toEqual([2]);
+  });
+
+  it("is played whole, from the same word, where the element cannot play it on the way", async () => {
+    const player = await start();
+    audio().currentTime = 40;
+    audio().error = "decode";
+    audio().onerror?.();
+    expect(player.snapshot().phase).toBe("loading");
+    arriving().arrive();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "playing" });
+    expect(audio().src).not.toBe("blob:arriving");
+    expect(audio().currentTime).toBe(40);
+  });
+
+  it("fails when the element cannot play it on the way and the rest never comes", async () => {
+    const player = await start();
+    audio().error = "decode";
+    audio().onerror?.();
+    arriving().give();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "error" });
+    expect(FakeArriving.made).toHaveLength(1);
+  });
+
+  it("starts over on the way, but waits for the whole of it when the element dropped its start", async () => {
+    const player = await start();
+    audio().currentTime = 200;
+    player.listenFrom(282);
+    await settle();
+    expect(audio()).toMatchObject({ src: "blob:arriving", currentTime: 0 });
+    expect(player.snapshot().phase).toBe("playing");
+    arriving().hasStart = false;
+    player.listenFrom(282);
+    await settle();
+    expect(player.snapshot().phase).toBe("loading");
+    arriving().arrive();
+    await settle();
+    expect(player.snapshot().phase).toBe("playing");
+    expect(audio().src).not.toBe("blob:arriving");
+  });
+
+  it("is heard again from the whole of it", async () => {
+    const player = await start();
+    player.setRepeat(listeningRepeat("ayah", 2, 282, 2, 282, 3));
+    arriving().arrive();
+    await settle();
+    expect(ahead).toEqual([]);
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "playing" });
+    expect(FakeArriving.made).toHaveLength(1);
+    expect(audio().src).not.toBe("blob:arriving");
+  });
+});
 
 describe("a link that waits", () => {
   it("is the reader's own once played, in its order, and stops before a surah its voice lacks", async () => {
