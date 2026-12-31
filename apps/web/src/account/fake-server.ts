@@ -64,5 +64,8 @@ export function fakeServer() {
     });
   const live = (space: string) =>
     [...(kept.get(space)?.rows ?? [])].flatMap(([key, { value }]) => (value === null ? [] : [key]));
-  return { answer, live, pushes, full, wipe: () => kept.clear() };
+  /** All of the account, with its revisions. */
+  const rows = () =>
+    [...kept].map(([space, { epoch, rev, rows }]) => ({ space, epoch, rev, rows: [...rows] }));
+  return { answer, live, rows, pushes, full, wipe: () => kept.clear() };
 }

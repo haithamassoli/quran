@@ -66,11 +66,13 @@ function browser(user = "reader") {
     if (change) local.set(key, JSON.stringify(change(now)));
     return change ? JSON.parse(local.get(key) ?? "[]") : now;
   }
+  // As IndexedDB does it: copies, in the order of their ids.
   async function transact(step: SyncStep) {
-    const next = step(annotations, state);
+    const next = step(structuredClone(annotations), state);
     if (!next) return;
     const gone = new Set([...(next.remove ?? []), ...(next.put ?? []).map(({ id }) => id)]);
     annotations = [...annotations.filter(({ id }) => !gone.has(id)), ...(next.put ?? [])];
+    annotations.sort((a, b) => (a.id < b.id ? -1 : 1));
     state = next.state;
   }
   device.use();

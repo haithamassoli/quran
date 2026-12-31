@@ -14,13 +14,14 @@ export const nativeRows = (file: string) =>
     .trimEnd()
     .split("\n");
 
+export const rowHeaders = {
+  ...packHeaders,
+  // As long as the pack's own answers, but asked for again after an hour: a new deployment may correct the rows.
+  "Cache-Control": "public, max-age=3600, stale-while-revalidate=691200",
+};
+
 export const rowsResponse = (rows: string[]) =>
   // The last row's end is what tells the reader that nothing was cut off (`whole` in qcf.ts, `keptText`).
   new Response(`${rows.join("\n")}\n`, {
-    headers: {
-      ...packHeaders,
-      "Content-Type": "text/plain; charset=utf-8",
-      // As long as the pack's own answers, but asked for again after an hour: a new deployment may correct the rows.
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=691200",
-    },
+    headers: { ...rowHeaders, "Content-Type": "text/plain; charset=utf-8" },
   });

@@ -59,6 +59,7 @@ const data = [
   ...paintedStyles.flatMap((style) =>
     Object.keys(frameFiles).map((file) => `${path}frames/${style}/${file}`),
   ),
+  // Not the answers for each page (api/mushaf/similar): the whole table and the ayahs say the same (practice/similar.tsx).
   ...similarParts.map(similarUrl),
 ];
 
