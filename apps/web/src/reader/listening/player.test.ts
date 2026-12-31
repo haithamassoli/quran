@@ -304,6 +304,7 @@ describe("an ayah heard while it arrives", () => {
     player.setRepeat(listeningRepeat("ayah", 2, 282, 2, 282, 3));
     arriving().arrive();
     await settle();
+    expect(ahead).toEqual([]);
     audio().finish();
     await settle();
     expect(player.snapshot()).toMatchObject({ ayah: 282, phase: "playing" });

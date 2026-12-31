@@ -127,7 +127,8 @@ interface LoadedFile {
 }
 
 /** What the clip of an ayah is of, for a reciter with one file per ayah. */
-const clipOf = ({ reader, surah, ayah }: RecitationState) => `${reader}/${surah}/${ayah}`;
+const clipOf = ({ reader, surah, ayah }: Pick<RecitationState, "reader" | "surah" | "ayah">) =>
+  `${reader}/${surah}/${ayah}`;
 
 const fileOf = ({ excerpt, reader, surah }: RecitationState) =>
   excerpt ? `excerpt/${excerpt.info.id}` : `${reader}/${surah}`;
@@ -926,8 +927,9 @@ export class Player {
     if (reciterKind(reader) === "surah") {
       if (fileOf({ ...this.state, reader, surah: next.surah }) !== this.file?.id)
         void surahTiming(reader, next.surah, this.countOf(next.surah), signal).catch(() => {});
-    } else if (typeof caches !== "undefined") {
-      // A failed prefetch must not interrupt the current ayah.
+    } else if (typeof caches !== "undefined" && clipOf(next) !== this.clip?.id) {
+      // One that is repeated is in the element already, and may not be kept yet. A failed prefetch must not interrupt the
+      // current ayah.
       void audioClip(reader, recitationUrl(reader, next.surah, next.ayah), signal).catch(() => {});
     }
   }
