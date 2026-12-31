@@ -54,7 +54,7 @@ test("a server that is busy for a moment costs one reload and not all of them", 
 
 for (const { storage, reloads } of [
   { storage: "counted", reloads: 3 },
-  { storage: "blocked", reloads: 1 },
+  { storage: "blocked", reloads: 0 },
 ]) {
   test(`a file that stays missing does not reload the page for ever, with its storage ${storage}`, async ({
     page,
@@ -219,4 +219,71 @@ test("a file that the reader opens without is not asked for on and on", async ({
   await page.clock.runFor(30_000);
   await goOn(page);
   expect(asked).toBe(before);
+});
+
+test("a file that something blocks is not asked for all day", async ({ page }) => {
+  await reader(page);
+  await page.clock.install();
+  const seen = watch(page);
+  let asked = 0;
+  await page.route(`**${await fileOf(page, "/surah/1", "js")}`, (route) => {
+    asked++;
+    return route.abort("blockedbyclient");
+  });
+  await page.goto("/surah/1");
+  /** Half a minute for each question, and more of them than it asks. */
+  const minutes = async (count: number) => {
+    for (let half = 0; half < count * 2; half++) {
+      await page.clock.runFor(30_000);
+      await goOn(page);
+    }
+  };
+  await minutes(30);
+  const before = asked;
+  expect(before).toBeGreaterThan(2);
+  await minutes(5);
+  expect(asked).toBe(before);
+  expect(seen.documents).toBe(1);
+});
+
+test("a file that the code asks for before the reader runs does not reload the page", async ({
+  page,
+}) => {
+  await reader(page);
+  const seen = watch(page);
+  const early = "/_next/static/chunks/early.js";
+  await page.route("**/surah/1", async (route) => {
+    const response = await route.fetch();
+    // As the bundler puts one in.
+    const add = `const s=document.createElement("script");s.src="${early}";document.head.append(s)`;
+    const body = (await response.text()).replace("</head>", `<script>${add}</script></head>`);
+    await route.fulfill({ response, body });
+  });
+  const failed = page.waitForResponse(`**${early}`);
+  // The reader cannot run before the page has had the time to be loaded again.
+  await page.route(`**${await fileOf(page, "/surah/1", "js")}`, async (route) => {
+    await failed;
+    await goOn(page);
+    await goOn(page);
+    await route.continue();
+  });
+  await page.goto("/surah/1");
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+  expect(seen).toMatchObject({ documents: 1, asked: 0 });
+});
+
+test("a page without the reader is left alone by a script that did not come", async ({ page }) => {
+  await page.clock.install();
+  const seen = watch(page);
+  let asked = 0;
+  await page.route(`**${await fileOf(page, "/privacy", "js")}`, (route) => {
+    asked++;
+    return route.abort("connectionreset");
+  });
+  await page.goto("/privacy");
+  await page.clock.runFor(30_000);
+  await goOn(page);
+  // The page's own request, and at most one before the script could know that no reader is in the page.
+  expect(asked).toBeLessThanOrEqual(2);
+  expect(seen.documents).toBe(1);
 });

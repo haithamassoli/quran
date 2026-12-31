@@ -5,9 +5,9 @@
  *
  * A browser asks once for the scripts and stylesheets of a page. When the connection drops for a moment while they
  * load, the page stays on «جارٍ فتح المصحف…» for good once it is back, and the reader's own «إعادة المحاولة» is in the
- * scripts that did not come. So this one stands in the HTML. It hears of each of the site's own files that failed, asks
- * for that file until the site answers, and not a server that is busy or broken for the moment. The browser's cache is
- * passed over: it may have the file while the connection is still gone, and a page loaded again then would end on the
+ * scripts that did not come. So this one stands in the HTML. It hears of each file of the HTML that failed and asks for
+ * it until the site answers, and not a server that is busy or broken for the moment. The browser's cache is passed
+ * over: it may have the file while the connection is still gone, and a page loaded again then would end on the
  * browser's own error page. "no-cache" is not enough for that: Firefox answers it with the part of the file that had
  * come. Once there is an answer it does one of two things:
  *
@@ -16,14 +16,19 @@
  * - for a stylesheet, puts a copy of its element in its place, once, which changes nothing else: the reader may have
  *   opened without it. Only Chrome asks again for an address that is set to itself.
  *
- * It never reloads what a reader may be using: from the first effect of the reader's code on ([readerRuns]) a failure
- * has a message and a button of its own, and a page without the reader (the offline one, «الخصوصية», a 404) is there to
- * be read without its scripts. The error page that takes the place of a reader which never ran, when a part of the code
- * did not come, is loaded again as well (`here`).
+ * It never reloads a page that opens or is in use:
+ *
+ * - The reader needs every script of the HTML. What its code asks for later it can open without, also before its first
+ *   effect; the bundler puts those in without the `async` that React writes on the others.
+ * - From that effect on ([readerRuns]) a failure has a message and a button of its own.
+ * - A page without the reader (the offline one, «الخصوصية», a 404) is there to be read without its scripts. The error
+ *   page that takes the place of a reader which never ran, when a part of the code did not come, is loaded again as
+ *   well (`here`).
  *
  * Only a file that failed sets it off, never time, so that no connection is too slow for it. It stops after [RELOADS]
- * reloads in a row that did not bring the reader, as when a file is missing for good; where the storage that counts
- * them is blocked, after one.
+ * reloads in a row that did not bring the reader, as when a file is missing for good. Where the storage that counts
+ * them is blocked there is none. The pauses between two questions grow by a second each, and the last is the [TRIES]th:
+ * after about seven minutes the page stays as it is, so a file that something blocks is not asked for all day.
  *
  * An async module in the <head>, as the one in boot.tsx. Chrome runs it at once; Safari and Firefox only when the
  * stylesheets above it have come or failed, and what failed until then it has not heard. A connection that dropped
@@ -41,7 +46,8 @@ declare global {
 
 const key = "reader-reloads";
 const RELOADS = 3;
-/** Many times what the reader's code takes to start on a slow phone, once it is here. */
+const TRIES = 30;
+/** The reader's code starts about a second after its files are here on a processor 20 times slower than a new Mac's. */
 const START_MS = 3000;
 
 /** For the reader's first effect: it is here, so nothing reloads the page, and the next failure starts a new count. */
@@ -58,23 +64,21 @@ export function readerRuns() {
 const script = () => `(function(){
 var w,r;
 function ask(u,f,n){
-if(f===again&&window.__readerRuns)return;
-fetch(u,{cache:"reload"}).then(function(a){if(a.status===429||a.status>=500)throw 0;f(a)}).catch(function(){setTimeout(ask,1e3*Math.min(n,5),u,f,n+1)})}
+if(n>${TRIES}||f===again&&(window.__readerRuns||document.readyState!=="loading"&&!here()))return;
+fetch(u,{cache:"reload"}).then(function(a){if(a.status===429||a.status>=500)throw 0;f(a)}).catch(function(){setTimeout(ask,1e3*n,u,f,n+1)})}
 function sheet(l){ask(l.href,function(r){if(r.ok){var c=l.cloneNode();c.again=1;l.replaceWith(c)}},1)}
 function here(){return r=r||document.querySelector(".reader")}
 function page(u){here();if(!w){w=1;ask(u,again,1)}}
 function again(){
 if(window.__readerRuns||!here())return;
-try{var c=+sessionStorage.getItem("${key}");if(c>=${RELOADS})return;sessionStorage.setItem("${key}",c+1)}
-catch(e){if(performance.getEntriesByType("navigation")[0].type==="reload")return}
-location.reload()}
+try{var c=+sessionStorage.getItem("${key}");if(c<${RELOADS}){sessionStorage.setItem("${key}",c+1);location.reload()}}catch(e){}}
 addEventListener("error",function(e){
 var t=e.target,u=t.src||t.href;
 if(window.__readerRuns||!/\\/_next\\/static\\//.test(u))return;
 if(t.rel==="stylesheet"){if(!t.again)sheet(t)}
-else if(t.tagName==="SCRIPT")page(u)
+else if(t.tagName==="SCRIPT"&&t.hasAttribute("async"))page(u)
 },true);
-document.querySelectorAll('link[rel="stylesheet"]').forEach(function(l){
+document.querySelectorAll('link[rel="stylesheet"][href^="/_next/static/"]').forEach(function(l){
 try{if(!l.sheet||l.sheet.cssRules.length)return}catch(e){}
 sheet(l);addEventListener("load",function(){setTimeout(page,${START_MS},l.href)})})
 })()`;

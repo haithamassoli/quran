@@ -48,7 +48,8 @@ cannot come, a short message says so and the page stays in use.
 
 A connection that drops while the page itself is loading leaves it without its code. A script in the HTML then waits
 for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after
-a few times without success, and it never reloads a reader that has started, nor a page that is not the reader.
+a few reloads or some minutes without success, and it never reloads a reader that has started, nor a page that is not
+the reader. Where the browser blocks storage it cannot count its reloads, so it does nothing.
 
 ## Pages around the reader
 
