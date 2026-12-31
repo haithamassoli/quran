@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFirstTranslations } from "@/i18n/use-first";
 import { notify, readInSheet } from "./notice";
+import { offerUpdate } from "./outdated";
 import { within } from "./prepare";
 import type { split } from "./split";
 
@@ -90,8 +91,8 @@ export function useOpening() {
       (value) => {
         if (settle()) then(value);
       },
-      () => {
-        if (settle()) notify(t("openFailed"));
+      async (error) => {
+        if (settle() && !(await offerUpdate(error, t))) notify(t("openFailed"));
       },
     );
     return () => void settle();

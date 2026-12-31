@@ -19,7 +19,7 @@ import okio.Path
 internal class AyahRecitations(
     private val disk: Mutex,
     private val root: suspend () -> Path,
-    private val fetch: suspend (String) -> ByteArray,
+    private val fetch: suspend (String, (suspend (ArrivingAudio) -> Unit)?) -> ByteArray,
     private val requests: SideBySide = SideBySide(),
 ) {
     private val files = FileSystem.SYSTEM
@@ -53,7 +53,7 @@ internal class AyahRecitations(
             items = missing,
             // The copy stays where it is, for a player that may still be opening it.
             find = { key -> disk.withLock { recentOf(reciter, key).takeIf(files::exists)?.let(::read) } },
-            fetch = { key -> fetch(recitationUrl(reciter, key.surah, key.ayah)) },
+            fetch = { key -> fetch(recitationUrl(reciter, key.surah, key.ayah), null) },
         ) { key, audio ->
             disk.withLock { files.writeAtomically(folder / filename(key), audio) }
             here++
@@ -70,16 +70,21 @@ internal class AyahRecitations(
         for (ayah in 1..ayahCount(surah)) files.delete(root() / reciter / filename(AyahKey(surah, ayah)))
     }
 
-    /** The ayah's file on the device, fetched first when needed. */
+    /**
+     * The ayah's file on the device, fetched first when needed. [onArriving] is given an ayah that is fetched as soon
+     * as it can be heard, with the file it will be in.
+     */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
+        onArriving: (suspend (String, ArrivingAudio) -> Unit)? = null,
     ): String {
         local(reciter, key)?.let { return it.toString() }
-        val audio = requests.ahead { fetch(recitationUrl(reciter, key.surah, key.ayah)) }
+        val path = recentOf(reciter, key)
+        val hear: (suspend (ArrivingAudio) -> Unit)? = onArriving?.let { tell -> { tell(path.toString(), it) } }
+        val audio = requests.ahead { fetch(recitationUrl(reciter, key.surah, key.ayah), hear) }
         currentCoroutineContext().ensureActive()
         return disk.withLock {
-            val path = recentOf(reciter, key)
             if (!files.exists(path)) files.writeAtomically(path, audio)
             remember(path)
             path.toString()

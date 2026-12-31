@@ -15,7 +15,16 @@ import { pageOf } from "../page-of";
 import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { ArrivingClip } from "./arriving";
-import { audioClip, awaitedClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
+import {
+  allowSound,
+  audioClip,
+  awaitedClip,
+  reciterKind,
+  savedSurahFile,
+  seekTo,
+  surahTiming,
+} from "./audio";
+import { hasArrived, openAhead, opensAhead, opensBefore } from "./next-surah";
 import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
@@ -159,6 +168,8 @@ export class Player {
   /** The clip in the element, which may still be [arriving]. */
   private clip?: { id: string; url: string; arriving?: ArrivingClip };
   private file?: LoadedFile;
+  /** The surah that was opened ahead, or is being opened. */
+  private opened?: string;
   /** The next start seeks to the beginning of the ayah even if the time is already inside it. */
   private seek = false;
   private boundary = 0;
@@ -241,6 +252,7 @@ export class Player {
 
   private stopTracking() {
     this.controller?.abort();
+    this.opened = undefined;
     clearTimeout(this.boundary);
   }
 
@@ -539,6 +551,39 @@ export class Player {
       this.boundary = window.setTimeout(() => this.track(signal), left / audio.playbackRate);
   }
 
+  /** The surah the voice goes on to when this one ends, in [left] ms, or nothing if it will not. */
+  private surahAfter(left: number) {
+    let state = this.state;
+    const { timer, excerpt } = state;
+    if (excerpt || (typeof timer === "number" && Date.now() + left >= timer)) return undefined;
+    let next = this.upcoming(state);
+    // The last ayahs may be shorter than the time it is opened ahead.
+    while (next.within && !next.stop) {
+      state = { ...state, ayah: next.ayah };
+      next = this.upcoming(state);
+    }
+    const { reader, surah, ayah } = next;
+    const id = fileOf({ ...state, reader, surah });
+    if (next.stop || id === this.file?.id || reciterKind(reader) !== "surah") return undefined;
+    return { id, reader, surah, ayah, count: this.countOf(surah) };
+  }
+
+  /**
+   * Opens the next surah once, shortly before this one ends. It stops with this start, also when the voice goes on to
+   * that surah: an outage may have left its request without an answer, and the element would wait for it.
+   */
+  private openNext(signal: AbortSignal) {
+    const { audio } = this;
+    if (!audio || signal.aborted || !opensAhead()) return;
+    const left = (audio.duration - audio.currentTime) / audio.playbackRate;
+    if (!(left <= opensBefore) || !hasArrived(audio)) return;
+    const after = this.surahAfter(left * 1000);
+    if (!after || after.id === this.opened) return;
+    this.opened = after.id;
+    // Without it the surah is opened when it is its turn, as in the other browsers.
+    void openAhead(after, signal).catch(() => {});
+  }
+
   private get active() {
     return this.state.phase === "playing" || this.state.phase === "loading";
   }
@@ -763,6 +808,7 @@ export class Player {
     const { reader, surah, excerpt } = this.state;
     this.audio ??= new Audio();
     const audio = this.audio;
+    allowSound(audio);
     this.controller = new AbortController();
     const { signal } = this.controller;
     this.update({ phase: "loading" });
@@ -788,7 +834,11 @@ export class Player {
         if (wholeFile) this.crossed(signal, true);
         else this.ended();
       };
-      audio.ontimeupdate = wholeFile ? () => this.track(signal) : null;
+      const follow = () => {
+        this.openNext(signal);
+        this.track(signal);
+      };
+      audio.ontimeupdate = wholeFile ? follow : null;
       const arriving = this.clip?.arriving;
       audio.onerror = fail;
       this.followArrival(audio, arriving, signal, fail);

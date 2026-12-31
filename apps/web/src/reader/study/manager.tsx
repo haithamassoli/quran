@@ -177,11 +177,6 @@ function Row({
           {category && `${t(`category.${categoryOf(entry)}`)} · `}
           {author}
         </p>
-        {extra && "download" in extra && !installed && (
-          <p className="text-sm text-muted-foreground">
-            {t("largeDownload", { size: formatNumber(extra.download) })}
-          </p>
-        )}
         {(state === "downloadFailed" || state === "deleteFailed") && (
           <p role="alert" className="text-sm text-destructive">
             {t(state)}

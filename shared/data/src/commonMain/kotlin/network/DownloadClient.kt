@@ -73,7 +73,8 @@ internal suspend fun HttpClient.answer(url: String): HttpResponse {
     return response
 }
 
-private fun HttpResponse.failWhenRefused() {
+/** @throws UnansweredException when the server is in trouble or asked too much, with how long it wants to be left alone. */
+internal fun HttpResponse.failWhenRefused() {
     if (status != HttpStatusCode.TooManyRequests && status.value < SERVER_ERROR) return
     throw UnansweredException("Refused: ${status.value}", wait = headers.retryAfter(), isRefusal = true)
 }

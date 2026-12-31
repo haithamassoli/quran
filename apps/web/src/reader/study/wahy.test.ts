@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backupSourceOfBook, TafsirDump } from "@/lib/quran";
 import messages from "../../../messages/ar.json";
-import { extraBooks, isFromQuranpedia } from "./catalog";
+import { extraBooks, isFromQuranpedia, isHosted } from "./catalog";
 import { parseChapter } from "./wahy";
 
 describe("extra commentaries", () => {
@@ -13,7 +13,8 @@ describe("extra commentaries", () => {
       expect(coverage > 0 && coverage <= 6236, title).toBe(true);
       const open = () => new TafsirDump(book, []);
       if (isFromQuranpedia(book)) expect(open().ayahCount, title).toBe(coverage);
-      else expect(open, title).toThrow();
+      // tools/quran-data/quranpedia.mjs makes our copy of a book from the same dump.
+      else if (!isHosted(book)) expect(open, title).toThrow();
     }
   });
   it("shares passages, preserving individual text and omitting invalid rows", () => {

@@ -16,7 +16,7 @@ import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.hifz.aim
 import com.haithamassoli.aywabayan.core.hifz.aimedAt
-import com.haithamassoli.aywabayan.core.hifz.hifzOffers
+import com.haithamassoli.aywabayan.core.hifz.hifzOffer
 import com.haithamassoli.aywabayan.core.hifz.hifzView
 import com.haithamassoli.aywabayan.core.hifz.inTime
 import com.haithamassoli.aywabayan.core.hifz.planning
@@ -85,13 +85,7 @@ internal fun aimDraftOf(
     now: HifzNow,
     template: HifzTemplate? = null,
 ): AimDraft {
-    val ready =
-        template?.let { chosen ->
-            now.record
-                .hifzOffers(now.today)
-                .find { it.template == chosen }
-                ?.plan
-        }
+    val ready = template?.let { now.record.hifzOffer(it, now.today)?.plan }
     val plan = ready ?: now.record.plan
     val scope = plan.target?.scope ?: template?.scope
     // The view has none that is over: the reader no longer prepares for it.

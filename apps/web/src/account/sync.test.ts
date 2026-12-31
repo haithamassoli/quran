@@ -11,6 +11,7 @@ import type { WirdRecord } from "@/reader/wird/model";
 import { sendWird, wirdBook } from "@/reader/wird/store";
 import { fakeServer } from "./fake-server";
 import { accountKey } from "./present";
+import { AccountError } from "./session";
 import { Overtaken, passagesSpace, spaces } from "./spaces";
 import { exchange, type Send } from "./sync";
 
@@ -189,6 +190,37 @@ it("keeps both texts of a note written in two browsers, and the sum of what each
   expect(joined?.note).toContain("من الثاني");
   expect(second.saved()).toEqual([joined]);
   expect([first.pagesRead(), second.pagesRead()]).toEqual([5, 5]);
+});
+
+it("goes on with a first sync that broke off from the last answer it got", async () => {
+  const account = fakeServer();
+  const first = browser();
+  first.saved(() => [star(1001), star(1002)]);
+  await first.sync(account.answer);
+
+  const second = browser();
+  const inParts = async (parts: string[]) =>
+    (await account.answer(parts)).map((text) => {
+      const answer = JSON.parse(text);
+      const rows = answer.rows.slice(0, -1);
+      if (!rows.length) return text;
+      return JSON.stringify({ ...answer, rows, cursor: rows.at(-1).rev, more: true });
+    });
+  let asked = 0;
+  const cut = second.sync(async (parts) => {
+    if (asked++) throw new AccountError("offline");
+    return inParts(parts);
+  });
+  await expect(cut).rejects.toThrow(AccountError);
+  const got = second.local.get(savedKey);
+  let from: number | undefined;
+  await second.sync(async (parts) => {
+    from ??= JSON.parse(parts[0] ?? "").cursor;
+    return inParts(parts);
+  });
+  expect(JSON.parse(got ?? "[]")).toHaveLength(1);
+  expect(from).toBeGreaterThan(0);
+  expect(second.saved().map(({ key }) => key)).toEqual(expect.arrayContaining([1001, 1002]));
 });
 
 it("sends what was written while the server was answering, by this tab or another", async () => {

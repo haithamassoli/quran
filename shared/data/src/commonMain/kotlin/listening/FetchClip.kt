@@ -1,45 +1,39 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.data.network.UnansweredException
-import com.haithamassoli.aywabayan.data.network.answer
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.discardDownload
 import com.haithamassoli.aywabayan.data.study.downloadResuming
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentLength
 import okio.FileSystem
 import okio.IOException
 import okio.Path
 
 // Only a stalled transfer fails, never a long one: the longest ayah has 4 MB, which take a minute at 0.5 Mbps. The limit
 // is short because a listener waits for the ayah, and it is tried three times.
-private val audioClient by lazy { streamingClient(STALL_MS) }
+private val textClient by lazy { streamingClient(STALL_MS) }
+
+// ClipTransfer tries again by itself, from where it was cut.
+private val audioClient by lazy { streamingClient(STALL_MS, retries = 0) }
 
 private const val STALL_MS = 10_000L
 
 /**
- * Never cache an HTML error page or interrupted transfer as an offline ayah.
+ * Never cache an HTML error page or interrupted transfer as an offline ayah. [onArriving]: see [ClipTransfer].
  *
- * @throws UnansweredException when asking again may help, though the client has tried three times.
+ * @throws UnansweredException when asking again may help, though it was tried a few times.
  */
 internal suspend fun fetchClip(
     url: String,
     http: HttpClient = audioClient,
-): ByteArray {
-    val response = http.answer(url)
-    val bytes = response.body<ByteArray>()
-    val length = response.contentLength()
-    if (length != null && length != bytes.size.toLong()) throw UnansweredException("Incomplete audio response")
-    if (response.status != HttpStatusCode.OK || !isMp3(bytes)) throw IOException("Not an audio response")
-    return bytes
-}
+    onArriving: (suspend (ArrivingAudio) -> Unit)? = null,
+): ByteArray = ClipTransfer(http, url, onArriving).fetch()
 
 internal suspend fun fetchText(url: String): String {
-    val response = audioClient.get(url)
+    val response = textClient.get(url)
     if (response.status != HttpStatusCode.OK) throw IOException("Timing unavailable: ${response.status.value}")
     return response.bodyAsText()
 }

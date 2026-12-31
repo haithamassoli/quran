@@ -22,6 +22,7 @@ import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -44,7 +45,7 @@ class ListeningLibraryTest {
             var online = true
 
             fun open() =
-                DiskListeningLibrary(settings, { root.path }, fetch = { url ->
+                DiskListeningLibrary(settings, { root.path }, fetch = { url, _ ->
                     check(online && fetched.add(url))
                     url.encodeToByteArray()
                 })
@@ -139,7 +140,7 @@ class ListeningLibraryTest {
     ) = AyahRecitations(
         Mutex(),
         { root.toOkioPath() },
-        fetch = { url ->
+        fetch = { url, _ ->
             meanwhile(url)
             url.encodeToByteArray()
         },
@@ -150,7 +151,7 @@ class ListeningLibraryTest {
     fun theReciterFoldersAreTheRecitersWithRecordingsOfTheirOwn() =
         inFolder { root ->
             val settings = settingsIn(root)
-            val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+            val library = DiskListeningLibrary(settings, { root.path }, fetch = { url, _ -> url.encodeToByteArray() })
             // Nothing downloaded yet, not even the recitations folder.
             assertEquals(emptySet(), DiskListeningLibrary(settings, { "${root.path}/none" }).reciterFolders())
             // A root that cannot be listed is not an empty one: the store then counts every reciter.
@@ -182,7 +183,7 @@ class ListeningLibraryTest {
     fun recentClipsHaveABoundAndDoNotMixReciters() =
         inFolder { root ->
             val settings = settingsIn(root)
-            val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+            val library = DiskListeningLibrary(settings, { root.path }, fetch = { url, _ -> url.encodeToByteArray() })
             val first = library.clip("husary", AyahKey(2, 1)).source
             for (ayah in 2..100) library.clip("husary", AyahKey(2, ayah))
             val other = library.clip("alafasy", AyahKey(2, 1)).source
@@ -190,6 +191,59 @@ class ListeningLibraryTest {
             assertTrue(File(other).readText().contains("Alafasy"))
             assertEquals(100, File(root, "recent").list()?.size)
             assertEquals(emptyMap(), library.downloaded("husary"))
+        }
+
+    @Test
+    fun anAyahHeardWhileItArrivesIsKeptOnlyOnceItIsWhole() =
+        inFolder { root ->
+            val whole = "ID3 the whole ayah".encodeToByteArray()
+            var fetches = 0
+            var isCut = true
+            val library =
+                DiskListeningLibrary(settingsIn(root), { root.path }, fetch = { _, onArriving ->
+                    fetches++
+                    val audio = ArrivingAudio(whole.size)
+                    audio.put(0, whole, 5)
+                    checkNotNull(onArriving)(audio)
+                    if (isCut) throw IOException("Disconnected")
+                    whole
+                })
+            val key = AyahKey(2, 282)
+            val early = mutableListOf<RecitationClip>()
+
+            suspend fun hear() =
+                library.clip("husary", key) {
+                    early += it
+                    // The player has the sound, and nobody finds a file.
+                    assertFalse(File(it.source).exists())
+                }
+            assertFailsWith<IOException> { hear() }
+            assertTrue(library.stream("husary", key).source.startsWith("https://"))
+            assertEquals(emptyList(), File(root, "recent").list().orEmpty().toList())
+            assertEquals(emptyMap(), library.downloaded("husary"))
+
+            isCut = false
+            val kept = hear()
+            assertEquals(early.map { it.source }.toSet(), setOf(kept.source))
+            assertContentEquals(whole, File(kept.source).readBytes())
+            // Heard again it is on the device: nothing arrives, and nothing is fetched.
+            assertEquals(kept, hear())
+            assertEquals(2, early.size)
+            assertEquals(2, fetches)
+        }
+
+    @Test
+    fun aFetchKnowsThatNobodyHearsItMeanwhile() =
+        inFolder { root ->
+            val heard = mutableListOf<Boolean>()
+            val library =
+                DiskListeningLibrary(settingsIn(root), { root.path }, fetch = { _, onArriving ->
+                    heard += onArriving != null
+                    "ID3".encodeToByteArray()
+                })
+            library.clip("husary", AyahKey(2, 282)) {}
+            library.clip("husary", AyahKey(2, 283))
+            assertEquals(listOf(true, false), heard)
         }
 
     @Test
@@ -204,7 +258,7 @@ class ListeningLibraryTest {
                 DiskListeningLibrary(
                     settings,
                     { root.path },
-                    fetch = { error("No file per ayah: $it") },
+                    fetch = { url, _ -> error("No file per ayah: $url") },
                     fetchTiming = { url ->
                         check(online)
                         timings += url
@@ -320,7 +374,7 @@ class ListeningLibraryTest {
     fun anAyahOfAPerAyahReciterIsStreamedUnlessItIsOnTheDevice() =
         inFolder { root ->
             val settings = settingsIn(root)
-            val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+            val library = DiskListeningLibrary(settings, { root.path }, fetch = { url, _ -> url.encodeToByteArray() })
             assertEquals(
                 "https://everyayah.com/data/Husary_128kbps/002001.mp3",
                 library.stream("husary", AyahKey(2, 1)).source,

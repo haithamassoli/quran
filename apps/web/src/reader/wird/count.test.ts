@@ -71,3 +71,44 @@ it("counts nothing once the wird is given up", async () => {
   counter.stop();
   expect((JSON.parse(wirdBook().record()) as WirdRecord).days).toEqual([]);
 });
+
+it("counts from midnight on for a wird that begins with the new day", async () => {
+  vi.setSystemTime(new Date(2026, 11, 1, 23, 58));
+  const { sendWird, wirdBook } = await import("./store");
+  const { startCounting } = await import("./count");
+  const { dayNumber } = await import("../days");
+  const tomorrow = dayNumber() + 1;
+  sendWird({ type: "khatma", plan: { rate: 4 }, from: tomorrow, at: 1, first: 1, last: 604 });
+  const counter = startCounting(() => {});
+  counter.show({ doing: "mushaf", pages: [1], moving: false });
+  for (let s = 0; s < 240; s += 5) {
+    window.dispatchEvent(new Event("wheel"));
+    await vi.advanceTimersByTimeAsync(5_000);
+  }
+  counter.stop();
+  const { days } = JSON.parse(wirdBook().record()) as WirdRecord;
+  // The write that midnight finds waiting is of the day before; what was read earlier was asked for by nobody.
+  const on = (at: number) => days.find(({ day }) => day === at)?.seconds ?? 0;
+  expect(on(tomorrow)).toBeGreaterThan(90);
+  expect(on(tomorrow - 1)).toBeLessThanOrEqual(30);
+});
+
+it("counts on the other days of a surah too, until another tab gives it up", async () => {
+  const { sendWird, wirdBook } = await import("./store");
+  const { startCounting } = await import("./count");
+  // «الكهف» on Fridays; it is a Tuesday.
+  sendWird({ type: "surah", surah: 18, weekdays: [5] });
+  const counter = startCounting(() => {});
+  counter.show({ doing: "mushaf", pages: [1], moving: false });
+  const seconds = () =>
+    (JSON.parse(wirdBook().record()) as WirdRecord).days.reduce((sum, day) => sum + day.seconds, 0);
+  await vi.advanceTimersByTimeAsync(60_000);
+  const counted = seconds();
+  expect(counted).toBeGreaterThan(40);
+  vi.resetModules();
+  const other = await import("./store");
+  other.sendWird({ type: "surah", surah: 18, weekdays: [] });
+  await vi.advanceTimersByTimeAsync(60_000);
+  counter.stop();
+  expect(seconds()).toBe(counted);
+});

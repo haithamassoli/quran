@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 /**
  * One read-only connection to a prebuilt database of the data pack, opened on first use.
  *
- * A single connection is enough: every query of the app is a primary-key lookup or range that takes well under
- * a millisecond, and each pack database has its own instance, so the reader's page loads never queue behind a
+ * A single connection is enough: every query of the app is a primary-key lookup or range that takes a few
+ * milliseconds at most, and each pack database has its own instance, so the reader's page loads never queue behind a
  * long tafsir read. The one long read, the search's whole text, has a connection of its own
  * ([com.haithamassoli.aywabayan.data.pack.PackDatabases.coreSearch]). An SQLite connection must not be used by
  * two threads at once, hence the [Mutex].

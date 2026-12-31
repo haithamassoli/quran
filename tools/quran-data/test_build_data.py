@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+import zlib
 from contextlib import closing
 from pathlib import Path
 
@@ -190,8 +191,13 @@ class MobilePackTest(unittest.TestCase):
             db.executescript("""
                 INSERT INTO tafsir_book VALUES (1, 'mokhtasar', '', ''), (2, 'moyassar', '', '');
                 INSERT INTO tafsir VALUES (1001, 1, 'brief'), (1001, 2, 'optional');
-                INSERT INTO word_text VALUES (1, 'preserved');
+                INSERT INTO word_text VALUES (1, 'x');
             """)
+            long = "إعراب الكلمة وتصريفها. " * 40
+            db.execute("INSERT INTO ayah_study VALUES (1001, ?, NULL, '')", (long,))
+            surah = "surah, virtues, revelation_order, period, ayah_count"
+            db.execute(f"INSERT INTO surah_study ({surah}) VALUES (1, ?, 5, '', 7)", (long,))
+            db.commit()
             db.close()
             original = study.read_bytes()
             (source / "downloadable-tafsirs").mkdir()
@@ -222,8 +228,42 @@ class MobilePackTest(unittest.TestCase):
             db = sqlite3.connect(copy)
             self.assertEqual(db.execute("SELECT slug FROM tafsir_book").fetchall(), [("mokhtasar",)])
             self.assertEqual(db.execute("SELECT text FROM tafsir").fetchall(), [("brief",)])
-            self.assertEqual(db.execute("SELECT body FROM word_text").fetchone(), ("preserved",))
+            # A text that packing would not shorten stays as it is; the others come back whole.
+            self.assertEqual(db.execute("SELECT body FROM word_text").fetchone(), ("x",))
+            self.assertEqual(db.execute("SELECT nozool, tajweed_notes FROM ayah_study").fetchone(), (None, ""))
+            (block,) = db.execute("SELECT value FROM meta WHERE key = 'text_dictionary'").fetchone()
+            for column in ("irab FROM ayah_study", "virtues FROM surah_study"):
+                (packed,) = db.execute(f"SELECT {column}").fetchone()
+                self.assertIsInstance(packed, bytes)
+                self.assertEqual(zlib.decompress(block + packed, -zlib.MAX_WBITS)[len(block) - 5 :].decode(), long)
             db.close()
+
+    def test_a_text_is_packed_to_the_bytes_that_the_apps_are_tested_with(self):
+        # PackedTextTest of shared/data reads these. A zlib that packs otherwise would also change the hash of the study
+        # database, and Android would copy it again for nothing.
+        dictionary = "(الْحَمْدُ) مبتدأ مرفوع وعلامة رفعه الضمة الظاهرة".encode()
+        self.assertEqual(mobile_pack.stored_block(dictionary), bytes.fromhex("005a00a5ff") + dictionary)
+        self.assertEqual(
+            mobile_pack.text_packer(dictionary)("(رَبِّ) نعت مجرور وعلامة جره الكسرة الظاهرة".encode()).hex(),
+            "d3002ae9bbb1e2e6849b138126b6ddd8796315c8b43540e18e1b1bd14c038942ccbad97c6333483b9a6900",
+        )
+
+    def test_a_long_text_is_packed_with_a_full_dictionary_to_the_bytes_that_the_apps_are_tested_with(self):
+        dictionary = "".join(f"{n} " for n in range(10_000)).encode()[: mobile_pack.DICTIONARY_BYTES]
+        opening = "".join(f"{n} " for n in range(200, 220))
+        text = ((opening + "بيان " * 3555) * 2 + opening).encode()
+        self.assertGreater(len(text), mobile_pack.DICTIONARY_BYTES)
+        block = mobile_pack.stored_block(dictionary)
+        self.assertEqual(block[:5].hex(), "000080ff7f")
+        packed = mobile_pack.text_packer(dictionary)(text)
+        self.assertEqual(
+            packed.hex(),
+            "eddd310d0030080030f71c33c224819b99e021eb57179dded4ebf6a9ec00000000000000000000000000000000000000"
+            "00000000000000000000000000000000000000000000000000000000000000000000000000000000000080afa1520700"
+            "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            "0000000000000000000000800595fa03",
+        )
+        self.assertEqual(zlib.decompress(block + packed, -zlib.MAX_WBITS)[len(dictionary) :], text)
 
     def compacted(self, *, zeroes: bool, last_text: str) -> bytes:
         """The file that a build of SQLite makes that zeroes unused bytes by default, or does not."""
@@ -238,6 +278,7 @@ class MobilePackTest(unittest.TestCase):
                 for book in (1, 2):
                     rows = [(1000 + n, book, text) for n, text in enumerate(texts)]
                     db.executemany("INSERT INTO tafsir VALUES (?, ?, ?)", rows)
+                db.executemany("INSERT INTO word_text VALUES (?, ?)", enumerate(texts))
                 db.commit()
 
             connect = sqlite3.connect

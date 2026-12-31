@@ -11,6 +11,14 @@ import type { Catalog } from "../types";
 import { ArrivingClip, playsArriving } from "./arriving";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
+import {
+  downloadInPieces,
+  filePieces,
+  removePieces,
+  sizesOfPieces,
+  sweepPieces,
+  wholeMark,
+} from "./surah-pieces";
 import { parseTiming } from "./timing";
 
 /*
@@ -18,7 +26,7 @@ import { parseTiming } from "./timing";
  * - `aywabayan-recent-v1`: the last 100 ayah clips heard, which turn over without evicting a single ayah of an
  *   explicit download;
  * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to all its ayah clips or its surah
- *   files, keyed by their catalog URLs;
+ *   files, keyed by their catalog URLs, or in pieces (surah-pieces.ts), which count once all of a file is there;
  * - `aywabayan-timing-v1`: the timings of surah files, small, which streaming needs too, so removing a download keeps
  *   them (as the native SurahRecitations.kt does). A surah counts as downloaded once its file and timings are kept.
  */
@@ -199,7 +207,12 @@ export async function surahTiming(
 /** A downloaded surah file, played from the device; undefined when it streams. */
 export async function savedSurahFile(reader: string, surah: number) {
   const url = surahAudioUrl(reader, surah);
-  return url ? savedClip(reader, url) : undefined;
+  if (!url || typeof caches === "undefined") return undefined;
+  const cacheName = library(reader);
+  return (
+    (await savedClip(reader, url)) ??
+    (await filePieces(url, (key) => caches.match(key, { cacheName })).catch(() => undefined))
+  );
 }
 
 /** How many ayahs of each surah of a reciter are on the device; a surah with none is left out. */
@@ -214,8 +227,9 @@ export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<
   const saved = recitedSurahs(reader, catalog).map(({ surah, count }): [number, number] => {
     if (!timed)
       return [surah, clipUrls(reader, surah, count).filter((url) => files.has(url)).length];
+    const url = surahAudioUrl(reader, surah) ?? "";
     const whole =
-      files.has(surahAudioUrl(reader, surah) ?? "") &&
+      (files.has(url) || files.has(wholeMark(url))) &&
       timed.has(surahTimingUrl(reader, surah) ?? "");
     return [surah, whole ? count : 0];
   });
@@ -237,6 +251,12 @@ export function removeAudio(reader: string) {
   return caches.delete(library(reader));
 }
 
+/** Deletes the cache that is left when the last download of [reader] is deleted, unless a surah that broke off waits in it. */
+export async function removeEmptied(reader: string) {
+  if (!(await caches.has(library(reader)))) return;
+  if (!(await sizesOfPieces(await caches.open(library(reader)))).size) await removeAudio(reader);
+}
+
 /** Deletes one surah. The timings of a surah file stay: streaming needs them too. */
 export async function removeSurahAudio(reader: string, surah: number, count: number) {
   const cache = await caches.open(library(reader));
@@ -245,6 +265,32 @@ export async function removeSurahAudio(reader: string, surah: number, count: num
       ? [surahAudioUrl(reader, surah) ?? ""]
       : clipUrls(reader, surah, count);
   await Promise.all(urls.map((url) => cache.delete(url)));
+  if (reciterKind(reader) === "surah") await removePieces(cache, urls[0] ?? "");
+}
+
+/** How many bytes of [surahs] are on the device in pieces, for each that has any. */
+export async function unfinishedBytes(reader: string, surahs: readonly number[]) {
+  const bytes = new Map<number, number>();
+  if (reciterKind(reader) !== "surah" || !(await caches.has(library(reader)))) return bytes;
+  const sizes = await sizesOfPieces(await caches.open(library(reader)));
+  for (const surah of surahs) {
+    const size = sizes.get(surahAudioUrl(reader, surah) ?? "");
+    if (size) bytes.set(surah, size);
+  }
+  return bytes;
+}
+
+/**
+ * Deletes what is left of surah files that broke off and that nobody came back for; with [spared], the surahs of each
+ * reciter that still want it, whatever else no download is writing now. No list shows it, so no reader could.
+ */
+export async function sweepUnfinished(spared?: ReadonlyMap<string, readonly number[]>) {
+  for (const reader of await downloadedReciters()) {
+    // A recitation deleted meanwhile must not get its cache back.
+    if (reciterKind(reader) !== "surah" || !(await caches.has(library(reader)))) continue;
+    const urls = spared?.get(reader)?.map((surah) => surahAudioUrl(reader, surah) ?? "");
+    await sweepPieces(await caches.open(library(reader)), spared && new Set(urls));
+  }
 }
 
 /** The room left for this site, or undefined where the browser does not say. */
@@ -265,7 +311,8 @@ export interface SurahProgress {
 
 /**
  * Downloads what is missing of one surah. What was finished stays playable and is not fetched again, even across
- * browser restarts: an ayah clip or a surah file is written whole or not at all.
+ * browser restarts: an ayah clip or a surah file is there whole or not at all, and what came of a surah file that broke
+ * off waits in pieces.
  */
 export async function downloadSurah(
   reader: string,
@@ -295,15 +342,13 @@ async function downloadFile(
   const kept = await caches.match(surahTimingUrl(reader, surah) ?? "", { cacheName: timings });
   if (!kept)
     await keepTiming(reader, surah, (await fetchTiming(reader, surah, count, signal)).text);
-  if (!(await cache.match(url))) {
+  const report = (fraction: number) => progress({ ayahs: 0, fraction });
+  if (!(await cache.match(url)) && !(await downloadInPieces(cache, url, request, signal, report))) {
     // Up to 134 MB: over a slow connection it may take as long as it needs.
     const response = await recording(
       fetchUntilStall(request, signal, { referrerPolicy: "no-referrer" }),
     );
-    await cache.put(
-      url,
-      measured(response, (fraction) => progress({ ayahs: 0, fraction })),
-    );
+    await cache.put(url, measured(response, report));
   }
   progress({ ayahs: count, fraction: 1 });
 }
@@ -369,6 +414,16 @@ function measured(response: Response, progress: (fraction: number) => void) {
     }),
   );
   return new Response(body, { headers: response.headers });
+}
+
+/**
+ * To call within the tap that starts a voice. WebKit counts a tap for less than five seconds, and the timings of a surah
+ * may take longer: a source given after that, with the time placed inside the file, never sounds, reports no error, and
+ * stays silent after another tap too. A `load()` within the tap allows the element for good, and without a source it
+ * loads nothing.
+ */
+export function allowSound(audio: HTMLAudioElement) {
+  if (!audio.src) audio.load();
 }
 
 /** Sets the time once the element knows the file's length; before that a seek may be ignored. */

@@ -7,7 +7,7 @@ paths:
   - "apps/web/src/lib/{service-worker,metadata,policy}.ts"
   - "apps/web/src/components/{status-page,server-error,ipad-to-store,service-worker}.tsx"
   - "apps/web/src/components/{surah-index,surah-index-later,surah-article,json-ld}.tsx"
-  - "apps/web/src/reader/{offline,lasting,opening,boot,data,features,recover}.{ts,tsx}"
+  - "apps/web/src/reader/{offline,lasting,opening,outdated,boot,data,features,recover}.{ts,tsx}"
   - "apps/web/src/reader/share/{card,card-text,card-title}.ts"
 ---
 
@@ -26,8 +26,11 @@ There are two layers, and only a production build has either. The same service w
   that failed. It has to work without its scripts.
 - **«تنزيل المصحف للقراءة دون اتصال»** in the settings keeps the pages, the search and the reader's code. Then every
   address of a place opens offline. Downloading a recitation brings this download with it.
-- The worker asks the network first for a page, and its cache only when that fails. It never keeps searches or
-  anything the reader typed.
+- The worker asks the network first for a page, and its cache only when that fails or is slow (below). It never keeps
+  searches or anything the reader typed.
+- A connection that is up may never answer, and the browser gives up on it after half a minute. The download opens after
+  a few seconds of that silence, longer than a connection that is merely slow needs: the download may be of an older
+  deployment, and brings its own code. A reload waits for the network, but Safari does not tell the worker of one.
 - Offline, a reader who left the text mushaf or the tafsir mode open finds «المصحف». Tafsirs, word audio and tajweed
   fonts not seen yet need the network unless they were kept on their own.
 - A download that loses its connection says so, and goes on by itself when it is back. After some minutes without one it
@@ -43,6 +46,19 @@ There are two layers, and only a production build has either. The same service w
 - The cache keeps its name, so that an older download still opens. Only a change of the pages' own format needs
   another name, in `sw.js`, `data.ts` and `boot.tsx` together.
 
+## A slow network, for a reader who comes back
+
+A return visit has all it needs on the device but the word of the network that the page has not changed. When that takes
+longer than a moment, the worker opens the home page as the last visit left it, at the address asked for.
+
+- **An older deployment is shown once at the most.** A new one comes several times a day, and takes the files of the one
+  before it away. So every visit uses the copy up, shown or not, and the worker keeps another once a page has loaded.
+- **The copy is shown only if its deployment has run in this browser**, which the code it names tells. The code that the
+  reader's first screen takes later (the turning pages, the text mushaf) is then here as well. After a deployment the
+  second visit therefore waits for the network again.
+- An ayah's link, an address with a query and a reload wait for the network. Safari does not tell the worker of a
+  reload: there the second one is sure to be new.
+
 ## While something is on its way
 
 The page answers before the code of its sheets and modes has come. What is tapped in the meantime shows a thin line at
@@ -53,6 +69,10 @@ A connection that drops while the page itself is loading leaves it without its c
 for the site to answer and loads the page again ([recover.tsx](../../apps/web/src/reader/recover.tsx)). It stops after
 a few reloads or some minutes without success, and it never reloads a reader that has started, nor a page that is not
 the reader. Where the browser blocks storage it cannot count its reloads, so it does nothing.
+
+After a deployment a tab left open, or a page that the worker kept, cannot get what it had not opened before. The message
+then has «تحديث», which loads the page again at the same place. A reader that has started is not reloaded without that
+press: a note being written or a recitation would go with it.
 
 ## Pages around the reader
 
@@ -82,10 +102,12 @@ page shows its facts and the links to its neighbours. Fresh checkouts and CI run
 ## Check
 
 - Offline needs a production server on localhost or HTTPS. Download, disconnect, then reload, turn pages, search and
-  open `/surah/2/255`.
+  open `/surah/2/255`. The same with a server that takes the request and never answers: the page opens after a moment.
 - Disconnect for a few seconds in the middle of the download: it goes on without a tap.
 - Offline without the download: the page is at the address asked for, and «أعد المحاولة» loads that one.
 - A slow connection: tap a word or a mode in the first seconds, then tap another.
+- A slow connection on a second visit, with a deployment between the two: the page opens at once, and the visit after it
+  has the new one.
 - A first visit on a slow connection that drops for a moment before the page is there: it opens by itself.
 - `/app` as an iPhone, an Android phone, an iPad, a computer and `facebookexternalhit`.
 - Without a pack: the first surah has no link before it and the last none after it.

@@ -40,6 +40,7 @@ const later = 3 * minute;
 /** Turning to another tab and back is no reason to ask again. */
 const rest = 15 * second;
 const longest = 15 * minute;
+const sentWithin = 2 * minute;
 
 const changes: Record<string, number> = {
   [slotsKey]: soon,
@@ -123,7 +124,7 @@ async function turn({ user, session }: { user: string; session: string }, onlyWa
   } catch (error) {
     setStatus({ syncing: false });
     // The reader left the account or imported a file: whoever did that has set what comes next.
-    if (error instanceof Overtaken) return;
+    if (error instanceof Overtaken || currentAccount()?.user.id !== user) return;
     changed = true;
     const trouble =
       error instanceof DOMException && error.name === "QuotaExceededError"
@@ -247,11 +248,17 @@ export async function fillFromAccount() {
   await eraseData();
 }
 
-/** Sends what is not in the account yet, before the data here goes. False when that could not be done. */
+/**
+ * Sends what is not in the account yet, before the data here goes. False when that could not be done in [sentWithin]: on a
+ * slow line it may take far longer than a dialog can wait, and goes on after it.
+ */
 async function allSent() {
   if (!reader()) return false;
-  await syncNow();
-  return !changed && status.snapshot().trouble === undefined;
+  const ended = await Promise.race([
+    syncNow().then(() => true),
+    new Promise<false>((late) => setTimeout(late, sentWithin, false)),
+  ]);
+  return ended && !changed && status.snapshot().trouble === undefined;
 }
 
 class Unsent extends Error {}

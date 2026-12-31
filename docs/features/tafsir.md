@@ -42,8 +42,9 @@ The reader reads the tafsirs of one ayah, or of a page in a mode of its own, and
 - The phones ship with المختصر, the web with six books. The rest are in «التفاسير الإضافية», reached from the picker
   and from the tabs, and need no connection once downloaded. Their sources are in
   [books-and-reciters.md](../internals/books-and-reciters.md).
-- One download runs at a time and the others wait. It outlives the screen, but not the app or the browser's tab. The
-  phones take up a dropped connection where it stopped.
+- One download runs at a time and the others wait. It outlives the screen, but not the app or the browser's tab.
+- **A short time without a connection does not end a download.** Of a book that comes surah by surah, only what is
+  missing is asked for again. One that is a single file goes on where it stopped on the phones, and fails on the web.
 - A book is checked whole before it replaces anything. A failed download leaves the earlier file as it was.
 - **Deleting a book deletes nothing the reader wrote in it.** Marks and highlights stay in the index and are back in
   the text after the next download.
