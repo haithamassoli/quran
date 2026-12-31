@@ -122,6 +122,7 @@ internal class PackImageCache(
     private val stackMasks: (page: Int, lines: List<ImageBitmap?>, sample: Int) -> PageLineMasks = ::stackLineMasks,
     private val decodeImage: (ByteArray) -> ImageBitmap = ::decodeOrnament,
     private val remakeImage: (ByteArray, (OrnamentPixels) -> OrnamentPixels) -> ImageBitmap = ::remakeOrnament,
+    private val collectSoon: () -> Unit = ::hintNativeMemoryReleased,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
@@ -130,6 +131,9 @@ internal class PackImageCache(
     private val singlePages = pageCapacity
     private val kept = MutableStateFlow(pageCapacity)
     private val ornaments = LruMap<OrnamentTheme, OrnamentLoad>(capacity = 1)
+
+    /** How many pages started to load so far; changed under [lock]. */
+    private var loads = 0
 
     /** Urgent loads still running; prefetched lines start only while there are none. */
     private val urgentLoads = MutableStateFlow(0)
@@ -230,7 +234,7 @@ internal class PackImageCache(
     fun trim(keep: Int = TRIM_KEEP): Job =
         scope.launch {
             lock.withLock { pages.trimToSize(keep) }
-            hintNativeMemoryReleased()
+            collectSoon()
         }
 
     /**
@@ -308,7 +312,17 @@ internal class PackImageCache(
         prefetch: Boolean,
     ) {
         private val urgent = MutableStateFlow(!prefetch)
-        val masks: Deferred<PageLineMasks> = scope.async { decodePage(key, urgent) }
+
+        /**
+         * Whether to ask for a collection once this page is decoded. Every load that no longer fits drops an older
+         * page, and on iOS the dropped ones pile up, as the collector does not see the pixels they hold
+         * ([hintNativeMemoryReleased]). Only one in [LOADS_PER_COLLECTION] asks, as a fast fling loads pages without
+         * a pause and a collection for each would slow it: three is one for a jump, which loads a page and its
+         * neighbours.
+         */
+        private val collects = (++loads - kept.value).let { it > 0 && it % LOADS_PER_COLLECTION == 0 }
+        val masks: Deferred<PageLineMasks> =
+            scope.async { decodePage(key, urgent).also { if (collects) collectSoon() } }
 
         init {
             if (!prefetch) countAsUrgent(masks)
@@ -380,5 +394,6 @@ internal class PackImageCache(
         const val PAGE_CAPACITY = 5
         const val SPREAD_CAPACITY = 8
         const val TRIM_KEEP = 3
+        const val LOADS_PER_COLLECTION = 3
     }
 }
