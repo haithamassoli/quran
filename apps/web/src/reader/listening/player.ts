@@ -355,6 +355,7 @@ export class Player {
   setRepeat(repeat?: RepeatInfo) {
     const { repeat: before, surah, ayah, excerpt } = this.state;
     if (excerpt) return;
+    this.closeNext();
     const same = before && repeat && sameAyahs(before, repeat);
     const round = same ? Math.min(before.round, repeat.times || before.round) : 1;
     this.update({ repeat: repeat && inRound(repeat, round), repeated: undefined });
@@ -571,6 +572,10 @@ export class Player {
     if (after && !this.next && hasArrived(audio)) this.next = new NextSurah(after.id, after);
   }
 
+  /**
+   * Lets go of the surah opened ahead. Also at once when a setting changes what comes next, for no time is reported in a
+   * pause: [openNext] opens it again if it is still to be heard.
+   */
   private closeNext() {
     this.next?.close();
     this.next = undefined;
@@ -581,6 +586,7 @@ export class Player {
   }
 
   setTimer(timer: RecitationState["timer"]) {
+    this.closeNext();
     this.update({ timer });
   }
 
@@ -627,6 +633,7 @@ export class Player {
     this.kept ??= this.left();
     this.continuous = true;
     this.following = undefined;
+    this.closeNext();
     this.update({
       surah,
       ayah,
@@ -705,6 +712,7 @@ export class Player {
    * being heard goes on as it is.
    */
   setShuffle(shuffle: Shuffle) {
+    this.closeNext();
     this.keepShuffle(shuffle);
     if (shuffle === "off" || this.state.excerpt) return;
     this.continuous = false;

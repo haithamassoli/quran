@@ -23,8 +23,11 @@ export function opensAhead() {
 }
 
 /** Whether the rest of what [audio] plays is here: until then it needs the connection for itself. */
-export function hasArrived({ buffered, duration }: HTMLAudioElement) {
-  return buffered.length > 0 && buffered.end(buffered.length - 1) >= duration - 0.5;
+export function hasArrived({ buffered, currentTime, duration }: HTMLAudioElement) {
+  // In one piece: after a step back there may be a gap before the end that is here.
+  for (let i = 0; i < buffered.length; i++)
+    if (buffered.start(i) <= currentTime && buffered.end(i) >= duration - 0.5) return true;
+  return false;
 }
 
 export interface SurahStart {
