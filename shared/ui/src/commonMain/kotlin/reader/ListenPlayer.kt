@@ -29,9 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +38,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.rememberLoopClock
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_next_ayah
@@ -259,15 +259,18 @@ private fun PlayButton(session: ListenSession) {
     }
 }
 
-/** How much of the ayah has been heard. Read for each frame and seen by the drawing alone: nothing is composed for it. */
+/**
+ * How much of the ayah has been heard. Asked in the steps of all that moves beside a voice ([rememberLoopClock]), and by
+ * the drawing alone: nothing is composed for it.
+ */
 @Composable
 private fun HeardRing(session: ListenSession) {
-    val heard = remember(session) { mutableFloatStateOf(0f) }
-    LaunchedEffect(session, session.paused) {
-        heard.floatValue = 0f
-        while (!session.paused) withFrameNanos { heard.floatValue = session.progress }
+    val clock = rememberLoopClock(running = !session.paused)
+    Ring(MaterialTheme.colorScheme.primary) {
+        // Read for its steps alone: no state tells when the voice has come further.
+        clock()
+        session.progress
     }
-    Ring(MaterialTheme.colorScheme.primary) { heard.floatValue }
 }
 
 /** What is left of the [seconds] to repeat the ayah: full as the reader's turn begins, empty as the reciter goes on. */
@@ -289,7 +292,8 @@ private fun Ring(
     share: () -> Float,
 ) {
     val track = AyWaBayanThemeTokens.colors.sliderTrack
-    Canvas(Modifier.fillMaxSize()) {
+    // Its own layer: without one each step of the ring redrew the texts and the buttons beside it.
+    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         val width = RingWidth.toPx()
         val at = Offset(width / 2, width / 2)
         val ring = Size(size.width - width, size.height - width)
