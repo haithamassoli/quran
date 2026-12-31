@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { catalog, mushaf, pageOf } from "./reader";
 
 // The automatic scroll, Settings' directory and search, the index rail and the saved marks, on synthetic pages so that
@@ -139,6 +139,76 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
     "aria-pressed",
     "false",
   );
+});
+
+/**
+ * The rows of a long list are laid out only near the window (index.css), and the reader must not notice: the list
+ * becomes as narrow as the drawer of a phone turned on its side, keeps its place while another tab is looked at, and
+ * a row, which cuts what leaves it, shows the whole ring of the keyboard. A shorter list, that of nearly every reader,
+ * is laid out whole: a screen reader is told of all its rows.
+ */
+test("a long list of notes lays out what is in sight, and keeps its width and its place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await reader(page);
+  await page.addInitScript(() => {
+    const notes = Array.from({ length: 301 }, (_, i) => ({
+      page: 1,
+      key: 1001,
+      at: 301 - i,
+      book: i + 1,
+      // From one line to more than the four a card shows.
+      note: `ملاحظة ${i} ${"تأملت في هذه الآية وما فيها من المعاني ".repeat(i % 7)}`,
+    }));
+    localStorage.setItem("aywabayan.saved", JSON.stringify(notes));
+  });
+  await page.goto("/#page-1");
+  await button(page, "الفهرس").click();
+  await button(page, "الملاحظات").click();
+  const cards = page.locator(".note-card");
+  await expect(cards).toHaveCount(301);
+  const laidOut = (card: Locator) =>
+    card
+      .locator(".note-text")
+      .evaluate((text) => text.checkVisibility({ contentVisibilityAuto: true }));
+  await expect.poll(() => laidOut(cards.first())).toBe(true);
+  expect(await laidOut(cards.last())).toBe(false);
+
+  await cards.nth(100).scrollIntoViewIfNeeded();
+  await expect.poll(() => laidOut(cards.nth(100))).toBe(true);
+  // Out of sight again, it keeps the width it had upright, where the list is wider than beside the rail.
+  await cards.first().scrollIntoViewIfNeeded();
+  await expect.poll(() => laidOut(cards.nth(100))).toBe(false);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator(".index-rail")).toBeVisible();
+  const list = page.locator(".index-lists .overflow-y-auto:visible");
+  expect(await list.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+
+  await cards.nth(100).scrollIntoViewIfNeeded();
+  await expect(cards.nth(100)).toBeInViewport();
+  await button(page, "المفضلة").click();
+  await expect(cards.nth(100)).toBeHidden();
+  await button(page, "الملاحظات").click();
+  await expect(cards.nth(100)).toBeInViewport();
+
+  await cards.nth(100).getByRole("button").first().focus();
+  await page.keyboard.press("Tab");
+  const ring = cards.nth(100).getByRole("button", { name: "تعديل الملاحظة" });
+  await expect(ring).toBeFocused();
+  await expect(ring).toHaveCSS("outline-offset", "-2px");
+
+  // One note fewer: the reader stays where they are, and the list is whole the next time it is drawn.
+  const next = await cards.nth(101).locator(".note-text").textContent();
+  await page.keyboard.press("Enter");
+  await button(page, "حذف الملاحظة").click();
+  await button(page, "حذف الملاحظة").click();
+  await expect(cards).toHaveCount(300);
+  await expect(cards.nth(100).locator(".note-text")).toHaveText(next ?? "");
+  await expect(cards.nth(100)).toBeInViewport();
+  await button(page, "ترتيب الملاحظات: الأحدث أولًا").click();
+  await page.getByRole("menuitemradio", { name: "ترتيب المصحف" }).click();
+  await expect.poll(() => laidOut(cards.last())).toBe(true);
 });
 
 test("the index and the search show what a quarter begins with, or its name without that", async ({
