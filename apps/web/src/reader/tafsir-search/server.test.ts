@@ -63,3 +63,14 @@ it("finds new subjects by their names beside the names of the old ones", async (
   writeFileSync(topics, subjects.replace(`\t${topic?.name}\t`, "\tالكهرباء\t"));
   expect((await search("الكهرباء")).topics[0]).toEqual({ ...topic, name: "الكهرباء" });
 });
+
+it("gets ready once, and lets a search that waits go before the tafsirs", async () => {
+  const pack = new Pack(root);
+  const order: string[] = [];
+  setImmediate(() => order.push("search"));
+  await pack.prepareSearches().then(() => order.push("ready"));
+  expect(order).toEqual(["search", "ready"]);
+  const again = performance.now();
+  await pack.prepareSearches();
+  expect(performance.now() - again).toBeLessThan(5);
+});

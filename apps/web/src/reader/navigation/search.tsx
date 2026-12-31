@@ -8,6 +8,7 @@ import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { pageOf } from "../page-of";
+import { savesData } from "../preload";
 import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
@@ -52,6 +53,15 @@ export function SearchSheet(props: NavigationProps & { tafsir: Tafsir }) {
   const search = parseSearchQuery(query);
   useEffect(() => {
     input.current?.focus();
+    // A server that was idle gets ready while the reader types. Nothing waits for it, and a search works without it.
+    // Asked after the first frame of the sheet.
+    if (savesData()) return;
+    const frame = requestAnimationFrame(() =>
+      setTimeout(() => {
+        fetch("/api/mushaf/tafsir-search/ready", { priority: "low" }).catch(() => {});
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
   }, []);
   const { place } = search;
   const found = place && placeIn(props.catalog, place);
