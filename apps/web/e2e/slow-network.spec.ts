@@ -116,6 +116,20 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.goto(`${url}/page/55`);
   expect(await opened(55)).toBe("copy");
   await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+  // The copy has the title of no place. That of the page follows its turns at once, the address of a quick run a little
+  // later (reader/entries.ts): both end on the same page, and a reload keeps them.
+  for (let n = 56; n <= 70; n++) {
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveTitle(new RegExp(n.toLocaleString("ar-EG")));
+  }
+  await expect(page).toHaveURL(`${url}/page/70`);
+  expect(await opened(70)).toBe("copy");
+  state.slow = async () => {};
+  await page.reload();
+  expect(await opened(70)).toBe("network");
+  await expect(page).toHaveURL(`${url}/page/70`);
+  await expect.poll(() => copied(page)).toBe("new-");
+  state.slow = never;
 
   // A download for offline reading that broke off brought the page's own files of a deployment that never ran here, but
   // not those of the mode the reader is in (reader/offline.tsx `keepCode`).
