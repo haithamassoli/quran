@@ -1,6 +1,8 @@
 /* What «الملاحظات» and «التظليلات» share (mark-order.tsx): their groups and the button of the order. */
 .mark-group {
   display: grid;
+  /* Not as wide as a row asks for: one out of sight (index.css) asks for its width from before the phone turned. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.625rem;
   padding-block-end: 1rem;
 }
