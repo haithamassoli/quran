@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { setTimeout as pause } from "node:timers/promises";
 import { normalizeArabic } from "@/lib/quran";
 import type { SearchEntry } from "./search";
 import type { TafsirAnswer, TafsirQuery, Unavailable } from "./tafsir-search/query";
@@ -52,12 +53,16 @@ FROM word w LEFT JOIN word_text m ON w.meaning_id=m.id LEFT JOIN word_text i ON 
 LEFT JOIN word_text s ON w.sarf_id=s.id LEFT JOIN word_text r ON w.rasm_id=r.id
 LEFT JOIN word_text q ON w.qiraat_id=q.id LEFT JOIN word_text n ON w.qiraat_note_id=n.id`;
 
+/** Long enough for a request that waits to be read and answered. */
+const PAUSE_MS = 20;
+
 export class Pack {
   private core: DatabaseSync;
   private study: DatabaseSync;
   private index?: SearchEntry[];
   /** Null once it was looked for and is not there. */
   private tafsirs?: PackTafsirSearch | null;
+  private prepared = false;
 
   constructor(private root: string) {
     this.core = new DatabaseSync(join(root, "quran-core.db"), { readOnly: true });
@@ -162,6 +167,19 @@ export class Pack {
     if (this.tafsirs === undefined)
       this.tafsirs = PackTafsirSearch.open(this.root, this.core, this.study) ?? null;
     return this.tafsirs ? this.tafsirs.answer(query) : { unavailable: true };
+  }
+
+  /**
+   * Does once what the first searches of a process wait for, several times the work of the next ones. The ayahs come
+   * first, and a search that arrives meanwhile is answered in the pause, before the work for the tafsirs.
+   */
+  async prepareSearches() {
+    if (this.prepared) return;
+    this.prepared = true;
+    this.searchIndex();
+    await pause(PAUSE_MS);
+    // Any word that is found: the first search also reads the names of the subjects.
+    await this.searchTafsirs({ text: "الصبر", surah: 0, widened: true, offset: 0 });
   }
 
   dictionary() {
