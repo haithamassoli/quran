@@ -4,12 +4,19 @@ import com.haithamassoli.aywabayan.core.sync.SYNC_VERSION
 import com.haithamassoli.aywabayan.core.sync.SyncAnswer
 import com.haithamassoli.aywabayan.core.sync.SyncRequest
 import io.ktor.client.HttpClient
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.retry
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.utils.unwrapCancellationException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -24,6 +31,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Why a request to the account's server came to nothing. */
 internal class AccountFailure(
@@ -107,7 +116,7 @@ internal class AccountApi(
         spaces: List<SyncRequest>,
     ): List<SyncAnswer> {
         val text =
-            client.postJson("${server.cloud}/api/mutation", jwt) {
+            client.postJson("${server.cloud}/api/mutation", jwt, HttpRequestBuilder::takesItsTime) {
                 put("path", "sync:exchange")
                 put("format", "json")
                 putJsonObject("args") {
@@ -181,15 +190,57 @@ private val json = Json { ignoreUnknownKeys = true }
 private suspend fun HttpClient.postJson(
     url: String,
     bearer: String? = null,
+    limits: HttpRequestBuilder.(body: String) -> Unit = {},
     body: JsonObjectBuilder.() -> Unit = {},
 ): String =
     call {
         post(url) {
+            val text = buildJsonObject(body).toString()
             if (bearer != null) bearerAuth(bearer)
             contentType(ContentType.Application.Json)
-            setBody(buildJsonObject(body).toString())
+            setBody(text)
+            limits(text)
         }
     }
+
+/**
+ * For a sync: an answer has up to about a megabyte, and one cut off is asked for again from its beginning. So the request
+ * ends when the line is silent, not after a time of its own; [LONGEST] is for one that never quite falls silent.
+ *
+ * Nothing comes while the [body] is on its way. The engines only see it leave for the system's buffers, which a slow line
+ * takes long to empty, so a long one gets more time.
+ */
+private fun HttpRequestBuilder.takesItsTime(body: String) {
+    val more = body.length / CHARS_IN_SILENCE
+    timeout {
+        requestTimeoutMillis = LONGEST.inWholeMilliseconds
+        connectTimeoutMillis = SILENCE.inWholeMilliseconds
+        socketTimeoutMillis = (SILENCE * (1 + more)).inWholeMilliseconds
+    }
+    retry {
+        retryOnServerErrors(RETRIES)
+        retryOnExceptionIf(RETRIES) { _, error ->
+            when (error.unwrapCancellationException()) {
+                // After [LONGEST] the line is too slow, and the same again would keep the radio on for as long.
+                is HttpRequestTimeoutException, is CancellationException -> false
+
+                // Another try may find a line where the last one held on to a dead one. A long body has waited long
+                // enough by then.
+                is SocketTimeoutException, is ConnectTimeoutException -> more == 0
+
+                else -> true
+            }
+        }
+        exponentialDelay()
+    }
+}
+
+private val SILENCE = 30.seconds
+private val LONGEST = 10.minutes
+
+/** About 128 KB of Arabic. */
+private const val CHARS_IN_SILENCE = 64 * 1024
+private const val RETRIES = 2
 
 private suspend fun call(request: suspend () -> HttpResponse): String {
     val response = answered(request)

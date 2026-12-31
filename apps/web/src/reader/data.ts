@@ -61,12 +61,13 @@ async function get<T>(path: string, signal?: AbortSignal, priority?: RequestPrio
 }
 
 // The texts of the whole mushaf (`texts/…`): several features need the same one, and to read every ayah takes a phone a
-// moment. Each is asked for once a visit.
+// moment. And the similar passages of a page (`similar/…`), which the sheet of an ayah asks for before they are opened.
+// Each is asked for once a visit.
 const texts = new Map<string, Promise<unknown>>();
 
 /**
  * [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). The [signal] of who asks for
- * `texts/…` ends nothing: others may wait for the same answer.
+ * `texts/…` or `similar/…` ends nothing: others may wait for the same answer.
  */
 export async function readData<T>(
   path: string,
@@ -83,7 +84,7 @@ export async function readData<T>(
       return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
     }
   }
-  if (!path.startsWith("texts/")) return get(path, signal, priority);
+  if (!/^(?:texts|similar)\//.test(path)) return get(path, signal, priority);
   let answer = texts.get(path);
   if (!answer) {
     answer = installed(path).then((saved) => (saved ? saved.json() : get(path)));

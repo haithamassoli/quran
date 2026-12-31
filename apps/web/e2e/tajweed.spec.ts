@@ -133,6 +133,43 @@ test("a font host that never answers leaves the opening page to its line images,
   expect(asked.toSorted()).toEqual(opening);
 });
 
+test("line images given up for a font that came late draw the page after all when the font is no good", async ({
+  page,
+}) => {
+  await reader(page);
+  let answer = () => {};
+  const font = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("https://verses.quran.foundation/**", async (route) => {
+    await font;
+    return route.fulfill({ contentType: "font/ttf", body: "not the reviewed font" });
+  });
+  // On a slow connection the font host answers while the reader's code and the line images are still on their way. Not
+  // the stylesheets: Chrome keeps the images waiting for those.
+  let release = () => {};
+  const code = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**/*.js", (route) => code.then(() => route.continue()));
+  let asked = 0;
+  await page.route("**/api/mushaf/lines/1/*.png", (route) => {
+    asked++;
+    return asked > 7 ? route.fallback() : undefined;
+  });
+  let stopped = 0;
+  page.on("requestfailed", (request) => {
+    if (request.url().includes("/api/mushaf/lines/")) stopped++;
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await expect.poll(() => asked).toBe(7);
+  answer();
+  await expect.poll(() => stopped).toBe(7);
+  release();
+  await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
+  expect(asked).toBe(14);
+});
+
 test("the tajweed code that could not be loaded keeps the ordinary page, with a retry that loads it", async ({
   page,
 }) => {

@@ -46,3 +46,13 @@ it("asks for the texts of all ayahs again after it failed", async () => {
   vi.stubGlobal("fetch", async () => Response.json(rows));
   expect(await readData("texts/ayahs")).toEqual(rows);
 });
+
+it("asks for the similar passages of a page once, and again after it failed", async () => {
+  const fetch = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal("fetch", fetch);
+  await expect(readData("similar/50")).rejects.toThrow("404");
+  fetch.mockImplementation(async () => Response.json({ table: "" }));
+  await Promise.all([readData("similar/50"), readData("similar/50")]);
+  await readData("similar/50");
+  expect(fetch).toHaveBeenCalledTimes(2);
+});

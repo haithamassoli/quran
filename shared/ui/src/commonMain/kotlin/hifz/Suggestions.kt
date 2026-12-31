@@ -20,7 +20,6 @@ import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.mushaf
-import com.haithamassoli.aywabayan.core.hifz.state
 import com.haithamassoli.aywabayan.ui.designsystem.components.Hint
 import com.haithamassoli.aywabayan.ui.designsystem.components.RoundCard
 import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute

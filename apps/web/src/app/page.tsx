@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
-import { SurahIndexLater } from "@/components/surah-index-later";
 import { env } from "@/env";
 import { formatNumber } from "@/lib/format";
 import { openGraph } from "@/lib/metadata";
 import { ayahCount, listSurahs, surahCount } from "@/lib/quran";
 import { absoluteUrl } from "@/lib/site";
 import { openPack } from "@/reader/pack";
-import { Reader } from "@/reader/reader";
+import { Reader, SurahIndexLater } from "@/reader/reader";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();

@@ -2,6 +2,7 @@ import type { MemorizationPassage } from "@tilawa/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type AyahSpan, recitationUrl, repeatStep, surahAudioUrl } from "@/lib/quran";
 import {
+  allowSound,
   downloadComplete,
   hasDownload,
   reciterKind,
@@ -141,6 +142,7 @@ export function useRepeat({
     clearTimeout(timer.current);
     const element = audio.current ?? new Audio();
     audio.current = element;
+    allowSound(element);
     const own = ++turn.current;
     setIndex(i);
     setPhase("playing");

@@ -1,5 +1,7 @@
+import { readData } from "../data";
 import { loadSimilarPlaces } from "../features";
 import { keptText } from "../kept-text";
+import type { SimilarPage } from "./pages";
 import { similarUrl } from "./parts";
 
 /** A line a surah, a digit an ayah: 1 for one with a card. */
@@ -28,3 +30,6 @@ export async function hasCards(key: number) {
     return (await load()).has(key);
   }
 }
+
+/** What the cards of the ayahs of [page] are made of, for the sheet of an ayah to ask for ahead of the press. */
+export const readSimilarPage = (page: number) => readData<SimilarPage>(`similar/${page}`);

@@ -6,6 +6,8 @@
  * meanwhile (reader.tsx draws it without either), which an error page would take away.
  */
 import { useEffect, useState } from "react";
+import { useFirstTranslations } from "@/i18n/use-first";
+import { offerUpdate } from "./outdated";
 
 const RETRY_MS = 3000;
 const RETRY_AT_MOST_MS = 60_000;
@@ -23,6 +25,7 @@ export function split<T>(load: () => Promise<T>) {
 
 /** What [part] holds once it is here; asked for while it is [wanted]. */
 export function useSplit<T>(part: ReturnType<typeof split<T>>, wanted = true) {
+  const t = useFirstTranslations("Reader");
   const [code, set] = useState(part.current);
   useEffect(() => {
     if (code || !wanted) return;
@@ -32,8 +35,10 @@ export function useSplit<T>(part: ReturnType<typeof split<T>>, wanted = true) {
     const ask = () => {
       part.ask().then(
         () => current && set(part.current),
-        () => {
-          if (current) timer = window.setTimeout(ask, wait);
+        (error) => {
+          if (!current) return;
+          void offerUpdate(error, t);
+          timer = window.setTimeout(ask, wait);
           wait = Math.min(wait * 2, RETRY_AT_MOST_MS);
         },
       );
@@ -43,6 +48,6 @@ export function useSplit<T>(part: ReturnType<typeof split<T>>, wanted = true) {
       current = false;
       clearTimeout(timer);
     };
-  }, [part, code, wanted]);
+  }, [part, code, wanted, t]);
   return code;
 }

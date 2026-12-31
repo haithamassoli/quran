@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.core.wird.after
 import com.haithamassoli.aywabayan.core.wird.decodeWird
 import com.haithamassoli.aywabayan.core.wird.encodeWird
 import com.haithamassoli.aywabayan.core.wird.firstDay
+import com.haithamassoli.aywabayan.core.wird.follows
 import com.haithamassoli.aywabayan.core.wird.khatmaAhead
 import com.haithamassoli.aywabayan.core.wird.khatmaLate
 import com.haithamassoli.aywabayan.core.wird.khatmaView
@@ -70,6 +71,9 @@ class WirdBook internal constructor(
 
     /** Whether there is a wird or a reading to look back at, the wird of it given up or not. */
     fun begun(): Boolean = record.firstDay() != null
+
+    /** Whether there is any wird on [day]: without one nothing is counted. */
+    fun follows(day: Int): Boolean = record.follows(day)
 
     /** The day to ask about when the calendar says [today]: a day lived twice on a trip is the later one. */
     fun today(today: Int): Int = record.today(today)

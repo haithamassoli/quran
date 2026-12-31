@@ -13,8 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { Styled } from "../annotations/text";
 import { readData } from "../data";
 import { useCopy } from "../notice";
+import { savesData } from "../preload";
 import { type Beside, Sheet } from "../sheet";
-import { hasCards } from "../similar/cards";
+import { hasCards, readSimilarPage } from "../similar/cards";
 import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
 import type { Ayah, Catalog } from "../types";
@@ -119,7 +120,11 @@ export function AyahActions({
 }: AyahActionsProps) {
   const t = useTranslations("Navigation");
   const similar = useTranslations("Similar");
-  const resembles = useResembles(ayah.key);
+  const resembles = useResembles(ayah.key) && onSimilar !== undefined;
+  // A few kilobytes: the cards then open at once.
+  useEffect(() => {
+    if (resembles && !savesData()) readSimilarPage(ayah.page).catch(() => {});
+  }, [resembles, ayah.page]);
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
   // «فاصل آخر…» and the list's «رجوع» replace each other: a press that had the focus on one leaves it on the other,
@@ -227,7 +232,7 @@ export function AyahActions({
             </button>
             {/* Last, because it comes once the list is here. The lines under the words have no name: this is also how
                 a screen reader gets to the cards. */}
-            {resembles && onSimilar && (
+            {resembles && (
               <button
                 type="button"
                 className={`${rowClass} settles rounded-2xl bg-card`}
