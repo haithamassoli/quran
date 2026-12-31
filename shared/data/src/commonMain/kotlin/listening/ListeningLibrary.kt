@@ -83,8 +83,9 @@ interface ListeningLibrary {
 
     /**
      * The bytes the reciter's downloaded recordings take on the device, those of a partial download included: what
-     * [remove] frees. The timings and the recent clips are left out, as [remove] keeps them, and so is a file still
-     * being written: a cancelled download deletes it as it stops, after the figure would have been taken.
+     * [remove] frees. The timings and the recent clips are left out, as [remove] keeps them, and so is what there is
+     * of a surah not yet whole: a cancelled download deletes it as it stops, after the figure would have been taken,
+     * and one the connection cut is nothing the reader has.
      */
     suspend fun bytes(reciter: String): Long
 
@@ -128,7 +129,7 @@ interface ListeningLibrary {
 internal class DiskListeningLibrary(
     private val settings: DataStore<Preferences>,
     private val directory: suspend () -> String,
-    fetch: suspend (String) -> ByteArray = ::fetchClip,
+    fetch: suspend (String) -> ByteArray = { fetchClip(it) },
     fetchTiming: suspend (String) -> String = ::fetchText,
     fetchSurah: suspend (String, Path, suspend (Float) -> Unit) -> Unit = ::fetchFile,
 ) : ListeningLibrary {
@@ -267,8 +268,8 @@ private fun MutablePreferences.setListening(preferences: ListeningPreferences) {
 internal fun MutablePreferences.dropUnreadableListening() =
     setAsideUnreadable(LISTENING_PREFERENCES, LISTENING_UNREADABLE) { readListening(it) != null }
 
-/** A file a download is still writing ([writeAtomically], [fetchFile]): it is renamed or deleted when it ends. */
-private fun Path.inFlight() = name == INCOMING || name.endsWith(PARTIAL_SUFFIX)
+/** What a download has not finished ([writeAtomically], [fetchFile]), with the note [fetchFile] keeps beside it. */
+private fun Path.inFlight() = name == INCOMING || PARTIAL_SUFFIX in name
 
 private const val INCOMING = "incoming.tmp"
 internal const val PARTIAL_SUFFIX = ".part"

@@ -8,7 +8,7 @@ import { PassageText } from "../annotations/text";
 import { ChoiceGroup } from "../choice-group";
 import { useToday } from "../days";
 import { useBookName } from "../study/choices";
-import { reference, StorageError } from "./common";
+import { MarkList, reference, StorageError } from "./common";
 import { ChangedBadge, RemoveChanged, useStatus } from "./highlights";
 import { allNotes, type NavigationProps, type Note, type Saved } from "./library";
 import { MarkHeading, MarkOrderMenu } from "./mark-order";
@@ -45,7 +45,8 @@ export function Notes({ library, catalog, goTo, openTafsir }: NavigationProps) {
       {notes.length ? (
         <>
           <NoteFilters notes={notes} view={view} bookName={bookName} onChange={setChosen} />
-          <div
+          <MarkList
+            rows={notes.length}
             ref={list}
             className="settles min-h-0 flex-1 overflow-y-auto px-4 pb-4"
             // The top of the list again for another filter or another order.
@@ -81,7 +82,7 @@ export function Notes({ library, catalog, goTo, openTafsir }: NavigationProps) {
                 ))}
               </section>
             ))}
-          </div>
+          </MarkList>
         </>
       ) : (
         <p className="p-5 text-center text-muted-foreground">{t("emptyNotes")}</p>
