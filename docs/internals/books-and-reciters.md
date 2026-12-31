@@ -70,6 +70,10 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   download, which is no permission to serve them from elsewhere.
 - **Warsh counts 6,214 ayahs**, not the 6,236 of the mushaf. `AyahNumbering` moves its timings: an ayah that begins
   inside one of Warsh is heard with the one before.
+- **What arrived of a surah before the connection was lost** stays on the phone, and asking for the surah again goes on
+  from there. It is never counted or weighed as a download, and never joined to another version of the file: a new
+  host has to answer `Range` and `If-Range`, or a cut download starts over. It goes when the reader stops the download
+  or deletes the recitation, when the disk is full, and after a week.
 - **Sizes** are measured from the files, because the reader sees them before a download.
 - **The browser** plays any host, but can only save a file whose host allows it. The files of a host that does not,
   and all timings, go through `/api/recitation` on our server.
