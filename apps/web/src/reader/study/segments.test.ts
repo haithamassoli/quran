@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorOf, segmentCount, segmentStudyText, segmentsText } from "./segments";
+import { anchorOf, segmentCount, segmented, segmentStudyText, segmentsText } from "./segments";
 
 /** Each block's text as the page draws it, with footnotes as «[n]». */
 function drawn(raw: string) {
@@ -55,5 +55,33 @@ describe("tafsir segments", () => {
       beforeKey: entry.keys[0],
       afterKey: "",
     });
+  });
+});
+
+describe("the texts kept cut", () => {
+  /** [count] different texts of [length] characters each, of short sentences. */
+  const page = (name: string, count: number, length: number) =>
+    Array.from({ length: count }, (_, i) =>
+      `${name} ${i}. ${"قوله تعالى هو الحق. ".repeat(length / 20)}`.slice(0, length),
+    );
+
+  it("does not cut the longest page again when it is drawn again, with the next page beside it", () => {
+    // Pages 1 and 2 with the six bundled books, the longest two in a row: 394,000 and 200,000 characters.
+    const shown = page("الأولى", 40, 9_850);
+    const next = page("الثانية", 40, 5_000);
+    const cut = shown.map(segmented);
+    next.map(segmented);
+    expect(shown.map(segmented).every((entry, i) => entry === cut[i])).toBe(true);
+  });
+
+  it("lets go of the oldest texts by their length, but never of the one just cut", () => {
+    const [first = "", ...others] = page("طويل", 5, 150_000);
+    const cut = segmented(first);
+    others.map(segmented);
+    expect(segmented(first)).not.toBe(cut);
+
+    const [longest = ""] = page("أطول", 1, 700_000);
+    const kept = segmented(longest);
+    expect(segmented(longest)).toBe(kept);
   });
 });
