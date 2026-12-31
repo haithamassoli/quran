@@ -53,20 +53,34 @@ const stall = 30_000;
  */
 export function askPatiently(signal: AbortSignal) {
   let isSideBySide = true;
-  // Those that failed together wait together: once one of them has its answer, the others need no pause of their own.
+  // Those that lost the connection together wait together: once one of them has its answer, the others need no pause
+  // of their own.
   let isWellAgain = false;
+  // Until then the server wants no request at all, whichever chapter it refused.
+  let quietUntil = 0;
   let turn: Promise<unknown> = Promise.resolve();
+  async function ask(url: string) {
+    try {
+      return await fetchChapter(url, signal);
+    } catch (error) {
+      if (error instanceof Unanswered)
+        quietUntil = Math.max(quietUntil, performance.now() + error.wait);
+      throw error;
+    }
+  }
   async function askAgain(url: string, first: unknown) {
     let failure = first;
     for (let failures = first ? 1 : 0; ; failures++) {
       if (failure) {
         const pause = pauses[failures - 1];
-        const wait = failure instanceof Unanswered ? failure.wait : 0;
-        if (signal.aborted || pause === undefined || wait > longestWait) throw failure;
-        await waited(Math.max(pause, wait), signal);
+        if (signal.aborted || pause === undefined || isTooLong(failure)) throw failure;
+        await waited(pause, signal);
       }
+      // Again after a wait: one that was on its way with this one may be refused meanwhile.
+      while (!signal.aborted && quietUntil > performance.now())
+        await waited(quietUntil - performance.now(), signal);
       try {
-        return await fetchChapter(url, signal);
+        return await ask(url);
       } catch (error) {
         failure = error;
       }
@@ -76,13 +90,16 @@ export function askPatiently(signal: AbortSignal) {
     let failure: unknown;
     if (isSideBySide) {
       try {
-        return await fetchChapter(url, signal);
+        return await ask(url);
       } catch (error) {
+        if (isTooLong(error)) throw error;
         isSideBySide = false;
         failure = error;
       }
     }
-    const answer = turn.then(() => askAgain(url, isWellAgain ? undefined : failure));
+    const answer = turn.then(() =>
+      askAgain(url, isWellAgain && !(failure instanceof Unanswered) ? undefined : failure),
+    );
     turn = answer.then(
       () => {
         isWellAgain = true;
@@ -100,6 +117,15 @@ class Unanswered extends Error {
   }
 }
 
+const isTooLong = (failure: unknown) => failure instanceof Unanswered && failure.wait > longestWait;
+
+/** The wait a server asks for in milliseconds: it says so in seconds or with a date, which counts from its own. */
+function waitOf(headers: Headers) {
+  const said = headers.get("retry-after") ?? "";
+  const since = Date.parse(headers.get("date") ?? "") || Date.now();
+  return Math.max(0, 1000 * Number(said) || Date.parse(said) - since || 0);
+}
+
 export async function fetchChapter(url: string, signal: AbortSignal) {
   // One controller for both reasons to stop: Safari has AbortSignal.any only from 17.4.
   const controller = new AbortController();
@@ -110,8 +136,7 @@ export async function fetchChapter(url: string, signal: AbortSignal) {
   let timer = setTimeout(stop, stall);
   try {
     const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok || !response.body)
-      throw new Unanswered(1000 * (Number(response.headers.get("retry-after")) || 0));
+    if (!response.ok || !response.body) throw new Unanswered(waitOf(response.headers));
     const arriving = response.body.pipeThrough(
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
         transform(piece, stream) {

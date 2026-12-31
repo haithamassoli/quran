@@ -6,35 +6,35 @@ import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
+import com.haithamassoli.aywabayan.data.network.UnansweredException
+import com.haithamassoli.aywabayan.data.network.answer
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
-import kotlin.coroutines.cancellation.CancellationException
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Use a local development copy when present. Otherwise import a book surah by surah from Wahy's public reader.
  * The catalog scan is offline, and only an explicit download creates a client or contacts the server.
  *
- * [fetch] throws [Unanswered] when asking again may help.
+ * [fetch] throws [UnansweredException] when asking again may help.
  */
 internal class WahyTafsirSource(
     private val bundled: TafsirSource,
+    private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
     private val fetch: suspend (Int, Int) -> String = ::fetchSurah,
 ) : TafsirSource {
     override suspend fun has(slug: String): Boolean = DownloadableTafsirs.find(slug) != null
@@ -72,7 +72,7 @@ internal class WahyTafsirSource(
     ): Int {
         var count = 0
         var arrived = 0
-        val questions = Questions { fetch(source, it) }
+        val questions = Questions(clock) { fetch(source, it) }
         val places = Semaphore(AT_ONCE)
         // One connection, so one surah is written at a time.
         val writing = Mutex()
@@ -108,63 +108,75 @@ internal class WahyTafsirSource(
 /**
  * Asks for the surahs of one book: side by side until a request fails, and one at a time from then on, which is all
  * that a server that is asked too much may want. That surah alone is asked for again, after longer and longer pauses.
+ *
+ * Stricter than [SideBySide][com.haithamassoli.aywabayan.data.network.SideBySide], which goes back to several at a
+ * time after an outage: the robots.txt of this host asks automated clients to stay away from its books.
  */
 private class Questions(
+    private val clock: TimeSource.WithComparableMarks,
     private val fetch: suspend (Int) -> String,
 ) {
     @Volatile
     private var isSideBySide = true
     private val turn = Mutex()
 
-    // Those that failed together wait together: once one of them has its answer, the others need no pause of their own.
+    // Those that lost the connection together wait together: once one of them has its answer, the others need no pause
+    // of their own.
     private var isWellAgain = false
+
+    /** Until then the server wants no request at all, whichever surah it refused. */
+    private val quietUntil = MutableStateFlow(clock.markNow())
 
     suspend fun ask(
         surah: Int,
         attempts: Int,
     ): String {
-        var failure: Unanswered? = null
+        var failure: UnansweredException? = null
         if (isSideBySide) {
             try {
-                return fetch(surah)
-            } catch (e: Unanswered) {
+                return fetchOrHeed(surah)
+            } catch (e: UnansweredException) {
                 isSideBySide = false
                 failure = e
             }
         }
         return turn.withLock {
-            askPatiently(surah, attempts, failure.takeUnless { isWellAgain }).also { isWellAgain = true }
+            val mayAskAtOnce = failure == null || (isWellAgain && !failure.isRefusal)
+            askPatiently(surah, attempts, if (mayAskAtOnce) 0 else 1).also { isWellAgain = true }
         }
     }
 
     private suspend fun askPatiently(
         surah: Int,
         attempts: Int,
-        first: Unanswered?,
+        failures: Int,
     ): String {
-        var failure = first
-        var attempt = if (first == null) 1 else 2
         var pause = FIRST_PAUSE
-        while (true) {
-            if (failure != null) {
-                if (attempt > attempts || failure.wait > LONGEST_WAIT) notFetched(surah)
-                delay(maxOf(pause, failure.wait))
+        for (failed in failures..<attempts) {
+            if (failed > 0) {
+                delay(pause)
                 pause *= 2
             }
+            // Again after a wait: one that was on its way with this one may be refused meanwhile.
+            while (quietUntil.value.hasNotPassedNow()) delay(-quietUntil.value.elapsedNow())
             try {
-                return fetch(surah)
-            } catch (e: Unanswered) {
-                failure = e
-                attempt++
+                return fetchOrHeed(surah)
+            } catch (_: UnansweredException) {
+                // The next round asks again, if there is one.
             }
         }
+        notFetched(surah)
     }
-}
 
-/** A request that may go better the next time, and not before [wait] when the server said so. */
-internal class Unanswered(
-    val wait: Duration = Duration.ZERO,
-) : Exception("No answer")
+    private suspend fun fetchOrHeed(surah: Int): String =
+        try {
+            fetch(surah)
+        } catch (e: UnansweredException) {
+            if (e.wait > LONGEST_WAIT) notFetched(surah)
+            quietUntil.update { maxOf(it, clock.markNow() + e.wait) }
+            throw e
+        }
+}
 
 // A large surah on a slow line that others share may take minutes: only a stalled transfer fails. [Questions] asks
 // again, since the client does not know that the others have to stop.
@@ -173,7 +185,7 @@ private val client by lazy { streamingClient(STALL_MS, retries = 0) }
 /**
  * Asks Wahy for [surah].
  *
- * @throws Unanswered without a connection, when it is cut halfway, and when the server is in trouble or asked too much.
+ * @throws UnansweredException when asking again may help ([answer]).
  * @throws TafsirOperationException when the server refuses, which asking again does not change.
  */
 internal suspend fun fetchSurah(
@@ -183,29 +195,9 @@ internal suspend fun fetchSurah(
     host: String = "https://web.wahy.net",
 ): String {
     val response = http.answer("$host/api/source/$source/$surah")
-    val status = response.status
-    return when {
-        status.isSuccess() -> response.bodyAsText()
-        status == HttpStatusCode.TooManyRequests || status.value >= SERVER_ERROR -> throw Unanswered(response.wait())
-        else -> notFetched(surah)
-    }
+    if (!response.status.isSuccess()) notFetched(surah)
+    return response.bodyAsText()
 }
-
-/** The whole answer: `get` returns once the body is here. */
-private suspend fun HttpClient.answer(url: String): HttpResponse =
-    try {
-        get(url)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (
-        // OkHttp and Darwin have different transport exceptions. Do not pass a response body to the logger.
-        @Suppress("TooGenericExceptionCaught") _: Exception,
-    ) {
-        currentCoroutineContext().ensureActive()
-        throw Unanswered()
-    }
-
-private fun HttpResponse.wait(): Duration = (headers[HttpHeaders.RetryAfter]?.toLongOrNull() ?: 0).seconds
 
 private fun notFetched(surah: Int): Nothing =
     throw TafsirOperationException(TafsirOperationException.Reason.Network, "Could not fetch surah $surah")
@@ -221,4 +213,3 @@ private val FIRST_PAUSE = 2.seconds
 // Nobody watches a download stand still for longer; a server that wants more is left alone.
 private val LONGEST_WAIT = 60.seconds
 private const val STALL_MS = 30_000L
-private const val SERVER_ERROR = 500
