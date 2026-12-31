@@ -1,10 +1,9 @@
-// No byte for this long means that the connection is gone. A slow one may take as long as it needs: the largest
-// book is 180 MB.
+// No byte for this long means that the connection is gone. A slow one may take as long as it needs.
 const stall = 30_000;
 
 /**
  * Downloads the gzip file at [url], of a host that offers it to web pages, and hands it to [take] piece by piece as it
- * arrives, so a book of 930 MB never is in memory. [progress] stops at 95: what is done with the pieces is not over.
+ * arrives, so a book never is in memory as a whole. [progress] stops at 95: what is done with the pieces is not over.
  */
 export async function unpack(
   url: string,

@@ -42,4 +42,11 @@ describe("Wahy forwarding", () => {
     expect((await request("49", "1")).status).toBe(502);
     expect((await request("49", "1")).status).toBe(502);
   });
+  it("passes on for how long Wahy wants to be left alone", async () => {
+    const answer = new Response(null, { status: 429, headers: { "Retry-After": "30" } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(answer));
+    const response = await request("49", "1");
+    expect(response.ok).toBe(false);
+    expect(response.headers.get("retry-after")).toBe("30");
+  });
 });

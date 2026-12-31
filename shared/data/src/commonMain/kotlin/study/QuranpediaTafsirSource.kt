@@ -23,10 +23,10 @@ import okio.use
 
 /**
  * Downloads the books الموسوعة القرآنية publishes, each as one compressed file, and turns the file into a
- * database here: a book is up to 180 MB to download and 930 MB unpacked, for 36 MB of text. So the file is stored
- * beside the database first ([DUMP_SUFFIX]) and unpacked as it is read, never whole.
+ * database here. The file is stored beside the database first ([DUMP_SUFFIX]) and unpacked as it is read, never whole.
  *
- * [others] has every other book, and the development copies of these ones, which it is asked for first.
+ * [others] has every other book, those of the same source that we keep a copy of (`DownloadableTafsir.hosted`), and the
+ * development copies of these ones, which it is asked for first.
  */
 internal class QuranpediaTafsirSource(
     private val bundled: TafsirSource,
@@ -42,7 +42,7 @@ internal class QuranpediaTafsirSource(
         onProgress: (Float) -> Unit,
     ) {
         val book = DownloadableTafsirs.find(slug) ?: throw sourceUnavailable(slug)
-        val source = book.quranpedia
+        val source = book.quranpedia.takeIf { book.hosted == null }
         if (source == null || bundled.has(slug)) return others.copyTo(slug, targetPath, onProgress)
 
         val dump = "$targetPath$DUMP_SUFFIX".toPath()

@@ -166,7 +166,7 @@ private fun tenths(
 
 /**
  * What a book that is not on the device costs. Its download is named only when it is far larger than the space the
- * book takes: البحر المحيط comes as 180 MB, of which 33 stay.
+ * book takes.
  */
 @Composable
 internal fun bookSize(book: DownloadableTafsir): String {
