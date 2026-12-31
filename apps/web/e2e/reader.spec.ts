@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import { pageFont, pageFontIndex } from "./page-font";
 import {
   catalog,
@@ -845,6 +845,36 @@ test("a page from memorization stays drawn when the reader scrolls on before its
   await expect(page.locator(".reader-stage [data-page='3']")).toBeInViewport({ ratio: 0.5 });
   await expect(page).toHaveURL(/\/page\/3(\?|$)/);
   await expect(left).toBeAttached();
+});
+
+test("memorization says that the images of a page stalled, asks for them again, and shows them when they come late", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await savesData(page);
+  await reader(page);
+  const waiting: Route[] = [];
+  await page.route(/\/lines\/[23]\/8\.png/, (route) => {
+    waiting.push(route);
+  });
+  await page.goto("/page/1?mode=practice");
+  const shown = (n: number) => page.locator(`.practice-stage [data-page="${n}"]`);
+  await expect(shown(1)).toBeVisible();
+  const stall = async (asked: number) => {
+    await expect.poll(() => waiting.length).toBe(asked);
+    await page.clock.runFor(31_000);
+    await expect(page.getByText("تعذّر تحميل الصفحة")).toBeVisible();
+  };
+  await page.keyboard.press("ArrowLeft");
+  await stall(1);
+  await button(page, "إعادة المحاولة").click();
+  await expect.poll(() => waiting.length).toBe(2);
+  await waiting[1]?.fallback();
+  await expect(shown(2)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await stall(3);
+  await waiting[2]?.fallback();
+  await expect(shown(3)).toBeVisible();
 });
 
 test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {
