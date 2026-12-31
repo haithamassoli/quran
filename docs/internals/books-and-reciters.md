@@ -74,6 +74,8 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   from there. It is never counted or weighed as a download, and never joined to another version of the file: a new
   host has to answer `Range` and `If-Range`, or a cut download starts over. It goes when the reader stops the download
   or deletes the recitation, when the disk is full, and after a week.
+- **iOS stops the app about half a minute after the reader leaves it**, and a download with it. It goes on from there
+  when they are back. A simulator stops nothing: check this on an iPhone.
 - **Sizes** are measured from the files, because the reader sees them before a download.
 - **The browser** plays any host, but can only save a file whose host allows it. The files of a host that does not,
   and all timings, go through `/api/recitation` on our server.

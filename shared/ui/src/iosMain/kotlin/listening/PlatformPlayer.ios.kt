@@ -66,8 +66,6 @@ import platform.MediaPlayer.MPNowPlayingInfoPropertyPlaybackRate
 import platform.MediaPlayer.MPRemoteCommand
 import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
-import platform.UIKit.UIApplication
-import platform.UIKit.UIBackgroundTaskInvalid
 import platform.UIKit.UIImage
 import platform.darwin.NSObjectProtocol
 
@@ -511,29 +509,6 @@ internal fun observeHeadphonesGone(action: () -> Unit): NSObjectProtocol =
         val reason = (it?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongLongValue
         if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) action()
     }
-
-/** Lets the next ayah load with the screen locked; when iOS ends it first, [onExpired] stops waiting. */
-private class BackgroundTask(
-    private val onExpired: () -> Unit,
-) {
-    private var id = UIBackgroundTaskInvalid
-
-    fun begin() {
-        end()
-        id =
-            UIApplication.sharedApplication.beginBackgroundTaskWithExpirationHandler {
-                end()
-                onExpired()
-            }
-    }
-
-    fun end() {
-        if (id != UIBackgroundTaskInvalid) {
-            UIApplication.sharedApplication.endBackgroundTask(id)
-            id = UIBackgroundTaskInvalid
-        }
-    }
-}
 
 /** The lock screen's commands. [pause] also cancels the resume an interruption's end would bring. */
 private class SystemControls(
