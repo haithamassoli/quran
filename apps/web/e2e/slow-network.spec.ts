@@ -70,11 +70,10 @@ async function edge(origin: string) {
   return { state, server, url: `http://localhost:${(server.address() as AddressInfo).port}` };
 }
 
-test("a slow network opens the reader's last copy, and an older deployment's leads to the new one", async ({
-  page,
-  baseURL,
-}) => {
-  const { state, server, url } = await edge(baseURL ?? "");
+const never = () => new Promise<void>(() => {});
+
+/** Has [page] open the reader past its first visit. Answers how to wait for a page of it. */
+async function reader(page: Page) {
   // The font host stays out of it. A route would be shorter, and turn the browser's cache off.
   await page.addInitScript(() => {
     localStorage.setItem("reader-tour", "1");
@@ -86,13 +85,19 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
         : ask(input, init);
   });
   /** Whether the page came from the copy: the server names the page in the HTML of its address (page-hint.ts). */
-  const opened = async (n: number) => {
+  return async (n: number) => {
     await expect(page).toHaveTitle(new RegExp(n.toLocaleString("ar-EG")));
     await expect(page.getByRole("button", { name: "الوضع: المصحف" })).toBeVisible();
     return (await page.locator('meta[name="mushaf-page"]').count()) ? "network" : "copy";
   };
-  const never = () => new Promise<void>(() => {});
+}
 
+test("a slow network opens the reader's last copy, and an older deployment's leads to the new one", async ({
+  page,
+  baseURL,
+}) => {
+  const { state, server, url } = await edge(baseURL ?? "");
+  const opened = await reader(page);
   await page.goto(`${url}/page/50`);
   expect(await opened(50)).toBe("network");
   await expect.poll(() => copied(page)).toBe("");
@@ -116,6 +121,20 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.goto(`${url}/page/55`);
   expect(await opened(55)).toBe("copy");
   await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
+  // The copy has the title of no place. That of the page follows its turns at once, the address of a quick run a little
+  // later (reader/entries.ts): both end on the same page, and a reload keeps them.
+  for (let n = 56; n <= 70; n++) {
+    await page.keyboard.press("ArrowLeft");
+    await expect(page).toHaveTitle(new RegExp(n.toLocaleString("ar-EG")));
+  }
+  await expect(page).toHaveURL(`${url}/page/70`);
+  expect(await opened(70)).toBe("copy");
+  state.slow = async () => {};
+  await page.reload();
+  expect(await opened(70)).toBe("network");
+  await expect(page).toHaveURL(`${url}/page/70`);
+  await expect.poll(() => copied(page)).toBe("new-");
+  state.slow = never;
 
   // A download for offline reading that broke off brought the page's own files of a deployment that never ran here, but
   // not those of the mode the reader is in (reader/offline.tsx `keepCode`).
@@ -136,6 +155,58 @@ test("a slow network opens the reader's last copy, and an older deployment's lea
   await page.getByRole("button", { name: "تحديث", exact: true }).click();
   await expect(page.locator('script[src*="/chunks/fourth-"]').first()).toBeAttached();
   await expect(page.locator(".text-column [data-page='57']")).toBeVisible();
+
+  server.closeAllConnections();
+  server.close();
+});
+
+test("a connection that does not answer opens the downloaded reader, with the code of its own deployment", async ({
+  page,
+  baseURL,
+}) => {
+  const { state, server, url } = await edge(baseURL ?? "");
+  const opened = await reader(page);
+  await page.goto(`${url}/page/50`);
+  await opened(50);
+  // What «تنزيل» keeps (reader/offline.tsx), without the 604 pages.
+  await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    await cache.addAll(["/api/mushaf/catalog", "/api/mushaf/page/57"]);
+    const kept = new Set<string>();
+    const follow = async (text: string): Promise<unknown> =>
+      Promise.all(
+        Array.from(text.matchAll(/static\/(chunks\/[\w.~-]+)/g), async ([, file]) => {
+          const path = `/_next/static/${file}`;
+          if (kept.has(path)) return;
+          kept.add(path);
+          const response = await fetch(path);
+          if (!response.ok) return;
+          await cache.put(path, response.clone());
+          if (/\.(?:js|css)$/.test(path)) await follow(await response.text());
+        }),
+      );
+    const shell = await fetch("/");
+    await follow(await shell.clone().text());
+    await cache.put("/", shell);
+  });
+
+  state.deployed = "new-";
+  let asked = 0;
+  state.slow = () => {
+    asked++;
+    return never();
+  };
+  await page.goto(`${url}/page/57?mode=reading`);
+  expect(await opened(57)).toBe("copy");
+  expect(asked).toBe(1);
+  // The server no longer has this deployment's code, and the download has all of it.
+  await page.getByRole("button", { name: "الوضع: المصحف" }).click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(page.locator(".practice-stage")).toBeVisible();
+
+  state.slow = async () => {};
+  await page.reload();
+  await expect(page.locator('script[src*="/chunks/new-"]').first()).toBeAttached();
 
   server.closeAllConnections();
   server.close();

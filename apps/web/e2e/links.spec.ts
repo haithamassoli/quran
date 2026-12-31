@@ -100,6 +100,27 @@ test("an ayah typed over the address opens once it is looked up, and is dropped 
   await expect(coming(page)).toHaveCount(0);
 });
 
+test("the reader goes on where the browser refuses its address", async ({ page }) => {
+  await reader(page);
+  // As Safari and Firefox do to a page that writes it too often. Next.js writes it too, as it draws.
+  await page.addInitScript(() => {
+    const own = History.prototype.replaceState;
+    History.prototype.replaceState = function (...to) {
+      if ("refuses" in window) throw new DOMException("too often", "SecurityError");
+      own.apply(this, to);
+    };
+  });
+  await page.goto("/page/20");
+  await expect(page.locator("[data-page='20']")).toBeInViewport();
+  await page.evaluate(() => Object.assign(window, { refuses: true }));
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[data-page='21']")).toBeInViewport();
+  await page.evaluate(() => Reflect.deleteProperty(window, "refuses"));
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[data-page='22']")).toBeInViewport();
+  await expect(page).toHaveURL(/\/page\/22$/);
+});
+
 test("Back returns from a place chosen in the search, and a reload stays on it", async ({
   page,
 }) => {

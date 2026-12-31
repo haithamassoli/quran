@@ -18,7 +18,7 @@ paths:
 
 The data pack holds six tafsirs. The web serves them all; the phones carry المختصر alone (`mobile_pack.py`) and
 download the other five like any further book. Those, and every recitation, come from someone else's server, without
-an account and without saying where the reader is; one book comes from ours ("Our own copy" below). The phones ask it
+an account and without saying where the reader is; two books come from ours ("Our own copy" below). The phones ask it
 directly. The browser does so where the host allows it, and otherwise through our own server (`/api/tafsir`,
 `/api/recitation`).
 
@@ -38,13 +38,19 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   starts and ends, how it marks footnotes and passages) and compare the passages with the printed book. The editions
   differ more than their format suggests. Introductions, indexes and running heads stay out; footnotes stay, at the
   end of their passage.
-- **Our own copy** (`HostedTafsir`) is for a book whose publisher lets the apps carry it and offers no file of it:
-  «التفسير المحرر», with the permission of مؤسسة الدرر السنية, given because the app is free. It lies in the folder
-  `tafsirs` of the R2 bucket `aywabayan-models`, beside the [models](../operations/recitation-models.md), and the same
-  rule holds: never change or delete a file there. A corrected book gets a new name and is uploaded before the
-  catalog names it, with its new size.
-- **«التفسير المحرر» explains a section of ayahs at a time**, so all of them open the same passage, which begins with
-  the numbers of the ayahs it is about. Its footnotes, which are its references, are missing, and its author line says so.
+- **Our own copy** (`HostedTafsir`) is for a book whose publisher lets the apps carry it and offers no file of it,
+  or only a far larger one. It lies in the folder `tafsirs` of the R2 bucket `aywabayan-models`, beside the
+  [models](../operations/recitation-models.md), and the same rule holds: never change or delete a file there. A
+  corrected book gets a new name and is uploaded before the catalog names it, with its new size. The apps never
+  fall back on the publisher's file: it would cost many times the data the list promised.
+- **«البحر المحيط»** is one of them because Quranpedia's dump repeats a passage for every ayah that shares it, which
+  makes it five times the installed book. Our file holds what the import makes of the dump, with the credit and the
+  version that the licence asks of whoever publishes the data as a file. The licence also asks for a current copy, and
+  corrections do not reach ours by themselves:
+  [tools/quran-data](../../tools/quran-data/README.md#البحر-المحيط) says how to make a new one.
+- **«التفسير المحرر»** is the other, with the permission of مؤسسة الدرر السنية, given because the app is free. It
+  explains a section of ayahs at a time, so all of them open the same passage, which begins with the numbers of the
+  ayahs it is about. Its footnotes, which are its references, are missing, and its author line says so.
   [tools/quran-data](../../tools/quran-data/README.md#التفسير-المحرر) says how the file is made.
 - **Installed whole or not at all.** A book is written to a temporary file, checked, then moved into place. One that
   covers less than the catalog says never replaces an installed one. Quranpedia keeps correcting its books, so 95% of
@@ -77,5 +83,11 @@ books, put a new reciter in the order of the names, and never remove, rename or 
 - **iOS stops the app about half a minute after the reader leaves it**, and a download with it. It goes on from there
   when they are back. A simulator stops nothing: check this on an iPhone.
 - **Sizes** are measured from the files, because the reader sees them before a download.
+- **A file per ayah is heard while it arrives from iOS 27 on**, if that takes longer than a moment, and kept once it is
+  whole: a part of one is never on the disk. If nothing is heard of it by then, the player gets the file, as on Android
+  and an older iOS, which wait for all of it: Android's MediaPlayer reads the end of most of these files before it plays
+  their start, and says of one that broke off that it was heard to its end; the older iOS has not been tried. A cut ayah
+  goes on where it stopped if the connection returns: within half a minute where what came is heard meanwhile, and
+  within ten seconds of silence elsewhere. If not, the reader is told, and the next ayah never starts instead.
 - **The browser** plays any host, but can only save a file whose host allows it. The files of a host that does not,
   and all timings, go through `/api/recitation` on our server.

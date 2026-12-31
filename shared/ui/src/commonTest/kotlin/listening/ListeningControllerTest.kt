@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.listening.ListeningFavorites
 import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.data.listening.ArrivingAudio
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
@@ -673,6 +674,13 @@ internal class TestLibrary : ListeningLibrary {
     var host = ""
     var unreachable = false
 
+    /** A slow connection: each file per ayah arrives in a sound of its own, until [arrival] says how that ended. */
+    var arriving: ArrivingAudio? = null
+    var arrival = CompletableDeferred<Unit>()
+
+    /** Whether the last clip asked for could be heard while it arrives. */
+    var isHeard = false
+
     /** Holds a read or a write of the choices, as a slow disk does. */
     var beforeRestore: suspend () -> Unit = {}
     var beforeSave: suspend () -> Unit = {}
@@ -713,9 +721,17 @@ internal class TestLibrary : ListeningLibrary {
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
+        onArriving: (suspend (RecitationClip) -> Unit)?,
     ): RecitationClip {
         if (unreachable) error("No connection")
-        return stream(reciter, key).let { it.copy(source = host + it.source) }.also { fetched += it.source }
+        val clip = stream(reciter, key).let { it.copy(source = host + it.source) }
+        fetched += clip.source
+        isHeard = onArriving != null
+        arriving?.let {
+            onArriving?.invoke(clip.copy(arriving = it))
+            arrival.await()
+        }
+        return clip
     }
 
     override suspend fun stream(
@@ -752,6 +768,10 @@ internal class TestPlayer : PlatformPlayer {
     private var started: () -> Unit = {}
     var stretch: RecitationClip? = null
     override var speed = 1f
+    override var playsArriving = false
+
+    /** Whether a clip begins as soon as it is given. */
+    var starts = true
 
     /** What each clip started at. */
     val speeds = mutableListOf<Float>()
@@ -774,7 +794,7 @@ internal class TestPlayer : PlatformPlayer {
         end = onEnded
         error = onError
         started = onStarted
-        onStarted()
+        if (starts) onStarted()
     }
 
     override fun continueTo(

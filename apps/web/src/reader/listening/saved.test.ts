@@ -23,6 +23,8 @@ const device = vi.hoisted(() => ({
   /** A surah's download the test holds until it settles it; the others arrive at once. */
   arrivals: new Map<number, Promise<void>>(),
   room: undefined as number | undefined,
+  /** What broke off of the first voice's surahs, in bytes. */
+  pieces: new Map<number, number>(),
   /** A stopped download still writes its last clip until this settles. */
   lastClip: undefined as Promise<void> | undefined,
   /** The recitations whose cache was deleted. */
@@ -53,6 +55,17 @@ vi.mock("./audio", () => ({
     progress({ ayahs: count, fraction: 1 });
   },
   downloadedReciters: async () => [],
+  sweepUnfinished: async (spared: ReadonlyMap<string, readonly number[]>) => {
+    for (const [surah, bytes] of device.pieces) {
+      if (spared.get("first")?.includes(surah)) continue;
+      device.pieces.delete(surah);
+      if (device.room !== undefined) device.room += bytes;
+    }
+  },
+  unfinishedBytes: async (reader: string) => new Map(reader === "first" ? device.pieces : []),
+  removeEmptied: async (reader: string) => {
+    if (!device.pieces.size) device.removed.push(reader);
+  },
   // A removal that never ends here: what a stale recount must not overwrite.
   removeAudio: (reader: string) => {
     device.removed.push(reader);
@@ -110,6 +123,7 @@ beforeEach(() => {
   device.started.length = 0;
   device.arrivals.clear();
   device.room = undefined;
+  device.pieces.clear();
   device.stuck = false;
   device.lastClip = undefined;
   device.removed.length = 0;
@@ -402,5 +416,47 @@ describe("saved recitations", () => {
     void saveSurah("first", 100, several, 2);
     await settle();
     expect(device.started).toEqual([2]);
+  });
+
+  it("goes on with a surah that broke off where only its rest has room", async () => {
+    const { saveSurah } = await import("./saved");
+    // The surah is 40 of the 100 bytes, and 30 of them are there.
+    device.pieces.set(2, 30);
+    device.room = 10;
+    void saveSurah("first", 100, several, 2);
+    await settle();
+    expect(device.started).toEqual([2]);
+    expect(device.pieces).toEqual(new Map([[2, 30]]));
+  });
+
+  it("takes the room of what broke off and is in no queue before it says that the device is full", async () => {
+    const { saveSurah, useTransfers } = await import("./saved");
+    device.pieces.set(1, 10).set(2, 10).set(3, 10);
+    device.room = 20;
+    arrival(2);
+    void saveSurah("first", 100, several, 2);
+    void saveSurah("first", 100, several, 3);
+    await settle();
+    expect(device.started).toEqual([2]);
+    expect([...device.pieces.keys()]).toEqual([2, 3]);
+
+    device.room = 5;
+    void saveSurah("second", 100, several, 3);
+    await settle();
+    expect(useTransfers(several).second?.stage).toBe("full");
+    expect([...device.pieces.keys()]).toEqual([2, 3]);
+  });
+
+  it("keeps a surah that broke off when the last finished one is deleted", async () => {
+    const { removeSurah, saveSurah } = await import("./saved");
+    device.readerReady = true;
+    void saveSurah("first", 100, several, 1);
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    device.pieces.set(2, 30);
+    await removeSurah("first", several, 1);
+    expect(device.kept.size).toBe(0);
+    expect(device.removed).toEqual([]);
   });
 });

@@ -150,6 +150,9 @@ async function keepHome() {
   if (turn !== homeTurn) await cache.delete("/");
 }
 
+/** Safari does not tell. */
+const isReload = ({ cache }) => cache === "reload" || cache === "no-cache";
+
 /**
  * Whether the page at the address of [request] may come from the copy: a place that is there for certain, where an
  * ayah may be a 404, without a query. Who reloads wants what the server has.
@@ -158,8 +161,7 @@ const opensHome = (request, url) =>
   readerPath(url.pathname) &&
   !/^\/surah\/\d+\//.test(url.pathname) &&
   !url.search &&
-  request.cache !== "reload" &&
-  request.cache !== "no-cache";
+  !isReload(request);
 
 /**
  * Takes the copy of the home page out of the cache, and answers with it if it is [wanted] and can be shown: a recent one
@@ -183,21 +185,36 @@ self.addEventListener("message", (event) => {
   if (event.data === "loaded") event.waitUntil(keepHome().catch(() => {}));
 });
 
+/**
+ * How long a connection that is up may stay silent before a reader who has downloaded the mushaf gets it: the browser
+ * itself gives up after half a minute or more. A slow one answers sooner, and has the site of now: 0.4 Mbps with a delay
+ * of 600 ms and a server that has to start take almost 5 s.
+ */
+const patience = 6000;
+
+/** The downloaded reader, which opens at any of its places; its shell is there only once the download is whole. */
+const downloaded = async (url) =>
+  readerPath(url.pathname)
+    ? caches.match("/", { cacheName: readerCache, ignoreVary: true }).catch(() => undefined)
+    : undefined;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function navigate(event, url) {
   try {
     const network = (async () => (await event.preloadResponse) ?? fetch(event.request))();
-    const slow = new Promise((resolve) => setTimeout(resolve, headStart));
     const home = takeHome(opensHome(event.request, url)).catch(() => undefined);
     // However soon the network answers.
     event.waitUntil(home);
-    const late = Promise.all([home, slow]).then(([kept]) => kept ?? network);
-    return await Promise.race([network, late]);
+    const late = Promise.all([home, wait(headStart)]).then(([kept]) => kept ?? network);
+    const silent = wait(patience)
+      .then(() => (isReload(event.request) ? undefined : downloaded(url)))
+      .then((shell) => shell ?? network);
+    return await Promise.race([network, late, silent]);
   } catch (error) {
-    const shell = readerPath(url.pathname)
-      ? await caches.match("/", { cacheName: readerCache, ignoreVary: true }).catch(() => undefined)
-      : undefined;
     const fallback =
-      shell ?? (await caches.match(offlinePage, { cacheName: pageCache }).catch(() => undefined));
+      (await downloaded(url)) ??
+      (await caches.match(offlinePage, { cacheName: pageCache }).catch(() => undefined));
     if (fallback) return fallback;
     throw error;
   }

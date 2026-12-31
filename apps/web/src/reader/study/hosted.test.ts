@@ -10,7 +10,9 @@ afterEach(() => {
 
 const first = { surah: 1, passages: { 1: "﴿الحمد لله﴾ الأول" }, verses: { 1: 1, 2: 1 } };
 const second = { surah: 2, passages: { 1: "الثاني" }, verses: { 1: 1 } };
-const file = gzipSync(`${JSON.stringify(first)}\n${JSON.stringify(second)}\n`);
+// The first line may name the source of the book, which is not part of the surah.
+const credited = { source: { name: "الموسوعة القرآنية", version: "2026-12-25" }, ...first };
+const file = gzipSync(`${JSON.stringify(credited)}\n${JSON.stringify(second)}\n`);
 
 /** Serves [bytes] one at a time, so letters and lines are cut anywhere. */
 function serve(bytes: Uint8Array) {

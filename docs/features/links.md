@@ -10,7 +10,7 @@ paths:
   - "apps/web/src/lib/quran/links.ts"
   - "apps/web/src/app/{surah,page,juz,hizb,.well-known}/**"
   - "apps/web/src/app/place-page.tsx"
-  - "apps/web/src/reader/boot.tsx"
+  - "apps/web/src/reader/{boot.tsx,entries.ts}"
   - "apps/web/public/sw.js"
 ---
 
@@ -93,6 +93,8 @@ store's copy of the app answers to `aywabayan://` as well: with both on one simu
 
 - It follows the reader. A page turn replaces it; a place chosen in the index or the search adds a step that Back
   returns from.
+- In a long run of quick turns it follows a second behind: Safari and Firefox refuse a page that writes its address too
+  often.
 - It carries the mode unless that is plain reading, so that a copied address opens the same view.
 - A reload is the same visit going on, not a link: it ends no session but a portion of «حفظي», whose grades stay.
 

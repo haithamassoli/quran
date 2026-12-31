@@ -25,6 +25,13 @@ internal interface PlatformPlayer {
     /** 1 is the recorded pace. The pitch never changes, and setting it while paused starts nothing. */
     var speed: Float
 
+    /**
+     * Whether [play] can begin with a clip that is still [arriving][RecitationClip.arriving]. Android's MediaPlayer
+     * cannot be relied on for it: it reads the last bytes of an MP3 without a tag at its start before it is prepared,
+     * and reports a source that broke off as heard to its end.
+     */
+    val playsArriving: Boolean get() = false
+
     /** [surah] gives the system's media controls the surah's artwork, see [SurahArtworks]. */
     fun prepare(
         title: String,

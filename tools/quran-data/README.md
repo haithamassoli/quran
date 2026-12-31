@@ -19,9 +19,11 @@ outside the page images.
 ## Phone builds
 
 Android and iOS run `mobile_pack.py` with Python 3 and SQLite when a pack is present. The build stages
-a separate copy with only المختصر, compacts the study database and updates its manifest. The web reader
-continues to use the original six books. The five other phone editions come from Wahy on request and
-may differ from the original texts. Existing selections use the same slugs after downloading.
+a separate copy with only المختصر, compacts the study database and updates its manifest. In that copy the long
+texts of the study are deflated one by one with a common dictionary, and the apps unpack the ones they read: a packed
+text is a BLOB, a plain one TEXT. The web reader continues to use the original pack. The five other phone editions
+come from Wahy on request and may differ from the original texts. Existing selections use the same slugs after
+downloading.
 
 Local downloads alongside the databases are ignored. For offline testing only, Debug builds accept
 `-Paywabayan.tafsirsDir=build/downloadable-tafsirs` or the Xcode setting `QURAN_TAFSIRS_DIR` explicitly.
@@ -278,3 +280,21 @@ in the tables at the top of the script, after a look at the section. A file that
 corrected one gets the next number.
 Then name the file in `DownloadableTafsirs`, with the sizes of the file and of the installed book
 ([books-and-reciters.md](../../docs/internals/books-and-reciters.md#tafsirs)).
+
+### البحر المحيط
+
+The apps download this book of الموسوعة القرآنية ([Quranpedia](https://quranpedia.net)) from our own copy too, made from
+its dump by the import the apps use for the other books of that source. The first command needs the JDK, and the second
+downloads the dump into the scratch directory unless it is there:
+
+```sh
+pnpm --filter @aywabayan/core build
+node tools/quran-data/quranpedia.mjs 10322 /path/to/scratch build/quran-pack/quran-data/quran-core.db
+npx wrangler r2 object put aywabayan-models/tafsirs/<name> --remote --file /path/to/scratch/<name> \
+  --content-type application/gzip --cache-control 'public, max-age=31536000, immutable'
+```
+
+The file has the name `QuranpediaCatalog.kt` gives it. To refresh the book, raise the number in that name first, run the
+commands with an empty scratch directory, and set the size of the file there. Do it before a release when
+`https://quranpedia.net/api/v2/changes?since=<date>` names book 322 under `book_texts`, for the day after the version
+in the first line of the file.
