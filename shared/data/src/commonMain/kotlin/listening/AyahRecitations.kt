@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.recitationUrl
+import com.haithamassoli.aywabayan.data.network.SideBySide
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -12,12 +13,14 @@ import okio.Path
 /**
  * Reciters with one file per ayah. A downloaded ayah lives in the reciter's folder; one heard while streaming lives
  * in a shared folder of the [RECENT_LIMIT] last ones, so playback can start an ayah at once without a download.
- * Fetches happen outside the [disk] lock, so a full download never blocks playback on a slow connection.
+ * Fetches happen outside the [disk] lock, and those of a download wait for the one of an ayah to be heard, so a full
+ * download never blocks playback on a slow connection.
  */
 internal class AyahRecitations(
     private val disk: Mutex,
     private val root: suspend () -> Path,
     private val fetch: suspend (String, (suspend (ArrivingAudio) -> Unit)?) -> ByteArray,
+    private val requests: SideBySide = SideBySide(),
 ) {
     private val files = FileSystem.SYSTEM
     private val recent = linkedSetOf<Path>()
@@ -39,13 +42,26 @@ internal class AyahRecitations(
         progress: suspend (SurahProgress) -> Unit,
     ) {
         val ayahs = ayahCount(surah)
-        for (ayah in 1..ayahs) {
-            currentCoroutineContext().ensureActive()
-            // One already in the folder is only looked up.
-            clip(reciter, AyahKey(surah, ayah), pin = true)
-            progress(SurahProgress(ayah, ayah.toFloat() / ayahs))
+        val folder = root() / reciter
+        val kept = disk.withLock { files.listOrNull(folder).orEmpty().mapTo(mutableSetOf()) { it.name } }
+        val missing = (1..ayahs).map { AyahKey(surah, it) }.filter { filename(it) !in kept }
+        var here = ayahs - missing.size
+
+        suspend fun report() = progress(SurahProgress(here, here.toFloat() / ayahs))
+        report()
+        requests.download(
+            items = missing,
+            // The copy stays where it is, for a player that may still be opening it.
+            find = { key -> disk.withLock { recentOf(reciter, key).takeIf(files::exists)?.let(::read) } },
+            fetch = { key -> fetch(recitationUrl(reciter, key.surah, key.ayah), null) },
+        ) { key, audio ->
+            disk.withLock { files.writeAtomically(folder / filename(key), audio) }
+            here++
+            report()
         }
     }
+
+    private fun read(path: Path) = files.read(path) { readByteArray() }
 
     suspend fun remove(
         reciter: String,
@@ -55,47 +71,22 @@ internal class AyahRecitations(
     }
 
     /**
-     * The ayah's file on the device, fetched first when needed; [pin] keeps it as part of a download. [onArriving] is
-     * given an ayah that is fetched as soon as it can be heard, with the file it will be in.
+     * The ayah's file on the device, fetched first when needed. [onArriving] is given an ayah that is fetched as soon
+     * as it can be heard, with the file it will be in.
      */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
-        pin: Boolean,
         onArriving: (suspend (String, ArrivingAudio) -> Unit)? = null,
     ): String {
-        val target = root() / reciter / filename(key)
-        val cached = root() / RECENT / "$reciter-${filename(key)}"
-        val existing =
-            disk.withLock {
-                when {
-                    files.exists(target) -> {
-                        target
-                    }
-
-                    !files.exists(cached) -> {
-                        null
-                    }
-
-                    pin -> {
-                        // Keep the path stable for a player that may still be opening it.
-                        files.writeAtomically(target, files.read(cached) { readByteArray() })
-                        target
-                    }
-
-                    else -> {
-                        cached.also { remember(it) }
-                    }
-                }
-            }
-        if (existing != null) return existing.toString()
-        val path = if (pin) target else cached
+        local(reciter, key)?.let { return it.toString() }
+        val path = recentOf(reciter, key)
         val hear: (suspend (ArrivingAudio) -> Unit)? = onArriving?.let { tell -> { tell(path.toString(), it) } }
-        val audio = fetch(recitationUrl(reciter, key.surah, key.ayah), hear)
+        val audio = requests.ahead { fetch(recitationUrl(reciter, key.surah, key.ayah), hear) }
         currentCoroutineContext().ensureActive()
         return disk.withLock {
             if (!files.exists(path)) files.writeAtomically(path, audio)
-            if (!pin) remember(path)
+            remember(path)
             path.toString()
         }
     }
@@ -105,18 +96,30 @@ internal class AyahRecitations(
         reciter: String,
         key: AyahKey,
     ): RecitationClip {
-        val target = root() / reciter / filename(key)
-        val cached = root() / RECENT / "$reciter-${filename(key)}"
-        val local =
-            disk.withLock {
-                when {
-                    files.exists(target) -> target
-                    files.exists(cached) -> cached.also { remember(it) }
-                    else -> null
-                }
-            }
-        return RecitationClip(local?.toString() ?: recitationUrl(reciter, key.surah, key.ayah))
+        val source = local(reciter, key)?.toString() ?: recitationUrl(reciter, key.surah, key.ayah)
+        return RecitationClip(source)
     }
+
+    /** The ayah's file, downloaded or heard not long ago, when the device has one. */
+    private suspend fun local(
+        reciter: String,
+        key: AyahKey,
+    ): Path? {
+        val target = root() / reciter / filename(key)
+        val cached = recentOf(reciter, key)
+        return disk.withLock {
+            when {
+                files.exists(target) -> target
+                files.exists(cached) -> cached.also { remember(it) }
+                else -> null
+            }
+        }
+    }
+
+    private suspend fun recentOf(
+        reciter: String,
+        key: AyahKey,
+    ): Path = root() / RECENT / "$reciter-${filename(key)}"
 
     private fun remember(path: Path) {
         if (recent.isEmpty()) {

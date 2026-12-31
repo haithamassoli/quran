@@ -236,7 +236,7 @@ internal class DiskListeningLibrary(
                         onArriving?.let { tell ->
                             { path, sound -> withContext(caller) { tell(RecitationClip(path, arriving = sound)) } }
                         }
-                    RecitationClip(ayahs.clip(reciter, key, pin = false, hear))
+                    RecitationClip(ayahs.clip(reciter, key, hear))
                 }
 
                 is RecitationAudio.PerSurah -> {

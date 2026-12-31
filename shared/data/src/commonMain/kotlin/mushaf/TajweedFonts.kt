@@ -3,15 +3,14 @@ package com.haithamassoli.aywabayan.data.mushaf
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.listening.runCatchingIo
 import com.haithamassoli.aywabayan.data.listening.writeAtomically
+import com.haithamassoli.aywabayan.data.network.SideBySide
+import com.haithamassoli.aywabayan.data.network.answer
+import com.haithamassoli.aywabayan.data.network.streamingClient
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,7 +50,8 @@ data class SavedFonts(
 class TajweedFonts internal constructor(
     cacheDirectory: String,
     private val downloads: suspend () -> String,
-    private val fetch: suspend (Int) -> ByteArray = ::downloadFont,
+    private val requests: SideBySide = SideBySide(),
+    private val fetch: suspend (Int) -> ByteArray = { fetchFont(it) },
 ) {
     private val cache = cacheDirectory.toPath() / "qcf4"
     private val files = FileSystem.SYSTEM
@@ -68,7 +68,7 @@ class TajweedFonts internal constructor(
             val kept = downloads().toPath() / fileName(number, sha256)
             val cached = cached(number)
             disk.withLock { read(kept, sha256) ?: read(cached, sha256) }
-                ?: fetchVerified(number, sha256).also { bytes ->
+                ?: requests.ahead { fetchVerified(number, sha256) }.also { bytes ->
                     disk.withLock {
                         // A damaged download is mended where it is. Without disk space the verified page can still be
                         // used for this visit.
@@ -96,21 +96,22 @@ class TajweedFonts internal constructor(
         // The marked pages are asked for again, so they count anew.
         var saved = SavedFonts(kept.sizes.size, kept.sizes.values.sum())
         progress(saved)
-        digests.forEachIndexed { index, digest ->
-            val number = index + 1
-            val name = fileName(number, digest)
-            if (name in kept.sizes) return@forEachIndexed
-            val bytes =
+        requests.download(
+            items = digests.indices.map { it + 1 }.filter { fileName(it, digests[it - 1]) !in kept.sizes },
+            find = { number -> disk.withLock { read(cached(number), digests[number - 1]) } },
+            fetch = { number ->
                 try {
-                    disk.withLock { read(cached(number), digest) } ?: fetchVerified(number, digest)
+                    fetchVerified(number, digests[number - 1])
                 } catch (_: ChangedFontException) {
-                    null
+                    NO_FONT
                 }
-            currentCoroutineContext().ensureActive()
+            },
+        ) { number, bytes ->
+            val name = fileName(number, digests[number - 1])
             saved =
                 disk.withLock {
-                    if (bytes == null) {
-                        files.writeAtomically(folder / (name + CHANGED), ByteArray(0))
+                    if (bytes === NO_FONT) {
+                        files.writeAtomically(folder / (name + CHANGED), bytes)
                         saved.copy(changed = saved.changed + 1)
                     } else {
                         files.writeAtomically(folder / name, bytes)
@@ -185,19 +186,24 @@ class TajweedFonts internal constructor(
 
         /** Ends the name of the empty file that stands for a page left out. */
         const val CHANGED = ".changed"
+
+        /** Stands for the font of a page left out. */
+        val NO_FONT = ByteArray(0)
     }
 }
 
 private fun ByteArray.matches(sha256: String) = toByteString().sha256().hex() == sha256
 
-private val fontClient by lazy {
-    HttpClient {
-        install(HttpTimeout) { requestTimeoutMillis = 20_000 }
-    }
-}
+// Only a stalled transfer fails, never a long one: several share the line. SideBySide asks again, since the client does
+// not know that the others have to stop.
+private val fontClient by lazy { streamingClient(stallMillis = 20_000, retries = 0) }
 
-private suspend fun downloadFont(number: Int): ByteArray {
-    val response = fontClient.get("https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p$number.ttf")
+internal suspend fun fetchFont(
+    number: Int,
+    http: HttpClient = fontClient,
+    host: String = "https://verses.quran.foundation",
+): ByteArray {
+    val response = http.answer("$host/fonts/quran/hafs/v4/colrv1/ttf/p$number.ttf")
     check(response.status.isSuccess()) { "QCF download failed: ${response.status.value}" }
     return response.bodyAsBytes()
 }

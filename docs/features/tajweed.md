@@ -44,7 +44,8 @@ The palette beside the mode opens it. It explains the colours and chooses which 
 ## Keeping all the pages
 
 On Android and iOS the key and «إدارة التنزيلات» show the same download of the whole tajweed mushaf. It goes on when
-the key closes, and after a failure or a cancel it continues from the pages it has. Only «إدارة التنزيلات» deletes it.
+the key closes, waits out a short time without a connection, and after a failure or a cancel it continues from the
+pages it has. A page opened meanwhile goes before it. Only «إدارة التنزيلات» deletes it.
 The web has no such download, and its offline copy leaves these fonts out: only pages opened before have colours
 offline.
 

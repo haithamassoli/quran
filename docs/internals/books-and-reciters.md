@@ -7,6 +7,7 @@ paths:
   - "shared/data/src/*/kotlin/study/{Wahy,Quranpedia,Hosted,DownloadedTafsir,TafsirSource}*.kt"
   - "shared/data/src/*/kotlin/study/{AssetTafsirSource,DownloadResuming,TafsirFiles}*.kt"
   - "shared/data/src/commonMain/kotlin/listening/**"
+  - "shared/data/src/commonMain/kotlin/network/SideBySide.kt"
   - "apps/web/src/reader/study/{wahy,quranpedia,hosted,unpack,downloads,tafsir-db}*"
   - "apps/web/src/reader/listening/{sources,timing,reciters}*"
   - "apps/web/src/app/api/{tafsir,recitation}/**"
@@ -82,6 +83,9 @@ books, put a new reciter in the order of the names, and never remove, rename or 
   or deletes the recitation, when the disk is full, and after a week.
 - **iOS stops the app about half a minute after the reader leaves it**, and a download with it. It goes on from there
   when they are back. A simulator stops nothing: check this on an iPhone.
+- **A surah with a file per ayah** is downloaded two ayahs at a time, by the same `SideBySide` as the pages of the
+  [tajweed mushaf](../features/tajweed.md). After an outage it goes back to that a few times only, and after a refusal
+  (429, 5xx) not at all: the hosts are other people's. An ayah to be heard goes before those of a download.
 - **Sizes** are measured from the files, because the reader sees them before a download.
 - **A file per ayah is heard while it arrives from iOS 27 on**, if that takes longer than a moment, and kept once it is
   whole: a part of one is never on the disk. If nothing is heard of it by then, the player gets the file, as on Android

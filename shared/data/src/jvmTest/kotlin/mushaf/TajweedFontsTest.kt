@@ -2,17 +2,29 @@ package com.haithamassoli.aywabayan.data.mushaf
 
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.inFolder
+import com.haithamassoli.aywabayan.data.network.UnansweredException
+import com.haithamassoli.aywabayan.data.network.streamingClient
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.toByteString
 import okio.IOException
 import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 class TajweedFontsTest {
     @Test
@@ -130,10 +142,113 @@ class TajweedFontsTest {
             download.cancelAndJoin()
         }
 
+    @Test
+    fun aDownloadAsksForNothingWhileAPageIsBeingOpened() =
+        inFolder { root ->
+            val asked = CompletableDeferred<Unit>()
+            val gate = CompletableDeferred<Unit>()
+            val requests = AtomicInteger()
+            val fonts =
+                fonts(root) { page ->
+                    requests.incrementAndGet()
+                    if (page == 604) {
+                        asked.complete(Unit)
+                        gate.await()
+                    }
+                    font(page)
+                }
+            val opened = launch { fonts.page(604, digests[603]) }
+            asked.await()
+            val download = launch { fonts.download(digests) {} }
+            // The files are read on threads of their own, in real time.
+            withContext(Dispatchers.IO) { delay(200) }
+            assertEquals(1, requests.get())
+            gate.complete(Unit)
+            opened.join()
+            download.join()
+            assertEquals(Mushaf.PAGE_COUNT, fonts.saved(digests).pages)
+        }
+
+    @Test
+    fun theCountOfPagesOnlyGrowsWhateverOrderTheyArriveIn() =
+        inFolder { root ->
+            val steps = mutableListOf<SavedFonts>()
+            // Every third page takes longest.
+            val fonts =
+                fonts(root) { page ->
+                    delay(1L + page % 3)
+                    font(page)
+                }
+            fonts.page(7, digests[6])
+            fonts.download(digests) { steps += it }
+            assertEquals((0..Mushaf.PAGE_COUNT).toList(), steps.map { it.pages })
+            assertEquals(steps.sortedBy { it.bytes }, steps)
+            assertEquals(steps.last(), fonts.saved(digests))
+        }
+
+    @Test
+    fun aCutConnectionEndsNoDownloadAndLosesNoPage() =
+        inFolder { root ->
+            val asked = AtomicInteger()
+            val fonts =
+                fonts(root) { page ->
+                    if (asked.incrementAndGet() == 20) throw UnansweredException("cut")
+                    font(page)
+                }
+            fonts.download(digests) {}
+            assertEquals(Mushaf.PAGE_COUNT, fonts.saved(digests).pages)
+            assertEquals(Mushaf.PAGE_COUNT + 1, asked.get())
+        }
+
+    @Test
+    fun aFullDiskEndsTheDownloadWithoutAskingForMore() =
+        inFolder { root ->
+            val asked = AtomicInteger()
+            val fonts =
+                fonts(root) { page ->
+                    // From now on nothing can be written there.
+                    if (asked.incrementAndGet() == 10) root.kept.apply { deleteRecursively() }.writeText("")
+                    font(page)
+                }
+            assertFailsWith<IOException> { fonts.download(digests) {} }
+            assertTrue(asked.get() <= 13, "$asked requests")
+        }
+
+    @Test
+    fun onlyAnAnswerThatMayChangeIsAskedForAgain() =
+        inFolder { _ ->
+            var status = 200
+            val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+            server.createContext("/") { exchange ->
+                exchange.responseHeaders.add("Retry-After", "7")
+                // A body cut short.
+                exchange.sendResponseHeaders(if (status == 0) 200 else status, if (status == 0) 100 else 3)
+                exchange.responseBody.write(byteArrayOf(1, 2, 3))
+                runCatching { exchange.close() }
+            }
+            server.start()
+            val host = "http://localhost:${server.address.port}"
+            streamingClient(stallMillis = 5_000, retries = 0).use { http ->
+                suspend fun unanswered() = assertFailsWith<UnansweredException> { fetchFont(5, http, host) }
+                assertContentEquals(byteArrayOf(1, 2, 3), fetchFont(5, http, host))
+                for (code in listOf(429, 503)) {
+                    status = code
+                    val failure = unanswered()
+                    assertEquals(7.seconds to true, failure.wait to failure.isRefusal)
+                }
+                status = 404
+                assertFailsWith<IllegalStateException> { fetchFont(5, http, host) }
+                status = 0
+                assertFalse(unanswered().isRefusal)
+                server.stop(0)
+                assertFalse(unanswered().isRefusal)
+            }
+        }
+
     private fun fonts(
         root: File,
         fetch: suspend (Int) -> ByteArray,
-    ) = TajweedFonts(root.resolve("cache").path, downloads = { root.kept.path }, fetch)
+    ) = TajweedFonts(root.resolve("cache").path, downloads = { root.kept.path }, fetch = fetch)
 
     private val File.kept get() = resolve("kept")
 

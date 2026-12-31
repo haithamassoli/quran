@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.listening
 
+import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.discardDownload
 import com.haithamassoli.aywabayan.data.study.downloadResuming
@@ -20,7 +21,11 @@ private val audioClient by lazy { streamingClient(STALL_MS, retries = 0) }
 
 private const val STALL_MS = 10_000L
 
-/** Never cache an HTML error page or interrupted transfer as an offline ayah. [onArriving]: see [ClipTransfer]. */
+/**
+ * Never cache an HTML error page or interrupted transfer as an offline ayah. [onArriving]: see [ClipTransfer].
+ *
+ * @throws UnansweredException when asking again may help, though it was tried a few times.
+ */
 internal suspend fun fetchClip(
     url: String,
     http: HttpClient = audioClient,

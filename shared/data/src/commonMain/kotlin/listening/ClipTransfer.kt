@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
+import com.haithamassoli.aywabayan.data.network.UnansweredException
+import com.haithamassoli.aywabayan.data.network.failWhenRefused
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
@@ -52,7 +54,11 @@ internal class ClipTransfer(
     /** When the last new byte came. */
     private var progress = clock.markNow()
 
-    /** The whole file, or an exception. */
+    /**
+     * The whole file.
+     *
+     * @throws UnansweredException when another attempt may bring it later.
+     */
     suspend fun fetch(): ByteArray =
         coroutineScope {
             val offer = onArriving?.let { launch { offer(it) } }
@@ -69,6 +75,7 @@ internal class ClipTransfer(
         var failures = 0
         while (true) {
             val before = arrived()
+            val wait: Duration
             try {
                 return http.prepareGet(url) { askForRest() }.execute(::receive)
             } catch (
@@ -76,13 +83,17 @@ internal class ClipTransfer(
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
                 currentCoroutineContext().ensureActive()
+                if (e is CancellationException || e is RefusedAudioException) throw e
+                val failure = e as? UnansweredException ?: UnansweredException("No whole answer", e)
                 failures = if (arrived() > before) 1 else failures + 1
                 val limit = if (audio?.isHeard == true) patience else SILENT_PATIENCE
                 val hopeless =
                     if (arrived() == 0) failures >= ATTEMPTS else failures > 1 && progress.elapsedNow() > limit
-                if (hopeless || e is CancellationException || e is RefusedAudioException) throw e
+                // A server that wants to be left alone for longer is not asked before: a download waits for it.
+                if (hopeless || failure.wait > limit) throw failure
+                wait = failure.wait
             }
-            delay(PAUSE * failures.coerceAtMost(LONGEST_PAUSE))
+            delay(maxOf(PAUSE * failures.coerceAtMost(LONGEST_PAUSE), wait))
         }
     }
 
@@ -99,6 +110,8 @@ internal class ClipTransfer(
     }
 
     private suspend fun receive(response: HttpResponse): ByteArray {
+        // A server in trouble, or asked too much, may be well again at the next attempt; a missing file stays missing.
+        response.failWhenRefused()
         val status = response.status
         val length = response.contentLength()
         return when {
@@ -110,11 +123,6 @@ internal class ClipTransfer(
                 // Not the rest that was asked for: the next attempt asks for all of it.
                 version = null
                 cut("Unexpected part of an audio file")
-            }
-
-            // A server in trouble may be well again at the next attempt; a missing file stays missing.
-            status.value >= SERVER_ERROR -> {
-                cut("Audio unavailable: ${status.value}")
             }
 
             status != HttpStatusCode.OK -> {
@@ -193,7 +201,7 @@ internal class ClipTransfer(
     }
 
     /** Another attempt may bring the rest. */
-    private fun cut(message: String): Nothing = throw IOException(message)
+    private fun cut(message: String): Nothing = throw UnansweredException(message)
 
     /** Another attempt would only bring the same. */
     private fun refuse(message: String): Nothing = throw RefusedAudioException(message)
@@ -211,7 +219,6 @@ internal class ClipTransfer(
 
         /** What is here by then needs no other way of playing: the wait is short. */
         val HEAD_START = 500.milliseconds
-        const val SERVER_ERROR = 500
         const val BUFFER = 16 * 1024
         const val HEAD = 4
 

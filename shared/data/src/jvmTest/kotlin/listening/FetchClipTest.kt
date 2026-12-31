@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.data.inFolder
+import com.haithamassoli.aywabayan.data.network.UnansweredException
 import com.haithamassoli.aywabayan.data.network.streamingClient
 import com.haithamassoli.aywabayan.data.study.TafsirFileException
 import com.sun.net.httpserver.HttpExchange
@@ -26,6 +27,9 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertIsNot
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -160,6 +164,55 @@ class FetchClipTest {
                 ).fetch()
             }
             http.close()
+        }
+
+    /** On the clock of the test, or the pauses would pass at once and the patience never. */
+    private suspend fun TestScope.fetchUnheard(): Result<ByteArray> {
+        ranges.clear()
+        val http = streamingClient(stallMillis = 1_000, retries = 0)
+        return runCatching { ClipTransfer(http, url, null, clock = testTimeSource).fetch() }.also { http.close() }
+    }
+
+    @Test
+    fun onlyAClipThatMayStillComeIsWorthAskingForAgain() =
+        inFolder {
+            answer = { send(end = 1_000) }
+            assertIs<UnansweredException>(fetchUnheard().exceptionOrNull())
+            answer = {}
+            assertIs<UnansweredException>(fetchUnheard().exceptionOrNull())
+            // A missing file, and the login page of a hotel.
+            answer = { sendResponseHeaders(404, -1) }
+            assertIsNot<UnansweredException>(assertNotNull(fetchUnheard().exceptionOrNull()))
+            answer = {
+                sendResponseHeaders(200, 6)
+                responseBody.write("<html>".encodeToByteArray())
+            }
+            assertIsNot<UnansweredException>(assertNotNull(fetchUnheard().exceptionOrNull()))
+        }
+
+    @Test
+    fun aServerThatRefusesAClipIsLeftAloneForAsLongAsItSays() =
+        inFolder {
+            fun HttpExchange.refuse(
+                status: Int,
+                seconds: Int,
+            ) {
+                responseHeaders.add("Retry-After", "$seconds")
+                sendResponseHeaders(status, -1)
+            }
+            for (status in listOf(429, 503)) {
+                answer = { if (ranges.size == 1) refuse(status, seconds = 7) else send() }
+                val start = testTimeSource.markNow()
+                assertContentEquals(audio, fetchUnheard().getOrThrow())
+                assertTrue(start.elapsedNow() >= 7.seconds, "$status: ${start.elapsedNow()}")
+
+                // Too long for a listener. A download waits, and has to know for how long.
+                answer = { refuse(status, seconds = 45) }
+                val refusal = assertIs<UnansweredException>(fetchUnheard().exceptionOrNull())
+                assertEquals(45.seconds, refusal.wait)
+                assertTrue(refusal.isRefusal)
+                assertEquals(1, ranges.size)
+            }
         }
 
     private val arriving = CopyOnWriteArrayList<ArrivingAudio>()
