@@ -10,6 +10,11 @@ from pathlib import Path
 
 AYAHS = 6236
 
+# Bytes 96 to 99 of an SQLite file: the version of the library that wrote it last. SQLite only writes it. This is the
+# one in the phone packs of release 1.5.0, whose readers keep their copy.
+WRITER_VERSION_OFFSET = 96
+WRITER_VERSION = 3_054_000
+
 
 def checksum(path: Path) -> str:
     # Xcode can supply Python 3.9, before hashlib.file_digest.
@@ -21,8 +26,15 @@ def checksum(path: Path) -> str:
 
 
 def compact_study(path: Path) -> None:
+    """Keep only the Mukhtasar in the study database, and write the same bytes with every SQLite from 3.43 on.
+
+    Android copies the database again when its hash in the manifest changes, so a file that holds the same and differs
+    only by the SQLite that wrote it costs every reader a copy of 54 MB.
+    """
     with closing(sqlite3.connect(path, isolation_level=None)) as db:
         db.execute("PRAGMA foreign_keys = ON")
+        # Zeroes the unused bytes of a page, which else keep old content. The default differs between builds of SQLite.
+        db.execute("PRAGMA secure_delete = ON")
         db.execute("DELETE FROM tafsir WHERE book <> 1")
         db.execute("DELETE FROM tafsir_book WHERE book <> 1")
         books = db.execute("SELECT book, slug FROM tafsir_book").fetchall()
@@ -31,6 +43,9 @@ def compact_study(path: Path) -> None:
             raise ValueError("Incomplete Mukhtasar tafsir")
         # Deleting rows alone leaves their pages in the distributed file.
         db.execute("VACUUM")
+    with path.open("r+b") as file:
+        file.seek(WRITER_VERSION_OFFSET)
+        file.write(WRITER_VERSION.to_bytes(4, "big"))
 
 
 def stage(source: Path, target: Path) -> None:

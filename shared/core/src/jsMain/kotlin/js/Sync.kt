@@ -94,6 +94,9 @@ class SyncBook internal constructor(
     /** Whether there is a push in it that was not answered. */
     val pending: Boolean get() = state.pending != null
 
+    /** Whether the first meeting with the account is over (`SyncState.met`). */
+    val met: Boolean get() = state.met
+
     /** With what changed here as its push, which goes by [id]. Store it before sending. */
     fun preparing(
         held: SyncHeld,

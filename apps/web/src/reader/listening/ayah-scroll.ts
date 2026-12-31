@@ -41,6 +41,8 @@ export class AyahScroller {
   private quiet = 0;
   /** Where this put the list last. Any other position is the reader's: a finger's, a wheel's, the keyboard's. */
   private own: number;
+  /** The sizes it had there: with others, the browser may have moved it ([scrolled]). */
+  private size: string;
   /** The ayah at the top of the list, and how far below that top it starts: it stays there while others get a text. */
   private anchor = { place: 1, top: 0 };
   private readonly sized: ResizeObserver;
@@ -53,6 +55,7 @@ export class AyahScroller {
     private readonly show: (state: Browsing) => void,
   ) {
     this.own = list.scrollTop;
+    this.size = this.sizes();
     list.addEventListener("scroll", this.scrolled, { passive: true });
     this.sized = new ResizeObserver(this.resized);
     this.sized.observe(list);
@@ -137,6 +140,11 @@ export class AyahScroller {
     this.list.scrollTop = top;
     // As the browser took it: whole pixels in some, and never past the ends.
     this.own = this.list.scrollTop;
+    this.size = this.sizes();
+  }
+
+  private sizes() {
+    return `${this.list.clientHeight} ${this.list.scrollHeight}`;
   }
 
   private put() {
@@ -174,6 +182,10 @@ export class AyahScroller {
 
   private readonly scrolled = () => {
     if (Math.abs(this.list.scrollTop - this.own) < 1.5) return;
+    // Not the reader's either: a list that is taller for a moment has less to scroll, and the browser moves it to what
+    // is left. A pressed control that goes has the browser lay the screen out while the others are only half replaced,
+    // as «تكرار» does for the picker of the passage. This event comes before the observer of the sizes.
+    if (!this.state.browsing && this.sizes() !== this.size) return this.resized();
     this.own = Number.NaN;
     this.stop();
     this.scrolling = true;

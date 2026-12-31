@@ -79,6 +79,7 @@ import {
 import { leftPage, rememberPage } from "./place";
 import { ahead, preload, savesData } from "./preload";
 import { within } from "./prepare";
+import { readerRuns } from "./recover";
 import {
   type Door,
   forgetDoor,
@@ -294,6 +295,7 @@ async function start(surah?: number): Promise<Start | null> {
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
   const t = useFirstTranslations("Reader");
+  useEffect(readerRuns, []);
   useEffect(watchImports, []);
   const [initial, set] = useState<Start | null>();
   const [error, fail] = useState(false);
@@ -1925,6 +1927,7 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
             page={sheet.source}
             start={sheet.ayah.key}
             word={sheet.word?.key}
+            byPage={sheet.ayah.page}
             beside={beside(sheet)}
             onClose={close}
           />
