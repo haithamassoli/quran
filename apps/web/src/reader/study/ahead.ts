@@ -21,8 +21,8 @@ export async function readAhead(paths: string[], left: AbortSignal) {
   if (savesData()) return;
   await whenOpened();
   do {
-    await askedFirst();
     await new Promise((resolve) => setTimeout(resolve, REST_MS));
+    await askedFirst();
     // A turn may be on its way from here, and needs the whole connection.
   } while (!left.aborted && (textsComing() || pagesComing()));
   if (left.aborted) return;

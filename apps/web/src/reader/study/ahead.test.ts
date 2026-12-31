@@ -3,9 +3,9 @@ import { readAhead, turnPaths } from "./ahead";
 import { loadBook } from "./books";
 import { loadText } from "./page-text";
 
-const reader = vi.hoisted(() => ({ saves: false, drawing: false }));
+const reader = vi.hoisted(() => ({ saves: false, drawing: false, tapped: Promise.resolve() }));
 vi.mock("../preload", () => ({ savesData: () => reader.saves }));
-vi.mock("../opening", () => ({ askedFirst: async () => {} }));
+vi.mock("../opening", () => ({ askedFirst: () => reader.tapped }));
 vi.mock("../pages", () => ({
   whenOpened: async () => {},
   pagesComing: () => reader.drawing,
@@ -18,7 +18,7 @@ const rest = () => vi.advanceTimersByTimeAsync(5000);
 beforeEach(() => {
   asked.length = 0;
   answer = async () => Response.json({});
-  Object.assign(reader, { saves: false, drawing: false });
+  Object.assign(reader, { saves: false, drawing: false, tapped: Promise.resolve() });
   vi.useFakeTimers();
   vi.stubGlobal("fetch", (url: string) => {
     asked.push(url);
@@ -68,6 +68,20 @@ it("keeps out of the way of a turn that is on its way", async () => {
   reader.drawing = false;
   await rest();
   expect(asked).toHaveLength(3);
+});
+
+it("lets what the reader taps while they rest come first", async () => {
+  let come = () => {};
+  readAhead(turnPaths(56, [1]), staying);
+  await vi.advanceTimersByTimeAsync(200);
+  reader.tapped = new Promise((resolve) => {
+    come = resolve;
+  });
+  await rest();
+  expect(asked).toEqual([]);
+  come();
+  await rest();
+  expect(asked).toHaveLength(2);
 });
 
 it("says nothing of a failure, after which the turn asks again", async () => {
