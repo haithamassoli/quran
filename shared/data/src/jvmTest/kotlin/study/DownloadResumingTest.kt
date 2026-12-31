@@ -9,7 +9,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -30,12 +30,14 @@ class DownloadResumingTest {
             createContext("/") { exchange ->
                 ranges += exchange.requestHeaders.getFirst("Range")
                 conditions += exchange.requestHeaders.getFirst("If-Range")
+                // Each cut waits for bytes of its own answer, not for those of an earlier one.
+                arrived.drainPermits()
                 exchange.answer(ranges.size)
             }
             start()
         }
     private val http = HttpClient()
-    private val arrived = CountDownLatch(1)
+    private val arrived = Semaphore(0)
 
     @AfterTest
     fun stop() {
@@ -56,13 +58,13 @@ class DownloadResumingTest {
         responseBody.flush()
         if (end < file.size) {
             // The connection drops once some of it is on the disk; closing at once could lose all of it on the way.
-            arrived.await(10, TimeUnit.SECONDS)
+            arrived.tryAcquire(10, TimeUnit.SECONDS)
         }
         close()
     }
 
     private suspend fun download() =
-        downloadResuming("http://localhost:${server.address.port}/", target.toOkioPath(), { arrived.countDown() }, http)
+        downloadResuming("http://localhost:${server.address.port}/", target.toOkioPath(), { arrived.release() }, http)
 
     @Test
     fun aDroppedDownloadGoesOnWhereItStopped() =
@@ -127,7 +129,7 @@ class DownloadResumingTest {
         downloadResuming(
             "http://localhost:${server.address.port}/",
             target.toOkioPath(),
-            { arrived.countDown() },
+            { arrived.release() },
             http,
             keep = true,
             accepts = accepts,
