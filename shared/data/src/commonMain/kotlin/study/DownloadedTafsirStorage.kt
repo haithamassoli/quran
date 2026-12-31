@@ -2,8 +2,9 @@ package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteConnection
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
-import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -49,7 +50,7 @@ internal class DownloadedTafsirStorage(
         val slot = slotOf(slug)
         return slot.lock.withLock {
             val path = pathFor(slug)
-            if (!withContext(blockingDispatcher) { files.exists(path) }) throw TafsirFileException("$path is missing")
+            if (!withContext(Dispatchers.IO) { files.exists(path) }) throw TafsirFileException("$path is missing")
             val database = slot.database ?: ReadOnlyDatabase { path }.also { slot.database = it }
             database.read(block)
         }

@@ -1,14 +1,15 @@
 package com.haithamassoli.aywabayan.data.mushaf
 
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.data.listening.runCatchingIo
 import com.haithamassoli.aywabayan.data.listening.writeAtomically
-import com.haithamassoli.aywabayan.data.network.httpClient
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -62,7 +63,7 @@ class TajweedFonts internal constructor(
         number: Int,
         sha256: String,
     ): ByteArray =
-        withContext(blockingDispatcher) {
+        withContext(Dispatchers.IO) {
             require(Mushaf.isValidPage(number))
             val kept = downloads().toPath() / fileName(number, sha256)
             val cached = cached(number)
@@ -78,9 +79,7 @@ class TajweedFonts internal constructor(
 
     /** What is downloaded of the mushaf whose fonts have these [digests], in the order of its pages. */
     suspend fun saved(digests: List<String>): SavedFonts =
-        withContext(blockingDispatcher) {
-            kept(digests).run { SavedFonts(sizes.size, sizes.values.sum(), changed.size) }
-        }
+        withContext(Dispatchers.IO) { kept(digests).run { SavedFonts(sizes.size, sizes.values.sum(), changed.size) } }
 
     /**
      * Keeps every page not downloaded yet, moving those already in the cache, and says after each one how far it is.
@@ -90,7 +89,7 @@ class TajweedFonts internal constructor(
     suspend fun download(
         digests: List<String>,
         progress: suspend (SavedFonts) -> Unit,
-    ) = withContext(blockingDispatcher) {
+    ) = withContext(Dispatchers.IO) {
         require(digests.size == Mushaf.PAGE_COUNT)
         val folder = downloads().toPath()
         val kept = kept(digests)
@@ -132,7 +131,7 @@ class TajweedFonts internal constructor(
 
     /** Deletes the downloaded pages. Those opened from now on come from the network again. */
     suspend fun removeDownload() =
-        withContext(blockingDispatcher) {
+        withContext(Dispatchers.IO) {
             val folder = downloads().toPath()
             // The folder itself stays: on iOS it carries the mark that keeps it out of the backups.
             disk.withLock { files.listOrNull(folder).orEmpty().forEach(files::delete) }
@@ -192,7 +191,7 @@ class TajweedFonts internal constructor(
 private fun ByteArray.matches(sha256: String) = toByteString().sha256().hex() == sha256
 
 private val fontClient by lazy {
-    httpClient {
+    HttpClient {
         install(HttpTimeout) { requestTimeoutMillis = 20_000 }
     }
 }

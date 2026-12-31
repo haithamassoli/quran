@@ -3,7 +3,7 @@ package com.haithamassoli.aywabayan.data.sqlite
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
-import com.haithamassoli.aywabayan.data.blockingDispatcher
+import com.haithamassoli.aywabayan.data.pack.packDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -27,9 +27,9 @@ internal class ReadOnlyDatabase(
     private var connection: SQLiteConnection? = null
     private var closed = false
 
-    /** Runs [block] on [blockingDispatcher] with exclusive use of the connection. */
+    /** Runs [block] on [packDispatcher] with exclusive use of the connection. */
     suspend fun <T> read(block: (SQLiteConnection) -> T): T =
-        withContext(blockingDispatcher) {
+        withContext(packDispatcher) {
             lock.withLock { block(connectionLocked()) }
         }
 

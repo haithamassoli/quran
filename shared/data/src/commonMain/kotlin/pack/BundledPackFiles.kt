@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.data.pack
 
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.data.blockingDispatcher
 import kotlinx.coroutines.withContext
 
 /**
@@ -32,5 +31,5 @@ internal class BundledPackFiles(
 
     override suspend fun font(font: PackFont): ByteArray? = read("fonts/${font.fileName}")
 
-    private suspend fun read(path: String): ByteArray? = withContext(blockingDispatcher) { pack.read(path) }
+    private suspend fun read(path: String): ByteArray? = withContext(packDispatcher) { pack.read(path) }
 }

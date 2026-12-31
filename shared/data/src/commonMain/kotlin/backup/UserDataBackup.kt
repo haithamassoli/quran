@@ -14,12 +14,13 @@ import com.haithamassoli.aywabayan.core.backup.decodeBackup
 import com.haithamassoli.aywabayan.core.backup.encodeBackup
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
-import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -290,7 +291,7 @@ private class UndoFile(
             FileSystem.SYSTEM.delete(path(), mustExist = false)
         }
 
-    private suspend fun <T> io(block: suspend () -> T): T = withContext(blockingDispatcher) { block() }
+    private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
     private companion object {
         const val UNDO_FILE = "before-import.json"

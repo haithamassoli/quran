@@ -3,10 +3,11 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
-import com.haithamassoli.aywabayan.data.blockingDispatcher
 import com.haithamassoli.aywabayan.ui.designsystem.DocumentPicker
 import com.haithamassoli.aywabayan.ui.listening.observeHeadphonesGone
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
@@ -25,7 +26,7 @@ internal suspend fun openTake(path: String): TakePlayer = IosTakePlayer(playerOf
 /** A player of the file at [path], `null` when it does not play. The system reads the file within the call. */
 @OptIn(ExperimentalForeignApi::class)
 private suspend fun playerOf(path: String): AVAudioPlayer? =
-    withContext(blockingDispatcher) {
+    withContext(Dispatchers.IO) {
         try {
             AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf { it.duration > 0 }
         } catch (_: NullPointerException) {

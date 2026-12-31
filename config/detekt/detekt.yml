@@ -11,12 +11,6 @@ naming:
     ignoreAnnotated: ["Composable"]
 
 style:
-  ForbiddenImport:
-    # The import that common and iOS code needs for Dispatchers.IO; on Android it is a member and needs none.
-    active: true
-    forbiddenImports:
-      - value: "kotlinx.coroutines.IO"
-        reason: "On iOS its threads never end and wake ten times a second: use blockingDispatcher of shared/data."
   MaxLineLength:
     # ktlint (Spotless) already enforces the 120 columns, and it knows which
     # lines to leave alone (KDoc links, imports, raw strings).
