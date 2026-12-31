@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, request as toSite } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page, test } from "@playwright/test";
 import { catalog, pageOf } from "./reader";
@@ -15,6 +15,15 @@ const copied = (page: Page) =>
     const [, name = ""] = /static\/chunks\/(new-)?/.exec((await copy?.text()) ?? "") ?? [];
     return copy ? name : null;
   });
+
+/** What the site at [origin], and no other, answers at [path]. */
+async function answerOf(origin: string, path: string) {
+  const { hostname, port } = new URL(origin);
+  const [answer] = (await once(toSite({ hostname, port, path }).end(), "response")) as [
+    IncomingMessage,
+  ];
+  return { answer, body: Buffer.concat(await answer.toArray()) };
+}
 
 /** The site behind a server of the test's own, whose slowness and deployments the worker and the browser's cache see. */
 async function edge(origin: string) {
@@ -43,15 +52,14 @@ async function edge(origin: string) {
         .end('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"></svg>');
     const page = request.headers.accept?.includes("text/html");
     if (page) await state.slow();
-    const answer = await fetch(origin + path.replace(state.deployed, ""));
-    const type = answer.headers.get("Content-Type") ?? "";
+    const { answer, body } = await answerOf(origin, path.replace(state.deployed, ""));
+    const type = answer.headers["content-type"] ?? "";
     const headers = {
       "Content-Type": type,
-      "Cache-Control": answer.headers.get("Cache-Control") ?? "no-store",
+      "Cache-Control": answer.headers["cache-control"] ?? "no-store",
     };
-    const body = Buffer.from(await answer.arrayBuffer());
     response
-      .writeHead(answer.status, headers)
+      .writeHead(answer.statusCode ?? 500, headers)
       .end(
         state.deployed && /html|javascript/.test(type)
           ? body.toString().replaceAll("static/chunks/", `static/chunks/${state.deployed}`)

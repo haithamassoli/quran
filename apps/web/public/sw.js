@@ -119,12 +119,28 @@ const catalog = "/api/mushaf/catalog";
 /** Only the site's own pages have it, from src/reader/boot.tsx: a host's login page may answer under any address. */
 const siteMark = "__readerBoot";
 
-/** The scripts and stylesheets that [html] names, but for the script that only older browsers load. */
+/**
+ * What was last asked of the copy, a refresh or a visit: a refresh writes only while nothing came after it. Two can
+ * overlap, of two tabs or of two visits, and the older one may end last, or after a visit that took the copy away.
+ *
+ * In memory is enough, although the browser may stop the worker at any time: a refresh that is still on its way has no
+ * other place either, and goes with it. What is lost then is a copy, and the next visit waits for the network. A newer
+ * version of this file takes over only once the work of the older one is done.
+ */
+let homeTurn = 0;
+let homeWork = Promise.resolve();
+/** Runs [work] on the copy after what is at it now, so that nothing comes between its steps. */
+const inTurn = (work) => {
+  homeWork = homeWork.then(work, work);
+  return homeWork;
+};
+
+/** The files of the site that [html] loads, but for the script that only older browsers do. */
 const codeOf = (html) => [
   ...new Set(
-    html
-      .replace(/<script[^>]*\snoModule[^>]*>/gi, "")
-      .match(/\/_next\/static\/[\w./~-]+\.(?:js|css)/g),
+    [...html.matchAll(/\s(?:src|href)="(\/_next\/static\/[^"]+)"(?! noModule)/g)].map(
+      (match) => match[1],
+    ),
   ),
 ];
 
@@ -144,6 +160,7 @@ const bring = async (path) => (await fetch(path, { priority: "low" })).blob();
  * new in it anyway. Without the reader's cookies: nothing in the page is anybody's own.
  */
 async function keepHome() {
+  const turn = ++homeTurn;
   const response = await fetch("/", { cache: "no-cache", credentials: "omit" });
   if (!isPage(response, "/")) return;
   const html = await response.text();
@@ -151,8 +168,10 @@ async function keepHome() {
   await Promise.all(codeOf(html).map((path) => onDevice(path).catch(() => bring(path))));
   const headers = new Headers(response.headers);
   headers.set(homeTime, String(Date.now()));
-  const cache = await caches.open(homeCache);
-  await cache.put("/", new Response(html, { headers }));
+  await inTurn(async () => {
+    const cache = await caches.open(homeCache);
+    if (turn === homeTurn) await cache.put("/", new Response(html, { headers }));
+  });
 }
 
 /**
@@ -171,10 +190,13 @@ const opensHome = (request, url) =>
  * with all its code still here, and the catalog, which a server without a pack does not let the browser keep.
  */
 async function takeHome(wanted) {
-  const cache = await caches.open(homeCache);
-  const home = await cache.match("/");
-  // Of two tabs that open together, one gets it.
-  if (!home || !(await cache.delete("/")) || !wanted) return undefined;
+  homeTurn++;
+  const home = await inTurn(async () => {
+    const cache = await caches.open(homeCache);
+    const copy = await cache.match("/");
+    return (await cache.delete("/")) ? copy : undefined;
+  });
+  if (!home || !wanted) return undefined;
   if (Math.abs(Date.now() - Number(home.headers.get(homeTime))) > homeAge) return undefined;
   await Promise.all([catalog, ...codeOf(await home.clone().text())].map(onDevice));
   return home;
@@ -183,6 +205,7 @@ async function takeHome(wanted) {
 // A page has loaded (src/components/service-worker.tsx): nothing of it waits behind the next copy any more. The pages
 // around the reader fetch none, which would bring the reader's code to who only reads them.
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return;
   if (event.data === "loaded" && readerPath(new URL(event.source.url).pathname))
     event.waitUntil(keepHome().catch(() => {}));
 });
