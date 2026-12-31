@@ -180,6 +180,11 @@ test("a repeated ayah stops the voice after its last time, and a passage picked 
   const start = page.getByRole("slider", { name: "بداية المقطع" });
   const end = page.getByRole("slider", { name: "نهاية المقطع" });
   await expect(start).toBeFocused();
+  // The browser says a frame later that it moved the ayahs as the picker took the place of the controls. That is no
+  // scroll of the reader's, for which the controls would stay away and the focus have nowhere to go.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   // Escape gives the picker up, and not the screen.
   await page.keyboard.press("Escape");
   await expect(start).toHaveCount(0);
