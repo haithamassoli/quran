@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type AyahSpan, excerptCatalog, listeningRepeat, listSurahs } from "@/lib/quran";
+import {
+  type AyahSpan,
+  excerptCatalog,
+  listeningRepeat,
+  listSurahs,
+  surahAudioUrl,
+} from "@/lib/quran";
 import type { Catalog } from "../types";
 
 // The player reads its preferences, the page index and the recordings through these; the tests keep them in memory.
@@ -48,6 +54,8 @@ class FakeArriving {
 vi.mock("./arriving", () => ({ ArrivingClip: FakeArriving }));
 /** Whether the clips are fetched on the way, as on a slow link, or were kept on the device. */
 let fetched = false;
+/** The surah files on the device. */
+const downloaded = new Set<number>();
 /** The ayahs asked for ahead. */
 const ahead: string[] = [];
 vi.mock("./audio", async () => ({
@@ -58,7 +66,8 @@ vi.mock("./audio", async () => ({
   awaitedClip: async () => (fetched ? new FakeArriving() : new Blob(["clip"])),
   // A draw may fall on a reciter of either kind.
   reciterKind: (await vi.importActual<typeof import("./audio")>("./audio")).reciterKind,
-  savedSurahFile: async () => undefined,
+  savedSurahFile: async (_reader: string, surah: number) =>
+    downloaded.has(surah) ? new Blob(["file"]) : undefined,
   seekTo: async (audio: FakeAudio, seconds: number) => {
     audio.currentTime = seconds;
   },
@@ -80,6 +89,14 @@ class FakeAudio {
   defaultPlaybackRate = 1;
   preservesPitch = true;
   currentTime = 0;
+  duration = Number.NaN;
+  preload = "auto";
+  /** How much of it is here, in seconds. */
+  arrived = 0;
+  played = false;
+  get buffered() {
+    return { length: this.arrived ? 1 : 0, start: () => 0, end: () => this.arrived };
+  }
   error: unknown = null;
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
@@ -91,6 +108,7 @@ class FakeAudio {
     FakeAudio.made.push(this);
   }
   async play() {
+    this.played = true;
     this.paused = false;
   }
   pause() {
@@ -142,6 +160,7 @@ beforeEach(async () => {
   FakeArriving.made = [];
   fetched = false;
   ahead.length = 0;
+  downloaded.clear();
   lookup.mockReset();
   lookup.mockResolvedValue([
     { key: 2255, page: 42 },
@@ -649,6 +668,188 @@ describe("a repeat", () => {
     player.setRepeat(listeningRepeat("surah", 19, 1, 19, 98, 2));
     player.end();
     expect(player.snapshot().repeat).toBeUndefined();
+  });
+});
+
+describe("the next surah of a voice with a file per surah", () => {
+  const url = (surah: number) => surahAudioUrl("maher-muaiqly", surah) ?? "";
+  /** The element the reader started, and the ones that opened a surah ahead. */
+  const heard = () => FakeAudio.made[0] as FakeAudio;
+  const opened = () => FakeAudio.made.slice(1);
+  /** To [left] seconds before the end of the file, all of it arrived. */
+  const near = async (left: number) => {
+    heard().currentTime = heard().duration - left;
+    heard().ontimeupdate?.();
+    await settle();
+  };
+  const end = async () => {
+    await near(0.5);
+    heard().finish();
+  };
+  /** Hears a surah whose ayahs take a second each, in a browser built on Chromium. */
+  const hear = async (surah = 93, connection = {}, browser: object = { userAgentData: {} }) => {
+    vi.stubGlobal("navigator", { ...browser, connection });
+    stored.set("listening-reader", "maher-muaiqly");
+    const player = new Player(whole, 1);
+    player.playFrom(surah, 1);
+    await settle();
+    heard().duration = heard().arrived = whole.surahs[surah - 1]?.count ?? 0;
+    return player;
+  };
+
+  it("is opened shortly before this one ends, and heard in the element the reader started", async () => {
+    const player = await hear();
+    await near(10.5);
+    expect(opened()).toHaveLength(0);
+    // Some ayahs before the last one.
+    await near(9.5);
+    await near(9);
+    expect(opened()).toHaveLength(1);
+    const [next] = opened();
+    // No more of it than the browser needs to begin.
+    expect(next).toMatchObject({ src: url(94), preload: "metadata" });
+    await end();
+    // Not let go of before the other one has it.
+    expect(next?.src).toBe(url(94));
+    await settle();
+    expect(player.snapshot()).toMatchObject({ surah: 94, ayah: 1, phase: "playing" });
+    expect(heard()).toMatchObject({ src: url(94), paused: false });
+    expect(next).toMatchObject({ src: "", played: false });
+    expect(FakeAudio.made).toHaveLength(2);
+  });
+
+  it("is opened where the voice will go on in it, and as early at another speed", async () => {
+    const player = await hear();
+    stored.set("listening-ayah-94", "5");
+    player.tune(93);
+    player.setSpeed(2);
+    await settle();
+    await near(19);
+    expect(opened()).toMatchObject([{ src: url(94), currentTime: 4 }]);
+  });
+
+  it("waits until the rest of this one has arrived", async () => {
+    await hear();
+    heard().arrived = 6;
+    await near(4);
+    expect(opened()).toHaveLength(0);
+    heard().arrived = 11;
+    await near(3);
+    expect(opened()).toHaveLength(1);
+  });
+
+  it("is left alone where the voice will not go on to it", async () => {
+    const stays: Record<string, (player: InstanceType<typeof Player>) => void> = {
+      "a repeated surah": (player) => player.setRepeat(listeningRepeat("surah", 93, 1, 93, 11, 0)),
+      "a passage that ends sooner": (player) =>
+        player.setRepeat(listeningRepeat("passage", 93, 1, 93, 9, 2)),
+      "the end of the surah": (player) => player.setTimer("end"),
+      "minutes that are over sooner": (player) => player.setTimer(Date.now() + 5_000),
+    };
+    for (const [why, choose] of Object.entries(stays)) {
+      FakeAudio.made = [];
+      const player = await hear();
+      choose(player);
+      await near(7);
+      expect(opened(), why).toHaveLength(0);
+      player.end();
+    }
+    // The timer goes on after the surah, and the repeated page into the next one.
+    const goes: ((player: InstanceType<typeof Player>) => void)[] = [
+      (player) => player.setTimer(Date.now() + 60_000),
+      (player) => player.setRepeat(listeningRepeat("page", 93, 1, 94, 8, 2)),
+    ];
+    for (const choose of goes) {
+      FakeAudio.made = [];
+      const player = await hear();
+      choose(player);
+      await near(7);
+      expect(opened()).toMatchObject([{ src: url(94) }]);
+      player.end();
+    }
+    // The last surah, and the last time of a page that began in the surah before.
+    FakeAudio.made = [];
+    await hear(114);
+    await near(3);
+    expect(opened()).toHaveLength(0);
+    FakeAudio.made = [];
+    const last = await hear(94);
+    await near(3);
+    expect(opened()).toHaveLength(1);
+    last.setRepeat(listeningRepeat("page", 93, 1, 94, 8, 1));
+    await near(2);
+    expect(opened()).toMatchObject([{ src: "" }]);
+  });
+
+  it("is not asked for when it is on the device or the browser saves data, nor in WebKit", async () => {
+    downloaded.add(94);
+    await hear();
+    await near(5);
+    expect(opened()).toHaveLength(0);
+    downloaded.clear();
+    for (const [connection, browser] of [
+      [{ saveData: true }, { userAgentData: {} }],
+      // It would be fetched twice there.
+      [{}, {}],
+    ]) {
+      FakeAudio.made = [];
+      const player = await hear(93, connection, browser);
+      await near(5);
+      expect(opened()).toHaveLength(0);
+      await end();
+      await settle();
+      expect(player.snapshot()).toMatchObject({ surah: 94, ayah: 1, phase: "playing" });
+      expect(heard().src).toBe(url(94));
+    }
+  });
+
+  it("is let go of when something else is to be heard, and kept in a pause", async () => {
+    const paused = await hear();
+    await near(5);
+    paused.pause();
+    expect(opened()).toMatchObject([{ src: url(94) }]);
+    const leave: ((player: InstanceType<typeof Player>) => void)[] = [
+      (player) => player.skip(-3),
+      (player) => player.tune(50),
+      (player) => player.setReader("husary"),
+      (player) => player.end(),
+    ];
+    for (const act of leave) {
+      FakeAudio.made = [];
+      const player = await hear();
+      await near(5);
+      act(player);
+      expect(opened()).toMatchObject([{ src: "" }]);
+    }
+    const stay: ((player: InstanceType<typeof Player>) => void)[] = [
+      (player) => player.setTimer("end"),
+      (player) => player.setRepeat(listeningRepeat("surah", 93, 1, 93, 11, 0)),
+    ];
+    for (const act of stay) {
+      FakeAudio.made = [];
+      const player = await hear();
+      await near(5);
+      act(player);
+      await near(4);
+      expect(opened()).toMatchObject([{ src: "" }]);
+    }
+  });
+
+  it("is let go of when the voice went elsewhere while its timings were asked for", async () => {
+    const player = await hear();
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    timing = async (count) => {
+      await waits;
+      return evenly(count);
+    };
+    await near(5);
+    player.end();
+    answer();
+    await settle();
+    expect(opened()).toHaveLength(0);
   });
 });
 

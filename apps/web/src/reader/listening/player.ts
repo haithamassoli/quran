@@ -16,6 +16,7 @@ import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { ArrivingClip } from "./arriving";
 import { audioClip, awaitedClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
+import { hasArrived, NextSurah, opensAhead, opensBefore } from "./next-surah";
 import { findReciter, recitedSurahs, recitesRepeat, surahIn, voiceFor } from "./reciters";
 import { inRepeat, inRound, reachOf, sameAyahs } from "./repeat";
 
@@ -158,6 +159,8 @@ export class Player {
   /** The clip in the element, which may still be [arriving]. */
   private clip?: { id: string; url: string; arriving?: ArrivingClip };
   private file?: LoadedFile;
+  /** The surah after this one, opened ahead until it is heard or the voice goes elsewhere. */
+  private next?: NextSurah;
   /** The next start seeks to the beginning of the ayah even if the time is already inside it. */
   private seek = false;
   private boundary = 0;
@@ -243,8 +246,10 @@ export class Player {
     clearTimeout(this.boundary);
   }
 
-  private reset() {
+  /** Lets go of what is loaded, and of the surah opened ahead unless it is [next]. */
+  private reset(next?: string) {
     this.stopTracking();
+    if (this.next?.id !== next) this.closeNext();
     if (this.audio) {
       const audio = this.audio;
       audio.onended = audio.onerror = audio.onpause = audio.ontimeupdate = null;
@@ -325,7 +330,8 @@ export class Player {
       this.stopTracking();
       if (!play) this.audio?.pause();
       this.seek = true;
-    } else this.reset();
+      this.closeNext();
+    } else this.reset(fileOf(next));
     this.update({
       ...to,
       phase: "paused",
@@ -536,6 +542,38 @@ export class Player {
     // file, so the timer is armed as far ahead in the file as the pace runs.
     if (left < 600 * audio.playbackRate)
       this.boundary = window.setTimeout(() => this.track(signal), left / audio.playbackRate);
+  }
+
+  /** The surah the voice goes on to when this one ends, in [left] ms, or nothing if it will not. */
+  private surahAfter(left: number) {
+    let state = this.state;
+    const { timer, excerpt } = state;
+    if (excerpt || (typeof timer === "number" && Date.now() + left >= timer)) return undefined;
+    let next = this.upcoming(state);
+    // The last ayahs may be shorter than the time it is opened ahead.
+    while (next.within && !next.stop) {
+      state = { ...state, ayah: next.ayah };
+      next = this.upcoming(state);
+    }
+    const { reader, surah, ayah } = next;
+    const id = fileOf({ ...state, reader, surah });
+    if (next.stop || id === this.file?.id || reciterKind(reader) !== "surah") return undefined;
+    return { id, reader, surah, ayah, count: this.countOf(surah) };
+  }
+
+  /** Opens the next surah shortly before this one ends, and lets go of it when something else is to be heard then. */
+  private openNext(signal: AbortSignal) {
+    const { audio } = this;
+    if (!audio || signal.aborted || !opensAhead()) return;
+    const left = (audio.duration - audio.currentTime) / audio.playbackRate;
+    const after = left <= opensBefore ? this.surahAfter(left * 1000) : undefined;
+    if (this.next && this.next.id !== after?.id) this.closeNext();
+    if (after && !this.next && hasArrived(audio)) this.next = new NextSurah(after.id, after);
+  }
+
+  private closeNext() {
+    this.next?.close();
+    this.next = undefined;
   }
 
   private get active() {
@@ -782,7 +820,11 @@ export class Player {
         if (wholeFile) this.crossed(signal, true);
         else this.ended();
       };
-      audio.ontimeupdate = wholeFile ? () => this.track(signal) : null;
+      const follow = () => {
+        this.openNext(signal);
+        this.track(signal);
+      };
+      audio.ontimeupdate = wholeFile ? follow : null;
       const arriving = this.clip?.arriving;
       audio.onerror = arriving ? () => this.playWhole(signal) : fail;
       this.followArrival(audio, arriving, signal, fail);
@@ -795,6 +837,8 @@ export class Player {
         await this.loadWhole(audio, arriving, signal);
       await audio.play();
       if (signal.aborted) return;
+      // Opened ahead, and in the element now.
+      if (this.next?.id === this.file?.id) this.closeNext();
       this.update({ phase: "playing" });
       if (excerpt) return;
       remember("listening-surah", String(surah));
