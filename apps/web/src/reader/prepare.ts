@@ -51,6 +51,16 @@ export interface Ways {
 /** Prepares `page` with its font when it can, with its line images otherwise; resolves once it can be drawn whole. */
 export async function preparePage(page: ReaderPage, ways: Ways) {
   const embedded = page.lines.some((line) => line.image);
+  // A line without words, a surah's header or the basmala, needs its image whatever becomes of the font: it is asked
+  // for beside the font, not after it.
+  const written = new Set(page.words.map((word) => word.line));
+  const wordless = new Map<number, Promise<void>>();
+  for (const line of page.lines) {
+    if (embedded || line.empty || written.has(line.line)) continue;
+    const image = ways.decode(lineImage(page, line));
+    image.catch(() => {});
+    wordless.set(line.line, image);
+  }
   let lines: TajweedRun[][] | undefined;
   try {
     if (!embedded || (await ways.kept(page.page)))
@@ -62,7 +72,11 @@ export async function preparePage(page: ReaderPage, ways: Ways) {
   await Promise.all(
     page.lines
       .filter((line) => !line.empty && !lines?.[line.line - 1]?.length)
-      .map((line) => ways.decode(lineImage(page, line))),
+      .map((line) => {
+        const decode = () => ways.decode(lineImage(page, line));
+        // One that failed meanwhile has its chance now, as if it were first asked for here.
+        return wordless.get(line.line)?.catch(decode) ?? decode();
+      }),
   );
   if (lines) plainLines.set(page, lines);
   prepared.add(page);
