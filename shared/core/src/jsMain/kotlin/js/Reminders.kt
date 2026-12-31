@@ -20,8 +20,12 @@ import kotlinx.serialization.builtins.ListSerializer
 /**
  * JavaScript knows no time zone but its own until this package is loaded, which gives js-joda the others. Only this file
  * may load it: it is large, and just the reminders need it.
+ *
+ * Every zone is unpacked before the first plan, so this is the package's table of 30 years back and 30 ahead: the whole
+ * one, since the 19th century, blocks the page several times as long. Outside those years it gives wrong offsets
+ * without an error, so nothing but the coming reminders may use it, and a test keeps the years ahead covered.
  */
-@JsModule("@js-joda/timezone")
+@JsModule("@js-joda/timezone/dist/js-joda-timezone-60-year-range.esm.js")
 private external object TimeZones
 
 /**

@@ -4,11 +4,16 @@ import com.haithamassoli.aywabayan.core.reminders.ReminderEvent
 import com.haithamassoli.aywabayan.core.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.core.reminders.ReminderText
 import com.haithamassoli.aywabayan.core.reminders.ReminderWords
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 import kotlinx.serialization.builtins.ListSerializer
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /** The planner is tested with the apps; here it runs with the time zones JavaScript gets from js-joda. */
@@ -70,6 +75,45 @@ class RemindersTest {
             planned("London", "2026-03-28T00:00:00Z"),
         )
         assertEquals("prayer_fajr" to 1_774_663_680_000, planned("Amman", "2026-03-28T00:00:00Z").first())
+    }
+
+    /**
+     * The table of the reminders covers some years only, and is wrong after them without an error. When this fails, it
+     * needs a newer version of the package or a longer range. Measured by the package's whole table, for every zone a
+     * device can name; Node's own `Intl` may know older rules than the package.
+     */
+    @Test
+    fun theTimeZonesAreRightForTenYears() {
+        // Creating the book loaded the table of the reminders, and this makes kotlinx-datetime read it, once and for
+        // all: the whole one, loaded next, takes its place in js-joda alone.
+        TimeZone.of(JSON.parse<dynamic>(book.place("")).zone as String)
+        val require = js("process.getBuiltinModule('node:module').createRequire(process.cwd() + '/')")
+        require("@js-joda/timezone")
+        val joda = require("@js-joda/core")
+
+        val now = Clock.System.now().toEpochMilliseconds()
+        val end = now + (10 * 366).days.inWholeMilliseconds
+        val ids = joda.ZoneRulesProvider.getAvailableZoneIds().unsafeCast<Array<String>>()
+        assertTrue(ids.size > 400)
+        val wrong =
+            ids.filterNot { id ->
+                val zone = TimeZone.of(id)
+                val rules = joda.ZoneId.of(id).rules()
+
+                fun moment(at: Long) = joda.Instant.ofEpochMilli(at.toDouble())
+
+                // Now, the last moment before each change of the clocks, and the change itself.
+                val changes =
+                    generateSequence(now) { at ->
+                        val next = rules.nextTransition(moment(at))
+                        if (next == null) null else (next.instant().toEpochMilli() as Double).toLong()
+                    }.takeWhile { it < end }
+                changes.flatMap { sequenceOf(it - 1, it) }.all { at ->
+                    val offset = zone.offsetAt(Instant.fromEpochMilliseconds(at)).totalSeconds
+                    offset == rules.offset(moment(at)).totalSeconds() as Int
+                }
+            }
+        assertEquals(emptyList(), wrong)
     }
 
     @Test
