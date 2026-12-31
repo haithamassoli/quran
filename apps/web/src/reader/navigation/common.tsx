@@ -1,6 +1,6 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
@@ -9,6 +9,18 @@ import { useRead } from "../use-read";
 
 export const rowClass =
   "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-accent focus-visible:-outline-offset-2";
+
+/**
+ * The list of a reader's marks. With so many [rows] those out of sight are not laid out (index.css). Chrome tells a
+ * screen reader of such a row only once it comes near, so the lists of nearly every reader stay whole: 300 notes took
+ * half a second to lay out on a slow phone, 1,500 took two and a half.
+ *
+ * It stays as it was drawn at first: the last note too many, deleted, would lay out every row and move the reader.
+ */
+export function MarkList({ rows, ...list }: ComponentProps<"div"> & { rows: number }) {
+  const [long] = useState(rows > 300);
+  return <div data-long={long || undefined} {...list} />;
+}
 
 export function reference(catalog: Catalog, key: number) {
   return `${catalog.surahs[Math.floor(key / 1000) - 1]?.name}: ${formatNumber(key % 1000)}`;
