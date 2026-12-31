@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 import unittest.mock
+from contextlib import closing
 from pathlib import Path
 
 # `python3 -I` does not put the script's directory on sys.path, so load the builder by file name.
@@ -223,6 +224,42 @@ class MobilePackTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT text FROM tafsir").fetchall(), [("brief",)])
             self.assertEqual(db.execute("SELECT body FROM word_text").fetchone(), ("preserved",))
             db.close()
+
+    def compacted(self, *, zeroes: bool, last_text: str) -> bytes:
+        """The file that a build of SQLite makes that zeroes unused bytes by default, or does not."""
+        ayahs = 500
+        with tempfile.TemporaryDirectory() as folder:
+            study = Path(folder) / "quran-study.db"
+            with closing(sqlite3.connect(study)) as db:
+                db.executescript(Path(__file__).with_name("schema").joinpath("study.sql").read_text())
+                db.execute("INSERT INTO tafsir_book VALUES (1, 'mokhtasar', '', ''), (2, 'moyassar', '', '')")
+                # Enough rows for index pages that are split, where the old content stays behind.
+                texts = [("text " * (n % 90)) + "." for n in range(ayahs - 1)] + [last_text]
+                for book in (1, 2):
+                    rows = [(1000 + n, book, text) for n, text in enumerate(texts)]
+                    db.executemany("INSERT INTO tafsir VALUES (?, ?, ?)", rows)
+                db.commit()
+
+            connect = sqlite3.connect
+
+            def connect_with_default(*args, **options):
+                db = connect(*args, **options)
+                db.execute(f"PRAGMA secure_delete = {'ON' if zeroes else 'OFF'}")
+                return db
+
+            with (
+                unittest.mock.patch.object(mobile_pack, "AYAHS", ayahs),
+                unittest.mock.patch.object(mobile_pack.sqlite3, "connect", connect_with_default),
+            ):
+                mobile_pack.compact_study(study)
+            return study.read_bytes()
+
+    def test_the_study_database_has_the_same_bytes_whatever_sqlite_wrote_it(self):
+        zeroed = self.compacted(zeroes=True, last_text="same")
+        self.assertTrue(zeroed == self.compacted(zeroes=False, last_text="same"), "the files differ")
+        self.assertEqual(int.from_bytes(zeroed[96:100], "big"), mobile_pack.WRITER_VERSION)
+        # One changed letter is a change of the file: the readers must get it.
+        self.assertFalse(zeroed == self.compacted(zeroes=True, last_text="sane"), "the change is lost")
 
 
 def has_webp() -> bool:
