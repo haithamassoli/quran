@@ -3,6 +3,7 @@ import type { TextLink } from "../listening/follow";
 import { type AutomaticScroll, useAutoScroll } from "../pages";
 import type { Ayah, ReaderPage, Word } from "../types";
 import { useWordPress } from "../word-press";
+import { turnPaths, useReadAhead } from "./ahead";
 import { pageText } from "./page-text";
 import { type Recited, useRecitedInView } from "./recited";
 import { TextColumn } from "./text-column";
@@ -148,6 +149,8 @@ function OnePage({
   useAutoScroll(article, auto, undefined, panes);
   useHeardInView(article, text.voice);
   useRecitedInView(article, recited, panes, text.page);
+  // The column has its neighbours; here each turn would wait for the page.
+  useReadAhead(turnPaths(text.page.page + 1));
   return (
     <PageText {...text} article={article} advance={Boolean(auto?.next)} onSelected={revealRow} />
   );

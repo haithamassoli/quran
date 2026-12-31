@@ -41,8 +41,8 @@ export function useReadAhead(paths: string[]) {
 }
 
 /**
- * What a turn of the tafsir mode to [page] waits for: the page, then its text in each of [books]. Those downloaded are
- * on this device already.
+ * What a turn to [page] waits for where it is read as text: the page, then in the tafsir mode its text in each of
+ * [books]. Those downloaded are on this device already.
  */
-export const turnPaths = (page: number, books: number[]) =>
+export const turnPaths = (page: number, books: number[] = []) =>
   page > 604 ? [] : [textPath(page), ...books.filter(bundled).map((book) => bookPath(book, page))];

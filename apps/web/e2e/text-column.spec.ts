@@ -107,28 +107,41 @@ for (const [mode, name] of [
     expect(drawing()).toBeGreaterThan(0);
   });
 
-test("the tafsir mode asks for the next page ahead, and at the turn again for what did not come", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await reader(page, { "reader-mode": "tafsir" });
-  let offline = true;
-  const asked: string[] = [];
-  await page.route(/\/api\/mushaf\/(page|tafsir\/1)\/4$/, (route) => {
-    asked.push(new URL(route.request().url()).pathname);
-    return offline ? route.abort("internetdisconnected") : route.fallback();
-  });
-  await page.goto("/page/3");
-  const next = ["/api/mushaf/page/4", "/api/mushaf/tafsir/1/4"];
-  await expect.poll(() => asked).toEqual(next);
-  await expect(page.getByText("تفسير الآية ٥")).toBeVisible();
-  await expect(button(page, "إعادة المحاولة")).toHaveCount(0);
+for (const { mode, stored, next, shown } of [
+  {
+    mode: "the tafsir mode",
+    stored: { "reader-mode": "tafsir" },
+    next: ["/api/mushaf/page/4", "/api/mushaf/tafsir/1/4"],
+    shown: ["تفسير الآية ٥", "تفسير الآية ٧"],
+  },
+  {
+    mode: "a page of text",
+    stored: { "reader-vertical": "0" },
+    next: ["/api/mushaf/page/4"],
+    shown: ["نص3-1", "نص4-1"],
+  },
+])
+  test(`${mode} asks for the next page ahead, and at the turn again for what did not come`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await reader(page, stored);
+    let offline = true;
+    const asked: string[] = [];
+    await page.route(/\/api\/mushaf\/(page|tafsir\/1)\/4$/, (route) => {
+      asked.push(new URL(route.request().url()).pathname);
+      return offline ? route.abort("internetdisconnected") : route.fallback();
+    });
+    await page.goto("/page/3");
+    await expect.poll(() => asked).toEqual(next);
+    await expect(page.getByText(shown[0] ?? "")).toBeVisible();
+    await expect(button(page, "إعادة المحاولة")).toHaveCount(0);
 
-  offline = false;
-  await page.keyboard.press("ArrowLeft");
-  await expect(page.getByText("تفسير الآية ٧")).toBeVisible();
-  expect(asked).toEqual([...next, ...next]);
-});
+    offline = false;
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByText(shown[1] ?? "")).toBeVisible();
+    expect(asked).toEqual([...next, ...next]);
+  });
 
 test("the column goes on from page to page both ways, and a page asked for opens at its top", async ({
   page,
