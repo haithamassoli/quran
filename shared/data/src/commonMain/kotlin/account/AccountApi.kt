@@ -4,6 +4,9 @@ import com.haithamassoli.aywabayan.core.sync.SYNC_VERSION
 import com.haithamassoli.aywabayan.core.sync.SyncAnswer
 import com.haithamassoli.aywabayan.core.sync.SyncRequest
 import io.ktor.client.HttpClient
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.retry
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
@@ -13,6 +16,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.utils.unwrapCancellationException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -215,8 +219,18 @@ private fun HttpRequestBuilder.takesItsTime(body: String) {
     }
     retry {
         retryOnServerErrors(RETRIES)
-        // Another try may find a line where the last one held on to a dead one. A long body has waited long enough by then.
-        retryOnException(RETRIES, retryOnTimeout = more == 0)
+        retryOnExceptionIf(RETRIES) { _, error ->
+            when (error.unwrapCancellationException()) {
+                // After [LONGEST] the line is too slow, and the same again would keep the radio on for as long.
+                is HttpRequestTimeoutException, is CancellationException -> false
+
+                // Another try may find a line where the last one held on to a dead one. A long body has waited long
+                // enough by then.
+                is SocketTimeoutException, is ConnectTimeoutException -> more == 0
+
+                else -> true
+            }
+        }
         exponentialDelay()
     }
 }

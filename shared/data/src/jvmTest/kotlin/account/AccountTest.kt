@@ -35,6 +35,11 @@ import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.wird.DataStoreWirdRepository
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +61,7 @@ import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -65,7 +71,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /** The sync of whole devices: the real database, the settings' format and the requests, against the server's rules. */
 class AccountTest {
@@ -460,7 +465,7 @@ class AccountTest {
                 val syncs = List(2) { launch { phone.account.syncs.run() } }
                 asked.await()
                 val leaving = async { leave() }
-                assertEquals(AccountResult.DONE, leaving.within(20.seconds, answered))
+                assertEquals(AccountResult.DONE, leaving.before(answered))
                 syncs.joinAll()
                 assertEquals(AccountState.SignedOut, phone.account.state.value)
                 assertEquals(listOf("آية الكرسي"), phone.notes())
@@ -481,7 +486,7 @@ class AccountTest {
             server.exchanging = { goesOn.await() }
             val before = server.exchanges
             val leaving = async { slow.account.signOut(erase = true) }
-            assertEquals(AccountResult.UNSENT, leaving.within(20.seconds, goesOn))
+            assertEquals(AccountResult.UNSENT, leaving.before(goesOn))
             assertEquals(1, slow.notes().size)
 
             slow.settle()
@@ -503,6 +508,27 @@ class AccountTest {
             phone.account.syncs.run()
             val sending = assertNotNull(server.limits["/api/mutation"])
             assertTrue(assertNotNull(sending.socketTimeoutMillis) > assertNotNull(answering.socketTimeoutMillis))
+        }
+
+    /** It would keep the radio on for as long again, on a line that is too slow. */
+    @Test
+    fun aSyncThatTookTheLongestIsNotTriedAgainAtOnce() =
+        runBlocking {
+            var asked = 0
+            val client =
+                HttpClient(
+                    MockEngine {
+                        asked++
+                        throw HttpRequestTimeoutException(it)
+                    },
+                ) {
+                    install(HttpRequestRetry)
+                    install(HttpTimeout)
+                }
+            val api = AccountApi(AccountServer(deployment = "test", scheme = "aywabayan"), lazyOf(client))
+            val failure = assertFailsWith<AccountFailure> { api.exchange(READER, emptyList()) }
+            assertEquals(AccountFailure.Reason.OFFLINE, failure.reason)
+            assertEquals(1, asked)
         }
 
     @Test
@@ -705,11 +731,9 @@ class AccountTest {
         }
     }
 
-    /** What came of it before the server [answers], which it does in the end: a test that fails must not hang. */
-    private suspend fun <T> Deferred<T>.within(
-        time: Duration,
-        answers: CompletableDeferred<Unit>,
-    ): T? = withTimeoutOrNull(time) { await() }.also { answers.complete(Unit) }
+    /** What came of it before the server [answers]. One that waits for that gets it in the end, and fails, not hangs. */
+    private suspend fun <T> Deferred<T>.before(answers: CompletableDeferred<Unit>): T? =
+        withTimeoutOrNull(2.minutes) { await() }.also { answers.complete(Unit) }
 
     private companion object {
         const val READER = "reader"
