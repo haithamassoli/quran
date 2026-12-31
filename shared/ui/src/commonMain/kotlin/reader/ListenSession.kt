@@ -45,8 +45,11 @@ internal class ListenSession(
     /** What sounds now. */
     private var clip: WordAudioPlayer? = null
 
-    /** How much of the ayah has been heard, from 0 to 1. No state tells when it changes: read it for each frame. */
-    val progress: Float get() = clip?.progress ?: 0f
+    /**
+     * How much of the ayah has been heard, from 0 to 1. No state tells when it grows: ask again while it plays. Paused it
+     * is 0, for the ayah then starts over, and that is a state: who read it last is told.
+     */
+    val progress: Float get() = if (paused) 0f else clip?.progress ?: 0f
 
     /** What the step on now runs in: to go to another ayah cuts it short, and [play] goes on from there. */
     private var running: Job? = null

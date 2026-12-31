@@ -80,6 +80,7 @@ import {
 import { leftPage, rememberPage } from "./place";
 import { ahead, preload, savesData } from "./preload";
 import { within } from "./prepare";
+import { readerRuns } from "./recover";
 import {
   type Door,
   forgetDoor,
@@ -279,6 +280,7 @@ async function start(surah?: number): Promise<Start | null> {
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
   const t = useFirstTranslations("Reader");
+  useEffect(readerRuns, []);
   useEffect(watchImports, []);
   const [initial, set] = useState<Start | null>();
   const [error, fail] = useState(false);
