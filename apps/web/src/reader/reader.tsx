@@ -50,7 +50,15 @@ import { hintedPage } from "./page-hint";
 import { type PageSize, useEnlarges } from "./page-size";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
-import { Alone, askForLetters, Continuous, loadPage, prefetchPage, Retry } from "./pages";
+import {
+  Alone,
+  askForLetters,
+  Continuous,
+  loadPage,
+  prefetchPage,
+  prepareReturn,
+  Retry,
+} from "./pages";
 import {
   AutoScrollBar,
   AyahSheet,
@@ -252,10 +260,13 @@ async function start(surah?: number): Promise<Start | null> {
   ]);
   const number = found.page;
   const mode = opensIn();
-  const page = await (drawsPage(mode) ? loadPage : loadText)(
+  // The listening screen shows the text of the page alone, and the page only once the reader leaves it.
+  const listens = mode === "listening";
+  const page = await (drawsPage(mode) && !listens ? loadPage : loadText)(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
-  askForLetters(showsText(mode) ? "Hafs" : "Markers");
+  askForLetters(showsText(mode) || listens ? "Hafs" : "Markers");
+  if (listens && drawsPage(savedMode(recall("reader-mode")))) prepareReturn(page.page);
   // The reader writes its page into the address as it turns them: a reload of that address is the same visit going
   // on, not a link.
   const linked = place !== undefined && !entry;
@@ -795,6 +806,8 @@ function Session({ initial, opening }: { initial: Start; opening?: "tour" | "new
           if (initial.linked && first)
             made.cue(first.surah, first.ayah, initial.address?.reciter, first.page);
           apply("listening", !lent.current);
+          // The numbers of the ayahs on the page to go back to (`prepareReturn`), which would have kept the code back.
+          if (drawsPage(mode)) document.fonts.load("1em Markers").catch(() => {});
         },
         () => {},
       )
