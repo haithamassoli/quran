@@ -1,6 +1,16 @@
 import { wahyBooks } from "@/reader/study/catalog";
 import { askUpstream, relayed } from "../../../relay";
 
+/**
+ * The wait that [headers] ask for, in whole seconds, or 0. A date counts from the clock of the server that wrote it:
+ * only here are both of its headers at hand, since the browser sees the date of our own answer.
+ */
+function secondsToWait(headers: Headers) {
+  const said = headers.get("retry-after") ?? "";
+  const since = Date.parse(headers.get("date") ?? "") || Date.now();
+  return Math.ceil(Math.max(0, Number(said) || (Date.parse(said) - since) / 1000 || 0));
+}
+
 // Wahy's public reader doesn't grant cross-origin access. Only forward a catalog
 // ID and canonical chapter number. No reader queries, credentials or pack data.
 export async function GET(request: Request, context: RouteContext<"/api/tafsir/[source]/[surah]">) {
@@ -18,8 +28,10 @@ export async function GET(request: Request, context: RouteContext<"/api/tafsir/[
       return relayed(result.body, "application/json", 86400);
     }
     // For how long Wahy wants to be left alone: every reader of the web app asks it from here.
-    const wait = result.headers.get("retry-after");
-    if (wait) return new Response(null, { status: 503, headers: { "Retry-After": wait } });
+    const wait = secondsToWait(result.headers);
+    if (wait > 0) {
+      return new Response(null, { status: 503, headers: { "Retry-After": String(wait) } });
+    }
   } catch {
     // The UI offers a retry without exposing upstream errors.
   }
