@@ -832,6 +832,11 @@ test("listen repeats the selected recording then offers recitation without openi
     requests.push(route.request().url());
     return route.fulfill({ contentType: "audio/wav", body: clip });
   });
+  // Where the ayahs stand is counted from the catalog, not looked up in the text of the whole Quran.
+  let texts = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/texts/ayahs")) texts++;
+  });
   await trainingPage(page);
   await openTool(page, "استمع وردّد");
   const reciters = page.getByRole("combobox", { name: "القارئ" });
@@ -844,6 +849,9 @@ test("listen repeats the selected recording then offers recitation without openi
   expect(requests).toEqual(
     Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
   );
+  await button(page, "ابدأ التسميع").click();
+  await expect(button(page, "بدء التسميع")).toBeVisible();
+  expect(texts).toBe(0);
 });
 
 /** Al-Minshawi's download, of which these tests need one ayah. */

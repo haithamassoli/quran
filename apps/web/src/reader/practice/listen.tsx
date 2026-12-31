@@ -27,16 +27,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { counted, formatNumber } from "@/lib/format";
-import { readData } from "../data";
 import { isComplete, listReciters } from "../listening/reciters";
 import { Mushaf } from "../mushaf";
 import { forget } from "../opening";
 import { pageOf } from "../page-of";
 import { decodeLines, loadPage, Retry } from "../pages";
-import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
-import type { Ayah, Catalog, ReaderPage } from "../types";
-import { useRead } from "../use-read";
+import type { Catalog, ReaderPage } from "../types";
 import { inPassage, passages } from "./exercise";
 import { NumberField } from "./fields";
 import { Guided } from "./guided";
@@ -322,7 +319,6 @@ export function Listen({
   const t = useTranslations("Training");
   const practice = useTranslations("Practice");
   const reading = useTranslations("Reader");
-  const study = useTranslations("Study");
   const hideId = useId();
   const { hideGuides, hideNumbers } = usePracticeSettings();
   const [range, setRange] = useState(
@@ -343,8 +339,6 @@ export function Listen({
   const done = phase === "done";
   const running = !setup && !done;
   const yours = phase === "gap";
-  // For the recitation in a sheet, which may take more pages than this one: asked for ahead, it is a large file.
-  const rows = useRead((signal) => readData<Ayah[]>("texts/ayahs", signal), !onRecite);
 
   const { number, shown, failed, turnTo, retry } = useShownPage(page);
   const asked = useRef(0);
@@ -862,25 +856,7 @@ export function Listen({
           </div>
         </div>
       </div>
-      {reciting &&
-        (rows.data ? (
-          <Guided
-            rows={rows.data}
-            range={range}
-            catalog={catalog}
-            close={() => setReciting(false)}
-          />
-        ) : (
-          <Sheet title={practice("recite")} onClose={() => setReciting(false)}>
-            {rows.failed ? (
-              <Retry retry={rows.retry} />
-            ) : (
-              <p role="status" className="p-4">
-                {study("loading")}
-              </p>
-            )}
-          </Sheet>
-        ))}
+      {reciting && <Guided range={range} catalog={catalog} close={() => setReciting(false)} />}
     </dialog>,
     document.body,
   );

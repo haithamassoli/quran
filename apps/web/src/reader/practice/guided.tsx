@@ -3,21 +3,27 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { readData } from "../data";
 import { Mushaf } from "../mushaf";
+import { pageOf } from "../page-of";
 import { decodeLines, loadPage, Retry } from "../pages";
 import { Sheet } from "../sheet";
-import type { Ayah, Catalog, ReaderPage, Word } from "../types";
+import type { Catalog, ReaderPage, Word } from "../types";
 import { inPassage, visibility } from "./exercise";
 import { Recitation, type Warnings } from "./recitation";
 import { usePracticeSettings } from "./settings";
 
+/** The page of the ayah [key], which only an older catalog has to look up (page-of.ts). */
+async function placeOf(catalog: Catalog, key: number) {
+  const page = await pageOf(catalog, Math.floor(key / 1000), key % 1000);
+  if (!page) throw new Error("No page");
+  return page;
+}
+
 // A guided passage may span pages. Leave the reader's position and the quiz underneath untouched.
 export function Guided({
-  rows,
   range,
   catalog,
   close,
 }: {
-  rows: Ayah[];
   range: MemorizationPassage;
   catalog: Catalog;
   close: () => void;
@@ -33,19 +39,18 @@ export function Guided({
   const [hint, setHint] = useState<number>();
   const hints = useRef<(key: number) => boolean>(() => false);
   const { track, hideGuides, hideNumbers } = usePracticeSettings();
-  const target = rows.find(
-    (r) => r.key === (place ? Math.floor(place / 1000) : range.surah * 1000 + range.fromAyah),
-  )?.page;
+  const heard = place ? Math.floor(place / 1000) : range.surah * 1000 + range.fromAyah;
   useEffect(() => {
     if (!hint) return;
     const id = window.setTimeout(() => setHint(undefined), 2000);
     return () => clearTimeout(id);
   }, [hint]);
   useEffect(() => {
-    if (failed || !target) return;
+    if (failed) return;
     let active = true;
     // Memorization draws the page from its line images (pages.tsx decodeLines).
-    loadPage(target)
+    placeOf(catalog, heard)
+      .then(loadPage)
       .then((p) => decodeLines(p).then(() => p))
       .then(
         (p) => {
@@ -58,13 +63,17 @@ export function Guided({
     return () => {
       active = false;
     };
-  }, [target, failed]);
+  }, [heard, catalog, failed]);
   useEffect(() => {
     if (failed || passage) return;
     const controller = new AbortController();
     async function load() {
       const within = inPassage(range);
-      const numbers = [...new Set(rows.filter(within).map((r) => r.page))];
+      const [first, last] = await Promise.all([
+        placeOf(catalog, range.surah * 1000 + range.fromAyah),
+        placeOf(catalog, range.surah * 1000 + range.toAyah),
+      ]);
+      const numbers = Array.from({ length: last - first + 1 }, (_, i) => first + i);
       const pages: ReaderPage[] = [];
       // Fetch word boxes without decoding line images for the entire surah.
       for (let i = 0; i < numbers.length; i += 4) {
@@ -81,7 +90,7 @@ export function Guided({
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [failed, passage, rows, range]);
+  }, [failed, passage, catalog, range]);
   if (failed || !passage || !page)
     return (
       <Sheet title={t("Practice.recite")} onClose={close}>

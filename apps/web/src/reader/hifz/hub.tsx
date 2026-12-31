@@ -494,13 +494,7 @@ export function Hifz({
           )}
         </div>
       </Sheet>
-      {range && (
-        <WithAyahs>
-          {(rows) => (
-            <Guided rows={rows} range={range} catalog={catalog} close={() => setRange(undefined)} />
-          )}
-        </WithAyahs>
-      )}
+      {range && <Guided range={range} catalog={catalog} close={() => setRange(undefined)} />}
       {compared && (
         <SimilarSheet
           catalog={catalog}
