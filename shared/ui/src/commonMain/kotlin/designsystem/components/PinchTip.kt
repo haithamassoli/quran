@@ -1,11 +1,11 @@
 package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,7 +64,8 @@ import kotlin.math.sqrt
  * The tip that teaches the pinch, once, under the top bar of a page whose text it sizes: two fingertips that part
  * and meet on a tonal circle, «تلميح» and the sentence, and a close button. It arrives a moment after the page, so
  * the reader first sees where they are, settling down from the bar; it leaves upwards when closed or once the
- * reader has pinched. Screen readers hear it as it arrives. The fingertips rest under reduced motion.
+ * reader has pinched. Screen readers hear it as it arrives. The fingertips show the pinch a few times and then rest, as
+ * they do from the start under reduced motion; they move again when the tip arrives again.
  *
  * @param visible whether the reader still has to see it; it shows after [ARRIVAL_DELAY_MS] the first time.
  */
@@ -199,22 +200,24 @@ private fun PinchFingers(
     modifier: Modifier = Modifier,
 ) {
     val still = rememberReducedMotion()
-    val spread =
-        if (still) {
-            null
-        } else {
-            rememberInfiniteTransition()
-                .animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(PINCH_MS), RepeatMode.Reverse),
-                )
-        }
+    val spread = remember { Animatable(if (still) REST else 0f) }
+    LaunchedEffect(still) { if (still) spread.snapTo(REST) else spread.pinch() }
     Canvas(modifier) {
         // Eased in and out, so the fingers linger apart and together as a hand does.
-        val t = spread?.value?.let { it * it * (3 - 2 * it) } ?: REST
+        val t = spread.value.let { it * it * (3 - 2 * it) }
         drawFingers(color, t)
     }
+}
+
+/**
+ * Parts the fingers [PINCHES] times, from together, and lets them rest. Not for as long as the tip is there: a reader may
+ * read on under it, and on iOS each of these frames draws the whole window again.
+ */
+internal suspend fun Animatable<Float, AnimationVector1D>.pinch() {
+    snapTo(0f)
+    // Each time they part and meet again, but for the last: from there they go to their rest.
+    animateTo(1f, repeatable(PINCHES * 2 - 1, tween(PINCH_MS), RepeatMode.Reverse))
+    animateTo(REST, tween(PINCH_MS))
 }
 
 private fun DrawScope.drawFingers(
@@ -245,8 +248,11 @@ private const val ARRIVAL_DELAY_MS = 700L
 
 private const val PINCH_MS = 1100
 
-// Halfway open: the still picture still reads as two fingers.
-private const val REST = 0.6f
+// Enough to see what they do after reading the sentence beside them.
+private const val PINCHES = 3
+
+// A little over halfway open: the still picture still reads as two fingers.
+private const val REST = 0.57f
 
 // The card slides in from a third of its height above where it rests, and back up as it goes.
 private const val SLIDE_FRACTION = 3
