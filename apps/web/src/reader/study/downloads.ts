@@ -4,10 +4,10 @@ import { forgetBook, prepareBooks } from "../tafsir-search/client";
 import type { Ayah, Catalog } from "../types";
 import { type ExtraBook, isFromQuranpedia, isHosted } from "./catalog";
 import { alone, chapters, complete, installedBooks, result, transaction } from "./tafsir-db";
-import { type Chapter, fetchPatiently, parseChapter } from "./wahy";
+import { askPatiently, type Chapter, fetchChapter, parseChapter } from "./wahy";
 
-// Wahy is someone else's server: do not ask it for more at once.
-const atOnce = 4;
+// Wahy is someone else's server, and more at once gain little.
+const atOnce = 3;
 
 /** A downloaded book's passages for [ayahs], by ayah key; it fails when a chapter is not on this device. */
 export async function readInstalled(
@@ -117,22 +117,28 @@ async function downloadChapters(
   catalog: Catalog,
   progress: (percent: number) => void,
 ) {
-  const pending = [...catalog.surahs];
   let count = 0;
   let saved = 0;
   // One chapter that fails for good stops the others, and nothing of the book is written after that.
   const failure = new AbortController();
+  const { signal } = failure;
+  const save = async (
+    { surah, count: last }: Catalog["surahs"][number],
+    ask: (url: string) => ReturnType<typeof fetchChapter>,
+  ) => {
+    const data = parseChapter(await ask(`/api/tafsir/${book}/${surah}`), last);
+    signal.throwIfAborted();
+    await saveChapter(book, surah, data);
+    count += Object.keys(data.verses).length;
+    saved++;
+    progress(Math.round((100 * saved) / catalog.surahs.length));
+  };
+  const [first, ...pending] = catalog.surahs;
+  // A short one, alone: a reader without a connection hears of it at once.
+  if (first) await save(first, (url) => fetchChapter(url, signal));
+  const ask = askPatiently(signal);
   const worker = async () => {
-    for (let next = pending.shift(); next; next = pending.shift()) {
-      const { surah, count: last } = next;
-      const url = `/api/tafsir/${book}/${surah}`;
-      const data = parseChapter(await fetchPatiently(url, failure.signal, () => saved > 0), last);
-      failure.signal.throwIfAborted();
-      await saveChapter(book, surah, data);
-      count += Object.keys(data.verses).length;
-      saved++;
-      progress(Math.round((100 * saved) / catalog.surahs.length));
-    }
+    for (let next = pending.shift(); next; next = pending.shift()) await save(next, ask);
   };
   const workers = Array.from({ length: atOnce }, worker);
   try {

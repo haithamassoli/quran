@@ -93,7 +93,7 @@ it("saves chapters that arrive in any order under their own surah, holding a few
     return chapter(surah);
   });
   await download((percent) => progress.push(percent));
-  expect(most).toBe(4);
+  expect(most).toBe(3);
   for (const { surah } of surahs) {
     expect(db.chapters.get(surah)).toEqual({ passages: { 1: `نص ${surah}` }, verses: { 1: 1 } });
   }
@@ -128,6 +128,45 @@ it("asks again only for the chapters that an outage cost", async () => {
   await download();
   expect(arrived.sort((a, b) => a - b)).toEqual(surahs.map(({ surah }) => surah));
   expect(db.complete).toContain(81);
+});
+
+it("asks for one at a time after a refusal, and not before the server wants to be asked", async () => {
+  // A server that allows one request at a time: it answers any other with 429 and a time to wait.
+  let running = 0;
+  let refused = 0;
+  let quietUntil = 0;
+  serve(async (surah) => {
+    expect(Date.now()).toBeGreaterThanOrEqual(quietUntil);
+    if (running) {
+      refused++;
+      // Those that were on their way with it could not know.
+      setTimeout(() => {
+        quietUntil = Date.now() + 9_000;
+      });
+      return new Response(null, { status: 503, headers: { "Retry-After": "10" } });
+    }
+    running++;
+    await after(100);
+    running--;
+    return chapter(surah);
+  });
+  const start = Date.now();
+  await download();
+  expect(db.complete).toContain(81);
+  expect(refused).toBe(2);
+  // Both that were refused wait at the same time.
+  expect(Date.now() - start).toBeLessThan(114 * 100 + 20_000);
+});
+
+it("leaves a server alone that wants more time than a reader has", async () => {
+  const { asked } = serve(async (surah) =>
+    surah < 50
+      ? chapter(surah)
+      : new Response(null, { headers: { "Retry-After": "3600" }, status: 503 }),
+  );
+  await expect(download()).rejects.toThrow("Download failed");
+  expect(asked.length).toBe(new Set(asked).size);
+  expect(db.chapters.size).toBe(0);
 });
 
 it("gives up on a connection that stays away, at once when nothing has arrived, and leaves nothing", async () => {

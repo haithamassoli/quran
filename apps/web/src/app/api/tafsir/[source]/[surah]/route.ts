@@ -17,6 +17,9 @@ export async function GET(request: Request, context: RouteContext<"/api/tafsir/[
     if (result.ok && result.headers.get("content-type")?.startsWith("application/json")) {
       return relayed(result.body, "application/json", 86400);
     }
+    // For how long Wahy wants to be left alone: every reader of the web app asks it from here.
+    const wait = result.headers.get("retry-after");
+    if (wait) return new Response(null, { status: 503, headers: { "Retry-After": wait } });
   } catch {
     // The UI offers a retry without exposing upstream errors.
   }

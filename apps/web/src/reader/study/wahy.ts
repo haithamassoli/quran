@@ -37,30 +37,70 @@ export function parseChapter(data: Record<string, Entry>, last: number): Chapter
   return { passages, verses };
 }
 
-// 2 + 4 + 8 + 16 seconds: long enough for a tunnel, and for a server that is asked too much.
+// 2 + 4 + 8 + 16 seconds: long enough for a tunnel.
 const pauses = [2_000, 4_000, 8_000, 16_000];
+
+// Nobody watches a download stand still for longer; a server that wants more is left alone.
+const longestWait = 60_000;
 
 // A long chapter on a slow line that others share may take minutes: only one that brings nothing for this long fails.
 const stall = 30_000;
 
 /**
- * Fetches the chapter at [url], and asks again after longer and longer pauses when that fails: the chapters that have
- * arrived are not lost for one that has not. While nothing [hasBegun] to arrive there is nothing to lose, and a reader
- * without a connection hears of it at once.
+ * Asks for the chapters of one book, until [signal] is aborted: side by side until a request fails, and one at a time
+ * from then on, which is all that a server that is asked too much may want. That chapter alone is asked for again,
+ * after longer and longer pauses.
  */
-export async function fetchPatiently(url: string, signal: AbortSignal, hasBegun: () => boolean) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await fetchChapter(url, signal);
-    } catch (error) {
-      const pause = pauses[attempt];
-      if (signal.aborted || pause === undefined || !hasBegun()) throw error;
-      await waited(pause, signal);
+export function askPatiently(signal: AbortSignal) {
+  let isSideBySide = true;
+  // Those that failed together wait together: once one of them has its answer, the others need no pause of their own.
+  let isWellAgain = false;
+  let turn: Promise<unknown> = Promise.resolve();
+  async function askAgain(url: string, first: unknown) {
+    let failure = first;
+    for (let failures = first ? 1 : 0; ; failures++) {
+      if (failure) {
+        const pause = pauses[failures - 1];
+        const wait = failure instanceof Unanswered ? failure.wait : 0;
+        if (signal.aborted || pause === undefined || wait > longestWait) throw failure;
+        await waited(Math.max(pause, wait), signal);
+      }
+      try {
+        return await fetchChapter(url, signal);
+      } catch (error) {
+        failure = error;
+      }
     }
+  }
+  return async (url: string) => {
+    let failure: unknown;
+    if (isSideBySide) {
+      try {
+        return await fetchChapter(url, signal);
+      } catch (error) {
+        isSideBySide = false;
+        failure = error;
+      }
+    }
+    const answer = turn.then(() => askAgain(url, isWellAgain ? undefined : failure));
+    turn = answer.then(
+      () => {
+        isWellAgain = true;
+      },
+      () => {},
+    );
+    return answer;
+  };
+}
+
+/** The server's refusal, and for how many milliseconds it wants to be left alone. */
+class Unanswered extends Error {
+  constructor(readonly wait: number) {
+    super("Download failed");
   }
 }
 
-async function fetchChapter(url: string, signal: AbortSignal) {
+export async function fetchChapter(url: string, signal: AbortSignal) {
   // One controller for both reasons to stop: Safari has AbortSignal.any only from 17.4.
   const controller = new AbortController();
   const stop = () => controller.abort(new Error("Stalled"));
@@ -70,7 +110,8 @@ async function fetchChapter(url: string, signal: AbortSignal) {
   let timer = setTimeout(stop, stall);
   try {
     const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok || !response.body) throw new Error("Download failed");
+    if (!response.ok || !response.body)
+      throw new Unanswered(1000 * (Number(response.headers.get("retry-after")) || 0));
     const arriving = response.body.pipeThrough(
       new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
         transform(piece, stream) {
