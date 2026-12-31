@@ -85,8 +85,15 @@ export function segmentStudyText(raw: string): Segmented {
 
 // Parsing and segmenting الطبري's longest entry takes a while, and the tafsir mode draws every entry of a page again
 // whenever the page re-renders: each text is cut once. The texts of a few pages stay; older ones go first.
+//
+// Their number alone does not bound the memory: a cut text takes about 25 bytes a character, and 256 of الطبري's have
+// 3.6 million. The page being read has to fit, or drawing it again would cut all of it again. With the six bundled
+// books the longest page has 394,000 characters and the longest two in a row 594,000; with «البحر المحيط» beside them
+// a page has up to 514,000.
 const cache = new Map<string, Segmented>();
 const CACHED = 256;
+const CACHED_LENGTH = 600_000;
+let cachedLength = 0;
 
 export function segmented(raw: string): Segmented {
   const found = cache.get(raw);
@@ -97,7 +104,13 @@ export function segmented(raw: string): Segmented {
   }
   const made = segmentStudyText(raw);
   cache.set(raw, made);
-  if (cache.size > CACHED) cache.delete(cache.keys().next().value as string);
+  cachedLength += raw.length;
+  for (const oldest of cache.keys()) {
+    // The text just cut stays, however long it is.
+    if (oldest === raw || (cache.size <= CACHED && cachedLength <= CACHED_LENGTH)) break;
+    cache.delete(oldest);
+    cachedLength -= oldest.length;
+  }
   return made;
 }
 

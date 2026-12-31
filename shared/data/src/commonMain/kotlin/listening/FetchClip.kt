@@ -1,34 +1,30 @@
 package com.haithamassoli.aywabayan.data.listening
 
-import com.haithamassoli.aywabayan.data.network.downloadClient
 import com.haithamassoli.aywabayan.data.network.streamingClient
+import com.haithamassoli.aywabayan.data.study.discardDownload
+import com.haithamassoli.aywabayan.data.study.downloadResuming
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
-import io.ktor.utils.io.ByteReadChannel
-import io.ktor.utils.io.readAvailable
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import okio.BufferedSink
 import okio.FileSystem
 import okio.IOException
 import okio.Path
 
-private const val CLIP_TIMEOUT = 30_000L
-private const val BUFFER = 64 * 1024
+// Only a stalled transfer fails, never a long one: the longest ayah has 4 MB, which take a minute at 0.5 Mbps. The limit
+// is short because a listener waits for the ayah, and it is tried three times.
+private val audioClient by lazy { streamingClient(STALL_MS) }
 
-private val audioClient by lazy { downloadClient(CLIP_TIMEOUT) }
-
-// A surah can be over 100 MB: only a stalled transfer fails, never a long one.
-private val surahClient by lazy { streamingClient(CLIP_TIMEOUT) }
+private const val STALL_MS = 10_000L
 
 /** Never cache an HTML error page or interrupted transfer as an offline ayah. */
-internal suspend fun fetchClip(url: String): ByteArray {
-    val response = audioClient.get(url)
+internal suspend fun fetchClip(
+    url: String,
+    http: HttpClient = audioClient,
+): ByteArray {
+    val response = http.get(url)
     val bytes = response.body<ByteArray>()
     val length = response.contentLength()
     val truncated = length != null && length != bytes.size.toLong()
@@ -46,8 +42,12 @@ internal suspend fun fetchText(url: String): String {
 
 /**
  * Streams a surah to [target] through a partial file beside it, so memory stays flat and the file only appears once
- * it is whole. [progress] goes up to 1 when the server says how long the surah is. The same checks as [fetchClip] keep
- * an error page or a cut transfer out of the offline recitations.
+ * it is whole. [progress] goes up to 1 when the server says how long the surah is. An error page or a cut transfer
+ * stays out of the offline recitations, as with [fetchClip].
+ *
+ * What arrived before the connection was lost stays in the partial file, and the next call goes on from there:
+ * a surah of 100 MB would never come over a link that is cut every 40. Whoever counts the downloads leaves it out
+ * ([PARTIAL_SUFFIX]) and removes it in the end ([SurahRecitations]).
  */
 internal suspend fun fetchFile(
     url: String,
@@ -55,68 +55,34 @@ internal suspend fun fetchFile(
     progress: suspend (Float) -> Unit,
 ) {
     val files = FileSystem.SYSTEM
-    val partial = target.parent!! / "${target.name}$PARTIAL_SUFFIX"
+    val partial = partialOf(target)
     files.createDirectories(target.parent!!)
+    var isCut = false
     try {
-        surahClient.prepareGet(url).execute { response ->
-            if (response.status != HttpStatusCode.OK) throw IOException("Audio unavailable: ${response.status.value}")
-            val length = response.contentLength()
-            val report = inPercents(length, progress)
-            val written = files.write(partial) { copyAudio(response.bodyAsChannel(), this, report) }
-            if (written == 0L || (length != null && length != written)) throw IOException("Incomplete audio response")
-        }
+        isCut = !downloadResuming(url, partial, inPercents(progress), keep = true, accepts = ::isMp3)
+        if (isCut) throw IOException("Incomplete audio response")
         files.atomicMove(partial, target)
     } finally {
-        files.delete(partial)
+        // A reader who stops the download wants no more of it, and a full disk needs the room.
+        if (!isCut) discardDownload(partial)
     }
 }
 
-/** Copies a response body that opens like an MP3, and returns how many bytes it held. */
-private suspend fun copyAudio(
-    channel: ByteReadChannel,
-    sink: BufferedSink,
-    progress: suspend (Long) -> Unit,
-): Long {
-    val buffer = ByteArray(BUFFER)
-    var filled = 0
-    var read = 0
-    // A slow link may hand over the first bytes one at a time: judge the header once it is whole.
-    while (filled <= HEADER && read >= 0) {
-        read = channel.readAvailable(buffer, filled, buffer.size - filled)
-        if (read > 0) filled += read
-    }
-    if (filled > 0 && !isMp3(buffer.copyOf(filled))) throw IOException("Not an audio response")
-    sink.write(buffer, 0, filled)
-    var written = filled.toLong()
-    while (read >= 0) {
-        currentCoroutineContext().ensureActive()
-        read = channel.readAvailable(buffer, 0, buffer.size)
-        if (read > 0) {
-            sink.write(buffer, 0, read)
-            written += read
-            progress(written)
-        }
-    }
-    return written
-}
+internal fun partialOf(target: Path) = target.parent!! / "${target.name}$PARTIAL_SUFFIX"
 
-/** Reports the bytes written of [length] at each new percent: a surah arrives in thousands of pieces. */
-private fun inPercents(
-    length: Long?,
-    progress: suspend (Float) -> Unit,
-): suspend (Long) -> Unit {
-    if (length == null || length <= 0) return {}
-    var shown = 0L
-    return { written ->
-        val percent = (written * PERCENT / length).coerceAtMost(PERCENT)
-        if (percent > shown) {
+/** Reports each new percent: a surah arrives in thousands of pieces. It goes back when a surah has to start again. */
+private fun inPercents(progress: suspend (Float) -> Unit): suspend (Float) -> Unit {
+    var shown = 0
+    return { fraction ->
+        val percent = (fraction * PERCENT).toInt()
+        if (percent != shown) {
             shown = percent
             progress(percent.toFloat() / PERCENT)
         }
     }
 }
 
-private const val PERCENT = 100L
+private const val PERCENT = 100
 
 private const val FRAME_START = 0xff
 private const val FRAME_MASK = 0xe0
