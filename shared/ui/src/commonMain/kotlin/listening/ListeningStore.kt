@@ -29,6 +29,7 @@ internal class ListeningStore(
     private val library: ListeningLibrary,
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<ListeningState>,
+    private val inBackgroundTime: suspend (suspend () -> Boolean) -> Boolean = { it() },
 ) {
     /**
      * The last job of each reciter, whatever it does: the next one waits for it. While the reciter's queue has a
@@ -110,19 +111,22 @@ internal class ListeningStore(
                 // A cancelled download may still be writing until its next suspension point, and a per-surah
                 // reciter's partial file is outside the disk lock: its cleanup could delete this one's.
                 previous.awaitStopped()
+                // Around the whole queue: iOS could stop the app in a gap between two surahs.
                 val done =
-                    attempt {
-                        // Counted again: the writer before may have finished a file it never reported, and the first
-                        // count of all may not have come yet.
-                        val saved = counted(reciter)
-                        update(reciter) { it.copy(saved = saved) }
-                        update(reciter) { status -> status.copy(queue = status.queue.filterNot(status::has)) }
-                        while (true) {
-                            val surah = status(reciter).queue.firstOrNull() ?: break
-                            fetch(reciter, surah)
-                        }
+                    inBackgroundTime {
+                        attempt {
+                            // Counted again: the writer before may have finished a file it never reported, and the
+                            // first count of all may not have come yet.
+                            val saved = counted(reciter)
+                            update(reciter) { it.copy(saved = saved) }
+                            update(reciter) { status -> status.copy(queue = status.queue.filterNot(status::has)) }
+                            while (true) {
+                                val surah = status(reciter).queue.firstOrNull() ?: break
+                                fetch(reciter, surah)
+                            }
+                        } != null
                     }
-                update(reciter) { if (done == null) it.givenUp() else it.rested() }
+                update(reciter) { if (done) it.rested() else it.givenUp() }
             }
     }
 

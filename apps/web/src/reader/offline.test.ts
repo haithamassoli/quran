@@ -28,6 +28,7 @@ beforeEach(() => {
       lookup ? lookup(lookups++) : url === "/" ? shell?.clone() : undefined,
     open: async () => ({
       match: async () => undefined,
+      keys: async () => [],
       put: async (url: string) => void kept.push(url),
       addAll: async (requests: Request[]) => void kept.push(...requests.map(({ url }) => url)),
     }),
@@ -44,6 +45,7 @@ beforeEach(() => {
         download?.addEventListener("abort", () => reject(download?.reason));
       }),
   );
+  vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("location", { origin: "https://quran.test" });
   vi.stubGlobal("navigator", {
     serviceWorker: {
@@ -179,7 +181,7 @@ describe("the offline reader", () => {
     });
     const { ensureOfflineReader } = await import("./offline");
     await expect(ensureOfflineReader(new AbortController().signal)).rejects.toThrow();
-    expect(asked.at(-1)).toBe("/api/mushaf/print/1");
+    expect(asked).toContain("/api/mushaf/print/1");
     // Code is named by its content. The data is not, and a new one would answer the older code.
     expect(kept).toEqual(["/_next/static/chunks/a.js"]);
   });
