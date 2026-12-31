@@ -74,16 +74,28 @@ internal class ArrivingAssetTest {
         arrive(file.size - FRAME)
         turn(SECONDS / 2.0 + 1.5)
         assertEquals(listOf("started"), heard)
-        player.pause()
         arrive(file.size)
-        turn(0.5)
-        player.resume()
         waitFor(2)
         // Repeated, it is heard from its start out of what arrived.
         val kept = RecitationClip("/nowhere/ayah.mp3")
         assertTrue(player.goBackTo(kept, "") { heard += "ended again" })
         waitFor(4)
         assertEquals(listOf("started", "ended", "started", "ended again"), heard)
+    }
+
+    @Test
+    fun anAyahWhoseLastBytesComeLateEndsOnce() {
+        if (!canPlay()) return
+        play()
+        arrive(file.size - LAST)
+        waitFor(1)
+        turn(SECONDS + 1.5)
+        assertEquals(listOf("started"), heard)
+        arrive(file.size)
+        waitFor(2)
+        // The wait before they came is not taken for the halt at the end of a whole file, and the end not said again.
+        turn(0.5)
+        assertEquals(listOf("started", "ended"), heard)
     }
 
     @Test
@@ -130,6 +142,9 @@ internal class ArrivingAssetTest {
 
     private companion object {
         const val FRAME = 417
+
+        /** Less than a frame: the voice then waits so close to the end that it could be taken for it. */
+        const val LAST = 300
         const val FRAMES_A_SECOND = 38
         const val SECONDS = 4
     }

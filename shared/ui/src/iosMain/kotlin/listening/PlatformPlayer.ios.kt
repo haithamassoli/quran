@@ -320,6 +320,9 @@ private class IosPlayer(
         /** All of the file is here, or on a host that AVPlayer asks itself. */
         private val isWhole get() = clip.arriving?.whole != false
 
+        /** What [isWhole] was at the last tick. */
+        private var wasWhole = isWhole
+
         /** The item is no longer at its beginning. */
         private var moved = false
         private var ticks = 0
@@ -369,6 +372,9 @@ private class IosPlayer(
         private fun tick() {
             if (stretch !== this) return
             if (item.status == AVPlayerItemStatusFailed) return fail()
+            // The rest of the ayah came during a stall: the player has a moment to go on with it.
+            if (isWhole && !wasWhole) ticks = 0
+            wasWhole = isWhole
             when (stage) {
                 Stage.LOADING -> {
                     load()
@@ -441,15 +447,21 @@ private class IosPlayer(
             }
         }
 
-        /** Nothing was heard for too long, or for a moment when no more of the ayah will come. */
-        private fun waitsInVain(): Boolean {
-            val brokeOff =
+        /**
+         * Nothing was heard for too long, or for a moment when no more of the ayah will come. As long as it arrives, who
+         * fetches it knows better whether to wait: on a connection slower than the voice a stall can last minutes.
+         */
+        private fun waitsInVain(): Boolean =
+            when {
                 clip.arriving
                     ?.arrival
                     ?.value
-                    ?.failed == true
-            return ticks > if (brokeOff) END_STALL_TICKS else LOADING_TIMEOUT_TICKS
-        }
+                    ?.failed == true -> ticks > END_STALL_TICKS
+
+                isWhole -> ticks > LOADING_TIMEOUT_TICKS
+
+                else -> false
+            }
 
         private fun follow() {
             // A stream that stopped arriving waits to play for ever, with no notification: give up as the
