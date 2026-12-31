@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -49,6 +50,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
@@ -125,7 +127,13 @@ private class IosPlayer(
         observeHeadphonesGone(pauseByReader)
     }
 
-    override val playsArriving get() = true
+    /**
+     * Tried on iOS 27 only, and Apple does not say how AVPlayer treats a file whose rest is late. An older iOS waits for
+     * the whole file. Before [ARRIVING_SINCE_IOS] is lowered, try on that version: a long ayah on a slow connection, a cut
+     * that ends and one that does not, both also behind another app, and going on to the next ayah.
+     */
+    override val playsArriving =
+        NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion >= ARRIVING_SINCE_IOS }
 
     override var speed = 1f
         set(value) {
@@ -529,6 +537,7 @@ private class IosPlayer(
     )
 
     private companion object {
+        const val ARRIVING_SINCE_IOS = 27
         const val TICK_SECONDS = 0.03
 
         /** The longest rest, which bounds how late a pace or position the plan missed is seen. */
