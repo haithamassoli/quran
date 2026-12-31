@@ -4,7 +4,10 @@ import { forgetBook, prepareBooks } from "../tafsir-search/client";
 import type { Ayah, Catalog } from "../types";
 import { type ExtraBook, isFromQuranpedia, isHosted } from "./catalog";
 import { alone, chapters, complete, installedBooks, result, transaction } from "./tafsir-db";
-import { type Chapter, parseChapter } from "./wahy";
+import { askPatiently, type Chapter, fetchChapter, parseChapter } from "./wahy";
+
+// Wahy is someone else's server, and more at once gain little.
+const atOnce = 3;
 
 /** A downloaded book's passages for [ayahs], by ayah key; it fails when a chapter is not on this device. */
 export async function readInstalled(
@@ -105,22 +108,45 @@ async function saveBook(
   if (!isWhole) throw new Error("Incomplete book");
 }
 
-/** Downloads a book of Wahy through this server, and returns how many ayahs it covers. */
+/**
+ * Downloads a book of Wahy through this server, a few chapters at a time and in the order they arrive, and returns how
+ * many ayahs it covers. A chapter is in memory only until it is saved, before its worker asks for the next one.
+ */
 async function downloadChapters(
   book: number,
   catalog: Catalog,
   progress: (percent: number) => void,
 ) {
   let count = 0;
-  for (const { surah, count: last } of catalog.surahs) {
-    const response = await fetch(`/api/tafsir/${book}/${surah}`, {
-      signal: AbortSignal.timeout(65000),
-    });
-    if (!response.ok) throw new Error("Download failed");
-    const data = parseChapter(await response.json(), last);
-    count += Object.keys(data.verses).length;
+  let saved = 0;
+  // One chapter that fails for good stops the others, and nothing of the book is written after that.
+  const failure = new AbortController();
+  const { signal } = failure;
+  const save = async (
+    { surah, count: last }: Catalog["surahs"][number],
+    ask: (url: string) => ReturnType<typeof fetchChapter>,
+  ) => {
+    const data = parseChapter(await ask(`/api/tafsir/${book}/${surah}`), last);
+    signal.throwIfAborted();
     await saveChapter(book, surah, data);
-    progress(Math.round((100 * surah) / catalog.surahs.length));
+    count += Object.keys(data.verses).length;
+    saved++;
+    progress(Math.round((100 * saved) / catalog.surahs.length));
+  };
+  const [first, ...pending] = catalog.surahs;
+  // A short one, alone: a reader without a connection hears of it at once.
+  if (first) await save(first, (url) => fetchChapter(url, signal));
+  const ask = askPatiently(signal);
+  const worker = async () => {
+    for (let next = pending.shift(); next; next = pending.shift()) await save(next, ask);
+  };
+  const workers = Array.from({ length: atOnce }, worker);
+  try {
+    await Promise.all(workers);
+  } catch (error) {
+    failure.abort(error);
+    await Promise.allSettled(workers);
+    throw error;
   }
   return count;
 }
