@@ -85,7 +85,7 @@ One search goes through all three, and a list without a match points to the one 
 - The last 100 ayahs heard also play offline, for the few reciters with a file per ayah.
 - **Web.** A download first checks the browser's free space, then also prepares the reader itself: without that
   nothing opens offline. «تجهيز المصحف دون اتصال» finishes one stopped before. A surah that broke off
-  goes on from there, unless its file has changed.
+  goes on from there where its host allows it.
 
 ## The listening screen
 

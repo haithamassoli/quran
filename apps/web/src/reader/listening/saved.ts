@@ -314,14 +314,11 @@ async function write(reader: string, bytes: number, catalog: Catalog) {
       if (surah === undefined) break;
       // The whole is measured once: its size is an estimate, which grows wrong as the long surahs come first.
       if (!whole || !roomForAll) {
-        const wanted = whole ? queue : [surah];
-        const needed = await bytesOf(reader, wanted, bytes, catalog);
+        const needed = await bytesOf(reader, whole ? queue : [surah], bytes, catalog);
         let room = await storageRoom();
-        // What broke off elsewhere and was left goes first, then what waits in a queue. The pieces of [wanted] stay:
-        // deleting them would bring no more room than fetching them again takes.
-        for (const spared of [queues(), new Map([[reader, wanted]])]) {
-          if (room === undefined || room >= needed) break;
-          await sweepUnfinished(spared).catch(() => {});
+        if (room !== undefined && room < needed) {
+          // What broke off and is in no queue goes first.
+          await sweepUnfinished(queues()).catch(() => {});
           room = await storageRoom();
         }
         signal.throwIfAborted();

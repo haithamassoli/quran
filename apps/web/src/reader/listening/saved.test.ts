@@ -429,35 +429,22 @@ describe("saved recitations", () => {
     expect(device.pieces).toEqual(new Map([[2, 30]]));
   });
 
-  it("takes the room of what broke off elsewhere, last of what waits in the queue", async () => {
-    const { cancel, saveSurah, useTransfers } = await import("./saved");
+  it("takes the room of what broke off and is in no queue before it says that the device is full", async () => {
+    const { saveSurah, useTransfers } = await import("./saved");
     device.pieces.set(1, 10).set(2, 10).set(3, 10);
     device.room = 20;
     arrival(2);
     void saveSurah("first", 100, several, 2);
     void saveSurah("first", 100, several, 3);
     await settle();
-    // The first surah was enough.
     expect(device.started).toEqual([2]);
     expect([...device.pieces.keys()]).toEqual([2, 3]);
 
-    void cancel("first", several);
+    device.room = 5;
+    void saveSurah("second", 100, several, 3);
     await settle();
-    device.room = 20;
-    void saveSurah("first", 100, several, 2);
-    void saveSurah("first", 100, several, 3);
-    await settle();
-    expect(device.started).toEqual([2, 2]);
-    expect([...device.pieces.keys()]).toEqual([2]);
-
-    void cancel("first", several);
-    await settle();
-    device.room = 20;
-    void saveSurah("first", 100, several, 2);
-    await settle();
-    // Its own pieces would bring only the room that they take again.
-    expect(useTransfers(several).first).toMatchObject({ stage: "full", needed: 30, room: 20 });
-    expect([...device.pieces.keys()]).toEqual([2]);
+    expect(useTransfers(several).second?.stage).toBe("full");
+    expect([...device.pieces.keys()]).toEqual([2, 3]);
   });
 
   it("keeps a surah that broke off when the last finished one is deleted", async () => {

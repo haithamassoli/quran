@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { surahAudioUrl } from "@/lib/quran";
+import { surahAudioUrl, surahTimingUrl } from "@/lib/quran";
+import type { Catalog } from "../types";
 import {
   removeEmptied,
   removeSurahAudio,
+  savedAyahs,
   savedSurahFile,
   sweepUnfinished,
   unfinishedBytes,
@@ -12,7 +14,6 @@ import { downloadInPieces } from "./surah-pieces";
 const mb = 1024 * 1024;
 const reader = "maher-muaiqly";
 const file = surahAudioUrl(reader, 2) ?? "";
-const relay = "/api/recitation/audio/ahmed-khalil-shahin/2";
 const old = "Fri, 20 Jan 2023 04:41:50 GMT";
 
 /** Cache Storage, which reads a body whole before it keeps it, and holds [limit] bytes. */
@@ -44,7 +45,7 @@ interface Answer {
   cut?: number;
   /** No answer. */
   down?: boolean;
-  status?: 200 | 416;
+  status?: 200 | 416 | 503;
 }
 
 let device: Device;
@@ -55,16 +56,21 @@ let answers: Answer[];
 let asked: string[];
 let refusesRanges: boolean;
 
-const bytes = (seed: number, size: number) =>
-  Uint8Array.from({ length: size }, (_, i) => (i * 31 + (i >> 8) * 7 + seed) & 255);
+/** No two stretches of a piece's length are alike in it, nor in one with another [seed]. */
+function bytes(seed: number, size: number) {
+  const words = new Uint32Array(size / 4);
+  for (let i = 0; i < words.length; i++) words[i] = i * 31 + seed;
+  return new Uint8Array(words.buffer);
+}
+const recording = bytes(1, 10 * mb);
 
-async function host(url: string, { signal, ...init }: RequestInit) {
+async function host(_url: string, { signal, ...init }: RequestInit) {
   signal?.throwIfAborted();
   const range = new Headers(init.headers).get("range");
   asked.push(range ?? "whole");
   const { cut, down, status } = answers.shift() ?? {};
   if (down || (range && refusesRanges)) throw new TypeError("Failed to fetch");
-  if (status === 416) return new Response(null, { status });
+  if (status === 416 || status === 503) return new Response(null, { status });
   const from = range && status !== 200 ? Number(/\d+/.exec(range)?.[0]) : undefined;
   const sent = content.subarray(from ?? 0);
   let at = 0;
@@ -79,27 +85,21 @@ async function host(url: string, { signal, ...init }: RequestInit) {
     },
   });
   const headers = new Headers({ "Content-Type": "audio/mpeg", "Last-Modified": version });
-  // A page cannot read `Content-Range` from most hosts, and this server's relay names no length.
-  if (from !== undefined && url === relay)
-    headers.set("Content-Range", `bytes ${from}-${content.length - 1}/${content.length}`);
-  else headers.set("Content-Length", String(sent.length));
+  // `Content-Range` is there too, but a page cannot read it from most hosts.
+  headers.set("Content-Length", String(sent.length));
+  if (!version) headers.delete("Last-Modified");
   return new Response(body, { status: from === undefined ? 200 : 206, headers });
 }
 
 /** One tap on the download, while the time goes on by itself. */
 async function tap({
-  request = file,
-  room,
   signal = new AbortController().signal,
-  progress,
+  progress = () => {},
 }: {
-  request?: string;
-  room?: number;
   signal?: AbortSignal;
   progress?: (fraction: number) => void;
 } = {}) {
-  const cache = device as unknown as Cache;
-  const work = downloadInPieces(cache, file, request, room, signal, progress ?? (() => {}));
+  const work = downloadInPieces(device as unknown as Cache, file, signal, progress);
   let over = false;
   const end = () => {
     over = true;
@@ -107,6 +107,14 @@ async function tap({
   work.then(end, end);
   while (!over) await vi.advanceTimersByTimeAsync(500);
   return work;
+}
+
+/** A tap that brings 6 MB, and then the connection stays away. */
+async function brokenTap() {
+  answers = [{ cut: 6 * mb }, ...Array.from({ length: 5 }, () => ({ down: true }))];
+  await expect(tap()).rejects.toThrow("Failed to fetch");
+  answers = [];
+  asked = [];
 }
 
 /** Whether the device has exactly [whole] for the surah, as the player reads it. */
@@ -136,7 +144,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   device = new Device();
   locks = new Set();
-  content = bytes(1, 10 * mb);
+  content = recording;
   version = old;
   answers = [];
   asked = [];
@@ -160,81 +168,93 @@ describe("a surah file in pieces", () => {
     answers = [{ cut: 3 * mb }, { cut: 5 * mb }];
     const steps: number[] = [];
     expect(await tap({ progress: (fraction) => steps.push(fraction) })).toBe(true);
-    expect(asked).toEqual(["whole", `bytes=${3 * mb}-`, `bytes=${8 * mb}-`]);
+    expect(asked).toEqual(["bytes=0-", `bytes=${3 * mb}-`, `bytes=${8 * mb}-`]);
     expect(await holds(content)).toBe(true);
     expect((await savedSurahFile(reader, 2))?.type).toBe("audio/mpeg");
-    expect(device.pieces()).toEqual([]);
     expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    // It is never on the device twice, not even for a moment.
+    expect(device.most).toBe(content.length);
   });
 
   it("goes on with the next tap or visit after the connection stayed away", async () => {
-    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
-    await expect(tap()).rejects.toThrow("Failed to fetch");
+    await brokenTap();
     expect(await savedSurahFile(reader, 2)).toBeUndefined();
-    answers = [];
-    asked = [];
     expect(await tap()).toBe(true);
     expect(asked).toEqual([`bytes=${6 * mb}-`]);
     expect(await holds(content)).toBe(true);
   });
 
-  it("says at once that there is no connection from the start", async () => {
-    answers = [{ down: true }];
-    await expect(tap()).rejects.toThrow("Failed to fetch");
-    expect(asked).toEqual(["whole"]);
+  it("counts as downloaded with all its pieces, and not before", async () => {
+    const catalog = { surahs: [{ surah: 2, count: 286 }] } as Catalog;
+    await device.put(surahTimingUrl(reader, 2) ?? "", new Response("{}"));
+    await brokenTap();
+    expect((await savedAyahs(reader, catalog)).size).toBe(0);
+    await tap();
+    expect(await savedAyahs(reader, catalog)).toEqual(new Map([[2, 286]]));
   });
 
-  it("starts over when the file has changed, and never joins two versions", async () => {
-    answers = [{ cut: 6 * mb }];
-    const changing = tap({
-      progress: (fraction) => {
-        if (fraction < 0.5 || version !== old) return;
-        // As long as before: only its date tells it apart.
-        version = "Sat, 21 Jan 2023 04:41:50 GMT";
-        queueMicrotask(() => {
-          content = bytes(9, 10 * mb);
-        });
-      },
-    });
-    expect(await changing).toBe(true);
-    expect(asked).toEqual(["whole", `bytes=${6 * mb}-`, "whole"]);
-    expect(await holds(bytes(9, 10 * mb))).toBe(true);
-  });
-
-  it("starts over when the rest has another length than what is missing", async () => {
-    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
-    await expect(tap()).rejects.toThrow();
-    content = bytes(9, 11 * mb);
-    answers = [];
+  it("is finished without the host when the page was closed before it said so", async () => {
+    const put = device.put;
+    device.put = (url, response) =>
+      url.endsWith("?whole") ? Promise.reject(new TypeError("Closed")) : put(url, response);
+    await expect(tap()).rejects.toThrow("Closed");
+    device.put = put;
+    asked = [];
     expect(await tap()).toBe(true);
+    expect(asked).toEqual([]);
     expect(await holds(content)).toBe(true);
   });
 
-  it("starts over with the whole file that comes in the place of the rest", async () => {
-    answers = [{ cut: 6 * mb }, { status: 200 }];
-    expect(await tap()).toBe(true);
-    expect(asked).toEqual(["whole", `bytes=${6 * mb}-`]);
-    expect(await holds(content)).toBe(true);
-  });
+  it.each([
+    ["has changed", () => (version = "Sat, 21 Jan 2023 04:41:50 GMT")],
+    ["has another length", () => (content = bytes(9, 11 * mb))],
+    ["says no version any more", () => (version = "")],
+    ["sends the whole instead of the rest", () => (answers = [{ status: 200 }])],
+    ["has nothing from there on", () => (answers = [{ status: 416 }])],
+  ])(
+    "leaves the file to one answer, and keeps nothing, when the host %s",
+    async (_what, change) => {
+      await brokenTap();
+      change();
+      expect(await tap()).toBe(false);
+      expect(asked.length).toBe(1);
+      expect(device.entries.size).toBe(0);
+      // Nothing of the other version was written first.
+      expect(device.most).toBe(6 * mb);
+    },
+  );
 
-  it("starts over when the host has nothing from there on", async () => {
-    answers = [{ cut: 6 * mb }, { status: 416 }];
-    expect(await tap()).toBe(true);
-    expect(asked).toEqual(["whole", `bytes=${6 * mb}-`, "whole"]);
-    expect(await holds(content)).toBe(true);
-  });
-
-  it("does not ask for ever a host that never goes on", async () => {
-    answers = [{ cut: 6 * mb }, { status: 200, cut: 6 * mb }, { status: 200, cut: 6 * mb }];
+  it.each([
+    ["sends the whole when asked for a range", () => (answers = [{ status: 200 }])],
+    ["does not say which version it sends", () => (version = "")],
+  ])("is not begun when the host %s", async (_what, change) => {
+    change();
     expect(await tap()).toBe(false);
-    expect(device.entries.size).toBe(0);
+    expect(asked.length).toBe(1);
+    expect(device.most).toBe(0);
   });
 
-  it("starts over where the host refuses ranges to a page", async () => {
-    answers = [{ cut: 6 * mb }];
-    refusesRanges = true;
+  it("keeps what is there through an answer that is no recording", async () => {
+    answers = [{ cut: 6 * mb }, { status: 503 }];
     expect(await tap()).toBe(true);
     expect(await holds(content)).toBe(true);
+  });
+
+  it("leaves the file to one answer where no range arrives, and keeps what is there", async () => {
+    refusesRanges = true;
+    expect(await tap()).toBe(false);
+    refusesRanges = false;
+    await brokenTap();
+    refusesRanges = true;
+    expect(await tap()).toBe(false);
+    expect(asked.length).toBe(1);
+    expect(device.size()).toBe(6 * mb);
+  });
+
+  it("gives up after some attempts that bring nothing", async () => {
+    answers = [{ cut: 6 * mb }, ...Array.from({ length: 50 }, () => ({ down: true }))];
+    await expect(tap()).rejects.toThrow("Failed to fetch");
+    expect(asked.length).toBe(6);
   });
 
   it("leaves nothing behind when the reader stops it", async () => {
@@ -249,67 +269,25 @@ describe("a surah file in pieces", () => {
     expect(device.entries.size).toBe(0);
   });
 
-  it("keeps the pieces of a page that is closed while it writes one", async () => {
+  it("asks the host no more when the device takes no piece", async () => {
+    // Full: nothing stays that no list would show.
+    device.limit = 6 * mb;
+    await expect(tap()).rejects.toThrow("No room");
+    expect(asked.length).toBe(1);
+    expect(device.entries.size).toBe(0);
+
+    // A page that is being closed meets another error, and its pieces are what the next visit goes on from.
+    device.limit = Number.POSITIVE_INFINITY;
     const put = device.put;
-    answers = [{}, ...Array.from({ length: 20 }, () => ({ down: true }))];
     device.put = async (url, response) => {
       if (device.pieces().length === 1) throw new TypeError("The page is gone");
       await put(url, response);
     };
-    await expect(tap()).rejects.toThrow();
+    await expect(tap()).rejects.toThrow("No room");
+    device.put = put;
     expect(device.pieces().length).toBe(1);
-    device.put = put;
-    answers = [];
     expect(await tap()).toBe(true);
     expect(await holds(content)).toBe(true);
-  });
-
-  it("leaves a full device to the file in one answer", async () => {
-    device.limit = 6 * mb;
-    expect(await tap()).toBe(false);
-    expect(device.entries.size).toBe(0);
-    // Known beforehand, not even a piece is written.
-    device.most = 0;
-    expect(await tap({ room: 11 * mb })).toBe(false);
-    expect(device.most).toBe(0);
-  });
-
-  it("keeps the pieces until the file is written, and then only joins them again", async () => {
-    // The system ends the page for its memory: the writing of the file never comes to an end.
-    const put = device.put;
-    let writing = false;
-    device.put = (url, response) => {
-      if (url.includes("?from=")) return put(url, response);
-      writing = true;
-      return new Promise(() => {});
-    };
-    void downloadInPieces(
-      device as unknown as Cache,
-      file,
-      file,
-      undefined,
-      new AbortController().signal,
-      () => {},
-    );
-    while (!writing) await vi.advanceTimersByTimeAsync(500);
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(device.size()).toBe(content.length);
-
-    device.put = put;
-    locks.clear();
-    asked = [];
-    expect(await tap()).toBe(true);
-    expect(asked).toEqual([]);
-    expect(await holds(content)).toBe(true);
-    expect(device.pieces()).toEqual([]);
-  });
-
-  it("deletes the pieces first where the device has no room for them and the file", async () => {
-    device.limit = 15 * mb;
-    expect(await tap()).toBe(true);
-    expect(asked).toEqual(["whole"]);
-    expect(await holds(content)).toBe(true);
-    expect(device.pieces()).toEqual([]);
   });
 
   it("is written by one tab at a time", async () => {
@@ -319,37 +297,51 @@ describe("a surah file in pieces", () => {
     expect(await holds(content)).toBe(true);
   });
 
-  it("does not write a file with a hole when the browser has dropped a piece", async () => {
-    answers = [{ cut: 9 * mb }];
-    const dropping = tap({
+  it("never counts as whole when another tab has deleted a part of it meanwhile", async () => {
+    let deletion: Promise<void> | undefined;
+    const holed = tap({
       progress: (fraction) => {
-        if (fraction > 0.95) void device.delete(device.pieces()[0] ?? "");
+        if (fraction > 0.95) deletion ??= removeSurahAudio(reader, 2, 286);
       },
     });
-    expect(await dropping).toBe(false);
+    expect(await holed).toBe(false);
+    await deletion;
+    expect(await savedSurahFile(reader, 2)).toBeUndefined();
+  });
+
+  it("goes with its surah when that is deleted, finished or not", async () => {
+    await brokenTap();
+    await removeSurahAudio(reader, 2, 286);
+    expect(device.entries.size).toBe(0);
+    await tap();
+    await removeSurahAudio(reader, 2, 286);
     expect(device.entries.size).toBe(0);
   });
 
-  it("goes with its surah when that is deleted, and by itself after a week", async () => {
-    const cut = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
-    answers = [...cut];
-    await expect(tap()).rejects.toThrow();
-    expect(device.pieces().length).toBeGreaterThan(0);
-    await removeSurahAudio(reader, 2, 286);
-    expect(device.pieces()).toEqual([]);
-
-    answers = [...cut];
-    await expect(tap()).rejects.toThrow();
+  it("goes by itself after a week, unless it is finished", async () => {
+    await brokenTap();
     await sweepUnfinished();
     expect(device.pieces().length).toBeGreaterThan(0);
     vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60_000);
     await sweepUnfinished();
-    expect(device.pieces()).toEqual([]);
+    expect(device.entries.size).toBe(0);
+
+    await tap();
+    vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60_000);
+    await sweepUnfinished();
+    await sweepUnfinished(new Map());
+    expect(await holds(content)).toBe(true);
+  });
+
+  it("does not stay beside the same file in one answer", async () => {
+    await tap();
+    await device.put(file, new Response(content));
+    await sweepUnfinished();
+    expect([...device.entries.keys()]).toEqual([file]);
   });
 
   it("counts towards its surah, and is spared by a sweep for one that is still wanted", async () => {
-    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
-    await expect(tap()).rejects.toThrow();
+    await brokenTap();
     expect(await unfinishedBytes(reader, [1, 2])).toEqual(new Map([[2, 6 * mb]]));
     await sweepUnfinished(new Map([[reader, [2]]]));
     expect(await unfinishedBytes(reader, [2])).toEqual(new Map([[2, 6 * mb]]));
@@ -360,8 +352,7 @@ describe("a surah file in pieces", () => {
   it("stays when the last finished surah of its reciter is deleted", async () => {
     const deleted: string[] = [];
     vi.stubGlobal("caches", { ...caches, delete: async (name: string) => deleted.push(name) });
-    answers = [{ cut: 6 * mb }, ...Array.from({ length: 20 }, () => ({ down: true }))];
-    await expect(tap()).rejects.toThrow();
+    await brokenTap();
     await removeSurahAudio(reader, 1, 7);
     await removeEmptied(reader);
     expect(deleted).toEqual([]);
@@ -379,27 +370,14 @@ describe("a surah file in pieces", () => {
     });
     expect(await running).toBe(true);
     await swept;
+    expect(asked.length).toBe(1);
     expect(await holds(content)).toBe(true);
   });
-});
 
-describe("a browser that goes on by itself", () => {
-  beforeEach(() => {
+  it("is only for a browser that does not go on by itself", async () => {
     browser("Google Inc.");
-  });
-
-  it("gets no pieces and no request from a host it reaches", async () => {
     expect(await tap()).toBe(false);
     expect(asked).toEqual([]);
     expect(device.most).toBe(0);
-  });
-
-  it("goes on through the relay, which says the length only with a range", async () => {
-    answers = [{ cut: 3 * mb }];
-    expect(await tap({ request: relay })).toBe(true);
-    expect(asked).toEqual(["bytes=0-", `bytes=${3 * mb}-`]);
-    expect(await holds(content)).toBe(true);
-    // Each piece is gone before the file is there: it is never on the device twice.
-    expect(device.most).toBeLessThanOrEqual(content.length);
   });
 });

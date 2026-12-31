@@ -10,7 +10,14 @@ import { fetchUntilStall } from "@/lib/stall";
 import type { Catalog } from "../types";
 import { findReciter, recitedSurahs } from "./reciters";
 import { surahFileRequest, timingRequest } from "./sources";
-import { downloadInPieces, removePieces, sizesOfPieces, sweepPieces } from "./surah-pieces";
+import {
+  downloadInPieces,
+  filePieces,
+  removePieces,
+  sizesOfPieces,
+  sweepPieces,
+  wholeMark,
+} from "./surah-pieces";
 import { parseTiming } from "./timing";
 
 /*
@@ -18,8 +25,7 @@ import { parseTiming } from "./timing";
  * - `aywabayan-recent-v1`: the last 100 ayah clips heard, which turn over without evicting a single ayah of an
  *   explicit download;
  * - `aywabayan-audio-v1-<reciter>`: what is downloaded of a reciter, up to all its ayah clips or its surah
- *   files, keyed by their catalog URLs, and the pieces of a surah file that is not finished (surah-pieces.ts), which
- *   count as nothing;
+ *   files, keyed by their catalog URLs, or in pieces (surah-pieces.ts), which count once all of a file is there;
  * - `aywabayan-timing-v1`: the timings of surah files, small, which streaming needs too, so removing a download keeps
  *   them (as the native SurahRecitations.kt does). A surah counts as downloaded once its file and timings are kept.
  */
@@ -168,7 +174,12 @@ export async function surahTiming(
 /** A downloaded surah file, played from the device; undefined when it streams. */
 export async function savedSurahFile(reader: string, surah: number) {
   const url = surahAudioUrl(reader, surah);
-  return url ? savedClip(reader, url) : undefined;
+  if (!url || typeof caches === "undefined") return undefined;
+  const cacheName = library(reader);
+  return (
+    (await savedClip(reader, url)) ??
+    (await filePieces(url, (key) => caches.match(key, { cacheName })).catch(() => undefined))
+  );
 }
 
 /** How many ayahs of each surah of a reciter are on the device; a surah with none is left out. */
@@ -183,8 +194,9 @@ export async function savedAyahs(reader: string, catalog: Catalog): Promise<Map<
   const saved = recitedSurahs(reader, catalog).map(({ surah, count }): [number, number] => {
     if (!timed)
       return [surah, clipUrls(reader, surah, count).filter((url) => files.has(url)).length];
+    const url = surahAudioUrl(reader, surah) ?? "";
     const whole =
-      files.has(surahAudioUrl(reader, surah) ?? "") &&
+      (files.has(url) || files.has(wholeMark(url))) &&
       timed.has(surahTimingUrl(reader, surah) ?? "");
     return [surah, whole ? count : 0];
   });
@@ -300,7 +312,7 @@ async function downloadFile(
   const report = (fraction: number) => progress({ ayahs: 0, fraction });
   if (
     !(await cache.match(url)) &&
-    !(await downloadInPieces(cache, url, request, await storageRoom(), signal, report))
+    !(request === url && (await downloadInPieces(cache, url, signal, report)))
   ) {
     // Up to 134 MB: over a slow connection it may take as long as it needs.
     const response = await recording(
