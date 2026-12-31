@@ -77,22 +77,33 @@ export const useQuiet = () =>
     () => false,
   );
 
+/** What the screens show of the record [stored] on the day [today]. */
+function workOut(stored: HifzBook, today: number) {
+  const book = stored.on(today);
+  return {
+    book,
+    record: JSON.parse(book.record()) as HifzRecord,
+    view: JSON.parse(book.view(today)) as View,
+    /** The test before [test] that asked about the same thing, to set its score beside. */
+    testBefore: (test: Test): Test | undefined =>
+      JSON.parse(book.previousTest(JSON.stringify(test)) ?? "null") ?? undefined,
+  };
+}
+let last: { stored: HifzBook; today: number; shown: ReturnType<typeof workOut> } | undefined;
+
+/** [workOut], once for all the screens and kept while they are closed: a book never changes, another takes its place. */
+export function shownOf(stored: HifzBook, today: number) {
+  if (last?.stored !== stored || last.today !== today)
+    last = { stored, today, shown: workOut(stored, today) };
+  return last.shown;
+}
+
 export function useHifz() {
   const send = useSendHifz();
   const today = useToday();
   const stored = useSyncExternalStore(subscribeHifz, store.latest, emptyHifz);
-  const { book, record, view, testBefore } = useMemo(() => {
-    const book = stored.on(today);
-    return {
-      book,
-      record: JSON.parse(book.record()) as HifzRecord,
-      view: JSON.parse(book.view(today)) as View,
-      /** The test before [test] that asked about the same thing, to set its score beside. */
-      testBefore: (test: Test): Test | undefined =>
-        JSON.parse(book.previousTest(JSON.stringify(test)) ?? "null") ?? undefined,
-    };
-  }, [stored, today]);
-  return { book, record, view, today, send, testBefore };
+  const shown = useMemo(() => shownOf(stored, today), [stored, today]);
+  return { ...shown, today, send };
 }
 export type Hifz = ReturnType<typeof useHifz>;
 
