@@ -71,8 +71,8 @@ const tabKey = "aywabayan.sync.tab";
 const tab = crypto.randomUUID();
 /** Until a tab that is just closing sees who is named: a change in localStorage takes a moment to reach the others. */
 const named = 100;
-/** The page sent what it had as it was left; being hidden, which comes right after, sends nothing more. */
-let left = false;
+/** The page is being closed or left. */
+let leaving = false;
 
 /** Runs after [delay] at the latest: a run asked for sooner is not put off by a change that can wait. */
 function plan(delay: number, onlyWaiting = true) {
@@ -168,26 +168,36 @@ function noteChange(event: Event) {
   if (delay && failures === 0) plan(delay);
 }
 
-/** The page is closed or left: whatever waits for an answer, a lock or a database comes to nothing from here on. */
-function leaving() {
+/** Sends what waits from a page that ends: a lock, a database or an answer would come too late. False when it cannot. */
+function sentLast() {
   const who = reader();
-  if (!who || !changed || running || status.snapshot().trouble) return;
+  if (!who || status.snapshot().trouble || localStorage.getItem(tabKey) !== tab) return false;
   try {
-    if (localStorage.getItem(tabKey) === tab) left = sendLast(spaces, who.user, who.session);
+    return sendLast(spaces, who.user, who.session);
   } catch (error) {
     // It goes with the next sync, as what is not sent here does.
     console.error("Nothing was sent as the page closed", error);
+    return false;
   }
 }
 
 function seen() {
   if (document.hidden) {
-    if (changed && !running && !left) void sync({ onlyWaiting: true });
+    if (changed && !running && !(leaving && sentLast())) void sync({ onlyWaiting: true });
     return;
   }
   // Also back from the browser's cache of pages: what was sent then has had no answer, and [changed] still says so.
-  left = false;
+  leaving = false;
   if (Date.now() - last > rest) void sync();
+}
+
+/**
+ * A page that is closed or left is told so, and right after that it is hidden: by then the others that listen have
+ * written what they still held, the time read above all. One that was hidden before is told nothing more.
+ */
+function ending() {
+  leaving = true;
+  if (document.hidden) seen();
 }
 
 /** Keeps the data synced from here on, however often it is called, and finishes a sign-in that came [back]. */
@@ -196,7 +206,7 @@ export function startAccount(back?: Return) {
     started = true;
     for (const key of Object.keys(changes)) window.addEventListener(key, noteChange);
     document.addEventListener("visibilitychange", seen);
-    window.addEventListener("pagehide", leaving);
+    window.addEventListener("pagehide", ending);
     window.addEventListener("online", () => void sync());
     // Someone signed in, here or in another tab; signed out, there is nobody to sync for.
     subscribeAccount(() => {

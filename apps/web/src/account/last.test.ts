@@ -44,7 +44,7 @@ class Net {
   sent: { user: User; body: string; keepalive: boolean }[] = [];
   offline = false;
   /** What happens to the next exchange that is waited for. */
-  next: { lost?: "push" | "answer"; meanwhile?: () => void } = {};
+  next: { lost?: "push" | "answer"; meanwhile?: () => void | Promise<void> } = {};
   /** Where a request goes that a closing tab makes; without it, to the server at once. */
   closing: ((arrive: () => Promise<unknown>) => void) | undefined;
   /** In seconds. */
@@ -77,7 +77,7 @@ class Net {
     this.next = {};
     if (lost === "push") throw new TypeError("lost");
     const answer = await arrive();
-    meanwhile?.();
+    await meanwhile?.();
     if (lost === "answer") throw new TypeError("lost");
     return answer;
   };
@@ -123,6 +123,17 @@ class Tab {
   window = new EventTarget();
   document = Object.assign(new EventTarget(), { hidden: false });
   actions!: typeof import("./actions");
+  /** What a page that was left still waits for: it goes on once the page is back, and never in one that was closed. */
+  private frozen: (() => void)[] | undefined;
+  /** Every lock is free, but it comes a moment later: too late for a page that is gone by then. */
+  private locks = {
+    request: async (_: string, ...rest: unknown[]) => {
+      await new Promise<void>((given) => {
+        setImmediate(() => (this.frozen ? this.frozen.push(given) : given()));
+      });
+      return (rest.at(-1) as (lock: object) => unknown)({});
+    },
+  };
   constructor(readonly browser: Browser) {}
 
   /** The code runs in this tab now. */
@@ -131,6 +142,7 @@ class Tab {
     shared.browser = this.browser;
     vi.stubGlobal("window", this.window);
     vi.stubGlobal("document", this.document);
+    vi.stubGlobal("navigator", { locks: this.locks });
     vi.stubGlobal("fetch", net.fetch);
     vi.stubGlobal(
       "localStorage",
@@ -162,7 +174,11 @@ class Tab {
   leave() {
     this.use();
     this.window.dispatchEvent(new Event("pagehide"));
-    this.document.hidden = true;
+    if (!this.document.hidden) {
+      this.document.hidden = true;
+      this.document.dispatchEvent(new Event("visibilitychange"));
+    }
+    this.frozen = [];
   }
   close() {
     this.leave();
@@ -176,6 +192,8 @@ class Tab {
   }
   async show() {
     this.use();
+    for (const goOn of this.frozen ?? []) goOn();
+    this.frozen = undefined;
     this.document.hidden = false;
     this.document.dispatchEvent(new Event("visibilitychange"));
     await quiet();
@@ -193,7 +211,6 @@ beforeEach(() => {
   vi.spyOn(Date, "now").mockImplementation(() => now);
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://cloud.test");
   vi.stubEnv("NEXT_PUBLIC_CONVEX_SITE_URL", "https://site.test");
-  vi.stubGlobal("navigator", {});
   vi.stubGlobal("history", { replaceState() {} });
   vi.stubGlobal("location", { reload() {} });
   // What is planned for later never comes by itself: the tests say when there is a sync.
@@ -279,7 +296,7 @@ describe("a tab that is closed", () => {
   it("sends once when it is hidden right after, and goes on when it comes back", async () => {
     tab.read(4);
     tab.leave();
-    await tab.hide();
+    await quiet();
     expect(net.sent).toHaveLength(1);
     // From the cache of pages: the answer was never read, so the push is asked about, once.
     now += minute;
@@ -290,10 +307,40 @@ describe("a tab that is closed", () => {
     tab.read(2);
     await tab.hide();
     expect(net.sent).toHaveLength(3);
+    expect(net.sent[2]?.body).not.toContain("/last");
     tab.leave();
     await quiet();
     expect(net.sent).toHaveLength(3);
     expect(pagesRead(net, "reader")).toBe(6);
+  });
+
+  it("does not send the same again when it is back for a moment and left once more", async () => {
+    await tab.sync();
+    net.sent.length = 0;
+    tab.read(4);
+    tab.leave();
+    await tab.show();
+    tab.leave();
+    await quiet();
+    expect(net.sent).toHaveLength(1);
+  });
+
+  it("sends what is only written as the page closes", async () => {
+    // As the count of the time read does it, whose listener may have come later (reader/wird/count.ts).
+    tab.read(1);
+    tab.window.addEventListener("pagehide", () => tab.read(3));
+    tab.close();
+    await quiet();
+    expect(net.sent).toHaveLength(1);
+    expect(pagesRead(net, "reader")).toBe(4);
+  });
+
+  it("sends what a hidden tab still had", async () => {
+    await tab.hide();
+    tab.read(4);
+    tab.close();
+    await quiet();
+    expect(pagesRead(net, "reader")).toBe(4);
   });
 
   it("asks for nothing when there is nothing to send", async () => {
@@ -376,20 +423,23 @@ describe("a tab that is closed", () => {
         tab.leave();
       },
     };
-    await tab.sync();
-    expect(net.sent[1]?.body).not.toContain("/last");
+    // It never ends in a page that is gone.
+    void tab.sync();
+    await quiet();
+    expect(net.sent).toHaveLength(1);
   });
 
   it("sends nothing for a reader who signed out, nor while an import runs", async () => {
     tab.read(4);
-    browser.local.set("aywabayan.revision", "pending:other");
     const { watchImports } = await import("@/reader/backup/tabs");
     const stop = watchImports();
+    browser.local.set("aywabayan.revision", "pending:other");
     await staysAsItIs();
     stop?.();
     browser.local.delete("aywabayan.revision");
     browser.local.set(accountKey, JSON.stringify({ user: { id: "reader" } }));
-    tab.window.dispatchEvent(new Event("pagehide"));
+    tab.document.hidden = false;
+    tab.leave();
     await quiet();
     expect(net.sent).toEqual([]);
   });
@@ -551,10 +601,10 @@ class World {
     if (kind === 7) return this.deliver();
     if (kind === 8 && more === 0) return this.changeReader(browser, tab, fate > 1);
     const other = browser.tabs.find((other) => other !== tab && !other.document.hidden);
-    const meanwhile = () => {
+    const meanwhile = async () => {
       this.edit(tab, edits);
       // Another tab is closed while this one waits for its answer.
-      if (other && more) void this.leave(other, fate, true);
+      if (other && more) await this.leave(other, fate, true);
       tab.use();
     };
     this.net.next = {
