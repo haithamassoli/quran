@@ -78,6 +78,7 @@ books, put a new reciter in the order of the names, and never remove, rename or 
 - **A file per ayah is heard while it arrives on iOS**, and kept once it is whole: a part of one is never on the disk.
   Android waits for all of it. Its MediaPlayer reads the end of most of these files before it plays their start, and
   says of one that broke off that it was heard to its end. A cut ayah goes on where it stopped if the connection
-  returns within half a minute. Otherwise the reader hears what came, on iOS, and is told, never the next ayah instead.
+  returns: within half a minute where what came is heard meanwhile, and within ten seconds of silence elsewhere. If
+  not, the reader is told, and the next ayah never starts instead.
 - **The browser** plays any host, but can only save a file whose host allows it. The files of a host that does not,
   and all timings, go through `/api/recitation` on our server.
